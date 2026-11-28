@@ -27,6 +27,9 @@ import scala.scalajs.js
   *     arrow: when a move takes one end only, the bends stay. With no bends, the path is straight. The head turns
   *     to the new direction, and its tip is on the border of the target. The next render gives the true route.
   *     When the canvas cannot route a copy (the arrow has no Graphviz path), the arrow goes away with no stand-in.
+  *   - The box of a group moves with its nodes when the drag moves all the drawn nodes of the group
+  *     ([[NodeDragPlan.groups]]). The box of a nested group moves in the same way. The next render draws each box
+  *     around its nodes again.
   *   - Without Alt, the canvas shows the snap grid under the drawing, in layout points.
   *
   * The SVG of a free layout comes from Graphviz: the nodes and the arrows are children of the root group, and a
@@ -35,7 +38,7 @@ import scala.scalajs.js
 final class NodeDrag private (
     plan:      NodeDragPlan,
     mainGroup: dom.svg.G,
-    /** The node groups and the arrows that move as one. */
+    /** The node groups, the group boxes and the arrows that move as one. */
     rigid: Seq[dom.Element],
     /** Each arrow with one moved end, and its stand-in, if the canvas can route one. */
     stretched: Seq[(dom.Element, Option[NodeDrag.StandIn])],
@@ -198,8 +201,9 @@ object NodeDrag:
               ok
             edge.asInstanceOf[dom.html.Element].style.setProperty("visibility", "hidden")
             (edge, routed)
+      val boxes = SelectableElement.query(svg, ElementIds(plan.groups), strategy).filter(_.groupId.isDefined).map(_.ref)
       svg.classList.add(DraggingClass)
-      NodeDrag(plan, mainGroup, groups.values.toSeq ++ both.flatMap((id, _, _) => edgeOf.get(id)), stretched, ctm.a, ctm.d)
+      NodeDrag(plan, mainGroup, groups.values.toSeq ++ boxes ++ both.flatMap((id, _, _) => edgeOf.get(id)), stretched, ctm.a, ctm.d)
 
   /** The snap grid under the drawing: a dot at each point of the grid of the layout.
     *

@@ -316,6 +316,216 @@ class NodeDragSpec extends FunSuite with TestHelpers with LoggedChecks with Canv
       same(point(canvas, c), c0, "a node outside the group moved")
       Future.unit
 
+  // ------------------------------------------------------------ a drag of a group box
+  // Found on 2026-11-28. In a free layout, a press on the box of a group (its background or its label) started a
+  // selection rectangle. Only a press on a member node of a selected group moved the group. A drag of the box of a
+  // group now moves all the nodes of the group, as a drag of a node moves the node.
+
+  /** The box of the group of `a` (the Graphviz cluster) on the canvas. */
+  private def groupBox(canvas: TestCanvas): dom.Element =
+    val box = Option(canvas.box.querySelector("g.cluster"))
+    check(box.isDefined, "precondition: the canvas shows no group box")
+    box.get
+
+  /** A client point on the background of the group box: in the box, on no node and on no arrow. */
+  private def onGroupBackground(canvas: TestCanvas): (Double, Double) = onBackgroundOf(groupBox(canvas))
+
+  /** A client point well inside the group box `box`, where a person presses: at least 8 px from each side of the
+    * border shape, not on a label of a group, not on a node and not on an arrow, and not in the box of another group
+    * inside `box`.
+    *
+    * The test does not ask for an element of `box` under the point. Graphviz draws the border of a group with
+    * `fill="none"`, and an svg shape with no fill takes no pointer events inside it. Thus only the border line and
+    * the label are elements of the group under the pointer. Before the fix, a press inside the box went to the
+    * background of the graph.
+    */
+  private def onBackgroundOf(box: dom.Element): (Double, Double) =
+    val margin = 8.0
+    val shape  = Option(box.querySelector("polygon, path")).get
+    val r      = shape.getBoundingClientRect()
+    def within(x: Double, y: Double, q: dom.DOMRect, pad: Double) =
+      x >= q.left - pad && x <= q.right + pad && y >= q.top - pad && y <= q.bottom + pad
+    val svgRoot = box.ownerDocument.documentElement
+    val clusters = Option(box.parentNode).toSeq.flatMap:
+      case parent: dom.Element => parent.querySelectorAll("g.cluster").toSeq.collect { case e: dom.Element => e }
+      case _                   => Nil
+    val innerBoxes = clusters
+      .filterNot(_ eq box)
+      .flatMap(c => Option(c.querySelector("polygon, path")).map(_.getBoundingClientRect()))
+      .filter(q => q.left >= r.left && q.right <= r.right && q.top >= r.top && q.bottom <= r.bottom)
+    val labels = clusters.flatMap(_.querySelectorAll("text").toSeq.collect { case t: dom.Element => t.getBoundingClientRect() })
+    val fine   = (1 to 19).map(_ * 0.05).toVector
+    val candidates =
+      (for
+        fx <- Vector(0.1, 0.9, 0.5, 0.2, 0.8)
+        fy <- Vector(0.9, 0.1, 0.5, 0.2, 0.8)
+      yield (fx, fy)) ++ (for fx <- fine; fy <- fine yield (fx, fy))
+    val free = candidates.map((fx, fy) => (r.left + r.width * fx, r.top + r.height * fy)).find: (x, y) =>
+      val inside = x >= r.left + margin && x <= r.right - margin && y >= r.top + margin && y <= r.bottom - margin
+      val under  = dom.document.elementsFromPoint(x, y)
+      inside &&
+      !labels.exists(within(x, y, _, 2)) &&
+      !innerBoxes.exists(within(x, y, _, 2)) &&
+      under.forall(e => e.closest("g.node, g.edge") == null && !(e.tagName.equalsIgnoreCase("text") && e.closest("g.cluster") != null))
+    check(free.isDefined, s"precondition: no point well inside the group box (${r.left}, ${r.top}, ${r.width}, ${r.height})")
+    free.get
+
+  /** Drag the group box: press at `p` on it, move in `steps` steps by `(dx, dy)` client pixels in all, and release. */
+  private def dragGroup(canvas: TestCanvas, p: (Double, Double), dx: Double, dy: Double, steps: Int = 4)(
+      beforeRelease: => Unit = ()
+  ): Unit =
+    val (x0, y0) = p
+    press(dom.document.elementFromPoint(x0, y0), x0, y0)
+    for i <- 1 to steps do moveTo(canvas, x0 + dx * i / steps, y0 + dy * i / steps, alt = true)
+    beforeRelease
+    release(canvas, x0 + dx, y0 + dy, alt = true)
+
+  test("a drag of the background of a group box in a free layout moves all the nodes of the group"):
+    withFreeCanvas(dot, a): canvas =>
+      val group = canvas.state.fullGraphNow().membership(a)
+      check(group.isDefined, "precondition: a is not in a group")
+      canvas.state.selection.set(ElementIds.from(c))
+      val (a0, b0, c0, d0) = (point(canvas, a), point(canvas, b), point(canvas, c), point(canvas, d))
+      val scale    = pxPerPoint(canvas.nodeGroup(a).get)
+      val (dx, dy) = (-30.0, 20.0)
+      canvas.state.history.markGesture()
+      dragGroup(canvas, onGroupBackground(canvas), dx, dy)()
+      val (a1, b1) = (point(canvas, a), point(canvas, b))
+      near(a1.x - a0.x, dx / scale, "the x move of the member a")
+      near(a1.y - a0.y, -dy / scale, "the y move of the member a (the layout y goes up)")
+      near(b1.x - b0.x, dx / scale, "the x move of the member b")
+      near(b1.y - b0.y, -dy / scale, "the y move of the member b")
+      same(point(canvas, c), c0, "a node outside the group moved")
+      same(point(canvas, d), d0, "a node outside the group moved")
+      same(canvas.state.selection.now(), ElementIds.from(group.get), "the drag of the group box did not select the group")
+      Future.unit
+
+  test("a drag of the label of a group box in a free layout moves all the nodes of the group"):
+    withFreeCanvas(dot, a): canvas =>
+      val label = Option(groupBox(canvas).querySelector("text"))
+      check(label.isDefined, "precondition: the group box has no label")
+      val (a0, b0) = (point(canvas, a), point(canvas, b))
+      dragGroup(canvas, centerOf(label.get), 40, -10)()
+      val (a1, b1) = (point(canvas, a), point(canvas, b))
+      check(a1 != a0, "a drag of the label of the group did not move the member a")
+      near(b1.x - b0.x, a1.x - a0.x, "the x move of the member b")
+      near(b1.y - b0.y, a1.y - a0.y, "the y move of the member b")
+      Future.unit
+
+  /** The shape of the group box: its border polygon or path. The client box of the whole group is not a good measure:
+    * the selection ring of a selected group is in the group, outside its border, and the press selects the group.
+    */
+  private def groupShape(canvas: TestCanvas): dom.Element =
+    Option(groupBox(canvas).querySelector("polygon, path")).get
+
+  test("during a drag of a group box, the box and its nodes follow the pointer"):
+    withFreeCanvas(dot, a): canvas =>
+      val box0  = groupShape(canvas).getBoundingClientRect()
+      val node0 = centerOf(shapeOf(canvas.nodeGroup(a).get))
+      val (dx, dy) = (50.0, 30.0)
+      var during = Option.empty[(Double, Double, Double, Double)]
+      dragGroup(canvas, onGroupBackground(canvas), dx, dy) {
+        val box  = groupShape(canvas).getBoundingClientRect()
+        val node = centerOf(shapeOf(canvas.nodeGroup(a).get))
+        during = Some((box.left - box0.left, box.top - box0.top, node._1 - node0._1, node._2 - node0._2))
+      }
+      val (bx, by, nx, ny) = during.get
+      check(math.abs(bx - dx) <= 1 && math.abs(by - dy) <= 1, f"during the drag the group box moved by ($bx%.1f, $by%.1f), and the pointer by ($dx, $dy)")
+      check(math.abs(nx - dx) <= 1 && math.abs(ny - dy) <= 1, f"during the drag the member a moved by ($nx%.1f, $ny%.1f), and the pointer by ($dx, $dy)")
+      Future.unit
+
+  test("a click on the background of a group box selects the group and moves nothing"):
+    withFreeCanvas(dot, a): canvas =>
+      val group   = canvas.state.fullGraphNow().membership(a).get
+      val layout0 = layoutOf(canvas)
+      dragGroup(canvas, onGroupBackground(canvas), 1, 1, steps = 1)()
+      same(layoutOf(canvas), layout0, "a click on the group box changed the layout")
+      same(canvas.state.selection.now(), ElementIds.from(group), "a click on the group box did not select the group")
+      // A click with no move. A selection rectangle with no size selects the element under the pointer, and inside
+      // the box that is the background: so only a press of the group selects the group here.
+      canvas.state.selection.set(ElementIds.from(c))
+      val (x0, y0) = onGroupBackground(canvas)
+      press(dom.document.elementFromPoint(x0, y0), x0, y0)
+      val action = canvas.state.mouseAction.now()
+      check(action match { case _: MouseAction.MoveNodesAction => true; case _ => false }, s"a press inside the group box is $action")
+      release(canvas, x0, y0)
+      same(canvas.state.selection.now(), ElementIds.from(group), "a click with no move inside the group box did not select the group")
+      same(layoutOf(canvas), layout0, "a click with no move changed the layout")
+      Future.unit
+
+  test("a drag of a group box is one undo step, and redo puts the drag back"):
+    withFreeCanvas(dot, a): canvas =>
+      val frozen = layoutOf(canvas)
+      dragGroup(canvas, onGroupBackground(canvas), 30, 30, steps = 8)()
+      val moved = layoutOf(canvas)
+      check(moved != frozen, "precondition: the drag of the group box did not move the group")
+      check(canvas.state.history.canUndoNow, "the drag of the group box is not a step of the history")
+      canvas.state.history.undo()
+      same(layoutOf(canvas), frozen, "one undo did not revert the whole drag of the group box")
+      canvas.state.history.redo()
+      same(layoutOf(canvas), moved, "redo did not put the drag of the group box back")
+      Future.unit
+
+  test("a drag of a group box in a larger selection moves the whole selection"):
+    withFreeCanvas(dot, a): canvas =>
+      val group = canvas.state.fullGraphNow().membership(a).get
+      canvas.state.selection.set(ElementIds.from(group, c))
+      val (a0, b0, c0, d0) = (point(canvas, a), point(canvas, b), point(canvas, c), point(canvas, d))
+      dragGroup(canvas, onGroupBackground(canvas), 40, 30)()
+      val a1 = point(canvas, a)
+      check(a1 != a0, "the drag of the group box did not move the member a")
+      for (id, p0) <- Seq(b -> b0, c -> c0) do
+        val p1 = point(canvas, id)
+        near(p1.x - p0.x, a1.x - a0.x, s"the x move of the selected node $id")
+        near(p1.y - p0.y, a1.y - a0.y, s"the y move of the selected node $id")
+      same(point(canvas, d), d0, "a node that is not selected moved")
+      same(canvas.state.selection.now(), ElementIds.from(group, c), "the drag changed the selection")
+      Future.unit
+
+  private val nested =
+    """digraph G {
+      |  subgraph cluster_outer { label="Outer"; x; subgraph cluster_inner { label="Inner"; y; z } }
+      |  x -> y
+      |  z -> w
+      |}""".stripMargin
+
+  /** The box of the group that holds the node `member` directly. */
+  private def boxOfGroupOf(canvas: TestCanvas, member: NodeId): dom.Element =
+    val group = canvas.state.fullGraphNow().membership(member)
+    check(group.isDefined, s"precondition: $member is not in a group")
+    val box = canvas.box.querySelectorAll("g.cluster").toSeq.collectFirst:
+      case e: dom.Element if e.id == group.get.toSvg => e
+    check(
+      box.isDefined,
+      s"precondition: the canvas shows no box for the group ${group.get}: " +
+        canvas.box.querySelectorAll("g.cluster").toSeq.collect { case e: dom.Element => e.id }.mkString(", ")
+    )
+    box.get
+
+  // `neato` draws only the top groups of a free layout: it does not draw the box of a nested group. Thus the test
+  // reads the boxes that move from the plan of the drag, and it measures the nodes on the canvas.
+  test("a drag of a group box moves the nodes of its nested groups, and the plan moves the nested box too"):
+    val (x, y, z, w) = (NodeId("x"), NodeId("y"), NodeId("z"), NodeId("w"))
+    withFreeCanvas(nested, x): canvas =>
+      val graph = canvas.state.fullGraphNow()
+      val outer = graph.membership(x)
+      val inner = graph.membership(y)
+      check(outer.isDefined && inner.isDefined && graph.membership(inner.get) == outer, "precondition: y is not in a nested group")
+      val plan = canvas.state.startNodeDrag(outer.get)
+      check(plan.isDefined, "the state refused a drag of the group outer")
+      same(plan.get.nodes, Set(x, y, z), "the nodes of a drag of the group outer")
+      same(plan.get.groups, Set(outer.get, inner.get), "the group boxes of a drag of the group outer")
+      val (x0, y0, z0, w0) = (point(canvas, x), point(canvas, y), point(canvas, z), point(canvas, w))
+      val scale    = pxPerPoint(canvas.nodeGroup(x).get)
+      val (dx, dy) = (30.0, 24.0)
+      dragGroup(canvas, onBackgroundOf(boxOfGroupOf(canvas, x)), dx, dy)()
+      for (id, p0) <- Seq(x -> x0, y -> y0, z -> z0) do
+        val p1 = point(canvas, id)
+        near(p1.x - p0.x, dx / scale, s"the x move of $id")
+        near(p1.y - p0.y, -dy / scale, s"the y move of $id")
+      same(point(canvas, w), w0, "a node outside the group moved")
+      Future.unit
+
   test("one drag is one undo step, and redo puts the drag back"):
     withFreeCanvas(dot, a): canvas =>
       val frozen = layoutOf(canvas)
@@ -352,12 +562,17 @@ class NodeDragSpec extends FunSuite with TestHelpers with LoggedChecks with Canv
     withFreeCanvas(dot, a): canvas =>
       canvas.state.selection.set(ElementIds())
       val layout0 = layoutOf(canvas)
-      // A start point beside the node a, on the svg and on no node and no arrow (a group box is fine: it is not a
-      // node). The end point is at the opposite corner of a, so that the rectangle covers a.
+      // A start point beside the node a, on the svg and on no node, no arrow and no group box: in a free layout, a
+      // press on a group box drags the group. The border of a group box has no fill, so the inside of the box is not
+      // under the pointer: the test reads the client box of each border. The end point is at the opposite corner of
+      // a, so that the rectangle covers a.
       val ra = canvas.nodeGroup(a).get.getBoundingClientRect()
+      val groupBoxes = canvas.box.querySelectorAll("g.cluster").toSeq.collect { case e: dom.Element => e }
+        .flatMap(g => Option(g.querySelector("polygon, path")).map(_.getBoundingClientRect()))
       def free(x: Double, y: Double): Boolean =
         val under = dom.document.elementsFromPoint(x, y)
-        under.exists(_ eq canvas.svg) && under.forall(e => e.closest("g.node, g.edge") == null)
+        under.exists(_ eq canvas.svg) && under.forall(e => e.closest("g.node, g.edge, g.cluster") == null) &&
+          !groupBoxes.exists(r => x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2)
       val corners = for
         k      <- (6 to 60 by 3).toVector
         (x, y) <- Vector((ra.left - k, ra.top - k), (ra.right + k, ra.top - k), (ra.left - k, ra.bottom + k), (ra.right + k, ra.bottom + k))
@@ -418,6 +633,24 @@ class NodeDragSpec extends FunSuite with TestHelpers with LoggedChecks with Canv
           canvas.state.history.undo()
           check(!layoutOf(canvas).hasPositions, s"one undo did not revert Freeze: ${layoutOf(canvas)}")
 
+  // In an automatic diagram, a press on a group box keeps its old meaning: a drag there draws a selection rectangle.
+  // A group box covers a large part of a drawing, and a rectangle from inside a group selects a part of the group.
+  // So the drag offers no Freeze, unlike a drag on a node, where a drag has no other meaning.
+  test("a drag on a group box of an automatic diagram moves nothing, draws a selection rectangle, and offers no Freeze"):
+    withCanvas(dot, a): canvas =>
+      sizeLikeApp(canvas)
+      val before   = canvas.svg
+      val (x0, y0) = onGroupBackground(canvas)
+      press(dom.document.elementFromPoint(x0, y0), x0, y0)
+      moveTo(canvas, x0 + 40, y0 + 30)
+      val action = canvas.state.mouseAction.now()
+      check(action match { case _: MouseAction.ExtendSelectionAction => true; case _ => false }, s"the action is $action")
+      release(canvas, x0 + 40, y0 + 30)
+      check(!layoutOf(canvas).hasPositions, s"a drag of an automatic diagram stored positions: ${layoutOf(canvas)}")
+      check(canvas.svg eq before, "a drag of an automatic diagram drew the diagram again")
+      Waits.after(100).map: _ =>
+        check(freezeOffer(canvas).isEmpty, "a drag on a group box of an automatic diagram offered Freeze")
+
   // ------------------------------------------------------------ Mermaid
 
   private def mermaidNode(canvas: TestCanvas, id: NodeId): Option[dom.Element] =
@@ -439,6 +672,34 @@ class NodeDragSpec extends FunSuite with TestHelpers with LoggedChecks with Canv
         near(moved.x - start.x, 40 / scale, "the x move of B")
         near(moved.y - start.y, 30 / scale, "the y move of B")
         same(point(canvas, NodeId("A")), LayoutPoint(0, 0), "A moved")
+
+  private val mermaidSubgraph =
+    """flowchart LR
+      |  subgraph S [Group]
+      |    A --> B
+      |  end
+      |  B --> C
+      |""".stripMargin
+
+  test("a drag of the box of a Mermaid flowchart subgraph in a free layout moves all the nodes of the subgraph"):
+    withCanvasWhen(mermaidSubgraph, "the Mermaid drawing shows the node B")(cv => mermaidNode(cv, NodeId("B")).isDefined): canvas =>
+      canvas.state.animateLayoutChanges.set(false)
+      sizeLikeApp(canvas)
+      val before = canvas.svg
+      canvas.state.history.markGesture()
+      canvas.state.placeNodes(Map(NodeId("A") -> LayoutPoint(0, 0), NodeId("B") -> LayoutPoint(200, 0), NodeId("C") -> LayoutPoint(400, 0)))
+      redrawn(canvas, before, NodeId("B")).map: _ =>
+        val group = canvas.state.fullGraphNow().membership(NodeId("A"))
+        check(group.isDefined, "precondition: A is not in a group")
+        val (a0, b0) = (point(canvas, NodeId("A")), point(canvas, NodeId("B")))
+        val scale    = pxPerPoint(canvas.nodeGroup(NodeId("A")).get)
+        dragGroup(canvas, onGroupBackground(canvas), 40, -30)()
+        for (id, p0) <- Seq(NodeId("A") -> a0, NodeId("B") -> b0) do
+          val p1 = point(canvas, id)
+          near(p1.x - p0.x, 40 / scale, s"the x move of $id")
+          near(p1.y - p0.y, 30 / scale, s"the y move of $id")
+        same(point(canvas, NodeId("C")), LayoutPoint(400, 0), "C moved")
+        same(canvas.state.selection.now(), ElementIds.from(group.get), "the drag of the subgraph box did not select the subgraph")
 
   test("a drag on a node of an automatic Mermaid flowchart offers Freeze"):
     withCanvasWhen(mermaid, "the Mermaid drawing shows the node A")(cv => mermaidNode(cv, NodeId("A")).isDefined): canvas =>

@@ -9,7 +9,7 @@ import org.jpablo.graphexplorer.gxcore.layout.BendPath
 import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
 import org.jpablo.graphexplorer.viewer.backends.graphviz.BendRender
 import org.jpablo.graphexplorer.viewer.components.toSvgPoint
-import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementId, ElementIds, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementId, ElementIds, GroupId, GroupMemberId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.mouseActions.*
 import org.jpablo.graphexplorer.viewer.state.mouseActions.MouseAction.*
 import org.jpablo.graphexplorer.viewer.state.{CanvasTransform, DiagramSelectionOps, ManualLayoutOps, RecordCellOps, SelectedCell, UIState}
@@ -165,12 +165,49 @@ def SvgCanvas(
           .filter(viewerOps.isGraphNodeNow)
       case _ => None
 
-  /** A click on the node `id`: the selection rule of a click (Shift adds or removes the node). */
-  def clickOn(id: NodeId, shift: Boolean): Unit =
+  /** The group of the full graph whose box is under a press at the client point `at`: its background, its border or
+    * its label, and not a node or an arrow in it. Only a free layout gives a group press. In another diagram, a press
+    * on a group box starts a selection rectangle, as before (ADR 0004).
+    *
+    * Graphviz draws the border of a group with `fill="none"`. An svg shape with no fill takes no pointer events
+    * inside it, so a press inside the box hits the background of the graph, and not the group. Thus a press on the
+    * background finds the group with a test of the geometry: the smallest drawn box that holds the point. A nested
+    * box is smaller than its parent, so a press in it gives the nested group.
+    */
+  def pressedGroup(target: dom.EventTarget, at: ClientPoint): Option[GroupId] =
+    def groupOf(cluster: dom.Element): Option[GroupId] =
+      SelectableElement.fromDomElement(cluster, strategy).flatMap(_.groupId).filter(viewerOps.isGraphGroupNow)
+    target match
+      case el: dom.Element if viewerOps.drawsFreeLayoutNow =>
+        Option(el.closest(strategy.allSelector)) match
+          case Some(hit) => Some(hit).filter(strategy.isCluster).flatMap(groupOf)
+          case None if onBackground(el) =>
+            mainGroup
+              .querySelectorAll(strategy.clusterSelector)
+              .toSeq
+              .collect { case c: dom.Element => c }
+              .flatMap: c =>
+                Option(c.querySelector("polygon, path")).map(_.getBoundingClientRect()).collect:
+                  case r if at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom => (c, r.width * r.height)
+              .sortBy(_._2)
+              .iterator
+              .flatMap((c, _) => groupOf(c))
+              .nextOption()
+          case None => None
+      case _ => None
+
+  /** True when `el` is the background of the drawing: the svg, or a shape of the root group of the drawing (the sheet
+    * of Graphviz). A control on the canvas is not.
+    */
+  def onBackground(el: dom.Element): Boolean =
+    (el eq rawSvg.ref) || ((el.parentNode eq mainGroup) && !el.tagName.equalsIgnoreCase("g"))
+
+  /** A click on the node or the group `id`: the selection rule of a click (Shift adds or removes the element). */
+  def clickOn(id: GroupMemberId, shift: Boolean): Unit =
     viewerOps.selection.updateSelectionStatus(id)(shift)
 
-  /** A move of the pointer during a press on a node. The action changes only at a change of phase: a move of a drag
-    * writes the svg directly, and the signals of the canvas do not run for each move.
+  /** A move of the pointer during a press on a node or on a group box. The action changes only at a change of phase:
+    * a move of a drag writes the svg directly, and the signals of the canvas do not run for each move.
     */
   def onNodePressMove(a: MoveNodesAction, end: ClientPoint, alt: Boolean): Unit =
     a.phase match
@@ -190,7 +227,7 @@ def SvgCanvas(
         nodeDrag.foreach(_.update(end.x - a.rect.start.x, end.y - a.rect.start.y, alt))
       case _ => ()
 
-  /** The release of a press on a node: a click selects, and a drag stores one move. */
+  /** The release of a press on a node or on a group box: a click selects, and a drag stores one move. */
   def onNodePressEnd(a: MoveNodesAction): Unit =
     mouseAction.inactive()
     a.phase match
@@ -435,6 +472,8 @@ def SvgCanvas(
         // A press on a node of a diagram with a graph starts a node press. A short move is a click, and a longer move
         // drags the nodes (see `onNodePressMove`). A press on a node that is already selected waits for the release
         // to select, so that a drag keeps a multi-selection. A press on any other node selects at once, as before.
+        // In a free layout, a press on a group box acts as a press on a node of the group: a drag moves all the
+        // nodes of the group (see `pressedGroup`).
         onMouseDown.filter(leftButton).map(ev => (ev, clientCoords(ev))) --> { case (ev, (pos, shift)) =>
           cancelNodeDrag()
           val result = handleElementClick(
@@ -443,7 +482,7 @@ def SvgCanvas(
             findClosestElementId(js.Array(ev.target.asInstanceOf[dom.Element]), strategy = strategy)
           )
           val rect = MouseActionRect(pos, pos, shift)
-          (result, pressedNode(ev.target)) match
+          (result, pressedNode(ev.target).orElse(pressedGroup(ev.target, pos))) match
             case (ClickResult.Edited, _) => ()
             case (ClickResult.CellSelected, Some(node)) =>
               mouseAction.start(MoveNodesAction(rect, node, ev.altKey, clickOnRelease = false, NodePress.Pending))

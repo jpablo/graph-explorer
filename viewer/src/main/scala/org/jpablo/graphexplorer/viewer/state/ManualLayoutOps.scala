@@ -154,8 +154,12 @@ trait ManualLayoutOps:
   /** The renderer that draws the diagram now. */
   private[state] def rendererNow: Renderer = rendererObs.now()
 
-  /** The answer to a drag of nodes: the nodes to move, or no drag. */
-  def startNodeDrag(pressed: NodeId): Option[ManualLayoutOps.NodeDragPlan] =
+  /** The answer to a press and a move on a node or on the box of a group: the nodes to move, or no drag.
+    *
+    * A press on the box of a group acts as a press on a node of that group: it moves all the nodes of the group, also
+    * the nodes of the nested groups. The center of one drawn node of the group snaps to the grid.
+    */
+  def startNodeDrag(pressed: GroupMemberId): Option[ManualLayoutOps.NodeDragPlan] =
     // A lock protects the source, not the layout (ADR 0004). So a locked diagram takes a drag.
     if renderOnlyNow then None
     else if !hasFreeLayoutNow then
@@ -167,30 +171,68 @@ trait ManualLayoutOps:
       None
     else
       val places = nodePlacesNow()
-      places.get(pressed).map: from =>
+      val nodes  = nodesToDrag(pressed).filter(places.contains)
+      val anchor = pressed match
+        case id: NodeId  => Some(id).filter(places.contains)
+        case id: GroupId => nodesOfGroupNow(id).filter(places.contains).minByOption(_.value)
+      anchor.flatMap(id => places.get(id).map(id -> _)).map: (id, from) =>
         // Auto fits the view again after each layout, so the drawing moved under the pointer after each drop. The
         // person places the nodes on the screen, so the drag sets Auto to off, as a pan does. The anchor of the
         // next layout then keeps the dropped node where the person dropped it.
         if autoFit.now() then autoFit.set(false)
-        ManualLayoutOps.NodeDragPlan(nodesToDrag(pressed).filter(places.contains), pressed, from, layoutOffsetNow())
+        ManualLayoutOps.NodeDragPlan(nodes, id, from, layoutOffsetNow(), groupsMovedWith(nodes, places.keySet))
 
-  /** The nodes that a drag from the node `pressed` moves. A press on a node of the selection, or on a member of a
-    * selected group, moves the selected nodes and each node in a selected group. A press on another node moves only
-    * that node.
+  /** The nodes that a drag from `pressed` (a node or the box of a group) moves. A press on a selected element, or on
+    * an element in a selected group, moves the selected nodes and each node in a selected group. A press on another
+    * node moves only that node. A press on the box of another group moves the nodes of that group.
     */
-  def nodesToDrag(pressed: NodeId): Set[NodeId] =
-    if inDragSelection(pressed) then selectedNodesNow() else Set(pressed)
+  def nodesToDrag(pressed: GroupMemberId): Set[NodeId] =
+    if inDragSelection(pressed) then selectedNodesNow()
+    else
+      pressed match
+        case id: NodeId  => Set(id)
+        case id: GroupId => nodesOfGroupNow(id)
+
+  /** Each node of the full graph in the group `id`, also in its nested groups. */
+  private def nodesOfGroupNow(id: GroupId): Set[NodeId] =
+    val graph = fullGraphNow()
+    ManualLayoutOps.nodesWithin(graph.nodeIds, graph.membership, Set(id))
+
+  /** The groups whose box moves with a drag of `nodes`: each group with a drawn node, where the drag moves all the
+    * drawn nodes. `drawn` gives the drawn nodes.
+    */
+  private def groupsMovedWith(nodes: Set[NodeId], drawn: Set[NodeId]): Set[GroupId] =
+    if nodes.isEmpty then Set.empty
+    else
+      val graph = fullGraphNow()
+      val shown = graph.nodeIds.filter(drawn.contains)
+      graph.groupIds.filter: g =>
+        val inside = ManualLayoutOps.nodesWithin(shown, graph.membership, Set(g))
+        inside.nonEmpty && inside.subsetOf(nodes)
 
   /** True when `id` is a node of the full graph. A collapsed group box is not. */
   def isGraphNodeNow(id: NodeId): Boolean = fullGraphNow().nodeIds.contains(id)
+
+  /** True when `id` is a group of the full graph. */
+  def isGraphGroupNow(id: GroupId): Boolean = fullGraphNow().groupIds.contains(id)
 
   /** Each arrow of the visible graph, with its source and its target: the arrows of the drawing. */
   def drawnArrowEndsNow(): Iterable[(ArrowId, NodeId, NodeId)] =
     visibleGraphNow().arrows.values.map(a => (a.id, a.source, a.target))
 
-  /** True when the node is selected, or is in a selected group. A drag from it then moves the whole selection. */
-  def inDragSelection(id: NodeId): Boolean =
-    selection.now().contains(id) || selectedNodesNow().contains(id)
+  /** True when the node or the group `id` is selected, or is in a selected group. A drag from it then moves the whole
+    * selection.
+    */
+  def inDragSelection(id: GroupMemberId): Boolean =
+    val selected = selection.now()
+    val graph    = fullGraphNow()
+    // A walk up the groups, with a limit, as in `nodesWithin`.
+    Iterator
+      .iterate(Option[GroupMemberId](id))(_.flatMap(graph.membership))
+      .take(64)
+      .takeWhile(_.isDefined)
+      .flatten
+      .exists(selected.contains)
 
   /** True when a node is selected, or a group with a node. */
   def hasSelectedNodesNow: Boolean = selectedNodesNow().nonEmpty
@@ -354,11 +396,19 @@ object ManualLayoutOps:
   /** A drag of nodes that the state accepts.
     *
     * @param nodes   the nodes that move
-    * @param pressed the node under the pointer at the start
+    * @param pressed the node whose center snaps to the grid: the node under the pointer at the start, or a node of the
+    *                pressed group
     * @param from    the place of `pressed` in the frame of the layout at the start
     * @param offset  the offset from the frame of the drawing to the frame of the layout ([[ManualLayoutOps.layoutOffsetNow]])
+    * @param groups  the groups whose box moves with the nodes: the drag moves all the drawn nodes of each of them
     */
-  final case class NodeDragPlan(nodes: Set[NodeId], pressed: NodeId, from: LayoutPoint, offset: (Double, Double))
+  final case class NodeDragPlan(
+      nodes:   Set[NodeId],
+      pressed: NodeId,
+      from:    LayoutPoint,
+      offset:  (Double, Double),
+      groups:  Set[GroupId] = Set.empty
+  )
 
   /** The move of a drag, in layout points, for a raw move `(dx, dy)` of the node at `from`. With `snap`, the move puts
     * the center of that node on the grid of `grid` points. The other nodes of the drag get the same move.

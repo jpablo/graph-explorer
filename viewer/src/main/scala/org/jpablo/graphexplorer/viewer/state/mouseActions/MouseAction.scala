@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.state.mouseActions
 
 import com.raquo.airstream.state.SourceVar
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
-import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, ArrowId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, ArrowId, GroupMemberId}
 import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, MouseActionRect}
 
 import scala.util.Success
@@ -26,16 +26,19 @@ enum MouseAction derives CanEqual:
   )
   case MoveArrowEndpointAction(rect: MouseActionRect, originator: SelectableElement, endpoint: ArrowEndpoint)
 
-  /** A press on a node (manual layout, ADR 0004). Until the pointer moves past [[NodePress.ThresholdPx]], the press
-    * is a click. Then the press becomes a drag of the nodes, or the canvas refuses it.
+  /** A press on a node, or on a group box of a free layout (manual layout, ADR 0004). Until the pointer moves past
+    * [[NodePress.ThresholdPx]], the press is a click. Then the press becomes a drag of the nodes, or the canvas
+    * refuses it.
     *
+    * @param pressed
+    *   the node or the group under the pointer at the start. A drag of a group moves all the nodes of the group.
     * @param alt
     *   true while the Alt key (⌥) is down: the drag does not snap to the grid.
     * @param clickOnRelease
     *   true when the release of a click must still select: a press on a selected node keeps a multi-selection, so
     *   that a drag can move all of it.
     */
-  case MoveNodesAction(rect: MouseActionRect, pressed: NodeId, alt: Boolean, clickOnRelease: Boolean, phase: NodePress)
+  case MoveNodesAction(rect: MouseActionRect, pressed: GroupMemberId, alt: Boolean, clickOnRelease: Boolean, phase: NodePress)
 
   /** A press on a bend handle or on the path of the selected arrow of a free layout (ADR 0004, part 4). As for a node,
     * a short move is a click. A longer move drags the bend.
