@@ -77,6 +77,36 @@ object FreeLayout:
       .flatMap: (prefix, same) =>
         same.sortBy(_.seq).zipWithIndex.map((arrow, i) => arrow.id -> s"$prefix#${i + 1}")
 
+  /** The layout after a canvas edit from `before` to `after` that deletes nodes or arrows (ADR 0004).
+    *
+    *   - Each node of `before` that `after` does not have loses its place. Else a new node with the same id (the
+    *     next free letter id) goes to the old place.
+    *   - Each arrow of `before` that `after` does not have loses its bends. Else a new arrow with the same ends
+    *     takes the old bends.
+    *   - Each arrow that stays gets its bends under its new key. The key counts the arrows with the same ends, so
+    *     the delete of the first of two parallel arrows changes the key of the second from `#2` to `#1`.
+    *   - A key or an id that `before` does not have stays: the layout keeps them (see `DiagramLayout`).
+    *
+    * The mode does not change: a manual layout with no position left stays manual. An edit of the source does not
+    * use this. A person can cut a line of the source and paste it again, and the node then keeps its place.
+    */
+  def afterRemoval(layout: DiagramLayout, before: ViewerGraph, after: ViewerGraph): DiagramLayout =
+    val goneNodes = (before.nodeIds -- after.nodeIds).map(_.value)
+    val oldKeys   = arrowKeys(before)
+    val newKeys   = arrowKeys(after)
+    val known     = oldKeys.values.toSet
+    val rekeyed =
+      for
+        (id, newKey) <- newKeys
+        oldKey       <- oldKeys.get(id)
+        entry        <- layout.arrows.get(oldKey)
+      yield newKey -> entry
+    val next = layout.copy(
+      nodes = layout.nodes -- goneNodes,
+      arrows = layout.arrows.filterNot((key, _) => known.contains(key)) ++ rekeyed
+    )
+    if next == layout then layout else next.copy(manual = layout.isManual)
+
   /** The bend points of each arrow of `graph` that has bend points, by its id (part 4 of the feature).
     *
     * The bends apply only in a free layout (the manual mode). An automatic diagram draws with its own engine, and that

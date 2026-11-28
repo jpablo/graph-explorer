@@ -303,10 +303,13 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
 
     val delete = Command(
       "Delete selection",
-      // With a record CELL selected, Backspace removes the cell — not the node.
-      () => if !state.recordCells.removeSelectedCell() then state.selection.deleteSelection(),
+      // With a bend point of the selected arrow selected, Backspace removes the point, not the arrow. With a record
+      // CELL selected, Backspace removes the cell — not the node. The Delete key does the same (see
+      // `normalizeShortcut`).
+      () =>
+        if !state.deleteSelectedBend() && !state.recordCells.removeSelectedCell() then state.selection.deleteSelection(),
       shortcut = Some(Shortcut(KeyValue.Backspace)),
-      description = Some("Delete selected nodes (records: the selected cell)")
+      description = Some("Delete selected nodes (records: the selected cell; arrows: the selected bend point)")
     )
 
     val duplicate = Command(
@@ -341,8 +344,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
 
     val clearSelection = Command(
       "Clear selection",
-      // Escape pops ONE level: a selected record cell first, then the selection.
-      () => if !state.recordCells.escapeCell() then state.selection.clear(),
+      // Escape pops ONE level: a selected bend point or record cell first, then the selection.
+      () => if !state.clearSelectedBend() && !state.recordCells.escapeCell() then state.selection.clear(),
       shortcut = Some(Shortcut(KeyValue.Escape))
     )
 
@@ -1035,8 +1038,12 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
   // Normalize shortcut matching to reduce layout-specific hacks:
   //  - Letters: compare case-insensitively by lowercasing the key, but keep `shift` to allow distinct bindings (e.g., b vs B).
   //  - Single non-alphanumeric symbols (e.g., '+', '-', '.', ','): ignore `shift` in matching, since key already encodes the symbol.
+  //  - The Delete key (forward delete) is Backspace: both delete the selection.
   private def normalizeShortcut(sh: Shortcut): Shortcut =
-    val keyLower = if sh.key.length == 1 && sh.key.head.isLetter then sh.key.toLowerCase else sh.key
+    val keyLower =
+      if sh.key.length == 1 && sh.key.head.isLetter then sh.key.toLowerCase
+      else if sh.key == "Delete" then KeyValue.Backspace
+      else sh.key
     val isSymbol = sh.key.length == 1 && !sh.key.head.isLetterOrDigit
     if isSymbol then sh.copy(key = keyLower, shift = false) else sh.copy(key = keyLower)
 

@@ -59,6 +59,18 @@ final class UndoHistory[S](mergeWindowMs: Double = 1000, limit: Int = 200)(using
       mergeable = false
       step.after
 
+  /** Change each state of each step with `f`, the undo steps and the redo steps. A step that `f` makes into no change
+    * (the same state before and after) goes away.
+    */
+  def mapStates(f: S => S): Unit =
+    def mapped(steps: ArrayBuffer[Step]): Vector[Step] =
+      steps.toVector.map(s => s.copy(before = f(s.before), after = f(s.after))).filter(s => s.before != s.after)
+    val (d, u) = (mapped(done), mapped(undone))
+    done.clear()
+    done ++= d
+    undone.clear()
+    undone ++= u
+
   /** Remove all the steps. */
   def clear(): Unit =
     done.clear()

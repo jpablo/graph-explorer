@@ -1308,6 +1308,14 @@ svg {
       }
     }
 
+    // A click on a handle selects its bend point: Delete or Backspace then removes it. The selected handle is filled
+    // with the control color, and its ring is white.
+    .gx-bend-handle.gx-bend-handle-selected circle {
+      fill: var(--gx-control);
+      stroke: white;
+      stroke-width: 2px;
+    }
+
     svg.gx-bend-dragging {
       cursor: move;
 

@@ -79,6 +79,25 @@ trait DiagramPersistence:
     */
   def saveLayoutNow(state: DiagramSnapshot)(using ExecutionContext): Future[SaveResult] = saveNow(state)
 
+  /** The side file on disk, after a save of the layout found that a different tool changed it or removed it
+    * (ADR 0004). The store reads the side file again for this. `None`: no conflict waits. Only a file has a side file.
+    */
+  def layoutConflict: Signal[Option[LayoutConflict]] = Signal.fromValue(None)
+
+  /** The value of [[layoutConflict]] now. */
+  def layoutConflictNow: Option[LayoutConflict] = None
+
+  /** "Keep my layout": write the layout of `state` over the side file, with the revision of the second read as the
+    * base of the compare-and-swap. The conflict ends. With no conflict, this saves the layout as a save does.
+    */
+  def keepLayoutOverDisk(state: DiagramSnapshot)(using ExecutionContext): Future[SaveResult] =
+    Future.successful(SaveResult.Saved)
+
+  /** "Use the file": the store takes the side file of the second read as its saved layout, and gives it. The
+    * conflict ends. A side file that a different tool removed gives the empty layout. `None` with no conflict.
+    */
+  def useLayoutOnDisk(): Option[DiagramLayout] = None
+
   /** The message for the person, each time the store refuses a write that
     * [[update]] started. Only the browser library can refuse a write in this
     * way (a full `localStorage`). A file reports its failures through
@@ -88,6 +107,13 @@ trait DiagramPersistence:
 
   /** Release what the store holds. Called when the view unmounts. */
   def close(): Unit
+
+/** The side file of a layout on disk, when it differs from the side file that the store read (ADR 0004).
+  *
+  * @param onDisk the layout in the side file now. The empty layout when the file is gone or does not parse.
+  * @param removed true when a different tool removed the side file
+  */
+final case class LayoutConflict(onDisk: DiagramLayout, removed: Boolean) derives CanEqual
 
 /** What a save did. §11 gives one rule per target, so the result must carry
   * more than a Boolean: a conflict is not a failure, and a target that cannot

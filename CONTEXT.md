@@ -69,7 +69,7 @@ What Graph Explorer keeps about a diagram outside its source: the tags, the note
 _Avoid_: record, record tier, diagram state
 
 **Layout**:
-The hand positions of the nodes of a diagram, and the bend points of its arrows, outside its source (ADR 0004). A diagram with a file keeps its layout in a file next to it, `<name>.layout.json`. A diagram with a layout is a free layout: each node with a position stays there, and each other node gets an automatic place.
+The hand positions of the nodes of a diagram, and the bend points of its arrows, outside its source (ADR 0004). A diagram with a file keeps its layout in a file next to it, `<file name>.layout.json` (`arch.dot.layout.json`). A diagram with a layout is a free layout: each node with a position stays there, and each other node gets an automatic place.
 _Avoid_: manual mode, positions file, pos attributes
 
 **Bend point**:

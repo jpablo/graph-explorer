@@ -454,13 +454,116 @@ pub(crate) struct LayoutFile {
     pub(crate) revision: String,
 }
 
+/// The end of the name of a layout side file.
+pub(crate) const LAYOUT_SUFFIX: &str = ".layout.json";
+
+/// The extensions of a diagram file. An old layout file (`<stem>.layout.json`)
+/// belongs to a diagram only when no other file with one of these extensions
+/// has the same stem ([`old_layout_path_of`]).
+const DIAGRAM_EXTENSIONS: &[&str] = &["dot", "gv", "mmd", "mermaid"];
+
 /// The layout side file of the diagram at `diagram_path`:
-/// `<dir>/<name>.layout.json`, with the name of the diagram with no
-/// extension, as the `<name>.assets` folder has it. The name comes from the
-/// diagram file only, so the page cannot give a path.
+/// `<dir>/<file name>.layout.json`, with the full name of the diagram, also
+/// its extension. Thus `arch.dot` and `arch.mmd` have two layout files. The
+/// name comes from the diagram file only, so the page cannot give a path.
+#[cfg(test)]
 pub(crate) fn layout_path_of(diagram_path: &str) -> std::result::Result<PathBuf, IpcError> {
-    let (_, dir, stem) = diagram_file(diagram_path)?;
-    Ok(dir.join(format!("{stem}.layout.json")))
+    let (path, dir, _) = diagram_file(diagram_path)?;
+    Ok(layout_path_in(&dir, &path))
+}
+
+/// The layout side file of a diagram at `diagram`, in the folder `dir`. The
+/// diagram does not need to exist: a rename uses this for the new name.
+pub(crate) fn layout_path_in(dir: &Path, diagram: &Path) -> PathBuf {
+    let name = diagram.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    dir.join(format!("{name}{LAYOUT_SUFFIX}"))
+}
+
+/// The name of the layout file of an older build: `<dir>/<stem>.layout.json`,
+/// with the name of the diagram with no extension. This build reads it only
+/// when the diagram is the only diagram of the folder with that stem. When
+/// `arch.dot` and `arch.mmd` are in one folder, the old `arch.layout.json`
+/// can belong to each of them, so neither reads it.
+fn old_layout_path_of(path: &Path, dir: &Path, stem: &str) -> Option<PathBuf> {
+    let own = path.file_name()?;
+    let shared = fs::read_dir(dir).ok()?.filter_map(|entry| entry.ok()).any(|entry| {
+        let other = entry.path();
+        other.file_name() != Some(own)
+            && other.file_stem().and_then(|s| s.to_str()) == Some(stem)
+            && extension_of(&other).is_some_and(|ext| DIAGRAM_EXTENSIONS.contains(&ext.as_str()))
+            && entry.file_type().map(|t| t.is_file()).unwrap_or(false)
+    });
+    if shared {
+        None
+    } else {
+        Some(dir.join(format!("{stem}{LAYOUT_SUFFIX}")))
+    }
+}
+
+/// The layout side file of a diagram as the read finds it: the file at the
+/// name of this build, or else the old file (see [`old_layout_path_of`]).
+struct SideFile {
+    /// The name that a write gives the side file.
+    path: PathBuf,
+    /// The file that holds the layout now: `path`, the old file, or `None`.
+    found: Option<(PathBuf, LayoutFile)>,
+}
+
+impl SideFile {
+    fn is_old(&self) -> bool {
+        self.found.as_ref().is_some_and(|(at, _)| at != &self.path)
+    }
+}
+
+/// Find the layout side file of the diagram at `diagram_path`. Both names
+/// must be in the access policy.
+fn side_file_of(access_policy: &AccessPolicy, diagram_path: &str) -> std::result::Result<SideFile, IpcError> {
+    let (path, dir, stem) = diagram_file(diagram_path)?;
+    let new_path = layout_path_in(&dir, &path);
+    permitted(access_policy, &new_path)?;
+    if let Some(file) = current_layout(&new_path)? {
+        return Ok(SideFile { found: Some((new_path.clone(), file)), path: new_path });
+    }
+    let old = match old_layout_path_of(&path, &dir, &stem) {
+        Some(old) => {
+            permitted(access_policy, &old)?;
+            current_layout(&old)?.map(|file| (old, file))
+        }
+        None => None,
+    };
+    Ok(SideFile { path: new_path, found: old })
+}
+
+/// The layout side file of the diagram at `diagram_path` that exists now, at
+/// the name of this build or at the old name, as the read finds it. A rename
+/// moves this file. The check reads no bytes, so a file that the page cannot
+/// read still moves with its diagram. A link at the name is refused, because
+/// a move of a link does not move the file.
+pub(crate) fn existing_layout_file_of(
+    access_policy: &AccessPolicy,
+    diagram_path: &str,
+) -> std::result::Result<Option<PathBuf>, IpcError> {
+    let (path, dir, stem) = diagram_file(diagram_path)?;
+    let exists = |at: &Path| -> std::result::Result<bool, IpcError> {
+        permitted(access_policy, at)?;
+        match fs::symlink_metadata(at) {
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(err) => Err(IpcError::new("LAYOUT_READ_FAILED", format!("{}: {err}", at.display()))),
+            Ok(meta) if !meta.is_file() => Err(IpcError::new(
+                "LAYOUT_REFUSED",
+                format!("{}: the layout file is not a regular file", at.display()),
+            )),
+            Ok(_) => Ok(true),
+        }
+    };
+    let new_path = layout_path_in(&dir, &path);
+    if exists(&new_path)? {
+        return Ok(Some(new_path));
+    }
+    match old_layout_path_of(&path, &dir, &stem) {
+        Some(old) if exists(&old)? => Ok(Some(old)),
+        _ => Ok(None),
+    }
 }
 
 /// The side file at `path` now: `None` when no file has the name. A link
@@ -490,9 +593,7 @@ pub(crate) fn read_layout_at(
     access_policy: &AccessPolicy,
     diagram_path: &str,
 ) -> std::result::Result<Option<LayoutFile>, IpcError> {
-    let path = layout_path_of(diagram_path)?;
-    permitted(access_policy, &path)?;
-    current_layout(&path)
+    Ok(side_file_of(access_policy, diagram_path)?.found.map(|(_, file)| file))
 }
 
 /// Write the layout side file of the diagram at `diagram_path`, and give the
@@ -503,6 +604,9 @@ pub(crate) fn read_layout_at(
 ///   different file on disk is a `LAYOUT_CONFLICT`, and the file stays.
 /// - `text` of `None` removes the file. The page does this when the layout
 ///   has no content (Arrange).
+/// - The file has the name of this build (`<file name>.layout.json`). When the
+///   read found the old file (`<stem>.layout.json`), the base is the revision
+///   of the old file, and a write removes the old file.
 /// - The text must be a JSON object. The page owns its schema.
 /// - The write is atomic: the bytes go into a temporary file in the folder,
 ///   and a rename gives the name (`write_file_atomic`).
@@ -522,26 +626,33 @@ pub(crate) fn write_layout_at(
             _ => return Err(refused("the layout is not a JSON object".to_string())),
         }
     }
-    let path = layout_path_of(diagram_path)?;
-    permitted(access_policy, &path)?;
-    let current = current_layout(&path)?;
-    let current_revision = current.as_ref().map(|file| file.revision.as_str());
+    let side = side_file_of(access_policy, diagram_path)?;
+    let path = side.path.clone();
+    let current_revision = side.found.as_ref().map(|(_, file)| file.revision.as_str());
     if current_revision != base_revision {
         return Err(IpcError::new(
             "LAYOUT_CONFLICT",
             format!("{} changed on disk since the page read it", path.display()),
         ));
     }
-    let failed = |why: String| IpcError::new("LAYOUT_WRITE_FAILED", format!("{}: {why}", path.display()));
+    let failed = |at: &Path, why: String| IpcError::new("LAYOUT_WRITE_FAILED", format!("{}: {why}", at.display()));
     match text {
         None => {
-            if current.is_some() {
-                fs::remove_file(&path).map_err(|err| failed(err.to_string()))?;
+            if let Some((at, _)) = &side.found {
+                fs::remove_file(at).map_err(|err| failed(at, err.to_string()))?;
             }
             Ok(None)
         }
         Some(text) => {
-            crate::write_file_atomic(&path.to_string_lossy(), text).map_err(|err| failed(format!("{err:#}")))?;
+            crate::write_file_atomic(&path.to_string_lossy(), text).map_err(|err| failed(&path, format!("{err:#}")))?;
+            // The write moves an old layout file to the name of this build: the
+            // new file has the layout, so the old file goes. A failure here
+            // leaves the old file, and the read then finds the new file first.
+            if side.is_old() {
+                if let Some((old, _)) = &side.found {
+                    let _ = fs::remove_file(old);
+                }
+            }
             Ok(Some(content_hash(text.as_bytes())))
         }
     }
@@ -904,11 +1015,98 @@ mod tests {
 
     const LAYOUT: &str = "{\n  \"version\": 1,\n  \"nodes\": {\n    \"a\": {\"x\": 1, \"y\": 2}\n  }\n}\n";
 
+    // B2: the name of the layout file keeps the whole name of the diagram, with its extension. Before, the name
+    // had the name with no extension, so `arch.dot`, `arch.gv` and `arch.mmd` had one layout file.
     #[test]
-    fn the_layout_file_is_next_to_the_diagram_with_its_base_name() {
+    fn the_layout_file_is_next_to_the_diagram_with_its_full_name() {
         let dir = fresh_dir("layout-path");
         let diagram = diagram_in(&dir, "arch.v2.dot");
-        assert_eq!(layout_path_of(&diagram).expect("the path"), dir.join("arch.v2.layout.json"));
+        assert_eq!(layout_path_of(&diagram).expect("the path"), dir.join("arch.v2.dot.layout.json"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn two_diagrams_with_one_base_name_have_two_layout_files() {
+        let dir = fresh_dir("layout-two-stems");
+        let dot = diagram_in(&dir, "arch.dot");
+        let mmd = diagram_in(&dir, "arch.mmd");
+        let other = "{\"version\": 1, \"manual\": true}";
+
+        write_layout_at(&no_policy(), &dot, Some(LAYOUT), None).expect("the write of arch.dot");
+        assert_eq!(read_layout_at(&no_policy(), &mmd).expect("the read of arch.mmd"), None, "arch.mmd read the layout of arch.dot");
+        write_layout_at(&no_policy(), &mmd, Some(other), None).expect("the write of arch.mmd");
+        assert_eq!(read_layout_at(&no_policy(), &dot).expect("the read").expect("a file").text, LAYOUT);
+        assert_eq!(read_layout_at(&no_policy(), &mmd).expect("the read").expect("a file").text, other);
+        // Arrange and a save of arch.mmd remove only its own layout file.
+        let revision = content_hash(other.as_bytes());
+        write_layout_at(&no_policy(), &mmd, None, Some(&revision)).expect("the removal");
+        assert_eq!(fs::read_to_string(dir.join("arch.dot.layout.json")).expect("the layout of arch.dot"), LAYOUT);
+        assert!(!dir.join("arch.mmd.layout.json").exists(), "the layout file of arch.mmd stays");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_old_layout_file_reads_when_one_diagram_has_its_base_name_and_the_next_write_moves_it() {
+        let dir = fresh_dir("layout-legacy-one");
+        let diagram = diagram_in(&dir, "arch.dot");
+        // A different file with the base name, but not a diagram.
+        fs::write(dir.join("arch.png"), b"\x89PNG").expect("an image");
+        fs::write(dir.join("arch.layout.json"), LAYOUT).expect("the old layout file");
+
+        let read = read_layout_at(&no_policy(), &diagram).expect("the read").expect("the old file");
+        assert_eq!(read.text, LAYOUT);
+        assert_eq!(read.revision, content_hash(LAYOUT.as_bytes()));
+
+        let next = "{\"version\": 1, \"manual\": true}";
+        let written = write_layout_at(&no_policy(), &diagram, Some(next), Some(&read.revision)).expect("the write");
+        assert_eq!(written, Some(content_hash(next.as_bytes())));
+        assert_eq!(fs::read_to_string(dir.join("arch.dot.layout.json")).expect("the new file"), next);
+        assert!(!dir.join("arch.layout.json").exists(), "the old layout file stays after the write");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_removal_of_an_old_layout_file_removes_it() {
+        let dir = fresh_dir("layout-legacy-remove");
+        let diagram = diagram_in(&dir, "arch.dot");
+        fs::write(dir.join("arch.layout.json"), LAYOUT).expect("the old layout file");
+        // A stale base is a conflict, also for the old file.
+        let refused = write_layout_at(&no_policy(), &diagram, None, None).expect_err("no base");
+        assert_eq!(refused.code, "LAYOUT_CONFLICT");
+        let revision = content_hash(LAYOUT.as_bytes());
+        assert_eq!(write_layout_at(&no_policy(), &diagram, None, Some(&revision)).expect("the removal"), None);
+        assert!(!dir.join("arch.layout.json").exists(), "the old layout file stays");
+        assert!(!dir.join("arch.dot.layout.json").exists(), "the removal made a new layout file");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_old_layout_file_does_not_read_when_two_diagrams_have_its_base_name() {
+        let dir = fresh_dir("layout-legacy-two");
+        let dot = diagram_in(&dir, "arch.dot");
+        let mmd = diagram_in(&dir, "arch.mmd");
+        fs::write(dir.join("arch.layout.json"), LAYOUT).expect("the old layout file");
+
+        assert_eq!(read_layout_at(&no_policy(), &dot).expect("the read of arch.dot"), None);
+        assert_eq!(read_layout_at(&no_policy(), &mmd).expect("the read of arch.mmd"), None);
+        // Arrange and a save of arch.mmd do not remove the old file.
+        assert_eq!(write_layout_at(&no_policy(), &mmd, None, None).expect("the removal"), None);
+        assert_eq!(fs::read_to_string(dir.join("arch.layout.json")).expect("the old file"), LAYOUT);
+        // A write of arch.dot makes its own file, and the old file stays.
+        write_layout_at(&no_policy(), &dot, Some(LAYOUT), None).expect("the write of arch.dot");
+        assert!(dir.join("arch.dot.layout.json").exists());
+        assert_eq!(fs::read_to_string(dir.join("arch.layout.json")).expect("the old file"), LAYOUT);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_new_layout_file_wins_over_an_old_one() {
+        let dir = fresh_dir("layout-legacy-both");
+        let diagram = diagram_in(&dir, "arch.dot");
+        let next = "{\"version\": 1, \"manual\": true}";
+        fs::write(dir.join("arch.layout.json"), LAYOUT).expect("the old layout file");
+        fs::write(dir.join("arch.dot.layout.json"), next).expect("the new layout file");
+        assert_eq!(read_layout_at(&no_policy(), &diagram).expect("the read").expect("a file").text, next);
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -928,7 +1126,7 @@ mod tests {
         let revision = write_layout_at(&no_policy(), &diagram, Some(LAYOUT), None).expect("the write");
 
         assert_eq!(revision, Some(content_hash(LAYOUT.as_bytes())));
-        assert_eq!(fs::read_to_string(dir.join("arch.layout.json")).expect("the file"), LAYOUT);
+        assert_eq!(fs::read_to_string(dir.join("arch.dot.layout.json")).expect("the file"), LAYOUT);
         let read = read_layout_at(&no_policy(), &diagram).expect("the read").expect("a file");
         assert_eq!(read, LayoutFile { text: LAYOUT.to_string(), revision: content_hash(LAYOUT.as_bytes()) });
         // The write leaves no temporary file in the folder.
@@ -937,7 +1135,7 @@ mod tests {
             .map(|e| e.expect("entry").file_name().to_string_lossy().to_string())
             .collect();
         names.sort();
-        assert_eq!(names, vec!["arch.dot".to_string(), "arch.layout.json".to_string()]);
+        assert_eq!(names, vec!["arch.dot".to_string(), "arch.dot.layout.json".to_string()]);
         // The diagram does not change.
         assert_eq!(fs::read_to_string(&diagram).expect("the diagram"), "digraph { a }");
         let _ = fs::remove_dir_all(&dir);
@@ -955,7 +1153,7 @@ mod tests {
         // A stale base.
         let refused = write_layout_at(&no_policy(), &diagram, Some("{\"version\": 1}"), Some("stale")).expect_err("stale");
         assert_eq!(refused.code, "LAYOUT_CONFLICT");
-        assert_eq!(fs::read_to_string(dir.join("arch.layout.json")).expect("the file"), LAYOUT);
+        assert_eq!(fs::read_to_string(dir.join("arch.dot.layout.json")).expect("the file"), LAYOUT);
         // A base with no file.
         let other = diagram_in(&dir, "other.dot");
         let refused = write_layout_at(&no_policy(), &other, Some(LAYOUT), first.as_deref()).expect_err("no file");
@@ -974,7 +1172,7 @@ mod tests {
         let revision = write_layout_at(&no_policy(), &diagram, Some(LAYOUT), None).expect("the write");
 
         assert_eq!(write_layout_at(&no_policy(), &diagram, None, revision.as_deref()).expect("the removal"), None);
-        assert!(!dir.join("arch.layout.json").exists(), "the file stays");
+        assert!(!dir.join("arch.dot.layout.json").exists(), "the file stays");
         // A removal of no file with no base does nothing.
         assert_eq!(write_layout_at(&no_policy(), &diagram, None, None).expect("nothing to remove"), None);
         let _ = fs::remove_dir_all(&dir);
@@ -988,7 +1186,7 @@ mod tests {
             let refused = write_layout_at(&no_policy(), &diagram, Some(text), None).expect_err(text);
             assert_eq!(refused.code, "LAYOUT_REFUSED", "{text:?}");
         }
-        assert!(!dir.join("arch.layout.json").exists(), "a refused write made the file");
+        assert!(!dir.join("arch.dot.layout.json").exists(), "a refused write made the file");
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1011,7 +1209,7 @@ mod tests {
         };
         assert_eq!(read_layout_at(&deny, &diagram).expect_err("denied").code, "DOCUMENT_DENIED");
         assert_eq!(write_layout_at(&deny, &diagram, Some(LAYOUT), None).expect_err("denied").code, "DOCUMENT_DENIED");
-        assert!(!dir.join("arch.layout.json").exists());
+        assert!(!dir.join("arch.dot.layout.json").exists());
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1022,7 +1220,7 @@ mod tests {
         let diagram = diagram_in(&dir, "arch.dot");
         let outside = dir.join("secret.txt");
         fs::write(&outside, "{\"version\": 1}").expect("the other file");
-        std::os::unix::fs::symlink(&outside, dir.join("arch.layout.json")).expect("the link");
+        std::os::unix::fs::symlink(&outside, dir.join("arch.dot.layout.json")).expect("the link");
 
         assert_eq!(read_layout_at(&no_policy(), &diagram).expect_err("a link").code, "LAYOUT_REFUSED");
         let revision = content_hash(b"{\"version\": 1}");

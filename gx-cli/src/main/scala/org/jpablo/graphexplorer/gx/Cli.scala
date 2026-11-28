@@ -317,7 +317,7 @@ object Cli:
       env.err(if Files.exists(path) then s"gx: $path is not a file" else s"gx: $path does not exist")
       Left(ExitCode.InvalidPathOrPolicy)
 
-  /** The layout side file of a diagram (`<name>.layout.json`, ADR 0004) is not a diagram. Thus it does not go into
+  /** The layout side file of a diagram (`<file name>.layout.json`, or `<name>.layout.json` of an older build, ADR 0004) is not a diagram. Thus it does not go into
     * the library.
     */
   private def notLayoutFile(path: Path, env: CliEnv): Either[Int, Path] =

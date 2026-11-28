@@ -144,6 +144,9 @@ def SvgCanvas(
   val allSelectable =
     SelectableElement.findAll(rawSvg.ref, strategy)
 
+  /** The paint order of the selected arrows of this svg. Each svg has its own: see `SelectionZOrder`. */
+  val zOrder = SelectionZOrder(mainGroup)
+
   // --- The drag of nodes (manual layout, ADR 0004) ---
 
   /** The look of the drag in flight, if any (see `NodeDrag`). */
@@ -151,6 +154,27 @@ def SvgCanvas(
 
   /** The look of the drag of a bend in flight, if any (see `BendControls.BendDrag`). */
   var bendDrag = Option.empty[BendControls.BendDrag]
+
+  /** The mark of this canvas in `mouseAction.dragCanvas`: this canvas shows the drag now. */
+  val dragToken: AnyRef = new Object
+
+  /** True when `action` is a drag of nodes or of a bend: the press moved past the threshold. */
+  def isDragging(action: MouseAction): Boolean =
+    action match
+      case a: MoveNodesAction => a.phase == NodePress.Dragging
+      case a: MoveBendAction  => a.phase == NodePress.Dragging
+      case _                  => false
+
+  /** Keep the last move of the drag outside of this canvas, so that a new svg can continue the drag. */
+  def followDrag(end: ClientPoint, alt: Boolean): Unit =
+    mouseAction.lastDragMove = Some((end, alt))
+    mouseAction.dragCanvas = Some(dragToken)
+
+  /** The start of the look of a drag of nodes on this svg. None when this svg cannot show it. */
+  def beginNodeLook(plan: ManualLayoutOps.NodeDragPlan): Option[NodeDrag] =
+    val visible = viewerOps.drawnArrowEndsNow()
+    val shapes  = BendRender.nodeShapes(mainGroup, nodePositions, nodeSizes)
+    NodeDrag.begin(rawSvg.ref, mainGroup, strategy, plan, visible, edgePositions, shapes, viewerOps.bendsNow)
 
   /** The node of the full graph under the target of a press. A collapsed group box is not a node of the full graph,
     * so a press on it keeps its old meaning. The search starts at the target itself: the label of a Mermaid node is
@@ -218,16 +242,15 @@ def SvgCanvas(
       case NodePress.Pending if NodePress.isDrag(a.rect.update(end, a.rect.shift)) =>
         // The press becomes a drag. It is not the first click of a double-click.
         forgetClick()
-        val visible = viewerOps.drawnArrowEndsNow()
-        val shapes  = BendRender.nodeShapes(mainGroup, nodePositions, nodeSizes)
-        val drag =
-          viewerOps.startNodeDrag(a.pressed).flatMap: plan =>
-            NodeDrag.begin(rawSvg.ref, mainGroup, strategy, plan, visible, edgePositions, shapes, viewerOps.bendsNow)
+        val plan = viewerOps.startNodeDrag(a.pressed)
+        val drag = plan.flatMap(beginNodeLook)
         nodeDrag = drag
+        followDrag(end, alt)
         drag.foreach(_.update(end.x - a.rect.start.x, end.y - a.rect.start.y, alt))
         val phase = if drag.isDefined then NodePress.Dragging else NodePress.Inert
-        mouseAction.start(a.copy(rect = a.rect.update(end, a.rect.shift), alt = alt, phase = phase))
+        mouseAction.start(a.copy(rect = a.rect.update(end, a.rect.shift), alt = alt, phase = phase, plan = plan.filter(_ => drag.isDefined)))
       case NodePress.Dragging =>
+        mouseAction.lastDragMove = Some((end, alt))
         nodeDrag.foreach(_.update(end.x - a.rect.start.x, end.y - a.rect.start.y, alt))
       case _ => ()
 
@@ -258,6 +281,12 @@ def SvgCanvas(
     bendDrag.foreach(_.cancel())
     bendDrag = None
 
+  /** Stop a drag that this canvas cannot show: the look goes back, the action ends, and a message tells the person. */
+  def stopDrag(): Unit =
+    cancelNodeDrag()
+    mouseAction.inactive()
+    viewerOps.dragStopped()
+
   // --- The bend points of the selected arrow (manual layout, ADR 0004, part 4) ---
 
   /** The last click on a bend handle: the arrow, the index of the bend, and the time. A second click soon after it is
@@ -283,7 +312,8 @@ def SvgCanvas(
         case _ => None
 
   /** A press on the handle of the bend `index` of the arrow `arrow`. A second press soon after a click is a
-    * double-click: it removes the bend. Else the press can become a drag of the bend.
+    * double-click: it removes the bend. Else the press can become a drag of the bend, and a release with no drag
+    * selects the bend (see `onBendPressEnd`).
     */
   def onBendHandlePress(arrow: ArrowId, index: Int, ev: dom.MouseEvent): Unit =
     if ev.button == 0 then
@@ -296,21 +326,27 @@ def SvgCanvas(
         case Some((id, i, at)) if id == arrow && i == index && now - at < ManualLayoutOps.DoubleClickMs =>
           lastBendClick = None
           mouseAction.inactive()
+          viewerOps.selectedBend.set(None)
           viewerOps.removeBend(arrow, index, now)
         case _ =>
           lastBendClick = Some((arrow, index, now))
           val pos = ClientPoint(ev.clientX, ev.clientY)
           mouseAction.start(MoveBendAction(MouseActionRect(pos, pos, false), arrow, index, insert = false, NodePress.Pending))
 
-  /** The handles of the selected arrow: in a free layout, at each of its bends. A drag of a bend hides them. */
+  /** The handles of the selected arrow: in a free layout, at each of its bends. A drag of a bend hides them. The
+    * handle of the selected bend point has its own look. A selected point that does not exist any more (after a new
+    * render or an undo) is cleared here.
+    */
   def refreshBendHandles(elem: Option[SelectableElement], action: MouseAction): Unit =
     val show = action match
       case Inactive          => true
       case a: MoveBendAction => a.phase == NodePress.Pending
       case _                 => false
-    val arrow = elem.flatMap(_.arrowId).filter(_ => show && viewerOps.drawsFreeLayoutNow)
-    val bends = arrow.fold(Vector.empty)(viewerOps.bendsNow)
-    BendControls.refresh(mainGroup, bends.map(layoutToSvg), (i, ev) => arrow.foreach(onBendHandlePress(_, i, ev)))
+    val arrow    = elem.flatMap(_.arrowId).filter(_ => show && viewerOps.drawsFreeLayoutNow)
+    val bends    = arrow.fold(Vector.empty)(viewerOps.bendsNow)
+    val selected = viewerOps.selectedBendNow.filter(s => arrow.contains(s.arrow)).map(_.index)
+    if show && selected.isEmpty && viewerOps.selectedBend.now().isDefined then viewerOps.selectedBend.set(None)
+    BendControls.refresh(mainGroup, bends.map(layoutToSvg), selected, (i, ev) => arrow.foreach(onBendHandlePress(_, i, ev)))
 
   /** The start of the look of a drag of a bend. None when the canvas cannot draw it. */
   def beginBendDrag(a: MoveBendAction): Option[BendControls.BendDrag] =
@@ -350,16 +386,21 @@ def SvgCanvas(
         lastBendClick = None
         val drag = beginBendDrag(a)
         bendDrag = drag
+        followDrag(end, alt)
         drag.foreach(_.update(end, alt))
         val phase = if drag.isDefined then NodePress.Dragging else NodePress.Inert
         mouseAction.start(a.copy(rect = a.rect.update(end, a.rect.shift), phase = phase))
       case NodePress.Dragging =>
+        mouseAction.lastDragMove = Some((end, alt))
         bendDrag.foreach(_.update(end, alt))
       case _ => ()
 
-  /** The release of a press on a bend or on the path: a drag stores the new bends in one change. */
+  /** The release of a press on a bend or on the path: a click on a handle selects its bend, and a drag stores the new
+    * bends in one change.
+    */
   def onBendPressEnd(a: MoveBendAction): Unit =
     mouseAction.inactive()
+    if a.phase == NodePress.Pending && !a.insert then viewerOps.selectBend(a.arrow, a.index)
     if a.phase == NodePress.Dragging then
       bendDrag.foreach: drag =>
         if !drag.changed then drag.cancel()
@@ -370,6 +411,42 @@ def SvgCanvas(
           drag.hold()
           js.timers.setTimeout(0)(if viewerOps.layout.now() eq before then drag.cancel())
     bendDrag = None
+
+  /** The end of a press with no mouseup. The release went to a place that sends no mouseup to the page: a different
+    * window (⌘-Tab), a context menu, or a release outside of the webview. The press ends as a release at the last
+    * move. Thus a drag stores the move that the person saw last, and one undo removes it. A cancel would lose the
+    * work of the person with no sign.
+    */
+  def endLostPress(): Unit =
+    mouseAction.now() match
+      case a: MoveNodesAction => onNodePressEnd(a)
+      case a: MoveBendAction  => onBendPressEnd(a)
+      case _                  => ()
+
+  /** A new svg during a drag: a new render (a paced parse, a `gx` command, a reload, a late read of the side file), or
+    * the same svg again after the 3D view. The drag continues on this svg from its last move, and the release stores
+    * the whole move. When this svg cannot show the drag (the pressed node or the arrow is gone), the drag stops with a
+    * message.
+    */
+  def resumeDrag(): Unit =
+    (mouseAction.now(), mouseAction.lastDragMove) match
+      case (a: MoveNodesAction, Some((end, alt))) if a.phase == NodePress.Dragging && nodeDrag.isEmpty =>
+        // The new drawing can have a different offset from the layout.
+        nodeDrag = a.plan.flatMap(p => beginNodeLook(p.copy(offset = viewerOps.layoutOffsetNow())))
+        nodeDrag match
+          case Some(drag) =>
+            mouseAction.dragCanvas = Some(dragToken)
+            drag.update(end.x - a.rect.start.x, end.y - a.rect.start.y, alt)
+          case None => stopDrag()
+      case (a: MoveBendAction, Some((end, alt))) if a.phase == NodePress.Dragging && bendDrag.isEmpty =>
+        bendDrag = beginBendDrag(a)
+        bendDrag match
+          case Some(drag) =>
+            mouseAction.dragCanvas = Some(dragToken)
+            drag.update(end, alt)
+          case None => stopDrag()
+      case (action, None) if isDragging(action) => stopDrag()
+      case _                                    => ()
 
   // Fires when a layout transition lands (LayoutTransition.finish dispatches it
   // on this svg). Overlay controls built at mount were positioned at frame 0 —
@@ -467,6 +544,8 @@ def SvgCanvas(
           CountBadges.decorate(mainGroup, strategy, concealedCounts, onToggleConcealed, collapsedCounts, onToggleCollapsed, onCollapseGroup)
           LinkBadges.decorate(mainGroup, strategy, openLink)
           onRendered(rawSvg.ref)
+          // After the transform and the anchor of the new layout: the drag measures the screen.
+          resumeDrag()
         },
         // --------------------------------------------------------
         // Mouse events
@@ -480,6 +559,9 @@ def SvgCanvas(
         // nodes of the group (see `pressedGroup`).
         onMouseDown.filter(leftButton).map(ev => (ev, clientCoords(ev))) --> { case (ev, (pos, shift)) =>
           cancelNodeDrag()
+          // A press that is not on a bend handle clears the selected bend point. A press on a handle stops at the
+          // handle (see `onBendHandlePress`).
+          if viewerOps.selectedBend.now().isDefined then viewerOps.selectedBend.set(None)
           val result = handleElementClick(
             ev,
             js.Date.now(),
@@ -518,12 +600,16 @@ def SvgCanvas(
             case a: MoveArrowEndpointAction => mouseAction.inactive(); viewerOps.handleMoveArrowStartMouseUp(ev, a)
             case _                          => mouseAction.inactive()
         },
-        // A node press: the moves and the release, also outside of the svg. Escape stops a drag with no move.
+        // A node press: the moves and the release, also outside of the svg. A move with no left button means that
+        // the release went to a place that sends no mouseup: the press ends as a release (see `endLostPress`).
         documentEvents(_.onMouseMove) --> { ev =>
+          val at   = ClientPoint(ev.clientX, ev.clientY)
+          val down = (ev.buttons & 1) == 1
           mouseAction.now() match
-            case a: MoveNodesAction if ev.buttons == 1 => onNodePressMove(a, ClientPoint(ev.clientX, ev.clientY), ev.altKey)
-            case a: MoveBendAction if ev.buttons == 1  => onBendPressMove(a, ClientPoint(ev.clientX, ev.clientY), ev.altKey)
-            case _                                     =>
+            case a: MoveNodesAction if down             => onNodePressMove(a, at, ev.altKey)
+            case a: MoveBendAction if down              => onBendPressMove(a, at, ev.altKey)
+            case _: MoveNodesAction | _: MoveBendAction => endLostPress()
+            case _                                      =>
         },
         documentEvents(_.onMouseUp).filter(leftButton) --> { _ =>
           mouseAction.now() match
@@ -531,11 +617,21 @@ def SvgCanvas(
             case a: MoveBendAction  => onBendPressEnd(a)
             case _                  =>
         },
-        documentEvents(_.onKeyDown).filter(_.key == "Escape") --> { _ =>
+        // A window that loses the focus during a press (⌘-Tab) gets no mouseup: the press ends as a release.
+        windowEvents(_.onBlur) --> { _ => endLostPress() },
+        // Escape during a press on a node or a bend. The listener is on the capture phase of the document, so that it
+        // runs before the keys of the focused canvas: there, Escape clears the selection. During a drag, Escape stops
+        // the drag with no move, and the key stops here, so the selection stays. During a press with no drag, the
+        // press ends, and the key keeps its meaning.
+        documentEvents(_.onKeyDown.useCapture).filter(_.key == "Escape") --> { ev =>
           mouseAction.now() match
-            case _: MoveNodesAction | _: MoveBendAction =>
+            case action @ (_: MoveNodesAction | _: MoveBendAction) =>
+              val dragging = isDragging(action)
               cancelNodeDrag()
               mouseAction.inactive()
+              if dragging then
+                ev.preventDefault()
+                ev.stopPropagation()
             case _ =>
         },
         // A double-click on the empty canvas of a free layout adds a node at that point (ADR 0004, part 3). A
@@ -551,10 +647,15 @@ def SvgCanvas(
           if !onElement && !viewerOps.removedBendRecently(js.Date.now()) then
             viewerOps.newNodeAtClient(ClientPoint(ev.clientX, ev.clientY))
         },
-        // The svg can go away during a drag (a new render): the look of the drag goes with it.
+        // The svg can go away during a drag: a new render, or the 3D view. The look of the drag goes back on this
+        // svg, because the same svg can show again. The new svg continues the drag (see `resumeDrag`). When no svg
+        // takes the drag, it stops.
         onUnmountCallback: _ =>
-          nodeDrag = None
-          bendDrag = None
+          val dragging = isDragging(mouseAction.now())
+          cancelNodeDrag()
+          if dragging && mouseAction.dragCanvas.exists(_ eq dragToken) then
+            js.timers.setTimeout(0):
+              if mouseAction.dragCanvas.exists(_ eq dragToken) && isDragging(mouseAction.now()) then stopDrag()
         ,
         // --------------------------------------------------------
         // derived events
@@ -575,6 +676,12 @@ def SvgCanvas(
             refreshOverlayControls(elem, action)
             remeasureChrome()
         },
+        // A click on a bend handle selects its point: the handles show it.
+        viewerOps.selectedBend.signal.changes --> { _ =>
+          val selected = selection.now()
+          val elem     = if selected.size == 1 then queryElements(selected).headOption else None
+          refreshBendHandles(elem, mouseAction.now())
+        },
         // --------------------------------------------------------
         // record CELL selection (one level below the element selection)
         // --------------------------------------------------------
@@ -593,7 +700,12 @@ def SvgCanvas(
         // here; they follow the pointer now — see CountBadges.installHover.)
         selection.signal --> { sel =>
           viewerOps.recordCells.pruneAgainstSelection(sel)
-          SelectionZOrder.reflectSelection(mainGroup, strategy, sel)
+          // The selected bend point exists only while its arrow stays the single selected element. A click on a
+          // handle before a change of the selection is not the first click of a double-click.
+          if viewerOps.selectedBend.now().exists(b => !(sel.size == 1 && sel.contains(b.arrow))) then
+            viewerOps.selectedBend.set(None)
+          if lastBendClick.exists((id, _, _) => !(sel.size == 1 && sel.contains(id))) then lastBendClick = None
+          zOrder.reflectSelection(strategy, sel)
         },
         // UI elements reflecting the current mouse action
         viewerOps.SelectionRect(rawSvg.ref.getScreenCTM),

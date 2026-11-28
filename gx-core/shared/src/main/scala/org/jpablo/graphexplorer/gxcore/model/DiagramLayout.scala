@@ -38,7 +38,7 @@ final case class ArrowBends(points: Vector[LayoutPoint], other: Vector[(String, 
 /** The hand positions of the nodes of one diagram (ADR 0004).
   *
   * The layout is not in the source of the diagram. A diagram with a file keeps
-  * it in a side file next to the file (`<base name>.layout.json`). A diagram of
+  * it in a side file next to the file (`<file name>.layout.json`). A diagram of
   * the browser library keeps the text of that file in its entry.
   *
   * A node with a stored position stays there. A node with no stored position
@@ -129,7 +129,9 @@ object DiagramLayout:
   /** The version of the layout file that this build reads and writes. */
   val Version = 1
 
-  /** The end of the name of a layout file: `arch.dot` has `arch.layout.json`. */
+  /** The end of the name of a layout file: `arch.dot` has `arch.dot.layout.json`. An older build wrote
+    * `arch.layout.json`, and that name has the same end.
+    */
   val Suffix = ".layout.json"
 
   val empty: DiagramLayout = DiagramLayout()

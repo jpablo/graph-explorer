@@ -457,12 +457,24 @@ final class DesktopLibrary private () extends LibraryListing:
             DesktopIpc.renameFile(open.path, target).transformWith:
               case Failure(IpcFailure("DOCUMENT_EXISTS", _)) =>
                 Future.successful(FileRename.Refused(s"A file named $fileName exists already. Choose a different name."))
+              case Failure(IpcFailure("LAYOUT_EXISTS", _)) =>
+                Future.successful(
+                  FileRename.Refused(
+                    s"A layout file for the name $fileName exists already (${fileName}${DiagramLayout.Suffix}). " +
+                      "Choose a different name, or remove that layout file."
+                  )
+                )
               case Failure(error) =>
                 Future.successful(FileRename.Refused(s"Could not rename the file: ${messageOf(error)}"))
               case Success(renamed) =>
                 DesktopDocumentRegistry.move(session, renamed.path)
-                files.update: states =>
-                  states.get(open.path).fold(states)(state => states.removed(open.path).updated(renamed.path, state))
+                // The shell moved the side file of the layout with the file (ADR 0004), so the card keeps its layout.
+                Var.update(
+                  files -> ((states: Map[String, FileState]) =>
+                    states.get(open.path).fold(states)(state => states.removed(open.path).updated(renamed.path, state))),
+                  layouts -> ((known: Map[String, DiagramLayout]) =>
+                    known.get(open.path).fold(known)(layout => known.removed(open.path).updated(renamed.path, layout)))
+                )
                 moveEntry(open.path, renamed.path)
 
   /** Move the entry of `from` to the key of `to`. Write the new entry first,

@@ -2106,7 +2106,7 @@ fn write_asset(
     audited(&state.audit_logger, "asset.write", &diagram_path, result)
 }
 
-/// Read the layout side file of a diagram (`<name>.layout.json`, ADR 0004).
+/// Read the layout side file of a diagram (`<file name>.layout.json`, ADR 0004).
 /// `null` when the diagram has no side file. See [`read_layout_of`].
 #[tauri::command(rename_all = "camelCase")]
 fn read_layout(
@@ -4241,6 +4241,9 @@ struct RenameOutcome {
     revision: String,
     /// True when the file had a watch, and the watch now follows the new path.
     watch_moved: bool,
+    /// True when the layout side file of the diagram moved to the new name
+    /// (ADR 0004). Its bytes do not change, so its revision stays.
+    layout_moved: bool,
 }
 
 /// Rename a file, and refuse when the new name exists.
@@ -4251,12 +4254,21 @@ struct RenameOutcome {
 /// link keeps the inode, so the file keeps its bytes, its mode (V-03) and its
 /// line endings (V-04).
 ///
-/// @return the canonical old path and the canonical new path.
+/// The layout side file of the diagram (ADR 0004) moves with it, in the same
+/// way, to `<new file name>.layout.json`. Else the renamed diagram opens with
+/// no layout, and a later file with the old name takes the layout. An old
+/// layout file (`<stem>.layout.json`) of the diagram moves to the new name
+/// too. A layout file at the new name refuses the rename (`LAYOUT_EXISTS`)
+/// before a change. When the layout file does not move, the diagram goes back
+/// to its old name.
+///
+/// @return the canonical old path, the canonical new path, and true when a
+///   layout file moved.
 fn rename_file(
     access_policy: &AccessPolicy,
     from: &str,
     to: &str,
-) -> std::result::Result<(String, String), IpcError> {
+) -> std::result::Result<(String, String, bool), IpcError> {
     let from_norm = allowed_document_path(access_policy, from, "DOCUMENT_RENAME_FAILED")?;
     let to_norm = allowed_document_path(access_policy, to, "DOCUMENT_RENAME_FAILED")?;
     let failed = |why: String| IpcError::new("DOCUMENT_RENAME_FAILED", why);
@@ -4271,6 +4283,9 @@ fn rename_file(
         Ok(_) => {}
     }
 
+    let layout_from = local_files::existing_layout_file_of(access_policy, &from_norm)?;
+    let to_dir = Path::new(&to_norm).parent().map(Path::to_path_buf).unwrap_or_default();
+
     if from_norm == to_norm {
         // The two names are one file. On a file system that ignores case,
         // `a.dot` and `A.dot` give one canonical path. A plain rename to the
@@ -4282,11 +4297,30 @@ fn rename_file(
             fs::rename(&from_norm, &literal).map_err(|err| failed(format!("{from_norm}: {err}")))?;
         }
         let after = normalize_path(&literal.to_string_lossy()).map_err(|err| failed(err.to_string()))?;
-        return Ok((from_norm, after));
+        // The layout file gets the case of the new name too. Its old name and
+        // its new name differ only in the case, or it is an old layout file.
+        let mut layout_moved = false;
+        if let Some(layout) = layout_from {
+            let layout_to = local_files::layout_path_in(&to_dir, &literal);
+            if layout.file_name() != layout_to.file_name() {
+                fs::rename(&layout, &layout_to)
+                    .map_err(|err| failed(format!("the file is now {after}, but its layout file did not move: {err}")))?;
+                layout_moved = true;
+            }
+        }
+        return Ok((from_norm, after, layout_moved));
     }
 
     if fs::symlink_metadata(&to_norm).is_ok() {
         return Err(exists());
+    }
+    let layout_to = local_files::layout_path_in(&to_dir, Path::new(&to_norm));
+    ensure_path_permitted(access_policy, &layout_to).map_err(|err| IpcError::new("DOCUMENT_DENIED", err))?;
+    if fs::symlink_metadata(&layout_to).is_ok() {
+        return Err(IpcError::new(
+            "LAYOUT_EXISTS",
+            format!("{} exists, and it is the layout file of the new name", layout_to.display()),
+        ));
     }
 
     match fs::hard_link(&from_norm, &to_norm) {
@@ -4312,8 +4346,43 @@ fn rename_file(
         }
     }
 
+    let mut layout_moved = false;
+    if let Some(layout) = layout_from {
+        if let Err(err) = move_with_no_overwrite(&layout, &layout_to) {
+            // The diagram goes back to its old name, so that the diagram and
+            // its layout file keep one name.
+            let back = move_with_no_overwrite(Path::new(&to_norm), Path::new(&from_norm));
+            let state = if back.is_ok() {
+                format!("The file keeps the name {from_norm}")
+            } else {
+                format!("The file is now {to_norm}, and its layout file is still {}", layout.display())
+            };
+            return Err(failed(format!("the layout file did not move ({err}). {state}.")));
+        }
+        layout_moved = true;
+    }
+
     let after = normalize_path(&to_norm).map_err(|err| failed(err.to_string()))?;
-    Ok((from_norm, after))
+    Ok((from_norm, after, layout_moved))
+}
+
+/// Give the file `from` the name `to`, and refuse when `to` exists. A hard
+/// link makes the new name, and then the old name goes, as in
+/// [`rename_file`]. With no hard link (two file systems), a plain rename
+/// comes after a check of the name.
+fn move_with_no_overwrite(from: &Path, to: &Path) -> std::io::Result<()> {
+    match fs::hard_link(from, to) {
+        Ok(()) => fs::remove_file(from).inspect_err(|_| {
+            let _ = fs::remove_file(to);
+        }),
+        Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => Err(err),
+        Err(_) => {
+            if fs::symlink_metadata(to).is_ok() {
+                return Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, format!("{} exists", to.display())));
+            }
+            fs::rename(from, to)
+        }
+    }
 }
 
 /// Move the watch of a renamed file to its new path.
@@ -4381,7 +4450,7 @@ fn rename_document_at(
     spawn: &dyn Fn(&str) -> WatchController,
 ) -> std::result::Result<RenameOutcome, IpcError> {
     let result = (|| {
-        let (from_norm, to_norm) = rename_file(access_policy, from, to)?;
+        let (from_norm, to_norm, layout_moved) = rename_file(access_policy, from, to)?;
         let revision = fs::read(&to_norm)
             .map(|bytes| content_hash(&bytes))
             .map_err(|err| IpcError::new("DOCUMENT_RENAME_FAILED", format!("{to_norm}: {err}")))?;
@@ -4413,6 +4482,7 @@ fn rename_document_at(
             path: to_norm,
             revision: revision.clone(),
             watch_moved,
+            layout_moved,
         };
         Ok((outcome, Some(revision)))
     })();
@@ -4656,7 +4726,7 @@ mod tests {
         let path = file.to_string_lossy().to_string();
         let normalized = normalize_path(&path).expect("normalizable");
         let registry: WatchRegistry = Arc::new(Mutex::new(HashMap::new()));
-        let layout = dir.join("arch.layout.json");
+        let layout = dir.join("arch.dot.layout.json");
         let _ = fs::remove_file(&layout);
         let policy = AccessPolicy {
             allowed_roots: Vec::new(),
@@ -4732,7 +4802,7 @@ mod tests {
         let file = dir.join("arch.dot");
         fs::write(&file, "digraph { a }").expect("seed file");
         let text = r#"{"version":1,"manual":true,"nodes":{"a":{"x":1,"y":2}}}"#;
-        fs::write(dir.join("arch.layout.json"), text).expect("seed side file");
+        fs::write(dir.join("arch.dot.layout.json"), text).expect("seed side file");
         let path = file.to_string_lossy().to_string();
         let open = AccessPolicy {
             allowed_roots: Vec::new(),
@@ -6483,6 +6553,105 @@ mod tests {
             assert!(controllers.contains_key(&to_key) && !controllers.contains_key(&from_key));
         }
         assert!(recent.lock().unwrap().get(&from_key).is_none());
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    fn rename_in(root: &Path, from: &Path, to: &Path) -> std::result::Result<RenameOutcome, IpcError> {
+        let (registry, controllers, recent) = empty_registries();
+        rename_document_at(
+            &no_policy(), &test_audit(root), &registry, &controllers, &recent,
+            &from.to_string_lossy(), &to.to_string_lossy(), &fake_spawn(),
+        )
+    }
+
+    // B1: a rename of the diagram moves its layout file in the same command. Before, the layout file stayed under
+    // the old name: the renamed diagram opened with no layout, and a later file with the old name took it.
+    #[test]
+    fn rename_document_moves_the_layout_file_with_the_diagram() {
+        let root = fresh_dir("rename-document-layout");
+        let from = root.join("arch.dot");
+        let to = root.join("plan.dot");
+        let layout = r#"{"version":1,"manual":true}"#;
+        fs::write(&from, "digraph { a }").expect("seed");
+        fs::write(root.join("arch.dot.layout.json"), layout).expect("seed layout");
+
+        rename_in(&root, &from, &to).expect("rename");
+        assert_eq!(
+            fs::read_to_string(root.join("plan.dot.layout.json")).expect("the layout file has the new name"),
+            layout
+        );
+        assert!(!root.join("arch.dot.layout.json").exists(), "the layout file stays under the old name");
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rename_document_moves_an_old_layout_file_to_the_new_name() {
+        let root = fresh_dir("rename-document-old-layout");
+        let from = root.join("arch.dot");
+        let to = root.join("plan.dot");
+        let layout = r#"{"version":1,"manual":true}"#;
+        fs::write(&from, "digraph { a }").expect("seed");
+        fs::write(root.join("arch.layout.json"), layout).expect("seed old layout");
+
+        rename_in(&root, &from, &to).expect("rename");
+        assert_eq!(fs::read_to_string(root.join("plan.dot.layout.json")).expect("the new layout file"), layout);
+        assert!(!root.join("arch.layout.json").exists(), "the old layout file stays");
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rename_document_refuses_a_name_whose_layout_file_exists() {
+        let root = fresh_dir("rename-document-layout-exists");
+        let from = root.join("arch.dot");
+        let to = root.join("plan.dot");
+        fs::write(&from, "digraph { a }").expect("seed");
+        fs::write(root.join("arch.dot.layout.json"), "{\"version\":1}").expect("seed layout");
+        fs::write(root.join("plan.dot.layout.json"), "{\"other\":1}").expect("seed other layout");
+
+        let err = rename_in(&root, &from, &to).expect_err("a layout file at the new name must be refused");
+        assert_eq!(err.code, "LAYOUT_EXISTS");
+        assert!(from.exists() && !to.exists(), "the refused rename moved the diagram");
+        assert_eq!(fs::read_to_string(root.join("arch.dot.layout.json")).expect("layout"), "{\"version\":1}");
+        assert_eq!(fs::read_to_string(root.join("plan.dot.layout.json")).expect("other"), "{\"other\":1}");
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rename_document_of_a_diagram_with_no_layout_file_makes_none() {
+        let root = fresh_dir("rename-document-no-layout");
+        let from = root.join("arch.dot");
+        let to = root.join("plan.dot");
+        fs::write(&from, "digraph { a }").expect("seed");
+
+        rename_in(&root, &from, &to).expect("rename");
+        assert!(!root.join("plan.dot.layout.json").exists());
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rename_document_can_change_only_the_case_of_a_diagram_with_a_layout_file() {
+        if !filesystem_is_case_insensitive() {
+            return;
+        }
+        let root = fresh_dir("rename-document-case-layout");
+        let from = root.join("notes.dot");
+        fs::write(&from, "digraph { n }").expect("seed");
+        fs::write(root.join("notes.dot.layout.json"), "{}").expect("seed layout");
+
+        rename_in(&root, &from, &root.join("Notes.dot")).expect("a case-only rename");
+        let mut names: Vec<String> = fs::read_dir(&root)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .filter(|n| n.contains(".dot"))
+            .collect();
+        names.sort();
+        assert_eq!(names, vec!["Notes.dot", "Notes.dot.layout.json"]);
 
         let _ = fs::remove_dir_all(&root);
     }

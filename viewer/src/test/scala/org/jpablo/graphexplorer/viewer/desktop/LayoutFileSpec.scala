@@ -172,6 +172,36 @@ class LayoutFileSpec extends FunSuite with TestHelpers with LoggedChecks:
       same(view.state.documentIsDirty, false, "the view is dirty")
       Future.unit
 
+  // B5, found on 2026-11-28. A save checked the unreadable side file before it checked for a change of the layout.
+  // Thus each save of the source alone reported that the app did not write the layout file.
+  test("a save of the source alone succeeds when the side file does not parse, and writes no side file"):
+    val unreadable = "{ this is not a layout"
+    withFile(Some(unreadable)): view =>
+      val edited = dot.replace("b -> c", "b -> c\n  c -> d")
+      view.state.history.markGesture()
+      view.state.sourceText.set(edited)
+      for result <- view.state.save()
+      yield
+        same(result, SaveResult.Saved, "a save with no change of the layout")
+        same(view.shell.files(path), edited, "the save did not write the source")
+        same(view.writes.size, 0, s"the save wrote the side file: ${view.shell.commands}")
+        same(view.shell.layouts.get(path), Some(unreadable), "the save changed the unreadable side file")
+        same(view.state.documentIsDirty, false, "the view stays dirty after the save")
+
+  test("a save with a change of the layout does not write over a side file that does not parse"):
+    val unreadable = "{ this is not a layout"
+    withFile(Some(unreadable)): view =>
+      view.state.history.markGesture()
+      view.state.freezeLayout()
+      for result <- view.state.save()
+      yield
+        result match
+          case SaveResult.Failed(message) =>
+            check(message.contains("cannot read it"), s"the message does not tell why: $message")
+          case other => check(false, s"the save did not refuse: $other")
+        same(view.writes.size, 0, s"the save wrote the side file: ${view.shell.commands}")
+        same(view.shell.layouts.get(path), Some(unreadable), "the save changed the unreadable side file")
+
   test("a file with no shell draws at once, and reads no side file"):
     openFile(Some(DiagramLayout.render(stored)), install = false): view =>
       for _ <- Waits.settle(view.drawing.now().nonEmpty, 10000)
@@ -196,6 +226,33 @@ class LayoutFileSpec extends FunSuite with TestHelpers with LoggedChecks:
         same(view.layout, stored, "the late read of the side file did not apply")
         same(view.state.documentIsDirty, false, "the late load of the side file made the view dirty")
         check(!view.state.history.canUndoNow, "the late load of the side file is a step of the history")
+
+  // B4, found on 2026-11-28. The late read changed only the current entry of the history. Each older snapshot still
+  // held the empty layout, so an undo of an edit of the source removed the layout and the manual mode.
+  test("after a late read of the side file, undo and redo of an edit of the source keep the stored layout"):
+    val reply  = Promise[Unit]()
+    val edited = dot.replace("b -> c", "b -> c\n  c -> d")
+    openFile(Some(DiagramLayout.render(stored)), _.layoutReplyAfter = Some(reply.future)): view =>
+      for
+        _ <- Waits.settle(view.drawing.now().nonEmpty, Persistence.LayoutReadPatienceMs + 5000)
+        _ = same(view.layout, DiagramLayout.empty, "precondition: the view has no layout before the reply")
+        _ = view.state.history.markGesture()
+        _ = view.state.sourceText.set(edited)
+        _ = check(view.state.history.canUndoNow, "precondition: the edit of the source is not a step")
+        _ = reply.success(())
+        _ <- Waits.settle(view.layout == stored, 5000)
+        _ = same(view.layout, stored, "precondition: the late read did not apply")
+        _ = view.state.history.undo()
+        _ <- Waits.after(50)
+        _ = same(view.state.sourceText.now(), dot, "the undo did not put back the source")
+        _ = same(view.layout, stored, "the undo removed the stored layout")
+        _ = same(view.state.layoutIsDirty, false, "the undo made the layout dirty")
+        _ = view.state.history.redo()
+        _ <- Waits.after(50)
+      yield
+        same(view.state.sourceText.now(), edited, "the redo did not put back the edit")
+        same(view.layout, stored, "the redo removed the stored layout")
+        same(view.state.layoutIsDirty, false, "the redo made the layout dirty")
 
   test("a change of the layout before the read of the side file ends wins over the read"):
     val reply = Promise[Unit]()
@@ -320,6 +377,110 @@ class LayoutFileSpec extends FunSuite with TestHelpers with LoggedChecks:
         view.state.discardEdit()
         same(view.layout, stored, "Discard kept the change of the layout")
         same(view.state.documentIsDirty, false, "the view stays dirty after Discard")
+
+  // ------------------------------------------------------------ a conflict of the side file (B3)
+
+  // B3, found on 2026-11-28. A save over a side file that changed on disk said "Reload the diagram and try again",
+  // and the app has no such command. The base revision did not change, so each later save gave the conflict again.
+  private val theirs = DiagramLayout(nodes = Map("a" -> NodePlace(-40, 0), "c" -> NodePlace(40, 40)))
+
+  /** Open the file with [[stored]] on disk, change the layout in the view, put `onDisk` on disk (`None`: remove the
+    * side file), and save. The save must report a conflict.
+    */
+  private def withLayoutConflict(onDisk: Option[DiagramLayout])(body: (View, DiagramLayout) => Future[Unit]): Future[Unit] =
+    withFile(Some(DiagramLayout.render(stored))): view =>
+      for
+        _ <- Waits.settle(view.layout == stored, 5000)
+        _ = view.state.history.markGesture()
+        _ = view.state.placeNodes(Map(NodeId("b") -> org.jpablo.graphexplorer.gxcore.model.LayoutPoint(200, 0)))
+        mine = view.layout
+        _ = onDisk match
+          case Some(layout) => view.shell.layouts(path) = DiagramLayout.render(layout)
+          case None         => view.shell.layouts.remove(path)
+        result <- view.state.save()
+        _ = result match
+          case SaveResult.Conflict(message) =>
+            check(!message.contains("Reload"), s"the message names a command that does not exist: $message")
+          case other => check(false, s"the save over a changed side file did not report a conflict: $other")
+        conflict = view.state.layoutConflict.observe(using view.state.owner)
+        _ = same(
+          conflict.now(),
+          Some(org.jpablo.graphexplorer.viewer.state.LayoutConflict(onDisk.getOrElse(DiagramLayout.empty), removed = onDisk.isEmpty)),
+          "the save did not read the side file again and offer a choice"
+        )
+        _ <- body(view, mine)
+      yield same(conflict.now(), None, "the choice did not end the conflict")
+
+  test("Keep my layout in the conflict banner writes the layout of the view over the changed side file"):
+    withLayoutConflict(Some(theirs)): (view, mine) =>
+      val box = dom.document.createElement("div").asInstanceOf[dom.html.Element]
+      dom.document.body.appendChild(box)
+      val root = render(box, org.jpablo.graphexplorer.viewer.components.DocumentConflictBanner(view.state))
+      def button(label: String) =
+        box.querySelectorAll("button").toSeq.collectFirst { case b: dom.html.Button if b.textContent.contains(label) => b }
+      check(button("Use the file").nonEmpty, s"the banner has no button Use the file: ${box.innerHTML}")
+      val keep = button("Keep my layout")
+      check(keep.nonEmpty, s"the banner has no button Keep my layout: ${box.innerHTML}")
+      val writesBefore = view.writes.size
+      keep.foreach(_.click())
+      Waits
+        .settle(view.writes.size > writesBefore && !view.state.layoutIsDirty, 5000)
+        .flatMap: _ =>
+          same(view.shell.layouts.get(path).map(DiagramLayout.parse), Some(Right(mine)), "the side file after Keep my layout")
+          same(view.layout, mine, "Keep my layout changed the layout of the view")
+          same(view.state.layoutIsDirty, false, "the view stays dirty after Keep my layout")
+          same(view.writes.last.baseRevision.asInstanceOf[String], view.shell.hash(DiagramLayout.render(theirs)), "the base of the write")
+          // A later save has no conflict.
+          view.state.history.markGesture()
+          view.state.placeNodes(Map(NodeId("a") -> org.jpablo.graphexplorer.gxcore.model.LayoutPoint(1, 1)))
+          view.state.save()
+        .map: result =>
+          same(result, SaveResult.Saved, "a later save")
+          same(view.shell.layouts.get(path).map(DiagramLayout.parse), Some(Right(view.layout)), "the side file after a later save")
+          check(button("Keep my layout").isEmpty, "the banner stays after the choice")
+        .transform: outcome =>
+          root.unmount()
+          box.parentNode.removeChild(box)
+          outcome
+
+  test("Use the file in a conflict of the side file takes the layout on disk, and the view is clean"):
+    withLayoutConflict(Some(theirs)): (view, mine) =>
+      val writesBefore = view.writes.size
+      view.state.history.markGesture()
+      for
+        result <- view.state.resolveLayoutConflict(keepMine = false)
+        _ = same(result, SaveResult.Saved, "Use the file")
+        _ = same(view.layout, theirs, "the view did not take the layout on disk")
+        _ = same(view.state.layoutIsDirty, false, "the view is dirty after Use the file")
+        _ = same(view.writes.size, writesBefore, "Use the file wrote the side file")
+        saved <- view.state.save()
+        _ = same(saved, SaveResult.Saved, "a save after Use the file")
+        _ = same(view.writes.size, writesBefore, "a save with no change wrote the side file")
+        // The choice is one step of the history: an undo gives back the layout of the person.
+        _ = view.state.history.undo()
+      yield
+        same(view.layout, mine, "an undo of Use the file did not give back the layout of the person")
+        same(view.state.layoutIsDirty, true, "the layout of the person is not unsaved after the undo")
+
+  test("a side file that a different tool removed is a conflict, and Use the file gives no layout"):
+    withLayoutConflict(None): (view, _) =>
+      view.state.history.markGesture()
+      for
+        _ <- view.state.resolveLayoutConflict(keepMine = false)
+        _ = same(view.layout, DiagramLayout.empty, "Use the file of a removed side file kept a layout")
+        _ = same(view.state.layoutIsDirty, false, "the view is dirty after Use the file")
+        saved <- view.state.save()
+      yield
+        same(saved, SaveResult.Saved, "a save after Use the file")
+        same(view.shell.layouts.get(path), None, "the save made a side file")
+
+  test("a side file that a different tool removed is a conflict, and Keep my layout writes it again"):
+    withLayoutConflict(None): (view, mine) =>
+      for result <- view.state.resolveLayoutConflict(keepMine = true)
+      yield
+        same(result, SaveResult.Saved, "Keep my layout")
+        same(view.shell.layouts.get(path).map(DiagramLayout.parse), Some(Right(mine)), "the side file after Keep my layout")
+        same(view.state.layoutIsDirty, false, "the view is dirty after Keep my layout")
 
   test("a locked file saves its layout, and not its source"):
     withFile(None): view =>

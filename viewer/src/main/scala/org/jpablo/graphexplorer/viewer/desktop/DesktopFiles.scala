@@ -22,7 +22,7 @@ object DesktopFiles:
   val ReadLayout   = "read_layout"
   val WriteLayout  = "write_layout"
 
-  /** The layout side file of a diagram (`<base name>.layout.json`, ADR 0004) as the shell read it: its text, and
+  /** The layout side file of a diagram (`<file name>.layout.json`, ADR 0004) as the shell read it: its text, and
     * the content hash of its bytes.
     */
   final case class LayoutOnDisk(text: String, revision: String) derives CanEqual

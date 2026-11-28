@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.state.mouseActions
 import com.raquo.airstream.state.SourceVar
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, ArrowId, GroupMemberId}
+import org.jpablo.graphexplorer.viewer.state.ManualLayoutOps.NodeDragPlan
 import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, MouseActionRect}
 
 import scala.util.Success
@@ -37,8 +38,17 @@ enum MouseAction derives CanEqual:
     * @param clickOnRelease
     *   true when the release of a click must still select: a press on a selected node keeps a multi-selection, so
     *   that a drag can move all of it.
+    * @param plan
+    *   the drag that the state accepted, in the phase `Dragging`. A new svg continues the drag with it.
     */
-  case MoveNodesAction(rect: MouseActionRect, pressed: GroupMemberId, alt: Boolean, clickOnRelease: Boolean, phase: NodePress)
+  case MoveNodesAction(
+      rect:           MouseActionRect,
+      pressed:        GroupMemberId,
+      alt:            Boolean,
+      clickOnRelease: Boolean,
+      phase:          NodePress,
+      plan:           Option[NodeDragPlan] = None
+  )
 
   /** A press on a bend handle or on the path of the selected arrow of a free layout (ADR 0004, part 4). As for a node,
     * a short move is a click. A longer move drags the bend.
@@ -83,6 +93,16 @@ class MouseActionVar(initial: MouseAction = Inactive):
   export sourceVar.now
 
   val signal = sourceVar.signal.distinct
+
+  /** The client point and the Alt key of the last move of a drag of nodes or of a bend. The action does not change
+    * for each move, so this value keeps the last move. A new svg continues the drag from it (see `SvgCanvas`).
+    */
+  var lastDragMove: Option[(ClientPoint, Boolean)] = None
+
+  /** The canvas that shows the drag now. When a canvas goes away during a drag, and no new canvas takes the drag,
+    * the drag stops.
+    */
+  var dragCanvas: Option[AnyRef] = None
 
   def start(mouseAction: MouseAction): Unit =
     sourceVar.set(mouseAction)

@@ -11,9 +11,9 @@ import org.scalajs.dom
 
 /** The handles of the bend points of the selected arrow in a free layout (ADR 0004, part 4).
   *
-  * Each bend point has a small circle. A drag of a circle moves the bend, and a double-click on it removes the bend.
-  * A drag on the path of the selected arrow adds a bend. The circles keep their screen size at each zoom
-  * (`ScreenConstant`).
+  * Each bend point has a small circle. A drag of a circle moves the bend. A click on it selects the bend, and Delete
+  * or Backspace then removes it. A double-click on it removes the bend. A drag on the path of the selected arrow adds
+  * a bend. The circles keep their screen size at each zoom (`ScreenConstant`).
   */
 object BendControls:
 
@@ -21,6 +21,12 @@ object BendControls:
 
   /** The class of the group of one handle. `data-bend-index` holds the index of its bend. */
   val HandleClass = "gx-bend-handle"
+
+  /** The extra class of the handle of the selected bend point (see style.scss). */
+  val SelectedClass = "gx-bend-handle-selected"
+
+  /** The tooltip of a handle. */
+  val Tooltip = "Drag to move. Click, then Delete, to remove. Double-click to remove."
 
   /** The class of the circle that follows the pointer during a drag of a bend. */
   val DragDotClass = "gx-bend-drag-dot"
@@ -31,16 +37,20 @@ object BendControls:
   /** The screen diameter of a handle, in client pixels. */
   private val SizePx = 10.0
 
-  /** Draw a handle at each point of `bends` (points of the SVG), in place of the old handles. `onPress` gets the
-    * index of the pressed handle and the event.
+  /** Draw a handle at each point of `bends` (points of the SVG), in place of the old handles. The handle of the bend
+    * `selected` has a different look. `onPress` gets the index of the pressed handle and the event.
     */
-  def refresh(mainGroup: dom.svg.G, bends: Vector[Vec], onPress: (Int, dom.MouseEvent) => Unit): Unit =
+  def refresh(mainGroup: dom.svg.G, bends: Vector[Vec], selected: Option[Int], onPress: (Int, dom.MouseEvent) => Unit): Unit =
     mainGroup.querySelectorAll(s"g.$HandleClass").foreach(_.remove())
     if bends.nonEmpty then
       ScreenConstant.userPerPx(mainGroup).foreach: upp =>
         bends.zipWithIndex.foreach: (p, i) =>
           val g = disk(HandleClass, p, upp)
           g.setAttribute("data-bend-index", i.toString)
+          if selected.contains(i) then g.classList.add(SelectedClass)
+          val title = dom.document.createElementNS(SvgNs, "title")
+          title.textContent = Tooltip
+          g.appendChild(title)
           g.addEventListener("mousedown", (ev: dom.MouseEvent) => onPress(i, ev))
           mainGroup.appendChild(g)
 

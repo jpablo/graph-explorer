@@ -1,11 +1,11 @@
 package org.jpablo.graphexplorer.library
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.gxcore.model.{DiagramMetadata, LibraryEntry}
+import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint, LibraryEntry, NodePlace}
 import org.jpablo.graphexplorer.viewer.desktop.DesktopDocumentRegistry
 import org.jpablo.graphexplorer.viewer.models.{DiagramId, GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{SaveResult, ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.TestHelpers
+import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
@@ -43,13 +43,15 @@ class FollowMetadataSpec extends FunSuite with TestHelpers with LoggedChecks:
   private def onOpenFile(
       metadata:  DiagramMetadata = DiagramMetadata(),
       inLibrary: Boolean = true,
-      other:     Vector[(String, String)] = Vector.empty
+      other:     Vector[(String, String)] = Vector.empty,
+      layout:    Option[String] = None
   )(
       body: (FakeDesktopShell, DesktopLibrary, ViewerState) => Future[Unit]
   ): Future[Unit] =
     val shell = FakeDesktopShell()
     shell.install()
     shell.files(path) = text
+    layout.foreach(shell.layouts(path) = _)
     if inLibrary then shell.putEntry(LibraryEntry(path, metadata, createdAt = 1, updatedAt = 1, other = other))
     DesktopLibrary
       .load()
@@ -320,6 +322,45 @@ class FollowMetadataSpec extends FunSuite with TestHelpers with LoggedChecks:
         check(errors.exists(_.contains("exists")), s"no refusal for the person: $errors")
         same(shell.files.get(path), Some(text))
         same(shell.files.get("/w/b.dot"), Some("digraph { b }"))
+
+  // B1, found on 2026-11-28. A rename moved only the diagram file. The side file of the layout stayed under the old
+  // name, so the renamed diagram opened with no layout, and a later file with the old name took the layout.
+  test("a rename in the viewer moves the side file of the layout, and a later save of the layout has no conflict"):
+    val stored = DiagramLayout(nodes = Map("a" -> NodePlace(0, 0), "b" -> NodePlace(100, 50)))
+    val onDisk = DiagramLayout.render(stored)
+    onOpenFile(layout = Some(onDisk)): (shell, _, state) =>
+      val errors = scala.collection.mutable.Buffer.empty[String]
+      state.errorBus.events.foreach(errors += _)(using state.owner)
+      for
+        _ <- Waits.settle(state.layout.now() == stored, 5000)
+        _ = same(state.layout.now(), stored, "precondition: the view did not read the side file")
+        _ <- state.rename("b").flatMap(_ => afterMicrotasks(()))
+        _ = same(errors.toList, Nil, "the rename gave an error")
+        _ = same(shell.layouts.get("/w/b.dot"), Some(onDisk), "the side file did not move with the diagram")
+        _ = same(shell.layouts.get(path), None, "the side file stays under the old name")
+        _ = same(state.layoutIsDirty, false, "the rename made the layout dirty")
+        _ = state.history.markGesture()
+        _ = state.placeNodes(Map(NodeId("a") -> LayoutPoint(9, 9)))
+        result <- state.save()
+      yield
+        same(result, SaveResult.Saved, "the save of the layout after the rename")
+        same(
+          shell.layouts.get("/w/b.dot").map(DiagramLayout.parse),
+          Some(Right(state.layout.now())),
+          "the save did not write the side file of the new name"
+        )
+        same(shell.layouts.get(path), None, "the save wrote a side file under the old name")
+
+  test("a rename in the viewer to a name with a side file is refused, and the person sees why"):
+    onOpenFile(layout = Some("{\"version\": 1}")): (shell, _, state) =>
+      shell.layouts("/w/b.dot") = "{\"version\": 1, \"manual\": true}"
+      val errors = scala.collection.mutable.Buffer.empty[String]
+      state.errorBus.events.foreach(errors += _)(using state.owner)
+      state.rename("b").map: _ =>
+        check(errors.exists(_.contains("layout file")), s"no refusal for the person: $errors")
+        same(shell.files.get(path), Some(text), "the refused rename moved the diagram")
+        same(shell.files.get("/w/b.dot"), None, "the refused rename made the new file")
+        same(shell.layouts.get(path), Some("{\"version\": 1}"), "the refused rename moved the side file")
 
   // ------------------------------------------------------------- source
 

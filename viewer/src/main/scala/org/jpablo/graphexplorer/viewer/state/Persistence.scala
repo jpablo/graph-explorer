@@ -173,13 +173,16 @@ trait Persistence:
     * layout before them. A shell that does not reply in [[Persistence.LayoutReadPatienceMs]] does not stop the
     * drawing: the view then draws with the layout that it has, and the late read applies as below.
     *
-    * The read is not a step of the history, and the view is not dirty after it. A person can change the layout
+    * The read is not a step of the history, and the view is not dirty after it. Each snapshot of the history with the
+    * layout of the open gets the read layout too (`UndoOps.adoptLoadedLayout`). Thus no undo or redo of an earlier
+    * edit of the source brings back the layout from before the read. A person can change the layout
     * before the read ends, for example with Freeze. Then the view keeps that change, and the view is dirty, because
     * the store holds a different layout.
     */
   private def followLayout(): Unit =
     persistence.externalLayout.foreach: next =>
-      if layout.now() == persistence.initial.layout && layout.now() != next then history.adoptLayout(next)
+      if layout.now() == persistence.initial.layout && layout.now() != next then
+        history.adoptLoadedLayout(next, persistence.initial.layout)
       if !firstLayoutKnown.now() then firstLayoutKnown.set(true)
     if !firstLayoutKnown.now() then
       scala.scalajs.js.timers.setTimeout(Persistence.LayoutReadPatienceMs.toDouble):
@@ -253,10 +256,38 @@ trait Persistence:
           if adoptRemoteText then adoptFileText(resolved.sourceText)
       case _ => ()
 
+  /** The side file of the layout changed on disk, and a save found it (ADR 0004). The view shows a choice
+    * (`DocumentConflictBanner`), as for a change of the source.
+    */
+  lazy val layoutConflict: Signal[Option[LayoutConflict]] = persistence.layoutConflict.distinct
+
+  /** Resolve a conflict of the side file of the layout (ADR 0004).
+    *
+    *   - `keepMine`: "Keep my layout". The store writes the layout of the view over the side file, with the revision
+    *     of its second read as the base. A failure goes to the person on `errorBus`.
+    *   - else: "Use the file". The view takes the layout on disk, and the unsaved changes of the layout go. This is
+    *     one step of the history, as "Load the file" is for the source: an undo gives back the layout of the person,
+    *     and the view is then dirty again. After the choice, the layout of the view is the layout on disk, so the
+    *     view is clean for the layout.
+    */
+  def resolveLayoutConflict(keepMine: Boolean)(using ExecutionContext): Future[SaveResult] =
+    if keepMine then
+      persistence
+        .keepLayoutOverDisk(snapshot())
+        .andThen:
+          case scala.util.Success(SaveResult.Conflict(message))    => errorBus.emit(message)
+          case scala.util.Success(SaveResult.Failed(message))      => errorBus.emit(message)
+          case scala.util.Success(SaveResult.Unsupported(message)) => errorBus.emit(message)
+          case scala.util.Failure(error)                           => errorBus.emit(error.getMessage)
+          case _                                                   => ()
+    else
+      persistence.useLayoutOnDisk().foreach(next => if layout.now() != next then layout.set(next))
+      Future.successful(SaveResult.Saved)
+
   /** Drop the edit of this view, because the person chose "Discard" (§7.4).
     *
     * The editor takes the file: the newest version, if a conflict waits, and
-    * else the base. The conflict ends. Before, "Discard" only left the view,
+    * else the base. The conflict ends. The layout does the same with its side file. Before, "Discard" only left the view,
     * and the session kept its conflict. A return to the file then showed the
     * banner "Your edit is still here", with no edit.
     */
@@ -265,8 +296,9 @@ trait Persistence:
       case ViewTarget.File(session) =>
         DesktopDocumentRegistry.acceptRemote(session)
         DesktopDocumentRegistry.get(session).foreach(open => adoptFileText(open.sourceText))
-        // The layout goes back to the side file too (ADR 0004).
-        persistence.savedLayoutNow.foreach(history.adoptLayout)
+        // The layout goes back to the side file too (ADR 0004): the second read, if a conflict of the side file
+        // waits, and else the read of the open or of the last save.
+        persistence.useLayoutOnDisk().orElse(persistence.savedLayoutNow).foreach(history.adoptLayout)
       case _ => ()
 
   /** ViewerSettings below is deliberately NOT branched by the target: theme,

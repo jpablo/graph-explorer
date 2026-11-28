@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.gxcore.layout.FreeLayout
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.backends.Renderer
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.{ArrowId, GroupId, GroupMemberId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementIds, GroupId, GroupMemberId, NodeId}
 import org.jpablo.graphexplorer.viewer.utils.ClientPoint
 
 /** The manual layout of a diagram (ADR 0004).
@@ -182,6 +182,12 @@ trait ManualLayoutOps:
         if autoFit.now() then autoFit.set(false)
         ManualLayoutOps.NodeDragPlan(nodes, id, from, layoutOffsetNow(), groupsMovedWith(nodes, places.keySet))
 
+  /** The canvas stopped a drag: a new drawing came during the drag, and the new drawing cannot show it (for example,
+    * the pressed node is gone). Nothing moves.
+    */
+  def dragStopped(): Unit =
+    infoBus.emit("The drawing changed during the drag. The drag stopped, and nothing moved.")
+
   /** The nodes that a drag from `pressed` (a node or the box of a group) moves. A press on a selected element, or on
     * an element in a selected group, moves the selected nodes and each node in a selected group. A press on another
     * node moves only that node. A press on the box of another group moves the nodes of that group.
@@ -317,6 +323,28 @@ trait ManualLayoutOps:
       layout            -> layout.now().placed(places.map((id, p) => id.value -> p).toMap)
     )
 
+  /** Remove the selected or the hidden elements `ids` from the graph, with the places of the deleted nodes and the
+    * bends of the deleted arrows, in one change (`FreeLayout.afterRemoval`). Thus one undo puts back the elements
+    * and their layout. A refused edit (a lock, or a loss of content of the file) changes nothing, also not the layout.
+    *
+    * @return true when the edit applies
+    */
+  private[state] def deleteElementsWithLayout(ids: ElementIds): Boolean =
+    val applies = phases.graphEditApplies
+    val before  = phases.fullGraphV.now()
+    val next    = before.removeElements(ids)
+    if applies then Var.set(phases.fullGraphV -> next, layout -> FreeLayout.afterRemoval(layout.now(), before, next))
+    else phases.fullGraphV.set(next)
+    applies
+
+  /** Remove the places and the bends of the nodes and the arrows that a canvas command removed: `before` to `after`
+    * (see `FreeLayout.afterRemoval`). A combine of nodes into a record removes nodes, for example. The command calls
+    * this from its `onApplied`, in the same gesture, so the history has one step.
+    */
+  private[state] def pruneLayoutAfter(before: ViewerGraph, after: ViewerGraph): Unit =
+    val next = FreeLayout.afterRemoval(layout.now(), before, after)
+    if next != layout.now() then layout.set(next)
+
   // ------------------------------------------------------------ bend points (part 4)
 
   /** The bend points of each arrow of the full graph that has bend points, by its id. The keys of the layout come from
@@ -364,6 +392,40 @@ trait ManualLayoutOps:
       bendRemovedAt = now
       setArrowBends(id, bends.patch(index, Nil, 1))
 
+  /** The bend point that a click on its handle selected. Delete or Backspace removes it, and Escape clears it. Use
+    * [[selectedBendNow]]: this value can be stale.
+    */
+  lazy val selectedBend: Var[Option[ManualLayoutOps.SelectedBend]] = Var(None)
+
+  /** Select the bend `index` of the arrow `id`. */
+  def selectBend(id: ArrowId, index: Int): Unit =
+    selectedBend.set(bendsNow(id).lift(index).map(ManualLayoutOps.SelectedBend(id, index, _)))
+
+  /** The selected bend point, if it is still valid: the canvas draws the free layout, its arrow is the only selected
+    * element, and the arrow still has that point at that index.
+    */
+  def selectedBendNow: Option[ManualLayoutOps.SelectedBend] =
+    selectedBend.now().filter: s =>
+      val selected = selection.now()
+      drawsFreeLayoutNow && selected.size == 1 && selected.contains(s.arrow) && bendsNow(s.arrow).lift(s.index).contains(s.point)
+
+  /** Clear the selected bend point. True when a valid point was selected: Escape then stops here. */
+  def clearSelectedBend(): Boolean =
+    val had = selectedBendNow.isDefined
+    if selectedBend.now().isDefined then selectedBend.set(None)
+    had
+
+  /** Remove the selected bend point, in one change. True when a point was selected: Delete then stops here, and the
+    * arrow stays.
+    */
+  def deleteSelectedBend(): Boolean =
+    selectedBendNow match
+      case Some(s) =>
+        selectedBend.set(None)
+        setArrowBends(s.arrow, bendsNow(s.arrow).patch(s.index, Nil, 1))
+        true
+      case None => false
+
   /** Remove all the bends of the arrows `ids`, in one change: Graphviz routes them again. */
   def resetArrowRoutes(ids: Set[ArrowId]): Unit =
     val keys = ids.flatMap(arrowKeyNow)
@@ -385,8 +447,13 @@ end ManualLayoutOps
 
 object ManualLayoutOps:
 
-  /** The longest time between the two clicks of a double-click, in milliseconds. */
-  val DoubleClickMs = 300.0
+  /** The longest time between the two clicks of a double-click on a bend handle, in milliseconds. */
+  val DoubleClickMs = 500.0
+
+  /** A bend point that a click selected: the arrow, the index of the bend, and its place when the click selected it.
+    * With the place, the canvas finds a later change of the layout that puts a different point at the index.
+    */
+  final case class SelectedBend(arrow: ArrowId, index: Int, point: LayoutPoint)
 
   /** The spacing of the snap grid, in layout points (1/8 inch). The default node of Graphviz is 54 by 36 points, so a
     * default node with its center on the grid also has its sides on the grid.

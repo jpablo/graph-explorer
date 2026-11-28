@@ -112,6 +112,20 @@ final class UndoOps(
     current = current.copy(content = current.content.copy(layout = next))
     layout.set(next)
 
+  /** Take the layout of a late read of the store with no step, as [[adoptLayout]] does (ADR 0004, B4).
+    *
+    * Before the read, each snapshot of the history holds the layout of the open (`initial`), also after edits of the
+    * source. Thus each snapshot with that layout gets `next` too. Else an undo of an edit of the source puts back the
+    * layout of the open: the stored positions and the manual mode go away, and a save removes the side file. A
+    * snapshot with a different layout keeps it, because the person made that layout.
+    */
+  def adoptLoadedLayout(next: DiagramLayout, initial: DiagramLayout): Unit =
+    def replaced(s: Snapshot): Snapshot =
+      if s.content.layout == initial then s.copy(content = s.content.copy(layout = next)) else s
+    history.mapStates(replaced)
+    adoptLayout(next)
+    refresh()
+
   def undo(): Unit = history.undo().foreach(apply)
   def redo(): Unit = history.redo().foreach(apply)
 

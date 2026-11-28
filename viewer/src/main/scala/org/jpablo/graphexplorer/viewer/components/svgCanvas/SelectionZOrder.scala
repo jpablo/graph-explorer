@@ -28,19 +28,23 @@ import scala.collection.mutable
   * Position is restored on deselect, so the drawing's own paint order survives a
   * selection: leaving a deselected edge parked on top would silently change how
   * unselected content paints for the rest of the render.
+  *
+  * Each canvas (one svg) has its own instance. A new render makes a new svg. An
+  * element of the old svg still has a parent (the old main group), so a global
+  * map kept it, and the "restore" moved the old arrow into the NEW svg: two
+  * copies of the arrow, with the same id. Thus an instance restores only an
+  * element that is still a child of its own main group, and forgets each other
+  * element.
   */
-object SelectionZOrder:
+final class SelectionZOrder(mainGroup: dom.Element):
+  import SelectionZOrder.raisedClass
 
   /** element → the sibling it sat before, so deselecting can put it back. */
   private val raised = mutable.Map.empty[dom.Element, Option[dom.Node]]
 
-  def reflectSelection(
-      mainGroup: dom.Element,
-      strategy:  SelectableElementStrategy,
-      selected:  ElementIds
-  ): Unit =
-    // A re-render replaces every element, orphaning whatever we remembered.
-    raised.filterInPlace((el, _) => el.parentNode != null)
+  def reflectSelection(strategy: SelectableElementStrategy, selected: ElementIds): Unit =
+    // An element that is not a child of this main group is not ours to move: forget it.
+    raised.filterInPlace((el, _) => el.parentNode eq mainGroup)
 
     val wanted: Set[dom.Element] =
       SelectableElement
@@ -58,10 +62,8 @@ object SelectionZOrder:
         .toSet
 
     for (el, before) <- raised.toList if !wanted.contains(el) do
-      // `before` may itself have moved since; insertBefore tolerates a node that
-      // is no longer a child by throwing, so fall back to the end.
-      try mainGroup.insertBefore(el, before.orNull)
-      catch case _: Throwable => mainGroup.appendChild(el)
+      // The old sibling can be gone. Then the element goes to the end.
+      mainGroup.insertBefore(el, before.filter(_.parentNode eq mainGroup).orNull)
       el.classList.remove(raisedClass)
       raised.remove(el)
 
@@ -72,6 +74,10 @@ object SelectionZOrder:
       raised(el) = Option(el.nextSibling)
       el.classList.add(raisedClass)
       mainGroup.insertBefore(el, ceiling.orNull)
+
+end SelectionZOrder
+
+object SelectionZOrder:
 
   /** Marks an element this object has lifted. RecordCellOverlay parks itself
     * BELOW these, so its veil never dims the very arrow the selection is

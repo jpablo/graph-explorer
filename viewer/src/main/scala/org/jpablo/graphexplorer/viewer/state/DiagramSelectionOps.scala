@@ -210,7 +210,10 @@ trait DiagramSelectionOps:
         // `gx` has nothing to select.
         runSourceCommand(
           SourceCommand.CombineIntoRecord(nodeIds),
-          onApplied = (before, after) => selectNewNodes(before, after)
+          onApplied = (before, after) =>
+            selectNewNodes(before, after)
+            // The combined nodes are gone. Their places must not go to a later node with the same id.
+            pruneLayoutAfter(before, after)
         )
 
     def splitRecord() =
@@ -221,7 +224,9 @@ trait DiagramSelectionOps:
         // than as a silent no-op.
         runSourceCommand(
           SourceCommand.SplitRecord(nodeIds.head),
-          onApplied = (before, after) => selectNewNodes(before, after)
+          onApplied = (before, after) =>
+            selectNewNodes(before, after)
+            pruneLayoutAfter(before, after)
         )
 
     def transposeRecord() =
@@ -310,8 +315,8 @@ trait DiagramSelectionOps:
       // Deleting a collapsed box deletes the GROUP it stands for, not a
       // phantom node with the same id (see ViewerState.editTargets).
       val toRemove = targets()
-      val applies  = phases.graphEditApplies
-      phases.fullGraphV.update(_.removeElements(toRemove))
+      // The places of the deleted nodes and the bends of the deleted arrows go in the same change (ADR 0004).
+      val applies = deleteElementsWithLayout(toRemove)
       // Nothing left to keep folded once the group itself is gone. A refused
       // delete keeps the group, so it also keeps the fold.
       if applies then metadata.collapsedGroups.update(_ -- toRemove.classify.groups)

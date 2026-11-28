@@ -25,7 +25,9 @@ final class FakeDesktopShell:
   /** The diagram files, by path. */
   val files: mutable.Map[String, String] = mutable.Map.empty
 
-  /** The layout side file of each diagram (`<base name>.layout.json`), by the path of the diagram. */
+  /** The layout side file of each diagram (`<file name>.layout.json`), by the path of the diagram. The fake does not
+    * model the names of the side files: `local_files.rs` makes the name, and its tests check the old names.
+    */
   val layouts: mutable.Map[String, String] = mutable.Map.empty
 
   /** The image files next to the diagrams, by path. `local_image` gives the start of their bytes (base64). */
@@ -282,14 +284,18 @@ final class FakeDesktopShell:
           // `rename_file` in `main.rs`: when the two names are one file
           // (`from_norm == to_norm`), the rename does nothing and gives Ok
           // with the same path. It does not refuse with DOCUMENT_EXISTS.
-          ok(js.Dynamic.literal(path = to, revision = hash(files(from)), watchMoved = watched.contains(from)))
+          ok(js.Dynamic.literal(path = to, revision = hash(files(from)), watchMoved = watched.contains(from), layoutMoved = false))
         else if files.contains(to) then refuse("DOCUMENT_EXISTS", s"$to exists")
+        // `rename_file`: a side file at the new name refuses the rename before a change (ADR 0004).
+        else if layouts.contains(to) then refuse("LAYOUT_EXISTS", s"$to.layout.json exists, and it is the layout file of the new name")
         else
           val text = files.remove(from).get
           files(to) = text
           val moved = watched.remove(from)
           if moved then watched += to
-          ok(js.Dynamic.literal(path = to, revision = hash(text), watchMoved = moved))
+          // `rename_file`: the side file moves with the diagram, with the same bytes.
+          val layoutMoved = layouts.remove(from).map(layout => layouts(to) = layout).isDefined
+          ok(js.Dynamic.literal(path = to, revision = hash(text), watchMoved = moved, layoutMoved = layoutMoved))
 
       case "save_document" =>
         val path = canonical(str(a, "path"))

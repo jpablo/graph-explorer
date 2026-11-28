@@ -7,7 +7,7 @@ import org.jpablo.graphexplorer.gxcore.fs.LineEnding
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LibraryEntry}
 import org.jpablo.graphexplorer.library.DesktopLibrary
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
-import org.jpablo.graphexplorer.viewer.state.{DiagramPersistence, DiagramSnapshot, DocumentSessionId, SaveResult}
+import org.jpablo.graphexplorer.viewer.state.{DiagramPersistence, DiagramSnapshot, DocumentSessionId, LayoutConflict, SaveResult}
 
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.util.control.NonFatal
@@ -31,7 +31,7 @@ import scala.util.control.NonFatal
   * whose library did not load). Then the metadata stays in memory.
   *
   * The layout (ADR 0004) is in a side file next to the file:
-  * `<base name>.layout.json`. The store reads the side file when the view
+  * `<file name>.layout.json`. The store reads the side file when the view
   * opens ([[externalLayout]]). The read goes through the shell, so it ends
   * after the view opens. Until it ends, [[layoutReadPending]] is true, and the
   * view holds its first drawing. Thus the first drawing shows the stored
@@ -43,7 +43,9 @@ import scala.util.control.NonFatal
   * A change of the layout stays in memory until a save, as an edit of the
   * source does, and the view is dirty until then ([[savedLayout]]). A save
   * writes the side file with a compare-and-swap on its revision. A layout
-  * with no content removes the side file.
+  * with no content removes the side file. When a different tool changed or
+  * removed the side file, the save reads it again, and the view shows a
+  * choice ([[layoutConflict]]): "Keep my layout" or "Use the file".
   */
 final class FilePersistence(session: DocumentSessionId, library: Option[DesktopLibrary]) extends DiagramPersistence:
 
@@ -101,6 +103,23 @@ final class FilePersistence(session: DocumentSessionId, library: Option[DesktopL
 
   override def layoutReadPending: Boolean = readPending
 
+  /** Read the side file of the diagram at `path`. A failed read counts as no side file. */
+  private def readDisk(path: String)(using ExecutionContext): Future[DiskLayout] =
+    DesktopFiles
+      .readLayout(path)
+      .map:
+        case None => DiskLayout(path, DiagramLayout.empty, None)
+        case Some(onDisk) =>
+          DiagramLayout.parse(onDisk.text) match
+            case Right(layout) => DiskLayout(path, layout, Some(onDisk.revision))
+            case Left(message) =>
+              org.scalajs.dom.console.warn(s"The layout file of $path does not load: $message")
+              DiskLayout(path, DiagramLayout.empty, Some(onDisk.revision), Some(message))
+      .recover:
+        case error =>
+          org.scalajs.dom.console.warn(s"The layout file of $path does not load: ${error.getMessage}")
+          DiskLayout(path, DiagramLayout.empty, None)
+
   // The read of the side file goes through the shell, so it ends after the
   // view opens. The view holds its first drawing until then, and it takes the
   // layout before that drawing (`Persistence.followLayout`). Each end of the
@@ -110,24 +129,19 @@ final class FilePersistence(session: DocumentSessionId, library: Option[DesktopL
   locally:
     import scala.concurrent.ExecutionContext.Implicits.global
     for open <- readOnOpen do
-      DesktopFiles
-        .readLayout(open.path)
-        .map:
-          case None => DiskLayout(open.path, DiagramLayout.empty, None)
-          case Some(onDisk) =>
-            DiagramLayout.parse(onDisk.text) match
-              case Right(layout) => DiskLayout(open.path, layout, Some(onDisk.revision))
-              case Left(message) =>
-                org.scalajs.dom.console.warn(s"The layout file of ${open.path} does not load: $message")
-                DiskLayout(open.path, DiagramLayout.empty, Some(onDisk.revision), Some(message))
-        .recover:
-          case error =>
-            org.scalajs.dom.console.warn(s"The layout file of ${open.path} does not load: ${error.getMessage}")
-            DiskLayout(open.path, DiagramLayout.empty, None)
-        .foreach: read =>
-          readPending = false
-          disk.set(Some(read))
-          loadedLayouts.emit(read.layout)
+      readDisk(open.path).foreach: read =>
+        readPending = false
+        disk.set(Some(read))
+        loadedLayouts.emit(read.layout)
+
+  /** The side file of the second read, after a save found a change on disk (B3). */
+  private val conflict: Var[Option[DiskLayout]] = Var(None)
+
+  private def conflictOf(fresh: DiskLayout): LayoutConflict = LayoutConflict(fresh.layout, removed = fresh.revision.isEmpty)
+
+  override def layoutConflict: Signal[Option[LayoutConflict]] = conflict.signal.map(_.map(conflictOf))
+
+  override def layoutConflictNow: Option[LayoutConflict] = conflict.now().map(conflictOf)
 
   /** Write the side file when the layout of `next` is not the layout on disk. */
   private def writeLayout(next: DiagramSnapshot)(using ExecutionContext): Future[SaveResult] =
@@ -136,27 +150,65 @@ final class FilePersistence(session: DocumentSessionId, library: Option[DesktopL
       // No shell, or the read did not end: the store knows no side file, so it writes none.
       case (_, None) => Future.successful(SaveResult.Saved)
       case (Some(open), Some(known)) =>
-        // After a rename, the side file of the new path is a different file.
-        val base = if known.path == open.path then known.revision else None
+        // The check for no change comes first. A side file that this build cannot read then stops only a save that
+        // changes the layout, and a save of the source alone succeeds (B5).
         known.unreadable match
-          case Some(message) if known.path == open.path =>
+          case _ if known.layout == next.layout => Future.successful(SaveResult.Saved)
+          case Some(message) =>
             Future.successful(SaveResult.Failed(s"The app did not write the layout file, because it cannot read it: $message"))
-          case _ if known.path == open.path && known.layout == next.layout => Future.successful(SaveResult.Saved)
-          case _ =>
-            val text = Option.unless(next.layout == DiagramLayout.empty)(DiagramLayout.render(next.layout))
-            if text.isEmpty && base.isEmpty then
-              disk.set(Some(DiskLayout(open.path, next.layout, None)))
-              Future.successful(SaveResult.Saved)
-            else
-              DesktopFiles
-                .writeLayout(open.path, text, base)
-                .map: revision =>
-                  disk.set(Some(DiskLayout(open.path, next.layout, revision)))
-                  SaveResult.Saved
-                .recover:
-                  case DesktopIpc.IpcFailure("LAYOUT_CONFLICT", _) =>
-                    SaveResult.Conflict("The layout file changed on disk. Reload the diagram and try again.")
-                  case error => SaveResult.Failed(s"The app did not write the layout file: ${error.getMessage}")
+          // A rename in the app moves the side file with the file, with the same bytes (`rename_document`). Thus the
+          // revision that the store knows is also the revision of the side file of the new path. Before, the rename
+          // left the side file, and a save after a rename expected no side file.
+          case None => writeOver(open, next, known.revision)
+
+  /** Write the layout of `next` as the side file of `open`, with `base` as the base of the compare-and-swap. A
+    * conflict reads the side file again, and the view shows a choice ([[layoutConflict]]).
+    */
+  private def writeOver(open: DesktopDocumentRegistry.Session, next: DiagramSnapshot, base: Option[String])(using
+      ExecutionContext
+  ): Future[SaveResult] =
+    val text = Option.unless(next.layout == DiagramLayout.empty)(DiagramLayout.render(next.layout))
+    if text.isEmpty && base.isEmpty then
+      disk.set(Some(DiskLayout(open.path, next.layout, None)))
+      Future.successful(SaveResult.Saved)
+    else
+      DesktopFiles
+        .writeLayout(open.path, text, base)
+        .map: revision =>
+          disk.set(Some(DiskLayout(open.path, next.layout, revision)))
+          SaveResult.Saved
+        .recoverWith:
+          case DesktopIpc.IpcFailure("LAYOUT_CONFLICT", _) =>
+            // The base does not change here: each later save then gives the conflict again, until the person
+            // chooses. The second read gives the choice the layout on disk and its revision.
+            readDisk(open.path).map: fresh =>
+              conflict.set(Some(fresh))
+              SaveResult.Conflict(
+                if fresh.revision.isEmpty then "A different tool removed the layout file. Choose which layout to keep."
+                else "The layout file changed on disk. Choose which layout to keep."
+              )
+          case error => Future.successful(SaveResult.Failed(s"The app did not write the layout file: ${error.getMessage}"))
+
+  /** "Keep my layout": the base is the revision of the second read, so the write goes over the side file on disk. A
+    * side file that this build cannot read gets the layout of the person too, because the person chose it.
+    */
+  override def keepLayoutOverDisk(next: DiagramSnapshot)(using ExecutionContext): Future[SaveResult] =
+    update(next)
+    (DesktopDocumentRegistry.get(session), conflict.now()) match
+      case (None, _) => Future.successful(SaveResult.Failed("this document session is no longer open"))
+      case (_, None) => writeLayout(next)
+      case (Some(open), Some(fresh)) =>
+        conflict.set(None)
+        disk.set(Some(fresh))
+        if fresh.unreadable.isEmpty && fresh.layout == next.layout then Future.successful(SaveResult.Saved)
+        else writeOver(open, next, fresh.revision)
+
+  /** "Use the file": the side file of the second read becomes the saved layout. */
+  override def useLayoutOnDisk(): Option[DiagramLayout] =
+    conflict.now().map: fresh =>
+      conflict.set(None)
+      disk.set(Some(fresh))
+      fresh.layout
 
   /** A locked file saves its layout, and not its source (ADR 0004). */
   override def saveLayoutNow(next: DiagramSnapshot)(using ExecutionContext): Future[SaveResult] =
