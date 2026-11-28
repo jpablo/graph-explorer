@@ -165,23 +165,27 @@ def SvgCanvas(
           .filter(viewerOps.isGraphNodeNow)
       case _ => None
 
-  /** The group of the full graph whose box is under a press at the client point `at`: its background, its border or
-    * its label, and not a node or an arrow in it. Only a free layout gives a group press. In another diagram, a press
-    * on a group box starts a selection rectangle, as before (ADR 0004).
+  /** The group of the full graph whose box is under a press at the client point `at`, and not a node or an arrow in
+    * it (ADR 0004).
+    *
+    * A press on an element of the box (its label, its border, or its inside when the box has a fill) gives the group
+    * in each diagram. In a free layout, a drag from there moves the group. In another diagram, the drag offers Freeze,
+    * as a drag on a node does.
     *
     * Graphviz draws the border of a group with `fill="none"`. An svg shape with no fill takes no pointer events
-    * inside it, so a press inside the box hits the background of the graph, and not the group. Thus a press on the
-    * background finds the group with a test of the geometry: the smallest drawn box that holds the point. A nested
-    * box is smaller than its parent, so a press in it gives the nested group.
+    * inside it, so a press inside the box hits the background of the graph, and not the group. In a free layout, a
+    * press on the background finds the group with a test of the geometry: the smallest drawn box that holds the
+    * point. A nested box is smaller than its parent, so a press in it gives the nested group. In another diagram, a
+    * press on the background starts a selection rectangle, as before.
     */
   def pressedGroup(target: dom.EventTarget, at: ClientPoint): Option[GroupId] =
     def groupOf(cluster: dom.Element): Option[GroupId] =
       SelectableElement.fromDomElement(cluster, strategy).flatMap(_.groupId).filter(viewerOps.isGraphGroupNow)
     target match
-      case el: dom.Element if viewerOps.drawsFreeLayoutNow =>
+      case el: dom.Element =>
         Option(el.closest(strategy.allSelector)) match
           case Some(hit) => Some(hit).filter(strategy.isCluster).flatMap(groupOf)
-          case None if onBackground(el) =>
+          case None if viewerOps.drawsFreeLayoutNow && onBackground(el) =>
             mainGroup
               .querySelectorAll(strategy.clusterSelector)
               .toSeq

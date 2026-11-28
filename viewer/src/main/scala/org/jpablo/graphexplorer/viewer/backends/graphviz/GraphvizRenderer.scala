@@ -79,4 +79,7 @@ object GraphvizRenderer:
     val dot   = DotText(DotPrinter.graphToText(drawn, omitInternal = false))
     graphviz.textToSvg(dot, images.table).map: svg =>
       val rerouted = BendRender.applyTo(svg, graph, layout, bends)
-      if layout.isManual then ClusterLabelRoom.applyTo(rerouted) else rerouted
+      // neato draws only the top group boxes. In a free layout, more passes draw the nested boxes (see
+      // NestedGroupBoxes), and then each box gets the room for its label.
+      if layout.isManual then ClusterLabelRoom.applyTo(NestedGroupBoxes.addTo(graphviz, drawn, rerouted, images))
+      else rerouted

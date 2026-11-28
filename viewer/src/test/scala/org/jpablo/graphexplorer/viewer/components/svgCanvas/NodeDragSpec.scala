@@ -502,28 +502,46 @@ class NodeDragSpec extends FunSuite with TestHelpers with LoggedChecks with Canv
     )
     box.get
 
-  // `neato` draws only the top groups of a free layout: it does not draw the box of a nested group. Thus the test
-  // reads the boxes that move from the plan of the drag, and it measures the nodes on the canvas.
-  test("a drag of a group box moves the nodes of its nested groups, and the plan moves the nested box too"):
+  test("a drag of a group box moves the nodes of its nested groups, and the nested box follows the pointer"):
     val (x, y, z, w) = (NodeId("x"), NodeId("y"), NodeId("z"), NodeId("w"))
     withFreeCanvas(nested, x): canvas =>
       val graph = canvas.state.fullGraphNow()
       val outer = graph.membership(x)
       val inner = graph.membership(y)
       check(outer.isDefined && inner.isDefined && graph.membership(inner.get) == outer, "precondition: y is not in a nested group")
-      val plan = canvas.state.startNodeDrag(outer.get)
-      check(plan.isDefined, "the state refused a drag of the group outer")
-      same(plan.get.nodes, Set(x, y, z), "the nodes of a drag of the group outer")
-      same(plan.get.groups, Set(outer.get, inner.get), "the group boxes of a drag of the group outer")
       val (x0, y0, z0, w0) = (point(canvas, x), point(canvas, y), point(canvas, z), point(canvas, w))
       val scale    = pxPerPoint(canvas.nodeGroup(x).get)
+      val inner0   = boxOfGroupOf(canvas, y).querySelector("polygon, path").getBoundingClientRect()
       val (dx, dy) = (30.0, 24.0)
-      dragGroup(canvas, onBackgroundOf(boxOfGroupOf(canvas, x)), dx, dy)()
+      var innerMove = Option.empty[(Double, Double)]
+      dragGroup(canvas, onBackgroundOf(boxOfGroupOf(canvas, x)), dx, dy) {
+        val r = boxOfGroupOf(canvas, y).querySelector("polygon, path").getBoundingClientRect()
+        innerMove = Some((r.left - inner0.left, r.top - inner0.top))
+      }
       for (id, p0) <- Seq(x -> x0, y -> y0, z -> z0) do
         val p1 = point(canvas, id)
         near(p1.x - p0.x, dx / scale, s"the x move of $id")
         near(p1.y - p0.y, -dy / scale, s"the y move of $id")
       same(point(canvas, w), w0, "a node outside the group moved")
+      val (ix, iy) = innerMove.get
+      check(math.abs(ix - dx) <= 1 && math.abs(iy - dy) <= 1, f"during the drag the nested box moved by ($ix%.1f, $iy%.1f), and the pointer by ($dx, $dy)")
+      Future.unit
+
+  test("a drag inside the box of a nested group moves only the nodes of the nested group"):
+    val (x, y, z, w) = (NodeId("x"), NodeId("y"), NodeId("z"), NodeId("w"))
+    withFreeCanvas(nested, x): canvas =>
+      val inner = canvas.state.fullGraphNow().membership(y).get
+      val (x0, y0, z0, w0) = (point(canvas, x), point(canvas, y), point(canvas, z), point(canvas, w))
+      val scale    = pxPerPoint(canvas.nodeGroup(y).get)
+      val (dx, dy) = (-20.0, 30.0)
+      dragGroup(canvas, onBackgroundOf(boxOfGroupOf(canvas, y)), dx, dy)()
+      for (id, p0) <- Seq(y -> y0, z -> z0) do
+        val p1 = point(canvas, id)
+        near(p1.x - p0.x, dx / scale, s"the x move of $id")
+        near(p1.y - p0.y, -dy / scale, s"the y move of $id")
+      same(point(canvas, x), x0, "a node of the parent group moved")
+      same(point(canvas, w), w0, "a node outside the groups moved")
+      same(canvas.state.selection.now(), ElementIds.from(inner), "the drag did not select the nested group")
       Future.unit
 
   test("one drag is one undo step, and redo puts the drag back"):
@@ -633,9 +651,9 @@ class NodeDragSpec extends FunSuite with TestHelpers with LoggedChecks with Canv
           canvas.state.history.undo()
           check(!layoutOf(canvas).hasPositions, s"one undo did not revert Freeze: ${layoutOf(canvas)}")
 
-  // In an automatic diagram, a press on a group box keeps its old meaning: a drag there draws a selection rectangle.
-  // A group box covers a large part of a drawing, and a rectangle from inside a group selects a part of the group.
-  // So the drag offers no Freeze, unlike a drag on a node, where a drag has no other meaning.
+  // In an automatic diagram, a press on the empty inside of a group box keeps its old meaning: a drag there draws a
+  // selection rectangle, and it offers no Freeze. A group box covers a large part of a drawing, and a rectangle from
+  // inside a group selects a part of the group. A drag from the label or the border offers Freeze (the tests below).
   test("a drag on a group box of an automatic diagram moves nothing, draws a selection rectangle, and offers no Freeze"):
     withCanvas(dot, a): canvas =>
       sizeLikeApp(canvas)
@@ -650,6 +668,80 @@ class NodeDragSpec extends FunSuite with TestHelpers with LoggedChecks with Canv
       check(canvas.svg eq before, "a drag of an automatic diagram drew the diagram again")
       Waits.after(100).map: _ =>
         check(freezeOffer(canvas).isEmpty, "a drag on a group box of an automatic diagram offered Freeze")
+
+  // Found on 2026-11-28. A drag on a node of an automatic diagram offered Freeze, and a drag on a group box did not.
+  // The person chose the rule: a drag from the label or the border of a group box offers Freeze, as a drag on a node
+  // does. A drag from the empty inside of the box still draws a selection rectangle (the test above).
+  test("a drag from the label of a group box of an automatic diagram moves nothing and offers Freeze"):
+    withCanvas(dot, a): canvas =>
+      sizeLikeApp(canvas)
+      val before = canvas.svg
+      val label  = Option(groupBox(canvas).querySelector("text"))
+      check(label.isDefined, "precondition: the group box has no label")
+      check(freezeOffer(canvas).isEmpty, "precondition: the canvas offers Freeze before a drag")
+      dragGroup(canvas, centerOf(label.get), 40, 30)()
+      check(!layoutOf(canvas).hasPositions, s"a drag of an automatic diagram stored positions: ${layoutOf(canvas)}")
+      check(canvas.svg eq before, "a drag of an automatic diagram drew the diagram again")
+      Waits.settle(freezeOffer(canvas).isDefined, timeoutMs = 1000).map: _ =>
+        check(freezeOffer(canvas).isDefined, "a drag from the label of a group box did not offer Freeze")
+
+  test("a click on the label of a group box of an automatic diagram selects the group and offers no Freeze"):
+    withCanvas(dot, a): canvas =>
+      sizeLikeApp(canvas)
+      val group  = canvas.state.fullGraphNow().membership(a).get
+      val label  = Option(groupBox(canvas).querySelector("text"))
+      check(label.isDefined, "precondition: the group box has no label")
+      canvas.state.selection.set(ElementIds.from(c))
+      val (x0, y0) = centerOf(label.get)
+      press(dom.document.elementFromPoint(x0, y0), x0, y0)
+      release(canvas, x0, y0)
+      same(canvas.state.selection.now(), ElementIds.from(group), "a click on the label did not select the group")
+      check(!layoutOf(canvas).hasPositions, s"a click stored positions: ${layoutOf(canvas)}")
+      Waits.after(100).map: _ =>
+        check(freezeOffer(canvas).isEmpty, "a click on the label of a group box offered Freeze")
+
+  test("a drag from the border of a group box of an automatic diagram offers Freeze"):
+    withCanvas(dot, a): canvas =>
+      sizeLikeApp(canvas)
+      val r = groupShape(canvas).getBoundingClientRect()
+      // The left border, at the middle of its height: a point on the 1 px line of the box.
+      val candidates = (-2 to 2).map(d => (r.left + d * 0.5, r.top + r.height / 2))
+      val onBorder = candidates.find: (x, y) =>
+        Option(dom.document.elementFromPoint(x, y)).exists(_.closest("g.cluster") != null)
+      check(onBorder.isDefined, s"precondition: no point on the left border of the group box at ${r.left}")
+      dragGroup(canvas, onBorder.get, 40, 30)()
+      check(!layoutOf(canvas).hasPositions, s"a drag of an automatic diagram stored positions: ${layoutOf(canvas)}")
+      Waits.settle(freezeOffer(canvas).isDefined, timeoutMs = 1000).map: _ =>
+        check(freezeOffer(canvas).isDefined, "a drag from the border of a group box did not offer Freeze")
+
+  // Found on 2026-11-28. `neato` draws the free layout, and it draws only the top-level group boxes. After Freeze, a
+  // group in a group had no box. Each group box shows in a free layout, and the box of a parent holds the box of
+  // each child with the margin of `dot`.
+  test("Freeze keeps the box of a group in a group, inside the box of its parent"):
+    withFreeCanvas(nested, NodeId("x")): canvas =>
+      val graph = canvas.state.fullGraphNow()
+      val outer = graph.membership(NodeId("x")).get
+      val inner = graph.membership(NodeId("y")).get
+      val boxes = canvas.box.querySelectorAll("g.cluster").toSeq.collect { case e: dom.Element => e.id -> e }.toMap
+      check(boxes.contains(outer.toSvg), s"the free layout has no box for the group outer: ${boxes.keys.mkString(", ")}")
+      check(boxes.contains(inner.toSvg), s"the free layout has no box for the group inner: ${boxes.keys.mkString(", ")}")
+      def shape(e: dom.Element) = e.querySelector("polygon, path").getBoundingClientRect()
+      val (o, i) = (shape(boxes(outer.toSvg)), shape(boxes(inner.toSvg)))
+      check(
+        i.left > o.left && i.top > o.top && i.right < o.right && i.bottom < o.bottom,
+        s"the inner box (${i.left}, ${i.top}, ${i.right}, ${i.bottom}) is not inside the outer box (${o.left}, ${o.top}, ${o.right}, ${o.bottom})"
+      )
+      for id <- Seq(NodeId("y"), NodeId("z")) do
+        val n = shapeOf(canvas.nodeGroup(id).get).getBoundingClientRect()
+        check(
+          n.left >= i.left && n.top >= i.top && n.right <= i.right && n.bottom <= i.bottom,
+          s"the node $id is not inside the inner box"
+        )
+      val xr = shapeOf(canvas.nodeGroup(NodeId("x")).get).getBoundingClientRect()
+      check(!(xr.left >= i.left && xr.right <= i.right && xr.top >= i.top && xr.bottom <= i.bottom), "the node x is inside the inner box")
+      val label = Option(boxes(inner.toSvg).querySelector("text")).map(_.textContent)
+      same(label, Some("Inner"), "the label of the inner box")
+      Future.unit
 
   // ------------------------------------------------------------ Mermaid
 
