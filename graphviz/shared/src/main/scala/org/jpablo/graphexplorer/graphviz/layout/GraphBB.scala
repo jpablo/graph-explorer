@@ -77,7 +77,12 @@ object GraphBB:
   private val bboxMemo = GraphMemo[(Pt, Pt, Pt, Pt)]()
   /** Canonical-frame graph bbox (see class doc). */
   private[graphviz] def bbox(g: RGraph): (Pt, Pt, Pt, Pt) = bboxMemo(g)(bboxImpl(g))
-  private def bboxImpl(g: RGraph): (Pt, Pt, Pt, Pt) =
+  /** dot_compute_bb (position.c): the canonical bb after the positions and
+    * before the splines. The bb has the nodes (with the self-loop space in
+    * ND_rw), the top-level clusters and the root rank band. It has no edge
+    * labels, no splines and no graph label. splines=curved reads it for the
+    * centroid of an edge without a cycle (routespl.c get_centroid). */
+  private[graphviz] def computeBB(g: RGraph): (Double, Double, Double, Double) =
     val (_, yOf) = Coord.rankY(g)
     val ranks    = Rank.assign(g)
     var minX = Double.MaxValue; var maxX = Double.MinValue
@@ -101,27 +106,6 @@ object GraphBB:
         val y  = yOf(ranks(n.id)).value
         minX = math.min(minX, x - hw); maxX = math.max(maxX, x + hw + selfW)
         minY = math.min(minY, y - hh); maxY = math.max(maxY, y + hh)
-    }
-    // Edge labels grow the bb via updateBB/addLabelBB at placement
-    // (dotsplines: place_vnlabel → updateBB): the LABEL BOX lp ± dimen/2,
-    // dims swapped for flip. NOT the label vnode's node extents —
-    // dot_compute_bb's x-scan skips virtual nodes entirely (position.c:851),
-    // so the vnode's ND_lw=nodesep pad never reaches the bb (170's LR
-    // labels; 169's wide a→d label = the box right edge).
-    locally {
-      val lps = Spline.labelPositions(g)
-      if lps.nonEmpty then
-        val realEdges = g.edges.filter(e => e.tail != e.head)
-        lps.foreach { (idx, p) =>
-          // only INTER-RANK labels ride a class2 label vnode; a flat-edge
-          // label (92) is placed inside the rank band, no fast node.
-          realEdges.lift(idx).filter(e => ranks.get(e.tail) != ranks.get(e.head)).foreach { e =>
-            val (w0, h0) = Coord.edgeLabelDim(e, g)
-            val (wl, hl) = if Rank.flip(g) then (h0, w0) else (w0, h0)
-            minX = math.min(minX, p.x - wl / 2.0); maxX = math.max(maxX, p.x + wl / 2.0)
-            minY = math.min(minY, p.y - hl / 2.0); maxY = math.max(maxY, p.y + hl / 2.0)
-          }
-        }
     }
     // Clusters (dot_compute_bb root): the bb also spans every top-level
     // cluster box + CL_OFFSET margin in x; in y the root's cluster-inflated
@@ -147,6 +131,33 @@ object GraphBB:
       val spanMax = yi.yOf.keys.max
       minY = math.min(minY, yOf(spanMax).value - yi.rootHt1)
       maxY = math.max(maxY, yOf(spanMin).value + yi.rootHt2)
+    (minX, minY, maxX, maxY)
+
+  private def bboxImpl(g: RGraph): (Pt, Pt, Pt, Pt) =
+    val ranks    = Rank.assign(g)
+    val bb0      = computeBB(g)
+    var minX = bb0._1; var minY = bb0._2; var maxX = bb0._3; var maxY = bb0._4
+    // Edge labels grow the bb via updateBB/addLabelBB at placement
+    // (dotsplines: place_vnlabel → updateBB): the LABEL BOX lp ± dimen/2,
+    // dims swapped for flip. NOT the label vnode's node extents —
+    // dot_compute_bb's x-scan skips virtual nodes entirely (position.c:851),
+    // so the vnode's ND_lw=nodesep pad never reaches the bb (170's LR
+    // labels; 169's wide a→d label = the box right edge).
+    locally {
+      val lps = Spline.labelPositions(g)
+      if lps.nonEmpty then
+        val realEdges = g.edges.filter(e => e.tail != e.head)
+        lps.foreach { (idx, p) =>
+          // only INTER-RANK labels ride a class2 label vnode; a flat-edge
+          // label (92) is placed inside the rank band, no fast node.
+          realEdges.lift(idx).filter(e => ranks.get(e.tail) != ranks.get(e.head)).foreach { e =>
+            val (w0, h0) = Coord.edgeLabelDim(e, g)
+            val (wl, hl) = if Rank.flip(g) then (h0, w0) else (w0, h0)
+            minX = math.min(minX, p.x - wl / 2.0); maxX = math.max(maxX, p.x + wl / 2.0)
+            minY = math.min(minY, p.y - hl / 2.0); maxY = math.max(maxY, p.y + hl / 2.0)
+          }
+        }
+    }
     // Grow by each edge spline's tight curve extent (dot's per-spline
     // update_bb_bz). A no-op for node-contained regular edges; a non-adjacent
     // flat-edge arch rises above its rank and lifts the graph height here.

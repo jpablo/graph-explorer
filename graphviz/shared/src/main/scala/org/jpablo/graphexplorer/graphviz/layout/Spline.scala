@@ -68,7 +68,21 @@ object Spline:
     * is the RIGHT edge of the box the labelled edge threads (recover_slack). */
   def labelPositions(g: RGraph): Map[Int, XY] = splinesMemo(g)(splinesExImpl(g))._2
 
+  /** setEdgeType (utils.c): `splines=""` or `splines=none` (no case) give
+    * EDGETYPE_NONE. */
+  private[graphviz] def edgeTypeNone(g: RGraph): Boolean =
+    g.rootAttrs.get("splines").exists(s => s.isEmpty || s.equalsIgnoreCase("none"))
+
+  /** setEdgeType (utils.c): `splines=curved` (no case) gives EDGETYPE_CURVED. */
+  private[graphviz] def edgeTypeCurved(g: RGraph): Boolean =
+    g.rootAttrs.get("splines").exists(_.equalsIgnoreCase("curved"))
+
   private def splinesExImpl(g: RGraph): (Map[Int, ESpline], Map[Int, XY]) =
+    // dot_splines_ (dotsplines.c:249): EDGETYPE_NONE returns at once. No edge
+    // gets a spline, and no edge label gets a position.
+    if edgeTypeNone(g) then (Map.empty, Map.empty) else splinesExRoute(g)
+
+  private def splinesExRoute(g: RGraph): (Map[Int, ESpline], Map[Int, XY]) =
     val res          = Order.order(g)
     val (_, allXNode) = XCoord.solveAll(g)
     val (_, yOf)     = Coord.rankY(g)
@@ -1030,6 +1044,69 @@ object Spline:
         // swap_spline's at install — clipInstall(reversedWork) does both.
         out(dedgeOrigIdx(k)) = clipInstall(g, ctrl, ek, byId, centerOf, reversedWork = ek.tail != tn)
       }
+
+    // ── splines=curved (dot_splines_, dotsplines.c:397) ─────────────────────
+    // Each group of equivalent edges goes to makeStraightEdges (routespl.c:945)
+    // before the self-loop, flat and regular branches. No channel is routed.
+    if edgeTypeCurved(g) then
+      val orderOf: Map[String, Int] =
+        orderByRank.valuesIterator.flatMap(_.zipWithIndex).toMap
+      // The groups of the dot_splines_ loop: the edges with one main edge
+      // (getmainedge), the main edge first, then by AGSEQ (edgecmp).
+      val groups = mutable.ArrayBuffer.empty[Vector[Int]]
+      val seen   = mutable.HashSet.empty[Int]
+      // class2.c:256: an unlabelled back edge merges into the chain of the
+      // first unlabelled opposite edge with equal ports (merge_chain).
+      def backRep(d: Int): Option[Int] =
+        val e = flatDedges(d)
+        if rankOf(e.head) >= rankOf(e.tail) || hasLabel(e) then None
+        else flatDedges.indices // agfstout(head): all have one head, so by AGSEQ
+          .filter(k => flatDedges(k).tail == e.head && flatDedges(k).head == e.tail)
+          .find(k => !hasLabel(flatDedges(k)) && flatDedges(k).tailPort == e.tailPort &&
+            flatDedges(k).headPort == e.headPort)
+          .map(k => res.mergedInto(k))
+      val regMembers: Map[Int, Vector[Int]] =
+        flatDedges.indices.filterNot(d => isFlatE(flatDedges(d)))
+          .groupBy(d => backRep(d).getOrElse(res.mergedInto(d))).view.mapValues(_.sorted.toVector).toMap
+      flatDedges.indices.foreach { d =>
+        if !seen(d) then
+          val e = flatDedges(d)
+          val grp =
+            if isFlatE(e) then
+              val row = orderByRank.getOrElse(rankOf(e.tail), Vector.empty)
+              val ti  = row.indexOf(e.tail); val hi = row.indexOf(e.head)
+              val (lo, hi2) = if ti < hi then (ti, hi) else (hi, ti)
+              val adjacent = lo >= 0 && (lo + 1 until hi2).forall(k => isV(row(k)) && !isLabelV(row(k)))
+              val pair = pairOf(d)
+              if adjacent then pair
+              else if hasLabel(e) then Vector(d)
+              else unlabelledRun(d, pair)
+            else
+              val rep = backRep(d).getOrElse(res.mergedInto(d))
+              val ms  = regMembers.getOrElse(rep, Vector(d))
+              rep +: ms.filter(_ != rep)
+          grp.foreach(seen += _)
+          groups += grp.map(dedgeOrigIdx)
+      }
+      // class2.c:207: the self-loops of one node merge into the first one.
+      g.edges.indices.filter(i => g.edges(i).tail == g.edges(i).head)
+        .groupBy(g.edges(_).tail).values.toVector.sortBy(_.min)
+        .foreach(ixs => groups += ixs.sorted.toVector)
+      routeCurved(g, groups.toVector, byId, centerOf, rankOf, orderOf, out)
+      // place_vnlabel (dotsplines.c:437) for the label vnodes of regular
+      // edges, and the copy of a flat-label vnode position (dotsplines.c:296).
+      labelW.foreach { (vn, w) =>
+        LayoutNode.fromName(vn) match
+          case LayoutNode.Virtual(d, _) if allX.contains(vn) =>
+            labelPos(dedgeOrigIdx(d)) = XY(cx(vn) + w / 2.0, cy(vn))
+          case _ => ()
+      }
+      flatDedges.indices.foreach { d =>
+        val ln = LayoutNode.FlatLabel(flatLabelRep(d)).name
+        if isLabelledFlat(flatDedges(d)) && rankOf.contains(ln) && allX.contains(ln) then
+          labelPos(dedgeOrigIdx(d)) = XY(cx(ln), cy(ln))
+      }
+      return (out.toMap, labelPos.toMap)
 
     g.edges.zipWithIndex.filter { case (e, _) => e.tail != e.head }
       .zipWithIndex
@@ -2357,6 +2434,118 @@ object Spline:
     val srcseg = if found then best else seg
     System.arraycopy(srcseg, 0, sp, 0, 4)
 
+  /** splines=curved: the dot_splines_ curved branch (dotsplines.c:397) and
+    * makeStraightEdges (routespl.c:945). A group (orig edge indices) is the
+    * edges with one main edge (getmainedge), the main edge first. A group of
+    * one edge bends away from the centroid of its shortest cycle (bend,
+    * get_cycle_centroid). With `concentrate`, only the first edge of a group
+    * gets this bent spline. Else the edges are straight and parallel, xstep =
+    * GD_nodesep apart. All points are in the canonical frame. gv finds all
+    * the cycles with a DFS of all paths, so a dense graph is slow. */
+  private def routeCurved(
+      g: RGraph, groups: Vector[Vector[Int]],
+      byId: Map[String, org.jpablo.graphexplorer.graphviz.model.RNode],
+      centerOf: String => XY, rankOf: String => Int, orderOf: String => Int,
+      out: mutable.LinkedHashMap[Int, ESpline]): Unit =
+    val nodeSeq: Map[String, Int] = g.nodes.iterator.map(_.id).zipWithIndex.toMap
+    // agfstout order (cgraph): the out-edges of a node by (head seq, edge seq).
+    val outHeads: Map[String, Vector[String]] =
+      g.edges.indices.groupBy(i => g.edges(i).tail).view.mapValues { ixs =>
+        ixs.sortBy(i => (nodeSeq.getOrElse(g.edges(i).head, Int.MaxValue), i)).map(g.edges(_).head).toVector
+      }.toMap
+    // find_all_cycles + dfs + is_cycle_unique (routespl.c:806). gv computes
+    // them again for each edge; the result is the same, so compute them once.
+    lazy val cycles: Vector[Vector[String]] =
+      val found   = mutable.ArrayBuffer.empty[Vector[String]]
+      val visited = mutable.ArrayBuffer.empty[String]
+      def unique(c: mutable.ArrayBuffer[String]): Boolean =
+        !found.exists(cur => cur.length == c.length && cur.forall(c.contains))
+      def dfs(search: String, end: String): Unit =
+        if visited.contains(search) then
+          if search == end && unique(visited) then found += visited.toVector
+        else
+          visited += search
+          outHeads.getOrElse(search, Vector.empty).foreach(dfs(_, end))
+          if visited.nonEmpty then visited.remove(visited.length - 1)
+      g.nodes.foreach { n => visited.clear(); dfs(n.id, n.id) }
+      found.toVector
+    // get_centroid: the centre of GD_bb (dot_compute_bb, before the splines).
+    lazy val bbCentre: XY =
+      val (lx, ly, ux, uy) = GraphBB.computeBB(g)
+      XY((lx + ux) / 2.0, (ly + uy) / 2.0)
+    // get_cycle_centroid: the mean of the nodes of the shortest cycle (3 nodes
+    // or more) that has the edge tail → head; else the centre of the bb.
+    def cycleCentroid(tail: String, head: String): XY =
+      var shortest: Option[Vector[String]] = None
+      cycles.foreach { c =>
+        if c.length >= 3 && shortest.forall(_.length > c.length) then
+          val hasEdge = c.indices.exists(i => c(if i == 0 then c.length - 1 else i - 1) == tail && c(i) == head)
+          if hasEdge then shortest = Some(c)
+      }
+      shortest match
+        case None => bbCentre
+        case Some(c) =>
+          var sx = 0.0; var sy = 0.0; var cnt = 0.0
+          c.foreach { n => val p = centerOf(n); sx += p.x; sy += p.y; cnt += 1 }
+          XY(sx / cnt, sy / cnt)
+    // bend (routespl.c:897)
+    def bend(spl: Array[XY], centroid: XY): Unit =
+      val midpt = XY((spl(0).x + spl(3).x) / 2.0, (spl(0).y + spl(3).y) / 2.0)
+      val dist  = math.hypot(spl(3).x - spl(0).x, spl(3).y - spl(0).y)
+      val r     = dist / 5.0
+      val vX    = centroid.x - midpt.x
+      val vY    = centroid.y - midpt.y
+      val magV  = math.hypot(vX, vY)
+      if magV != 0 then
+        val a = XY(midpt.x - vX / magV * r, midpt.y - vY / magV * r)
+        spl(1) = a; spl(2) = a
+    def portP(id: String, port: Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]): XY =
+      val (px, py, _) = port.flatMap(pp => byId.get(id).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128))
+      XY(px, py)
+    // clip_and_install (routespl.c): a flat edge from right to left swaps tn
+    // and hn, so the start clips at the orig head. arrow_clip swaps the arrow
+    // flags when swap_ends_p holds, and edge_normalize reverses the spline.
+    val selfRw: Map[String, Double] =
+      g.edges.filter(e => e.tail == e.head).groupBy(_.tail).view
+        .mapValues(_.map(Coord.selfRightSpace(_, g)).sum).toMap
+    def install(ctrl: Vector[XY], e: REdge): ESpline =
+      val (rt, rh) = (rankOf(e.tail), rankOf(e.head))
+      val swapEnds = rh < rt || (rh == rt && orderOf(e.head) < orderOf(e.tail))
+      if rt == rh && orderOf(e.tail) > orderOf(e.head) then
+        clipInstall(g, ctrl, e, byId, centerOf, reversedWork = true, selfRw = selfRw)
+      else clipInstall(g, ctrl, e, byId, centerOf, curvedSwap = swapEnds, selfRw = selfRw)
+    val concentrate = NodeSize.mapBool(g.rootAttrs.get("concentrate"))
+    val xstep       = Coord.nodeSepPt(g).toInt // GD_nodesep (int)
+    def straight(group: Vector[Int]): Unit =
+      val e    = g.edges(group.head)
+      val head = e.head
+      val tp   = portP(e.tail, e.tailPort); val hp = portP(e.head, e.headPort)
+      val c0   = centerOf(e.tail); val c3 = centerOf(e.head)
+      val dumb = Array.fill(4)(XY(0, 0))
+      dumb(0) = XY(c0.x + tp.x, c0.y + tp.y); dumb(1) = dumb(0)
+      dumb(3) = XY(c3.x + hp.x, c3.y + hp.y); dumb(2) = dumb(3)
+      if group.length == 1 || concentrate then
+        bend(dumb, cycleCentroid(e.tail, e.head))
+        out(group.head) = install(dumb.toVector, e)
+      else
+        var del = XY(0, 0)
+        if math.abs(dumb(0).x - dumb(3).x) < 0.001 && math.abs(dumb(0).y - dumb(3).y) < 0.001 then
+          dumb(1) = dumb(0); dumb(2) = dumb(3) // degenerate case
+        else
+          val perp   = XY(dumb(0).y - dumb(3).y, dumb(3).x - dumb(0).x)
+          val lPerp  = math.hypot(perp.x, perp.y)
+          val dx     = xstep * (group.length - 1) / 2 // C int arithmetic
+          dumb(1) = XY(dumb(0).x + dx * perp.x / lPerp, dumb(0).y + dx * perp.y / lPerp)
+          dumb(2) = XY(dumb(3).x + dx * perp.x / lPerp, dumb(3).y + dx * perp.y / lPerp)
+          del = XY(-xstep * perp.x / lPerp, -xstep * perp.y / lPerp)
+        group.foreach { ix =>
+          val e0 = g.edges(ix)
+          val dumber = if e0.head == head then dumb.toVector else dumb.toVector.reverse
+          out(ix) = install(dumber, e0)
+          dumb(1) = vadd(dumb(1), del); dumb(2) = vadd(dumb(2), del)
+        }
+    groups.foreach(straight)
+
   private def clipInstall(
       g: RGraph, ctrl0: Vector[XY], e: org.jpablo.graphexplorer.graphviz.model.REdge,
       byId: Map[String, org.jpablo.graphexplorer.graphviz.model.RNode],
@@ -2371,6 +2560,17 @@ object Spline:
         * the far end against the ORIG TAIL, run arrowStartClip (arrows.c:315,
         * the head arrow sits at the working START), then reverse the points. */
       reversedWork: Boolean = false,
+      /** splines=curved on a rank-reversed edge: the points run orig tail →
+        * orig head and clip that way, but arrow_clip still swaps the arrow
+        * flags (swap_ends_p), and edge_normalize reverses the spline. So the
+        * head arrow lands at the orig tail (gv 13.0.1 does this). */
+      curvedSwap: Boolean = false,
+      /** splines=curved: the self-loop space that each node keeps in ND_rw
+        * at clip time. resetRW and the edge collection of dot_splines_ both
+        * swap ND_rw and ND_mval, so the inflated ND_rw stays. poly_inside
+        * then scales the query by n_width / (ND_lw + ND_rw) on the canonical
+        * x axis (shapes.c:2463). */
+      selfRw: Map[String, Double] = Map.empty,
       /** Defined record/cell port boxes (TRUE-frame, node-local): a clipping
         * end with a port `bp` clips against the FIELD box, not the node shape
         * (record_inside with inside_context.bp, splines.c:277/288). Keyed to
@@ -2393,6 +2593,9 @@ object Spline:
     def insideFn(id: String): Option[XY => Boolean] =
       byId.get(id).flatMap { n =>
         val shapeName = n.attrs.get("shape").getOrElse("")
+        val sx = selfRw.get(id).flatMap(sw => NodeSize.layoutSize(n, g).map { sz =>
+          val w = sz.widthPt.value; w / (w / 2.0 + (w / 2.0 + sw))
+        }).getOrElse(1.0)
         // Convex builtin polygon: poly_inside tests the point against the
         // OUTLINE (penwidth/2-inflated) polygon — inside ⇔ on the centre's
         // side of every outline edge (same_side, shapes.c:371). Order-
@@ -2419,7 +2622,7 @@ object Spline:
                 // ring is stored in the final orientation. Identity for TB;
                 // load-bearing for LR/RL/BT with a non-symmetric polygon
                 // (rotated invtriangle, 168).
-                val (px, py) = PortAnchor.ccwrot(p.x - cen.x, p.y - cen.y, rd)
+                val (px, py) = PortAnchor.ccwrot((p.x - cen.x) * sx, p.y - cen.y, rd)
                 if math.abs(px) > boxURx || math.abs(py) > boxURy then false
                 else
                   var i  = last % m
@@ -2476,7 +2679,7 @@ object Spline:
                   .contains(shapeName) ||
                 RoundCorners.codeOf.contains(shapeName)
               (p: XY) =>
-                var px = p.x - cen.x; var py = p.y - cen.y
+                var px = (p.x - cen.x) * sx; var py = p.y - cen.y
                 // poly_inside's normalizing scale (shapes.c:2472): scalex =
                 // n_width / xsize, applied to the query — with a ZERO-size
                 // axis the division is SKIPPED and scalex stays 0, collapsing
@@ -2560,7 +2763,7 @@ object Spline:
     // a length like any other type.
     val (sflagO, eflagO) = Arrow.flags(g.directed, e.attrs.get("dir"),
       e.attrs.get("arrowhead"), e.attrs.get("arrowtail"))
-    val (sFlag, eFlag) = if reversedWork then (eflagO, sflagO) else (sflagO, eflagO)
+    val (sFlag, eFlag) = if reversedWork || curvedSwap then (eflagO, sflagO) else (sflagO, eflagO)
     val pw  = e.attrs.get("penwidth").flatMap(_.toDoubleOption).getOrElse(1.0) // ATTR only (geometry)
     val asz = e.attrs.get("arrowsize").flatMap(_.toDoubleOption).getOrElse(1.0)
     var spAttachW: Option[XY] = None // working-start arrow attach (spl->sp)
@@ -2593,7 +2796,7 @@ object Spline:
     // flipped back into the ORIGINAL direction (points reversed, sp/ep
     // swapped — each attach already sits at its orig end).
     val pts = ps.slice(start, end + 4).toVector
-    if reversedWork then ESpline(pts.reverse, spAttachW, epAttachW)
+    if reversedWork || curvedSwap then ESpline(pts.reverse, spAttachW, epAttachW)
     else ESpline(pts, epAttachW, spAttachW)
 
   private def dist2(a: XY, b: XY): Double =

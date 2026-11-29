@@ -525,11 +525,13 @@ object Svg:
       val lh  = org.jpablo.graphexplorer.graphviz.layout.Coord.graphLabelDim(g).fold(0.0)(_._2)
       val top = g.rootAttrs.get("labelloc").exists(_.startsWith("t"))
       val ly2 = if top then (uy - ly) - 4.0 - lh / 2.0 else 4.0 + lh / 2.0
+      // place_root_label: labeljust moves the label to the left or right edge.
+      val glx = org.jpablo.graphexplorer.graphviz.layout.Coord.graphLabelX(g, lx, ux)
       val html =
         if g.rootAttrs.isHtml("label") then
-          htmlLabel((lx + ux) / 2.0, ly2, lbl, gfc, gfs, gfn, labelPenColor(g.rootAttrs.get))
+          htmlLabel(glx, ly2, lbl, gfc, gfs, gfn, labelPenColor(g.rootAttrs.get))
         else None
-      sb ++= html.getOrElse(textLines((lx + ux) / 2.0, ly2, lbl, gfc, labelCtx, gfn, gfs))
+      sb ++= html.getOrElse(textLines(glx, ly2, lbl, gfc, labelCtx, gfn, gfs))
     }
 
     // clusters (emit_clusters): each cluster draws a `<g class="cluster">`
@@ -1259,6 +1261,19 @@ object Svg:
 
     def emitEdge(ix: Int, ei: Int): Unit =
       val e = g.edges(ix)
+      // splines=none: no edge has a spline, and no label is set. edge_in_box
+      // (emit.c:2375) still passes an edge with a label, because the unset
+      // label at (0,0) overlaps the page. emit_edge then writes the comment
+      // and a group with the title only (emit_edge_label skips an unset label).
+      if !spl.contains(ix) && Spline.edgeTypeNone(g) && e.attrs.get("label").exists(_.nonEmpty) then
+        val tp = e.tailPortName.fold("")(":" + _)
+        val hp = e.headPortName.fold("")(":" + _)
+        sb ++= s"<!-- ${xml(s"${e.tail}$op${e.head}")} -->\n"
+        if !e.attrs.get("style").exists(_.split(",").iterator.map(_.trim).contains("invis")) then
+          val edgeObjId = e.attrs.get("id").filter(_.nonEmpty).getOrElse(s"edge$ei")
+          sb ++= s"""<g id="${xml(edgeObjId)}" class="edge">\n"""
+          sb ++= s"<title>${xml(s"${e.tail}$tp$op${e.head}$hp")}</title>\n"
+          sb ++= "</g>\n"
       spl.get(ix).foreach { es => scala.util.boundary {
           // map_point every spline/arrow/label point into the drawing frame.
           val pts = es.pts.map(p => { val (x, y) = tf(p.x, p.y); Spline.XY(x, y) })
@@ -1379,8 +1394,10 @@ object Svg:
           // LAST) — arrow_flags decides which ends draw and with what name.
           def drawArrow(attach: Spline.XY, base: Spline.XY, flag: Int, aCol: String): Unit =
             val tip = { val (x, y) = tf(attach.x, attach.y); Spline.XY(x, y) }
-            val len = math.hypot(base.x - tip.x, base.y - tip.y)
-            if len > 1e-9 then
+            // arrow_gen (arrows.c) has no length guard: EPSILON keeps a zero-length
+            // arrow vector stable, so a degenerate spline (a curved self-loop)
+            // still draws its arrowhead.
+            locally:
               val pw = Coord.penwidthOpt(e.attrs).getOrElse(1.0)
               val as = e.attrs.get("arrowsize").flatMap(_.toDoubleOption).getOrElse(1.0)
               def pt(p: (Double, Double)) = s"${d2(p._1)},${d2(-p._2)}"

@@ -506,6 +506,16 @@ object Coord:
   def graphLabelPaddedWidth(g: RGraph): Double =
     graphLabelDim(g).map(_._1 + 4.0 * Gap).getOrElse(0.0)
 
+  /** place_root_label (postproc.c:177): the x of the root label centre in the
+    * final frame, from the final bb [lx, ux]. `labeljust=l` puts the PADded
+    * label box at the left edge, `labeljust=r` at the right edge (input.c:856
+    * reads the first character). Else the label is at the centre. */
+  def graphLabelX(g: RGraph, lx: Double, ux: Double): Double =
+    g.rootAttrs.get("labeljust").flatMap(_.headOption) match
+      case Some('l') => lx + graphLabelPaddedWidth(g) / 2
+      case Some('r') => ux - graphLabelPaddedWidth(g) / 2
+      case _         => (lx + ux) / 2
+
   /** Edge-label virtual-node `ND_rw` (vnode name → order-axis half-width pt) for
     * `make_LR_constraints`/spline bounds. class2.c `label_vnode`: `ND_lw =
     * nodesep`, and `ND_rw = dimen.x` (label width) for TB, but `dimen.y` (label
