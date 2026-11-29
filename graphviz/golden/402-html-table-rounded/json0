@@ -1,0 +1,50 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,105.1,180.4",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "n",
+      "height": "0.67778",
+      "label": "<table border=\"0\" cellspacing=\"6\"><tr><td><table style=\"rounded\" bgcolor=\"#ffffff\" color=\"#7a7a7a\" border=\"1\" cellborder=\"0\" cellpadding=\"5\"><tr><td>wiz (built in)<\/td><\/tr><\/table><\/td><\/tr><\/table>",
+      "pos": "52.548,156",
+      "shape": "plain",
+      "width": "1.4597"
+    },
+    {
+      "_gvid": 1,
+      "name": "m",
+      "height": "0.42778",
+      "label": "<table style=\"rounded\" border=\"2\" cellborder=\"1\" color=\"#336699\"><tr><td>a<\/td><td>b<\/td><\/tr><\/table>",
+      "pos": "52.548,80.2",
+      "shape": "plain",
+      "width": "0.48908"
+    },
+    {
+      "_gvid": 2,
+      "name": "k",
+      "height": "0.4",
+      "label": "<table style=\"rounded,dashed\" bgcolor=\"lightyellow\" border=\"1\"><tr><td>dashed<\/td><\/tr><\/table>",
+      "pos": "52.548,14.4",
+      "shape": "plain",
+      "width": "0.70661"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "pos": "e,52.548,95.168 52.548,131.65 52.548,123.69 52.548,114.74 52.548,106.62"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "pos": "e,52.548,28.648 52.548,65.041 52.548,57.655 52.548,48.409 52.548,39.905"
+    }
+  ]
+}

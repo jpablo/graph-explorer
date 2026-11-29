@@ -1,0 +1,9 @@
+graph 1 0.86408 3.5444
+node d 0.43204 3.3167 0.65403 0.45556 <<table style="rounded dashed" border="2"><tr><td>space</td></tr></table>> solid plain blue blue
+node e 0.43204 2.3333 0.65594 0.51111 <<table style="dashed,solid,rounded" border="3" bgcolor="#ccffcc" sides="lt"><tr><td>solid</td></tr></table>> solid plain black lightgrey
+node f 0.43204 1.2944 0.48458 0.56667 <<table color="purple" border="1"><tr><td><table style="rounded,dotted" border="1" cellborder="1"><tr><td>in</td></tr></table></td></tr></table>> solid plain black lightgrey
+node g 0.43204 0.25556 0.86408 0.51111 <<table style="rounded" border="1" bgcolor="lightgrey"><tr><td>boxed</td></tr></table>> rounded box black lightgrey
+edge d e 4 0.43204 3.0907 0.43204 2.9891 0.43204 2.8639 0.43204 2.7454 solid black
+edge e f 4 0.43204 2.0798 0.43204 1.9754 0.43204 1.8499 0.43204 1.7307 solid black
+edge f g 4 0.43204 1.0149 0.43204 0.91111 0.43204 0.78977 0.43204 0.67549 solid black
+stop

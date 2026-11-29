@@ -1,0 +1,39 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 105 180",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "n",
+      "label": "<table border=\"0\" cellspacing=\"6\"><tr><td><table style=\"rounded\" bgcolor=\"#ffffff\" color=\"#7a7a7a\" border=\"1\" cellborder=\"0\" cellpadding=\"5\"><tr><td>wiz (built in)<\/td><\/tr><\/table><\/td><\/tr><\/table>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 1,
+      "name": "m",
+      "label": "<table style=\"rounded\" border=\"2\" cellborder=\"1\" color=\"#336699\"><tr><td>a<\/td><td>b<\/td><\/tr><\/table>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 2,
+      "name": "k",
+      "label": "<table style=\"rounded,dashed\" bgcolor=\"lightyellow\" border=\"1\"><tr><td>dashed<\/td><\/tr><\/table>",
+      "shape": "plain"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2
+    }
+  ]
+}

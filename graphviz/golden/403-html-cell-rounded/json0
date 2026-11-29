@@ -1,0 +1,50 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,105.19,156.4",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "height": "0.45556",
+      "label": "<table border=\"0\" cellspacing=\"4\"><tr><td style=\"rounded\" bgcolor=\"lightblue\" border=\"1\">one<\/td><td style=\"rounded\" bgcolor=\"pink\" border=\"2\" color=\"red\">two<\/td><td style=\"rounded,dotted\" border=\"1\">three<\/td><\/tr><\/table>",
+      "pos": "52.597,140",
+      "shape": "plain",
+      "width": "1.461"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "height": "0.37222",
+      "label": "<table style=\"rounded\" bgcolor=\"yellow:green\" border=\"1\"><tr><td border=\"0\">gradient<\/td><\/tr><\/table>",
+      "pos": "52.597,74.2",
+      "shape": "plain",
+      "width": "0.77596"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "height": "0.34444",
+      "label": "<table style=\"rounded\" bgcolor=\"orange\" border=\"0\"><tr><td>no border<\/td><\/tr><\/table>",
+      "pos": "52.597,12.4",
+      "shape": "plain",
+      "width": "0.86164"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "pos": "e,52.597,87.228 52.597,123.88 52.597,116.35 52.597,107.09 52.597,98.663"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "pos": "e,52.597,24.565 52.597,60.809 52.597,53.638 52.597,44.392 52.597,35.972"
+    }
+  ]
+}

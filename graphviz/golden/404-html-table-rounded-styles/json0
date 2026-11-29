@@ -1,0 +1,67 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,62.214,255.2",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "d",
+      "color": "blue",
+      "height": "0.45556",
+      "label": "<table style=\"rounded dashed\" border=\"2\"><tr><td>space<\/td><\/tr><\/table>",
+      "pos": "31.107,238.8",
+      "shape": "plain",
+      "width": "0.65403"
+    },
+    {
+      "_gvid": 1,
+      "name": "e",
+      "height": "0.51111",
+      "label": "<table style=\"dashed,solid,rounded\" border=\"3\" bgcolor=\"#ccffcc\" sides=\"lt\"><tr><td>solid<\/td><\/tr><\/table>",
+      "pos": "31.107,168",
+      "shape": "plain",
+      "width": "0.65594"
+    },
+    {
+      "_gvid": 2,
+      "name": "f",
+      "height": "0.56667",
+      "label": "<table color=\"purple\" border=\"1\"><tr><td><table style=\"rounded,dotted\" border=\"1\" cellborder=\"1\"><tr><td>in<\/td><\/tr><\/table><\/td><\/tr><\/table>",
+      "pos": "31.107,93.2",
+      "shape": "plain",
+      "width": "0.48458"
+    },
+    {
+      "_gvid": 3,
+      "name": "g",
+      "height": "0.51111",
+      "label": "<table style=\"rounded\" border=\"1\" bgcolor=\"lightgrey\"><tr><td>boxed<\/td><\/tr><\/table>",
+      "pos": "31.107,18.4",
+      "shape": "box",
+      "style": "rounded",
+      "width": "0.86408"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "pos": "e,31.107,186.16 31.107,222.53 31.107,215.21 31.107,206.2 31.107,197.67"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "pos": "e,31.107,113.38 31.107,149.75 31.107,142.23 31.107,133.19 31.107,124.61"
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3,
+      "pos": "e,31.107,37.151 31.107,73.073 31.107,65.6 31.107,56.864 31.107,48.635"
+    }
+  ]
+}

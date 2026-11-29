@@ -1,0 +1,52 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 62 255",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "d",
+      "color": "blue",
+      "label": "<table style=\"rounded dashed\" border=\"2\"><tr><td>space<\/td><\/tr><\/table>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 1,
+      "name": "e",
+      "label": "<table style=\"dashed,solid,rounded\" border=\"3\" bgcolor=\"#ccffcc\" sides=\"lt\"><tr><td>solid<\/td><\/tr><\/table>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 2,
+      "name": "f",
+      "label": "<table color=\"purple\" border=\"1\"><tr><td><table style=\"rounded,dotted\" border=\"1\" cellborder=\"1\"><tr><td>in<\/td><\/tr><\/table><\/td><\/tr><\/table>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 3,
+      "name": "g",
+      "label": "<table style=\"rounded\" border=\"1\" bgcolor=\"lightgrey\"><tr><td>boxed<\/td><\/tr><\/table>",
+      "shape": "box",
+      "style": "rounded"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3
+    }
+  ]
+}

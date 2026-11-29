@@ -1,0 +1,6 @@
+digraph G {
+  a [shape=plain, label=<<table border="0" cellspacing="4"><tr><td style="rounded" bgcolor="lightblue" border="1">one</td><td style="rounded" bgcolor="pink" border="2" color="red">two</td><td style="rounded,dotted" border="1">three</td></tr></table>>]
+  b [shape=plain, label=<<table style="rounded" bgcolor="yellow:green" border="1"><tr><td border="0">gradient</td></tr></table>>]
+  c [shape=plain, label=<<table style="rounded" bgcolor="orange" border="0"><tr><td>no border</td></tr></table>>]
+  a -> b -> c
+}

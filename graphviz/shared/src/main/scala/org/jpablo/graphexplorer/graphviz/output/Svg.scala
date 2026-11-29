@@ -960,7 +960,7 @@ object Svg:
     def htmlTable(cx: Double, cyc: Double, tbl: org.jpablo.graphexplorer.graphviz.html.HtmlTable,
                   defColor: String, baseSize: Double, baseName: String,
                   fit: Option[(Double, Double)] = None, defPen: String = "black"): String =
-      import org.jpablo.graphexplorer.graphviz.html.{HtmlTableLayout, HtmlLabel, HtmlAlign}
+      import org.jpablo.graphexplorer.graphviz.html.{HtmlTableLayout, HtmlLabel, HtmlAlign, HtmlStyle}
       val laid     = HtmlTableLayout.layout(tbl, baseSize, baseName, g.images, fit)
       val tblSpace = tbl.cellspacing.toDouble
       val out      = new StringBuilder
@@ -974,15 +974,17 @@ object Svg:
       // edges are stroked, as open polylines chained through the corners
       // SW→SE→NE→NW (mkPts order); otherwise the full box polygon. border > 1
       // insets the corners by border/2 and sets the pen width.
-      def doBorder(attrs: Map[String, String], border: Int, b: HtmlTableLayout.BoxLocal): Unit =
+      def doBorder(attrs: Map[String, String], border: Int, b: HtmlTableLayout.BoxLocal,
+                   inherited: String): Unit =
         // emit_html_tbl: border pencolor = the element's COLOR attr, else the
-        // ENV pencolor (the node's pencolor/color — git's `#00000044`).
-        val (stroke, strokeOp) = strokeSplit(attrs.get("color").getOrElse(defPen))
-        val styles = attrs.get("style").map(_.split(",").iterator.map(_.trim.toLowerCase).toSet).getOrElse(Set.empty)
+        // pencolor that the element inherits (pos_html_tbl, pos_html_cell).
+        val (stroke, strokeOp) = strokeSplit(attrs.get("color").getOrElse(inherited))
+        val st = HtmlStyle(attrs)
         val dash =
-          if styles.contains("dashed") then """ stroke-dasharray="5,2""""
-          else if styles.contains("dotted") then """ stroke-dasharray="1,5""""
+          if st.dashed then """ stroke-dasharray="5,2""""
+          else if st.dotted then """ stroke-dasharray="1,5""""
           else ""
+        // svg_grstyle writes stroke-width before stroke-dasharray.
         val swA   = if border != 1 then s""" stroke-width="$border"""" else ""
         val delta = if border > 1 then border / 2.0 else 0.0
         val (l, r)   = (cx + b.llx + delta, cx + b.urx - delta)
@@ -990,9 +992,13 @@ object Svg:
         def pt(px: Double, py: Double) = s"${d2(px)},${d2(py)}"
         val (sw, se, ne, nw) = (pt(l, lo), pt(r, lo), pt(r, hi), pt(l, hi))
         def line(pts: String*): Unit =
-          out ++= s"""<polyline fill="none" stroke="$stroke"$dash$swA$strokeOp points="${pts.mkString(" ")}"/>\n"""
+          out ++= s"""<polyline fill="none" stroke="$stroke"$swA$dash$strokeOp points="${pts.mkString(" ")}"/>\n"""
         val mask = attrs.get("sides").map(_.toLowerCase.filter("ltrb".contains(_)).toSet).getOrElse(Set.empty)
-        mask.toSeq.sorted.mkString match
+        // doBorder: a rounded style wins over `sides`. round_corners(ROUNDED)
+        // strokes the mkPts box as one bezier path with no fill.
+        if st.rounded then
+          out ++= s"""<path fill="none" stroke="$stroke"$swA$dash$strokeOp d="${roundedD(mkPts(b, border))}"/>\n"""
+        else mask.toSeq.sorted.mkString match
           case "b"    => line(sw, se)
           case "r"    => line(se, ne)
           case "t"    => line(ne, nw)
@@ -1008,30 +1014,54 @@ object Svg:
           case "bt"   => line(sw, se); line(ne, nw)
           case "lr"   => line(nw, sw); line(se, ne)
           case _      => // none or all four sides ⇒ the full closed box
-            out ++= s"""<polygon fill="none" stroke="$stroke"$dash$swA$strokeOp points="$sw $nw $ne $se $sw"/>\n"""
+            out ++= s"""<polygon fill="none" stroke="$stroke"$swA$dash$strokeOp points="$sw $nw $ne $se $sw"/>\n"""
+      // mkPts (htmltable.c:226): the four corners of the box b in graph
+      // coordinates (y up), in the order LL, LR, UR, UL. A border > 1 insets
+      // the corners by border/2.
+      def mkPts(b: HtmlTableLayout.BoxLocal, border: Int): Vector[(Double, Double)] =
+        val delta = if border > 1 then border / 2.0 else 0.0
+        val (l, r)   = (cx + b.llx + delta, cx + b.urx - delta)
+        val (lo, hi) = (cyc + b.lly + delta, cyc + b.ury - delta)
+        Vector((l, lo), (r, lo), (r, hi), (l, hi))
+      // rounded_draw (shapes.c:641) over the mkPts corners: the `d` text of
+      // the bezier path that gvrender_beziercurve gets (svg y is negated).
+      def roundedD(af: Vector[(Double, Double)]): String =
+        val pts = RoundCorners.rounded(af).map((px, py) => s"${d2(px)},${d2(-py)}")
+        s"M${pts.head}C${pts.tail.mkString(" ")}"
       // Background fill: solid, or a two-colour left→right linear gradient when
       // bgcolor is `c0:c1` (a `<defs>` linearGradient across the box + url() ref).
-      def bgFill(bg: String, box: HtmlTableLayout.BoxLocal): Unit =
+      // emit_html_tbl / emit_html_cell: a rounded style fills the mkPts box
+      // with round_corners(ROUNDED); else gvrender_box fills the full box.
+      def bgFill(bg: String, box: HtmlTableLayout.BoxLocal, attrs: Map[String, String], border: Int): Unit =
+        val rounded = HtmlStyle(attrs).rounded
+        val af      = mkPts(box, if rounded then border else 0)
+        def shape(paint: String): String =
+          if rounded then s"""<path fill="$paint" stroke="none" d="${roundedD(af)}"/>\n"""
+          else s"""<polygon fill="$paint" stroke="none" points="${boxPoly(box)}"/>\n"""
         val parts = bg.split(":")
         if parts.length >= 2 then
           val id     = s"l_$htmlGradId"; htmlGradId += 1
-          val (l, r) = (cx + box.llx, cx + box.urx)
+          // get_gradient_points: the bounding box of the drawn points.
+          val (l, r) = (af(0)._1, af(1)._1)
           val gy     = -(cyc + box.cy)
           def col(s: String) = s.split(";").head
           out ++= s"""<defs>\n<linearGradient id="$id" gradientUnits="userSpaceOnUse" x1="${d2(l)}" y1="${d2(gy)}" x2="${d2(r)}" y2="${d2(gy)}" >\n"""
           out ++= s"""<stop offset="0" style="stop-color:${col(parts(0))};stop-opacity:1.;"/>\n"""
           out ++= s"""<stop offset="1" style="stop-color:${col(parts(1))};stop-opacity:1.;"/>\n"""
           out ++= "</linearGradient>\n</defs>\n"
-          out ++= s"""<polygon fill="url(#$id)" stroke="none" points="${boxPoly(box)}"/>\n"""
+          out ++= shape(s"url(#$id)")
         else
-          out ++= s"""<polygon fill="${fillPaint(bg)}" stroke="none" points="${boxPoly(box)}"/>\n"""
+          out ++= shape(fillPaint(bg))
       // table bgcolor fills the whole table box first (behind cells).
       val tblBox = HtmlTableLayout.BoxLocal(-laid.width / 2.0, -laid.height / 2.0, laid.width / 2.0, laid.height / 2.0)
-      tbl.attrs.get("bgcolor").foreach(bg => bgFill(bg, tblBox))
+      tbl.attrs.get("bgcolor").foreach(bg => bgFill(bg, tblBox, tbl.attrs, laid.border))
+      // pos_html_tbl / pos_html_cell: a table without COLOR takes the pencolor
+      // of its parent; a cell without COLOR takes the pencolor of its table.
+      val tblPen = tbl.attrs.get("color").getOrElse(defPen)
       laid.cells.foreach { pc =>
         // cell bgcolor fill (no stroke) before the border.
-        pc.cell.attrs.get("bgcolor").foreach(bg => bgFill(bg, pc.box))
-        if pc.cellBorder > 0 then doBorder(pc.cell.attrs, pc.cellBorder, pc.box)
+        pc.cell.attrs.get("bgcolor").foreach(bg => bgFill(bg, pc.box, pc.cell.attrs, pc.cellBorder))
+        if pc.cellBorder > 0 then doBorder(pc.cell.attrs, pc.cellBorder, pc.box, tblPen)
         val ccx = cx + pc.contentBox.cx
         // valign positions the content box within the (taller) content area:
         // top ⇒ content top at the area top, bottom ⇒ content bottom at the
@@ -1052,7 +1082,8 @@ object Svg:
           case HtmlLabel.Table(inner) =>
             // pos_html_tbl: a nested table stretches into the cell's content box.
             out ++= htmlTable(ccx, ccy, inner, defColor, baseSize, baseName,
-              Some((pc.contentBox.urx - pc.contentBox.llx, pc.contentBox.ury - pc.contentBox.lly)), defPen)
+              Some((pc.contentBox.urx - pc.contentBox.llx, pc.contentBox.ury - pc.contentBox.lly)),
+              pc.cell.attrs.get("color").getOrElse(tblPen))
           case HtmlLabel.Image(src, scale) =>
             // Emit an `<image>` only when the dimensions are known (else gv can't
             // load the file and draws nothing — the missing-image case). The
@@ -1078,7 +1109,7 @@ object Svg:
         val lo = -(tb + tblSpace); val hi = -tt
         out ++= s"""<polygon fill="black" stroke="black" points="${d2(x)},${d2(lo)} ${d2(x)},${d2(hi)} ${d2(x)},${d2(hi)} ${d2(x)},${d2(lo)} ${d2(x)},${d2(lo)}"/>\n"""
       }
-      if laid.border > 0 then doBorder(tbl.attrs, laid.border, tblBox)
+      if laid.border > 0 then doBorder(tbl.attrs, laid.border, tblBox, defPen)
       out.toString
 
     /** Default border colour of an HTML table in a graph or cluster label

@@ -1,0 +1,7 @@
+graph 1 1.461 2.1722
+node a 0.73051 1.9444 1.461 0.45556 <<table border="0" cellspacing="4"><tr><td style="rounded" bgcolor="lightblue" border="1">one</td><td style="rounded" bgcolor="pink" border="2" color="red">two</td><td style="rounded,dotted" border="1">three</td></tr></table>> solid plain black lightgrey
+node b 0.73051 1.0306 0.77596 0.37222 <<table style="rounded" bgcolor="yellow:green" border="1"><tr><td border="0">gradient</td></tr></table>> solid plain black lightgrey
+node c 0.73051 0.17222 0.86164 0.34444 <<table style="rounded" bgcolor="orange" border="0"><tr><td>no border</td></tr></table>> solid plain black lightgrey
+edge a b 4 0.73051 1.7206 0.73051 1.616 0.73051 1.4873 0.73051 1.3703 solid black
+edge b c 4 0.73051 0.84458 0.73051 0.74497 0.73051 0.61655 0.73051 0.49961 solid black
+stop

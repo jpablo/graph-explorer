@@ -1,0 +1,7 @@
+digraph G {
+  d [shape=plain, color=blue, label=<<table style="rounded dashed" border="2"><tr><td>space</td></tr></table>>]
+  e [shape=plain, label=<<table style="dashed,solid,rounded" border="3" bgcolor="#ccffcc" sides="lt"><tr><td>solid</td></tr></table>>]
+  f [shape=plain, label=<<table color="purple" border="1"><tr><td><table style="rounded,dotted" border="1" cellborder="1"><tr><td>in</td></tr></table></td></tr></table>>]
+  g [shape=box, style=rounded, label=<<table style="rounded" border="1" bgcolor="lightgrey"><tr><td>boxed</td></tr></table>>]
+  d -> e -> f -> g
+}
