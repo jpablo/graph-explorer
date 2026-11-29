@@ -1,0 +1,357 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,469.74,416.65",
+  "bgcolor": "lightyellow",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "x",
+      "fillcolor": "red",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "28.743,364.13",
+      "style": "wedged",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 1,
+      "name": "e",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "28.743,250.3",
+      "shape": "egg",
+      "style": "wedged",
+      "width": "0.79843"
+    },
+    {
+      "_gvid": 2,
+      "name": "pw",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "28.743,170.5",
+      "shape": "polygon",
+      "sides": "5",
+      "style": "wedged",
+      "width": "0.78418"
+    },
+    {
+      "_gvid": 3,
+      "name": "z",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "28.743,98",
+      "shape": "plaintext",
+      "style": "striped",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "w",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "28.743,22",
+      "shape": "note",
+      "style": "striped",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 5,
+      "name": "u",
+      "fillcolor": "red:green:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "104.74,364.13",
+      "shape": "underline",
+      "style": "striped",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 6,
+      "name": "p",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "104.74,250.3",
+      "shape": "polygon",
+      "sides": "6",
+      "style": "striped",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 7,
+      "name": "q",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "10",
+      "pos": "104.74,170.5",
+      "shape": "box",
+      "style": "striped",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 8,
+      "name": "rs",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "104.74,98",
+      "shape": "box",
+      "style": "rounded,striped",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 9,
+      "name": "sp2",
+      "fillcolor": "red:green",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "104.74,22",
+      "shape": "box",
+      "style": "striped",
+      "width": "0.86111"
+    },
+    {
+      "_gvid": 10,
+      "name": "c",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "176.74,364.13",
+      "shape": "cylinder",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 11,
+      "name": "m",
+      "fillcolor": "red:blue",
+      "height": "0.70278",
+      "label": "{a|b}",
+      "pos": "176.74,250.3",
+      "shape": "Mrecord",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 12,
+      "name": "rd",
+      "fillcolor": "red:blue",
+      "height": "0.51389",
+      "label": "a|b",
+      "pos": "176.74,170.5",
+      "rects": "149.74,152.5,175.96,188.5 175.96,152.5,202.96,188.5",
+      "shape": "record",
+      "style": "filled,diagonals",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 13,
+      "name": "nt",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "176.74,98",
+      "shape": "note",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 14,
+      "name": "ms",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "176.74,22",
+      "shape": "Msquare",
+      "style": "filled",
+      "width": "0.5"
+    },
+    {
+      "_gvid": 15,
+      "name": "st",
+      "fillcolor": "red:blue",
+      "gradientangle": "90",
+      "height": "1.4591",
+      "label": "\\N",
+      "pos": "276.74,364.13",
+      "shape": "star",
+      "style": "filled",
+      "width": "1.5342"
+    },
+    {
+      "_gvid": 16,
+      "name": "do",
+      "fillcolor": "white:red",
+      "height": "0.61111",
+      "label": "\\N",
+      "pos": "276.74,250.3",
+      "shape": "doubleoctagon",
+      "style": "radial",
+      "width": "0.86111"
+    },
+    {
+      "_gvid": 17,
+      "name": "ul",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "276.74,170.5",
+      "shape": "underline",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 18,
+      "name": "cp",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "276.74,98",
+      "shape": "component",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 19,
+      "name": "pt0",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "276.74,22",
+      "shape": "plaintext",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 20,
+      "name": "dc",
+      "fillcolor": "red:green:blue",
+      "height": "0.67087",
+      "label": "\\N",
+      "pos": "373.74,364.13",
+      "shape": "doublecircle",
+      "style": "wedged",
+      "width": "0.67087"
+    },
+    {
+      "_gvid": 21,
+      "name": "b0",
+      "color": "#0000ff80",
+      "fillcolor": "red:green",
+      "height": "0.5",
+      "label": "\\N",
+      "peripheries": "0",
+      "pos": "442.74,364.13",
+      "shape": "box",
+      "style": "striped",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "pos": "e,28.743,268.65 28.743,345.65 28.743,328.09 28.743,300.72 28.743,279.98"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "pos": "e,28.743,188.99 28.743,232.03 28.743,222.73 28.743,211.01 28.743,200.36"
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3,
+      "pos": "e,28.743,115.88 28.743,155.57 28.743,147.47 28.743,136.96 28.743,127.2"
+    },
+    {
+      "_gvid": 3,
+      "tail": 3,
+      "head": 4,
+      "pos": "e,28.743,40.497 28.743,80.208 28.743,71.873 28.743,61.564 28.743,52.003"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6,
+      "pos": "e,104.74,268.65 104.74,345.65 104.74,328.09 104.74,300.72 104.74,279.98"
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 7,
+      "pos": "e,104.74,186.62 104.74,232.03 104.74,222.04 104.74,209.25 104.74,198.01"
+    },
+    {
+      "_gvid": 6,
+      "tail": 7,
+      "head": 8,
+      "pos": "e,104.74,116.42 104.74,154.55 104.74,146.79 104.74,137.05 104.74,127.89"
+    },
+    {
+      "_gvid": 7,
+      "tail": 8,
+      "head": 9,
+      "pos": "e,104.74,44.305 104.74,79.837 104.74,72.64 104.74,64.021 104.74,55.697"
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 11,
+      "pos": "e,176.74,275.29 176.74,345.65 176.74,329.91 176.74,306.29 176.74,286.62"
+    },
+    {
+      "_gvid": 9,
+      "tail": 11,
+      "head": 12,
+      "pos": "e,176.74,188.76 176.74,225.11 176.74,217.2 176.74,208.33 176.74,200.13"
+    },
+    {
+      "_gvid": 10,
+      "tail": 12,
+      "head": 13,
+      "pos": "e,176.74,116.23 176.74,152.07 176.74,144.73 176.74,135.99 176.74,127.74"
+    },
+    {
+      "_gvid": 11,
+      "tail": 13,
+      "head": 14,
+      "pos": "e,176.74,40.326 176.74,79.837 176.74,71.491 176.74,61.234 176.74,51.741"
+    },
+    {
+      "_gvid": 12,
+      "tail": 15,
+      "head": 16,
+      "pos": "e,276.74,272.53 276.74,336.06 276.74,320.35 276.74,300.46 276.74,283.89"
+    },
+    {
+      "_gvid": 13,
+      "tail": 16,
+      "head": 17,
+      "pos": "e,276.74,188.8 276.74,228.04 276.74,219.47 276.74,209.45 276.74,200.24"
+    },
+    {
+      "_gvid": 14,
+      "tail": 17,
+      "head": 18,
+      "pos": "e,276.74,116.23 276.74,152.07 276.74,144.73 276.74,135.99 276.74,127.74"
+    },
+    {
+      "_gvid": 15,
+      "tail": 18,
+      "head": 19,
+      "pos": "e,276.74,39.815 276.74,79.837 276.74,71.277 276.74,60.706 276.74,51.011"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+graph 1 6.5242 5.7869
+node x 0.39921 5.0573 0.75 0.5 x wedged ellipse black red
+node e 0.39921 3.4764 0.79843 0.5 e wedged egg black red:blue
+node pw 0.39921 2.3681 0.78418 0.5 pw wedged polygon black red:blue
+node z 0.39921 1.3611 0.75 0.5 z striped plaintext black red:blue
+node w 0.39921 0.30556 0.75 0.5 w striped note black red:blue
+node u 1.4548 5.0573 0.75 0.5 u striped underline black red:green:blue
+node p 1.4548 3.4764 0.75 0.5 p striped polygon black red:blue
+node q 1.4548 2.3681 0.75 0.5 q striped box black red:blue
+node rs 1.4548 1.3611 0.75 0.5 rs rounded,striped box black red:blue
+node sp2 1.4548 0.30556 0.86111 0.61111 sp2 striped box black red:green
+node c 2.4548 5.0573 0.75 0.5 c filled cylinder black red:blue
+node m 2.4548 3.4764 0.75 0.70278 "{a|b}" filled Mrecord black red:blue
+node rd 2.4548 2.3681 0.75 0.51389 "a|b" filled,diagonals record black red:blue
+node nt 2.4548 1.3611 0.75 0.5 nt filled note black red:blue
+node ms 2.4548 0.30556 0.5 0.5 ms filled Msquare black red:blue
+node st 3.8437 5.0573 1.5342 1.4591 st filled star black red:blue
+node do 3.8437 3.4764 0.86111 0.61111 do radial doubleoctagon black white:red
+node ul 3.8437 2.3681 0.75 0.5 ul filled underline black red:blue
+node cp 3.8437 1.3611 0.75 0.5 cp filled component black red:blue
+node pt0 3.8437 0.30556 0.75 0.5 pt0 filled plaintext black red:blue
+node dc 5.1909 5.0573 0.67087 0.67087 dc wedged doublecircle black red:green:blue
+node b0 6.1492 5.0573 0.75 0.5 b0 striped box #0000ff80 red:green
+edge x e 4 0.39921 4.8008 0.39921 4.5568 0.39921 4.1767 0.39921 3.8886 solid black
+edge e pw 4 0.39921 3.2227 0.39921 3.0935 0.39921 2.9307 0.39921 2.7828 solid black
+edge pw z 4 0.39921 2.1607 0.39921 2.0482 0.39921 1.9022 0.39921 1.7667 solid black
+edge z w 4 0.39921 1.114 0.39921 0.99824 0.39921 0.85505 0.39921 0.72226 solid black
+edge u p 4 1.4548 4.8008 1.4548 4.5568 1.4548 4.1767 1.4548 3.8886 solid black
+edge p q 4 1.4548 3.2227 1.4548 3.0839 1.4548 2.9063 1.4548 2.7501 solid black
+edge q rs 4 1.4548 2.1465 1.4548 2.0388 1.4548 1.9034 1.4548 1.7763 solid black
+edge rs sp2 4 1.4548 1.1088 1.4548 1.0089 1.4548 0.88919 1.4548 0.77357 solid black
+edge c m 4 2.4548 4.8008 2.4548 4.5821 2.4548 4.254 2.4548 3.9809 solid black
+edge m rd 4 2.4548 3.1265 2.4548 3.0166 2.4548 2.8935 2.4548 2.7795 solid black
+edge rd nt 4 2.4548 2.1121 2.4548 2.0102 2.4548 1.8887 2.4548 1.7742 solid black
+edge nt ms 4 2.4548 1.1088 2.4548 0.99293 2.4548 0.85047 2.4548 0.71862 solid black
+edge st do 4 3.8437 4.6675 3.8437 4.4493 3.8437 4.173 3.8437 3.943 solid black
+edge do ul 4 3.8437 3.1672 3.8437 3.0482 3.8437 2.909 3.8437 2.7812 solid black
+edge ul cp 4 3.8437 2.1121 3.8437 2.0102 3.8437 1.8887 3.8437 1.7742 solid black
+edge cp pt0 4 3.8437 1.1088 3.8437 0.98996 3.8437 0.84314 3.8437 0.70849 solid black
+stop

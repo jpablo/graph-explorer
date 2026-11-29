@@ -1,0 +1,274 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 470 417",
+  "bgcolor": "lightyellow",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "x",
+      "fillcolor": "red",
+      "label": "\\N",
+      "style": "wedged"
+    },
+    {
+      "_gvid": 1,
+      "name": "e",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "egg",
+      "style": "wedged"
+    },
+    {
+      "_gvid": 2,
+      "name": "pw",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "polygon",
+      "sides": "5",
+      "style": "wedged"
+    },
+    {
+      "_gvid": 3,
+      "name": "z",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "plaintext",
+      "style": "striped"
+    },
+    {
+      "_gvid": 4,
+      "name": "w",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "note",
+      "style": "striped"
+    },
+    {
+      "_gvid": 5,
+      "name": "u",
+      "fillcolor": "red:green:blue",
+      "label": "\\N",
+      "shape": "underline",
+      "style": "striped"
+    },
+    {
+      "_gvid": 6,
+      "name": "p",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "polygon",
+      "sides": "6",
+      "style": "striped"
+    },
+    {
+      "_gvid": 7,
+      "name": "q",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "orientation": "10",
+      "shape": "box",
+      "style": "striped"
+    },
+    {
+      "_gvid": 8,
+      "name": "rs",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "box",
+      "style": "rounded,striped"
+    },
+    {
+      "_gvid": 9,
+      "name": "sp2",
+      "fillcolor": "red:green",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "box",
+      "style": "striped"
+    },
+    {
+      "_gvid": 10,
+      "name": "c",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "cylinder",
+      "style": "filled"
+    },
+    {
+      "_gvid": 11,
+      "name": "m",
+      "fillcolor": "red:blue",
+      "label": "{a|b}",
+      "shape": "Mrecord",
+      "style": "filled"
+    },
+    {
+      "_gvid": 12,
+      "name": "rd",
+      "fillcolor": "red:blue",
+      "label": "a|b",
+      "shape": "record",
+      "style": "filled,diagonals"
+    },
+    {
+      "_gvid": 13,
+      "name": "nt",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "note",
+      "style": "filled"
+    },
+    {
+      "_gvid": 14,
+      "name": "ms",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "Msquare",
+      "style": "filled"
+    },
+    {
+      "_gvid": 15,
+      "name": "st",
+      "fillcolor": "red:blue",
+      "gradientangle": "90",
+      "label": "\\N",
+      "shape": "star",
+      "style": "filled"
+    },
+    {
+      "_gvid": 16,
+      "name": "do",
+      "fillcolor": "white:red",
+      "label": "\\N",
+      "shape": "doubleoctagon",
+      "style": "radial"
+    },
+    {
+      "_gvid": 17,
+      "name": "ul",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "underline",
+      "style": "filled"
+    },
+    {
+      "_gvid": 18,
+      "name": "cp",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "component",
+      "style": "filled"
+    },
+    {
+      "_gvid": 19,
+      "name": "pt0",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "shape": "plaintext",
+      "style": "filled"
+    },
+    {
+      "_gvid": 20,
+      "name": "dc",
+      "fillcolor": "red:green:blue",
+      "label": "\\N",
+      "shape": "doublecircle",
+      "style": "wedged"
+    },
+    {
+      "_gvid": 21,
+      "name": "b0",
+      "color": "#0000ff80",
+      "fillcolor": "red:green",
+      "label": "\\N",
+      "peripheries": "0",
+      "shape": "box",
+      "style": "striped"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3
+    },
+    {
+      "_gvid": 3,
+      "tail": 3,
+      "head": 4
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 7
+    },
+    {
+      "_gvid": 6,
+      "tail": 7,
+      "head": 8
+    },
+    {
+      "_gvid": 7,
+      "tail": 8,
+      "head": 9
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 11
+    },
+    {
+      "_gvid": 9,
+      "tail": 11,
+      "head": 12
+    },
+    {
+      "_gvid": 10,
+      "tail": 12,
+      "head": 13
+    },
+    {
+      "_gvid": 11,
+      "tail": 13,
+      "head": 14
+    },
+    {
+      "_gvid": 12,
+      "tail": 15,
+      "head": 16
+    },
+    {
+      "_gvid": 13,
+      "tail": 16,
+      "head": 17
+    },
+    {
+      "_gvid": 14,
+      "tail": 17,
+      "head": 18
+    },
+    {
+      "_gvid": 15,
+      "tail": 18,
+      "head": 19
+    }
+  ]
+}

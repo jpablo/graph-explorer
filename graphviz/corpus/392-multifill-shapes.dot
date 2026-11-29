@@ -1,0 +1,29 @@
+digraph G {
+  bgcolor=lightyellow
+  x [style=wedged fillcolor=red]
+  e [shape=egg style=wedged fillcolor="red:blue"]
+  pw [shape=polygon sides=5 style=wedged fillcolor="red:blue"]
+  z [shape=plaintext style=striped fillcolor="red:blue"]
+  w [shape=note style=striped fillcolor="red:blue"]
+  u [shape=underline style=striped fillcolor="red:green:blue"]
+  p [shape=polygon sides=6 style=striped fillcolor="red:blue"]
+  q [shape=box orientation=10 style=striped fillcolor="red:blue"]
+  rs [shape=box style="rounded,striped" fillcolor="red:blue"]
+  sp2 [shape=box peripheries=2 style=striped fillcolor="red:green"]
+  c [shape=cylinder style=filled fillcolor="red:blue"]
+  m [shape=Mrecord style=filled fillcolor="red:blue" label="{a|b}"]
+  rd [shape=record style="filled,diagonals" fillcolor="red:blue" label="a|b"]
+  nt [shape=note style=filled fillcolor="red:blue"]
+  ms [shape=Msquare style=filled fillcolor="red:blue"]
+  st [shape=star style=filled fillcolor="red:blue" gradientangle=90]
+  do [shape=doubleoctagon style=radial fillcolor="white:red"]
+  ul [shape=underline style=filled fillcolor="red:blue"]
+  cp [shape=component style=filled fillcolor="red:blue"]
+  pt0 [shape=plaintext style=filled fillcolor="red:blue"]
+  dc [shape=doublecircle style=wedged fillcolor="red:green:blue"]
+  b0 [shape=box peripheries=0 style=striped fillcolor="red:green" color="#0000ff80"]
+  x -> e -> pw -> z -> w
+  u -> p -> q -> rs -> sp2
+  c -> m -> rd -> nt -> ms
+  st -> do -> ul -> cp -> pt0
+}
