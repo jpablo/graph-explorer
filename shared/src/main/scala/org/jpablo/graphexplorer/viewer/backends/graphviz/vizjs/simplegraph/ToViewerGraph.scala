@@ -226,6 +226,8 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
     add(ColorScheme.attrId, cluster.colorscheme)
     // Add rank attribute for clusters/subgraphs
     add(Rank.attrId, cluster.rank)
+    // Not copied: `nodes`, `edges` and `subgraphs` give the memberships, and `bb` is a layout result that the free
+    // layout reads from the layout JSON (ClusterLabelRoom). TypedFieldsKeptSpec names each exclusion.
     appendExtras(add, cluster.extraAttrs)
 
     Attributes.fromOrdered(attrs)
@@ -253,6 +255,35 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
     add(Overlap.attrId, simpleGraph.overlap)
     add(Normalize.attrId, simpleGraph.normalize)
     add(Start.attrId, simpleGraph.start)
+    // A key with a typed field does not go into `extraAttrs`. Thus copy each typed field here, or the setting has no
+    // effect. TypedFieldsKeptSpec reads the fields of the case class and finds a field that this list does not copy.
+    // The id is the DOT name: a derived `attrId` is in lower case, and Graphviz reads `K` and `URL`, not `k` and `url`.
+    add(AttributeId("beautify"), simpleGraph.beautify)
+    add(AttributeId("Damping"), simpleGraph.Damping)
+    add(AttributeId("defaultdist"), simpleGraph.defaultdist)
+    add(AttributeId("dim"), simpleGraph.dim)
+    add(AttributeId("dimen"), simpleGraph.dimen)
+    add(AttributeId("diredgeconstraints"), simpleGraph.diredgeconstraints)
+    add(AttributeId("dpi"), simpleGraph.dpi)
+    add(AttributeId("epsilon"), simpleGraph.epsilon)
+    add(AttributeId("esep"), simpleGraph.esep)
+    add(AttributeId("fontnames"), simpleGraph.fontnames)
+    add(AttributeId("fontpath"), simpleGraph.fontpath)
+    add(AttributeId("K"), simpleGraph.K)
+    add(AttributeId("label_scheme"), simpleGraph.label_scheme)
+    add(LabelJust.attrId, simpleGraph.labeljust)
+    add(AttributeId("landscape"), simpleGraph.landscape)
+    add(AttributeId("layerlistsep"), simpleGraph.layerlistsep)
+    add(AttributeId("layers"), simpleGraph.layers)
+    add(AttributeId("layerselect"), simpleGraph.layerselect)
+    add(AttributeId("layersep"), simpleGraph.layersep)
+    add(NoJustify.attrId, simpleGraph.nojustify)
+    add(AttributeId("notranslate"), simpleGraph.notranslate)
+    add(Target.attrId, simpleGraph.target)
+    add(AttributeId("TBbalance"), simpleGraph.TBbalance)
+    add(Tooltip.attrId, simpleGraph.tooltip)
+    add(AttributeId("truecolor"), simpleGraph.truecolor)
+    add(URL.attrId, simpleGraph.URL)
     appendExtras(add, simpleGraph.extraAttrs)
 
     Attributes.fromOrdered(attrs)
@@ -302,6 +333,8 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
     add(TailTarget.attrId, edge.tailtarget)
     add(TailTooltip.attrId, edge.tailtooltip)
     add(TailURL.attrId, edge.tailURL)
+    // Not copied: `xlp` and `head_lp` are layout results that the free layout reads from the layout JSON
+    // (BendRender). TypedFieldsKeptSpec names each exclusion.
     appendExtras(add, edge.extraAttrs)
 
     Attributes.fromOrdered(attrs)

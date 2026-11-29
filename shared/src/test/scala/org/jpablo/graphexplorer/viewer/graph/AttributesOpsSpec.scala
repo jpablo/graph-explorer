@@ -69,6 +69,25 @@ class AttributesOpsSpec extends FunSuite:
     assertEquals(visible.get(Overlap.attrId).map(_.toString), Some("vpsc"))
     assertEquals(visible.get(Size.attrId), None)
 
+  test("the visible graph has no dimen and no layers, and the source keeps both"):
+    // `dimen=3` gives each node a `pos` with three numbers, and the app then reads no place: Freeze moves each node.
+    // `layers` draws each node once for each layer, and a later layer hides a node of an earlier layer.
+    // The other root attributes below did not break the canvas (Fit, selection, Freeze), so they stay.
+    val graph  = createTestGraph()
+    val values = Attributes.of(
+      "dimen" -> "3", "layers" -> "x:y", "dim" -> "3", "dpi" -> "200", "landscape" -> "true", "notranslate" -> "true",
+      "layerselect" -> "x"
+    )
+    val source  = graph.copy(elements = graph.elements.copy(graphAttributes = graph.elements.graphAttributes ++ values))
+    val visible = source.toVisibleGraph().elements.graphAttributes
+    def value(attrs: Attributes, id: String) = attrs.get(AttributeId(id)).map(_.toString)
+    assertEquals(value(visible, "dimen"), None)
+    assertEquals(value(visible, "layers"), None)
+    for id <- List("dim", "dpi", "landscape", "notranslate", "layerselect") do
+      assertEquals(value(visible, id), value(values, id), s"the visible graph lost $id")
+    assertEquals(value(source.elements.graphAttributes, "dimen"), Some("3"))
+    assertEquals(value(source.elements.graphAttributes, "layers"), Some("x:y"))
+
   test("expandStyleAttributes should expand style attributes into sub-attributes") {
     // Create a graph with a style attribute
 

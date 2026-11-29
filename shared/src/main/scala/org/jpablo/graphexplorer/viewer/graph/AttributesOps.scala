@@ -14,17 +14,26 @@ import scala.collection.immutable.VectorMap
 trait AttributesOps:
   this: ViewerGraph =>
 
-  /** The graph with no root `size` attribute. [[ViewerGraph.toVisibleGraph]] calls it before each render.
+  /** The graph with no root `size`, `dimen` or `layers` attribute. [[ViewerGraph.toVisibleGraph]] calls it before each
+    * render. The source keeps each value: only the text for the render loses it.
     *
     *   - `size` goes. Graphviz scales the drawing down to fit `size` (in inches): the SVG gets a `scale` transform, and
     *     the layout on the canvas is wrong. The canvas fits and zooms the drawing itself.
+    *   - `dimen` goes. With `dimen=3`, Graphviz writes each node `pos` with three numbers. The app reads only `x,y`
+    *     (`getNodePos`), so it gets no node place: Freeze then moves each node. `dim=3` stays: it also makes a 3D
+    *     layout, but each `pos` has two numbers.
+    *   - `layers` goes. Graphviz then draws each node and arrow once for each of its layers, with a new id such as
+    *     `y_node:b_y`. A later layer covers a node of an earlier layer, so that node is not visible on the canvas.
+    *     Without `layers`, Graphviz ignores `layerselect`, `layersep`, `layerlistsep` and the `layer` of an element.
+    *   - `dpi`, `landscape` (as `rotate`) and `notranslate` stay. They change only the transform and the frame of the
+    *     SVG. The canvas sets its own transform on the main group, and Fit, a selection and Freeze work as before.
     *   - `overlap` stays. It chooses how `neato`, `fdp`, `sfdp` and `twopi` move overlapping nodes apart. With no
     *     value, `sfdp` draws the nodes of a large graph on top of each other. The `dot` engine ignores it. The manual
     *     mode sets `overlap=true` after this step (`FreeLayout.renderGraph`), because an overlap removal moves the
     *     pinned nodes (ADR 0004).
     */
   def withoutUnsupportedFeatures: ViewerGraph =
-    this.modify(_.elements.graphAttributes).using(_ - Size.attrId)
+    this.modify(_.elements.graphAttributes).using(_ - Size.attrId - AttributeId("dimen") - AttributeId("layers"))
 
   /** Updates attributes for a set of nodes and arrows.
     *
