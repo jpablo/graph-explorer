@@ -620,6 +620,8 @@ object XLabels:
     val xs      = XCoord.xCoords(g)
     val (ranks, yOf) = Coord.rankY(g)
     val spls    = Spline.splinesEx(g)
+    // place_portlabel runs in dot_splines, before dot_compoundEdges.
+    val splsRouted = Spline.splinesRouted(g)
     val lps     = Spline.labelPositions(g)
     val nodeSeq = g.nodes.iterator.map(_.id).zipWithIndex.toMap
     val byTail  = g.edges.zipWithIndex.groupBy(_._1.tail)
@@ -640,13 +642,13 @@ object XLabels:
       g.edges.zipWithIndex.foreach { (e, idx) =>
         endLabel(e, true).foreach { l =>
           val (w, h) = endLabelDim(l, g)
-          spls.get(idx).flatMap(portLabelPos(e, _, true)) match
+          splsRouted.get(idx).flatMap(portLabelPos(e, _, true)) match
             case Some(p) => portHeads(idx) = Placed(p.x, p.y, w, h)
             case None    => stray += Placed(0.0, 0.0, w, h)
         }
         endLabel(e, false).foreach { l =>
           val (w, h) = endLabelDim(l, g)
-          spls.get(idx).flatMap(portLabelPos(e, _, false)).foreach { p =>
+          splsRouted.get(idx).flatMap(portLabelPos(e, _, false)).foreach { p =>
             portTails(idx) = Placed(p.x, p.y, w, h)
           }
         }

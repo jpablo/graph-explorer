@@ -1,0 +1,10 @@
+digraph G {
+  splines=line
+  {rank=same; a -> m -> c}
+  t -> a
+  t -> c [samehead=h]
+  a -> c [samehead=h]
+  t -> w -> z
+  t -> z [sametail=s]
+  t -> m [sametail=s]
+}
