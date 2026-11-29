@@ -72,7 +72,7 @@ class DrawingSpec extends ScalaCheckSuite:
       (format, selected, noGraph, manual, threeD, layout) =>
         val d = Drawing.of(format, selected, noGraph, manual, threeD, layout)
         val graphviz = RendererChoice.forDiagram(format, selected, noGraph, manual) == RendererChoice.Graphviz
-        (d.mode == Mode.Manual) == (manual && graphviz && !threeD) &&
+        (d.mode == Mode.Manual) == (manual && graphviz && !(threeD && !noGraph)) &&
         (d.mode == Mode.Auto || d.drawer == GraphvizViz(FreeLayoutAttributes.engine))
 
   test("the language of a source"):

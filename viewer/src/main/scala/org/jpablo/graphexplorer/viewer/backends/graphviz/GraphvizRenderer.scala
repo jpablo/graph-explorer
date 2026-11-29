@@ -20,7 +20,7 @@ import scala.util.{Failure, Success, Try}
   */
 class GraphvizRenderer(graphviz: Graphviz) extends Renderer:
 
-  override def id: String = "graphviz"
+  override def id: String = org.jpablo.graphexplorer.viewer.settings.RendererChoice.Graphviz.id
 
   override def label: String = "Graphviz"
 

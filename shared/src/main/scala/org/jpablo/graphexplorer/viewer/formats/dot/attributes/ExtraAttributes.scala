@@ -31,6 +31,10 @@ enum BorderStyle derives CanEqual:
 /** Part of the "Style" attribute
   */
 object BorderStyle extends DotAttributeEnum[BorderStyle]:
+  // ADR 0005: a shape with no outline draws no border, and Graphviz draws a point with no line style.
+  override def appliesWhen: org.jpablo.graphexplorer.viewer.settings.Rule =
+    import org.jpablo.graphexplorer.viewer.settings.{Rule, ShapeFamily}
+    Rule.shapes("the border style", ShapeFamily.values.filter(f => f != ShapeFamily.Plain && f != ShapeFamily.Point).toSeq*)
   val default = solid
   val label = "Style"
 
@@ -54,3 +58,26 @@ object CornerStyle extends DotAttributeEnum[CornerStyle]:
     ("Rounded", rounded),
     ("Diagonals", diagonals),
   )
+
+  import org.jpablo.graphexplorer.viewer.settings.{Rule, ShapeFamily}
+  import org.jpablo.graphexplorer.viewer.settings.Rule.{exceptShapes, shapes}
+
+  /** The shapes that draw `style=rounded` (ADR 0005). A shape with an outline of its own keeps it. */
+  val roundedWhen: Rule = shapes("rounded corners", ShapeFamily.Box, ShapeFamily.Polygon, ShapeFamily.Record)
+
+  /** The shapes that draw `style=diagonals`. The M shapes have the diagonals already. Graphviz 13 draws a cylinder with
+    * diagonals with NaN points, and the port fails on it, so the rule leaves the cylinder out.
+    */
+  val diagonalsWhen: Rule =
+    shapes(
+      "diagonals",
+      ShapeFamily.Box, ShapeFamily.Polygon, ShapeFamily.Ellipse, ShapeFamily.Circle, ShapeFamily.Record, ShapeFamily.Special
+    ) && exceptShapes("diagonals", Shape.underline, Shape.Msquare, Shape.Mdiamond, Shape.Mcircle, Shape.cylinder)
+
+  /** The Corner row applies when one of its options applies. */
+  override def appliesWhen: Rule = roundedWhen || diagonalsWhen
+
+  override def optionAppliesWhen(option: String): Rule = option match
+    case "rounded"   => roundedWhen
+    case "diagonals" => diagonalsWhen
+    case _           => appliesWhen

@@ -19,7 +19,7 @@ import scala.util.Try
   */
 class MermaidRenderer(using ExecutionContext) extends Renderer:
 
-  override def id: String = "mermaid"
+  override def id: String = org.jpablo.graphexplorer.viewer.settings.RendererChoice.Mermaid.id
 
   override def label: String = "Mermaid"
 

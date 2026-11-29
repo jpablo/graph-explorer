@@ -13,7 +13,6 @@ sealed trait DotAttribute[A]:
   def placeholderText = ""
   def values: Array[A]
   def valuesWithLabel: Array[(String, A)] = values.map(v => (v.toString, v))
-  def validLayouts: Set[Layout] = Layout.values.toSet
 
   /** When the setting has an effect, as a fact of Graphviz (ADR 0005). The registry of the settings
     * (`settings.Settings`) adds the rules of the renderers: the Manual mode, Mermaid and the 3D view.

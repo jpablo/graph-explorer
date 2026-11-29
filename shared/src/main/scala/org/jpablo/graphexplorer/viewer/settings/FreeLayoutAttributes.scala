@@ -23,6 +23,15 @@ object FreeLayoutAttributes:
   val dropped: Set[String] =
     Set("ratio", "normalize", "scale", "mode", "dimen", "dim", "rotate", "landscape", "orientation")
 
+  /** The reason of a setting that the free layout replaces (ADR 0005). */
+  def replacedReason(id: String): String = id match
+    case "layout"  => "The Manual mode uses its own engine."
+    case "splines" => "The Manual mode routes each arrow around the nodes."
+    case _         => "The Manual mode replaces this setting with its own value."
+
+  /** The reason of a setting that the free layout drops. */
+  val droppedReason: String = "The Manual mode ignores this setting, because it moves the placed nodes."
+
   /** The graph attributes of the text for the render, from the graph attributes of the source. */
   def forRender(source: Seq[(String, String)]): Seq[(String, String)] =
     val replacedKeys = replaced.map(_._1).toSet

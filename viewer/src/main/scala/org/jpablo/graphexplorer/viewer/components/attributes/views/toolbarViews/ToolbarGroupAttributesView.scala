@@ -10,6 +10,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
 import org.jpablo.graphexplorer.viewer.components.attributes.views.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
 import org.jpablo.graphexplorer.viewer.models.AttributeUpdates
+import org.jpablo.graphexplorer.viewer.settings.{Context, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.Icons.bigXIcon
 import org.jpablo.graphexplorer.viewer.widgets.InputType.checkbox
@@ -18,10 +19,11 @@ import org.jpablo.graphexplorer.viewer.widgets.*
 def ToolbarGroupAttributesView(
     state:           ViewerState,
     resetAttributes: Command[Nothing],
-    updates:         Var[AttributeUpdates]
+    updates:         Var[AttributeUpdates],
+    contexts:        Signal[Seq[Context]]
 ) =
   val multiSelection = state.selection.signal.map(_.size != 1)
-  val builder        = RowBuilder(updates, state.graphLayout)
+  val builder        = RowBuilder(updates, contexts, Kind.Group)
   import builder.{row, rows}
 
   val labelRow           = row(Label, InputType.multiText(), onReset = Some("")).copy(hidden = multiSelection)
@@ -37,7 +39,6 @@ def ToolbarGroupAttributesView(
       row(FillColor, InputType.currentValueWithSelector())
         .copy(
           options = lightRows11 ++ colorOptions,
-          hidden = builder.invalidLayout(FillColor),
           missingRowOption = Some(missingColorHandler),
           triggerGlyph = Some(() => i(cls := "bi bi-paint-bucket"))
         ),

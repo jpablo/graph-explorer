@@ -1,6 +1,9 @@
 package org.jpablo.graphexplorer.viewer.formats.dot.attributes
 
 import org.jpablo.graphexplorer.viewer.models.AttributeId
+import org.jpablo.graphexplorer.viewer.settings.Rule
+import org.jpablo.graphexplorer.viewer.settings.Rule.*
+import org.jpablo.graphexplorer.viewer.settings.ShapeFamily
 
 import scala.util.Try
 
@@ -66,18 +69,21 @@ object ClusterStyle extends DotAttributeEnum[ClusterStyle]:
 /** Border color
   */
 object Color extends DotAttributeSimple[String]:
+  // ADR 0005: a shape with no outline draws no border.
+  override def appliesWhen: Rule = shapes("the border color", ShapeFamily.values.filter(_ != ShapeFamily.Plain).toSeq*)
   val label                    = "Border"
   val default                  = "#000000"
   override val placeholderText = "Enter color here"
 
 object Concentrate extends DotAttributeSimple[Boolean]:
+  override def appliesWhen: Rule = engines(_ != Layout.patchwork, "the merge of parallel arrows")
   val label   = "Concentrate"
   val default = false
 
 object Constraint extends DotAttributeSimple[Boolean]:
+  override def appliesWhen: Rule = engines(_ == Layout.dot, "the constraint")
   val label                 = "Constraint"
   val default               = true
-  override val validLayouts = Set(Layout.dot)
 
 object Decorate extends DotAttributeSimple[Boolean]:
   val label   = "Decorate"
@@ -131,15 +137,19 @@ object FillColor extends DotAttributeSimple[String]:
   override val placeholderText = "Enter fill color here"
 
 object FixedSize extends DotAttributeSimple[Boolean]:
+  override def appliesWhen: Rule =
+    engines(_ != Layout.patchwork, "the fixed size") && shapes("the fixed size", ShapeFamily.values.filter(_ != ShapeFamily.Point).toSeq*)
   val default = false
   def label   = "Fixed size"
 
 object FontColor extends DotAttributeSimple[String]:
+  override def appliesWhen: Rule = shapes("the font color", ShapeFamily.values.filter(_ != ShapeFamily.Point).toSeq*) && hasText
   val label                    = "Font Color"
   val default                  = "#000000"
   override val placeholderText = "Enter font color here"
 
 object FontName extends DotAttributeSimple[String]:
+  override def appliesWhen: Rule = shapes("the font", ShapeFamily.values.filter(_ != ShapeFamily.Point).toSeq*) && hasText
   val label                    = "Font Family"
   val default                  = "Times New Roman"
   override val placeholderText = "Enter font name here"
@@ -147,6 +157,7 @@ object FontName extends DotAttributeSimple[String]:
     Array("Arial", "Courier New", "Georgia", "Lucida Console", "Times New Roman", "Verdana")
 
 object FontSize extends DotAttributeSimple[Double]:
+  override def appliesWhen: Rule = shapes("the font size", ShapeFamily.values.filter(_ != ShapeFamily.Point).toSeq*) && hasText
   val label                    = "Font Size"
   override val placeholderText = "Enter font size here"
   val default                  = 14.0
@@ -186,6 +197,8 @@ trait GroupLabelLocT extends DotAttributeEnum[GroupLabelLoc]:
   * In inches.
   */
 object Height extends DotAttributeSimple[Double]:
+  // `plain` forces the width and the height to zero.
+  override def appliesWhen: Rule = engines(_ != Layout.patchwork, "the height") && exceptShapes("the height", Shape.plain)
   val default = 0.5
   val min     = 0.02
   def label   = "Height"
@@ -230,11 +243,14 @@ object ImageScale extends DotAttributeEnum[ImageScale]:
   val label   = "Image Scale"
 
 object Label extends DotAttributeSimple[String]:
+  // A point draws no label.
+  override def appliesWhen: Rule = shapes("the label", ShapeFamily.values.filter(_ != ShapeFamily.Point).toSeq*)
   val label                    = "Label"
   val default                  = ""
   override val placeholderText = "Enter label here"
 
 object LabelJust extends DotAttributeEnum[LabelJust]:
+  override def appliesWhen: Rule = whenValue(Label.attrId, _.nonEmpty, "There is no label to align.")
   val default = c
   val label   = "Horizontal alignment"
   override val valuesWithLabel = Array(
@@ -288,6 +304,9 @@ enum NodeLabelLoc:
 /** Vertical alignment of node labels
   */
 object NodeLabelLoc extends DotAttributeEnum[NodeLabelLoc]:
+  override def appliesWhen: Rule =
+    shapes("the vertical alignment", ShapeFamily.values.filter(f => f != ShapeFamily.Point && f != ShapeFamily.Record).toSeq*) &&
+      exceptShapes("the vertical alignment", Shape.plain) && hasText
   override val attrId = AttributeId("labelloc")
   def default         = c
   val label           = "Vertical alignment"
@@ -298,6 +317,7 @@ object NodeLabelLoc extends DotAttributeEnum[NodeLabelLoc]:
   )
 
 object NodeSep extends DotAttributeSimple[Double]:
+  override def appliesWhen: Rule = engines(_ != Layout.patchwork, "the node gap")
   val label                    = "Node Separation"
   val default                  = 0.25
   override val placeholderText = "Enter node separation here"
@@ -335,6 +355,9 @@ enum Ordering:
   case out, in
 
 object Orientation extends DotAttributeSimple[Double]:
+  override def appliesWhen: Rule =
+    shapes("the orientation", ShapeFamily.Box, ShapeFamily.Polygon, ShapeFamily.Plain, ShapeFamily.Special) &&
+      exceptShapes("the orientation", Shape.star, Shape.cylinder, Shape.Mcircle)
   val label                    = "Orientation"
   val default                  = 0.0
   override val placeholderText = "Enter orientation here"
@@ -356,11 +379,13 @@ object PenColor extends DotAttributeSimple[String]:
   override val placeholderText = "Enter border color here"
 
 object PenWidth extends DotAttributeSimple[Double]:
+  override def appliesWhen: Rule = shapes("the border width", ShapeFamily.values.filter(_ != ShapeFamily.Plain).toSeq*)
   val label                    = "Width"
   val default                  = 1.0
   override val placeholderText = "Enter pen width here"
 
 object Peripheries extends DotAttributeSimple[Int]:
+  override def appliesWhen: Rule = shapes("the peripheries", ShapeFamily.values.filter(_ != ShapeFamily.Record).toSeq*)
   val label                    = "Peripheries"
   val default                  = 1
   override val placeholderText = "Enter peripheries here"
@@ -376,9 +401,9 @@ enum Rankdir derives CanEqual:
   case TB, LR, BT, RL
 
 object Rankdir extends DotAttributeEnum[Rankdir]:
+  override def appliesWhen: Rule = engines(_ == Layout.dot, "the direction")
   val default               = TB
   val label                 = "Diagram Direction"
-  override val validLayouts = Set(Layout.dot)
   override val valuesWithLabel = Array(
     ("Top to Bottom", TB),
     ("Left to Right", LR),
@@ -387,9 +412,9 @@ object Rankdir extends DotAttributeEnum[Rankdir]:
   )
 
 object RankSep extends DotAttributeSimple[Double]:
+  override def appliesWhen: Rule = engines(e => e == Layout.dot || e == Layout.twopi, "the rank gap")
   val label                    = "Rank Separation"
   val default                  = 0.5
-  override val validLayouts    = Set(Layout.dot, Layout.twopi)
   override val placeholderText = "Enter rank separation here"
 
 enum RankType derives CanEqual:
@@ -411,10 +436,16 @@ object Rank extends DotAttributeEnum[RankType]:
     )
 
 object Regular extends DotAttributeSimple[Boolean]:
+  // A circle, a square and the M shapes Msquare and Mcircle are always regular. Patchwork sizes each node by its area.
+  override def appliesWhen: Rule =
+    engines(_ != Layout.patchwork, "the Regular setting") &&
+    shapes("the Regular setting", ShapeFamily.Box, ShapeFamily.Polygon, ShapeFamily.Ellipse, ShapeFamily.Plain, ShapeFamily.Special) &&
+      exceptShapes("the Regular setting", Shape.square, Shape.Msquare, Shape.Mcircle)
   val default = false
   val label   = "Regular"
 
 object RootGraphLabelLoc extends GroupLabelLocT:
+  override def appliesWhen: Rule = whenValue(Label.attrId, _.nonEmpty, "There is no title to place.")
   import GroupLabelLoc.*
   def default = b
 
@@ -506,6 +537,8 @@ enum Shape derives CanEqual:
   case noverhang
 
 object Shape extends DotAttributeEnum[Shape]:
+  // Patchwork draws each node as a box.
+  override def appliesWhen: Rule = engines(_ != Layout.patchwork, "the shape")
   val default = box
   val label   = "Shape"
 
@@ -557,6 +590,7 @@ object Shape extends DotAttributeEnum[Shape]:
   )
 
 object Sides extends DotAttributeSimple[Int]:
+  override def appliesWhen: Rule = onlyShapes("the sides", Shape.polygon)
   val default = 5
   val label   = "Sides"
   // only show when Shape.polygon is selected
@@ -572,6 +606,7 @@ enum Splines:
   case line, spline, polyline, ortho, curved, `true`, `false`, none
 
 object Splines extends DotAttributeEnum[Splines]:
+  override def appliesWhen: Rule = engines(_ != Layout.patchwork, "the routing")
   val default = spline
   val label   = "Curve style"
   override val valuesWithLabel = Array(
@@ -604,6 +639,7 @@ object Weight extends DotAttributeSimple[Double]:
   override val placeholderText = "Enter weight here"
 
 object Width extends DotAttributeSimple[Double]:
+  override def appliesWhen: Rule = engines(_ != Layout.patchwork, "the width") && exceptShapes("the width", Shape.plain)
   val default = 0.75
   val min     = 0.01
   def label   = "Width"
@@ -813,3 +849,9 @@ object Head extends DotAttributeSimple[Int]:
 object Tail extends DotAttributeSimple[Int]:
   val label   = "Tail Node Id"
   val default = 0
+
+/** The element has text: its label is not empty (ADR 0005). A node with no label shows its name. A record draws its
+  * field with the font also with no text (Graphviz writes a space in it).
+  */
+private val hasText: Rule =
+  whenValue(Label.attrId, _.nonEmpty, "There is no text.") || shapes("the font", ShapeFamily.Record)

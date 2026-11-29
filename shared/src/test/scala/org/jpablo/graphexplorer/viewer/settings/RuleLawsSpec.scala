@@ -35,6 +35,10 @@ class RuleLawsSpec extends ScalaCheckSuite:
     forAll(genRule, genRule, genContext): (a, b, c) =>
       (a || b).effect(c).applies == (a.effect(c).applies || b.effect(c).applies)
 
+  property("the failure of a || b is the failure of a"):
+    forAll(genRule, genRule, genContext): (a, b, c) =>
+      (a || b).check(c) == (if a.check(c).isEmpty || b.check(c).isEmpty then None else a.check(c))
+
   property("always is the identity of &&"):
     forAll(genRule, genContext): (a, c) =>
       (Rule.always && a).check(c) == a.check(c) && (a && Rule.always).check(c) == a.check(c)

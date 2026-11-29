@@ -155,7 +155,8 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
         ToolbarArrowsAttributesView(
           state,
           all.resetSelectionAttributes,
-          updates = state.elementAttributesUpdates(ElementIds(arrowIds))
+          updates = state.elementAttributesUpdates(ElementIds(arrowIds)),
+          contexts = state.elementContexts(ElementIds(arrowIds))
         ),
         child.maybe <-- bent.map: show =>
           Option.when(show):
@@ -174,14 +175,16 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
       ToolbarNodesAttributesView(
         state,
         all.resetSelectionAttributes,
-        updates = state.elementAttributesUpdates(ElementIds(nodeIds))
+        updates = state.elementAttributesUpdates(ElementIds(nodeIds)),
+        contexts = state.elementContexts(ElementIds(nodeIds))
       )
 
     case (false, false, true) =>
       ToolbarGroupAttributesView(
         state,
         all.resetSelectionAttributes,
-        updates = state.elementAttributesUpdates(ElementIds(clusterIds))
+        updates = state.elementAttributesUpdates(ElementIds(clusterIds)),
+        contexts = state.elementContexts(ElementIds(clusterIds))
       )
 
     case (false, false, false) =>

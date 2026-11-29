@@ -123,43 +123,75 @@ final case class SelectionEffect(effect: Effect, noEffectOn: Int, of: Int) deriv
   def note: Option[String] =
     Option.when(effect.applies && noEffectOn > 0)(s"No effect on $noEffectOn of $of.")
 
+
 object SelectionEffect:
   /** The effect of a setting with no rule, or of an empty selection. */
   val applies: SelectionEffect = SelectionEffect(Effect.Applies, 0, 0)
 
-  def of(effects: Seq[Effect]): SelectionEffect = ???
+  def of(effects: Seq[Effect]): SelectionEffect =
+    if effects.isEmpty then applies
+    else
+      val effect =
+        if effects.exists(_.applies) then Effect.Applies
+        else effects.find(!_.structural).getOrElse(effects.head)
+      SelectionEffect(effect, effects.count(!_.applies), effects.size)
 
 /** A rule: when a setting has an effect (ADR 0005, "Rules are data").
   *
   * A rule is a value, not a function: a tree of conditions, and each condition reads one dimension of the context.
   * The observation is [[effect]]. The constructors are [[Rule.always]], the conditions (`kinds`, `languages`,
-  * `notManual`, `drawers`, `engines`, `shapes`, `whenValue`) and the combinators `&&` and `||`.
+  * `notManual`, `drawers`, `engines`, `shapes`, `exceptShapes`, `onlyShapes`, `whenValue`) and the combinators `&&`
+  * and `||`.
   *
   * Laws (tested in `RuleLawsSpec`):
   *   1. An `Inactive` effect has a reason that is not empty.
   *   1. `(a && b)` applies if and only if `a` and `b` apply. The reason is the first failure in the order of the
   *      dimensions ([[Dim]]); for two failures on one dimension, the failure of `a`.
   *   1. If a rule does not name a dimension, a change of that dimension alone does not change the effect.
-  *   1. `always` is the identity of `&&`. `&&` and `||` are associative.
+  *   1. `always` is the identity of `&&`. `&&` and `||` are associative, and `&&` is idempotent.
+  *   1. `(a || b)` applies if and only if `a` or `b` applies. Its failure is the failure of `a`.
   */
 sealed trait Rule:
   def &&(that: Rule): Rule = Rule.all(this, that)
   def ||(that: Rule): Rule = Rule.anyOf(this, that)
 
   /** The first failure of the rule in the context `c`, or None when the rule applies. */
-  def check(c: Context): Option[Rule.Failure] = ???
+  def check(c: Context): Option[Rule.Failure] = this match
+    case Rule.Always => None
+    case w: Rule.When[a] =>
+      val value = w.on.read(c)
+      Option.when(!w.allowed(value))(Rule.Failure(w.on.dim, Reason(w.why(value), w.on.dim), w.fix(value)))
+    case Rule.All(rules) =>
+      // minByOption keeps the first of two failures on one dimension.
+      rules.flatMap(_.check(c)).minByOption(_.dim.ordinal)
+    case Rule.AnyOf(rules) =>
+      // A disjunction fails with the failure of its first alternative: the main condition comes first, and the other
+      // alternatives are exceptions to it.
+      val failures = rules.map(_.check(c))
+      if failures.exists(_.isEmpty) then None else failures.headOption.flatten
 
   /** The effect of the rule in the context `c`. */
   def effect(c: Context): Effect = check(c).fold(Effect.Applies)(f => Effect.Inactive(f.reason, f.fix))
 
   /** The dimensions that the rule names. */
-  def dims: Set[Dim] = ???
+  def dims: Set[Dim] = leaves.map(_.on.dim).toSet
 
   /** The attributes whose values the rule reads. */
-  def valueIds: Set[AttributeId] = ???
+  def valueIds: Set[AttributeId] =
+    leaves.map(_.on).collect { case Dimension.OfValue(id) => id }.toSet
 
-  /** The values of the dimension `d` that the rule names. A test picks its contexts from them (law 3). */
-  def mentioned[A](d: Dimension[A]): Set[A] = ???
+  /** The values of the dimension `d` that the rule names one by one (for example the shapes of `exceptShapes`). A test
+    * picks its contexts from them, and from one representative of each family (law 3).
+    */
+  def mentioned[A](d: Dimension[A]): Set[A] =
+    leaves.filter(_.on == d).flatMap(_.mentions.asInstanceOf[Set[A]]).toSet
+
+  /** The conditions of the rule. */
+  private def leaves: List[Rule.When[?]] = this match
+    case Rule.Always       => Nil
+    case w: Rule.When[?]   => List(w)
+    case Rule.All(rules)   => rules.flatMap(_.leaves)
+    case Rule.AnyOf(rules) => rules.flatMap(_.leaves)
 
 object Rule:
   /** A condition that fails: its dimension, the reason and the fix. */
@@ -169,7 +201,7 @@ object Rule:
     *
     * @param why      the reason, from the value that fails
     * @param fix      the fix, from the value that fails
-    * @param mentions the values that the condition names
+    * @param mentions the values that the condition names one by one
     */
   final case class When[A] private[settings] (
       on:       Dimension[A],
@@ -179,40 +211,116 @@ object Rule:
       mentions: Set[A]
   ) extends Rule
 
-  case object Always                                                extends Rule
+  case object Always                                           extends Rule
   final case class All private[settings] (rules: List[Rule])   extends Rule
   final case class AnyOf private[settings] (rules: List[Rule]) extends Rule
+
+  given CanEqual[Rule, Rule] = CanEqual.derived
 
   /** The rule that always applies. */
   val always: Rule = Always
 
-  def all(a: Rule, b: Rule): Rule   = ???
-  def anyOf(a: Rule, b: Rule): Rule = ???
+  /** `a && b`. It drops `always` and flattens the nested conjunctions, so the identity and the associativity also hold
+    * for the structure.
+    */
+  def all(a: Rule, b: Rule): Rule =
+    def parts(r: Rule): List[Rule] = r match
+      case Always     => Nil
+      case All(rules) => rules
+      case other      => List(other)
+    parts(a) ++ parts(b) match
+      case Nil        => Always
+      case one :: Nil => one
+      case many       => All(many)
+
+  /** `a || b`. `always` absorbs the disjunction. */
+  def anyOf(a: Rule, b: Rule): Rule =
+    def parts(r: Rule): List[Rule] = r match
+      case AnyOf(rules) => rules
+      case other        => List(other)
+    if a == Always || b == Always then Always else AnyOf(parts(a) ++ parts(b))
+
+  private def when[A](on: Dimension[A], allowed: A => Boolean, why: A => String, fix: A => Fix, mentions: Set[A]): Rule =
+    When(on, allowed, why, fix, mentions)
+
+  private def article(noun: String): String =
+    if noun.headOption.exists(c => "aeiou".contains(c.toLower)) then s"An $noun" else s"A $noun"
+
+  /** The reason "`subject` does not read `what`.", or the empty text (then the reason of the dimension) for a blank
+    * `what`.
+    */
+  private def notRead(subject: String, what: String): String =
+    if what.trim.isEmpty then "" else s"$subject does not read ${what.trim}."
 
   /** The element is of one of the kinds `ks`. Else the row hides. */
-  def kinds(ks: Kind*): Rule = ???
+  def kinds(ks: Kind*): Rule =
+    val allowed = ks.toSet
+    when(Dimension.OfKind, allowed.contains, k => s"${article(k.noun)} does not have this setting.", _ => Fix.Hide, allowed)
 
   /** The diagram is in one of the languages `ls`. A render-only diagram hides the row. */
-  def languages(ls: Language*): Rule = ???
+  def languages(ls: Language*): Rule =
+    val allowed = ls.toSet
+    def why(l: Language): String = l match
+      case Language.MermaidRenderOnly => "This kind of diagram has no graph."
+      case _                          => "The language of the source does not have this setting."
+    def fix(l: Language): Fix = l match
+      case Language.MermaidRenderOnly => Fix.Hide
+      case _                          => Fix.RemoveValue
+    when(Dimension.OfLanguage, allowed.contains, why, fix, allowed)
 
   /** The Manual mode does not draw the diagram. Else the fix is `Arrange`. */
-  def notManual(why: String): Rule = ???
+  def notManual(why: String): Rule =
+    when(Dimension.OfMode, _ == Mode.Auto, _ => why, _ => Fix.Arrange, Set(Mode.Manual))
 
-  /** The drawer passes `allowed`. `what` names the setting in the reason: "Mermaid does not read the rank gap." */
-  def drawers(allowed: Drawer => Boolean, what: String): Rule = ???
+  /** The drawer passes `allowed`. `what` names the setting in the reason: "Mermaid does not read the rank gap." The fix
+    * in the 3D view is `Leave3D`, and else a change to one of the drawers that read the setting.
+    */
+  def drawers(allowed: Drawer => Boolean, what: String): Rule =
+    val inside = Drawer.all.filter(allowed)
+    def fix(d: Drawer): Fix = d match
+      case Drawer.ThreeD => Fix.Leave3D
+      case _             => Fix.ChangeEngine(inside.filter(_ != Drawer.ThreeD))
+    when(Dimension.OfDrawer, allowed, d => notRead(d.name, what), fix, inside.toSet)
 
   /** A fact of Graphviz: the engines that read a setting. Mermaid and the 3D view pass (other rules decide for them).
+    * The fix is a change to one of the engines that read the setting.
     */
-  def engines(allowed: Layout => Boolean, what: String): Rule = ???
+  def engines(allowed: Layout => Boolean, what: String): Rule =
+    def reads(d: Drawer): Boolean = d match
+      case Drawer.GraphvizPort        => allowed(Layout.dot)
+      case Drawer.GraphvizViz(engine) => allowed(engine)
+      case Drawer.Mermaid             => true
+      case Drawer.ThreeD              => true
+    def graphviz(d: Drawer): Boolean = d match
+      case Drawer.GraphvizPort | Drawer.GraphvizViz(_) => true
+      case _                                           => false
+    val inside = Drawer.all.filter(d => graphviz(d) && reads(d))
+    when(Dimension.OfDrawer, reads, d => notRead(d.name, what), _ => Fix.ChangeEngine(inside), inside.toSet)
+
+  private def shapeRule(what: String, allowed: Shape => Boolean, mentions: Set[Shape]): Rule =
+    when[Option[Shape]](
+      Dimension.OfShape,
+      _.forall(allowed),
+      s => notRead(s"The ${s.fold("")(_.toString)} shape", what),
+      _ => Fix.RemoveValue,
+      mentions.map(Some(_))
+    )
 
   /** The effective shape is in one of the families `fs`. An element with no shape passes. */
-  def shapes(what: String, fs: ShapeFamily*): Rule = ???
+  def shapes(what: String, fs: ShapeFamily*): Rule =
+    val allowed = fs.toSet
+    shapeRule(what, s => allowed.contains(ShapeFamily.of(s)), Set.empty)
 
   /** The effective shape is not one of `ss`. An element with no shape passes. */
-  def exceptShapes(what: String, ss: Shape*): Rule = ???
+  def exceptShapes(what: String, ss: Shape*): Rule =
+    val named = ss.toSet
+    shapeRule(what, s => !named.contains(s), named)
 
   /** The effective shape is one of `ss`. An element with no shape passes. */
-  def onlyShapes(what: String, ss: Shape*): Rule = ???
+  def onlyShapes(what: String, ss: Shape*): Rule =
+    val named = ss.toSet
+    shapeRule(what, named.contains, named)
 
   /** The effective value of `id` passes `p`. A missing value is the empty text. The fix is `RemoveValue`. */
-  def whenValue(id: AttributeId, p: String => Boolean, why: String): Rule = ???
+  def whenValue(id: AttributeId, p: String => Boolean, why: String): Rule =
+    when[Option[String]](Dimension.OfValue(id), v => p(v.getOrElse("")), _ => why, _ => Fix.RemoveValue, Set.empty)

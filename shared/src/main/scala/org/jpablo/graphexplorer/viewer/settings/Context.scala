@@ -1,9 +1,9 @@
 package org.jpablo.graphexplorer.viewer.settings
 
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Layout, Shape}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Layout, Shape}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.{AttributeId, ElementId}
+import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttributeId, Attributes, ElementId, GroupId, NodeId}
 
 /** What draws the diagram, after the renderer choice (ADR 0005). */
 enum Drawer derives CanEqual:
@@ -35,7 +35,8 @@ object Drawer:
   /** The drawer of the `layout` value of a source: no value and `dot` give the port. An unknown name also gives the
     * port.
     */
-  def ofLayout(layout: Option[String]): Drawer = ???
+  def ofLayout(layout: Option[String]): Drawer =
+    layout.map(_.trim.toLowerCase).flatMap(Layout.fromString).fold(GraphvizPort)(ofEngine)
 
   /** The label of an engine in the Engine row: "Hierarchical", "Radial". */
   def engineLabel(engine: Layout): String =
@@ -52,7 +53,10 @@ enum Language derives CanEqual:
   case Dot, MermaidFlowchart, MermaidRenderOnly
 
 object Language:
-  def of(format: DiagramFormat, noGraph: Boolean): Language = ???
+  def of(format: DiagramFormat, noGraph: Boolean): Language = format match
+    case DiagramFormat.DOT                => Dot
+    case DiagramFormat.Mermaid if noGraph => MermaidRenderOnly
+    case DiagramFormat.Mermaid            => MermaidFlowchart
 
 /** The kind of element that a setting belongs to. */
 enum Kind derives CanEqual:
@@ -109,7 +113,24 @@ enum ShapeFamily derives CanEqual:
     case Special => Shape.note
 
 object ShapeFamily:
-  def of(shape: Shape): ShapeFamily = ???
+  def of(shape: Shape): ShapeFamily =
+    import Shape.*
+    shape match
+      case `box` | `rectangle` | `rect` | `square` => Box
+      case `polygon` | `pentagon` | `hexagon` | `septagon` | `octagon` | `triangle` | `diamond` | `star` |
+          `invtriangle` | `invtrapezium` | `invhouse` | `trapezium` | `parallelogram` | `house` | `doubleoctagon` |
+          `tripleoctagon` | `egg` =>
+        Polygon
+      case `ellipse` | `oval`                => Ellipse
+      case `circle` | `doublecircle`         => Circle
+      case `point`                           => Point
+      case `none` | `plaintext` | `plain`    => Plain
+      case `record` | `Mrecord`              => Record
+      case `Mdiamond` | `Msquare` | `Mcircle` | `underline` | `box3d` | `cylinder` | `note` | `tab` | `folder` |
+          `rarrow` | `larrow` | `component` | `signature` | `assembly` | `promoter` | `lpromoter` | `rpromoter` |
+          `cds` | `terminator` | `utr` | `insulator` | `ribosite` | `rnastab` | `proteasesite` | `proteinstab` |
+          `primersite` | `restrictionsite` | `fivepoverhang` | `threepoverhang` | `noverhang` =>
+        Special
 
 /** What decides the effect of a setting (ADR 0005, "The context").
   *
@@ -149,7 +170,13 @@ object Drawing:
       manual:   Boolean,
       threeD:   Boolean,
       layout:   Option[String]
-  ): Drawing = ???
+  ): Drawing =
+    RendererChoice.forDiagram(format, selected, noGraph, manual) match
+      case _ if threeD && !noGraph => Drawing(Drawer.ThreeD, Mode.Auto)
+      case RendererChoice.Mermaid  => Drawing(Drawer.Mermaid, Mode.Auto)
+      case RendererChoice.Graphviz =>
+        if manual then Drawing(Drawer.ofEngine(FreeLayoutAttributes.engine), Mode.Manual)
+        else Drawing(Drawer.ofLayout(layout), Mode.Auto)
 
 /** The renderers of the app, by id (ADR 0002). */
 enum RendererChoice(val id: String) derives CanEqual:
@@ -158,7 +185,9 @@ enum RendererChoice(val id: String) derives CanEqual:
 
 object RendererChoice:
   /** The renderer of a language. */
-  def of(format: DiagramFormat): RendererChoice = ???
+  def of(format: DiagramFormat): RendererChoice = format match
+    case DiagramFormat.DOT     => Graphviz
+    case DiagramFormat.Mermaid => Mermaid
 
   def byId(id: String): Option[RendererChoice] = values.find(_.id == id)
 
@@ -168,7 +197,9 @@ object RendererChoice:
     * A kind of diagram with no graph has only the renderer of its language. Else the renderer that the person
     * selected wins. Else the Manual mode goes to `freeLayout`, and each other diagram to the renderer of its language.
     */
-  def choose[R](ofLanguage: R, selected: Option[R], freeLayout: R, noGraph: Boolean, manual: Boolean): R = ???
+  def choose[R](ofLanguage: R, selected: Option[R], freeLayout: R, noGraph: Boolean, manual: Boolean): R =
+    if noGraph then ofLanguage
+    else selected.getOrElse(if manual then freeLayout else ofLanguage)
 
   /** The renderer that draws a diagram. An unknown id counts as no selection. */
   def forDiagram(format: DiagramFormat, selected: Option[String], noGraph: Boolean, manual: Boolean): RendererChoice =
@@ -177,10 +208,31 @@ object RendererChoice:
 /** The contexts of the elements of a graph. */
 object Contexts:
   /** The context of the diagram: the root graph and its attributes. */
-  def diagram(drawing: Drawing, language: Language, graph: ViewerGraph): Context = ???
+  def diagram(drawing: Drawing, language: Language, graph: ViewerGraph): Context =
+    of(drawing, language, Kind.Diagram).copy(values = strings(graph.elements.graphAttributes))
 
-  /** The context of an element of `graph`. None for an id that the graph does not have. */
-  def element(drawing: Drawing, language: Language, graph: ViewerGraph, id: ElementId): Option[Context] = ???
+  /** The context of an element of `graph`. None for an id that the graph does not have.
+    *
+    * A node gets its effective attributes: the theme of the app, then the `node [...]` defaults, then its own
+    * attributes (as the canvas draws it, see `AttributesOps.withDefaultTheme`). A node with no `label` shows its name
+    * (`\N` in DOT). An unknown shape name counts as `box`, as Graphviz draws it. Patchwork draws each node as a box.
+    */
+  def element(drawing: Drawing, language: Language, graph: ViewerGraph, id: ElementId): Option[Context] =
+    id match
+      case n: NodeId =>
+        graph.nodes.get(n).map: node =>
+          val attrs = strings(graph.defaultNodeTheme ++ graph.elements.defaultNodeAttributes ++ node.attributes)
+          val shape =
+            if drawing.drawer == Drawer.GraphvizViz(Layout.patchwork) then Shape.box
+            else attrs.get(Shape.attrId).flatMap(Shape.fromString).getOrElse(Shape.box)
+          of(drawing, language, Kind.Node).copy(
+            shape = Some(shape),
+            values = attrs.updatedWith(Label.attrId)(_.orElse(Some(n.value)))
+          )
+      case a: ArrowId => graph.arrows.get(a).map(arrow => of(drawing, language, Kind.Arrow).copy(values = strings(arrow.attributes)))
+      case g: GroupId => graph.groups.get(g).map(group => of(drawing, language, Kind.Group).copy(values = strings(group.attributes)))
+
+  private def strings(attrs: Attributes): Map[AttributeId, String] = attrs.values.map((k, v) => k -> v.toString)
 
   /** A context with no element: for example a table cell. */
   def of(drawing: Drawing, language: Language, kind: Kind): Context =

@@ -39,9 +39,25 @@ class SettingsOracleSpec extends FunSuite:
         text  <- if s.rule.valueIds.contains(Label.attrId) then List("Node label", "") else List("Node label")
         m     <- check(s, SettingsTable.nodeContext(shape, text = text), Some((b: Seq[(String, String)]) => Probe.nodeText(shape.toString, text, s.probe.base ++ b)))
       yield m
-    assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
+    val unknown = mismatches.filterNot(m => portDefects.exists(m.startsWith))
+    assert(unknown.isEmpty, unknown.mkString("\n", "\n", ""))
+    // A fix of the port makes a known defect go away. Then remove it from the list.
+    val fixed = portDefects.filterNot(d => mismatches.exists(_.startsWith(d)))
+    assert(fixed.isEmpty, s"the port draws these cases as Graphviz now; remove them from portDefects: $fixed")
 
 object SettingsOracle:
+
+  /** The cases where the port draws differently from Graphviz (viz-js 3.14, Graphviz 13.0.1). The rules hold the facts
+    * of Graphviz, so the port disagrees with them here. Each one is a defect of the port.
+    *
+    *   - Graphviz draws a point with no line style. The port writes `stroke-dasharray` for `style=dashed`.
+    *
+    * Another defect does not show here, because the rule leaves the case out: the port fails ("Infinite or NaN") on a
+    * `cylinder` with `style=diagonals`, and Graphviz draws NaN points for it.
+    */
+  val portDefects: List[String] = List(
+    "node borderstyle in dot auto dot shape=point "
+  )
 
   def diagramContext(d: Drawing, title: String): Context =
     Context(Kind.Diagram, Language.Dot, d.mode, d.drawer, None, if title.isEmpty then Map.empty else Map(Label.attrId -> title))

@@ -8,6 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.views.*
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttributeUpdates}
+import org.jpablo.graphexplorer.viewer.settings.Kind
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.*
 import org.jpablo.graphexplorer.viewer.widgets.InputType.number
@@ -42,7 +43,7 @@ private val cellVAlignOptions =
   * per CELL rather than per node.
   */
 def ToolbarHtmlCellAttributesView(state: ViewerState, updates: Var[AttributeUpdates]) =
-  val builder = RowBuilder(updates, state.graphLayout)
+  val builder = RowBuilder(updates, state.kindContexts(Kind.Cell), Kind.Cell)
   import builder.{row, rows}
 
   HorizontalAttributesView(

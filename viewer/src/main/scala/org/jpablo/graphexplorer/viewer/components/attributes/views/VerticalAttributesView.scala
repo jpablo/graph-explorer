@@ -112,7 +112,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
               InputLabelWithResetButton(row),
               row.labelAction.map(_())
             ),
-            div(cls := "fieldset-input", row.customCell.fold(buildInputCell(row))(_()))
+            div(cls := "fieldset-input", RowEffect.inert(row), row.customCell.fold(buildInputCell(row))(_()))
           )
 
         case InputType.menuWithExtra(inline, _, _) if inline >= InlineOptionsNeedingFullWidth =>
@@ -120,7 +120,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
             div(
               cls := "attr-row attr-row-stacked",
               InputLabelWithResetButton(row),
-              span(cls := "attr-value", buildInputCell(row))
+              span(cls := "attr-value", RowEffect.inert(row), buildInputCell(row))
             )
           )
 
@@ -136,6 +136,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
               InputLabelWithResetButton(row),
               span(
                 cls := "attr-value flex items-center gap-1",
+                RowEffect.inert(row),
                 // Sizing lives in CSS (.attr-value): the track takes what the readout
                 // leaves. Utilities cannot express it here — daisyUI's own .input rule
                 // outranks them and the number would swallow the column.
@@ -156,6 +157,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
               InputLabelWithResetButton(row),
               span(
                 cls := "attr-value",
+                RowEffect.inert(row),
                 cls("flex items-center gap-1") := row.labelAction.isDefined,
                 row.customCell.fold(buildInputCell(row))(_()),
                 row.labelAction.map(_())
@@ -177,9 +179,14 @@ def buildFieldSets(rows: Seq[AttributeRow]): Seq[HtmlElement] =
     val fieldSets =
       inputs.collect:
         case row: InputAttribute =>
+          // The effect of the setting (ADR 0005): the row is disabled in its place, with its reason in the line
+          // under it. A structural reason hides the row.
           fieldSet(
             cls := "fieldset",
-            AttributesViewRow(row).map(_.amend(cls("hidden") <-- row.hidden))
+            cls("hidden") <-- row.concealed,
+            RowEffect.rowMods(row),
+            AttributesViewRow(row).map(_.amend(cls("hidden") <-- row.concealed)),
+            RowEffect.line(row)
           )
         case row: InputElement =>
           fieldSet(cls := "fieldset", cls("hidden") <-- row.hidden, row.element)
@@ -188,7 +195,7 @@ def buildFieldSets(rows: Seq[AttributeRow]): Seq[HtmlElement] =
 private def sectionHeading(header: SectionHeader, rows: Seq[AttributeRow]) =
   val allHidden =
     if rows.isEmpty then Signal.fromValue(true)
-    else Signal.combineSeq(rows.map(_.hidden)).map(_.forall(identity))
+    else Signal.combineSeq(rows.map(_.concealed)).map(_.forall(identity))
   div(
     cls := "attributes-section",
     cls("hidden") <-- allHidden,
