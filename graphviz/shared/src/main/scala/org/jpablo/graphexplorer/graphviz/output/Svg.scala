@@ -458,6 +458,9 @@ object Svg:
     // HTML labels. It is declared before the local defs, because the root
     // graph label and the cluster labels (emitted first) can use it too.
     var htmlGradId = 0
+    // svg_gradstyle shares the `l_N` counter above with the HTML labels;
+    // svg_rgradstyle has its own static counter (`r_N`).
+    var rGradId = 0
 
     // The label context of the root graph, of each edge and of each end
     // label: `\G` is the root name, and `\N` stays (make_label).
@@ -576,9 +579,31 @@ object Svg:
           // fill+pen; `pencolor`/`fillcolor` override; `bgcolor` fills when not
           // already filled. Defaults: pen=black, fill=lightgrey (when filled).
           val a = sgByName.get(c.name).map(_.attrs).getOrElse(Map.empty)
+          // emit_begin_cluster → initObjMapData: `href` (else `URL`) and an
+          // explicit `tooltip` open an anchor around the box and the label
+          // (doAnchor). The default tooltip is the text of the label.
+          val cCtx    = labelCtx.copy(graphName = c.name)
+          val cHref   = a.get("href").filter(_.nonEmpty).orElse(a.get("URL").filter(_.nonEmpty))
+          val cExplTip = a.get("tooltip").filter(_.nonEmpty).map(tooltipText(_, cCtx))
+          val cAnchor = cHref.isDefined || cExplTip.isDefined
+          if cAnchor then
+            val tip = cExplTip.orElse(
+              if !c.hasLabel then None
+              else if c.labelHtml then Some(c.label).filter(_.nonEmpty)
+              else Some(NodeSize.plainLabelText(c.label, cCtx)).filter(_.nonEmpty))
+            val an = new StringBuilder(s"""<g id="a_${xml(clustObjId)}"><a""")
+            cHref.foreach(h => an ++= s""" xlink:href="${xmlHref(h)}"""")
+            tip.foreach(t => an ++= s""" xlink:title="${xmlTooltip(t)}"""")
+            a.get("target").filter(_.nonEmpty).foreach(t => an ++= s""" target="${xml(t)}"""")
+            an ++= ">\n"
+            sb ++= an.toString
           // style=invis: the <g>+<title> emit, but no box and no label.
-          val invis     = a.get("style").exists(_.split(",").map(_.trim).contains("invis"))
-          var filled    = a.get("style").exists(_.split(",").map(_.trim).contains("filled"))
+          val styleToks = a.get("style").map(_.split(",").map(_.trim).toVector).getOrElse(Vector.empty)
+          val invis     = styleToks.contains("invis")
+          // checkClusterStyle: `radial` is also `filled`.
+          val radial    = styleToks.contains("radial")
+          val striped   = styleToks.contains("striped")
+          var filled    = styleToks.contains("filled") || radial
           var pencolor  = Option.empty[String]
           var fillcolor = Option.empty[String]
           a.get("color").filter(_.nonEmpty).foreach { v => pencolor = Some(v); fillcolor = Some(v) }
@@ -589,24 +614,57 @@ object Svg:
           // Cluster paint goes through the same colxlate path as nodes/edges
           // (hex lowercased, x11-only names resolved, `#rrggbbaa` split into
           // paint + opacity) — a cluster is not a special case in the driver.
-          val pen  = fillPaint(pencolor.getOrElse("black"))
-          val fill = if filled then fillPaint(fillcolor.getOrElse("lightgrey")) else "none"
+          val penC = fillPaint(pencolor.getOrElse("black"))
+          val fillC = fillcolor.getOrElse("lightgrey")
+          // findStopColor: a filled cluster with a list of 2 colours gets a
+          // gradient (RGRADIENT for `radial`).
+          val cGrad = if filled then MultiFill.findStopColor(fillC) else None
+          def fillAt(af: IndexedSeq[(Double, Double)]): String = cGrad match
+            case Some((c0, c1, frac)) =>
+              gradientFill(clustObjId, c0, c1.getOrElse("black"),
+                MultiFill.lateInt(a.get("gradientangle"), 0, 0), frac, radial, af)
+            case None => if filled then fillPaint(fillC) else "none"
           // cluster `penwidth` ⇒ stroke-width (gvrender set_penwidth; svg
           // omits the attr at the default 1.0).
           val cpw = Coord.penwidthOptM(a.get).getOrElse(1.0)
-          val sw  = if cpw != 1.0 then s""" stroke-width="${Output.g5(cpw)}"""" else ""
-          val rounded = a.get("style").exists(_.split(",").map(_.trim).contains("rounded"))
+          // gvrender_set_style: the last of solid/dashed/dotted sets the pen.
+          val cDash = styleToks.filter(t => t == "solid" || t == "dashed" || t == "dotted").lastOption match
+            case Some("dashed") => """ stroke-dasharray="5,2""""
+            case Some("dotted") => """ stroke-dasharray="1,5""""
+            case _              => ""
+          val sw  = (if cpw != 1.0 then s""" stroke-width="${Output.g5(cpw)}"""" else "") + cDash
+          val rounded = styleToks.contains("rounded")
+          // late_int(sg, G_peripheries, 1, 0): 0 draws no outline.
+          val cPeris = MultiFill.lateInt(a.get("peripheries"), 1, 0)
+          // gvrender_box: LL, (LL.x, UR.y), UR, (UR.x, LL.y)
+          val boxAF = Vector((llx, lly), (llx, ury), (urx, ury), (urx, lly))
           if !invis then
             if rounded then
               // emit_clusters: AF = LL, (UR.x, LL.y), UR, (LL.x, UR.y) — the
               // cluster box walked counter-clockwise from its LL corner, which
               // is why the emitted path starts on the BOTTOM edge (a node's
               // starts on the top: poly_init's AF begins top-right).
+              if cPeris != 0 || filled then
+                val af = Vector((llx, lly), (urx, lly), (urx, ury), (llx, ury))
+                val rpts = RoundCorners.rounded(af)
+                val pen = if cPeris != 0 then penC else "none"
+                val fill = fillAt(rpts)
+                sb ++= s"""<path fill="$fill" stroke="$pen"$sw d="M${svgPts(rpts.take(1))}C${svgPts(rpts.drop(1))}"/>\n"""
+            else if striped then
+              // stripedBox (rotate = 0) on AF = LL, (UR.x, LL.y), UR,
+              // (LL.x, UR.y) with a thin pen, then the box with no fill.
+              val pen = if cPeris == 0 then "none" else penC
+              val thinPw = if cpw > 0.5 then 0.5 else cpw
+              val thinSw = (if thinPw != 1.0 then s""" stroke-width="${Output.g5(thinPw)}"""" else "") + cDash
               val af = Vector((llx, lly), (urx, lly), (urx, ury), (llx, ury))
-              val pts = RoundCorners.rounded(af).map((px, py) => s"${d2(px)},${d2(-py)}")
-              sb ++= s"""<path fill="$fill" stroke="$pen"$sw d="M${pts.head}C${pts.tail.mkString(" ")}"/>\n"""
-            else
-              sb ++= s"""<polygon fill="$fill" stroke="$pen"$sw points="${d2(llx)},${d2(-lly)} ${d2(llx)},${d2(-ury)} ${d2(urx)},${d2(-ury)} ${d2(urx)},${d2(-lly)} ${d2(llx)},${d2(-lly)}"/>\n"""
+              MultiFill.stripes(af, fillC, rotate = false).foreach(_.foreach { (sc, sp) =>
+                sb ++= s"""<polygon fill="${fillPaint(sc)}" stroke="$pen"$thinSw points="${svgPts(sp :+ sp.head)}"/>\n"""
+              })
+              sb ++= s"""<polygon fill="none" stroke="$pen"$sw points="${svgPts(boxAF :+ boxAF.head)}"/>\n"""
+            else if cPeris != 0 || filled then
+              val pen = if cPeris != 0 then penC else "none"
+              val fill = fillAt(boxAF)
+              sb ++= s"""<polygon fill="$fill" stroke="$pen"$sw points="${svgPts(boxAF :+ boxAF.head)}"/>\n"""
           if c.hasLabel && !invis then
             // label centre = lp (place_graph_label), computed in CANONICAL
             // coordinates and mapped through the same transform as the box —
@@ -624,6 +682,7 @@ object Svg:
             // entities, `\G` (the name of the cluster), and the line breaks.
             sb ++= html.getOrElse(textLines(lpx, lpy, c.label, c.fontColor,
               labelCtx.copy(graphName = c.name), c.fontName, c.fontSize))
+          if cAnchor then sb ++= "</a>\n</g>\n" // svg_end_anchor
           sb ++= "</g>\n"
         }
     }
@@ -686,6 +745,57 @@ object Svg:
                 case _ => (v0, pp, q)
           f"#${(r * 255).toInt}%02x${(g * 255).toInt}%02x${(b * 255).toInt}%02x"
         else X11Colors.toHex.getOrElse(t.toLowerCase, t)
+
+    /** svg_print_stop + svg_print_gradient_color (gvrender_core_svg.c): one
+      * `<stop>` of a gradient. An alpha below 255 prints as the C `"%f"` of
+      * the float a/255; "transparent" is black with the opacity 0. */
+    def gradStop(offset: Double, c: String): String =
+      val off =
+        if math.abs(offset - 0.0) < 0.0005 then "0"
+        else if math.abs(offset - 1.0) < 0.0005 then "1"
+        else Output.cFixed(offset, 3)
+      val t = svgColor(c)
+      val (col, op) =
+        if t.length == 9 && t.charAt(0) == '#' then
+          val a = Integer.parseInt(t.substring(7), 16)
+          (t.substring(0, 7), if a < 255 then Output.cFixed((a.toFloat / 255.0f).toDouble, 6) else "1.")
+        else if t == "transparent" then ("black", "0")
+        else (t, "1.")
+      s"""<stop offset="$off" style="stop-color:$col;stop-opacity:$op;"/>\n"""
+
+    /** svg_gradstyle / svg_rgradstyle (gvrender_core_svg.c): append the
+      * `<defs>` of a gradient to the output and give the fill paint
+      * `url(#…)` (svg_grstyle). `a` holds the points of the drawn shape in
+      * graph coordinates; for an ellipse it is the centre and the corner.
+      * `angleDeg` is the integer `gradientangle` (late_int). */
+    def gradientFill(objId: String, c0: String, c1: String, angleDeg: Int, frac: Double,
+                     radial: Boolean, a: IndexedSeq[(Double, Double)]): String =
+      val pre = xml(objId) + "_"
+      if radial then
+        val id = rGradId; rGradId += 1
+        val (ifx, ify) =
+          if angleDeg == 0 then (50L, 50L)
+          else
+            val ang = angleDeg * math.Pi / 180
+            (math.round(50 * (1 + math.cos(ang))), math.round(50 * (1 - math.sin(ang))))
+        sb ++= s"""<defs>\n<radialGradient id="${pre}r_$id" cx="50%" cy="50%" r="75%" fx="$ifx%" fy="$ify%">\n"""
+        sb ++= gradStop(0.0, c0)
+        sb ++= gradStop(1.0, c1)
+        sb ++= "</radialGradient>\n</defs>\n"
+        s"url(#${pre}r_$id)"
+      else
+        val id = htmlGradId; htmlGradId += 1
+        val ((x1, y1), (x2, y2)) = MultiFill.linearGradientPoints(a, angleDeg * math.Pi / 180)
+        sb ++= s"""<defs>\n<linearGradient id="${pre}l_$id" gradientUnits="userSpaceOnUse" x1="${d2(x1)}" y1="${d2(y1)}" x2="${d2(x2)}" y2="${d2(y2)}" >\n"""
+        sb ++= gradStop(if frac > 0 then frac - 0.001 else 0.0, c0)
+        sb ++= gradStop(if frac > 0 then frac else 1.0, c1)
+        sb ++= "</linearGradient>\n</defs>\n"
+        s"url(#${pre}l_$id)"
+
+    /** The points of a polygon or a bezier path, graph coordinates, as SVG
+      * text (y negated). A polygon repeats its first point at the end. */
+    def svgPts(pts: Seq[(Double, Double)]): String =
+      pts.map((px, py) => s"${d2(px)},${d2(-py)}").mkString(" ")
 
     // ── HTML-like label rendering (emit_html_txt / emit_htextspans) ──────────
     /** Render an HTML text block centred at (cx, cyc): each line is left-anchored
@@ -998,7 +1108,7 @@ object Svg:
             // stroke = pencolor (`color`, default black).
             val styles = n.attrs.get("style").map(_.split(",").iterator.map(_.trim).toSet).getOrElse(Set.empty)
             val fill = fillPaint(
-              if styles.contains("filled") then
+              if styles.contains("filled") || styles.contains("radial") then
                 n.attrs.get("fillcolor").orElse(n.attrs.get("color")).getOrElse("lightgrey")
               else "none")
             // penColor (shapes.c:387): poly/record outlines read ONLY the
@@ -1032,7 +1142,20 @@ object Svg:
               )
               sb ++= s"""<path fill="$fill" stroke="$stroke"$rSw d="M${d2(L + c)},${d2(B)}C${segs.mkString(" ")}"/>\n"""
             else
-              sb ++= s"""<polygon fill="$fill" stroke="$stroke"$rSw points="${d2(llx)},${d2(-lly)} ${d2(llx)},${d2(-ury)} ${d2(urx)},${d2(-ury)} ${d2(urx)},${d2(-lly)} ${d2(llx)},${d2(-lly)}"/>\n"""
+              // record_gencode: a colour list of 2 gives a gradient
+              // (findStopColor) over the gvrender_box points.
+              val recFill =
+                if styles.contains("filled") || styles.contains("radial") then
+                  val spec = n.attrs.get("fillcolor").filter(_.nonEmpty)
+                    .orElse(n.attrs.get("color").filter(_.nonEmpty)).getOrElse("lightgrey")
+                  MultiFill.findStopColor(spec) match
+                    case Some((c0, c1, frac)) =>
+                      gradientFill(objId, c0, c1.getOrElse("black"),
+                        MultiFill.lateInt(n.attrs.get("gradientangle"), 0, 0), frac, styles.contains("radial"),
+                        Vector((llx, lly), (llx, ury), (urx, ury), (urx, lly)))
+                    case None => fill
+                else fill
+              sb ++= s"""<polygon fill="$recFill" stroke="$stroke"$rSw points="${d2(llx)},${d2(-lly)} ${d2(llx)},${d2(-ury)} ${d2(urx)},${d2(-ury)} ${d2(urx)},${d2(-lly)} ${d2(llx)},${d2(-lly)}"/>\n"""
             genFields(root, x, cy,
               n.attrs.getOrElse("fontname", "Times-Roman"),
               n.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(FontSize),
@@ -1049,7 +1172,7 @@ object Svg:
             val isPoint = n.attrs.get("shape").contains("point")
             val fill = fillPaint(
               if isPoint then n.attrs.get("color").getOrElse("black")
-              else if styles.contains("filled") then
+              else if styles.contains("filled") || styles.contains("radial") then
                 n.attrs.get("fillcolor").orElse(n.attrs.get("color")).getOrElse("lightgrey")
               else "none")
             // penColor (shapes.c:387): the node outline reads ONLY the
@@ -1069,6 +1192,24 @@ object Svg:
               else ""
             val swAttr =
               (if nodePw != 1.0 then s""" stroke-width="${Output.g5(nodePw)}"""" else "") + nodeDash + strokeOp
+            // Multi-colour fills (poly_gencode). findFill gives the colour
+            // list. A filled node (`radial` is filled too, checkStyle) with
+            // a list of 2 colours gets a gradient (findStopColor). The
+            // stripes and the wedges draw with THIN_LINE (0.5) or less.
+            val fillSpec = n.attrs.get("fillcolor").filter(_.nonEmpty)
+              .orElse(n.attrs.get("color").filter(_.nonEmpty)).getOrElse("lightgrey")
+            val nodeGrad =
+              if !isPoint && (styles.contains("filled") || styles.contains("radial")) then
+                MultiFill.findStopColor(fillSpec)
+              else None
+            def fillAt(a: => IndexedSeq[(Double, Double)]): String = nodeGrad match
+              case Some((c0, c1, frac)) =>
+                gradientFill(objId, c0, c1.getOrElse("black"),
+                  MultiFill.lateInt(n.attrs.get("gradientangle"), 0, 0), frac, styles.contains("radial"), a)
+              case None => fill
+            val thinPw = if nodePw > 0.5 then 0.5 else nodePw
+            val thinSw =
+              (if thinPw != 1.0 then s""" stroke-width="${Output.g5(thinPw)}"""" else "") + nodeDash + strokeOp
             // box-family shapes render as a rectangle <polygon> (corners
             // UR,UL,LL,LR,UR in flipped-y); `style=rounded` ⇒ a <path> with
             // RBCONST=12 corner arcs (shapes.c round_corners); else ellipse.
@@ -1115,12 +1256,16 @@ object Svg:
             else if boxLike.contains(shapeName) then
               val (l, rr)  = (x - rx, x + rx)
               val (t, b)   = (-(cy + ry), -(cy - ry))
-              if styles.contains("rounded") then
+              // poly_gencode tests STRIPED before the special corners.
+              val striped = styles.contains("striped")
+              if styles.contains("rounded") && !striped then
                 // round_corners' ROUNDED branch over poly_init's box AF
                 // (TR, TL, BL, BR) ⇒ the path starts on the top edge and runs
                 // counter-clockwise. Same generator as the rounded cluster box.
-                val pts = RoundCorners.rounded(af).map(afSvg)
-                sb ++= s"""<path fill="$fill" stroke="$stroke"$swAttr d="M${pts.head}C${pts.tail.mkString(" ")}"/>\n"""
+                val rpts = RoundCorners.rounded(af)
+                val pts = rpts.map(afSvg)
+                val rf = fillAt(rpts.map((px, py) => (x + px, cy + py)))
+                sb ++= s"""<path fill="$rf" stroke="$stroke"$swAttr d="M${pts.head}C${pts.tail.mkString(" ")}"/>\n"""
               else
                 // one rectangle per periphery (poly p_box, sides=4): innermost
                 // first and filled, each outer ring GAP larger, outlines only.
@@ -1129,7 +1274,15 @@ object Svg:
                 while k < peris do
                   val off = 4.0 * (peris - 1 - k) // GAP; inner ring is smallest
                   val (l2, rr2, t2, b2) = (l + off, rr - off, t + off, b - off)
-                  val rf = if k == 0 then fill else "none"
+                  // the ring in graph coordinates (poly_init AF: TR, TL, BL, BR)
+                  val ring = Vector((rr2, -t2), (l2, -t2), (l2, -b2), (rr2, -b2))
+                  // stripedBox (rotate = 1) on the innermost ring; then the
+                  // outline has no fill.
+                  if striped && k == 0 then
+                    MultiFill.stripes(ring, fillSpec, rotate = true).foreach(_.foreach { (c, sp) =>
+                      sb ++= s"""<polygon fill="${fillPaint(c)}" stroke="$stroke"$thinSw points="${svgPts(sp :+ sp.head)}"/>\n"""
+                    })
+                  val rf = if k == 0 && !striped then fillAt(ring) else "none"
                   sb ++= s"""<polygon fill="$rf" stroke="$stroke"$swAttr points="${d2(rr2)},${d2(t2)} ${d2(l2)},${d2(t2)} ${d2(l2)},${d2(b2)} ${d2(rr2)},${d2(b2)} ${d2(rr2)},${d2(t2)}"/>\n"""
                   k += 1
             else
@@ -1162,7 +1315,7 @@ object Svg:
                   poly.rings.zipWithIndex.foreach { (ring, j) =>
                     val pts    = ring.map((vx, vy) => s"${d2(x + vx)},${d2(-(cy + vy))}")
                     val closed = (pts :+ pts.head).mkString(" ")
-                    val rf     = if j == 0 then fill else "none" // fill innermost only
+                    val rf     = if j == 0 then fillAt(ring.map((vx, vy) => (x + vx, cy + vy))) else "none" // fill innermost only
                     sb ++= s"""<polygon fill="$rf" stroke="$stroke"$swAttr points="$closed"/>\n"""
                   }
                 case None =>
@@ -1172,9 +1325,20 @@ object Svg:
                   val peris = NodeSize.peripheriesOf(n)
                   val gap   = 4.0 // const.h GAP
                   var j     = 0
+                  // WEDGED (isEllipse, a colour list): wedgedEllipse on the
+                  // innermost ring, then that ring has no fill.
+                  val wedged = !isPoint && styles.contains("wedged") && MultiFill.multicolor(fillSpec)
                   while j < peris do
                     val off = gap * (peris - 1 - j) // inner ring is smallest
-                    sb ++= s"""<ellipse fill="$fill" stroke="$stroke"$swAttr cx="${d2(x)}" cy="${d2(-cy)}" rx="${d2(rx - off)}" ry="${d2(ry - off)}"/>\n"""
+                    if wedged && j == 0 then
+                      MultiFill.wedges((x, cy), rx - off, ry - off, fillSpec).foreach(_.foreach { (c, wp) =>
+                        sb ++= s"""<path fill="${fillPaint(c)}" stroke="$stroke"$thinSw d="M${svgPts(wp.take(1))}C${svgPts(wp.drop(1))}"/>\n"""
+                      })
+                    val ef =
+                      if j != 0 then fill
+                      else if wedged then "none"
+                      else fillAt(Vector((x, cy), (x + rx - off, cy + ry - off)))
+                    sb ++= s"""<ellipse fill="$ef" stroke="$stroke"$swAttr cx="${d2(x)}" cy="${d2(-cy)}" rx="${d2(rx - off)}" ry="${d2(ry - off)}"/>\n"""
                     j += 1
                   if shapeName == "Mcircle" then
                     // Mcircle_hack: two horizontal chords near top/bottom
