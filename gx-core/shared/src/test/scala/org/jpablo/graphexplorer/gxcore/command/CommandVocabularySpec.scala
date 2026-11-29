@@ -91,6 +91,8 @@ object CommandVocabularySpec:
     SourceCommand.CombineIntoRecord(Set(NodeId("a"))),
     SourceCommand.SplitRecord(NodeId("a")),
     SourceCommand.TransposeRecord(NodeId("a")),
+    SourceCommand.CombineIntoTable(Vector(NodeId("a"), NodeId("b")), vertical = true),
+    SourceCommand.SplitTable(NodeId("a")),
     SourceCommand.ListNodes,
     SourceCommand.ListArrows,
     SourceCommand.ListGroups,

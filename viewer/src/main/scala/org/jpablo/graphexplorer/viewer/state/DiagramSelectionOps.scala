@@ -7,7 +7,8 @@ import org.jpablo.graphexplorer.viewer.backends.mermaid.effectiveEdgeMarkers
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.extensions.in
 import org.jpablo.graphexplorer.gxcore.command.SourceCommand
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Rankdir
+import org.jpablo.graphexplorer.viewer.graph.{MatchWidth, TableStack, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.findClosestElementId
 import org.jpablo.graphexplorer.viewer.utils.MouseActionRect
@@ -215,6 +216,48 @@ trait DiagramSelectionOps:
             // The combined nodes are gone. Their places must not go to a later node with the same id.
             pruneLayoutAfter(before, after)
         )
+
+    /** Combine into Table: one node that keeps the style of each selected node (see `TableStack`).
+      *
+      * The cells follow the drawing. Nodes in a column become rows from the top, and nodes in a row become cells from
+      * the left. With no drawing, the order of the source stays, and the rank direction gives the direction.
+      */
+    def combineIntoTable() =
+      val nodeIds = targets().nodeIds
+      if nodeIds.size >= 2 then
+        val inSourceOrder = fullGraphNow().nodes.keys.filter(nodeIds.contains).toSeq
+        val positions     = drawingNow().fold(Map.empty[String, (Double, Double)])(_.nodePositions.map((id, p) => id -> (p.x, p.y)))
+        val leftToRight   = graphRankDirNow() == Rankdir.LR || graphRankDirNow() == Rankdir.RL
+        val (cells, vertical) = TableStack.order(inSourceOrder, positions, leftToRight)
+        runSourceCommand(
+          SourceCommand.CombineIntoTable(cells, vertical),
+          onApplied = (before, after) =>
+            selectNewNodes(before, after)
+            pruneLayoutAfter(before, after)
+        )
+
+    /** Split a record, or a table with a port on each cell, back into one node for each field or cell. */
+    def split() =
+      val nodeIds = targets().nodeIds
+      if nodeIds.size == 1 then
+        if fullGraphNow().isRecordNode(nodeIds.head) then splitRecord()
+        else
+          runSourceCommand(
+            SourceCommand.SplitTable(nodeIds.head),
+            onApplied = (before, after) =>
+              selectNewNodes(before, after)
+              pruneLayoutAfter(before, after)
+          )
+
+    /** Match width: each selected node gets the drawn width of the widest one, as its `width` (see `MatchWidth`).
+      * Nothing happens before the first drawing.
+      */
+    def matchWidth() =
+      val nodeIds = targets().nodeIds
+      if nodeIds.size >= 2 then
+        val widths = drawingNow().toList.flatMap(drawn => nodeIds.toList.flatMap(id => drawn.nodeSizes.get(id.value).map(_._1)))
+        MatchWidth.inches(widths).foreach: width =>
+          runSourceCommand(SourceCommand.SetAttribute(nodeIds.map(id => id: ElementId), "width", width))
 
     def splitRecord() =
       val nodeIds = targets().nodeIds

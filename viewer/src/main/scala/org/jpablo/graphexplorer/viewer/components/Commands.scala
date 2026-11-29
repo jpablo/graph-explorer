@@ -220,6 +220,18 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
     val classified = selection.classify
     classified.nodes.size >= 2 && classified.arrows.isEmpty && classified.groups.isEmpty
 
+  /** One record, or one table with a port on each cell (the result of Combine into Table). */
+  private def canSplitVisible(selection: ElementIds): Boolean =
+    val classified = selection.classify
+    classified.nodes.size == 1 && classified.arrows.isEmpty && classified.groups.isEmpty && {
+      val graph = state.fullGraphNow()
+      graph.isRecordNode(classified.nodes.head) || graph.canSplitTable(classified.nodes.head)
+    }
+
+  /** Two or more nodes of a DOT diagram. A Mermaid node has no width attribute. */
+  private def canMatchWidthVisible(selection: ElementIds): Boolean =
+    canCombineNodesVisible(selection) && state.currentFormatNow() == DiagramFormat.DOT
+
   private def canSplitRecordVisible(selection: ElementIds): Boolean =
     val classified = selection.classify
     classified.nodes.size == 1 && classified.arrows.isEmpty && classified.groups.isEmpty &&
@@ -352,20 +364,34 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       shortcut = Some(Shortcut(KeyValue.Escape))
     )
 
+    val combineIntoTable = Command(
+      "Combine into Table",
+      () => state.selection.combineIntoTable(),
+      canCombineNodesVisible,
+      shortcut = Some(Shortcut("b")),
+      description = Some("Combine selected nodes into one table node that keeps the style of each node")
+    )
+
     val combineIntoRecord = Command(
       "Combine into Record",
       () => state.selection.combineIntoRecord(),
       canCombineNodesVisible,
-      shortcut = Some(Shortcut("b")),
-      description = Some("Combine selected nodes into a record node")
+      description = Some("Combine selected nodes into a record node (one style for all fields)")
     )
 
     val splitRecord = Command(
-      "Split Record",
-      () => state.selection.splitRecord(),
-      canSplitRecordVisible,
+      "Split into nodes",
+      () => state.selection.split(),
+      canSplitVisible,
       shortcut = Some(Shortcut("b", shift = true)),
-      description = Some("Split record node into individual nodes")
+      description = Some("Split a record, or a table made by Combine into Table, into individual nodes")
+    )
+
+    val matchWidth = Command(
+      "Match width",
+      () => state.selection.matchWidth(),
+      canMatchWidthVisible,
+      description = Some("Give the selected nodes the width of the widest one")
     )
 
     val transposeRecord = Command(
@@ -939,6 +965,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       all.keep,
       all.delete,
       all.duplicate,
+      all.matchWidth,
+      all.combineIntoTable,
       all.combineIntoRecord,
       all.splitRecord,
       all.transposeRecord,

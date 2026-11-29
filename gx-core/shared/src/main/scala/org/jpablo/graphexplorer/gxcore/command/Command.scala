@@ -51,6 +51,9 @@ enum SourceCommand derives CanEqual:
   case CombineIntoRecord(nodes: Set[NodeId])
   case SplitRecord(node: NodeId)
   case TransposeRecord(node: NodeId)
+  /** One table node that keeps the style of each node, in the order of `nodes`. `vertical`: one row for each node. */
+  case CombineIntoTable(nodes: Vector[NodeId], vertical: Boolean)
+  case SplitTable(node: NodeId)
 
   /** Queries. */
   case ListNodes
@@ -80,6 +83,8 @@ object SourceCommand:
     case CombineIntoRecord(_)   => "combine-into-record"
     case SplitRecord(_)         => "split-record"
     case TransposeRecord(_)     => "transpose-record"
+    case CombineIntoTable(_, _) => "combine-into-table"
+    case SplitTable(_)          => "split-table"
     case ListNodes              => "list-nodes"
     case ListArrows             => "list-arrows"
     case ListGroups             => "list-groups"

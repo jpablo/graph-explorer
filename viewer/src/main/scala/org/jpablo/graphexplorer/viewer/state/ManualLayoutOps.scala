@@ -70,6 +70,10 @@ trait ManualLayoutOps:
       .distinct
 
   private lazy val drawingObs      = svgWithPositions.observe
+
+  /** The drawing on the canvas now, with the place and the size of each drawn node. None before the first drawing. */
+  private[state] def drawingNow(): Option[org.jpablo.graphexplorer.viewer.backends.graphviz.SvgWithPositions] =
+    drawingObs.now()
   private lazy val activeLayoutObs = activeLayout.observe
   private lazy val drawnLayoutObs  = drawnLayout.observe
 

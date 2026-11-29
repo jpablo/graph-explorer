@@ -69,6 +69,8 @@ object SourceCommands:
       case SourceCommand.CombineIntoRecord(nodes)      => nodes.map(identity[ElementId])
       case SourceCommand.SplitRecord(node)             => Set(node)
       case SourceCommand.TransposeRecord(node)         => Set(node)
+      case SourceCommand.CombineIntoTable(nodes, _)    => nodes.toSet.map(identity[ElementId])
+      case SourceCommand.SplitTable(node)              => Set(node)
       case SourceCommand.GetAttributes(targets)        => targets
       case SourceCommand.ListNodes | SourceCommand.ListArrows | SourceCommand.ListGroups =>
         Set.empty
@@ -123,6 +125,24 @@ object SourceCommands:
               command.name,
               s"these nodes cannot be combined into a record: ${ElementRef.renderAll(nodes).mkString(", ")}"
             )
+          )
+
+      case SourceCommand.CombineIntoTable(nodes, vertical) =>
+        if nodes.distinct.size == nodes.size && graph.canCombineNodes(nodes.toSet) then
+          Right(SourceResult.Updated(graph.combineIntoTable(nodes, vertical)))
+        else
+          Left(
+            CommandError.NotApplicable(
+              command.name,
+              s"these nodes cannot be combined into a table: ${ElementRef.renderAll(nodes.toSet).mkString(", ")}"
+            )
+          )
+
+      case SourceCommand.SplitTable(node) =>
+        if graph.canSplitTable(node) then Right(SourceResult.Updated(graph.splitTableNode(node)))
+        else
+          Left(
+            CommandError.NotApplicable(command.name, s"${ElementRef.render(node)} is not a table with a port on each cell")
           )
 
       case SourceCommand.SplitRecord(node) =>

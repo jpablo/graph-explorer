@@ -92,6 +92,84 @@ trait CombineNodesOps:
           )
         )
 
+  /** Combines nodes into one table node that keeps the style of each node ([[TableStack]]).
+    *
+    * Each node becomes one cell, in the order of `nodeIds`. `vertical` puts each cell in a row of its own, else all
+    * cells are in one row. Each arrow of a combined node ends at the port of its cell. The same rules as for a record
+    * apply: at least two nodes, all in the same group.
+    */
+  def combineIntoTable(nodeIds: Seq[NodeId], vertical: Boolean): ViewerGraph =
+    val ids = nodeIds.distinct
+    if !canCombineNodes(ids.toSet) then this
+    else
+      val combined = ids.flatMap(getNode)
+      if combined.size != ids.size then this
+      else
+        val newNodeId = nextNodeId()
+        val ports     = TableStack.portNames(ids)
+        val markup    = TableStack.markup(combined.map(node => ports(node.id) -> node), vertical, elements.defaultNodeAttributes)
+        val newNode   = ViewerNode.nodeNoDefaults(newNodeId, TableStack.nodeAttributes(markup))
+        val group     = memberships.get(ids.head)
+
+        // An arrow of a combined node ends at the port of its cell; cluster ownership survives the id change.
+        val (remappedArrows, updatedArrowMemberships) = remapArrows: arrow =>
+          arrow.copy(
+            source = if ports.contains(arrow.source) then newNodeId else arrow.source,
+            target = if ports.contains(arrow.target) then newNodeId else arrow.target,
+            sourcePort = ports.get(arrow.source).map(TableStack.cellEnd(_, arrow.sourcePort)).orElse(arrow.sourcePort),
+            targetPort = ports.get(arrow.target).map(TableStack.cellEnd(_, arrow.targetPort)).orElse(arrow.targetPort)
+          )
+
+        copy(
+          elements = elements.copy(
+            nodes = (nodes -- ids) + (newNodeId -> newNode),
+            arrows = remappedArrows,
+            memberships = (memberships -- ids) ++ group.map(newNodeId -> _),
+            arrowMemberships = updatedArrowMemberships
+          )
+        )
+
+  /** True when the node is a table that a split can take apart: one column or one row, with a port on each cell. */
+  def canSplitTable(nodeId: NodeId): Boolean =
+    getNode(nodeId).flatMap(TableStack.cells).isDefined
+
+  /** Splits a table node back into one node for each cell ([[TableStack.cells]]).
+    *
+    * A node gets the port of its cell as its id when that id is free, so a split after a combine gives the old ids
+    * back. An arrow that ends at a port goes to the node of that cell, and an arrow with no known port goes to the
+    * first node, as for a record.
+    */
+  def splitTableNode(nodeId: NodeId): ViewerGraph =
+    (getNode(nodeId), getNode(nodeId).flatMap(TableStack.cells)) match
+      case (Some(_), Some(cells)) if cells.nonEmpty =>
+        val taken = nodes.keySet - nodeId
+        val ids = cells.foldLeft(Vector.empty[NodeId]): (done, cell) =>
+          val fromPort = cell.port.map(NodeId(_)).filter(id => !taken.contains(id) && !done.contains(id))
+          done :+ fromPort.getOrElse(Iterator.continually(nextNodeId()).find(id => !done.contains(id) && id != nodeId).get)
+        val newNodes = ids.zip(cells).map((id, cell) => id -> ViewerNode.nodeNoDefaults(id, cell.attributes))
+        val byPort   = cells.zip(ids).flatMap((cell, id) => cell.port.map(_ -> id)).toMap
+        val first    = ids.head
+        val group    = memberships.get(nodeId)
+
+        def end(node: NodeId, port: Option[String]): (NodeId, Option[String]) =
+          if node == nodeId then (port.flatMap(p => byPort.get(TableStack.cellPort(p))).getOrElse(first), None)
+          else (node, port)
+
+        val (remappedArrows, updatedArrowMemberships) = remapArrows: arrow =>
+          val (source, sourcePort) = end(arrow.source, arrow.sourcePort)
+          val (target, targetPort) = end(arrow.target, arrow.targetPort)
+          arrow.copy(source = source, target = target, sourcePort = sourcePort, targetPort = targetPort)
+
+        copy(
+          elements = elements.copy(
+            nodes = (nodes - nodeId) ++ newNodes,
+            arrows = remappedArrows,
+            memberships = (memberships - nodeId) ++ group.map(g => ids.map(_ -> g)).getOrElse(Nil),
+            arrowMemberships = updatedArrowMemberships
+          )
+        )
+      case _ => this
+
   /** Creates a record label string from a sequence of nodes.
     * For space optimization, uses opposite orientation from graph:
     * - TB/BT graphs: wraps in {} for vertical stacking (saves horizontal space)
