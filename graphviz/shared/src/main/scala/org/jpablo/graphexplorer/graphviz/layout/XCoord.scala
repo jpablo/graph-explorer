@@ -112,7 +112,8 @@ object XCoord:
     // `ProgramPredictorsGiven→PredictorView` labels are gv's 2 and 1.
     val flatLabelWeight: Int => Int =
       val wOf = (i: Int) => dedgeVec(i).attrs.get("weight")
-        .flatMap(_.toDoubleOption).map(w => math.max(0, w.toInt)).getOrElse(1)
+        .flatMap(_.toDoubleOption).map(w => math.max(0, w.toInt)).getOrElse(1) *
+        Rank.groupWeightFactor(dedgeVec(i), g)
       val byPair = dedgeVec.indices.groupBy(i => (dedgeVec(i).tail, dedgeVec(i).head))
       (d: Int) =>
         val cls = byPair((dedgeVec(d).tail, dedgeVec(d).head))
@@ -245,7 +246,8 @@ object XCoord:
           // ED_minlen/ED_weight: late_int defaults 1, floor 0 — a `minlen=0`
           // or `weight=0` attr is legal and layout-visible (git).
           val ml = math.max(0, e.attrs.get("minlen").flatMap(_.toIntOption).getOrElse(1))
-          val wt = math.max(0, e.attrs.get("weight").flatMap(_.toDoubleOption).map(_.toInt).getOrElse(1))
+          val wt = math.max(0, e.attrs.get("weight").flatMap(_.toDoubleOption).map(_.toInt).getOrElse(1)) *
+            Rank.groupWeightFactor(e, g)
           (l, r) -> FlatBump(ml, dist, wt)
       }.toVector.groupBy(_._1).view.mapValues { bs =>
         FlatBump(bs.map(_._2.minlenAttr).max, bs.map(_._2.dist).max, bs.map(_._2.weight).sum)
@@ -289,7 +291,8 @@ object XCoord:
                     if Rank.flip(g) then hl else wl
                   else 0.0
                 val ml = math.max(0, e.attrs.get("minlen").flatMap(_.toIntOption).getOrElse(1))
-                val wt = math.max(0, e.attrs.get("weight").flatMap(_.toDoubleOption).map(_.toInt).getOrElse(1))
+                val wt = math.max(0, e.attrs.get("weight").flatMap(_.toDoubleOption).map(_.toInt).getOrElse(1)) *
+                  Rank.groupWeightFactor(e, g)
                 buf.get((e.tail, e.head)) match
                   case Some(b) => buf((e.tail, e.head)) =
                     FlatBump(math.max(b.minlenAttr, ml), math.max(b.dist, dist), b.weight + wt)
@@ -548,7 +551,8 @@ object XCoord:
       // default 1, FLOOR 0 — `weight=0` is legal and layout-visible, git.)
       def weightAttr(d: Int): Int =
         realEdges.lift(d).flatMap(_.attrs.get("weight")).flatMap(_.toDoubleOption)
-          .map(w => math.max(0, w.toInt)).getOrElse(1)
+          .map(w => math.max(0, w.toInt)).getOrElse(1) *
+          realEdges.lift(d).fold(1)(Rank.groupWeightFactor(_, g))
       val wtRep    = if owner >= 0 then weightAttr(owner) else 1
       val wtMerged =
         if owner >= 0 then
