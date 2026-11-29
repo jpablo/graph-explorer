@@ -1,0 +1,19 @@
+digraph G {
+  subgraph cluster_r { style=radial; fillcolor="white:blue"; gradientangle=45; label=R; r1 }
+  subgraph cluster_g { style="filled,rounded"; fillcolor="#ff000080:green"; label=G; g1 }
+  subgraph cluster_p { style=filled; fillcolor=yellow; peripheries=0; label=P; p1 }
+  subgraph cluster_s { style="striped,dotted"; fillcolor="red;0.25:blue"; penwidth=0.3; label=S; s1 }
+  subgraph cluster_d { style="dashed,solid"; tooltip="tip \G"; label="\G"; d1 }
+  subgraph cluster_u { URL="https://example.com/u"; target=_blank; label="U"; u1 }
+  rec [shape=record label="{a|b}" style=filled fillcolor="red:blue"]
+  rb [shape=box style="rounded,filled" fillcolor="green:yellow" gradientangle=270]
+  sp [shape=box style="striped,bold" fillcolor="red:green"]
+  ra [shape=ellipse style=radial fillcolor="red:blue" gradientangle=60]
+  tr [shape=triangle style=filled fillcolor="red:blue;0.3" gradientangle=30]
+  we [shape=ellipse style=wedged fillcolor="red;0.6:green;0.6:blue"]
+  tall [shape=ellipse fixedsize=true width=0.5 height=1.5 style=wedged fillcolor="red:green:blue:yellow"]
+  r1 -> rec -> rb
+  g1 -> sp -> ra
+  p1 -> tr -> we
+  s1 -> tall
+}

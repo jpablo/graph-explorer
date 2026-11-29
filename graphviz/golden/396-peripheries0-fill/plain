@@ -1,0 +1,19 @@
+graph 1 5.5577 2.5598
+node a 2.875 2.3098 0.75 0.5 a solid ellipse black lightgrey
+node e0 0.375 1.2799 0.75 0.5 e0 filled ellipse black red
+node b0 1.375 1.2799 0.75 0.5 b0 filled box black green
+node w0 2.375 1.2799 0.75 0.5 w0 wedged ellipse black red:green
+node s0 3.375 1.2799 0.75 0.5 s0 striped box #0000ff80 red:green
+node h0 4.375 1.2799 0.75 0.5 h0 filled hexagon black yellow
+node c0 5.2778 1.2799 0.55976 0.55976 c0 filled circle black red:blue
+node x 1.375 0.25 0.75 0.5 x solid ellipse black lightgrey
+edge a e0 7 2.5404 2.1883 2.1386 2.0556 1.4474 1.8159 0.875 1.5598 0.84808 1.5477 0.8206 1.5348 0.79306 1.5215 solid black
+edge a b0 4 2.6205 2.1259 2.4122 1.9867 2.1116 1.7859 1.8579 1.6164 solid black
+edge a w0 4 2.7615 2.0685 2.7019 1.9489 2.6272 1.7993 2.5595 1.6635 solid black
+edge a s0 4 2.9885 2.0685 3.0477 1.9497 3.1217 1.8014 3.1891 1.6664 solid black
+edge a h0 4 3.1295 2.1259 3.3686 1.9661 3.7295 1.725 4.0013 1.5434 solid black
+edge a c0 7 3.2176 2.1964 3.6241 2.0723 4.317 1.8419 4.875 1.5598 4.8834 1.5555 4.8919 1.5511 4.9003 1.5466 solid black
+edge e0 x 4 0.57736 1.0632 0.71697 0.9233 0.90526 0.73462 1.0638 0.5757 solid black
+edge b0 x 4 1.375 1.0336 1.375 0.92341 1.375 0.78867 1.375 0.66288 solid black
+edge c0 x 7 5.0389 1.0873 4.9869 1.0545 4.9307 1.0232 4.875 1 3.8724 0.58145 2.6053 0.39117 1.9036 0.31265 solid black
+stop

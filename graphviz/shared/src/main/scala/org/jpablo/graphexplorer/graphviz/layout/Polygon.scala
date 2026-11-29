@@ -16,10 +16,12 @@ package org.jpablo.graphexplorer.graphviz.layout
   * shape that is distorted or skewed (e.g. `egg`) is promoted to a 120-gon
   * (poly_init), so it too flows through here.
   *
-  * The special-option shapes (note/tab/folder/box3d/component/cylinder, the SBOL
-  * biology set, star, the M-variants) set `polygon.option.shape != 0` /
-  * `diagonals` / a custom `vertices` generator and are handled in later
-  * increments; their standard sides=4 *sizing* still routes through here.
+  * The sides=4 box family ([[boxDescOf]]: box, square, plaintext, underline,
+  * Msquare, and the special-corner shapes note … lpromoter) also comes here.
+  * Its `isBox` case keeps the exact mirror symmetry of poly_init. An
+  * `orientation` that is not a multiple of 90 makes it a rotated polygon.
+  * `option.shape`/`diagonals`/`underline` select the drawing in
+  * `Svg.polyGencode`.
   */
 object Polygon:
 
@@ -41,8 +43,18 @@ object Polygon:
       distortion:  Double,
       skew:        Double,
       regular:     Boolean = false,
-      gen:         Option[Gen] = None
-  ) derives CanEqual
+      gen:         Option[Gen] = None,
+      /** `option.shape`: the [[RoundCorners.codeOf]] code (note … lpromoter),
+        * else 0. */
+      shape:       Int = 0,
+      /** `option.diagonals` (Msquare, Mdiamond). */
+      diagonals:   Boolean = false,
+      /** `option.underline` (underline). */
+      underline:   Boolean = false
+  ) derives CanEqual:
+    /** `isBox` of poly_init: an axis-aligned, undistorted quadrilateral. */
+    def isBox: Boolean =
+      sides == 4 && math.abs(orientation % 90) < 0.5 && distortion == 0.0 && skew == 0.0
 
   /** @return descriptor for a supported builtin routed through [[init]], else
     *         `None`. The generic `polygon` shape resolves here to its base
@@ -63,11 +75,25 @@ object Polygon:
     case "doubleoctagon" => Some(Desc(8, 2, 0.0, 0.0, 0.0))
     case "tripleoctagon" => Some(Desc(8, 3, 0.0, 0.0, 0.0))
     case "egg"           => Some(Desc(1, 1, 0.0, -0.3, 0.0))
-    case "mdiamond"      => Some(Desc(4, 1, 45.0, 0.0, 0.0)) // diamond + diagonals
+    case "mdiamond"      => Some(Desc(4, 1, 45.0, 0.0, 0.0, diagonals = true)) // diamond + diagonals
     case "star"          => Some(Desc(10, 1, 0.0, 0.0, 0.0, gen = Some(Gen.Star)))
     case "cylinder"      => Some(Desc(19, 1, 0.0, 0.0, 0.0, gen = Some(Gen.Cylinder)))
     case "polygon"       => Some(Desc(0, 1, 0.0, 0.0, 0.0))
     case _               => None
+
+  /** The descriptors of the sides=4 box family (shapes.c `p_box`, `p_square`,
+    * `p_plaintext`, `p_plain`, `p_underline`, `p_Msquare`, and the
+    * special-corner shapes). [[descOf]] does not return them: the edge clip
+    * of an axis-aligned box keeps its own box test. */
+  def boxDescOf(name: String): Option[Desc] = name.toLowerCase match
+    case "box" | "rect" | "rectangle" => Some(Desc(4, 1, 0.0, 0.0, 0.0))
+    case "square"                     => Some(Desc(4, 1, 0.0, 0.0, 0.0, regular = true))
+    case "plaintext" | "none" | "plain" => Some(Desc(4, 0, 0.0, 0.0, 0.0))
+    case "underline"                  => Some(Desc(4, 1, 0.0, 0.0, 0.0, underline = true))
+    case "msquare"                    => Some(Desc(4, 1, 0.0, 0.0, 0.0, regular = true, diagonals = true))
+    case n if RoundCorners.codeOf.contains(n) =>
+      Some(Desc(4, 1, 0.0, 0.0, 0.0, shape = RoundCorners.codeOf(n)))
+    case _                            => None
 
   // star generator constants (shapes.c: alpha = π/10).
   private val Alpha  = math.Pi / 10.0
@@ -158,7 +184,12 @@ object Polygon:
       bbX:      Double,
       bbY:      Double,
       rings:    Vector[Vector[(Double, Double)]],
-      outline:  Vector[(Double, Double)]
+      outline:  Vector[(Double, Double)],
+      /** `min_bb.y`: the smallest height that holds the label. */
+      minBbY:   Double = 0.0,
+      /** `bb.y` after the minimum size, `fixedsize` and `regular`, before the
+        * vertices. `space.y = dimen.y + fitBbY - minBbY` (poly_init). */
+      fitBbY:   Double = 0.0
   ):
     /** Innermost periphery — the label-fitting ring; used for image placement
       * and (peripheries==1) the single drawn outline. */
@@ -203,7 +234,7 @@ object Polygon:
     var bbX = dimenX
     var bbY = dimenY
 
-    // isBox: axis-aligned undistorted quad ⇒ exact fit (none of our shapes).
+    // isBox: axis-aligned undistorted quad ⇒ exact fit (the box family).
     val isBox =
       sides == 4 && math.abs(orientation % 90) < 0.5 &&
         distortion == 0.0 && skew == 0.0
@@ -231,6 +262,7 @@ object Polygon:
           bbX /= t
           bbY /= t
 
+    val minBbY = bbY
     var width  = if fixed then minW else math.max(minW, bbX)
     var height = if fixed then minH else math.max(minH, bbY)
     bbX = width
@@ -238,6 +270,7 @@ object Polygon:
     if regular then
       val s = math.max(bbX, bbY)
       width = s; height = s; bbX = s; bbY = s
+    val fitBbY = bbY
 
     // ── base periphery generation ──
     val raw  = Array.ofDim[Double](sides, 2)
@@ -266,7 +299,8 @@ object Polygon:
         var ry          = 0.5 * math.sin(angle)
         angle += (math.Pi - sectorangle) / 2.0
         var i = 0
-        while i < sides do
+        var stop = false
+        while i < sides && !stop do
           angle += sectorangle
           rx += sidelength * math.cos(angle)
           ry += sidelength * math.sin(angle)
@@ -285,6 +319,13 @@ object Polygon:
           ymax = math.max(math.abs(py), ymax)
           raw(i)(0) = px
           raw(i)(1) = py
+          if isBox then
+            // enforce exact symmetry of box (poly_init: vertices 1..3 mirror
+            // vertex 0, then the loop stops)
+            raw(1)(0) = -px; raw(1)(1) = py
+            raw(2)(0) = -px; raw(2)(1) = -py
+            raw(3)(0) = px;  raw(3)(1) = -py
+            stop = true
           i += 1
 
     xmax *= 2.0
@@ -366,7 +407,7 @@ object Polygon:
       Vector.tabulate(sides)(k => (rings(j)(k)(0), rings(j)(k)(1))))
     val outline = Vector.tabulate(sides)(k => (rings(outp - 1)(k)(0), rings(outp - 1)(k)(1)))
 
-    Poly(bbX, bbY, drawn, outline)
+    Poly(bbX, bbY, drawn, outline, minBbY, fitBbY)
 
   private inline def sqr(x: Double): Double = x * x
 
