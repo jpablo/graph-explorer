@@ -8938,6 +8938,44 @@
         }
       }
     },
+    "391-multifill-extra.dot": {
+      "input": "391-multifill-extra.dot",
+      "sha256": "5d474d7bb13398aeb179b5d91de4c732fe61bc62c89ba211096ef7101938c133",
+      "formats": {
+        "dot": {
+          "status": "success",
+          "sha256": "4a1978c1ceb7a89f6af26682a833f2e98bfc69030b5339c4791fb165aa568c69"
+        },
+        "plain": {
+          "status": "success",
+          "sha256": "e8153627e1162f424e7476cafc9a273dab2df6162c67eedaac1c83b4d7f8070d"
+        },
+        "plain-ext": {
+          "status": "success",
+          "sha256": "e8153627e1162f424e7476cafc9a273dab2df6162c67eedaac1c83b4d7f8070d"
+        },
+        "json": {
+          "status": "success",
+          "sha256": "768191d587d0cfdca23e7cbd40459f2af1c5f189f621b2588b85a749bf03b0b9"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "6e436a8b813b60281a95cc72aa88fdde20c76233979463935e0aaf3b898b6d84"
+        },
+        "dot_json": {
+          "status": "success",
+          "sha256": "191eb5d4a70f1a3e00f0577f6733f7f6ca6dc39a103e72c55f3570743a0b6a35"
+        },
+        "xdot": {
+          "status": "success",
+          "sha256": "8d2af9e15756a591351ed9b2ac61cbd990ba4d4113ebc57b3bdb55dd2f7b65d3"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "a6a1aaeb3cb8d76444a0eb79672291d18dbc568d4e69395ef840b262b4fcea82"
+        }
+      }
+    },
     "40-htmlnoborder": {
       "input": "40-htmlnoborder.dot",
       "sha256": "8d4a3879dacda10c9287e430face13d1fe6b34be070200aa520769c90ca8fd8a",

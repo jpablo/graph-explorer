@@ -1,0 +1,22 @@
+graph 1 6.625 4.0667
+node r1 0.59722 3.25 0.75 0.5 r1 solid ellipse black lightgrey
+node g1 1.6806 3.25 0.75 0.5 g1 solid ellipse black lightgrey
+node p1 2.7778 3.25 0.75 0.5 p1 solid ellipse black lightgrey
+node s1 3.8611 3.25 0.75 0.5 s1 solid ellipse black lightgrey
+node d1 4.9444 3.25 0.75 0.5 d1 solid ellipse black lightgrey
+node u1 6.0278 3.25 0.75 0.5 u1 solid ellipse black lightgrey
+node rec 0.59722 1.75 0.75 0.70278 "{a|b}" filled record black red:blue
+node rb 0.59722 0.25 0.75 0.5 rb rounded,filled box black green:yellow
+node sp 1.6806 1.75 0.75 0.5 sp striped,bold box black red:green
+node ra 1.6806 0.25 0.75 0.5 ra radial ellipse black red:blue
+node tr 2.7778 1.75 0.94085 0.68889 tr filled triangle black red:blue;0.3
+node we 2.7778 0.25 0.75 0.5 we wedged ellipse black red;0.6:green;0.6:blue
+node tall 3.8611 1.75 0.5 1.5 tall wedged ellipse black red:green:blue:yellow
+edge r1 rec 4 0.59722 2.9996 0.59722 2.7995 0.59722 2.5063 0.59722 2.2557 solid black
+edge g1 sp 4 1.6806 2.9996 1.6806 2.7745 1.6806 2.4314 1.6806 2.1638 solid black
+edge p1 tr 4 2.7778 2.9996 2.7778 2.8009 2.7778 2.5102 2.7778 2.2607 solid black
+edge s1 tall 4 3.8611 2.9996 3.8611 2.9036 3.8611 2.7861 3.8611 2.6621 solid black
+edge rec rb 4 0.59722 1.402 0.59722 1.1822 0.59722 0.8934 0.59722 0.66171 solid black
+edge sp ra 4 1.6806 1.4996 1.6806 1.2745 1.6806 0.93136 1.6806 0.66376 solid black
+edge tr we 4 2.7778 1.5729 2.7778 1.3554 2.7778 0.96311 2.7778 0.66452 solid black
+stop
