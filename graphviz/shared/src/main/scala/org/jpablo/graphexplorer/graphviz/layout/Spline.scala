@@ -1998,7 +1998,7 @@ object Spline:
           tailClip = tp.forall(_.clip), headClip = hp.forall(_.clip),
           tailBp = tp.filter(_.defined).flatMap(_.bp),
           headBp = hp.filter(_.defined).flatMap(_.bp),
-          ortho = true)
+          ortho = true, oppE = Concentrate.opposite(g, i))
       }
     }
     out.toMap
