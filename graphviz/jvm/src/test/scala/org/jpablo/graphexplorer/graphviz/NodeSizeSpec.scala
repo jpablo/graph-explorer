@@ -85,9 +85,13 @@ class NodeSizeSpec extends FunSuite:
                 fail(s"node '${n.id}' not found in $name dot golden (have ${expected.keys.toList.sorted})")
               case Some((ew, eh)) =>
                 checked += 1
+                // The golden width is PS2INCH(ND_lw + ND_rw): a self-loop node
+                // can keep the self-loop space in ND_rw (Spline.keptSelfRw).
+                val w = layout.Spline.keptSelfRw(g).get(n.id)
+                  .fold(sz.width.value)(layout.Spline.keptWidthIn(sz.widthPt.value, _))
                 assert(
-                  OracleHarness.close(sz.width.value, ew, tol),
-                  s"$name '${n.id}' width: got ${sz.width.value} expected $ew"
+                  OracleHarness.close(w, ew, tol),
+                  s"$name '${n.id}' width: got $w expected $ew"
                 )
                 assert(
                   OracleHarness.close(sz.height.value, eh, tol),

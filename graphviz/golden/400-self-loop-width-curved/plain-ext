@@ -1,0 +1,18 @@
+graph 1 2.8472 3.6528
+node a 1.1667 3.4028 0.75 0.5 a solid ellipse black lightgrey
+node b 0.375 2.3889 0.75 0.5 b solid box black lightgrey
+node c 1.9722 2.3889 0.75 0.5 c solid hexagon black lightgrey
+node d 1.1667 1.3194 0.61111 0.61111 d solid doublecircle black lightgrey
+node e 1.1667 0.25 0.5 0.5 e solid Mcircle black lightgrey
+edge a a 4 1.1667 3.4028 1.1667 3.4028 1.1667 3.4028 1.1667 3.4028 solid black
+edge a b 4 0.83467 3.2108 0.68627 3.1086 0.61492 3.009 0.52411 2.7882 solid black
+edge a c 4 1.4791 3.206 1.5909 3.1156 1.6637 3.009 1.7789 2.7837 solid black
+edge b b 4 0.375 2.3889 0.375 2.3889 0.375 2.3889 0.375 2.3889 loop 1.2917 0 solid black
+edge b d 4 0.44217 2.1341 0.50132 1.9396 0.56768 1.8371 0.76639 1.6574 solid black
+edge c c 4 1.9722 2.3889 1.9722 2.3889 1.9722 2.3889 1.9722 2.3889 solid black
+edge c c 4 1.9722 2.3889 1.9722 2.3889 1.9722 2.3889 1.9722 2.3889 solid black
+edge c d 4 1.8935 2.133 1.8316 1.9603 1.7602 1.8593 1.5595 1.6705 solid black
+edge d d 4 1.1667 1.3194 1.1667 1.3194 1.1667 1.3194 1.1667 1.3194 solid black
+edge d e 4 1.1456 1.0093 1.1352 0.84971 1.1295 0.742 1.1284 0.65657 solid black
+edge e e 4 1.1667 0.25 1.1667 0.25 1.1667 0.25 1.1667 0.25 solid black
+stop

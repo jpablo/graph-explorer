@@ -83,6 +83,29 @@ object Spline:
   private[graphviz] def edgeTypeCurved(g: RGraph): Boolean =
     g.rootAttrs.get("splines").exists(_.equalsIgnoreCase("curved"))
 
+  /** The self-loop space that make_LR_constraints (position.c) adds to ND_rw
+    * of each node with self-loops: the sum of selfRightSpace. */
+  private def selfLoopSpace(g: RGraph): Map[String, Double] =
+    g.edges.filter(e => e.tail == e.head).groupBy(_.tail).view
+      .mapValues(_.map(Coord.selfRightSpace(_, g)).sum).filter(_._2 != 0.0).toMap
+
+  /** The nodes whose ND_rw keeps the self-loop space after the layout, and
+    * that space. With splines=none, dot_splines_ returns before the swap that
+    * restores ND_rw. With splines=curved, resetRW and the edge collection
+    * both swap ND_rw and ND_mval, so the inflated value stays.
+    * translate_drawing resets ND_rw (gv_nodesize) for a rankdir other than
+    * TB. The json0 `width` (PS2INCH(ND_lw + ND_rw), output.c) and the
+    * poly_gencode xsize (shapes.c:2948) read it. */
+  private[graphviz] def keptSelfRw(g: RGraph): Map[String, Double] =
+    if Rank.rankdir(g) != RankDir.TB || !(edgeTypeNone(g) || edgeTypeCurved(g)) then Map.empty
+    else selfLoopSpace(g)
+
+  /** The json0 `width` and the poly_gencode `xsize` of a node with the
+    * [[keptSelfRw]] space `sw` and the width `w` (pt): ND_lw = ND_rw = w/2
+    * (gv_nodesize), then ND_rw += sw. */
+  private[graphviz] def keptWidthIn(w: Double, sw: Double): Double = (w / 2.0 + (w / 2.0 + sw)) / 72.0
+  private[graphviz] def keptXsize(w: Double, sw: Double): Double = (w / 2.0 + (w / 2.0 + sw)) / w
+
   private def splinesExImpl(g: RGraph): (Map[Int, ESpline], Map[Int, XY]) =
     // dot_splines_ (dotsplines.c:249): EDGETYPE_NONE returns at once. No edge
     // gets a spline, and no edge label gets a position.
@@ -2596,9 +2619,7 @@ object Spline:
     // clip_and_install (routespl.c): a flat edge from right to left swaps tn
     // and hn, so the start clips at the orig head. arrow_clip swaps the arrow
     // flags when swap_ends_p holds, and edge_normalize reverses the spline.
-    val selfRw: Map[String, Double] =
-      g.edges.filter(e => e.tail == e.head).groupBy(_.tail).view
-        .mapValues(_.map(Coord.selfRightSpace(_, g)).sum).toMap
+    val selfRw: Map[String, Double] = selfLoopSpace(g)
     def install(ctrl: Vector[XY], e: REdge): ESpline =
       val (rt, rh) = (rankOf(e.tail), rankOf(e.head))
       val swapEnds = rh < rt || (rh == rt && orderOf(e.head) < orderOf(e.tail))

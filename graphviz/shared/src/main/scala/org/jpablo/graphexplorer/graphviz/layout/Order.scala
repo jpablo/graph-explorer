@@ -240,9 +240,10 @@ object Order:
 
     // merged-class sizes → per-segment ED_xpenalty (merge_chain sums the
     // members' xpenalty=1 on every rep segment).
-    // A same-group edge has xpenalty CL_CROSS (dot_init_edge).
+    // dot_init_edge: a same-group edge has xpenalty CL_CROSS, and a
+    // constraint=false edge has xpenalty 0.
     val classSize = Array.fill(dedges.length)(0L)
-    mergedInto.indices.foreach(m => classSize(mergedInto(m)) += Rank.groupXpenalty(realEdges(m), g))
+    mergedInto.indices.foreach(m => classSize(mergedInto(m)) += Rank.initXpenalty(realEdges(m), g))
     val segXpen: Map[(LayoutNode, LayoutNode), Long] =
       segs.iterator.zip(segOwn).map((s, o) => s -> classSize(o)).toMap
 
@@ -252,7 +253,7 @@ object Order:
       flatReps.iterator.map { (t, h, rep) =>
         val w = mergedInto.indices.iterator.filter(mergedInto(_) == rep)
           .map(j => realEdges(j).attrs.get("weight").flatMap(_.toDoubleOption).getOrElse(1.0) *
-            Rank.groupWeightFactor(realEdges(j), g)).sum
+            Rank.initWeightFactor(realEdges(j), g)).sum
         (t, h, w)
       }.toVector
 
@@ -1169,8 +1170,9 @@ object Order:
           // port term makes two edges into the same node tie when gv orders
           // them, so a rank full of ported HTML nodes never reorders.
           val nbrs =
-            (if r1 > r0 then out(n).map(w => 256 * gpos(w) + pOf(n, w).headOrd)
-             else in(n).map(x => 256 * gpos(x) + pOf(x, n).tailOrd)).sorted
+            // medians skips an edge with xpenalty 0 (constraint=false, mincross.c:1705)
+            (if r1 > r0 then out(n).filter(w => wOf(n, w) > 0).map(w => 256 * gpos(w) + pOf(n, w).headOrd)
+             else in(n).filter(x => wOf(x, n) > 0).map(x => 256 * gpos(x) + pOf(x, n).tailOrd)).sorted
           mval(n) = nbrs.length match
             case 0 => -1.0
             case 1 => nbrs(0).toDouble
@@ -1381,8 +1383,9 @@ object Order:
           // division in the even-median cases — the same key the root and
           // cluster-interior passes use.
           val nbrs =
-            (if r1 > r0 then out(n).map(w => 256 * gpos(w) + pOf(n, w).headOrd)
-             else in(n).map(x => 256 * gpos(x) + pOf(x, n).tailOrd)).sorted
+            // medians skips an edge with xpenalty 0 (constraint=false, mincross.c:1705)
+            (if r1 > r0 then out(n).filter(w => wOf(n, w) > 0).map(w => 256 * gpos(w) + pOf(n, w).headOrd)
+             else in(n).filter(x => wOf(x, n) > 0).map(x => 256 * gpos(x) + pOf(x, n).tailOrd)).sorted
           mval(n) = nbrs.length match
             case 0 => -1.0
             case 1 => nbrs(0).toDouble
@@ -1851,8 +1854,9 @@ object Order:
           // the median list is INTEGER; the down pass keys each out-neighbour
           // with the segment's HEAD port ordinal, the up pass with the TAIL's.
           val nbrs =
-            (if r1 > r0 then out(n).map(w => 256 * pos(w) + segPorts(n, w).headOrd)
-             else in(n).map(x => 256 * pos(x) + segPorts(x, n).tailOrd)).sorted
+            // medians skips an edge with xpenalty 0 (constraint=false, mincross.c:1705)
+            (if r1 > r0 then out(n).filter(w => weight(n, w) > 0).map(w => 256 * pos(w) + segPorts(n, w).headOrd)
+             else in(n).filter(x => weight(x, n) > 0).map(x => 256 * pos(x) + segPorts(x, n).tailOrd)).sorted
           mval(n) = nbrs.length match
             case 0 => -1.0
             case 1 => nbrs(0).toDouble
