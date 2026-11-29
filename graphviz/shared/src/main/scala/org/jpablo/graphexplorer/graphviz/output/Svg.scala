@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.graphviz.output
 
 import org.jpablo.graphexplorer.graphviz.model.RGraph
-import org.jpablo.graphexplorer.graphviz.layout.{Arrow, Coord, GraphBB, NodeSize, Rank, Spline, XCoord}
+import org.jpablo.graphexplorer.graphviz.layout.{Arrow, Coord, GraphBB, NodeSize, Polygon, Rank, RoundCorners, Spline, XCoord}
 import org.jpablo.graphexplorer.graphviz.metrics.FontMetrics
 
 /** Phase 5 of the `dot` pipeline: the `svg` output writer (M7 increment 2).
@@ -157,6 +157,91 @@ object Svg:
         case Some('b') => ury = lly + ih
         case _         => lly += (ph - ih) / 2.0; ury -= (ph - ih) / 2.0
     s"""<image xlink:href="$src" width="${g6(urx - llx)}px" height="${g6(ury - lly)}px" preserveAspectRatio="xMinYMin meet" x="${g6(llx)}" y="${g6(-ury)}"/>\n"""
+
+  /** The periphery loop of `poly_gencode` (shapes.c) for a polygon shape with
+    * sides >= 3. Each drawn periphery `j` gets `AF` = ring `j` translated by
+    * the node centre (SVG negates y). Only the innermost periphery is filled.
+    * The order of the tests is the C order: `underline`, then
+    * `round_corners` (diagonals, then the special shape, then rounded),
+    * then a plain polygon.
+    * @param fill     the fill paint, or "none"
+    * @param stroke   the pen paint
+    * @param swAttr   the stroke-width, dash and stroke-opacity attributes
+    * @param strokeOp the stroke-opacity part at the end of `swAttr`
+    * @param styles   the `style` tokens
+    * @param fillAt   for a filled shape: the points of the shape in graph
+    *                 coordinates ⇒ the gradient `<defs>` text (or "") and
+    *                 the fill paint (or "" for `fill`); svg_gradstyle
+    * @param stripes  for `style=striped` on an isBox shape: the innermost
+    *                 AF in graph coordinates and "the pen is transparent"
+    *                 ⇒ the stripes of stripedBox */
+  private[output] def polyGencode(desc: Polygon.Desc, poly: Polygon.Poly, x: Double, cy: Double,
+                                  fill: String, stroke: String, swAttr: String, strokeOp: String,
+                                  styles: Set[String],
+                                  fillAt: Vector[(Double, Double)] => (String, String) = _ => ("", ""),
+                                  stripes: Option[(Vector[(Double, Double)], Boolean) => String] = None): String =
+    val sb = new StringBuilder
+    def pt(p: (Double, Double)) = s"${d2(x + p._1)},${d2(-(cy + p._2))}"
+    def abs(pts: Vector[(Double, Double)]) = pts.map((px, py) => (x + px, cy + py))
+    // svg_polygon / svg_bezier: a gradient takes the points of the element.
+    def paint(pts: Vector[(Double, Double)], f: String): String =
+      if f == "none" then f
+      else
+        val (defs, p) = fillAt(abs(pts))
+        sb ++= defs
+        if p.isEmpty then f else p
+    // a transparent pen prints "none" and no stroke-opacity (svg_grstyle)
+    val swNoOp = swAttr.stripSuffix(strokeOp)
+    var pen    = stroke
+    var penSw  = swAttr
+    var peris  = desc.peripheries
+    // if no boundary but filled, set boundary color to transparent
+    // (striped and wedged also set `filled`)
+    if peris == 0 && (fill != "none" || stripes.isDefined) then
+      peris = 1; pen = "none"; penSw = swNoOp
+    def polygon(pts: Vector[(Double, Double)], f: String, pn: String, sw: String): Unit =
+      val fp = paint(pts, f)
+      sb ++= s"""<polygon fill="$fp" stroke="$pn"$sw points="${(pts :+ pts.head).map(pt).mkString(" ")}"/>\n"""
+    def polyline(pts: Vector[(Double, Double)]): Unit =
+      sb ++= s"""<polyline fill="none" stroke="$pen"$penSw points="${pts.map(pt).mkString(" ")}"/>\n"""
+    def bezier(pts: Vector[(Double, Double)], f: String): Unit =
+      val fp = paint(pts, f)
+      sb ++= s"""<path fill="$fp" stroke="$pen"$penSw d="M${pt(pts.head)}C${pts.tail.map(pt).mkString(" ")}"/>\n"""
+    def ops(l: List[RoundCorners.Op], f: String): Unit = l.foreach {
+      case RoundCorners.Op.Poly(pts, filled) => polygon(pts, if filled then f else "none", pen, penSw)
+      case RoundCorners.Op.Line(pts)         => polyline(pts)
+    }
+    val diagonals = desc.diagonals || styles.contains("diagonals")
+    val rounded   = styles.contains("rounded")
+    var j = 0
+    while j < peris do
+      val af = poly.rings(j)
+      val f  = if j == 0 then fill else "none" // fill innermost periphery only
+      if stripes.isDefined then
+        // STRIPED: stripedBox on the innermost periphery, then the
+        // polygon with no fill.
+        if j == 0 then sb ++= stripes.get(abs(af), pen == "none")
+        polygon(af, "none", pen, penSw)
+      else if desc.underline then
+        polygon(af, f, "none", swNoOp)
+        polyline(Vector(af(2), af(3)))
+      else if diagonals then
+        ops(RoundCorners.diagonals(af, af.length, f != "none"), f)
+      else if desc.gen.contains(Polygon.Gen.Cylinder) then
+        // cylinder_draw: the 19-point body bezier + a 7-point top cap
+        // (AF[0..6] mirrored across y0 = AF[0].y).
+        bezier(af, f)
+        val y0  = af(0)._2
+        val cap = Vector(af(0)) ++ (1 to 5).map(k => (af(k)._1, 2 * y0 - af(k)._2)) :+ af(6)
+        bezier(cap, "none")
+      else if desc.shape != 0 then
+        ops(RoundCorners(af, desc.shape, f != "none"), f)
+      else if rounded then
+        val pts = RoundCorners.rounded(af)
+        bezier(pts, f)
+      else polygon(af, f, pen, penSw)
+      j += 1
+    sb.toString
 
   /** Drop a trailing fractional-zero run and a dangling decimal point. */
   private def stripZeros(s: String): String =
@@ -770,6 +855,15 @@ object Svg:
       * `angleDeg` is the integer `gradientangle` (late_int). */
     def gradientFill(objId: String, c0: String, c1: String, angleDeg: Int, frac: Double,
                      radial: Boolean, a: IndexedSeq[(Double, Double)]): String =
+      val (defs, paint) = gradientDefs(objId, c0, c1, angleDeg, frac, radial, a)
+      sb ++= defs
+      paint
+
+    /** [[gradientFill]], but it gives the `<defs>` text and the paint and
+      * does not append them. */
+    def gradientDefs(objId: String, c0: String, c1: String, angleDeg: Int, frac: Double,
+                     radial: Boolean, a: IndexedSeq[(Double, Double)]): (String, String) =
+      val sb  = new StringBuilder
       val pre = xml(objId) + "_"
       if radial then
         val id = rGradId; rGradId += 1
@@ -782,7 +876,7 @@ object Svg:
         sb ++= gradStop(0.0, c0)
         sb ++= gradStop(1.0, c1)
         sb ++= "</radialGradient>\n</defs>\n"
-        s"url(#${pre}r_$id)"
+        (sb.toString, s"url(#${pre}r_$id)")
       else
         val id = htmlGradId; htmlGradId += 1
         val ((x1, y1), (x2, y2)) = MultiFill.linearGradientPoints(a, angleDeg * math.Pi / 180)
@@ -790,7 +884,7 @@ object Svg:
         sb ++= gradStop(if frac > 0 then frac - 0.001 else 0.0, c0)
         sb ++= gradStop(if frac > 0 then frac else 1.0, c1)
         sb ++= "</linearGradient>\n</defs>\n"
-        s"url(#${pre}l_$id)"
+        (sb.toString, s"url(#${pre}l_$id)")
 
     /** The points of a polygon or a bezier path, graph coordinates, as SVG
       * text (y negated). A polygon repeats its first point at the end. */
@@ -1122,39 +1216,41 @@ object Svg:
             val rSw = (if rPw != 1.0 then s""" stroke-width="${Output.g5(rPw)}"""" else "") + rDash + strokeOp
             val (llx, lly) = (x + root.llx, cy + root.lly)
             val (urx, ury) = (x + root.urx, cy + root.ury)
-            if n.attrs.get("shape").map(_.toLowerCase).contains("mrecord") then
-              // Mrecord = ROUNDED record (record_gencode style |= ROUNDED):
-              // round_corners over the record AF (CCW from LL), RBCONST=12
-              // corner arcs — same 8-cubic structure as the rounded box but
-              // starting at (L+c, bottom).
-              val L = llx; val R = urx
-              val B = -lly; val T = -ury // svg frame (y negated)
-              val c = math.min(12.0, math.min((urx - llx) / 2.0, (ury - lly) / 2.0))
-              val segs = Seq(
-                s"${d2(L + c)},${d2(B)} ${d2(R - c)},${d2(B)} ${d2(R - c)},${d2(B)}",
-                s"${d2(R - c / 2)},${d2(B)} ${d2(R)},${d2(B - c / 2)} ${d2(R)},${d2(B - c)}",
-                s"${d2(R)},${d2(B - c)} ${d2(R)},${d2(T + c)} ${d2(R)},${d2(T + c)}",
-                s"${d2(R)},${d2(T + c / 2)} ${d2(R - c / 2)},${d2(T)} ${d2(R - c)},${d2(T)}",
-                s"${d2(R - c)},${d2(T)} ${d2(L + c)},${d2(T)} ${d2(L + c)},${d2(T)}",
-                s"${d2(L + c / 2)},${d2(T)} ${d2(L)},${d2(T + c / 2)} ${d2(L)},${d2(T + c)}",
-                s"${d2(L)},${d2(T + c)} ${d2(L)},${d2(B - c)} ${d2(L)},${d2(B - c)}",
-                s"${d2(L)},${d2(B - c / 2)} ${d2(L + c / 2)},${d2(B)} ${d2(L + c)},${d2(B)}"
-              )
-              sb ++= s"""<path fill="$fill" stroke="$stroke"$rSw d="M${d2(L + c)},${d2(B)}C${segs.mkString(" ")}"/>\n"""
+            val mrecord = n.attrs.get("shape").map(_.toLowerCase).contains("mrecord")
+            // record_gencode: a colour list of 2 gives a gradient
+            // (findStopColor) over the points of the drawn element.
+            val recGrad =
+              if styles.contains("filled") || styles.contains("radial") then
+                MultiFill.findStopColor(n.attrs.get("fillcolor").filter(_.nonEmpty)
+                  .orElse(n.attrs.get("color").filter(_.nonEmpty)).getOrElse("lightgrey"))
+              else None
+            def recPaint(pts: IndexedSeq[(Double, Double)], f: String): String = recGrad match
+              case Some((c0, c1, frac)) if f != "none" =>
+                gradientFill(objId, c0, c1.getOrElse("black"),
+                  MultiFill.lateInt(n.attrs.get("gradientangle"), 0, 0), frac, styles.contains("radial"), pts)
+              case _ => f
+            if mrecord || styles.contains("rounded") || styles.contains("diagonals") then
+              // record_gencode: SPECIAL_CORNERS(style) (Mrecord sets rounded)
+              // ⇒ round_corners over AF = LL, LR, UR, UL (CCW from LL).
+              // diagonals_draw wins over rounded_draw.
+              val raf = Vector((llx, lly), (urx, lly), (urx, ury), (llx, ury))
+              def rpt(p: (Double, Double)) = s"${d2(p._1)},${d2(-p._2)}"
+              if styles.contains("diagonals") then
+                RoundCorners.diagonals(raf, 4, fill != "none").foreach {
+                  case RoundCorners.Op.Poly(pts, f) =>
+                    val fp = recPaint(pts, if f then fill else "none")
+                    sb ++= s"""<polygon fill="$fp" stroke="$stroke"$rSw points="${(pts :+ pts.head).map(rpt).mkString(" ")}"/>\n"""
+                  case RoundCorners.Op.Line(pts) =>
+                    sb ++= s"""<polyline fill="none" stroke="$stroke"$rSw points="${pts.map(rpt).mkString(" ")}"/>\n"""
+                }
+              else
+                val rpts = RoundCorners.rounded(raf)
+                val pts = rpts.map(rpt)
+                val fp = recPaint(rpts, fill)
+                sb ++= s"""<path fill="$fp" stroke="$stroke"$rSw d="M${pts.head}C${pts.tail.mkString(" ")}"/>\n"""
             else
-              // record_gencode: a colour list of 2 gives a gradient
-              // (findStopColor) over the gvrender_box points.
-              val recFill =
-                if styles.contains("filled") || styles.contains("radial") then
-                  val spec = n.attrs.get("fillcolor").filter(_.nonEmpty)
-                    .orElse(n.attrs.get("color").filter(_.nonEmpty)).getOrElse("lightgrey")
-                  MultiFill.findStopColor(spec) match
-                    case Some((c0, c1, frac)) =>
-                      gradientFill(objId, c0, c1.getOrElse("black"),
-                        MultiFill.lateInt(n.attrs.get("gradientangle"), 0, 0), frac, styles.contains("radial"),
-                        Vector((llx, lly), (llx, ury), (urx, ury), (urx, lly)))
-                    case None => fill
-                else fill
+              // gvrender_box points: LL, (LL.x, UR.y), UR, (UR.x, LL.y)
+              val recFill = recPaint(Vector((llx, lly), (llx, ury), (urx, ury), (urx, lly)), fill)
               sb ++= s"""<polygon fill="$recFill" stroke="$stroke"$rSw points="${d2(llx)},${d2(-lly)} ${d2(llx)},${d2(-ury)} ${d2(urx)},${d2(-ury)} ${d2(urx)},${d2(-lly)} ${d2(llx)},${d2(-lly)}"/>\n"""
             genFields(root, x, cy,
               n.attrs.getOrElse("fontname", "Times-Roman"),
@@ -1170,8 +1266,13 @@ object Svg:
             // shape=point (point_init): implicitly style=filled with the pen
             // colour, and an empty label — a small filled circle.
             val isPoint = n.attrs.get("shape").contains("point")
+            // point_gencode: fill = findFillDflt(n, "black") = fillcolor, else
+            // color, else black.
+            val pointFill =
+              n.attrs.get("fillcolor").filter(_.nonEmpty)
+                .orElse(n.attrs.get("color").filter(_.nonEmpty)).getOrElse("black")
             val fill = fillPaint(
-              if isPoint then n.attrs.get("color").getOrElse("black")
+              if isPoint then pointFill
               else if styles.contains("filled") || styles.contains("radial") then
                 n.attrs.get("fillcolor").orElse(n.attrs.get("color")).getOrElse("lightgrey")
               else "none")
@@ -1192,6 +1293,24 @@ object Svg:
               else ""
             val swAttr =
               (if nodePw != 1.0 then s""" stroke-width="${Output.g5(nodePw)}"""" else "") + nodeDash + strokeOp
+            // checkStyle: `wedged` needs isEllipse and `striped` needs isBox,
+            // both of the shape descriptor (not of the node attributes).
+            val baseDesc = {
+              val sn = n.attrs.getOrElse("shape", "ellipse")
+              Polygon.descOf(sn).orElse(Polygon.boxDescOf(sn))
+            }
+            val wedgedStyle  = !isPoint && styles.contains("wedged") && baseDesc.forall(_.sides <= 2)
+            val stripedStyle = !isPoint && styles.contains("striped") && baseDesc.exists(_.isBox)
+            // poly_gencode: striped/wedged without `filled` set filled = 1
+            // and do not set the fill colour, so a drawn fill takes the
+            // colour of the parent object: the fill of emit_background.
+            val polyFill =
+              if wedgedStyle && fill == "none" then
+                val bg = g.rootAttrs.get("bgcolor").filter(_.nonEmpty).getOrElse("white")
+                fillPaint(
+                  if bg == "transparent" then "lightgrey"
+                  else MultiFill.findStopColor(bg).fold(bg)(_._1))
+              else fill
             // Multi-colour fills (poly_gencode). findFill gives the colour
             // list. A filled node (`radial` is filled too, checkStyle) with
             // a list of 2 colours gets a gradient (findStopColor). The
@@ -1206,53 +1325,35 @@ object Svg:
               case Some((c0, c1, frac)) =>
                 gradientFill(objId, c0, c1.getOrElse("black"),
                   MultiFill.lateInt(n.attrs.get("gradientangle"), 0, 0), frac, styles.contains("radial"), a)
-              case None => fill
+              case None => polyFill
             val thinPw = if nodePw > 0.5 then 0.5 else nodePw
             val thinSw =
               (if thinPw != 1.0 then s""" stroke-width="${Output.g5(thinPw)}"""" else "") + nodeDash + strokeOp
-            // box-family shapes render as a rectangle <polygon> (corners
-            // UR,UL,LL,LR,UR in flipped-y); `style=rounded` ⇒ a <path> with
-            // RBCONST=12 corner arcs (shapes.c round_corners); else ellipse.
-            val boxLike   = Set("box", "rect", "rectangle", "square", "image")
+            // `image` (a usershape) still draws as a rectangle <polygon>
+            // (corners UR,UL,LL,LR,UR in flipped-y). Every builtin polygon
+            // shape (the box family included) goes through [[polyGencode]].
+            val boxLike   = Set("image")
             val shapeName = n.attrs.get("shape").getOrElse("")
             val noShape   = Set("plaintext", "none", "plain").contains(shapeName)
             // node-local, y-up box corners (poly_init isBox vertex order:
-            // TR,TL,BL,BR); shared by the special-corner + underline shapes.
+            // TR,TL,BL,BR).
             def af    = Vector((rx, ry), (-rx, ry), (-rx, -ry), (rx, -ry))
             def afSvg(p: (Double, Double)) = s"${d2(x + p._1)},${d2(-(cy + p._2))}"
-            import org.jpablo.graphexplorer.graphviz.layout.RoundCorners
-            if noShape then
-              // plaintext/none/plain have peripheries=0 ⇒ normally no outline,
-              // but poly_gencode (shapes.c:3011) still draws ONE box periphery
-              // when filled, with a transparent pen — fill only, no stroke.
-              if fill != "none" then
-                sb ++= s"""<polygon fill="$fill" stroke="none" points="${(af :+ af.head).map(afSvg).mkString(" ")}"/>\n"""
-            else if RoundCorners.codeOf.contains(shapeName) then
-              // note/tab/folder/box3d/component + SBOL bio: round_corners on the
-              // box AF, translated by the node centre (SVG negates y). Polygons
-              // are closed by repeating vertex 0; polylines are open.
-              RoundCorners(af, RoundCorners.codeOf(shapeName), fill != "none").foreach {
-                case RoundCorners.Op.Poly(pts, f) =>
-                  val ps = (pts :+ pts.head).map(afSvg).mkString(" ")
-                  sb ++= s"""<polygon fill="${if f then fill else "none"}" stroke="$stroke"$swAttr points="$ps"/>\n"""
-                case RoundCorners.Op.Line(pts) =>
-                  sb ++= s"""<polyline fill="none" stroke="$stroke"$swAttr points="${pts.map(afSvg).mkString(" ")}"/>\n"""
-              }
-            else if shapeName == "underline" then
-              // transparent-stroke box (poly_gencode set_pencolor "transparent")
-              // + the drawn bottom edge AF[2]→AF[3].
-              val boxPts = (af :+ af.head).map(afSvg).mkString(" ")
-              sb ++= s"""<polygon fill="$fill" stroke="none" points="$boxPts"/>\n"""
-              sb ++= s"""<polyline fill="none" stroke="$stroke"$swAttr points="${afSvg(af(2))} ${afSvg(af(3))}"/>\n"""
-            else if shapeName == "Msquare" then
-              // regular box + corner diagonals (diagonals_draw on the box AF).
-              RoundCorners.diagonals(af, 4, fill != "none").foreach {
-                case RoundCorners.Op.Poly(pts, f) =>
-                  val ps = (pts :+ pts.head).map(afSvg).mkString(" ")
-                  sb ++= s"""<polygon fill="${if f then fill else "none"}" stroke="$stroke"$swAttr points="$ps"/>\n"""
-                case RoundCorners.Op.Line(pts) =>
-                  sb ++= s"""<polyline fill="none" stroke="$stroke"$swAttr points="${pts.map(afSvg).mkString(" ")}"/>\n"""
-              }
+            val polyOpt = if isPoint then None else NodeSize.polygon(n, g)
+            if polyOpt.isDefined then
+              sb ++= polyGencode(NodeSize.polyDescOf(n).get, polyOpt.get, x, cy, polyFill, stroke,
+                swAttr, strokeOp, styles,
+                fillAt = pts => nodeGrad match
+                  case Some((c0, c1, frac)) =>
+                    gradientDefs(objId, c0, c1.getOrElse("black"),
+                      MultiFill.lateInt(n.attrs.get("gradientangle"), 0, 0), frac, styles.contains("radial"), pts)
+                  case None => ("", ""),
+                stripes = Option.when(stripedStyle) { (ring, transparent) =>
+                  val (pn, sw) = if transparent then ("none", thinSw.stripSuffix(strokeOp)) else (stroke, thinSw)
+                  MultiFill.stripes(ring, fillSpec, rotate = true).fold("")(_.map { (c, sp) =>
+                    s"""<polygon fill="${fillPaint(c)}" stroke="$pn"$sw points="${svgPts(sp :+ sp.head)}"/>\n"""
+                  }.mkString)
+                })
             else if boxLike.contains(shapeName) then
               val (l, rr)  = (x - rx, x + rx)
               val (t, b)   = (-(cy + ry), -(cy - ry))
@@ -1286,67 +1387,48 @@ object Svg:
                   sb ++= s"""<polygon fill="$rf" stroke="$stroke"$swAttr points="${d2(rr2)},${d2(t2)} ${d2(l2)},${d2(t2)} ${d2(l2)},${d2(b2)} ${d2(rr2)},${d2(b2)} ${d2(rr2)},${d2(t2)}"/>\n"""
                   k += 1
             else
-              // Convex builtin polygon (diamond/triangle/hexagon/doubleoctagon/
-              // egg/…): poly_gencode draws each drawn periphery translated by
-              // the node centre, innermost first and filled, the rest unfilled
-              // outlines (SVG negates y; each ring closed by repeating vertex 0).
-              NodeSize.polygon(n, g) match
-                case Some(poly) if shapeName == "cylinder" =>
-                  // cylinder_draw: the 19-point body bezier + a 7-point top cap
-                  // (AF[0..6] mirrored across y0 = AF[0].y). beziercurve ⇒
-                  // <path d="M p0 C p1 p2 …"> with y negated at emit.
-                  val afc = poly.rings.head
-                  val body = s"M${afSvg(afc(0))}C${afc.drop(1).map(afSvg).mkString(" ")}"
-                  sb ++= s"""<path fill="$fill" stroke="$stroke"$swAttr d="$body"/>\n"""
-                  val y0  = afc(0)._2
-                  val cap = Vector(afc(0)) ++ (1 to 5).map(k => (afc(k)._1, 2 * y0 - afc(k)._2)) :+ afc(6)
-                  val capD = s"M${afSvg(cap(0))}C${cap.drop(1).map(afSvg).mkString(" ")}"
-                  sb ++= s"""<path fill="none" stroke="$stroke"$swAttr d="$capD"/>\n"""
-                case Some(poly) if shapeName == "Mdiamond" =>
-                  // diamond + corner diagonals (diagonals_draw on the diamond AF).
-                  RoundCorners.diagonals(poly.rings.head, 4, fill != "none").foreach {
-                    case RoundCorners.Op.Poly(pts, f) =>
-                      val ps = (pts :+ pts.head).map(afSvg).mkString(" ")
-                      sb ++= s"""<polygon fill="${if f then fill else "none"}" stroke="$stroke"$swAttr points="$ps"/>\n"""
-                    case RoundCorners.Op.Line(pts) =>
-                      sb ++= s"""<polyline fill="none" stroke="$stroke"$swAttr points="${pts.map(afSvg).mkString(" ")}"/>\n"""
-                  }
-                case Some(poly) =>
-                  poly.rings.zipWithIndex.foreach { (ring, j) =>
-                    val pts    = ring.map((vx, vy) => s"${d2(x + vx)},${d2(-(cy + vy))}")
-                    val closed = (pts :+ pts.head).mkString(" ")
-                    val rf     = if j == 0 then fillAt(ring.map((vx, vy) => (x + vx, cy + vy))) else "none" // fill innermost only
-                    sb ++= s"""<polygon fill="$rf" stroke="$stroke"$swAttr points="$closed"/>\n"""
-                  }
-                case None =>
                   // ellipse family: draw `peripheries` concentric rings from the
                   // inner (label-fit) outward; each ring is GAP larger (poly_gencode
                   // draws periphery 0 first). doublecircle ⇒ 2 rings (18, 22).
                   val peris = NodeSize.peripheriesOf(n)
                   val gap   = 4.0 // const.h GAP
+                  // point_gencode: the point_init radii; peripheries=0 draws
+                  // one ring with the pen in the fill colour. poly_gencode:
+                  // peripheries=0 and filled draws one ring with a
+                  // transparent pen.
+                  val pointR = if isPoint then NodeSize.pointRadii(n) else Vector.empty
+                  val noRing = peris == 0 && (isPoint || polyFill != "none")
+                  val ringStroke =
+                    if !noRing then stroke
+                    else if isPoint then strokeSplit(pointFill)._1
+                    else "none"
                   var j     = 0
                   // WEDGED (isEllipse, a colour list): wedgedEllipse on the
                   // innermost ring, then that ring has no fill.
-                  val wedged = !isPoint && styles.contains("wedged") && MultiFill.multicolor(fillSpec)
-                  while j < peris do
-                    val off = gap * (peris - 1 - j) // inner ring is smallest
+                  val wedged = wedgedStyle && MultiFill.multicolor(fillSpec)
+                  while j < peris || (noRing && j == 0) do
+                    val off = gap * math.max(peris - 1 - j, 0) // inner ring is smallest
+                    val (erx, ery) = if isPoint then (pointR(j), pointR(j)) else (rx - off, ry - off)
                     if wedged && j == 0 then
-                      MultiFill.wedges((x, cy), rx - off, ry - off, fillSpec).foreach(_.foreach { (c, wp) =>
-                        sb ++= s"""<path fill="${fillPaint(c)}" stroke="$stroke"$thinSw d="M${svgPts(wp.take(1))}C${svgPts(wp.drop(1))}"/>\n"""
+                      val wSw = if ringStroke == "none" then thinSw.stripSuffix(strokeOp) else thinSw
+                      MultiFill.wedges((x, cy), erx, ery, fillSpec).foreach(_.foreach { (c, wp) =>
+                        sb ++= s"""<path fill="${fillPaint(c)}" stroke="$ringStroke"$wSw d="M${svgPts(wp.take(1))}C${svgPts(wp.drop(1))}"/>\n"""
                       })
+                    // fill innermost periphery only (poly_gencode, point_gencode)
                     val ef =
-                      if j != 0 then fill
-                      else if wedged then "none"
-                      else fillAt(Vector((x, cy), (x + rx - off, cy + ry - off)))
-                    sb ++= s"""<ellipse fill="$ef" stroke="$stroke"$swAttr cx="${d2(x)}" cy="${d2(-cy)}" rx="${d2(rx - off)}" ry="${d2(ry - off)}"/>\n"""
+                      if j != 0 || wedged then "none"
+                      else if isPoint then fill
+                      else fillAt(Vector((x, cy), (x + erx, cy + ery)))
+                    sb ++= s"""<ellipse fill="$ef" stroke="$ringStroke"$swAttr cx="${d2(x)}" cy="${d2(-cy)}" rx="${d2(erx)}" ry="${d2(ery)}"/>\n"""
+                    if !isPoint && (shapeName == "Mcircle" || styles.contains("diagonals")) then
+                      // Mcircle_hack (style.diagonals, once for each periphery):
+                      // two horizontal chords near top/bottom (x=rw·0.6614,
+                      // y=ht/2·0.75, on the unit circle x²+y²≈1).
+                      val px = rx * 0.6614
+                      val py = ry * 0.75
+                      sb ++= s"""<polyline fill="none" stroke="$ringStroke"$swAttr points="${afSvg((px, py))} ${afSvg((-px, py))}"/>\n"""
+                      sb ++= s"""<polyline fill="none" stroke="$ringStroke"$swAttr points="${afSvg((px, -py))} ${afSvg((-px, -py))}"/>\n"""
                     j += 1
-                  if shapeName == "Mcircle" then
-                    // Mcircle_hack: two horizontal chords near top/bottom
-                    // (x=rw·0.6614, y=ht/2·0.75, on the unit circle x²+y²≈1).
-                    val px = rx * 0.6614
-                    val py = ry * 0.75
-                    sb ++= s"""<polyline fill="none" stroke="$stroke"$swAttr points="${afSvg((px, py))} ${afSvg((-px, py))}"/>\n"""
-                    sb ++= s"""<polyline fill="none" stroke="$stroke"$swAttr points="${afSvg((px, -py))} ${afSvg((-px, -py))}"/>\n"""
             // node `image=`: place the image inside the node's bounding box
             // (gvrender_usershape — natural size, centred), after the border and
             // before the label. Every bordered shape (box, ellipse, convex

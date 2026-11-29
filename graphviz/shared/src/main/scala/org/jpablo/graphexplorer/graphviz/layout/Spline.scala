@@ -2397,7 +2397,9 @@ object Spline:
         // OUTLINE (penwidth/2-inflated) polygon — inside ⇔ on the centre's
         // side of every outline edge (same_side, shapes.c:371). Order-
         // independent so this full loop equals gv's optimised segment walk.
-        Polygon.descOf(shapeName) match
+        // A box-family shape with an `orientation` that is not a multiple
+        // of 90 is not a box: it clips against its polygon, too.
+        NodeSize.polyDescOf(n).filter(d => Polygon.descOf(shapeName).isDefined || !d.isBox) match
           case Some(_) =>
             NodeSize.polygon(n, g).map { poly =>
               val cen = centerOf(id)
