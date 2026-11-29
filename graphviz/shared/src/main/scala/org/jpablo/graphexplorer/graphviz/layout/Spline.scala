@@ -109,6 +109,8 @@ object Spline:
     def cy(id: String): Double   = yOf(rankOf(id)).value
     val labelW = Coord.labelVnodeWidths(g) // class2 label_vnode: lw=nodesep, rw=labelWidth
     def isLabelV(id: String): Boolean = labelW.contains(id)
+    // ND_rw of a label vnode: 1 for a floating label (ED_label_ontop).
+    val labelRw = Coord.labelVnodeRw(g)
     // gv quirk (as in XCoord): intra-cluster chain vnodes are created by
     // class2(subg), and incr_width reads GD_nodesep(subg) — unset (0) on
     // cluster subgraphs — so they keep lw=rw=1, not 1 + nodesep/2.
@@ -135,7 +137,7 @@ object Spline:
       else if isV(id) then vHalf(id)
       else byId.get(id).flatMap(n => NodeSize.layoutSize(n, g)).map(_.halfWidthPt.value).getOrElse(1.0)
     def lw(id: String): Double  = lwOv.getOrElse(id, lw0(id))
-    def rw(id: String): Double  = rwOv.getOrElse(id, labelW.getOrElse(id, lw0(id)))
+    def rw(id: String): Double  = rwOv.getOrElse(id, labelRw.getOrElse(id, lw0(id)))
     // gv `ND_mval`: the PRE-spline rw (set at set_xcoords, before recover_slack
     // narrows a virtual). `rw` without the `rwOv` snap override. For a
     // SELF-LOOP node the dot_splines swap leaves mval holding the
@@ -146,7 +148,7 @@ object Spline:
       g.edges.filter(e => e.tail == e.head).groupBy(_.tail).view
         .mapValues(_.map(Coord.selfRightSpace(_, g)).sum).toMap
     def mvalRw(id: String): Double =
-      labelW.getOrElse(id, lw0(id) + selfRwSpl.getOrElse(id, 0.0))
+      labelRw.getOrElse(id, lw0(id) + selfRwSpl.getOrElse(id, 0.0))
 
     // ht1/ht2 (GD_rank[r] half-heights): rank_box/maximal_bbox use the
     // CLUSTER-INFLATED per-rank values (clust_ht adds label bands + margins
@@ -430,8 +432,11 @@ object Spline:
         if b < boxes.length && boxes(b).ury >= vy then
           val bx = boxes(b)
           if isLabelV(vn) then
-            val wl = rw(vn) // labelWidth (unchanged by resize)
-            cxOv(vn) = bx.urx; lwOv(vn) = bx.urx - bx.llx; rwOv(vn) = wl
+            // resize_vn keeps ND_rw. place_vnlabel reads the label width,
+            // which differs from ND_rw for a floating label.
+            val r  = rw(vn) // ND_rw (unchanged by resize)
+            val wl = labelW(vn)
+            cxOv(vn) = bx.urx; lwOv(vn) = bx.urx - bx.llx; rwOv(vn) = r
             labelPos(origIdx) = XY(bx.urx + wl / 2.0, vy)
           else
             val c = (bx.llx + bx.urx) / 2.0
@@ -2522,10 +2527,17 @@ object Spline:
     // for a reversed edge (gv clip_and_install clips fe's tn/hn, splines.c:269).
     val startNodeId = if reversedWork then e.head else e.tail
     val endNodeId   = if reversedWork then e.tail else e.head
+    // common_init_edge (utils.c): noClip(e, E_tailclip/E_headclip) sets the
+    // ORIG port's clip to false. A value that is not empty and not true
+    // stops the clip. The flags apply to the working ends, as tailClip does.
+    def noClip(k: String): Boolean = e.attrs.get(k).exists(s => s.nonEmpty && !NodeSize.mapBool(Some(s)))
+    val (noStartClip, noEndClip) =
+      if reversedWork then (noClip("headclip"), noClip("tailclip"))
+      else (noClip("tailclip"), noClip("headclip"))
     // tail node clip — skipped when the port set clip=false (the resolved
     // port point IS the endpoint; cf. beginpath `ED_*_port.clip = false`).
     var start = 0
-    if tailClip then tailBp.map(bp => Some(bpInsideFn(startNodeId, bp))).getOrElse(insideFn(startNodeId)).foreach { ins =>
+    if tailClip && !noStartClip then tailBp.map(bp => Some(bpInsideFn(startNodeId, bp))).getOrElse(insideFn(startNodeId)).foreach { ins =>
       var s = 0
       var stop = false
       while !stop && s < pn - 4 do
@@ -2535,7 +2547,7 @@ object Spline:
     }
     // head node clip — likewise skipped for a clip=false port.
     var end = pn - 4
-    if headClip then headBp.map(bp => Some(bpInsideFn(endNodeId, bp))).getOrElse(insideFn(endNodeId)).foreach { ins =>
+    if headClip && !noEndClip then headBp.map(bp => Some(bpInsideFn(endNodeId, bp))).getOrElse(insideFn(endNodeId)).foreach { ins =>
       var en = pn - 4
       var stop = false
       while !stop && en > 0 do

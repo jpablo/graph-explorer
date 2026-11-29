@@ -30,9 +30,24 @@ object PortAnchor:
     * Undefined ports get (0, 0) → (0.0, 128), matching gv's default port. */
   def canonical(n: RNode, g: RGraph,
                 port: Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]): (Double, Double, Int) =
+    def withOrder(px: Double, py: Double): (Double, Double, Int) =
+      val ord =
+        if px == 0.0 && py == 0.0 then 128 // MC_SCALE/2
+        else
+          var ang = math.atan2(py, px) + 1.5 * math.Pi
+          if ang >= 2.0 * math.Pi then ang -= 2.0 * math.Pi
+          (256.0 * ang / (2.0 * math.Pi)).toInt
+      (px, py, ord)
     val a = port.flatMap(pp => resolve(n, g, pp.name.map(_.value).filter(_.nonEmpty), pp.compass))
     a match
-      case None => (0.0, 0.0, 128)
+      case None =>
+        // poly_port (shapes.c:2896): a port on a node that is not a record,
+        // and that is not an HTML cell, is a compass over the node. It sets
+        // ED_*_port.p for mincross and make_edge_pairs, as a record port does.
+        val poly =
+          if NodeSize.recordLayout(n, g).isDefined then None
+          else port.flatMap(pp => gvPolyPort(n, g, pp))
+        poly.fold((0.0, 0.0, 128))(gp => withOrder(gp.px, gp.py))
       case Some(anch) =>
         val (tx, ty) = (anch.x.value, anch.y.value)
         val (px, py) = Rank.rankdir(g) match
@@ -40,13 +55,7 @@ object PortAnchor:
           case RankDir.LR => (ty, -tx)  // cwrotatepf 90
           case RankDir.BT => (tx, -ty)  // 180
           case RankDir.RL => (ty, tx)   // 270
-        val ord =
-          if px == 0.0 && py == 0.0 then 128 // MC_SCALE/2
-          else
-            var ang = math.atan2(py, px) + 1.5 * math.Pi
-            if ang >= 2.0 * math.Pi then ang -= 2.0 * math.Pi
-            (256.0 * ang / (2.0 * math.Pi)).toInt
-        (px, py, ord)
+        withOrder(px, py)
 
 
   final case class Anchor(
@@ -312,6 +321,11 @@ object PortAnchor:
         // a non-box POLYGON would need its polygon inside fn — no corpus).
         val shapeName = n.attrs.getOrElse("shape", "ellipse").toLowerCase
         val ellipseLike = Set("ellipse", "circle", "oval", "doublecircle", "point").contains(shapeName)
+        // plaintext/plain/none are p_plaintext/p_plain, not p_box, so IS_BOX
+        // is false and compassPoint runs. Their poly_inside has peripheries
+        // 0: no penwidth outline, and the test is the node box (the bbox
+        // test rejects only points strictly outside, same_side is >= 0).
+        val plainLike = Set("plaintext", "plain", "none").contains(shapeName)
         import Compass.*
         val ray: Option[(Double, Double)] = c match // FINAL-frame ray target
           case E  => Some((1.0, 0.0));  case W  => Some((-1.0, 0.0))
@@ -321,9 +335,11 @@ object PortAnchor:
           case _  => None
         // Ascribed: without it the branches infer `ray.type | None.type`, a
         // union the exhaustivity checker cannot see Some/None as covering.
-        ((if ellipseLike then ray else None): Option[(Double, Double)]) match
+        ((if ellipseLike || plainLike then ray else None): Option[(Double, Double)]) match
           case Some((rx, ry)) =>
-            val pw   = n.attrs.get("penwidth").flatMap(_.toDoubleOption).map(math.max(0.0, _)).getOrElse(1.0) // ATTR only
+            val pw   =
+              if plainLike then 0.0
+              else n.attrs.get("penwidth").flatMap(_.toDoubleOption).map(math.max(0.0, _)).getOrElse(1.0) // ATTR only
             val urx  = w2 + pw / 2.0
             val ury  = h2 + pw / 2.0
             val maxv = 4.0 * math.max(w2, h2)
@@ -336,7 +352,7 @@ object PortAnchor:
             val inside: Spline.XY => Boolean = p =>
               val (px, py) = ccwrot(p.x, p.y, rd)
               if math.abs(px) > urx || math.abs(py) > ury then false
-              else math.hypot(px / urx, py / ury) < 1.0
+              else plainLike || math.hypot(px / urx, py / ury) < 1.0
             val curve = Array(Spline.XY(0, 0), Spline.XY(0, 0), Spline.XY(cx0, cy0), Spline.XY(cx0, cy0))
             Spline.bezierClip(curve, true, inside)
             base.copy(px = curve(0).x, py = curve(0).y) // already canonical
