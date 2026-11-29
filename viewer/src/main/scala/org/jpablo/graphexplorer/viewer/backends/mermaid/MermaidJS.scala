@@ -165,7 +165,9 @@ trait MermaidEdgeJS extends js.Object:
   val `type`: js.UndefOr[String]    = js.native // arrow type (e.g., "arrow_point")
   val text: js.UndefOr[String]      = js.native
   val labelType: js.UndefOr[String] = js.native
-  val stroke: js.UndefOr[String]    = js.native // "normal", "dotted", "thick"
+  val stroke: js.UndefOr[String]    = js.native // "normal", "dotted", "thick", "invisible"
+  // The length of the link (`--->` is 2), from 1 to 10.
+  val length: js.UndefOr[Double]    = js.native
   val style: js.UndefOr[js.Array[String]] = js.native
   val interpolate: js.UndefOr[String]     = js.native
 

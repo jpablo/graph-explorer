@@ -8,8 +8,8 @@ import org.jpablo.graphexplorer.viewer.models.AttributeId
   * must all agree on these spellings — keep them here and nowhere else.
   */
 object MermaidAttrKeys:
-  /** Reserved class-name prefix carrying DOT shapes that have no Mermaid bracket form
-    * (record, house, ...) through the round trip: the serializer emits
+  /** Reserved class-name prefix carrying DOT shapes that have no Mermaid form
+    * (record, house, ...; see `MermaidShapes`) through the round trip: the serializer emits
     * `class <id> gx-shape-<shape>` (undefined classes are inert in Mermaid rendering)
     * and the parser restores the Shape attribute from it — keeping shape-gated
     * features like Split/Transpose Record available in Mermaid mode.
@@ -25,6 +25,11 @@ object MermaidAttrKeys:
   val MermaidEdgeInterpolateAttr        = AttributeId("mermaid_edgeInterpolate")
   val MermaidEdgeTypeAttr               = AttributeId("mermaid_edgeType")
   val MermaidDomIdAttr                  = AttributeId("mermaid_domId")
+
+  /** A node attribute: the Mermaid name of the shape (`doc`, `lean_left`), when the DOT form of the node cannot give
+    * the name back (see [[MermaidShapes]]). The printer writes it only while the DOT form of the node matches it.
+    */
+  val MermaidShapeAttr = AttributeId("mermaid_shape")
 
   /** Graph attributes: the global properties of the diagram, from the init
     * directive `%%{init: {...}}%%` (see [[MermaidInitDirective]]).

@@ -132,6 +132,36 @@ class RoundTripLossSpec extends FunSuite:
   test("mermaid: a node whose name starts with `click` is not a click line"):
     assertEquals(mermaid("flowchart LR\n  clicked --> b"), Set.empty)
 
+  test("mermaid: the shapes and the links that the graph keeps are not flagged (ADR 0005, defect 1)"):
+    val text =
+      """flowchart LR
+        |  a[/lean/] --> b[\\left\\]
+        |  c[/trap\\] --> d[\\inv/]
+        |  e>flag] --> f(-ellipse-)
+        |  g@{ shape: doc, label: "Doc" } --> h@{ shape: lin-cyl }
+        |  i@{ img: "https://x/y.png", label: "Pic", w: 60, h: 60, constraint: "on" }
+        |  a ~~~ c
+        |  b --o d
+        |  d x--x e
+        |  e ---> f
+        |  f -.-> g""".stripMargin
+    assertEquals(mermaid(text), Set.empty)
+
+  test("mermaid: the icon of a node is flagged, because the graph does not keep it"):
+    assertEquals(mermaid("flowchart LR\n  a@{ icon: \"fa:user\", form: \"circle\", label: \"U\" } --> b"), Set(NodeIcons))
+    assertEquals(mermaid("flowchart LR\n  a --> b@{icon:'fa:car'}"), Set(NodeIcons))
+
+  test("mermaid: the text `icon:` in a label is not an icon"):
+    assertEquals(mermaid("flowchart LR\n  a@{ shape: doc, label: \"icon: none\" } --> b[\"x@{ icon: y }\"]"), Set.empty)
+
+  test("mermaid: the id of a link and its animation are flagged, because the graph does not keep them"):
+    assertEquals(mermaid("flowchart LR\n  a e1@--> b"), Set(LinkIds))
+    assertEquals(mermaid("flowchart LR\n  a e1@==> b\n  e1@{ animate: true }"), Set(LinkIds))
+    assertEquals(mermaid("flowchart LR\n  a e1@-.-x b"), Set(LinkIds))
+
+  test("mermaid: an `@` in a label or a node name is not a link id"):
+    assertEquals(mermaid("flowchart LR\n  a[\"mail me@x.com\"] --> b\n  c --> d@{ shape: doc }"), Set.empty)
+
   // -------------------------------------------------- Mermaid state diagrams
 
   test("state: notes, in each form"):
@@ -207,7 +237,8 @@ class RoundTripLossSpec extends FunSuite:
     val samples = List(
       "flowchart LR\n  %% note\n  api[API] --> db[(DB)]\n  click api \"https://x\"",
       "%% top\nflowchart LR\n  subgraph s [S]\n    direction TB\n    %% inner\n    a\n  end\n  a --> b\n  %% last",
-      "---\ntitle: Pipeline\n---\nflowchart TD\n  subgraph svc [Services]\n    direction LR\n    api:::hot --> db\n  end\n  web -->|calls| api\n  classDef hot fill:#f96\n  linkStyle 0 stroke:#0f0\n  style web fill:#ccc"
+      "---\ntitle: Pipeline\n---\nflowchart TD\n  subgraph svc [Services]\n    direction LR\n    api:::hot --> db\n  end\n  web -->|calls| api\n  classDef hot fill:#f96\n  linkStyle 0 stroke:#0f0\n  style web fill:#ccc",
+      "flowchart LR\n  a[\\L\\] --> b>odd]\n  c@{ shape: doc, label: \"D\" }\n  a ~~~ c\n  b --o c\n  c x==x a\n  a ---> b"
     )
     for text <- samples do
       val graph   = MermaidFlowchartParser.parse(text).fold(e => fail(s"could not parse $text: $e"), identity)

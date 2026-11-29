@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
+import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidLinks.{End, Link, Stroke}
 import org.jpablo.graphexplorer.viewer.formats.dot.TextUtils
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, BoldStyle, BorderStyle, Color, CornerStyle, Dir, FillColor, FontColor, FontName, FontSize, InvisibleStyle, Label, PenColor, PenWidth, Rankdir, Shape, Style, Target, Tooltip, URL}
@@ -162,15 +163,15 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
   // Preserve DOT shapes with no Mermaid form through the round trip via a reserved
   // marker class (see MermaidAttrKeys.ShapeClassPrefix). Without this, e.g. a record
   // node came back as `shape=box` after one round trip and Split/Transpose Record
-  // became permanently unavailable.
+  // became permanently unavailable. A node with a Mermaid name has a Mermaid form.
   graph.nodes.foreach { case (nodeId, node) =>
     node.attributes.values
       .get(Shape.attrId)
       .map(_.toString)
-      .filter(s => mermaidMappedShape(s).isEmpty)
+      .filter(_ => printedShapeName(node).isEmpty)
       .foreach(s => lines.append(s"  class ${ids.node(nodeId)} $ShapeClassPrefix$s\n"))
   }
-  emitImageClassLines(lines, graph, ids)
+  emitShapeDataClassLines(lines, graph, ids)
   sortedGroups.foreach { case (groupId, group) =>
     if groupId != rootGroupId then
       groupStyleDirectiveCss(group).foreach { css =>
@@ -288,7 +289,7 @@ def mermaidDrawnIds(graph: ViewerGraph): MermaidDrawnIds =
     val (arrows, _) =
       sortedArrows(graph.arrows.values).foldLeft((Map.empty[String, ArrowId], Map.empty[(String, String), Int])):
         case ((acc, counts), arrow) =>
-          val (src, dst, _, _) = edgeEnds(arrow)
+          val (src, dst, _) = edgeEnds(arrow)
           val start            = ids.node(src)
           val end              = ids.node(dst)
           val earlier          = counts.getOrElse((start, end), 0)
@@ -304,18 +305,33 @@ def mermaidDrawnIds(graph: ViewerGraph): MermaidDrawnIds =
       arrows = arrows
     )
 
-/** The two ends of an arrow in the Mermaid text, and the arrow marks at the start and at the end.
+/** The two ends of an arrow in the Mermaid text, and the Mermaid link between them.
   *
-  * Mermaid links can carry an end arrow, arrows at BOTH ends, or none — but no
-  * tail-only form. A tail-only edge (the result of "Reverse Arrows Head/Tail Style"
+  * Mermaid links can carry an end mark, the same mark at BOTH ends, or none — but no
+  * start-only form. A tail-only edge (the result of "Reverse Arrows Head/Tail Style"
   * under the app's dir=both theme) is rendered with SWAPPED endpoints and a forward
-  * arrow: visually identical, though the flip becomes structural after the next
-  * parse round-trip (pinned as LossyAs in FeatureParitySpec).
+  * mark: visually identical, though the flip becomes structural after the next
+  * parse round-trip (pinned as LossyAs in FeatureParitySpec). Two different marks
+  * (an arrow at one end and a circle at the other) become arrows at both ends.
   */
-private def edgeEnds(arrow: Arrow): (NodeId, NodeId, Boolean, Boolean) =
-  val (startArrow, endArrow) = effectiveEdgeMarkers(arrow.attributes)
-  if startArrow && !endArrow then (arrow.target, arrow.source, false, true)
-  else (arrow.source, arrow.target, startArrow, endArrow)
+private def edgeEnds(arrow: Arrow): (NodeId, NodeId, Link) =
+  val attrs        = arrow.attributes
+  val (start, end) = edgeEndMarks(attrs)
+  val stroke       = edgeStroke(attrs)
+  val length       = attrs.values.get(MermaidLinks.MinLenAttr).map(v => MermaidLinks.lengthOf(v.toString)).getOrElse(1)
+  (start, end) match
+    case (End.NoEnd, e)    => (arrow.source, arrow.target, Link(e, double = false, stroke, length))
+    case (s, End.NoEnd)    => (arrow.target, arrow.source, Link(s, double = false, stroke, length))
+    case (s, e) if s == e  => (arrow.source, arrow.target, Link(e, double = true, stroke, length))
+    case _                 => (arrow.source, arrow.target, Link(End.Point, double = true, stroke, length))
+
+/** The Mermaid mark that each end of the edge draws (see [[effectiveEdgeMarkers]] and [[MermaidLinks.endOf]]). */
+private def edgeEndMarks(attrs: Attributes): (End, End) =
+  val (startDrawn, endDrawn) = effectiveEdgeMarkers(attrs)
+  def mark(attr: AttributeId, drawn: Boolean) =
+    if !drawn then End.NoEnd
+    else attrs.values.get(attr).map(v => MermaidLinks.endOf(v.toString)).getOrElse(End.Point)
+  (mark(ArrowTail.attrId, startDrawn), mark(ArrowHead.attrId, endDrawn))
 
 /** Serialize a node with its shape and label. */
 private def serializeNode(nodeId: NodeId, node: ViewerNode, ids: MermaidIds): String =
@@ -350,25 +366,42 @@ private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidId
   val safeId = ids.node(nodeId)
   // With no label, the canvas shows the id. Thus a node with a new id gets its old id as its label.
   val label = labelOpt.getOrElse(storedFormOf(nodeId.value))
+  val name  = printedShapeName(node)
   val (openBracket, closeBracket) = shapeOpt match
-    case Some(s) =>
-      mermaidMappedShape(s) match
-        // A rounded box is Mermaid's round-bracket form
-        case Some(("[", "]")) if rounded => ("(", ")")
-        case Some(brackets)              => brackets
-        // Unmapped DOT shape: rectangle here, the real shape rides a gx-shape class
-        case None                        => ("[", "]")
-    case None => if rounded then ("(", ")") else ("[", "]")
+    // Unmapped DOT shape: rectangle here, the real shape rides a gx-shape class
+    case Some(_) => name.flatMap(MermaidShapes.bracketsOf).getOrElse(("[", "]"))
+    case None    => if rounded then ("(", ")") else ("[", "]")
   val classSuffix = classOpt.map(c => s":::$c").getOrElse("")
 
-  // Bare form only when the id is already Mermaid-safe and there is no shape/label/rounding to show.
-  if shapeOpt.isEmpty && !rounded && label == nodeId.value && safeId == nodeId.value then
-    s"$safeId$classSuffix"
-  else
-    // Escape label for Mermaid (quotes need special handling); stored line breaks
-    // become <br/> (which also triggers quoting below)
-    val escapedLabel = escapeMermaidLabel(MermaidLabelText.fromStored(label))
-    s"$safeId$openBracket$escapedLabel$closeBracket$classSuffix"
+  name.filter(n => shapeOpt.isDefined && MermaidShapes.bracketsOf(n).isEmpty) match
+    // A shape with no bracket form: the shape data of Mermaid 11. Its classes go on a `class` line.
+    case Some(shapeName) =>
+      val labelField =
+        Option.when(label != nodeId.value || safeId != nodeId.value)(
+          s", label: ${shapeDataString(MermaidLabelText.fromStored(label))}"
+        )
+      s"$safeId@{ shape: $shapeName${labelField.getOrElse("")} }"
+    // Bare form only when the id is already Mermaid-safe and there is no shape/label/rounding to show.
+    case None if shapeOpt.isEmpty && !rounded && label == nodeId.value && safeId == nodeId.value =>
+      s"$safeId$classSuffix"
+    case None =>
+      // Escape label for Mermaid (quotes need special handling); stored line breaks
+      // become <br/> (which also triggers quoting below)
+      val escapedLabel = escapeMermaidLabel(MermaidLabelText.fromStored(label))
+      s"$safeId$openBracket$escapedLabel$closeBracket$classSuffix"
+
+/** The Mermaid name of the shape that the printer writes for `node`, if Mermaid has a shape for it (see
+  * [[MermaidShapes.printedName]]). The kept Mermaid name wins while the DOT form of the node is still its DOT form.
+  */
+private def printedShapeName(node: ViewerNode): Option[String] =
+  val values = node.attributes.values
+  values.get(Shape.attrId).map(_.toString).flatMap: shape =>
+    val rounded = values.get(CornerStyle.attrId).exists(_.toString == "rounded")
+    MermaidShapes.printedName(values.get(MermaidShapeAttr).map(_.toString), MermaidShapes.formOf(shape, rounded))
+
+/** True when the printer writes `node` in the shape data (`id@{ ... }`): an image, or a shape with no bracket form. */
+private def printedInShapeData(node: ViewerNode): Boolean =
+  ImageNode.of(node.attributes).isDefined || printedShapeName(node).exists(MermaidShapes.bracketsOf(_).isEmpty)
 
 /** The stored (DOT-escaped) form of an id, for a label. An id with no `\` and no line break is its own stored form,
   * thus this function calls `TextUtils.escape` only for the other ids.
@@ -378,9 +411,9 @@ private def storedFormOf(id: String): String =
 
 /** Serialize an edge with its style and label. */
 private def serializeEdge(arrow: Arrow, ids: MermaidIds): String =
-  val (src, dst, start, end) = edgeEnds(arrow)
+  val (src, dst, link) = edgeEnds(arrow)
 
-  val arrowType = mermaidLinkToken(edgeLineStyle(arrow.attributes), start, end)
+  val arrowType = link.token
 
   val labelOpt  = arrow.attributes.values.get(Label.attrId).map(_.toString).filter(_.nonEmpty)
   val labelPart = labelOpt.map(l => s"|${escapeMermaidLabel(MermaidLabelText.fromStored(l))}|").getOrElse("")
@@ -405,18 +438,20 @@ def effectiveEdgeMarkers(attrs: Attributes): (start: Boolean, end: Boolean) =
     case Some("none")    => (start = false, end = false)
     case _               => (start = tailDrawn, end = headDrawn) // both (theme default) / unset
 
-/** Derive the DOT line-style keyword (dashed/dotted/bold) for an edge from either a
-  * collapsed `style` attribute (Mermaid-sourced) or the expanded style sub-attributes
-  * BorderStyle/BoldStyle. DOT import expands `style` into these sub-attributes and
-  * removes `style`, so reading `style` alone would silently drop dashed/dotted/bold
-  * edges and emit plain solid arrows. Note: Mermaid cannot distinguish dashed from
-  * dotted, so both collapse to `-.->`. */
-private def edgeLineStyle(attrs: Attributes): Option[String] =
+/** The Mermaid stroke of an edge, from either a collapsed `style` attribute (Mermaid-sourced)
+  * or the expanded style sub-attributes InvisibleStyle/BoldStyle/BorderStyle. DOT import
+  * expands `style` into these sub-attributes and removes `style`, so reading `style` alone
+  * would silently drop invisible/dashed/dotted/bold edges and emit plain solid arrows. Note:
+  * Mermaid cannot distinguish dashed from dotted, so both collapse to `-.->`. */
+private def edgeStroke(attrs: Attributes): Stroke =
   val values = attrs.values
-  values
-    .get(Style.attrId).map(_.toString).filterNot(_.contains(":"))
-    .orElse(Option.when(values.get(BoldStyle.attrId).exists(_.toString == "true"))("bold"))
-    .orElse(values.get(BorderStyle.attrId).map(_.toString))
+  def flag(attr: AttributeId) = values.get(attr).exists(_.toString == "true")
+  values.get(Style.attrId).map(_.toString).filterNot(_.contains(":")) match
+    case Some(style) => MermaidLinks.strokeOf(style)
+    case None =>
+      if flag(InvisibleStyle.attrId) then Stroke.invisible
+      else if flag(BoldStyle.attrId) then Stroke.thick
+      else values.get(BorderStyle.attrId).map(v => MermaidLinks.strokeOf(v.toString)).getOrElse(Stroke.normal)
 
 /** The Mermaid id of each node and each group of one graph.
   *
@@ -548,50 +583,6 @@ private object MermaidKeywordIds:
       !id.contains("--") &&
       keywordAt(id, subgraph).isEmpty
 
-/** Maps DOT shape names to Mermaid bracket syntax (paired with `mermaidShapeToDot`),
-  * or None when Mermaid has no form for the shape (record, house, ...): the caller
-  * then renders a rectangle and preserves the real shape via a `gx-shape-*` class.
-  *
-  * Not a perfect inverse: Mermaid has fewer shapes than DOT, so several DOT shapes
-  * collapse onto the same brackets (e.g. `ellipse` and `stadium` both use `([ ])`).
-  * `mermaidShapeToDot` resolves each bracket to one canonical DOT shape so the
-  * common shapes stay stable across a round-trip.
-  */
-private def mermaidMappedShape(dotShape: String): Option[(String, String)] =
-  dotShape.toLowerCase match
-    case "box" | "rect" | "rectangle" => Some(("[", "]"))
-    // The collapsed-group proxy's shape (CollapseOps.proxyAttributes). Mermaid has no
-    // folder; the subroutine's double-struck rectangle is its "more inside" figure, so
-    // a collapsed box stays visually distinct from a plain node in Mermaid mode too.
-    case "folder"                     => Some(("[[", "]]"))
-    case "diamond"                    => Some(("{", "}"))
-    case "circle"                     => Some(("((", "))"))
-    case "ellipse"                    => Some(("([", "])"))
-    case "cylinder"                   => Some(("[(", ")]"))
-    case "hexagon"                    => Some(("{{", "}}"))
-    case "parallelogram"              => Some(("[/", "/]"))
-    case "trapezium" | "trapezoid"    => Some(("[/", "\\]"))
-    case "invtrapezium"               => Some(("[\\", "/]"))
-    case "doublecircle"               => Some(("(((", ")))"))
-    case "stadium"                    => Some(("([", "])"))
-    case _                            => None
-
-/** Maps DOT edge styles + drawn markers to Mermaid link syntax. Mermaid's arrow syntax
-  * cannot distinguish dashed from dotted, so both map to the dotted family
-  * (round-tripping as dashed); finer distinctions would need a `linkStyle
-  * stroke-dasharray` directive. `start && !end` never reaches here (serializeEdge
-  * swaps such edges into the `!start && end` form).
-  */
-private def mermaidLinkToken(styleOpt: Option[String], start: Boolean, end: Boolean): String =
-  val family = styleOpt match
-    case Some("dashed") | Some("dotted") => (fwd = "-.->", both = "<-.->", open = "-.-")
-    case Some("bold")                    => (fwd = "==>", both = "<==>", open = "===")
-    case _                               => (fwd = "-->", both = "<-->", open = "---")
-  (start, end) match
-    case (true, true)   => family.both
-    case (false, false) => family.open
-    case _              => family.fwd
-
 private def shouldEmitStandaloneNode(nodeId: NodeId, node: ViewerNode, connectedNodeIds: Set[NodeId], ids: MermaidIds): Boolean =
   val labelOpt         = node.attributes.values.get(Label.attrId).map(_.toString).filter(_.nonEmpty)
   val shapeOpt         = node.attributes.values.get(Shape.attrId).map(_.toString)
@@ -641,10 +632,12 @@ private def emitDefaultLinkStyleLine(lines: StringBuilder, graphAttributes: Attr
     lines.append(s"  linkStyle default $body\n")
   }
 
-/** The classes of each image node. The image shape `id@{ ... }` takes no `:::` suffix, so a `class` line has them. */
-private def emitImageClassLines(lines: StringBuilder, graph: ViewerGraph, ids: MermaidIds): Unit =
+/** The classes of each node in the shape data (an image, or a shape such as `doc`). The shape data `id@{ ... }`
+  * takes no `:::` suffix, so a `class` line has them.
+  */
+private def emitShapeDataClassLines(lines: StringBuilder, graph: ViewerGraph, ids: MermaidIds): Unit =
   graph.nodes.foreach { case (nodeId, node) =>
-    if ImageNode.of(node.attributes).isDefined then
+    if printedInShapeData(node) then
       val classNames = node.attributes.values.get(MermaidClassAttr).map(_.toString).toVector.flatMap(parseMermaidClassNames)
       if classNames.nonEmpty then lines.append(s"  class ${ids.node(nodeId)} ${classNames.mkString(",")}\n")
   }

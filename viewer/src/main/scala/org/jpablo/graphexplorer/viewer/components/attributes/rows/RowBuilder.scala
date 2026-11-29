@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.attributes.rows
 
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
+import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidShapes
 import org.jpablo.graphexplorer.viewer.components.attributes.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder.{inputRow, simpleInputVar}
@@ -71,11 +72,13 @@ object RowBuilder:
       onReset: Option[String] = None
   ): Var[AttrValueWithStatus] =
     updates.zoomLazy(_.statuses.getOrElse(attrId, Missing)): (attrs, value) =>
-      attrs + (attrId -> (
+      val written = attrs + (attrId -> (
         value match
           case Missing => onReset.fold(value)(v => Single(AttrValue(v)))
           case _       => value
       ))
+      // A new shape replaces the kept Mermaid name of the shape.
+      MermaidShapes.afterRowWrite(written, attrId)
 
   def inputRow(
       attr:        (DotAttribute[?], InputType),

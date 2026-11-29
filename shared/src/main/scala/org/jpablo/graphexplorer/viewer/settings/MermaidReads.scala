@@ -5,11 +5,11 @@ import org.jpablo.graphexplorer.viewer.models.AttributeId
 
 /** The attributes that the Mermaid printer writes, and thus the attributes that Mermaid draws (ADR 0005).
   *
-  * The lists follow `FromViewerGraph`: the shape map (`mermaidMappedShape`), the round brackets of a rounded box, the
-  * style line of a node (`nodeStyleDirectiveCss`), the `click` line of a URL and the direction of the flowchart.
+  * The lists follow `FromViewerGraph`: the shape table (`MermaidShapes`, with the round brackets of a rounded box), the
+  * style line of a node (`nodeStyleDirectiveCss`), the `click` line of a URL and the direction of the flowchart. The
+  * links of an arrow come from `MermaidLinks`.
   *
-  * A later batch (Mermaid, after defect 1 of the ADR) moves the maps of the printer to one named object, and these
-  * lists then come from it.
+  * A later batch (the shape palette by renderer) reads the shapes of `MermaidShapes` for the options of the Shape row.
   */
 object MermaidReads:
 

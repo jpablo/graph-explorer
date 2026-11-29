@@ -201,8 +201,9 @@ The oracle test of the first slice rendered each rule with the real engines. It 
 These are bugs, not rules. Each one gets a test and a fix of its own.
 
 1. **Mermaid edits lose data with no warning.** After a canvas edit, the app prints the whole flowchart again, and these are lost: the shapes `[/ /]`, `[\ \]`, `[\ /]` and `> ]` (they come back as boxes); every v11 `@{ shape: … }` shape; the invisible link `~~~`; the arrow ends `--o` and `--x`; the link length `--->`. `RoundTripLoss` does not detect these losses.
+   **Fixed (2026-11-29).** One table in `MermaidVocabulary.scala` holds every shape name of Mermaid 11.12 with its closest DOT form (`MermaidShapes`), and the link tokens with their DOT form (`MermaidLinks`: `arrowhead`/`arrowtail` `dot` and `tee`, `style=invis`, `minlen`). The reader, the printer and the JVM parser read it. The graph keeps a Mermaid shape name (`mermaid_shape`) only when the DOT form cannot give it back, and the printer writes it only while the DOT form of the node still matches it. A write of the shape removes the name. `RoundTripLoss` now flags what is still lost: the icons of the nodes and the ids of the links. Real Mermaid is the oracle (`MermaidRoundTripLossSpec`).
 2. **Mermaid styles do not draw with Graphviz.** A Mermaid flowchart drawn by Graphviz (also in the Manual mode) loses its `style` and `classDef` CSS, but the panel shows those values.
-3. **The JVM Mermaid parser (used by `gx`) is behind the browser parser.** It rejects `--o`, `--x`, `~~~`, `-- text -->`, chains and `&`.
+3. **The JVM Mermaid parser (used by `gx`) is behind the browser parser.** It rejects `--o`, `--x`, `~~~`, `-- text -->`, chains and `&`. **Partly fixed (2026-11-29):** it reads each link token of Mermaid (`--o`, `x--x`, `~~~`, `--->`) and each bracket shape. `-- text -->`, chains and `&` are still open.
 4. **sfdp gives a new drawing for the same text** in one viz-js instance, so a diagram under sfdp jumps on each render.
 5. **Menus are stale.** The command menus recompute only when the selection changes. Example: Arrange after Freeze.
 

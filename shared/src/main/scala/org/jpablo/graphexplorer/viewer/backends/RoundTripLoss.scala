@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.backends
 
-import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidInitDirective, MermaidSourceScan}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidInitDirective, MermaidLinks, MermaidSourceScan}
 
 /** Content that a document can have and that the graph model does not keep.
   *
@@ -32,6 +32,16 @@ enum UnmodeledContent(val label: String) derives CanEqual:
     * because the graph keeps the link in `URL` and the printer writes it back.
     */
   case ClickHandlers extends UnmodeledContent("the `click` lines")
+
+  /** The icon of a Mermaid node: `icon:` in the shape data (`a@{ icon: "fa:user", form: "circle" }`). The graph keeps
+    * the shape, the label and the image of the shape data, and not the icon.
+    */
+  case NodeIcons extends UnmodeledContent("the icons of the nodes (`icon:` in `@{ ... }`)")
+
+  /** The id of a Mermaid link (`a e1@--> b`), and the data of the link with that id (`e1@{ animate: true }`). The graph
+    * keeps the type, the stroke and the length of a link, and not its id.
+    */
+  case LinkIds extends UnmodeledContent("the ids of the links (`e1@-->`) and their animations")
 
   /** Mermaid `accTitle` and `accDescr`. */
   case AccessibilityText extends UnmodeledContent("the accessibility text (`accTitle`, `accDescr`)")
@@ -197,6 +207,10 @@ object RoundTripLoss:
     private val NoteBlock   = """(?i)note\s+(?:left|right)\s+of\s+[^:]+""".r
     private val Concurrent  = """--""".r
     private val Display     = """(?i)(?:hide\s+empty\s+description|scale\s+\d+\s+width)\b.*""".r
+    // The key `icon` of the shape data. The scan removes the quoted strings first, so a label is not a key.
+    private val IconKey     = """(?:^|[\s{,])icon\s*:""".r
+    // The id of a link: a name and `@` directly before a link token (`LINK_ID` of the lexer of Mermaid).
+    private val LinkId      = ("""(?:^|\s)[^\s"]+@(?:""" + MermaidLinks.TokenPattern + ")").r
 
     def scan(text: String): Set[UnmodeledContent] =
       val found = Set.newBuilder[UnmodeledContent]
@@ -226,6 +240,21 @@ object RoundTripLoss:
         directive.clear()
       var inAccessibility = false
       var inNote          = false
+      // The shape data `@{ ... }` can continue on the lines that follow.
+      var inShapeData     = false
+
+      // Flags the content of the shape data and the link ids in one statement of a flowchart.
+      def flowchartStatement(statement: String): Unit =
+        val bare = withoutQuotedStrings(statement)
+        val data =
+          if inShapeData then bare
+          else bare.indexOf("@{") match
+            case -1 => ""
+            case at => bare.substring(at + 2)
+        if IconKey.findFirstIn(data).isDefined then found += UnmodeledContent.NodeIcons
+        if LinkId.findFirstIn(bare).isDefined then found += UnmodeledContent.LinkIds
+        if inShapeData then inShapeData = !bare.contains("}")
+        else if data.nonEmpty || bare.endsWith("@{") then inShapeData = !data.contains("}")
 
       lines.drop(bodyStart).foreach: line =>
         if inDirective then
@@ -250,11 +279,13 @@ object RoundTripLoss:
               case StateLine.NoteOpen => inNote = true
               case StateLine.Other    => ()
           else
-            statements(line).foreach:
-              case LinkClick()  => ()
-              case Click()      => found += UnmodeledContent.ClickHandlers
-              case Accessible() => found += UnmodeledContent.AccessibilityText
-              case _            => ()
+            statements(line).foreach: statement =>
+              statement match
+                case LinkClick()  => ()
+                case Click()      => found += UnmodeledContent.ClickHandlers
+                case Accessible() => found += UnmodeledContent.AccessibilityText
+                case _            => ()
+              flowchartStatement(statement)
           // A multi-line `accDescr { ... }` block continues to the line with `}`.
           inAccessibility = line match
             case AccDescrTop() => !line.drop(line.indexOf('{') + 1).contains("}")
@@ -283,6 +314,9 @@ object RoundTripLoss:
         case StateOpen()  => (None, StateLine.Open)
         case StateClose() => (None, StateLine.Close)
         case _            => (None, StateLine.Other)
+
+    /** The text with each double-quoted string empty (`""`). */
+    private def withoutQuotedStrings(text: String): String = text.replaceAll("\"[^\"]*\"", "\"\"")
 
     /** The statements of a line: its parts between the `;` separators that
       * are not inside a quoted string. Each part is trimmed.

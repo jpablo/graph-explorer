@@ -301,10 +301,13 @@ private def shapedVertexToAttributes(vertex: MermaidVertex): Attributes =
       attrs += Shape.attrId -> AttrValue(dotShape)
     case None =>
       vertex.shape.foreach { shape =>
-        attrs += Shape.attrId -> AttrValue(mermaidShapeToDot(shape))
+        // The closest DOT form draws the node with Graphviz. An unknown name is a box.
+        val form = MermaidShapes.dotForm(shape).getOrElse(MermaidShapes.formOf("box"))
+        attrs += Shape.attrId -> AttrValue(form.shape)
         // Mermaid's round brackets are DOT's box with rounded corners
-        if shape == "round" || shape == "rounded" then
-          attrs += CornerStyle.attrId -> AttrValue("rounded")
+        if form.rounded then attrs += CornerStyle.attrId -> AttrValue("rounded")
+        // The DOT form of `doc` (`note`) does not give `doc` back. Thus the graph keeps the Mermaid name.
+        if MermaidShapes.needsName(shape) then attrs += MermaidShapeAttr -> AttrValue(shape)
       }
 
   // Store Mermaid-specific data as custom attributes
@@ -325,20 +328,14 @@ private def edgeToAttributes(edge: MermaidEdge): Attributes =
   // Label, converted to the stored (DOT-escaped) form
   edge.text.filter(_.nonEmpty).foreach(v => attrs += Label.attrId -> AttrValue(MermaidLabelText.toStored(v)))
 
-  // Map Mermaid stroke to DOT style
-  edge.stroke.foreach {
-    case "dotted" => attrs += Style.attrId -> AttrValue("dashed")
-    case "thick"  => attrs += Style.attrId -> AttrValue("bold")
-    case _        => // "normal" or unknown - no style needed
-  }
-
-  // Arrow markers: map mermaid link forms onto the DOT head/tail model the app renders
-  // with (dir=both — see ViewerGraph.defaultEdgeTheme, so ArrowHead/ArrowTail alone
-  // control the drawn markers). double_* = arrows at both ends; arrow_open = none.
-  edge.edgeType match
-    case Some(t) if t.startsWith("double_") => attrs += ArrowTail.attrId -> AttrValue("normal")
-    case Some("arrow_open")                 => attrs += ArrowHead.attrId -> AttrValue("none")
-    case _                                  => ()
+  // The type, the stroke and the length of the link, in their DOT form (see MermaidLinks). The app draws an arrow
+  // with dir=both (see ViewerGraph.defaultEdgeTheme), thus ArrowHead and ArrowTail alone give the drawn ends.
+  val link = MermaidLinks.fromFacts(edge.edgeType, edge.stroke, edge.length)
+  MermaidLinks.dotStyle(link.stroke).foreach(v => attrs += Style.attrId -> AttrValue(v))
+  MermaidLinks.dotArrow(link.end).foreach(v => attrs += ArrowHead.attrId -> AttrValue(v))
+  if link.double then
+    attrs += ArrowTail.attrId -> AttrValue(MermaidLinks.dotArrow(link.end).getOrElse("normal"))
+  if link.length > 1 then attrs += MermaidLinks.MinLenAttr -> AttrValue(link.length.toString)
 
   // Store edge type as custom attribute
   edge.edgeType.foreach(v => attrs += MermaidEdgeTypeAttr -> AttrValue(v))
@@ -358,28 +355,3 @@ private def subgraphToAttributes(subgraph: MermaidSubgraph, styles: List[String]
   subgraph.direction.foreach(d => attrs += Rankdir.attrId -> AttrValue(d))
 
   Attributes.fromOrdered(attrs)
-
-/** Maps Mermaid shape names to DOT shape names. */
-private def mermaidShapeToDot(mermaidShape: String): String =
-  mermaidShape.toLowerCase match
-    case "rect" | "rectangle"      => "box"
-    case "round" | "rounded"       => "box" // with rounded corners style
-    // Mermaid stadium brackets `([ ])` are also what a DOT `ellipse` serializes to
-    // (dotShapeToMermaid), so map stadium back to `ellipse` (a valid graphviz shape)
-    // to keep ellipse/stadium stable across a round-trip instead of collapsing to box.
-    case "stadium"                 => "ellipse"
-    // `[[ ]]` is what a DOT `folder` serializes to (dotShapeToMermaid), so folder is
-    // the canonical DOT shape for subroutine — keeping folder (the collapsed-group
-    // figure) stable across a round-trip instead of collapsing to box.
-    case "subroutine"              => "folder"
-    case "cylinder" | "database"   => "cylinder"
-    case "circle"                  => "circle"
-    case "ellipse"                 => "ellipse"
-    case "diamond" | "rhombus"     => "diamond"
-    case "hexagon"                 => "hexagon"
-    case "parallelogram"           => "parallelogram"
-    case "parallelogram-alt"       => "parallelogram"
-    case "trapezoid"               => "trapezium"
-    case "trapezoid-alt"           => "invtrapezium"
-    case "double-circle" | "doublecircle" => "doublecircle"
-    case other                     => "box" // Default to box

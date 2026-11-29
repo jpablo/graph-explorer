@@ -181,6 +181,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
         text = e.text.toOption.filter(_.nonEmpty).map(MermaidSourceScan.decodeEntityCodes),
         labelType = e.labelType.toOption,
         stroke = e.stroke.toOption,
+        length = e.length.toOption.filter(l => !l.isNaN).map(_.toInt),
         styles = e.style.toOption.map(_.toList).getOrElse(Nil),
         interpolate = e.interpolate.toOption
       )

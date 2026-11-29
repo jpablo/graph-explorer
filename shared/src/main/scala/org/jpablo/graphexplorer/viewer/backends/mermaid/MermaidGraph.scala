@@ -60,7 +60,9 @@ case class MermaidVertex(
   * @param labelType
   *   The type of label
   * @param stroke
-  *   The stroke style (e.g., "normal", "dotted", "thick")
+  *   The stroke style (e.g., "normal", "dotted", "thick", "invisible")
+  * @param length
+  *   The length of the link: `-->` is 1, `--->` is 2 (see [[MermaidLinks]])
   */
 case class MermaidEdge(
     start:     String,
@@ -70,7 +72,8 @@ case class MermaidEdge(
     labelType: Option[String] = None,
     stroke:    Option[String] = None,
     styles:    List[String] = Nil,
-    interpolate: Option[String] = None
+    interpolate: Option[String] = None,
+    length:    Option[Int] = None
 ) derives ReadWriter
 
 /** Represents a subgraph (group) in a Mermaid flowchart.

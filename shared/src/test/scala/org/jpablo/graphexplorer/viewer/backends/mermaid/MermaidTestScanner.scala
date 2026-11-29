@@ -13,30 +13,17 @@ import scala.collection.mutable
 object MermaidTestScanner:
 
   private val EdgeLine =
-    raw"""^(\S+)\s+(<-->|<-\.->|<==>|-->|-\.->|==>|---|-\.-|===)(?:\|([^|]*)\|)?\s+(\S+)$$""".r
+    (raw"""^(\S+)\s+(""" + MermaidLinks.TokenPattern + raw""")(?:\|([^|]*)\|)?\s+(\S+)$$""").r
+  // A node in the shape data of Mermaid 11, as the serializer writes it: `id@{ shape: doc, label: "Text" }`.
+  private val ShapeDataLine = raw"""^([A-Za-z0-9_]+)@\{\s*shape:\s*([a-z0-9-]+)(?:,\s*label:\s*"(.*)")?\s*\}$$""".r
   private val SubgraphLine  = raw"""^subgraph\s+(\S+?)(?:\s+\[(.*)\])?$$""".r
   private val StyleLine     = raw"""^style\s+(\S+)\s+(.*)$$""".r
   private val ClassDefLine  = raw"""^classDef\s+(\S+)\s+(.*)$$""".r
   private val ClassLine     = raw"""^class\s+(\S+)\s+(.*)$$""".r
   private val LinkStyleLine = raw"""^linkStyle\s+(default|\d+)\s+(.*)$$""".r
 
-  /** Bracket pairs in match order (most specific first). The shape names are the
-    * mermaid.js vocabulary that `mermaidShapeToDot` accepts.
-    */
-  private val Brackets: List[(String, String, String)] = List(
-    ("(((", ")))", "doublecircle"),
-    ("((", "))", "circle"),
-    ("([", "])", "stadium"),
-    ("[[", "]]", "subroutine"),
-    ("[(", ")]", "cylinder"),
-    ("{{", "}}", "hexagon"),
-    ("[/", "/]", "parallelogram"),
-    ("[/", "\\]", "trapezoid"),
-    ("[\\", "/]", "trapezoid-alt"),
-    ("{", "}", "diamond"),
-    ("[", "]", "square"),
-    ("(", ")", "round")
-  )
+  /** Bracket pairs in match order (most specific first), with the names of mermaid.js. */
+  private val Brackets: List[(String, String, String)] = MermaidShapes.brackets
 
   def scan(text: String): MermaidGraph =
     var direction: Option[String] = None
@@ -104,23 +91,20 @@ object MermaidTestScanner:
         else linkStyles(target.toInt) = (styles, interpolate)
       case StyleLine(id, body) =>
         nodeStyles(id) = body.split(",").map(_.trim).filter(_.nonEmpty).toList
+      case ShapeDataLine(id, shape, labelOrNull) =>
+        val text = Option(labelOrNull).map(MermaidSourceScan.decodeQuotes).getOrElse(id)
+        registerVertex(id, MermaidVertex(id = id, text = text, shape = Some(shape)))
+        addMember(id)
       case EdgeLine(src, arrow, labelOrNull, dst) =>
-        val stroke = arrow match
-          case "-.->" | "<-.->" | "-.-" => Some("dotted")
-          case "==>" | "<==>" | "==="   => Some("thick")
-          case _                        => None
-        // mirror mermaid.js's destructLink typing: leading `<` = arrows at both ends,
-        // no trailing `>` = open link (no arrows)
-        val edgeType =
-          if arrow.startsWith("<") then Some("double_arrow_point")
-          else if !arrow.endsWith(">") then Some("arrow_open")
-          else Some("arrow_point")
+        // mirror mermaid.js's destructLink typing (see MermaidLinks.decode)
+        val link = MermaidLinks.decode(arrow).getOrElse(MermaidLinks.fromFacts(None, None, None))
         edges += MermaidEdge(
           start = src,
           end = dst,
           text = Option(labelOrNull).map(MermaidSourceScan.normalizeLabel).filter(_.nonEmpty),
-          stroke = stroke,
-          edgeType = edgeType
+          stroke = Option.when(link.stroke != MermaidLinks.Stroke.normal)(link.stroke.toString),
+          edgeType = Some(link.typeName),
+          length = Some(link.length)
         )
         registerVertex(src, MermaidVertex(id = src, text = src))
         registerVertex(dst, MermaidVertex(id = dst, text = dst))

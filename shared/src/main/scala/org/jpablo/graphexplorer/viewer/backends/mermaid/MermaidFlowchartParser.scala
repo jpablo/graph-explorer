@@ -30,24 +30,12 @@ object MermaidFlowchartParser:
   // other `click` lines as a callback, which the graph does not keep.
   private val LinkClickLine =
     raw"""^click\s+([^\s,"]+)\s+(?:href\s+)?"([^"]*)"(?:\s+"([^"]*)")?(?:\s+(_self|_blank|_parent|_top))?\s*;?$$""".r
+  // The link tokens of Mermaid (see MermaidLinks.TokenPattern): `-->`, `--o`, `x--x`, `-.->`, `===`, `~~~`, `--->`.
   private val EdgeLine =
-    raw"^([^\s]+)\s+(<-->|<-\.->|<==>|-->|-\.->|==>|---|-\.-|===)(?:\|([^|]*)\|)?\s+([^\s]+)\s*;?$$".r
+    (raw"^([^\s]+)\s+(" + MermaidLinks.TokenPattern + raw")(?:\|([^|]*)\|)?\s+([^\s]+)\s*;?$$").r
 
-  /** Bracket pairs in match order, from the most specific to the most general. */
-  private val Brackets: List[(String, String, String)] = List(
-    ("(((", ")))", "doublecircle"),
-    ("((", "))", "circle"),
-    ("([", "])", "stadium"),
-    ("[[", "]]", "subroutine"),
-    ("[(", ")]", "cylinder"),
-    ("{{", "}}", "hexagon"),
-    ("[/", "/]", "parallelogram"),
-    ("[/", "\\]", "trapezoid"),
-    ("[\\", "/]", "trapezoid-alt"),
-    ("{", "}", "diamond"),
-    ("[", "]", "square"),
-    ("(", ")", "round")
-  )
+  /** Bracket pairs in match order, from the most specific to the most general, with the names of Mermaid. */
+  private val Brackets: List[(String, String, String)] = MermaidShapes.brackets
 
   def parse(text: String): Either[String, MermaidGraph] =
     val rawLines               = text.linesIterator.toVector
@@ -154,12 +142,14 @@ object MermaidFlowchartParser:
                 registerVertex(target)
                 addMember(source.id)
                 addMember(target.id)
+                val link = MermaidLinks.decode(arrow).getOrElse(MermaidLinks.fromFacts(None, None, None))
                 edges += MermaidEdge(
                   start = source.id,
                   end = target.id,
-                  edgeType = Some(edgeType(arrow)),
+                  edgeType = Some(link.typeName),
                   text = Option(rawLabel).map(MermaidSourceScan.normalizeLabel).filter(_.nonEmpty),
-                  stroke = edgeStroke(arrow)
+                  stroke = Option.when(link.stroke != MermaidLinks.Stroke.normal)(link.stroke.toString),
+                  length = Some(link.length)
                 )
               case _ =>
                 failure = Some(s"could not parse the Mermaid flowchart: invalid link endpoint at line $lineNumber")
@@ -256,16 +246,6 @@ object MermaidFlowchartParser:
   // matched an accessibility line.
   private def ignoredDirective(line: String): Boolean =
     line.startsWith("click ") || AccessibleLine.matches(line)
-
-  private def edgeType(arrow: String): String =
-    if arrow.startsWith("<") then "double_arrow_point"
-    else if !arrow.endsWith(">") then "arrow_open"
-    else "arrow_point"
-
-  private def edgeStroke(arrow: String): Option[String] = arrow match
-    case "-.->" | "<-.->" | "-.-" => Some("dotted")
-    case "==>" | "<==>" | "==="   => Some("thick")
-    case _                        => None
 
   /** The keys and the values of the shape data `body` (the text between `@{` and `}`). The data is a YAML map on one
     * line: `key: value` pairs with `,` between them. A value in quotes can have a `,` or a `:`. Mermaid ends a string

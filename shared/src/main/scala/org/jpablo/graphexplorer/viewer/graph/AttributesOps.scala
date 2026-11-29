@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
-import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidStyleDeclarations
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidShapes, MermaidStyleDeclarations}
 import org.jpablo.graphexplorer.viewer.extensions.in
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
@@ -44,8 +44,10 @@ trait AttributesOps:
     * @return
     *   Updated ViewerGraphData with the new attributes applied
     */
-  def updateAttributes(ids: ElementIds, selectionAttrs: AttributeUpdates): ViewerGraph =
+  def updateAttributes(ids: ElementIds, updates: AttributeUpdates): ViewerGraph =
     val classified = ids.classify
+    // A new DOT shape replaces the kept Mermaid name of the shape (see MermaidShapes).
+    val selectionAttrs = MermaidShapes.forWrite(updates)
 
     val updatedArrows = arrows.view
       .filterKeys(classified.arrows)
