@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.graphviz
 
 import org.jpablo.graphexplorer.gxcore.layout.BendPath
-import org.jpablo.graphexplorer.gxcore.layout.BendPath.{ArrowEnd, NodeShape, Vec}
+import org.jpablo.graphexplorer.gxcore.layout.BendPath.{ArrowEnd, Cubic, NodeShape, Vec}
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{ArrowPosition, Point}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
@@ -17,7 +17,10 @@ import org.scalajs.dom
   *     to the base of the arrowhead. The boundary comes from the shape of the node in the SVG: an ellipse, a polygon,
   *     or the hull of a path.
   *   - The arrowhead (and the tail decoration) turns and moves to the new end. Its shape stays.
-  *   - A label moves with the part of the arrow that it is nearest to: the start, the middle, or the end.
+  *   - Each path of a color list gets the new route.
+  *   - Each label moves as one group (its texts and the shapes of an HTML label), with its anchor: the middle of the
+  *     path, or a tip for a head label and a tail label. It keeps its side and its distance from the path, and it does
+  *     not lie on the path.
   *
   * The canvas uses the same function for the look of a drag of a bend ([[reroute]]), so the drag shows the final
   * path with no new render.
@@ -112,96 +115,317 @@ object BendRender:
       case NodeShape.Ellipse(_, rx, ry) => 4 * rx * ry
       case NodeShape.Polygon(ps)        => (ps.map(_.x).max - ps.map(_.x).min) * (ps.map(_.y).max - ps.map(_.y).min)
 
+  /** The parts of an arrow in the SVG (see [[partsOf]]).
+    *
+    * @param splines the paths of the arrow: one path, or one path for each color of a color list (`color="red:blue"`)
+    * @param halos   the invisible paths for the hit test (`SelectableElement.hitAreaClass`)
+    * @param head    the shapes of the arrowhead at the target
+    * @param tail    the shapes of the tail decoration at the source
+    * @param labels  the elements of each label (a text, an image, or a shape of an HTML label), by the index of the
+    *                label
+    */
+  final case class EdgeParts(
+      splines: Vector[dom.Element],
+      halos:   Vector[dom.Element],
+      head:    Vector[dom.Element],
+      tail:    Vector[dom.Element],
+      labels:  Vector[Vector[dom.Element]]
+  )
+
+  /** The mark of a part on an element of an arrow: `spline`, `head`, `tail`, or `label:<index>`. The first reroute
+    * puts the marks, and each later reroute reads them. Thus a part keeps its meaning during a drag, also when a
+    * label moves near an other part.
+    */
+  private val PartAttr = "data-gx-part"
+
+  /** The mark of a label on the group of the arrow: `data-gx-label-<index>` holds its anchor (see [[LabelAnchor]]). */
+  private def labelAttr(i: Int) = s"data-gx-label-$i"
+
+  /** The part of an arrow that a label belongs to: the tail, the middle of the path, or the head. */
+  private enum Anchor derives CanEqual:
+    case Tail, Mid, Head
+
+  /** The place of a label relative to its anchor: `along` the direction of the path at the anchor, and `across` it
+    * (to the left of the direction). `halfW` and `halfH` are half of the size of the label.
+    */
+  private final case class LabelAnchor(anchor: Anchor, along: Double, across: Double, halfW: Double, halfH: Double):
+    def text: String = s"$anchor ${fmt(along)} ${fmt(across)} ${fmt(halfW)} ${fmt(halfH)}"
+
+  private object LabelAnchor:
+    def parse(text: String): Option[LabelAnchor] =
+      text.trim.split("\\s+") match
+        case Array(a, al, ac, w, h) =>
+          for
+            anchor <- Anchor.values.find(_.toString == a)
+            along  <- al.toDoubleOption
+            across <- ac.toDoubleOption
+            halfW  <- w.toDoubleOption
+            halfH  <- h.toDoubleOption
+          yield LabelAnchor(anchor, along, across, halfW, halfH)
+        case _ => None
+
+  /** A box in the frame of the SVG. */
+  private final case class Rect(x0: Double, y0: Double, x1: Double, y1: Double):
+    def grow(d: Double): Rect          = Rect(x0 - d, y0 - d, x1 + d, y1 + d)
+    def union(o: Rect): Rect           = Rect(x0 min o.x0, y0 min o.y0, x1 max o.x1, y1 max o.y1)
+    def intersects(o: Rect): Boolean   = x0 <= o.x1 && o.x0 <= x1 && y0 <= o.y1 && o.y0 <= y1
+    def holds(p: Vec): Boolean         = x0 <= p.x && p.x <= x1 && y0 <= p.y && p.y <= y1
+    def center: Vec                    = Vec((x0 + x1) / 2, (y0 + y1) / 2)
+
+  private def rectOf(points: Seq[Vec]): Option[Rect] =
+    Option.when(points.nonEmpty)(Rect(points.map(_.x).min, points.map(_.y).min, points.map(_.x).max, points.map(_.y).max))
+
+  private def isText(e: dom.Element): Boolean = e.tagName.equalsIgnoreCase("text")
+
+  /** The box of an element of a label. A text has no geometry in an SVG that is not on the page, so its box is an
+    * estimate from its anchor, its font size and its number of letters.
+    */
+  private def rectOfElement(e: dom.Element): Option[Rect] =
+    e.tagName.toLowerCase match
+      case "text" =>
+        for
+          x <- num(e, "x")
+          y <- num(e, "y")
+        yield
+          val size  = num(e, "font-size").getOrElse(14.0)
+          val width = 0.55 * size * e.textContent.length
+          val x0 = Option(e.getAttribute("text-anchor")).getOrElse("start") match
+            case "middle" => x - width / 2
+            case "end"    => x - width
+            case _        => x
+          Rect(x0, y - 0.75 * size, x0 + width, y + 0.25 * size)
+      case "image" | "rect" =>
+        for
+          x <- num(e, "x")
+          y <- num(e, "y")
+        yield Rect(x, y, x + num(e, "width").getOrElse(0.0), y + num(e, "height").getOrElse(0.0))
+      case "ellipse" =>
+        for
+          cx <- num(e, "cx")
+          cy <- num(e, "cy")
+        yield
+          val (rx, ry) = (num(e, "rx").getOrElse(0.0), num(e, "ry").getOrElse(0.0))
+          Rect(cx - rx, cy - ry, cx + rx, cy + ry)
+      case "path" => rectOf(BendPath.pathPoints(e.getAttribute("d")))
+      case _      => rectOf(pointsOf(e.getAttribute("points")))
+
+  /** The points of a shape: the points of a polygon or of a path, or the four sides of an ellipse. */
+  private def shapePoints(e: dom.Element): Vector[Vec] =
+    if e.tagName.equalsIgnoreCase("ellipse") then
+      (for
+        cx <- num(e, "cx")
+        cy <- num(e, "cy")
+        rx <- num(e, "rx")
+        ry <- num(e, "ry")
+      yield Vector(Vec(cx - rx, cy), Vec(cx + rx, cy), Vec(cx, cy - ry), Vec(cx, cy + ry))).getOrElse(Vector.empty)
+    else if e.tagName.equalsIgnoreCase("path") then BendPath.pathPoints(e.getAttribute("d"))
+    else pointsOf(e.getAttribute("points"))
+
+  /** The parts of the arrow `edge`, with the tips `current`. None when the arrow has no Graphviz path.
+    *
+    *   - A spline is a path that is not a halo and that goes from the start to the end of the first path. Each path of
+    *     a color list is a spline.
+    *   - A decoration is a shape near a tip: each of its points is less than about 1.6 lengths of the decoration from
+    *     the tip. A shape of an HTML label is larger, so it is not a decoration.
+    *   - Each other element (a text, an image, a shape) is a part of a label. The elements of one label touch each
+    *     other: the lines of a text, and the cells and the texts of an HTML table.
+    *
+    * The first call marks each element ([[PartAttr]]), and each later call reads the marks.
+    */
+  def partsOf(edge: dom.Element, current: ArrowPosition): Option[EdgeParts] =
+    val elements = edge.querySelectorAll("path, polygon, polyline, ellipse, text, image").toSeq.collect { case e: dom.Element => e }.toVector
+    val halos    = elements.filter(_.classList.contains(SelectableElement.hitAreaClass))
+    val rest     = elements.filterNot(_.classList.contains(SelectableElement.hitAreaClass))
+    val marked   = rest.exists(_.hasAttribute(PartAttr))
+    if marked then
+      def part(name: String) = rest.filter(e => Option(e.getAttribute(PartAttr)).contains(name))
+      val labels = rest
+        .flatMap(e => Option(e.getAttribute(PartAttr)).filter(_.startsWith("label:")).flatMap(_.drop(6).toIntOption).map(_ -> e))
+        .groupMap(_._1)(_._2)
+      val count = labels.keys.maxOption.fold(0)(_ + 1)
+      val splines = part("spline")
+      Option.when(splines.nonEmpty)(EdgeParts(splines, halos, part("head"), part("tail"), Vector.tabulate(count)(i => labels.getOrElse(i, Vector.empty))))
+    else
+      val first = rest.find(e => e.tagName.equalsIgnoreCase("path") && BendPath.parsePath(e.getAttribute("d")).nonEmpty)
+      first.map: path =>
+        val old = BendPath.parsePath(path.getAttribute("d"))
+        val (start, end) = (old.head.p0, old.last.p1)
+        val splines = rest.filter: e =>
+          (e eq path) || (e.tagName.equalsIgnoreCase("path") && !Option(e.getAttribute("fill")).exists(f => f != "none") && {
+            val segs = BendPath.parsePath(e.getAttribute("d"))
+            segs.nonEmpty && (segs.head.p0 - start).length <= 12 && (segs.last.p1 - end).length <= 12
+          })
+        val headTip = Vec(current.endPoint.x, -current.endPoint.y)
+        val tailTip = Vec(current.startPoint.x, -current.startPoint.y)
+        def reach(tip: Vec, base: Vec): Double =
+          val l = (tip - base).length
+          if l > 0.5 then (l max 4) * 1.6 + 3 else 0.0
+        val (headReach, tailReach) = (reach(headTip, end), reach(tailTip, start))
+        def near(e: dom.Element, tip: Vec, r: Double) =
+          r > 0 && !isText(e) && !e.tagName.equalsIgnoreCase("image") && {
+            val ps = shapePoints(e)
+            ps.nonEmpty && ps.forall(p => (p - tip).length <= r)
+          }
+        val others = rest.filterNot(e => splines.exists(_ eq e))
+        val head   = others.filter(e => near(e, headTip, headReach) && (!near(e, tailTip, tailReach) || (centerOf(e).fold(0.0)(c => (c - headTip).length) <= centerOf(e).fold(0.0)(c => (c - tailTip).length))))
+        val tail   = others.filter(e => !head.exists(_ eq e) && near(e, tailTip, tailReach))
+        val labels = groupLabels(others.filterNot(e => head.exists(_ eq e) || tail.exists(_ eq e)))
+        splines.foreach(_.setAttribute(PartAttr, "spline"))
+        head.foreach(_.setAttribute(PartAttr, "head"))
+        tail.foreach(_.setAttribute(PartAttr, "tail"))
+        labels.zipWithIndex.foreach((group, i) => group.foreach(_.setAttribute(PartAttr, s"label:$i")))
+        EdgeParts(splines, halos, head, tail, labels)
+
+  /** The labels of the elements `elements`: the elements that touch each other are one label. */
+  private def groupLabels(elements: Vector[dom.Element]): Vector[Vector[dom.Element]] =
+    val rects  = elements.map(rectOfElement)
+    val parent = Array.tabulate(elements.size)(identity)
+    def find(i: Int): Int = if parent(i) == i then i else { parent(i) = find(parent(i)); parent(i) }
+    def join(i: Int, j: Int): Unit = parent(find(i)) = find(j)
+    def size(e: dom.Element) = num(e, "font-size").getOrElse(14.0)
+    for
+      i <- elements.indices
+      j <- (i + 1) until elements.size
+      ri <- rects(i)
+      rj <- rects(j)
+    do
+      val (ei, ej) = (elements(i), elements(j))
+      val touch =
+        if isText(ei) && isText(ej) then
+          // Two lines of one text: one above the other, with less than one and a half lines between them.
+          ri.x0 <= rj.x1 && rj.x0 <= ri.x1 && math.abs(num(ei, "y").getOrElse(0.0) - num(ej, "y").getOrElse(0.0)) <= 1.5 * (size(ei) max size(ej))
+        else if isText(ei) || isText(ej) then ri.intersects(rj)
+        else ri.grow(0.5).intersects(rj)
+      if touch then join(i, j)
+    elements.indices.groupBy(find).toVector.sortBy(_._2.min).map(_._2.sorted.map(elements).toVector)
+
+  /** The point and the direction of the path `segments` at half of its length. */
+  private def middle(segments: Vector[Cubic]): (Vec, Vec) =
+    val mid  = BendPath.pointAtHalf(segments)
+    val pts  = segments.flatMap(s => (0 to 16).map(i => s.at(i / 16.0)))
+    val i    = pts.indices.minByOption(k => (pts(k) - mid).length).getOrElse(0)
+    val dir  = (pts((i + 1) min (pts.size - 1)) - pts((i - 1) max 0)).unit.getOrElse(Vec(1, 0))
+    (mid, dir)
+
   /** Draw the arrow `edge` again: from `source` through `bends` (points of the SVG) to `target`.
     *
     * `current` is the position of the arrow as the SVG draws it now: its end tips, in the frame of the drawing. The
     * decorations turn from these tips to the new tips. The result is the new position, in the same frame. None when
     * the path of the arrow is not a Graphviz path.
+    *
+    * Each path of the arrow gets the new route: also each path of a color list. Each label moves as one group, with
+    * its anchor: the middle of the path for the main label and the external label, and the tip for the head label
+    * and the tail label. A label keeps its side and its distance from the path at its anchor, and it moves off the
+    * path when the new path goes through it.
     */
   def reroute(edge: dom.Element, current: ArrowPosition, source: NodeShape, target: NodeShape, bends: Vector[Vec]): Option[ArrowPosition] =
-    val paths   = edge.querySelectorAll("path").toSeq.collect { case e: dom.Element => e }
-    val halos   = paths.filter(_.classList.contains(SelectableElement.hitAreaClass))
-    val splines = paths.find(p => !p.classList.contains(SelectableElement.hitAreaClass)).toSeq
-    val old     = splines.headOption.map(p => BendPath.parsePath(p.getAttribute("d"))).getOrElse(Vector.empty)
-    Option.when(old.nonEmpty):
-      val headTip = Vec(current.endPoint.x, -current.endPoint.y)
-      val tailTip = Vec(current.startPoint.x, -current.startPoint.y)
-      val (oldStart, oldEnd) = (old.head.p0, old.last.p1)
-      def decoration(tip: Vec, base: Vec): Double =
-        val l = (tip - base).length
-        if l > 0.5 then l else 0.0
-      val headLength = decoration(headTip, oldEnd)
-      val tailLength = decoration(tailTip, oldStart)
-      val route      = BendPath.route(source, target, bends, headLength, tailLength)
-      val d          = BendPath.pathData(route.segments)
-      (splines ++ halos).foreach(_.setAttribute("d", d))
-      // The decorations: each other shape of the arrow belongs to the nearest end with a decoration.
-      val oldHead  = ArrowEnd(headTip, (headTip - oldEnd).unit.getOrElse(route.head.direction))
-      val oldTail  = ArrowEnd(tailTip, (tailTip - oldStart).unit.getOrElse(route.tail.direction))
-      val moveHead = BendPath.endMove(oldHead, route.head)
-      val moveTail = BendPath.endMove(oldTail, route.tail)
-      val keep     = (splines ++ halos).toSet
-      edge.querySelectorAll("polygon, polyline, ellipse, path").toSeq.collect { case e: dom.Element if !keep.contains(e) => e }.foreach: e =>
-        centerOf(e).foreach: c =>
-          val toHead = (c - headTip).length
-          val toTail = (c - tailTip).length
-          val move =
-            if headLength > 0 && (tailLength == 0 || toHead <= toTail) then Some(moveHead)
-            else if tailLength > 0 then Some(moveTail)
-            else None
-          move.foreach(mapShape(e, _))
-      // The labels: a label moves with its nearest anchor.
-      val oldMid  = BendPath.pointAtHalf(old)
-      val newMid  = BendPath.pointAtHalf(route.segments)
-      val anchors = Vector(tailTip -> route.tail.tip, oldMid -> newMid, headTip -> route.head.tip)
-      edge.querySelectorAll("text").toSeq.collect { case e: dom.Element => e }.foreach: t =>
+    partsOf(edge, current).flatMap: parts =>
+      val old = BendPath.parsePath(parts.splines.head.getAttribute("d"))
+      Option.when(old.nonEmpty):
+        val headTip = Vec(current.endPoint.x, -current.endPoint.y)
+        val tailTip = Vec(current.startPoint.x, -current.startPoint.y)
+        val (oldStart, oldEnd) = (old.head.p0, old.last.p1)
+        def decoration(tip: Vec, base: Vec, shapes: Vector[dom.Element]): Double =
+          val l = (tip - base).length
+          if l > 0.5 && shapes.nonEmpty then l else 0.0
+        val headLength = decoration(headTip, oldEnd, parts.head)
+        val tailLength = decoration(tailTip, oldStart, parts.tail)
+        // The frames of the old path, for the first mark of a label.
+        val oldHead = ArrowEnd(headTip, (headTip - oldEnd).unit.getOrElse(Vec(1, 0)))
+        val oldTail = ArrowEnd(tailTip, (tailTip - oldStart).unit.getOrElse(Vec(-1, 0)))
+        val anchors = parts.labels.indices.map(i => i -> Option(edge.getAttribute(labelAttr(i))).flatMap(LabelAnchor.parse)).toMap
+        val oldMid  = middle(old)
+        val firstAnchors =
+          parts.labels.zipWithIndex.collect:
+            case (group, i) if anchors(i).isEmpty =>
+              group.flatMap(rectOfElement).reduceOption(_.union(_)).map: box =>
+                val c = box.center
+                val anchor = labelAnchorOf(edge, c, tailTip, oldMid._1, headTip)
+                val (p, u) = anchor match
+                  case Anchor.Tail => (oldTail.tip, oldTail.direction)
+                  case Anchor.Mid  => oldMid
+                  case Anchor.Head => (oldHead.tip, oldHead.direction)
+                val n = Vec(-u.y, u.x)
+                val a = LabelAnchor(anchor, (c - p).dot(u), (c - p).dot(n), (box.x1 - box.x0) / 2, (box.y1 - box.y0) / 2)
+                edge.setAttribute(labelAttr(i), a.text)
+                i -> a
+        val labelAnchors = anchors.collect { case (i, Some(a)) => i -> a } ++ firstAnchors.flatten
+        val route = BendPath.route(source, target, bends, headLength, tailLength)
+        val d     = BendPath.pathData(route.segments)
+        (parts.splines ++ parts.halos).foreach(_.setAttribute("d", d))
+        // The decorations turn and move with their end.
+        val moveHead = BendPath.endMove(oldHead, route.head)
+        val moveTail = BendPath.endMove(oldTail, route.tail)
+        if headLength > 0 then parts.head.foreach(mapShape(_, moveHead))
+        if tailLength > 0 then parts.tail.foreach(mapShape(_, moveTail))
+        // The labels: each label moves as one group, to its anchor on the new path.
+        val newMid  = middle(route.segments)
+        val samples = route.segments.flatMap(s => (0 to 24).map(i => s.at(i / 24.0)))
+        parts.labels.zipWithIndex.foreach: (group, i) =>
+          for
+            a   <- labelAnchors.get(i)
+            box <- group.flatMap(rectOfElement).reduceOption(_.union(_))
+          do
+            val (p, u) = a.anchor match
+              case Anchor.Tail => (route.tail.tip, route.tail.direction)
+              case Anchor.Mid  => newMid
+              case Anchor.Head => (route.head.tip, route.head.direction)
+            val n    = Vec(-u.y, u.x)
+            val side = if a.across >= 0 then n else n * -1
+            def onPath(c: Vec): Boolean =
+              val r = Rect(c.x - a.halfW, c.y - a.halfH, c.x + a.halfW, c.y + a.halfH).grow(1)
+              samples.exists(r.holds)
+            val wanted = p + u * a.along + n * a.across
+            val target = Iterator.iterate(wanted)(_ + side * 2).take(200).find(c => !onPath(c)).getOrElse(wanted)
+            val delta  = target - box.center
+            group.foreach(e => moveElement(e, delta))
+        def drawing(v: Vec) = Point(v.x, -v.y)
+        val controls = route.segments.headOption.map(_.p0).toList ++ route.segments.flatMap(s => List(s.c1, s.c2, s.p1))
+        ArrowPosition(drawing(route.tail.tip), drawing(route.head.tip), controls.map(drawing))
+
+  /** The anchor of a label with its center at `c`: the part of the arrow of the nearest label center of Graphviz
+    * (`lp` and `xlp` for the middle, `head_lp` and `tail_lp` for the tips, see `Graphviz.markLabelCenters`). With no
+    * label center, the nearest of the tail tip, the middle of the path and the head tip.
+    */
+  private def labelAnchorOf(edge: dom.Element, c: Vec, tailTip: Vec, mid: Vec, headTip: Vec): Anchor =
+    def at(name: String): Option[Vec] =
+      Option(edge.getAttribute(s"data-gx-$name")).map(_.split(',').flatMap(_.trim.toDoubleOption)).collect { case Array(x, y) => Vec(x, y) }
+    val marked = Seq("lp" -> Anchor.Mid, "xlp" -> Anchor.Mid, "head-lp" -> Anchor.Head, "tail-lp" -> Anchor.Tail).flatMap((n, a) => at(n).map(_ -> a))
+    val choices = if marked.nonEmpty then marked else Seq(tailTip -> Anchor.Tail, mid -> Anchor.Mid, headTip -> Anchor.Head)
+    choices.minBy((p, _) => (p - c).length)._2
+
+  /** Move a text, an image or a shape by `delta`. */
+  private def moveElement(e: dom.Element, delta: Vec): Unit =
+    e.tagName.toLowerCase match
+      case "text" | "image" | "rect" =>
         for
-          x <- num(t, "x")
-          y <- num(t, "y")
+          x <- num(e, "x")
+          y <- num(e, "y")
         do
-          val p          = Vec(x, y)
-          val (from, to) = anchors.minBy((a, _) => (p - a).length)
-          val moved      = p + (to - from)
-          t.setAttribute("x", fmt(moved.x))
-          t.setAttribute("y", fmt(moved.y))
-      def drawing(v: Vec) = Point(v.x, -v.y)
-      val controls = route.segments.headOption.map(_.p0).toList ++ route.segments.flatMap(s => List(s.c1, s.c2, s.p1))
-      ArrowPosition(drawing(route.tail.tip), drawing(route.head.tip), controls.map(drawing))
+          e.setAttribute("x", fmt(x + delta.x))
+          e.setAttribute("y", fmt(y + delta.y))
+      case _ => mapShape(e, _ + delta)
 
   /** The position `current` of the arrow `edge`, with each end at the drawn tip of its decoration.
     *
     * Graphviz stops an arrowhead a small distance before the end of the arrow, and the stroke of the head covers the
     * gap. A copy of the arrow with a thinner stroke shows the gap. Thus the tip here is the point of the decoration
-    * that is farthest along the end of the path. An end with no decoration stays.
+    * that is farthest along the end of the path. An end with no decoration stays. A label is not a decoration (see
+    * [[partsOf]]).
     */
   def drawnTips(edge: dom.Element, current: ArrowPosition): ArrowPosition =
-    val spline = edge.querySelectorAll("path").toSeq.collect { case e: dom.Element => e }.find(p => !p.classList.contains(SelectableElement.hitAreaClass))
-    val old    = spline.map(p => BendPath.parsePath(p.getAttribute("d"))).getOrElse(Vector.empty)
-    if old.isEmpty then current
-    else
-      val keep    = spline.toSet
-      val headTip = Vec(current.endPoint.x, -current.endPoint.y)
-      val tailTip = Vec(current.startPoint.x, -current.startPoint.y)
-      val points =
-        edge.querySelectorAll("polygon, polyline, ellipse, path").toSeq.collect:
-          case e: dom.Element if !keep.contains(e) && !e.classList.contains(SelectableElement.hitAreaClass) => e
-        .flatMap: e =>
-          if e.tagName.equalsIgnoreCase("ellipse") then
-            (for
-              cx <- num(e, "cx")
-              cy <- num(e, "cy")
-              rx <- num(e, "rx")
-              ry <- num(e, "ry")
-            yield Vector(Vec(cx - rx, cy), Vec(cx + rx, cy), Vec(cx, cy - ry), Vec(cx, cy + ry))).getOrElse(Vector.empty)
-          else if e.tagName.equalsIgnoreCase("path") then BendPath.pathPoints(e.getAttribute("d"))
-          else pointsOf(e.getAttribute("points"))
-      def tip(at: Vec, base: Vec, other: Vec): Vec =
-        (at - base).unit.filter(_ => (at - base).length > 0.5).fold(at): dir =>
-          val own = points.filter(p => (p - at).length <= (p - other).length)
-          own.map(p => (p - base).dot(dir)).maxOption.fold(at)(far => base + dir * far)
-      val head = tip(headTip, old.last.p1, tailTip)
-      val tail = tip(tailTip, old.head.p0, headTip)
-      current.copy(startPoint = Point(tail.x, -tail.y), endPoint = Point(head.x, -head.y))
+    partsOf(edge, current).fold(current): parts =>
+      val old = BendPath.parsePath(parts.splines.head.getAttribute("d"))
+      if old.isEmpty then current
+      else
+        val headTip = Vec(current.endPoint.x, -current.endPoint.y)
+        val tailTip = Vec(current.startPoint.x, -current.startPoint.y)
+        def tip(at: Vec, base: Vec, shapes: Vector[dom.Element]): Vec =
+          (at - base).unit.filter(_ => (at - base).length > 0.5).fold(at): dir =>
+            shapes.flatMap(shapePoints).map(p => (p - base).dot(dir)).maxOption.fold(at)(far => base + dir * far)
+        val head = tip(headTip, old.last.p1, parts.head)
+        val tail = tip(tailTip, old.head.p0, parts.tail)
+        current.copy(startPoint = Point(tail.x, -tail.y), endPoint = Point(head.x, -head.y))
 
   /** The center of a decoration: the center of its box. */
   private def centerOf(e: dom.Element): Option[Vec] =

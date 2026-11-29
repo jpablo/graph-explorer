@@ -47,7 +47,9 @@ class LayoutFileSpec extends FunSuite with TestHelpers with LoggedChecks:
   private val path = "/w/arch.dot"
   private val dot  = "digraph G {\n  a -> b\n  b -> c\n}\n"
 
-  private val stored = DiagramLayout(nodes = Map("a" -> NodePlace(0, 0), "b" -> NodePlace(100, 50)))
+  // Each node of `dot` has a place. A node with no place gets a place that the render computes (ADR 0004), and the
+  // tests of the side file compare the whole layout.
+  private val stored = DiagramLayout(nodes = Map("a" -> NodePlace(0, 0), "b" -> NodePlace(100, 50), "c" -> NodePlace(207, -63)))
 
   private final class View(val state: ViewerState, val shell: FakeDesktopShell):
     val drawing = state.drawing.observe(using state.owner)
@@ -151,6 +153,16 @@ class LayoutFileSpec extends FunSuite with TestHelpers with LoggedChecks:
         same(view.state.documentIsDirty, false, "the load of the side file made the view dirty")
         check(!view.state.history.canUndoNow, "the load of the side file is a step of the history")
 
+  test("C1: a node with no place in the side file gets a computed place, and the view stays clean"):
+    val partial = DiagramLayout(nodes = Map("a" -> NodePlace(0, 0), "b" -> NodePlace(100, 50)))
+    withFile(Some(DiagramLayout.render(partial))): view =>
+      for _ <- Waits.settle(view.layout.point("c").isDefined, 5000)
+      yield
+        check(view.layout.point("c").isDefined, s"the node c has no computed place: ${view.layout}")
+        same(view.layout.copy(nodes = view.layout.nodes - "c"), partial, "the computed place changed the other places")
+        same(view.state.documentIsDirty, false, "the computed place made the view dirty")
+        check(!view.state.history.canUndoNow, "the computed place is a step of the history")
+
   test("a file with no side file draws its automatic layout after the read"):
     withFile(None): view =>
       same(view.layout, DiagramLayout.empty, "the layout of a file with no side file")
@@ -229,6 +241,8 @@ class LayoutFileSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   // B4, found on 2026-11-28. The late read changed only the current entry of the history. Each older snapshot still
   // held the empty layout, so an undo of an edit of the source removed the layout and the manual mode.
+  private def withoutD(layout: DiagramLayout): DiagramLayout = layout.copy(nodes = layout.nodes - "d")
+
   test("after a late read of the side file, undo and redo of an edit of the source keep the stored layout"):
     val reply  = Promise[Unit]()
     val edited = dot.replace("b -> c", "b -> c\n  c -> d")
@@ -240,8 +254,9 @@ class LayoutFileSpec extends FunSuite with TestHelpers with LoggedChecks:
         _ = view.state.sourceText.set(edited)
         _ = check(view.state.history.canUndoNow, "precondition: the edit of the source is not a step")
         _ = reply.success(())
-        _ <- Waits.settle(view.layout == stored, 5000)
-        _ = same(view.layout, stored, "precondition: the late read did not apply")
+        // The new node d has no place, so it gets a place that the render computes, in the step of the edit (ADR 0004).
+        _ <- Waits.settle(withoutD(view.layout) == stored && view.layout.point("d").isDefined, 5000)
+        _ = same(withoutD(view.layout), stored, "precondition: the late read did not apply")
         _ = view.state.history.undo()
         _ <- Waits.after(50)
         _ = same(view.state.sourceText.now(), dot, "the undo did not put back the source")
@@ -251,7 +266,8 @@ class LayoutFileSpec extends FunSuite with TestHelpers with LoggedChecks:
         _ <- Waits.after(50)
       yield
         same(view.state.sourceText.now(), edited, "the redo did not put back the edit")
-        same(view.layout, stored, "the redo removed the stored layout")
+        same(withoutD(view.layout), stored, "the redo removed the stored layout")
+        check(view.layout.point("d").isDefined, s"the redo removed the computed place of d: ${view.layout}")
         same(view.state.layoutIsDirty, false, "the redo made the layout dirty")
 
   test("a change of the layout before the read of the side file ends wins over the read"):
@@ -266,7 +282,10 @@ class LayoutFileSpec extends FunSuite with TestHelpers with LoggedChecks:
         _ = reply.success(())
         _ <- Waits.settle(view.drawing.now().nonEmpty, 5000).flatMap(_ => Waits.after(100))
       yield
-        same(view.layout, frozen, "the read of the side file replaced the change of the person")
+        // Freeze had no drawing, so it set only the mode. The first drawing then gives each node a computed place
+        // (ADR 0004). The read of the side file does not replace the layout of the person.
+        same(view.layout.copy(nodes = Map.empty), frozen, "the read of the side file replaced the change of the person")
+        check(view.layout.nodes != stored.nodes, s"the layout took the places of the side file: ${view.layout}")
         same(view.state.documentIsDirty, true, "the view is clean, but its layout is not the side file")
 
   test("the canvas shows the first drawing of a file with a side file with no layout transition"):
@@ -382,7 +401,7 @@ class LayoutFileSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   // B3, found on 2026-11-28. A save over a side file that changed on disk said "Reload the diagram and try again",
   // and the app has no such command. The base revision did not change, so each later save gave the conflict again.
-  private val theirs = DiagramLayout(nodes = Map("a" -> NodePlace(-40, 0), "c" -> NodePlace(40, 40)))
+  private val theirs = DiagramLayout(nodes = Map("a" -> NodePlace(-40, 0), "b" -> NodePlace(-40, -90), "c" -> NodePlace(40, 40)))
 
   /** Open the file with [[stored]] on disk, change the layout in the view, put `onDisk` on disk (`None`: remove the
     * side file), and save. The save must report a conflict.

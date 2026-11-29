@@ -135,8 +135,17 @@ object BendPath:
     * @param tailLength the length of the tail decoration: the path starts this far after the tail tip.
     */
   def route(source: NodeShape, target: NodeShape, bends: Vector[Vec], headLength: Double, tailLength: Double): Route =
-    val firstToward = bends.headOption.getOrElse(target.center)
-    val lastToward  = bends.lastOption.getOrElse(source.center)
+    // A self loop with one bend: the tail and the head use the same ray, and the curve goes out to the bend and back
+    // on itself. Thus the tail leaves on a ray that turns by `LoopAngle` to one side of the bend, and the head comes
+    // back on a ray that turns by the same angle to the other side. The curve still goes through the bend.
+    val loop = source == target && bends.size == 1
+    def turned(angle: Double): Vec =
+      val c = source.center
+      val r = bends.head - c
+      val (cos, sin) = (math.cos(angle), math.sin(angle))
+      c + Vec(r.x * cos - r.y * sin, r.x * sin + r.y * cos)
+    val firstToward = if loop then turned(LoopAngle) else bends.headOption.getOrElse(target.center)
+    val lastToward  = if loop then turned(-LoopAngle) else bends.lastOption.getOrElse(source.center)
     val tail        = end(exit(source, firstToward), firstToward, source.center)
     val head        = end(exit(target, lastToward), lastToward, target.center)
     // The path stops at the base of a decoration. A bend nearer than the decoration length keeps a short part.
@@ -145,6 +154,9 @@ object BendPath:
       e.tip - e.direction * (length min (room * 0.9)).max(0)
     val points = (base(tail, firstToward, tailLength) +: bends) :+ base(head, lastToward, headLength)
     Route(catmullRom(points), head, tail)
+
+  /** The half angle between the two rays of a self loop with one bend, in radians (30 degrees). */
+  val LoopAngle: Double = math.Pi / 6
 
   /** The end at `tip` of an arrow that comes from `from`: its direction points from `from` to the tip, or to the
     * center of the node when the two points are the same.

@@ -596,6 +596,7 @@ case class ViewerState(
 
   // -------- storage ------------
   initializePersistence()
+  watchFreeLayoutDrawings()
 
   def allNodeIds(): Set[NodeId] =
     fullGraphNow().nodeIds

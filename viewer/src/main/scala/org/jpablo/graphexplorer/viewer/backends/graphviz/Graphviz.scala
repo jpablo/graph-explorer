@@ -9,6 +9,7 @@ import org.jpablo.graphexplorer.viewer.domUtils.{parseSVG, querySelectorAllT}
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.graphviz.html.ImageDim
+import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
 import upickle.default.*
 
 import scala.concurrent.Future
@@ -29,7 +30,17 @@ case class SvgWithPositions(
     /** The label of each subgraph, by its name (Graphviz only). A free layout gives each group the room for its label
       * (see `ClusterLabelRoom`).
       */
-    groupLabels: Map[String, ClusterLabelRoom.GroupLabel] = Map.empty
+    groupLabels: Map[String, ClusterLabelRoom.GroupLabel] = Map.empty,
+    /** The warnings of Graphviz for this render, for example "some nodes with margin (3.20,3.20) touch". */
+    warnings: String = "",
+    /** In a free layout: Some when `neato` drew each arrow straight, because nodes touch. It holds the ids of two nodes
+      * that touch, or nothing when the geometry finds none (see `GraphvizRenderer.drawGraph`).
+      */
+    touching: Option[Seq[String]] = None,
+    /** In a free layout: the place that the renderer computed for each drawn node with no stored place, by its id, in
+      * the frame of the layout. The drawing has each such node at this place. The state stores the places (ADR 0004).
+      */
+    placed: Map[String, LayoutPoint] = Map.empty
 )
 
 /** Backend-neutral render result (the slice both engines expose). */
@@ -117,7 +128,8 @@ class Graphviz(viz: Viz):
         val edgePos      = simplegraph.getEdgePos(graph)
         val svg          = parseSVG(result_svg)
         Graphviz.addEdgeHitAreas(svg.ref)
-        SvgWithPositions(svg, edgePos, simplegraph.getNodePos(graph), Graphviz.nodeSizes(graph), ClusterLabelRoom.labels(graph))
+        Graphviz.markLabelCenters(svg.ref, graph)
+        SvgWithPositions(svg, edgePos, simplegraph.getNodePos(graph), Graphviz.nodeSizes(graph), ClusterLabelRoom.labels(graph), result.errors)
       else
         dom.console.group("Graphviz.renderToSvg")
         dom.console.error(dot.value)
@@ -135,6 +147,26 @@ object Graphviz:
       .flatMap: node =>
         (node.width.flatMap(_.toDoubleOption) zip node.height.flatMap(_.toDoubleOption)).map((w, h) => node.name -> (w * 72, h * 72))
       .toMap
+
+  /** Put the center of each label of an arrow on its group in the SVG, in the frame of the SVG (the y axis down):
+    * `data-gx-lp`, `data-gx-xlp`, `data-gx-head-lp` and `data-gx-tail-lp`. An arrow with bend points moves each
+    * label with the part of the arrow that the label belongs to (see `BendRender`). Only an arrow with an `id` gets
+    * them, because the id finds its group in the SVG.
+    */
+  private[graphviz] def markLabelCenters(svg: dom.svg.SVG, graph: SimpleGraph): Unit =
+    val edges = graph.edges.getOrElse(Nil).filter(e => e.lp.isDefined || e.xlp.isDefined || e.head_lp.isDefined || e.tail_lp.isDefined)
+    if edges.nonEmpty then
+      val byId = svg.querySelectorAllT[dom.Element]("g.edge").map(e => e.id -> e).toMap
+      for
+        edge <- edges
+        id   <- edge.id
+        g    <- byId.get(id)
+        (name, value) <- Seq("lp" -> edge.lp, "xlp" -> edge.xlp, "head-lp" -> edge.head_lp, "tail-lp" -> edge.tail_lp)
+        text <- value
+      do
+        text.split(',').map(_.trim.toDoubleOption) match
+          case Array(Some(x), Some(y)) => g.setAttribute(s"data-gx-$name", s"$x,${-y}")
+          case _                       => ()
 
   /** Graphviz edges are thin splines — a hard click target, same as Mermaid's
     * (see MermaidBackend.addEdgeHitAreas). Clone each edge group's spline as an

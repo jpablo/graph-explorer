@@ -204,4 +204,26 @@ class BendPathSpec extends FunSuite:
     assertEquals(BendPath.parsePath("M1,2C3,4 5,6 7,8 9,10 11,12 13,14").size, 2)
     assertEquals(BendPath.parsePath("not a path"), Vector.empty)
 
+  // ------------------------------------------------------------ a self loop
+
+  test("C7: a self loop with one bend draws a loop through the bend, not a spike"):
+    val node  = NodeShape.Ellipse(Vec(0, 0), 27, 18)
+    val bend  = Vec(0, -90)
+    val route = BendPath.route(node, node, Vector(bend), 10, 0)
+    // The tail and the head leave the node at two different points of its border.
+    val gap = (route.head.tip - route.tail.tip).length
+    assert(gap >= 15, s"the tail and the head of the loop are at the same point: tail ${route.tail.tip}, head ${route.head.tip}")
+    // The curve goes through the bend.
+    val samples = route.segments.flatMap(s => (0 to 32).map(i => s.at(i / 32.0)))
+    val nearest = samples.map(p => (p - bend).length).min
+    assert(nearest <= 1e-6, s"the loop does not go through the bend: nearest $nearest")
+    // The loop has a width: a point of the curve is away from the line from the center to the bend.
+    val width = samples.map(p => math.abs(p.x)).max
+    assert(width >= 10, s"the loop has no width (a spike): $width")
+
+  test("C7: an arrow between two nodes with one bend keeps its route"):
+    val route = BendPath.route(source, target, Vector(Vec(150, 90)), 10, 0)
+    near(route.tail.tip, BendPath.exit(source, Vec(150, 90)), "the tail")
+    near(route.head.tip, BendPath.exit(target, Vec(150, 90)), "the head")
+
 end BendPathSpec

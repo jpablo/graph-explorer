@@ -2,12 +2,14 @@ package org.jpablo.graphexplorer.viewer.state
 
 import com.raquo.airstream.core.Signal
 import com.raquo.airstream.state.Var
-import org.jpablo.graphexplorer.gxcore.layout.FreeLayout
+import org.jpablo.graphexplorer.gxcore.layout.{FreeLayout, FreePlacement}
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.backends.Renderer
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementIds, GroupId, GroupMemberId, NodeId}
 import org.jpablo.graphexplorer.viewer.utils.ClientPoint
+
+import scala.scalajs.js
 
 /** The manual layout of a diagram (ADR 0004).
   *
@@ -118,6 +120,74 @@ trait ManualLayoutOps:
   def arrangeLayout(): Unit =
     layout.update(_.arranged)
 
+  // ------------------------------------------------------------ the places of the renderer (ADR 0004)
+
+  /** The two nodes of the last message about nodes that touch, or None. The message shows once for each drawing
+    * with nodes that touch, not on each render.
+    */
+  private var lastTouching = Option.empty[Seq[String]]
+
+  /** Watch the drawings of the free layout. The view calls this one time, after its drawing signal exists.
+    *
+    *   - A drawn node with no stored place has a place that the renderer computed (`SvgWithPositions.placed`). The
+    *     layout stores it, in the step of the change that made the node ([[UndoOps.adoptComputedLayout]]). Thus the
+    *     node stays where the person sees it, and one undo of that change removes the node and its place.
+    *   - When nodes touch, Graphviz draws each arrow straight. A short message names two of the nodes.
+    */
+  private[state] def watchFreeLayoutDrawings(): Unit =
+    svgWithPositions.foreach: drawn =>
+      val graph  = fullGraphNow().nodeIds
+      val stored = layout.now()
+      val places = drawn.fold(Map.empty[String, LayoutPoint])(_.placed).filter((id, _) => graph.contains(NodeId(id)) && stored.point(id).isEmpty)
+      // The places go into the layout after the transactions of this render, in a microtask: the history then knows
+      // the change that drew the node, and the canvas has the view of the new drawing. Else the new render of the
+      // places measures the screen matrix of the old view (`LayoutStabilityOps.beforeLayoutSwap`), and the drawing
+      // jumps. The microtask runs before the browser paints, and the drawing of the places is the same picture.
+      if places.nonEmpty then
+        js.Promise.resolve[Unit](()).`then`[Unit](_ => adoptRenderedPlaces(places)): Unit
+      val touching = drawn.flatMap(_.touching)
+      if touching != lastTouching then
+        lastTouching = touching
+        touching.foreach: ids =>
+          infoBus.emit(ManualLayoutOps.touchMessage(ids))
+
+  /** The places that the render computed and the layout took, by node id (see [[watchFreeLayoutDrawings]]). A place
+    * here is not a change of the person, so it does not make the file dirty (`Persistence.layoutDirty`).
+    */
+  lazy val computedPlaces: Var[Map[String, LayoutPoint]] = Var(Map.empty)
+
+  /** Store the places `places` of the renderer for the nodes that still have no stored place.
+    *
+    * After a change of the text, the drawing shows the graph of the old text until the paced parse of the new text
+    * comes. An undo of the edit that added a node gives such a drawing: the old graph with the node, and the layout
+    * with no place for it. Thus the places go in only when the graph is the parse of the text. The parse draws the
+    * diagram again, and that drawing gives the places.
+    */
+  private def adoptRenderedPlaces(places: Map[String, LayoutPoint]): Unit =
+    val stored = layout.now()
+    val graph  = fullGraphNow().nodeIds
+    val fresh  = places.filter((id, _) => stored.point(id).isEmpty && graph.contains(NodeId(id)))
+    if fresh.nonEmpty && stored.isManual && phases.graphInSyncNow && history.adoptComputedLayout(stored.placed(fresh)) then
+      computedPlaces.update(_ ++ fresh)
+
+  // ------------------------------------------------------------ the nodes that touch (ADR 0004)
+
+  /** The box of each drawn node, by its id, in the frame of the layout. A node with no size uses the default size. */
+  private def drawnBoxesNow(): Map[String, FreePlacement.Box] =
+    drawingObs.now().fold(Map.empty[String, FreePlacement.Box]): drawn =>
+      val active   = activeLayoutObs.now()
+      val (dx, dy) = layoutOffsetNow()
+      drawn.nodePositions.map: (id, p) =>
+        val (w, h) = drawn.nodeSizes.getOrElse(id, ManualLayoutOps.DefaultNodeSize)
+        id -> FreePlacement.Box.around(active.point(id).getOrElse(LayoutPoint(p.x + dx, p.y + dy)), w, h)
+
+  /** The extra move on the grid that keeps the nodes `moving` (their boxes at their new places) away from each other
+    * drawn node. Zero when no moved node touches a node that does not move.
+    */
+  private def touchFreeShift(moving: Map[String, FreePlacement.Box]): (Double, Double) =
+    val still = drawnBoxesNow() -- moving.keySet
+    FreePlacement.freeShift(moving.values.toSeq, still.values.toSeq, ManualLayoutOps.GridPt)
+
   /** Store the position of each node of `points`. Each other node keeps its position. */
   def placeNodes(points: Map[NodeId, LayoutPoint]): Unit =
     if points.nonEmpty then layout.update(_.placed(points.map((id, p) => id.value -> p)))
@@ -133,7 +203,17 @@ trait ManualLayoutOps:
     // The bends of an arrow with both ends in the move go with the nodes: the arrow keeps its shape, as during the
     // drag. The bends of an arrow with one moved end stay where the person put them.
     val within = FreeLayout.arrowKeysWithin(fullGraphNow(), ids)
-    val moved  = stored.placed(start.map((id, p) => id.value -> p)).movedBy(ids.map(_.value), dx, dy, within)
+    val base   = stored.placed(start.map((id, p) => id.value -> p))
+    // A move never stores a place where a moved node touches a node that does not move: neato then draws each arrow
+    // straight. The moved nodes go together to the nearest free place on the grid, so the snap stays.
+    val boxes = drawnBoxesNow()
+    val moving = ids.toSeq.flatMap: id =>
+      for
+        b <- boxes.get(id.value)
+        p <- base.point(id.value)
+      yield id.value -> FreePlacement.Box.around(LayoutPoint(p.x + dx, p.y + dy), b.width, b.height)
+    val (ex, ey) = touchFreeShift(moving.toMap)
+    val moved    = base.movedBy(ids.map(_.value), dx + ex, dy + ey, within)
     layout.set(moved.placed(ids.flatMap(id => moved.point(id.value).map(p => id.value -> p.rounded)).toMap))
 
   // ------------------------------------------------------------ the drag of nodes (part 2)
@@ -316,11 +396,22 @@ trait ManualLayoutOps:
     * Auto goes off, as for a drag: else the next layout fits the view again, and the new node is not where the person
     * put it.
     */
-  private[state] def setGraphWithPlaces(next: ViewerGraph, places: Seq[(NodeId, LayoutPoint)]): Unit =
+  private[state] def setGraphWithPlaces(
+      next:   ViewerGraph,
+      places: Seq[(NodeId, LayoutPoint)],
+      sizes:  Seq[(Double, Double)] = Seq.empty
+  ): Unit =
     if autoFit.now() then autoFit.set(false)
+    // A new node never goes where it touches a drawn node. The new nodes move as one block to the nearest free place
+    // on the grid. The size of a new node is an estimate, because the render gives the size.
+    val moving = places.zipWithIndex.map:
+      case ((id, p), i) =>
+        val (w, h) = sizes.lift(i).getOrElse(ManualLayoutOps.DefaultNodeSize)
+        id.value -> FreePlacement.Box.around(p, w, h)
+    val (ex, ey) = touchFreeShift(moving.toMap)
     Var.set(
       phases.fullGraphV -> next,
-      layout            -> layout.now().placed(places.map((id, p) => id.value -> p).toMap)
+      layout            -> layout.now().placed(places.map((id, p) => id.value -> LayoutPoint(p.x + ex, p.y + ey)).toMap)
     )
 
   /** Remove the selected or the hidden elements `ids` from the graph, with the places of the deleted nodes and the
@@ -374,8 +465,19 @@ trait ManualLayoutOps:
     */
   def setArrowBends(id: ArrowId, points: Vector[LayoutPoint]): Unit =
     arrowKeyNow(id).foreach: key =>
-      val next = layout.now().withBends(key, points.map(_.rounded))
-      if next != layout.now() then layout.set(next)
+      // With no pinned node in the drawing, the render has no offset from the drawing to the layout, and it cannot
+      // draw a bend (see `BendRender.offset`). Thus the first bend pins the drawn nodes first, as Freeze does, in the
+      // same change. The canvas gave the bend in the frame of the drawing (`layoutOffsetNow` is zero), and the pins
+      // are in that frame too.
+      val stored = layout.now()
+      val base   = if points.nonEmpty && !hasPinnedDrawnNodeNow then stored.placed(nodePlacesNow().map((n, p) => n.value -> p)) else stored
+      val next   = base.withBends(key, points.map(_.rounded))
+      if next != stored then layout.set(next)
+
+  /** True when a drawn node of the full graph has a stored position: the drawing then has an offset to the layout. */
+  private def hasPinnedDrawnNodeNow: Boolean =
+    val active = activeLayoutObs.now()
+    drawnCentersNow().keysIterator.exists(id => active.point(id.value).isDefined)
 
   /** The time of the last removal of a bend with a double-click, from `Date.now`. The double-click event comes after
     * the new render, on the new svg, and it must not add a node there.
@@ -446,6 +548,15 @@ trait ManualLayoutOps:
 end ManualLayoutOps
 
 object ManualLayoutOps:
+
+  /** The size of the default node of Graphviz, in points: the size of a node with no size in the drawing. */
+  val DefaultNodeSize: (Double, Double) = (54.0, 36.0)
+
+  /** The message when nodes touch, and Graphviz draws each arrow as a straight line. `ids` names two nodes, or none. */
+  def touchMessage(ids: Seq[String]): String =
+    ids match
+      case Seq(a, b) => s"The nodes $a and $b touch, so Graphviz draws each arrow as a straight line. Move one of them."
+      case _         => "Some nodes touch, so Graphviz draws each arrow as a straight line. Move the nodes apart."
 
   /** The longest time between the two clicks of a double-click on a bend handle, in milliseconds. */
   val DoubleClickMs = 500.0

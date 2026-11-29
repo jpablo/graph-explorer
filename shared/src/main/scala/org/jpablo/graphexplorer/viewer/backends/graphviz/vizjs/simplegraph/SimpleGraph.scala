@@ -132,6 +132,10 @@ case class SimpleGraphCluster(
     URL:         Option[String] = None,
     `class`:     Option[String] = None,
     colorscheme: Option[String] = None,
+    /** The box of the drawn cluster: `x0,y0,x1,y1` in points, with the y axis up. An empty cluster has none. A free
+      * layout reads it (see `ClusterLabelRoom`).
+      */
+    bb: Option[String] = None,
     // Any attribute not named above (custom mermaid_* metadata, ...)
     extraAttrs: Map[String, String] = Map.empty
 )
@@ -186,6 +190,11 @@ case class SimpleGraphEdge(
     tailtarget:     Option[String] = None,
     tailtooltip:    Option[String] = None,
     tailURL:        Option[String] = None,
+    /** The center of the external label and of the head label, as `x,y` with the y axis up. A free layout reads them
+      * for an arrow with bend points (see `BendRender`).
+      */
+    xlp:            Option[String] = None,
+    head_lp:        Option[String] = None,
     // Any attribute not named above (custom mermaid_* metadata, ...)
     extraAttrs: Map[String, String] = Map.empty
 )

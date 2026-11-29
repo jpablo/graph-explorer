@@ -34,6 +34,11 @@ object ClusterLabelRoom:
     * @param top      true when the label is at the top (`labelloc` is not `b`)
     * @param just     the first letter of `labeljust`: `l`, `r`, or another letter for the center
     * @param children the names of the subgraphs in this group
+    * @param bounds   the box that Graphviz drew for the group (`bb`): `x0, y0, x1, y1`, with the y axis up
+    * @param empty    true when the group holds no node, also in its nested groups
+    * @param nodes    the names of the nodes of the group, also of its nested groups
+    * @param cluster  true when the subgraph is a cluster (a name that starts with `cluster`, or `cluster=true`): only a
+    *                 cluster draws a box
     */
   case class GroupLabel(
       name:     String,
@@ -41,8 +46,18 @@ object ClusterLabelRoom:
       center:   Option[Point],
       top:      Boolean,
       just:     Char,
-      children: Vector[String]
-  )
+      children: Vector[String],
+      bounds:   Option[(Double, Double, Double, Double)] = None,
+      empty:    Boolean = false,
+      nodes:    Set[String] = Set.empty,
+      cluster:  Boolean = true
+  ):
+    /** The label moved by `(dx, dy)`, with the y axis up. */
+    def moved(dx: Double, dy: Double): GroupLabel =
+      copy(
+        center = center.map(c => Point(c.x + dx, c.y + dy)),
+        bounds = bounds.map((x0, y0, x1, y1) => (x0 + dx, y0 + dy, x1 + dx, y1 + dy))
+      )
 
   /** The label of each subgraph of a render, by its name. A subgraph that is not a cluster is also here, because it
     * can hold a cluster.
@@ -50,6 +65,7 @@ object ClusterLabelRoom:
   def labels(graph: SimpleGraph): Map[String, GroupLabel] =
     val subgraphs = graph.objects.getOrElse(Nil).collect { case SimpleGraphObject.Cluster(c) => c }
     val names     = subgraphs.map(c => c._gvid -> c.name).toMap
+    val nodeNames = graph.objects.getOrElse(Nil).collect { case SimpleGraphObject.Node(n) => n._gvid -> n.name }.toMap
     subgraphs.iterator
       .map: c =>
         def inches(v: Option[String]) = v.flatMap(_.trim.toDoubleOption).map(_ * 72)
@@ -57,7 +73,13 @@ object ClusterLabelRoom:
         val center = c.lp.flatMap(parsePoint)
         val top    = !c.labelloc.exists(_.trim.toLowerCase.startsWith("b"))
         val just   = c.labeljust.flatMap(_.trim.toLowerCase.headOption).getOrElse('c')
-        c.name -> GroupLabel(c.name, size, center, top, just, c.subgraphs.getOrElse(Nil).flatMap(names.get).toVector)
+        val bounds =
+          c.bb.map(_.split(',').toVector.flatMap(_.trim.toDoubleOption)).collect { case Vector(x0, y0, x1, y1) => (x0, y0, x1, y1) }
+        // Graphviz lists in `nodes` each node of the group, also the nodes of its nested groups.
+        val empty   = c.nodes.forall(_.isEmpty)
+        val members = c.nodes.getOrElse(Nil).flatMap(nodeNames.get).toSet
+        val cluster = c.name.startsWith("cluster") || c.cluster.exists(_.trim.equalsIgnoreCase("true"))
+        c.name -> GroupLabel(c.name, size, center, top, just, c.subgraphs.getOrElse(Nil).flatMap(names.get).toVector, bounds, empty, members, cluster)
       .toMap
 
   private def parsePoint(text: String): Option[Point] =
@@ -75,14 +97,22 @@ object ClusterLabelRoom:
     def around(points: Seq[Vec]): Option[Box] =
       Option.when(points.nonEmpty)(Box(points.map(_.x).min, points.map(_.y).min, points.map(_.x).max, points.map(_.y).max))
 
-  /** Give each group of the SVG of `drawn` the room for its label, as `dot` does. The SVG changes in place. */
+  /** Give each group of the SVG of `drawn` the room for its label, as `dot` does. The SVG changes in place.
+    *
+    * An empty group (with no node, also in its nested groups) draws no box: `dot` draws none, and `neato` draws a
+    * box with no size at the corner of the drawing. Thus its box goes out of the SVG, and the box of its parent does
+    * not hold it.
+    */
   def applyTo(drawn: SvgWithPositions): SvgWithPositions =
     val root     = drawn.svg.ref
     val groups   = drawn.groupLabels
-    val clusters = root.querySelectorAll("g.cluster").toSeq.collect { case e: dom.Element => e }
+    val all      = root.querySelectorAll("g.cluster").toSeq.collect { case e: dom.Element => e }
+    def nameOf(e: dom.Element) = Option(e.querySelector("title")).map(_.textContent)
+    val (empty, clusters) = all.partition(e => nameOf(e).flatMap(groups.get).exists(_.empty))
+    empty.foreach(_.remove())
     val drawnByName =
-      clusters.flatMap(e => Option(e.querySelector("title")).map(_.textContent -> e)).toMap
-    val frames = drawnByName.flatMap((name, e) => frameOf(e).map(name -> _))
+      clusters.flatMap(e => nameOf(e).map(_ -> e)).toMap
+    val frames = drawnByName.flatMap((name, e) => frameOf(e, groups.get(name)).map(name -> _))
 
     // The groups that a group holds and that the SVG draws: a subgraph that is not drawn gives its own children.
     def drawnChildren(name: String, seen: Set[String]): Vector[String] =
@@ -107,14 +137,15 @@ object ClusterLabelRoom:
         (shape, frame) <- frames.get(name)
         cluster        <- drawnByName.get(name)
       do
-        reshape(shape, frame, box)
+        shape.foreach(reshape(_, frame, box))
         for
           label    <- groups.get(name)
-          (w, _)   <- label.size
+          (w, h)   <- label.size
           old      <- label.center
         do
           val next = labelCenter(box, w, label)
-          moveTexts(cluster, next - Vec(old.x, -old.y))
+          val from = Vec(old.x, -old.y)
+          moveLabel(cluster, shape, Box(from.x - w / 2, from.y - h / 2, from.x + w / 2, from.y + h / 2), next - from)
     growSheet(root, boxes.values.toSeq)
     drawn
 
@@ -136,15 +167,27 @@ object ClusterLabelRoom:
       case _   => (box.x0 + box.x1) / 2
     Vec(x, y)
 
-  /** The outline of a drawn group and its box: the first polygon or path of the group. Graphviz draws a rounded group
-    * as a path. A group with no outline (`peripheries=0`) has none.
+  /** The outline of a drawn group, and the box of the group.
+    *
+    * The box comes from Graphviz (`bb` of `json0`). The outline is the polygon or the path of the group with that
+    * box: Graphviz draws a rounded group as a path. A shape of an HTML label (the background or a border of a table)
+    * is not the outline, because its box is the box of the label. A group with no outline (`peripheries=0` and no
+    * fill) has the box and no outline. With no `bb`, the outline is the first polygon or path, as before.
     */
-  private def frameOf(cluster: dom.Element): Option[(dom.Element, Box)] =
-    Option(cluster.querySelector("polygon, path")).flatMap: shape =>
-      val points =
-        if shape.tagName.equalsIgnoreCase("path") then BendPath.pathPoints(shape.getAttribute("d"))
-        else BendRender.pointsOf(shape.getAttribute("points"))
-      Box.around(points).map(shape -> _)
+  private def frameOf(cluster: dom.Element, label: Option[GroupLabel]): Option[(Option[dom.Element], Box)] =
+    val shapes = cluster.querySelectorAll("polygon, path").toSeq.collect { case e: dom.Element => e }
+    label.flatMap(_.bounds) match
+      case Some((x0, y0, x1, y1)) =>
+        val box = Box(x0, -y1, x1, -y0)
+        def fits(b: Box) = Seq(b.x0 - box.x0, b.y0 - box.y0, b.x1 - box.x1, b.y1 - box.y1).forall(d => math.abs(d) <= 1.0)
+        Some(shapes.find(e => boxOfShape(e).exists(fits)) -> box)
+      case None => shapes.headOption.flatMap(shape => boxOfShape(shape).map(Some(shape) -> _))
+
+  private def boxOfShape(shape: dom.Element): Option[Box] =
+    val points =
+      if shape.tagName.equalsIgnoreCase("path") then BendPath.pathPoints(shape.getAttribute("d"))
+      else BendRender.pointsOf(shape.getAttribute("points"))
+    Box.around(points)
 
   /** Move the outline `shape` from the box `from` to the box `to`. Each point moves with its nearest side, so the
     * corners of a rounded box keep their radius.
@@ -163,15 +206,40 @@ object ClusterLabelRoom:
       val points = BendRender.pointsOf(shape.getAttribute("points")).map(move)
       shape.setAttribute("points", points.map(p => s"${BendRender.fmt(p.x)},${BendRender.fmt(p.y)}").mkString(" "))
 
-  /** Move each line of the label of `cluster` by `delta`. */
-  private def moveTexts(cluster: dom.Element, delta: Vec): Unit =
-    cluster.querySelectorAll("text").toSeq.collect { case t: dom.Element => t }.foreach: t =>
-      for
-        x <- num(t.getAttribute("x"))
-        y <- num(t.getAttribute("y"))
-      do
-        t.setAttribute("x", BendRender.fmt(x + delta.x))
-        t.setAttribute("y", BendRender.fmt(y + delta.y))
+  /** Move the label of `cluster` by `delta`: each text and each image, and each shape of the label (the background
+    * and the borders of an HTML table). A shape of the label is a shape that is not the outline `frame`, with its
+    * center in the box `label` of the label. Thus a table and its text move together.
+    */
+  private def moveLabel(cluster: dom.Element, frame: Option[dom.Element], label: Box, delta: Vec): Unit =
+    val area = label.grow(2)
+    def inLabel(e: dom.Element): Boolean =
+      val box =
+        if e.tagName.equalsIgnoreCase("ellipse") then
+          (num(e.getAttribute("cx")) zip num(e.getAttribute("cy"))).map((x, y) => Box(x, y, x, y))
+        else boxOfShape(e)
+      box.exists(b => area.x0 <= (b.x0 + b.x1) / 2 && (b.x0 + b.x1) / 2 <= area.x1 && area.y0 <= (b.y0 + b.y1) / 2 && (b.y0 + b.y1) / 2 <= area.y1)
+    cluster.querySelectorAll("text, image, polygon, polyline, path, ellipse").toSeq.collect { case e: dom.Element => e }.foreach: e =>
+      e.tagName.toLowerCase match
+        case "text" | "image" =>
+          for
+            x <- num(e.getAttribute("x"))
+            y <- num(e.getAttribute("y"))
+          do
+            e.setAttribute("x", BendRender.fmt(x + delta.x))
+            e.setAttribute("y", BendRender.fmt(y + delta.y))
+        case _ if frame.exists(_ eq e) || !inLabel(e) => ()
+        case "ellipse" =>
+          for
+            x <- num(e.getAttribute("cx"))
+            y <- num(e.getAttribute("cy"))
+          do
+            e.setAttribute("cx", BendRender.fmt(x + delta.x))
+            e.setAttribute("cy", BendRender.fmt(y + delta.y))
+        case "path" =>
+          Option(e.getAttribute("d")).foreach(d => e.setAttribute("d", BendRender.mapPathPoints(d, _ + delta)))
+        case _ =>
+          val points = BendRender.pointsOf(e.getAttribute("points")).map(_ + delta)
+          e.setAttribute("points", points.map(p => s"${BendRender.fmt(p.x)},${BendRender.fmt(p.y)}").mkString(" "))
 
   private val Translate = """translate\(\s*(-?[\d.eE+-]+)[\s,]+(-?[\d.eE+-]+)\s*\)""".r
   private val Scale     = """scale\(\s*(-?[\d.eE+-]+)(?:[\s,]+(-?[\d.eE+-]+))?\s*\)""".r

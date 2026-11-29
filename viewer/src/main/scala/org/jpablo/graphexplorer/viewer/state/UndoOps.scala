@@ -126,6 +126,27 @@ final class UndoOps(
     adoptLayout(next)
     refresh()
 
+  /** Take the places that a render computed for the nodes with no stored place, with no step of their own (ADR 0004).
+    *
+    * The places belong to the step that made the content of now: an edit of the source, a new node from the new-arrow
+    * control, a Show. Thus each snapshot with the content of now gets `next` too. One undo then removes the node and
+    * its place, and a redo gives back both. With no step (the load of the diagram), only the content changes.
+    *
+    * During the writes of an undo or a redo, the content is a mix of the old values and the new values, for example
+    * the old text with the new layout. The places of a mix belong to no snapshot, so they do not go in. The last write
+    * draws the diagram again, and that drawing gives the places.
+    *
+    * @return true when the layout took the places
+    */
+  def adoptComputedLayout(next: DiagramLayout): Boolean =
+    restoring.isEmpty && {
+      val now = current.content
+      history.mapStates(s => if s.content == now then s.copy(content = s.content.copy(layout = next)) else s)
+      adoptLayout(next)
+      refresh()
+      true
+    }
+
   def undo(): Unit = history.undo().foreach(apply)
   def redo(): Unit = history.redo().foreach(apply)
 

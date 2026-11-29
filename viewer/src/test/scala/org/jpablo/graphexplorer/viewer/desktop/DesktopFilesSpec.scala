@@ -212,8 +212,9 @@ class DesktopFilesSpec extends FunSuite with TestHelpers with TimerHelpers:
         g        = nodeGroup("a").get
         scale    = pxPerPoint(g)
         (ax, ay) = centerOf(shapeOf(g))
-        // 45 points (5 grid steps) to the right of a. Tauri gives the point in its own unit (`DesktopDrop.positionScale`).
-        p     = (ax + 45 * scale, ay)
+        // 90 points (10 grid steps) to the right of a. Tauri gives the point in its own unit (`DesktopDrop.positionScale`).
+        // Nearer to a, the new node touches a, and the drop moves it to the nearest free place (ADR 0004).
+        p     = (ax + 90 * scale, ay)
         k     = DesktopDrop.positionScale
         paths = js.Array("/work/report.pdf", "/work/notes.txt")
         _     = c.shell.emit("tauri://drag-drop", js.Dynamic.literal(paths = paths, position = position((p._1 * k, p._2 * k))))
@@ -222,8 +223,8 @@ class DesktopFilesSpec extends FunSuite with TestHelpers with TimerHelpers:
              )
         report = c.state.layout.now().point("report")
         notes  = c.state.layout.now().point("notes")
-        _ = check(report.contains(LayoutPoint(45, 0)), s"the place of the first file: $report")
-        _ = check(notes.exists(n => n.x == 45 && n.y < -36), s"the place of the second file: $notes")
+        _ = check(report.contains(LayoutPoint(90, 0)), s"the place of the first file: $report")
+        _ = check(notes.exists(n => n.x == 90 && n.y < -36), s"the place of the second file: $notes")
         _ <- waitFor("the drawing of the new nodes")(nodeGroup("report").isDefined && nodeGroup("notes").isDefined)
         _ <- after(30)(())
         (rx, ry) = centerOf(shapeOf(nodeGroup("report").get))

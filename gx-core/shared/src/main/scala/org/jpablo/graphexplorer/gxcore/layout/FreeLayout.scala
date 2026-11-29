@@ -21,6 +21,9 @@ import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, AttributeId, Attr
   *   - `splines=true` routes each arrow around the nodes.
   *   - `overlap=true` (the default) turns off the overlap removal. The overlap
   *     removal moves a pinned node.
+  *
+  * The render also drops the graph attributes that move the pinned nodes
+  * ([[droppedGraphAttributes]]).
   */
 object FreeLayout:
 
@@ -30,6 +33,21 @@ object FreeLayout:
   /** The graph attributes of the free layout. They replace the same attributes of the source. */
   val graphAttributes: Vector[(String, String)] =
     Vector("layout" -> Engine, "inputscale" -> "72", "splines" -> "true", "overlap" -> "true")
+
+  /** The graph attributes of the source that a free layout drops, only in the text for the render (ADR 0004).
+    *
+    * They move the pinned nodes, or they turn the drawing, and then a place on the screen is not the place of the
+    * layout. We checked this with `neato` (Graphviz 14), with pins at (0,0), (200,100) and (100,300):
+    *   - `ratio` with a number, `fill` or `expand` scales the places. `auto` and `compress` do not move them, but they
+    *     have no use with pins, so the render drops each value.
+    *   - `normalize` turns the layout, and `scale` scales it.
+    *   - `mode=hier` ignores the pins.
+    *   - `dimen` (and `dim`) above 2 give a `pos` with three numbers.
+    *   - `rotate=90`, `landscape` and `orientation=landscape` turn the SVG. Then the screen matrix of the drawing has
+    *     no scale on its x axis, and a drag divides by it.
+    */
+  val droppedGraphAttributes: Set[String] =
+    Set("ratio", "normalize", "scale", "mode", "dimen", "dim", "rotate", "landscape", "orientation")
 
   /** The graph for the render.
     *
@@ -50,7 +68,8 @@ object FreeLayout:
           case None    => id -> node
           case Some(p) => id -> node.modifyAttrs.using(_ ++ Attributes.of("pos" -> posValue(p)))
       val engine = graphAttributes.map((k, v) => AttributeId(k) -> AttrValue(v)).toMap
-      graph.copy(elements = elements.copy(nodes = nodes, graphAttributes = elements.graphAttributes ++ engine))
+      val kept   = elements.graphAttributes.filterNot((k, _) => droppedGraphAttributes.contains(k.value))
+      graph.copy(elements = elements.copy(nodes = nodes, graphAttributes = kept ++ engine))
 
   /** The `pos` value of a pinned node: `x,y!`, in points, with no exponent. */
   def posValue(point: LayoutPoint): String = s"${number(point.x)},${number(point.y)}!"

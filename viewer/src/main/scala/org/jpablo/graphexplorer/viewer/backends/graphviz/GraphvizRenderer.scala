@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.graphviz
 
 import com.raquo.airstream.core.Signal
-import org.jpablo.graphexplorer.gxcore.layout.FreeLayout
+import org.jpablo.graphexplorer.gxcore.layout.{FreeLayout, FreePlacement}
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramRenderInputs, LocalImages, RenderState, Renderer}
 import org.jpablo.graphexplorer.viewer.components.selection.{GraphvizSelectionStrategy, SelectableElementStrategy}
@@ -58,12 +58,24 @@ class GraphvizRenderer(graphviz: Graphviz) extends Renderer:
 
 object GraphvizRenderer:
 
+  /** The warning of `neato` when two nodes touch. It then draws each arrow as a straight line. */
+  private val TouchWarning = "touch - falling back to straight line edges"
+
   /** Draw `graph` with Graphviz in its layout. The view of a diagram and the thumbnail of the library both use this
     * function, so that the two show the same drawing (ADR 0004).
     *
     * In the manual mode, a stored position pins its node, and neato places each other node. Each arrow of `bends`
     * goes through its bend points (see [[BendRender]]), and each group box gets the room for its label (see
     * [[ClusterLabelRoom]]). A layout that is not manual gives the drawing of the engine of the graph.
+    *
+    * A drawn node with no stored position gets a place that the app computes (`FreePlacement.placeNew`): the nearest
+    * free place on the grid to the place of neato, outside each group box that does not hold it, and inside the box of
+    * its own group. Then a second render pins it there. The drawing gives these places (`SvgWithPositions.placed`),
+    * and the state stores them. Thus the next render draws the same picture, and the node stays where the person sees
+    * it.
+    *
+    * When nodes touch, neato draws each arrow as a straight line. The drawing then names two nodes that touch
+    * (`SvgWithPositions.touching`).
     *
     * @param bends the bend points of each arrow: `FreeLayout.bendsByArrow` of the full graph and the layout.
     * @param images the images next to the file of the diagram. The DOT text has their URLs.
@@ -75,6 +87,23 @@ object GraphvizRenderer:
       bends:    Map[ArrowId, Vector[LayoutPoint]],
       images:   LocalImages = LocalImages.empty
   ): Try[SvgWithPositions] =
+    drawOnce(graphviz, graph, layout, bends, images).flatMap: first =>
+      if !layout.isManual then Success(first)
+      else
+        val places = FreePlaces.computed(graph, layout, first)
+        val drawn =
+          if places.isEmpty then Success(first)
+          else drawOnce(graphviz, graph, layout.placed(places), bends, images).map(_.copy(placed = places))
+        drawn.map(withTouching)
+
+  /** One render: Graphviz, and in a free layout the bends, the nested group boxes and the room of the labels. */
+  private def drawOnce(
+      graphviz: Graphviz,
+      graph:    ViewerGraph,
+      layout:   DiagramLayout,
+      bends:    Map[ArrowId, Vector[LayoutPoint]],
+      images:   LocalImages
+  ): Try[SvgWithPositions] =
     val drawn = FreeLayout.renderGraph(images.graph(graph), layout)
     val dot   = DotText(DotPrinter.graphToText(drawn, omitInternal = false))
     graphviz.textToSvg(dot, images.table).map: svg =>
@@ -83,3 +112,13 @@ object GraphvizRenderer:
       // NestedGroupBoxes), and then each box gets the room for its label.
       if layout.isManual then ClusterLabelRoom.applyTo(NestedGroupBoxes.addTo(graphviz, drawn, rerouted, images))
       else rerouted
+
+  /** The drawing with the ids of two nodes that touch, when neato drew each arrow straight because nodes touch. */
+  private def withTouching(drawn: SvgWithPositions): SvgWithPositions =
+    if !drawn.warnings.contains(TouchWarning) then drawn
+    else
+      val boxes = drawn.nodePositions.map: (id, p) =>
+        val (w, h) = drawn.nodeSizes.getOrElse(id, (54.0, 36.0))
+        id -> FreePlacement.Box.around(LayoutPoint(p.x, p.y), w, h)
+      drawn.copy(touching = Some(FreePlacement.touchingPair(boxes).fold(Seq.empty)((a, b) => Seq(a, b))))
+

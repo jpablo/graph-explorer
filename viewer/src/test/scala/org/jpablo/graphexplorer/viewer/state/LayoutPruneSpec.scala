@@ -81,7 +81,9 @@ class LayoutPruneSpec extends FunSuite with TestHelpers with LoggedChecks:
       view.state.selection.set(ElementIds.from(a))
       view.state.addNodeWithSmartConnection(at = None)
       check(view.state.fullGraphNow().nodeIds.contains(c), s"precondition: the new node is not c: ${view.state.fullGraphNow().nodeIds}")
-      same(view.layout.point("c"), None, "the new node c got the place of the deleted node c")
+      // The new node gets a place that the render computes (ADR 0004), in the step of the new node: not the place
+      // of the deleted node.
+      check(view.layout.point("c") != placed.point("c"), s"the new node c got the place of the deleted node c: ${view.layout.point("c")}")
       // One undo of the new node, and one undo of the delete.
       view.state.history.undo()
       view.state.history.undo()

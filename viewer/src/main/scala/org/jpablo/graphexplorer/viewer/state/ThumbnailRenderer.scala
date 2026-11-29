@@ -133,8 +133,11 @@ object ThumbnailRenderer:
 
   /** The version of the drawing rule in each cache key. A key of an older rule (the source only) never matches, so
     * a card that an older build drew from its source draws again one time.
+    *
+    * `thumb-v3`: the free layout draws the boxes of nested groups, gives a place to each node with no stored place,
+    * draws no box for an empty group, and moves the labels of a bent arrow as one group (ADR 0004).
     */
-  private val CacheVersion = "thumb-v2"
+  private val CacheVersion = "thumb-v3"
 
   /** The cache key of a thumbnail: each input that changes the drawing. A source has no NUL character, so each part
     * of the key stays apart.

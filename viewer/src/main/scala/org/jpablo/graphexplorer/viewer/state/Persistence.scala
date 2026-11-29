@@ -17,7 +17,7 @@ enum LeaveIntent derives CanEqual:
   case Navigate(route: Route)
   case CloseWindow
 import org.jpablo.graphexplorer.gxcore.command.ElementRef
-import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata}
+import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.desktop.DesktopDocumentRegistry
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, GroupId}
@@ -86,12 +86,23 @@ trait Persistence:
     */
   lazy val layoutDirty: Signal[Boolean] =
     persistence.savedLayout
-      .combineWith(layout.signal)
-      .map((saved, now) => saved.exists(_ != now))
+      .combineWith(layout.signal, computedPlaces.signal)
+      .map((saved, now, computed) => saved.exists(differs(_, now, computed)))
       .distinct
 
   /** The same question as [[layoutDirty]], answered now. */
-  def layoutIsDirty: Boolean = persistence.savedLayoutNow.exists(_ != layout.now())
+  def layoutIsDirty: Boolean = persistence.savedLayoutNow.exists(differs(_, layout.now(), computedPlaces.now()))
+
+  /** True when the layout `now` holds a change that `saved` does not have. A place that the render computed for a node
+    * with no place in `saved` is not a change (see `ManualLayoutOps.computedPlaces`): the next open computes the same
+    * place. Thus the open of a file with a node that has no place does not make the view dirty. A save writes the
+    * place with the next change of the layout.
+    */
+  private def differs(saved: DiagramLayout, now: DiagramLayout, computed: Map[String, LayoutPoint]): Boolean =
+    saved != now && {
+      val derived = computed.collect { case (id, p) if saved.point(id).isEmpty && now.point(id).contains(p) => id }
+      derived.isEmpty || saved != now.copy(nodes = now.nodes -- derived)
+    }
 
   /** What this view is holding up, while the person answers (§7.4).
     *

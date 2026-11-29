@@ -302,6 +302,11 @@ class InternalPhases(
     Transaction(_ => refusedEdits.onNext(message))
     ()
 
+  /** True when the graph is the parse of the current text. After a change of the text, the paced parse of the
+    * new text comes later.
+    */
+  def graphInSyncNow: Boolean = state.now().graphInSync
+
   /** True when the setter of [[fullGraphV]] applies a graph edit now.
     *
     * It is false while the graph and the text are out of sync, while the

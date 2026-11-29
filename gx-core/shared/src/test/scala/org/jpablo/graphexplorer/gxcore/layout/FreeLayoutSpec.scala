@@ -143,3 +143,16 @@ class FreeLayoutSpec extends FunSuite:
     assertEquals(FreeLayout.arrowKeysWithin(dotGraph, Set(q, c)), Set("x\"y->c#1", "x\"y->c#2"))
     assertEquals(FreeLayout.arrowKeysWithin(dotGraph, Set(ab, c)), Set.empty[String])
 
+  test("C4: a free layout drops the graph attributes that move the pinned nodes or turn the drawing"):
+    val moving = Vector(
+      "ratio" -> "2", "normalize" -> "true", "scale" -> "2", "rotate" -> "90", "landscape" -> "true",
+      "orientation" -> "landscape", "mode" -> "hier", "dimen" -> "3", "dim" -> "3"
+    )
+    val source = dotGraph.copy(elements = dotGraph.elements.copy(graphAttributes = Attributes.of((moving :+ ("rankdir" -> "LR"))*)))
+    val layout = DiagramLayout(nodes = Map("a b" -> NodePlace(0, 0)))
+    val attrs  = FreeLayout.renderGraph(source, layout).elements.graphAttributes.values.map((k, v) => k.value -> v.toString)
+    moving.foreach: (k, _) =>
+      assert(!attrs.contains(k), s"the free layout keeps $k: $attrs")
+    assertEquals(attrs.get("rankdir"), Some("LR"))
+    // An automatic layout keeps each attribute.
+    assert(FreeLayout.renderGraph(source, DiagramLayout.empty) eq source)

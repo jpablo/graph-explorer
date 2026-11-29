@@ -190,8 +190,9 @@ trait ImportOps:
           at.filter(_ => applies) match
             case Some(first) =>
               val (next, ids) = NodeInsertion.insertAll(phases.fullGraphV.now(), items, group)
-              val places      = ManualLayoutOps.columnPlaces(first, items.map(NodeInsertion.estimatedSize))
-              setGraphWithPlaces(next, ids.zip(places))
+              val sizes       = items.map(NodeInsertion.estimatedSize)
+              val places      = ManualLayoutOps.columnPlaces(first, sizes)
+              setGraphWithPlaces(next, ids.zip(places), sizes)
               if !target.exists(hasBox) then selection.set1(ids.toSet)
             case None =>
               phases.fullGraphV.update: graph =>

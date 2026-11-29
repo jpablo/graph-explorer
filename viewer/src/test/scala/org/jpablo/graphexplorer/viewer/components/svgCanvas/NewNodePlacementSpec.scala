@@ -245,7 +245,9 @@ class NewNodePlacementSpec extends FunSuite with TestHelpers with LoggedChecks w
 
   test("DOT free layout: a drop of text puts the center of the new node at the drop point"):
     withFreeDot: canvas =>
-      val p        = freePointBeside(canvas, c, 90, 0)
+      // The node of "Hello world" is about 93 points wide. Nearer to c, it touches c, and the drop moves it to the
+      // nearest free place (ADR 0004).
+      val p        = freePointBeside(canvas, c, 130, 0)
       val expected = layoutPointAt(canvas, a, p)
       dropAt(canvas, CanvasPasteSpec.textTransfer("Hello world"), p)
       val id = NodeId("hello_world")
@@ -320,7 +322,8 @@ class NewNodePlacementSpec extends FunSuite with TestHelpers with LoggedChecks w
 
   test("a paste with the pointer over the canvas puts the new node at the pointer"):
     withFreeDot: canvas =>
-      val p        = freePointBeside(canvas, a, -90, 30)
+      // Far enough from a, so that the node of "Hello world" does not touch it (ADR 0004).
+      val p        = freePointBeside(canvas, a, -130, 30)
       val expected = layoutPointAt(canvas, a, p)
       pointerTo(p)
       canvas.state.history.markGesture()
@@ -334,13 +337,17 @@ class NewNodePlacementSpec extends FunSuite with TestHelpers with LoggedChecks w
     withFreeDot: canvas =>
       pointerTo(freePointBeside(canvas, a, -90, 30))
       pointerOut(canvas)
-      val center   = visibleCenter(canvas)
-      val expected = layoutPointAt(canvas, a, center)
-      paste(canvas, "Hello world")
-      val id = NodeId("hello_world")
-      Waits.settle(nodeIds(canvas).contains(id)).flatMap: _ =>
-        placedNear(canvas, id, expected)
-        drawnNode(canvas, id).map(_ => drawnAt(canvas, id, center))
+      // The drawing is at the center of the canvas, and a node there touches a node of the drawing. Then the paste
+      // moves it to the nearest free place (ADR 0004). A pan moves the drawing away from the center.
+      canvas.state.panByClient(300, 0, canvas.svg.viewBox.baseVal)
+      Waits.after(300).flatMap: _ =>
+        val center   = visibleCenter(canvas)
+        val expected = layoutPointAt(canvas, a, center)
+        paste(canvas, "Hello world")
+        val id = NodeId("hello_world")
+        Waits.settle(nodeIds(canvas).contains(id)).flatMap: _ =>
+          placedNear(canvas, id, expected)
+          drawnNode(canvas, id).map(_ => drawnAt(canvas, id, center))
 
   // ------------------------------------------------------------ New node
 

@@ -4,7 +4,6 @@ import org.jpablo.graphexplorer.gxcore.layout.BendPath.Vec
 import org.jpablo.graphexplorer.gxcore.layout.FreeLayout
 import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
 import org.jpablo.graphexplorer.viewer.backends.LocalImages
-import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.Point
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{Attributes, GroupId}
@@ -76,7 +75,11 @@ object NestedGroupBoxes:
       (shift, Option(drawn.svg.ref.querySelector(":scope > g.graph"))) match
         case (Some(delta), Some(main)) =>
           val have  = main.querySelectorAll(":scope > g.cluster").toSeq.collect { case e: dom.Element => e.id }.toSet
-          val boxes = result.svg.ref.querySelectorAll("g.graph > g.cluster").toSeq.collect { case e: dom.Element => e }.filterNot(e => have.contains(e.id))
+          // An empty group draws no box (see ClusterLabelRoom). Its box in the pass has no size, at the corner.
+          def isEmpty(e: dom.Element) =
+            Option(e.querySelector("title")).flatMap(t => result.groupLabels.get(t.textContent)).exists(_.empty)
+          val boxes = result.svg.ref.querySelectorAll("g.graph > g.cluster").toSeq.collect { case e: dom.Element => e }
+            .filterNot(e => have.contains(e.id) || isEmpty(e))
           val anchor = main.querySelectorAll(":scope > g.cluster").toSeq.lastOption.orElse(Option(main.querySelector(":scope > polygon")))
           var after  = anchor.orNull
           boxes.foreach: box =>
@@ -88,10 +91,7 @@ object NestedGroupBoxes:
           val names = boxes.flatMap(e => Option(e.querySelector("title")).map(_.textContent)).toSet
           val labels = result.groupLabels.collect:
             case (name, label) if names.contains(name) =>
-              name -> label.copy(
-                center = label.center.map(c => Point(c.x + delta.x, c.y + delta.y)),
-                children = drawn.groupLabels.get(name).fold(label.children)(_.children)
-              )
+              name -> label.moved(delta.x, delta.y).copy(children = drawn.groupLabels.get(name).fold(label.children)(_.children))
           drawn.copy(groupLabels = drawn.groupLabels ++ labels)
         case _ => drawn
 
