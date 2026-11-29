@@ -1,0 +1,9 @@
+graph 1 0.75 3.5
+node a 0.375 3.25 0.75 0.5 a filled box black red:blue
+node b 0.375 2.25 0.75 0.5 b filled ellipse black yellow:green
+node c 0.375 1.25 0.75 0.5 c radial box black white:black
+node d 0.375 0.25 0.75 0.5 d filled hexagon black orange;0.3:purple
+edge a b 4 0.375 2.9958 0.375 2.8945 0.375 2.774 0.375 2.6602 solid black
+edge b c 4 0.375 1.9958 0.375 1.8945 0.375 1.774 0.375 1.6602 solid black
+edge c d 4 0.375 0.99579 0.375 0.89454 0.375 0.77398 0.375 0.66022 solid black
+stop

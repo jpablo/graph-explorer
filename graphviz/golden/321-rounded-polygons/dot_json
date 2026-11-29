@@ -1,0 +1,73 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 1224 50",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "triangle",
+      "label": "\\N",
+      "shape": "triangle",
+      "style": "rounded"
+    },
+    {
+      "_gvid": 1,
+      "name": "diamond",
+      "label": "\\N",
+      "shape": "diamond",
+      "style": "rounded"
+    },
+    {
+      "_gvid": 2,
+      "name": "hexagon",
+      "label": "\\N",
+      "shape": "hexagon",
+      "style": "rounded"
+    },
+    {
+      "_gvid": 3,
+      "name": "pentagon",
+      "label": "\\N",
+      "shape": "pentagon",
+      "style": "rounded"
+    },
+    {
+      "_gvid": 4,
+      "name": "octagon",
+      "label": "\\N",
+      "shape": "octagon",
+      "style": "rounded"
+    },
+    {
+      "_gvid": 5,
+      "name": "house",
+      "label": "\\N",
+      "shape": "house",
+      "style": "rounded"
+    },
+    {
+      "_gvid": 6,
+      "name": "trapezium",
+      "label": "\\N",
+      "shape": "trapezium",
+      "style": "rounded"
+    },
+    {
+      "_gvid": 7,
+      "name": "parallelogram",
+      "label": "\\N",
+      "shape": "parallelogram",
+      "style": "rounded"
+    },
+    {
+      "_gvid": 8,
+      "name": "filled",
+      "fillcolor": "lightblue",
+      "label": "\\N",
+      "shape": "hexagon",
+      "style": "rounded,filled"
+    }
+  ]
+}

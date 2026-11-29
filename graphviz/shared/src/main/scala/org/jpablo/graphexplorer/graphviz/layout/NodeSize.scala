@@ -101,12 +101,31 @@ object NodeSize:
     if w == Double.MaxValue && h == Double.MaxValue then 0.05 // DEF_POINT
     else if m > 0.0 then math.max(m, 0.0003) else m // MIN_POINT
 
+  /** `point_init` vertices: the radius (points) of each drawn periphery,
+    * innermost first. The first radius is half the diameter. Each next
+    * periphery adds GAP. A point with `peripheries=0` gets one radius:
+    * point_gencode then draws one ring. */
+  def pointRadii(n: RNode): Vector[Double] =
+    val peris = peripheriesOf(n)
+    var p     = pointDiamIn(n) * PointsPerInch / 2.0
+    val b     = Vector.newBuilder[Double]
+    b += p
+    var j = 1
+    while j < peris do
+      p += Gap; b += p; j += 1
+    b.result()
+
+  /** `point_init`: the final diameter (inches) = PS2INCH(2·P.x) of the
+    * outermost periphery. */
+  private def pointSizeIn(n: RNode): Double = 2.0 * pointRadii(n).last / PointsPerInch
+
   /** Number of concentric peripheries actually drawn — shape default, overridden
     * by an explicit `peripheries` attr (late_int, ≥ 0). Consumed by both the
     * size (each extra periphery adds GAP to the radius) and the svg draw. */
   def peripheriesOf(n: RNode): Int =
     val name = n.attrs.getOrElse("shape", "ellipse")
-    val base = Polygon.descOf(name).map(_.peripheries).getOrElse(shapeOf(name).peripheries)
+    val base = Polygon.descOf(name).orElse(Polygon.boxDescOf(name)).map(_.peripheries)
+      .getOrElse(shapeOf(name).peripheries)
     n.attrs.get("peripheries").flatMap(_.toIntOption).filter(_ >= 0).getOrElse(base)
 
   /** Effective polygon descriptor for a node: the builtin base
@@ -115,7 +134,8 @@ object NodeSize:
     * `distortion` for the generic `polygon` shape (base `sides==0`). `regular`
     * OR-s in the `regular` attr. Mirrors `late_int`/`late_double` clamping. */
   def polyDescOf(n: RNode): Option[Polygon.Desc] =
-    Polygon.descOf(n.attrs.getOrElse("shape", "ellipse")).map { base =>
+    val name = n.attrs.getOrElse("shape", "ellipse")
+    Polygon.descOf(name).orElse(Polygon.boxDescOf(name)).map { base =>
       def ld(key: String, dflt: Double, lo: Double): Double =
         n.attrs.get(key).flatMap(_.toDoubleOption).map(math.max(lo, _)).getOrElse(dflt)
       def li(key: String, dflt: Int, lo: Int): Int =
@@ -385,6 +405,10 @@ object NodeSize:
     val valignCentered = !n.attrs.get("labelloc").map(_.charAt(0)).exists(c => c == 't' || c == 'b')
     Metrics(dimenX, dimenY, minW, minH, valignCentered)
 
+  /** `IS_PLAIN`: shape=plain has no padding and a zero minimum size. */
+  private def isPlainShape(n: RNode): Boolean =
+    n.attrs.getOrElse("shape", "ellipse").toLowerCase == "plain"
+
   /** `fixedsize=true|shape` (poly_init: bb replaced by user width/height). */
   private def fixedSizeOf(n: RNode): Boolean =
     n.attrs.getOrElse("fixedsize", "false").toLowerCase match
@@ -400,7 +424,7 @@ object NodeSize:
     polyDescOf(n).map { desc =>
       // poly_init:1951 — the `regular` ATTR ORs into the shape's flag.
       val reg   = desc.regular || mapBool(n.attrs.get("regular"))
-      val shape = ShapeKind(box = false, regular = reg, plain = false, supported = true)
+      val shape = ShapeKind(box = false, regular = reg, plain = isPlainShape(n), supported = true)
       val m     = polyMetrics(n, g, shape)
       Polygon.init(m.dimenX, m.dimenY, m.minW, m.minH, m.valignCentered, reg, desc,
         fixed = fixedSizeOf(n), penwidth = Polygon.attrPenwidth(n.attrs))
@@ -410,8 +434,16 @@ object NodeSize:
     * to the label = PADDED label dimen + the growth from the minimum
     * label-holding box to the final (pre-periphery) box (+ image spare).
     * Drives labelloc=t/b emission (emit_label valign 't'/'b' read space.y).
-    * Box/ellipse only; other shapes fall back to the padded dimen. */
+    * A polygon shape (the box family included) reads it from
+    * [[Polygon.Poly]]; the other shapes use the box/ellipse fit. */
   def labelSpaceY(n: RNode, g: RGraph): Double =
+    polygon(n, g) match
+      case Some(p) =>
+        // poly_init: space.y = dimen.y + (bb.y - min_bb.y), for every
+        // polygon shape (triangle, hexagon, cylinder, the box family, …).
+        val shape = ShapeKind(box = false, regular = false, plain = isPlainShape(n), supported = true)
+        return polyMetrics(n, g, shape).dimenY + math.max(p.fitBbY - p.minBbY, 0.0)
+      case None => ()
     val shapeName = n.attrs.getOrElse("shape", "ellipse")
     val regAttr   = mapBool(n.attrs.get("regular"))
     val shape0    = shapeOf(shapeName)
@@ -439,7 +471,7 @@ object NodeSize:
     val shapeName = n.attrs.getOrElse("shape", "ellipse")
     val sn        = shapeName.toLowerCase
     if sn == "point" then
-      val d = pointDiamIn(n) // circle: width == height == diameter, no label pad
+      val d = pointSizeIn(n) // circle: width == height == diameter, no label pad
       return Some(Size(In(d), In(d)))
     if sn == "record" || sn == "mrecord" then
       val fixed = n.attrs.getOrElse("fixedsize", "false").toLowerCase match
@@ -460,7 +492,8 @@ object NodeSize:
     // poly_init:1951 — the `regular` ATTR ORs into the shape's flag.
     val regAttr   = mapBool(n.attrs.get("regular"))
     val shape0    =
-      if polyDesc.isDefined then ShapeKind(box = false, regular = polyDesc.get.regular, plain = false, supported = true)
+      if polyDesc.isDefined then
+        ShapeKind(box = false, regular = polyDesc.get.regular, plain = isPlainShape(n), supported = true)
       else shapeOf(shapeName)
     val shape     = if regAttr && !shape0.regular then shape0.copy(regular = true) else shape0
     if !shape.supported then return None

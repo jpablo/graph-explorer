@@ -1,0 +1,8 @@
+graph 1 1.1944 2.3358
+node a 0.375 1.9833 0.75 0.5 a solid plaintext black lightgrey
+node b 0.93056 1.1167 0.097222 0.23333 b solid plain black lightgrey
+node c 0.81944 0.25 0.75 0.5 c solid none black lightgrey
+edge a:e b:w 4 0.76353 1.9833 1.0698 1.9833 0.71751 1.4437 0.74594 1.2161 solid black
+edge a:ne c:sw 10 0.62269 2.2449 0.83466 2.4569 0.81664 2.2795 0.75 1.7333 0.6816 1.1728 0.51285 1.0606 0.44444 0.5 0.42309 0.32503 0.34199 0.21745 0.44907 0.090604 solid black
+edge b:s c:n 4 0.93056 1 0.93056 0.83638 0.87316 0.76726 0.84087 0.6568 solid black
+stop

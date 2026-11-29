@@ -1,0 +1,7 @@
+digraph G {
+  node [height=1.2]
+  t1 [shape=triangle labelloc=t]; t2 [shape=triangle labelloc=b]
+  h1 [shape=hexagon labelloc=t]; h2 [shape=hexagon labelloc=b]
+  c1 [shape=cylinder labelloc=t]; c2 [shape=cylinder labelloc=b]
+  d1 [shape=diamond labelloc=t]
+}

@@ -1,0 +1,113 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,164,249.6",
+  "label": "",
+  "_subgraph_cnt": 3,
+  "objects": [
+    {
+      "name": "cluster_a",
+      "bb": "8,80,78,241.6",
+      "label": "A",
+      "lheight": "0.23",
+      "lp": "43,229.2",
+      "lwidth": "0.14",
+      "style": "dashed",
+      "_gvid": 0,
+      "nodes": [
+        3,4
+      ],
+      "edges": [
+        0
+      ]
+    },
+    {
+      "name": "cluster_b",
+      "bb": "86,8,156,156.8",
+      "label": "B",
+      "lheight": "0.23",
+      "lp": "121,144.4",
+      "lwidth": "0.13",
+      "style": "dotted",
+      "_gvid": 1,
+      "nodes": [
+        5,6
+      ],
+      "edges": [
+        2
+      ]
+    },
+    {
+      "name": "cluster_c",
+      "bb": "86,164.8,156,216.8",
+      "fillcolor": "lightgrey",
+      "label": "",
+      "style": "dashed,filled",
+      "_gvid": 2,
+      "nodes": [
+        7
+      ]
+    },
+    {
+      "_gvid": 3,
+      "name": "a1",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "43,190.8",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "a2",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "43,106",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 5,
+      "name": "b1",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "121,106",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 6,
+      "name": "b2",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "121,34",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 7,
+      "name": "c1",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "121,190.8",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 3,
+      "head": 4,
+      "pos": "e,43,124.42 43,172.64 43,161.95 43,147.92 43,135.57"
+    },
+    {
+      "_gvid": 2,
+      "tail": 5,
+      "head": 6,
+      "pos": "e,121,52.104 121,87.697 121,80.407 121,71.726 121,63.536"
+    },
+    {
+      "_gvid": 1,
+      "tail": 3,
+      "head": 5,
+      "pos": "e,110.15,122.48 59.983,176.7 67.081,170.91 75.233,163.83 82,156.8 89.526,148.98 97.053,139.78 103.46,131.43"
+    }
+  ]
+}

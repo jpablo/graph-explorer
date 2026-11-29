@@ -1,0 +1,65 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,198,108",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "99,90",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "99,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "171,18",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "headclip": "false",
+      "pos": "e,27,19 84.082,74.496 69.253,60.079 47.057,38.5 35.185,26.957"
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 2,
+      "pos": "e,99,36.303 99,89 99,89 99,67.077 99,47.768",
+      "tailclip": "false"
+    },
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 3,
+      "headclip": "false",
+      "pos": "e,171,19 99,89 99,89 144.27,44.984 163.02,26.759",
+      "tailclip": "false"
+    }
+  ]
+}

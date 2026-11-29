@@ -1,0 +1,45 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 70 212",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "fillcolor": "lightblue",
+      "label": "\\N",
+      "shape": "doublecircle",
+      "style": "filled"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "fillcolor": "pink",
+      "label": "\\N",
+      "shape": "doubleoctagon",
+      "style": "filled"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "fillcolor": "yellow",
+      "label": "\\N",
+      "shape": "tripleoctagon",
+      "style": "filled"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2
+    }
+  ]
+}

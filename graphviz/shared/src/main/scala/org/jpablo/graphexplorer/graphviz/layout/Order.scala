@@ -240,17 +240,19 @@ object Order:
 
     // merged-class sizes → per-segment ED_xpenalty (merge_chain sums the
     // members' xpenalty=1 on every rep segment).
-    val classSize = Array.fill(dedges.length)(0)
-    mergedInto.foreach(r => classSize(r) += 1)
+    // A same-group edge has xpenalty CL_CROSS (dot_init_edge).
+    val classSize = Array.fill(dedges.length)(0L)
+    mergedInto.indices.foreach(m => classSize(mergedInto(m)) += Rank.groupXpenalty(realEdges(m), g))
     val segXpen: Map[(LayoutNode, LayoutNode), Long] =
-      segs.iterator.zip(segOwn).map((s, o) => s -> classSize(o).toLong).toMap
+      segs.iterator.zip(segOwn).map((s, o) => s -> classSize(o)).toMap
 
     // flat rep weight = Σ member `weight` attrs (merge_oneway accumulates
     // ED_weight on the rep) — only zero/non-zero gates `constraining`.
     val flatPairs: Vector[(LayoutNode, LayoutNode, Double)] =
       flatReps.iterator.map { (t, h, rep) =>
         val w = mergedInto.indices.iterator.filter(mergedInto(_) == rep)
-          .map(j => realEdges(j).attrs.get("weight").flatMap(_.toDoubleOption).getOrElse(1.0)).sum
+          .map(j => realEdges(j).attrs.get("weight").flatMap(_.toDoubleOption).getOrElse(1.0) *
+            Rank.groupWeightFactor(realEdges(j), g)).sum
         (t, h, w)
       }.toVector
 

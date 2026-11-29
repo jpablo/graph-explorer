@@ -1,0 +1,4 @@
+digraph G {
+  splines=none
+  a -> b; a -> c; b -> d [label=x]
+}

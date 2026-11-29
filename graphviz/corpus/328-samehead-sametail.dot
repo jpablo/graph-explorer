@@ -1,0 +1,8 @@
+digraph G {
+  a -> d [samehead=h1]
+  b -> d [samehead=h1]
+  c -> d [samehead=h1]
+  x -> y [sametail=t1]
+  x -> z [sametail=t1]
+  x -> w [sametail=t1]
+}

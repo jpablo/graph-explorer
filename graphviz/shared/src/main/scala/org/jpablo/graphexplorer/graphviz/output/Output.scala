@@ -405,7 +405,7 @@ object Output:
       val lhPt = labelHtPt(g)
       val lwIn = Coord.graphLabelDim(g).fold(0.0)(_._1) / 72.0
       rootKv("lheight") = s""""${f2(lhPt / 72.0)}""""
-      rootKv("lp")      = s""""${g5((lx + ux) / 2.0 + dx)},${g5((if labelTop(g) then uy - Gap - lhPt / 2.0 else Gap + lhPt / 2.0) + dy)}""""
+      rootKv("lp")      = s""""${g5(Coord.graphLabelX(g, lx, ux) + dx)},${g5((if labelTop(g) then uy - Gap - lhPt / 2.0 else Gap + lhPt / 2.0) + dy)}""""
       rootKv("lwidth")  = s""""${f2(lwIn)}""""
     }
     rootKv.toVector.sortBy(_._1).foreach { case (k, v) => sb ++= s"""  "${jesc(k)}": $v,\n""" }
@@ -496,6 +496,12 @@ object Output:
       val kv = scala.collection.mutable.LinkedHashMap.empty[String, String]
       attrPairs(a).foreach((k, v) => kv(k) = s""""${jesc(v)}"""")
       lps.get(e.idx).foreach { p => val (lpx, lpy) = tf(p.x, p.y); kv("lp") = s""""${g5(lpx)},${g5(lpy)}"""" }
+      // splines=curved does not set the label of a self-loop or of an
+      // adjacent flat edge. output.c:375 still writes ED_label(e)->pos, and
+      // map_edge (postproc.c) moved the unset (0,0) with the drawing.
+      if !lps.contains(e.idx) && spl.contains(e.idx) && Spline.edgeTypeCurved(g) &&
+         g.edges(e.idx).attrs.get("label").exists(_.nonEmpty) then
+        val (lpx, lpy) = tf(0.0, 0.0); kv("lp") = s""""${g5(lpx)},${g5(lpy)}""""
       org.jpablo.graphexplorer.graphviz.layout.XLabels.place(g).edges.get(e.idx).foreach { p =>
         val (x, y) = tf(p.cx, p.cy); kv("xlp") = s""""${g5(x)},${g5(y)}""""
       }
@@ -511,8 +517,11 @@ object Output:
             val (x, y)   = tf(cx, cy)
             kv(key) = s""""${g5(x)},${g5(y)}""""
           }
-        endLp("head_lp", true, xl.heads)
-        endLp("tail_lp", false, xl.tails)
+        // output.c:349 writes the label positions only for an edge with a
+        // spline. With splines=none, no edge has a spline.
+        if spl.contains(e.idx) || !Spline.edgeTypeNone(g) then
+          endLp("head_lp", true, xl.heads)
+          endLp("tail_lp", false, xl.tails)
       }
       spl.get(e.idx).foreach { es =>
         def m(p: Spline.XY): (Double, Double) = tf(p.x, p.y)

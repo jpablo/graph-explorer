@@ -1,0 +1,13 @@
+graph 1 18.158 1.7609
+node box 0.5013 0.88047 1.0026 0.5 box solid box black lightgrey
+node rect 1.7513 0.88047 1.002 0.5 rect solid rect black lightgrey
+node square 3.2096 0.88047 1.4236 1.4236 square solid square black lightgrey
+node Msquare 5.0569 0.88047 1.7609 1.7609 Msquare solid Msquare black lightgrey
+node underline 7.1263 0.88047 1.8662 0.5 underline solid underline black lightgrey
+node plaintext 9.1957 0.88047 1.7609 0.5 plaintext solid plaintext black lightgrey
+node note 10.876 0.88047 1.0867 0.5 note solid note black lightgrey
+node tab 12.112 0.88047 0.89701 0.5 tab solid tab black lightgrey
+node folder 13.487 0.88047 1.3394 0.5 folder solid folder black lightgrey
+node box3d 15.099 0.88047 1.382 0.5 box3d solid box3d black lightgrey
+node component 17.099 0.88047 2.1192 0.5 component solid component black lightgrey
+stop

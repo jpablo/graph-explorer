@@ -1,0 +1,32 @@
+digraph G {
+	graph [bb="0,0,54,252"];
+	node [label="\N"];
+	a	[fillcolor="red:blue",
+		height=0.5,
+		pos="27,234",
+		shape=box,
+		style=filled,
+		width=0.75];
+	b	[fillcolor="yellow:green",
+		gradientangle=90,
+		height=0.5,
+		pos="27,162",
+		shape=ellipse,
+		style=filled,
+		width=0.75];
+	a -> b	[pos="e,27,180.1 27,215.7 27,208.41 27,199.73 27,191.54"];
+	c	[fillcolor="white:black",
+		height=0.5,
+		pos="27,90",
+		shape=box,
+		style=radial,
+		width=0.75];
+	b -> c	[pos="e,27,108.1 27,143.7 27,136.41 27,127.73 27,119.54"];
+	d	[fillcolor="orange;0.3:purple",
+		height=0.5,
+		pos="27,18",
+		shape=hexagon,
+		style=filled,
+		width=0.75];
+	c -> d	[pos="e,27,36.104 27,71.697 27,64.407 27,55.726 27,47.536"];
+}

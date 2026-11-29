@@ -1,0 +1,23 @@
+digraph G {
+	graph [bb="0,0,19.6,106.8"];
+	node [label="\N"];
+	p1	[fillcolor=red,
+		height=0.05,
+		pos="9.8,105",
+		shape=point,
+		width=0.05];
+	p2	[height=0.16111,
+		peripheries=2,
+		pos="9.8,61.4",
+		shape=point,
+		width=0.16111];
+	p1 -> p2	[pos="e,9.8,67.532 9.8,102.97 9.8,99.596 9.8,88.514 9.8,78.783"];
+	p3	[color=green,
+		fillcolor=blue,
+		height=0.27222,
+		peripheries=3,
+		pos="9.8,9.8",
+		shape=point,
+		width=0.27222];
+	p2 -> p3	[pos="e,9.8,20.086 9.8,55.463 9.8,49.867 9.8,40.377 9.8,31.58"];
+}

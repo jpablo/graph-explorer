@@ -1,0 +1,209 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,3018.1,36",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "promoter",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "65.668,18",
+      "shape": "promoter",
+      "width": "1.8241"
+    },
+    {
+      "_gvid": 1,
+      "name": "cds",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "182.67,18",
+      "shape": "cds",
+      "width": "0.93925"
+    },
+    {
+      "_gvid": 2,
+      "name": "terminator",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "306.67,18",
+      "shape": "terminator",
+      "width": "2.0136"
+    },
+    {
+      "_gvid": 3,
+      "name": "utr",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "427.67,18",
+      "shape": "utr",
+      "width": "0.85496"
+    },
+    {
+      "_gvid": 4,
+      "name": "primersite",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "547.67,18",
+      "shape": "primersite",
+      "width": "1.9716"
+    },
+    {
+      "_gvid": 5,
+      "name": "restrictionsite",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "726.67,18",
+      "shape": "restrictionsite",
+      "width": "2.4984"
+    },
+    {
+      "_gvid": 6,
+      "name": "fivepoverhang",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "928.67,18",
+      "shape": "fivepoverhang",
+      "width": "2.6245"
+    },
+    {
+      "_gvid": 7,
+      "name": "threepoverhang",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "1141.7,18",
+      "shape": "threepoverhang",
+      "width": "2.7929"
+    },
+    {
+      "_gvid": 8,
+      "name": "noverhang",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "1333.7,18",
+      "shape": "noverhang",
+      "width": "2.0347"
+    },
+    {
+      "_gvid": 9,
+      "name": "assembly",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "1491.7,18",
+      "shape": "assembly",
+      "width": "1.8454"
+    },
+    {
+      "_gvid": 10,
+      "name": "signature",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "1641.7,18",
+      "shape": "signature",
+      "width": "1.8241"
+    },
+    {
+      "_gvid": 11,
+      "name": "insulator",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "1788.7,18",
+      "shape": "insulator",
+      "width": "1.7611"
+    },
+    {
+      "_gvid": 12,
+      "name": "ribosite",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "1926.7,18",
+      "shape": "ribosite",
+      "width": "1.5715"
+    },
+    {
+      "_gvid": 13,
+      "name": "rnastab",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "2056.7,18",
+      "shape": "rnastab",
+      "width": "1.529"
+    },
+    {
+      "_gvid": 14,
+      "name": "proteasesite",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "2209.7,18",
+      "shape": "proteasesite",
+      "width": "2.2242"
+    },
+    {
+      "_gvid": 15,
+      "name": "proteinstab",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "2383.7,18",
+      "shape": "proteinstab",
+      "width": "2.1192"
+    },
+    {
+      "_gvid": 16,
+      "name": "rpromoter",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "2548.7,18",
+      "shape": "rpromoter",
+      "width": "1.9504"
+    },
+    {
+      "_gvid": 17,
+      "name": "rarrow",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "2688.7,18",
+      "shape": "rarrow",
+      "width": "1.4446"
+    },
+    {
+      "_gvid": 18,
+      "name": "larrow",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "2809.7,18",
+      "shape": "larrow",
+      "width": "1.4236"
+    },
+    {
+      "_gvid": 19,
+      "name": "lpromoter",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "2948.7,18",
+      "shape": "lpromoter",
+      "width": "1.9295"
+    }
+  ]
+}

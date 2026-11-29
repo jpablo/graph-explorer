@@ -1,0 +1,46 @@
+digraph G {
+	graph [bb="0,0,164,249.6"];
+	node [label="\N"];
+	subgraph cluster_a {
+		graph [bb="8,80,78,241.6",
+			label=A,
+			lheight=0.23,
+			lp="43,229.2",
+			lwidth=0.14,
+			style=dashed
+		];
+		a1	[height=0.5,
+			pos="43,190.8",
+			width=0.75];
+		a2	[height=0.5,
+			pos="43,106",
+			width=0.75];
+		a1 -> a2	[pos="e,43,124.42 43,172.64 43,161.95 43,147.92 43,135.57"];
+	}
+	subgraph cluster_b {
+		graph [bb="86,8,156,156.8",
+			label=B,
+			lheight=0.23,
+			lp="121,144.4",
+			lwidth=0.13,
+			style=dotted
+		];
+		b1	[height=0.5,
+			pos="121,106",
+			width=0.75];
+		b2	[height=0.5,
+			pos="121,34",
+			width=0.75];
+		b1 -> b2	[pos="e,121,52.104 121,87.697 121,80.407 121,71.726 121,63.536"];
+	}
+	subgraph cluster_c {
+		graph [bb="86,164.8,156,216.8",
+			fillcolor=lightgrey,
+			style="dashed,filled"
+		];
+		c1	[height=0.5,
+			pos="121,190.8",
+			width=0.75];
+	}
+	a1 -> b1	[pos="e,110.15,122.48 59.983,176.7 67.081,170.91 75.233,163.83 82,156.8 89.526,148.98 97.053,139.78 103.46,131.43"];
+}

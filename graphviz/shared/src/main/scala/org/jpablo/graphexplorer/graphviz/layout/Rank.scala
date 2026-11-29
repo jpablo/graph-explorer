@@ -225,6 +225,24 @@ object Rank:
   private def weightOf(a: Attrs): Int =
     a.get("weight").flatMap(_.toDoubleOption).map(w => math.max(0, w.toInt)).getOrElse(1)
 
+  /** dot_init_edge (dotinit.c:63): when the tail and the head have the same
+    * non-empty `group`, ED_weight gets ×100 and ED_xpenalty gets CL_CROSS.
+    * A `constraint=false` edge then gets weight 0 (the callers skip it), so
+    * the factor is 1 for it. */
+  private[graphviz] def sameGroup(e: org.jpablo.graphexplorer.graphviz.model.REdge, g: RGraph): Boolean =
+    val grp = groupMemo(g)(g.nodes.iterator.map(n => n.id -> n.attrs.get("group").getOrElse("")).toMap)
+    val tg  = grp.getOrElse(e.tail, "")
+    tg.nonEmpty && tg == grp.getOrElse(e.head, "") && constrained(e.attrs)
+  private val groupMemo = GraphMemo[Map[String, String]]()
+
+  /** The ED_weight factor of [[sameGroup]]: 100 or 1. */
+  private[graphviz] def groupWeightFactor(e: org.jpablo.graphexplorer.graphviz.model.REdge, g: RGraph): Int =
+    if sameGroup(e, g) then 100 else 1
+
+  /** ED_xpenalty (dotinit.c:65): CL_CROSS (1000) in a [[sameGroup]] edge, else 1. */
+  private[graphviz] def groupXpenalty(e: org.jpablo.graphexplorer.graphviz.model.REdge, g: RGraph): Long =
+    if sameGroup(e, g) then 1000L else 1L
+
   /** rank1 (rank.c:373): the NS runs per CONNECTED COMPONENT (gv
     * `decompose(g,0)` + the comp loop). Feeding a disconnected graph to one
     * solve leaves everything beyond the feasible tree's component at its
@@ -524,7 +542,7 @@ object Rank:
               val ml = minlenOf(e.attrs) * minlenScale
               // class1 merge: ED_weight starts at the `weight` ATTR and the
               // merge adds the weights of duplicates (pprof's weight=94).
-              val w  = weightOf(e.attrs)
+              val w  = weightOf(e.attrs) * groupWeightFactor(e, g)
               if childLeader.contains(e.tail) || childLeader.contains(e.head) then
                 orient(i) = Slack
                 val off = ml + childLocal.getOrElse(e.tail, 0) - childLocal.getOrElse(e.head, 0)
@@ -630,7 +648,7 @@ object Rank:
             val e = realEdges(i)
             val (t, h) = (leader(e.tail), leader(e.head))
             if t != h && constrained(e.attrs) then
-              fg.make(t, h, minlenOf(e.attrs) * minlenScaleG, weightOf(e.attrs))
+              fg.make(t, h, minlenOf(e.attrs) * minlenScaleG, weightOf(e.attrs) * groupWeightFactor(e, g))
           }
       }
     }

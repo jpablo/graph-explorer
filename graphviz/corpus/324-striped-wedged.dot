@@ -1,0 +1,7 @@
+digraph G {
+  s [shape=box style=striped fillcolor="red:green:blue"]
+  s2 [shape=box style=striped fillcolor="red;0.2:green;0.5:blue"]
+  w [shape=ellipse style=wedged fillcolor="red:green:blue"]
+  w2 [shape=circle style=wedged fillcolor="yellow;0.3:cyan"]
+  s -> w
+}

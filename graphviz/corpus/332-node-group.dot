@@ -1,0 +1,5 @@
+digraph G {
+  node [group=g1] a b c
+  node [group=""]
+  a -> b -> c; a -> x -> c; a -> y -> c; a -> q; q -> r; r -> c
+}

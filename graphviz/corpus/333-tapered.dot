@@ -1,0 +1,5 @@
+digraph G {
+  a -> b [style=tapered penwidth=7]
+  a -> c [style=tapered penwidth=4 arrowhead=none]
+  b -> c [style=tapered penwidth=5 dir=back]
+}

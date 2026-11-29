@@ -1,0 +1,18 @@
+graph 1 30.19 1.8187
+node triangle 1.3801 0.90933 2.7602 0.81114 triangle solid triangle black lightgrey
+node diamond 4.0884 0.90933 2.168 0.6155 diamond solid diamond black lightgrey
+node hexagon 6.2134 0.90933 1.5948 0.61111 hexagon solid hexagon black lightgrey
+node star 8.1996 0.90933 1.8761 1.8187 star solid star black lightgrey
+node cylinder 9.8662 0.90933 0.9704 0.61111 cylinder solid cylinder black lightgrey
+node note 11.033 0.90933 0.86111 0.61111 note solid note black lightgrey
+node tab 12.144 0.90933 0.86111 0.61111 tab solid tab black lightgrey
+node folder 13.255 0.90933 0.86111 0.61111 folder solid folder black lightgrey
+node box3d 14.366 0.90933 0.86111 0.61111 box3d solid box3d black lightgrey
+node component 15.644 0.90933 1.1973 0.61111 component solid component black lightgrey
+node house 17.13 0.90933 1.2638 0.616 house solid house black lightgrey
+node invtriangle 19.811 0.90933 3.5879 0.80668 invtriangle solid invtriangle black lightgrey
+node trapezium 22.95 0.90933 2.1835 0.61111 trapezium solid trapezium black lightgrey
+node parallelogram 25.755 0.90933 2.9165 0.61111 parallelogram solid parallelogram black lightgrey
+node egg 27.922 0.90933 0.90966 0.61111 egg solid egg black lightgrey
+node septagon 29.408 0.90933 1.5636 0.61267 septagon solid septagon black lightgrey
+stop

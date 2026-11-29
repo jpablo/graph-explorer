@@ -260,7 +260,9 @@ object Coord:
         if rt != rh then
           e.attrs.get("label").filter(_.nonEmpty).foreach { _ =>
             val (w, h) = edgeLabelDim(e, g)
-            vnodeHts += (((rt + rh) / 2, (if flip then w else h) / 2.0))
+            // label_vnode: a floating label (ED_label_ontop) keeps ND_ht = 1.
+            val ht = if labelOntop(e) then 1.0 else if flip then w else h
+            vnodeHts += (((rt + rh) / 2, ht / 2.0))
           }
     }
     // Flat-edge LABEL vnodes (`flat_node`): each sits in the rank ABOVE its
@@ -512,6 +514,16 @@ object Coord:
   def graphLabelPaddedWidth(g: RGraph): Double =
     graphLabelDim(g).map(_._1 + 4.0 * Gap).getOrElse(0.0)
 
+  /** place_root_label (postproc.c:177): the x of the root label centre in the
+    * final frame, from the final bb [lx, ux]. `labeljust=l` puts the PADded
+    * label box at the left edge, `labeljust=r` at the right edge (input.c:856
+    * reads the first character). Else the label is at the centre. */
+  def graphLabelX(g: RGraph, lx: Double, ux: Double): Double =
+    g.rootAttrs.get("labeljust").flatMap(_.headOption) match
+      case Some('l') => lx + graphLabelPaddedWidth(g) / 2
+      case Some('r') => ux - graphLabelPaddedWidth(g) / 2
+      case _         => (lx + ux) / 2
+
   /** Edge-label virtual-node `ND_rw` (vnode name → order-axis half-width pt) for
     * `make_LR_constraints`/spline bounds. class2.c `label_vnode`: `ND_lw =
     * nodesep`, and `ND_rw = dimen.x` (label width) for TB, but `dimen.y` (label
@@ -533,6 +545,25 @@ object Coord:
           LayoutNode.Virtual(dIdx, (rt + rh) / 2).name -> rw
       }
     }.toMap
+
+  /** `ED_label_ontop` (utils.c common_init_edge): `labelfloat` through
+    * mapbool. */
+  def labelOntop(e: REdge): Boolean = NodeSize.mapBool(e.attrs.get("labelfloat"))
+
+  /** The `ND_rw` of each label vnode. class2.c `label_vnode` sets `ND_rw` to
+    * the label extent only when `!ED_label_ontop(orig)`. A floating label
+    * keeps the `virtual_node` value 1. The label position (place_vnlabel)
+    * still uses [[labelVnodeWidths]]. */
+  private val labelVRwMemo = GraphMemo[Map[String, Double]]()
+  def labelVnodeRw(g: RGraph): Map[String, Double] = labelVRwMemo(g) {
+    val ontop = g.edges.iterator.filter(e => e.tail != e.head).zipWithIndex
+      .collect { case (e, d) if labelOntop(e) => d }.toSet
+    labelVnodeWidths(g).map { (vn, w) =>
+      LayoutNode.fromName(vn) match
+        case LayoutNode.Virtual(d, _) if ontop.contains(d) => vn -> 1.0
+        case _                                             => vn -> w
+    }
+  }
 
   /** `flat_node` (flat.c:159) sizes a flat-edge label vnode from the label's
     * dimen SWAPped under flip: `lw = rw = dimen.x/2`, `ht = dimen.y`. So under

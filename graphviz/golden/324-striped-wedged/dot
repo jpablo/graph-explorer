@@ -1,0 +1,29 @@
+digraph G {
+	graph [bb="0,0,189.84,117.68"];
+	node [label="\N"];
+	s	[fillcolor="red:green:blue",
+		height=0.5,
+		pos="27,94.839",
+		shape=box,
+		style=striped,
+		width=0.75];
+	w	[fillcolor="red:green:blue",
+		height=0.5,
+		pos="27,18",
+		shape=ellipse,
+		style=wedged,
+		width=0.75];
+	s -> w	[pos="e,27,36.264 27,76.481 27,67.886 27,57.285 27,47.538"];
+	s2	[fillcolor="red;0.2:green;0.5:blue",
+		height=0.5,
+		pos="99,94.839",
+		shape=box,
+		style=striped,
+		width=0.75];
+	w2	[fillcolor="yellow;0.3:cyan",
+		height=0.63441,
+		pos="167,94.839",
+		shape=circle,
+		style=wedged,
+		width=0.63441];
+}

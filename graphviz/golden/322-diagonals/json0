@@ -1,0 +1,70 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,652.49,64.986",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "box",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,32.493",
+      "shape": "box",
+      "style": "diagonals",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 1,
+      "name": "hexagon",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "123,32.493",
+      "shape": "hexagon",
+      "style": "diagonals",
+      "width": "1.4033"
+    },
+    {
+      "_gvid": 2,
+      "name": "diamond",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "255,32.493",
+      "shape": "diamond",
+      "style": "diagonals",
+      "width": "1.7611"
+    },
+    {
+      "_gvid": 3,
+      "name": "triangle",
+      "height": "0.68889",
+      "label": "\\N",
+      "pos": "417,32.493",
+      "shape": "triangle",
+      "style": "diagonals",
+      "width": "2.2517"
+    },
+    {
+      "_gvid": 4,
+      "name": "rec",
+      "height": "0.51389",
+      "label": "a|b",
+      "pos": "543,32.493",
+      "rects": "516,14.493,542.21,50.493 542.21,14.493,569.21,50.493",
+      "shape": "record",
+      "style": "diagonals",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 5,
+      "name": "Msquare",
+      "height": "0.90259",
+      "label": "\\N",
+      "pos": "620,32.493",
+      "shape": "Msquare",
+      "style": "diagonals",
+      "width": "0.90259"
+    }
+  ]
+}

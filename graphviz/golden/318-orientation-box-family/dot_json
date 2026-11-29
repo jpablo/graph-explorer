@@ -1,0 +1,86 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 1307 127",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "box",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "box"
+    },
+    {
+      "_gvid": 1,
+      "name": "rect",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "rect"
+    },
+    {
+      "_gvid": 2,
+      "name": "square",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "square"
+    },
+    {
+      "_gvid": 3,
+      "name": "Msquare",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "Msquare"
+    },
+    {
+      "_gvid": 4,
+      "name": "underline",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "underline"
+    },
+    {
+      "_gvid": 5,
+      "name": "plaintext",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "plaintext"
+    },
+    {
+      "_gvid": 6,
+      "name": "note",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "note"
+    },
+    {
+      "_gvid": 7,
+      "name": "tab",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "tab"
+    },
+    {
+      "_gvid": 8,
+      "name": "folder",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "folder"
+    },
+    {
+      "_gvid": 9,
+      "name": "box3d",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "box3d"
+    },
+    {
+      "_gvid": 10,
+      "name": "component",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "component"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+digraph G {
+	graph [bb="0,0,536.03,86.4"];
+	node [height=1.2,
+		label="\N"
+	];
+	t1	[labelloc=t,
+		pos="38.028,43.2",
+		shape=triangle,
+		width=1.0563];
+	t2	[labelloc=b,
+		pos="132.03,43.2",
+		shape=triangle,
+		width=1.0563];
+	h1	[labelloc=t,
+		pos="215.03,43.2",
+		shape=hexagon,
+		width=0.75];
+	h2	[labelloc=b,
+		pos="287.03,43.2",
+		shape=hexagon,
+		width=0.75];
+	c1	[labelloc=t,
+		pos="359.03,43.2",
+		shape=cylinder,
+		width=0.75];
+	c2	[labelloc=b,
+		pos="431.03,43.2",
+		shape=cylinder,
+		width=0.75];
+	d1	[labelloc=t,
+		pos="506.03,43.2",
+		shape=diamond,
+		width=0.83333];
+}

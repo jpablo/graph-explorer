@@ -1,0 +1,6 @@
+digraph G {
+  node [orientation=30]
+  box [shape=box]; rect [shape=rect]; square [shape=square]
+  Msquare [shape=Msquare]; underline [shape=underline]; plaintext [shape=plaintext]
+  note [shape=note]; tab [shape=tab]; folder [shape=folder]; box3d [shape=box3d]; component [shape=component]
+}

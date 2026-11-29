@@ -1,0 +1,44 @@
+digraph G {
+	graph [bb="0,0,1224.3,49.6"];
+	node [label="\N",
+		style=rounded
+	];
+	triangle	[height=0.68889,
+		pos="81.061,24.8",
+		shape=triangle,
+		width=2.2517];
+	diamond	[height=0.5,
+		pos="243.06,24.8",
+		shape=diamond,
+		width=1.7611];
+	hexagon	[height=0.5,
+		pos="375.06,24.8",
+		shape=hexagon,
+		width=1.4033];
+	pentagon	[height=0.5,
+		pos="501.06,24.8",
+		shape=pentagon,
+		width=1.5943];
+	octagon	[height=0.5,
+		pos="621.06,24.8",
+		shape=octagon,
+		width=1.2509];
+	house	[height=0.5,
+		pos="726.06,24.8",
+		shape=house,
+		width=1.1525];
+	trapezium	[height=0.5,
+		pos="856.06,24.8",
+		shape=trapezium,
+		width=1.9503];
+	parallelogram	[height=0.5,
+		pos="1039.1,24.8",
+		shape=parallelogram,
+		width=2.6334];
+	filled	[fillcolor=lightblue,
+		height=0.5,
+		pos="1188.1,24.8",
+		shape=hexagon,
+		style="rounded,filled",
+		width=1.0077];
+}

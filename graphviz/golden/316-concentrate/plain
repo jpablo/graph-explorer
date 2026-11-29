@@ -1,0 +1,28 @@
+graph 1 4.7062 4.5
+node a 1.875 4.25 0.75 0.5 a solid ellipse black lightgrey
+node b 0.375 3.25 0.75 0.5 b solid ellipse black lightgrey
+node c 1.375 3.25 0.75 0.5 c solid ellipse black lightgrey
+node d 2.375 3.25 0.75 0.5 d solid ellipse black lightgrey
+node e 1.7639 2.25 0.75 0.5 e solid ellipse black lightgrey
+node f 1.7639 1.25 0.75 0.5 f solid ellipse black lightgrey
+node p 4.2778 4.25 0.75 0.5 p solid ellipse black lightgrey
+node q 3.9028 3.25 0.75 0.5 q solid ellipse black lightgrey
+node r 3.9028 2.25 0.75 0.5 r solid ellipse black lightgrey
+node s 3.9028 1.25 0.75 0.5 s solid ellipse black lightgrey
+node t 4.2778 0.25 0.75 0.5 t solid ellipse black lightgrey
+edge a b 4 1.6137 4.0668 1.3807 3.9157 1.0362 3.6924 0.76962 3.5197 solid black
+edge a c 4 1.759 4.0106 1.7003 3.8965 1.6277 3.7552 1.5614 3.6263 solid black
+edge a d 4 1.991 4.0106 2.0497 3.8965 2.1223 3.7552 2.1886 3.6263 solid black
+edge a e 8 3.1389 3.2361 3.2066 2.7868 2.6853 2.5247 2.2653 2.3881 2.2084 4.1286 2.5593 3.9922 3.0704 3.7183 3.1389 3.2639 solid black
+edge a f 4 3.1389 3.2361 3.2459 2.5261 2.5883 1.8798 2.1453 1.5321 solid black
+edge b e 4 0.62331 3.0623 0.83529 2.9139 1.1435 2.6982 1.3861 2.5284 solid black
+edge b f 4 0.52894 3.0175 0.7688 2.6769 1.2338 2.0166 1.5197 1.6106 solid black
+edge e f 4 1.7639 1.9958 1.7639 1.8945 1.7639 1.774 1.7639 1.6602 solid black
+edge p q 4 4.187 4.0008 4.1455 3.8933 4.0954 3.7633 4.0488 3.6426 solid black
+edge p r 8 4.4222 4.0143 4.5325 3.8235 4.6658 3.5366 4.6667 3.2639 4.6667 3.2361 4.6675 2.957 4.4705 2.7106 4.2763 2.5357 solid black
+edge p s 8 4.6667 3.2361 4.668 2.804 4.7451 2.6888 4.6667 2.2639 4.6667 2.2361 4.6175 1.9694 4.4308 1.7292 4.2543 1.5543 solid black
+edge p t 4 4.6667 2.2361 4.5653 1.6866 4.4386 1.0529 4.3579 0.65532 solid black
+edge q r 4 3.9028 2.9958 3.9028 2.8945 3.9028 2.774 3.9028 2.6602 solid black
+edge r s 4 3.9028 1.9958 3.9028 1.8945 3.9028 1.774 3.9028 1.6602 solid black
+edge s t 4 3.9936 1.0008 4.035 0.89329 4.0852 0.76329 4.1317 0.64259 solid black
+stop

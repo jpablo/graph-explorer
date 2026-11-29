@@ -1,0 +1,8 @@
+digraph G {
+  node [peripheries=2]
+  triangle [shape=triangle]; diamond [shape=diamond]; hexagon [shape=hexagon]
+  star [shape=star]; cylinder [shape=cylinder]; note [shape=note]; tab [shape=tab]
+  folder [shape=folder]; box3d [shape=box3d]; component [shape=component]
+  house [shape=house]; invtriangle [shape=invtriangle]; trapezium [shape=trapezium]
+  parallelogram [shape=parallelogram]; egg [shape=egg]; septagon [shape=septagon]
+}

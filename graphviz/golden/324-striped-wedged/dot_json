@@ -1,0 +1,48 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 190 118",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "s",
+      "fillcolor": "red:green:blue",
+      "label": "\\N",
+      "shape": "box",
+      "style": "striped"
+    },
+    {
+      "_gvid": 1,
+      "name": "s2",
+      "fillcolor": "red;0.2:green;0.5:blue",
+      "label": "\\N",
+      "shape": "box",
+      "style": "striped"
+    },
+    {
+      "_gvid": 2,
+      "name": "w",
+      "fillcolor": "red:green:blue",
+      "label": "\\N",
+      "shape": "ellipse",
+      "style": "wedged"
+    },
+    {
+      "_gvid": 3,
+      "name": "w2",
+      "fillcolor": "yellow;0.3:cyan",
+      "label": "\\N",
+      "shape": "circle",
+      "style": "wedged"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 2
+    }
+  ]
+}
