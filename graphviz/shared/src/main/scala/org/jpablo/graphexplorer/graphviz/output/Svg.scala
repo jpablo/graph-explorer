@@ -1408,7 +1408,15 @@ object Svg:
                   val wedged = wedgedStyle && MultiFill.multicolor(fillSpec)
                   while j < peris || (noRing && j == 0) do
                     val off = gap * math.max(peris - 1 - j, 0) // inner ring is smallest
-                    val (erx, ery) = if isPoint then (pointR(j), pointR(j)) else (rx - off, ry - off)
+                    // poly_init, ellipse branch: with peripheries=0, `outp >
+                    // peripheries` holds, so vertex ring 0 is the outline at
+                    // penwidth/2 (the attribute) outside the bb.
+                    val (erx, ery) =
+                      if isPoint then (pointR(j), pointR(j))
+                      else if peris == 0 then
+                        val opw = Polygon.attrPenwidth(n.attrs)
+                        (rx + opw / 2, ry + opw / 2)
+                      else (rx - off, ry - off)
                     if wedged && j == 0 then
                       val wSw = if ringStroke == "none" then thinSw.stripSuffix(strokeOp) else thinSw
                       MultiFill.wedges((x, cy), erx, ery, fillSpec).foreach(_.foreach { (c, wp) =>

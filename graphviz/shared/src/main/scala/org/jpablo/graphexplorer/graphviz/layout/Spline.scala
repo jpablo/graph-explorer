@@ -2461,8 +2461,15 @@ object Spline:
               // late_double(n, N_penwidth, 1, 0): the OUTLINE (clip boundary)
               // sits penwidth/2 outside the outermost periphery (shapes.c
               // poly_init) — a penwidth=7 circle clips 3.5pt out (logo).
+              // poly_init adds the outline ring only when peripheries >= 1
+              // (the polygon branch tests `outp > 1`), so a box with
+              // peripheries=0 clips at its bb. An ellipse with
+              // peripheries=0 still gets the outline (`outp > peripheries`).
+              val ellipse = !(plain ||
+                Set("box", "rect", "rectangle", "square", "Msquare", "underline", "image")
+                  .contains(shapeName) || RoundCorners.codeOf.contains(shapeName))
               val pw =
-                if plain then 0.0
+                if !ellipse && NodeSize.peripheriesOf(n) == 0 then 0.0
                 else n.attrs.get("penwidth").flatMap(_.toDoubleOption) // ATTR only: geometry (shapes.c late_double)
                   .map(math.max(0.0, _)).getOrElse(NodePenwidth)
               val urx = (sz.widthPt.value + pw) / 2.0
@@ -2473,10 +2480,7 @@ object Spline:
               // corner shapes (note/tab/…/bio — their poly_inside uses the box
               // periphery, the corner geometry is render-only). Records clip
               // against their FIELD-TREE root box (the case above).
-              val boxLike = plain ||
-                Set("box", "rect", "rectangle", "square", "Msquare", "underline", "image")
-                  .contains(shapeName) ||
-                RoundCorners.codeOf.contains(shapeName)
+              val boxLike = !ellipse
               (p: XY) =>
                 var px = p.x - cen.x; var py = p.y - cen.y
                 // poly_inside's normalizing scale (shapes.c:2472): scalex =

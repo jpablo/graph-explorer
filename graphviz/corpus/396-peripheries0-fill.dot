@@ -1,0 +1,17 @@
+digraph G {
+  a -> e0
+  a -> b0
+  a -> w0
+  a -> s0
+  a -> h0
+  a -> c0
+  e0 [peripheries=0 style=filled fillcolor=red]
+  b0 [shape=box peripheries=0 style=filled fillcolor=green]
+  w0 [peripheries=0 style=wedged fillcolor="red:green"]
+  s0 [shape=box peripheries=0 style=striped fillcolor="red:green" color="#0000ff80"]
+  h0 [shape=hexagon peripheries=0 style=filled fillcolor=yellow penwidth=3]
+  c0 [shape=circle peripheries=0 style=filled fillcolor="red:blue" penwidth=4]
+  e0 -> x
+  b0 -> x
+  c0 -> x
+}
