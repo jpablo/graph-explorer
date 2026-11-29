@@ -1,0 +1,127 @@
+package org.jpablo.graphexplorer.viewer.settings
+
+import munit.FunSuite
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
+import org.jpablo.graphexplorer.viewer.models.AttributeId
+
+/** The registry of the settings (ADR 0005): examples of the rules of the Diagram panel and of the nodes. The golden
+  * file (`SettingsGoldenSpec`, JVM) holds the whole table.
+  */
+class SettingsSpec extends FunSuite:
+  import Drawer.*
+
+  private val label = AttributeId("label")
+
+  private def diagram(drawer: Drawer, mode: Mode = Mode.Auto, title: String = "Title") =
+    Context(Kind.Diagram, Language.Dot, mode, drawer, None, Map(label -> title))
+
+  private val manual = diagram(GraphvizViz(Layout.neato), Mode.Manual)
+
+  private def node(shape: Shape, drawer: Drawer = GraphvizPort, text: String = "Node label") =
+    Context(Kind.Node, Language.Dot, Mode.Auto, drawer, Some(shape), Map(label -> text))
+
+  private def effect(kind: Kind, attr: DotAttribute[?], c: Context): Effect =
+    Settings.effect(kind, attr, List(c)).effect
+
+  private def assertInactive(kind: Kind, attr: DotAttribute[?], c: Context, fix: Fix)(using munit.Location): Unit =
+    effect(kind, attr, c) match
+      case Effect.Inactive(_, f) => assertEquals(f, fix, s"${attr.attrId} in $c")
+      case Effect.Applies        => fail(s"${attr.attrId} applies in $c")
+
+  private def assertApplies(kind: Kind, attr: DotAttribute[?], c: Context)(using munit.Location): Unit =
+    assertEquals(effect(kind, attr, c), Effect.Applies, s"${attr.attrId} in $c")
+
+  test("each row of the Diagram panel is in the registry"):
+    val ids = Settings.diagram.map(_.id.value).toSet
+    List("label", "labelloc", "labeljust", "layout", "rankdir", "ranksep", "nodesep", "pad", "splines", "concentrate", "bgcolor")
+      .foreach(id => assert(ids.contains(id), s"no Diagram setting $id"))
+
+  test("each row of the node toolbar is in the registry, and the options of the Corner row"):
+    val names = Settings.node.map(_.name).toSet
+    List(
+      "label", "shape", "cornerstyle", "cornerstyle=rounded", "cornerstyle=diagonals", "fillcolor", "color", "borderstyle",
+      "penwidth", "labelloc", "fontcolor", "fontname", "fontsize", "invisiblestyle", "xlabel", "sides", "regular",
+      "orientation", "peripheries", "fixedsize", "width", "height", "URL"
+    ).foreach(n => assert(names.contains(s"node $n"), s"no node setting $n"))
+
+  test("the names of the settings are unique"):
+    assertEquals(Settings.all.map(_.name).distinct.size, Settings.all.size)
+
+  test("the Manual mode suspends Direction, Rank gap and Routing, and the fix is Arrange"):
+    assertInactive(Kind.Diagram, Rankdir, manual, Fix.Arrange)
+    assertInactive(Kind.Diagram, RankSep, manual, Fix.Arrange)
+    assertInactive(Kind.Diagram, Splines, manual, Fix.Arrange)
+
+  test("the Manual mode keeps Background, Margin, Node gap and the title"):
+    List(BgColor, Pad, NodeSep, Label, LabelJust, RootGraphLabelLoc).foreach(a => assertApplies(Kind.Diagram, a, manual))
+
+  test("Direction applies only with the Hierarchical engine and Mermaid"):
+    assertApplies(Kind.Diagram, Rankdir, diagram(GraphvizPort))
+    assertApplies(Kind.Diagram, Rankdir, diagram(Drawer.Mermaid))
+    assertInactive(Kind.Diagram, Rankdir, diagram(GraphvizViz(Layout.circo)), Fix.ChangeEngine(List(GraphvizPort)))
+
+  test("Rank gap applies with the Hierarchical and the Radial engines"):
+    assertApplies(Kind.Diagram, RankSep, diagram(GraphvizPort))
+    assertApplies(Kind.Diagram, RankSep, diagram(GraphvizViz(Layout.twopi)))
+    assertInactive(Kind.Diagram, RankSep, diagram(GraphvizViz(Layout.fdp)), Fix.ChangeEngine(List(GraphvizPort, GraphvizViz(Layout.twopi))))
+
+  test("the position and the alignment of the title need a title"):
+    assertInactive(Kind.Diagram, LabelJust, diagram(GraphvizPort, title = ""), Fix.RemoveValue)
+    assertInactive(Kind.Diagram, RootGraphLabelLoc, diagram(GraphvizPort, title = ""), Fix.RemoveValue)
+
+  test("the 3D view suspends the settings, and the fix is Leave3D"):
+    assertInactive(Kind.Diagram, BgColor, diagram(ThreeD), Fix.Leave3D)
+    assertInactive(Kind.Node, FillColor, node(Shape.box, ThreeD), Fix.Leave3D)
+    assertApplies(Kind.Node, Label, node(Shape.box, ThreeD))
+
+  test("a render-only diagram hides the rows"):
+    val c = Context(Kind.Diagram, Language.MermaidRenderOnly, Mode.Auto, Drawer.Mermaid)
+    assert(effect(Kind.Diagram, Rankdir, c).structural)
+
+  test("an ellipse does not read Sides and Orientation"):
+    assertInactive(Kind.Node, Sides, node(Shape.ellipse), Fix.RemoveValue)
+    assertInactive(Kind.Node, Orientation, node(Shape.ellipse), Fix.RemoveValue)
+
+  test("only a polygon reads Sides"):
+    assertApplies(Kind.Node, Sides, node(Shape.polygon))
+    assertInactive(Kind.Node, Sides, node(Shape.hexagon), Fix.RemoveValue)
+
+  test("a plain shape draws no border"):
+    List(Color, PenWidth, BorderStyle).foreach(a => assertInactive(Kind.Node, a, node(Shape.plaintext), Fix.RemoveValue))
+    List(Color, PenWidth, BorderStyle).foreach(a => assertApplies(Kind.Node, a, node(Shape.box)))
+
+  test("the font needs text"):
+    assertInactive(Kind.Node, FontName, node(Shape.box, text = ""), Fix.RemoveValue)
+    assertApplies(Kind.Node, FontName, node(Shape.box))
+
+  test("the Corner row applies when one of its options applies"):
+    assertApplies(Kind.Node, CornerStyle, node(Shape.ellipse)) // diagonals
+    assertInactive(Kind.Node, CornerStyle, node(Shape.plaintext), Fix.RemoveValue)
+
+  test("Mermaid does not draw the Graphviz geometry of a node"):
+    assertInactive(Kind.Node, Orientation, node(Shape.box, Drawer.Mermaid), Fix.ChangeEngine(Drawer.all.filter(d => d != Drawer.Mermaid && d != ThreeD)))
+    assertApplies(Kind.Node, FillColor, node(Shape.box, Drawer.Mermaid))
+
+  test("a selection applies when one element applies, with a note"):
+    val s = Settings.effect(Kind.Node, Orientation, List(node(Shape.box), node(Shape.ellipse)))
+    assertEquals(s.effect, Effect.Applies)
+    assertEquals(s.note, Some("No effect on 1 of 2."))
+
+  test("a selection of a box and a hexagon: Orientation applies to both"):
+    val s = Settings.effect(Kind.Node, Orientation, List(node(Shape.box), node(Shape.hexagon)))
+    assertEquals(s, SelectionEffect(Effect.Applies, 0, 2))
+
+  test("an attribute with no entry in the registry gets its own facts: the constraint of an arrow"):
+    val arrow = Context(Kind.Arrow, Language.Dot, Mode.Auto, GraphvizViz(Layout.neato))
+    assert(!Settings.effect(Kind.Arrow, Constraint, List(arrow)).effect.applies)
+    assert(Settings.effect(Kind.Arrow, Constraint, List(arrow.copy(drawer = GraphvizPort))).effect.applies)
+
+  test("the reasons name the drawer and the setting"):
+    assertEquals(
+      effect(Kind.Diagram, RankSep, diagram(GraphvizViz(Layout.fdp))).why.map(_.text),
+      Some("The Force-directed placement engine does not read the rank gap.")
+    )
+    assertEquals(
+      effect(Kind.Diagram, Rankdir, manual).why.map(_.text),
+      Some("The Manual mode places the nodes.")
+    )

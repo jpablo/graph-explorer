@@ -5,12 +5,15 @@ import com.raquo.laminar.nodes.ReactiveElement
 import com.raquo.laminar.nodes.ReactiveElement.Base
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, TextUtils}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Layout
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttrValueWithStatus, AttributeId}
+import org.jpablo.graphexplorer.viewer.settings.SelectionEffect
 import org.jpablo.graphexplorer.viewer.widgets.InputType
 
 sealed trait AttributeRow:
   def hidden: Signal[Boolean]
+
+  /** True when the view hides the row: the view hides it, or its effect has a structural reason (ADR 0005). */
+  def concealed: Signal[Boolean] = hidden
 
 object AttributeRow:
   case class InputAttribute(
@@ -21,8 +24,10 @@ object AttributeRow:
       inputVar:         Var[AttrValueWithStatus],
       options:          Seq[AttributeRow.RowOption] = Seq.empty,
       default:          Signal[String],
-      validLayouts:     Set[Layout],
       hidden:           Signal[Boolean],
+      // The effect of the setting on the selection (ADR 0005). An inactive row stays in its place, disabled, with
+      // the reason. A structural reason hides the row.
+      effect:           Signal[SelectionEffect] = Signal.fromValue(SelectionEffect.applies),
       singleRow:        Boolean = false,
       missingRowOption: Option[String => ReactiveElement.Base] = None,
       // Shown after a numeric value. Graphviz measures pad/ranksep/nodesep in inches,
@@ -41,7 +46,9 @@ object AttributeRow:
       // shows the drawing of the title with it. The XLabel row (`xlabelRow`) shows a text box or
       // the drawing of an external label with markup.
       customCell: Option[() => ReactiveElement.Base] = None
-  ) extends AttributeRow
+  ) extends AttributeRow:
+    override def concealed: Signal[Boolean] =
+      hidden.combineWithFn(effect)((h, e) => h || e.effect.structural).distinct
 
   case class InputElement(element: ReactiveElement.Base, hidden: Signal[Boolean] = Signal.fromValue(false)) extends AttributeRow
 
@@ -100,6 +107,14 @@ object AttributeRow:
 
     def combineDefaultBoolean: Signal[Boolean] =
       row.combineDefaultString.map(_ == true.toString)
+
+    /** True when the setting has no effect on the selection (ADR 0005). The row is then disabled in its place. */
+    def isInactive: Signal[Boolean] =
+      row.effect.map(e => !e.effect.applies && !e.effect.structural).distinct
+
+    /** True when the element has a value of its own for the attribute. */
+    def isSet: Signal[Boolean] =
+      row.inputVar.signal.map(_ != AttrStatus.Missing).distinct
 
     /*
      * This method is used to determine if the current value of the attribute is

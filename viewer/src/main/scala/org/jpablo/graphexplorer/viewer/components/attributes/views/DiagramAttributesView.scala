@@ -6,6 +6,7 @@ import org.jpablo.graphexplorer.viewer.components.labelEditor.DiagramLabelDrawin
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
+import org.jpablo.graphexplorer.viewer.settings.{Kind, SelectionEffect}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{IconButtonTitled, InputType, MenuDirection}
 import org.jpablo.graphexplorer.viewer.widgets.InputType.{checkbox, multiText, range}
@@ -15,7 +16,7 @@ import org.jpablo.graphexplorer.viewer.widgets.InputType.{checkbox, multiText, r
   * The root graph is itself a group (cluster) but it has some specific attributes.
   */
 def DiagramAttributesView(state: ViewerState) =
-  val builder = RowBuilder(state.diagramAttributesUpdates, state.graphLayout)
+  val builder = RowBuilder(state.diagramAttributesUpdates, state.diagramContexts, Kind.Diagram)
   import builder.{row, rows}
 
   val directedVar = buildDirectedVar(state.graphType)
@@ -52,10 +53,9 @@ def DiagramAttributesView(state: ViewerState) =
     row(Label, multiText(), onReset = Some(""), label = Some("Title"), placeholder = Some("Enter diagram title"))
       .copy(labelAction = Some(editTitle), customCell = Some(shownTitle))
 
-  val labelRelatedHidden = labelRow.combineDefaultString.map(_.isEmpty)
-
   // "Layout" inside a section called LAYOUT says nothing; this row picks the engine.
-  val engineRow = row(Layout, InputType.select, label = Some("Engine"))
+  // The row has no effect: it is the control that leaves the Manual mode, so it stays active in each context.
+  val engineRow = row(Layout, InputType.select, label = Some("Engine")).copy(effect = Signal.fromValue(SelectionEffect.applies))
   div(
     idAttr := "diagram-attributes-view",
     div(cls := "attributes-title flex-none", h2("Diagram")),
@@ -70,14 +70,9 @@ def DiagramAttributesView(state: ViewerState) =
       rows = rows(
         SectionHeader("Title"),
         labelRow,
-        row(RootGraphLabelLoc, InputType.menuWithExtra(4), label = Some("Position")).copy(
-          options = clusterVerticalAlignmentOptions,
-          hidden = labelRelatedHidden
-        ),
-        row(LabelJust, InputType.menuWithExtra(4), label = Some("Align")).copy(
-          options = horizontalAlignmentOptions,
-          hidden = labelRelatedHidden
-        ),
+        // With no title, the two rows below are disabled with their reason (ADR 0005).
+        row(RootGraphLabelLoc, InputType.menuWithExtra(4), label = Some("Position")).copy(options = clusterVerticalAlignmentOptions),
+        row(LabelJust, InputType.menuWithExtra(4), label = Some("Align")).copy(options = horizontalAlignmentOptions),
         SectionHeader("Layout"),
         // The engines of Graphviz, and "Manual" (ADR 0004).
         engineRow.copy(customCell = Some(() => EngineSelect.dot(state, engineRow))),
@@ -94,10 +89,7 @@ def DiagramAttributesView(state: ViewerState) =
         row(Concentrate, checkbox, label = Some("Merge parallel")),
         SectionHeader("Canvas"),
         row(BgColor, InputType.menuWithExtra(lightRows8.length, MenuDirection.end), label = Some("Background"))
-          .copy(
-            options = lightRows8 ++ colorOptions,
-            hidden = builder.invalidLayout(BgColor)
-          )
+          .copy(options = lightRows8 ++ colorOptions)
       )
     ).amend(cls := "flex-grow"),
     DiagramAboutView(state)

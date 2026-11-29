@@ -18,6 +18,8 @@ import org.jpablo.graphexplorer.viewer.models.ClientSize.Normal
 import org.jpablo.graphexplorer.viewer.state.mouseActions.{AddNewArrowOps, ExtendSelectionOps, MouseActionVar, MoveArrowEndpointOps}
 import org.jpablo.graphexplorer.gxcore.command.SourceCommand
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint, LibraryEntry}
+import org.jpablo.graphexplorer.viewer.settings
+import org.jpablo.graphexplorer.viewer.settings.{Contexts, Drawing}
 import org.jpablo.graphexplorer.zoomLens
 import org.scalajs.dom.svg.SVG
 
@@ -741,6 +743,37 @@ case class ViewerState(
 
   lazy val graphRankDir: Signal[Rankdir] =
     graphAttributes.map(_.getAs(Rankdir))
+
+  // --- the contexts of the settings (ADR 0005) ---
+
+  /** What draws the diagram, and the mode. It comes from the same rule as [[currentRenderer]] (law 5). */
+  lazy val settingsDrawing: Signal[Drawing] =
+    currentFormat
+      .combineWithFn(
+        metadata.renderer.signal,
+        sourceHasNoGraph,
+        hasFreeLayout,
+        view3DActive,
+        graphAttributes.map(_.get(Layout).map(_.toString))
+      )(Drawing.of)
+      .distinct
+
+  /** The language of the source, and whether it has a graph. */
+  lazy val settingsLanguage: Signal[settings.Language] =
+    currentFormat.combineWithFn(sourceHasNoGraph)(settings.Language.of).distinct
+
+  /** The context of the Diagram panel: one context, for the root graph. */
+  lazy val diagramContexts: Signal[Seq[settings.Context]] =
+    settingsDrawing.combineWithFn(settingsLanguage, fullGraph)((d, l, g) => Seq(Contexts.diagram(d, l, g)))
+
+  /** One context for each element of `ids` (law 4). A collapsed group is a node of the visible graph only. */
+  def elementContexts(ids: ElementIds): Signal[Seq[settings.Context]] =
+    settingsDrawing.combineWithFn(settingsLanguage, fullGraph, visibleGraph): (d, l, full, visible) =>
+      ids.ids.toSeq.flatMap(id => Contexts.element(d, l, full, id).orElse(Contexts.element(d, l, visible, id)))
+
+  /** The context of an element with no entry in the graph, for example a cell of a table. */
+  def kindContexts(kind: settings.Kind): Signal[Seq[settings.Context]] =
+    settingsDrawing.combineWithFn(settingsLanguage)((d, l) => Seq(Contexts.of(d, l, kind)))
 
   def updateLabel(elementId: ElementId, label: String): Unit =
     elementAttributesUpdates(ElementIds.from(elementId)).set:

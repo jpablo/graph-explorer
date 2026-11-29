@@ -24,7 +24,7 @@ import org.jpablo.graphexplorer.viewer.widgets.InputType.{multiText, range}
   * keeps them, and Mermaid reads them when it draws.
   */
 def MermaidDiagramAttributesView(state: ViewerState) =
-  val builder = RowBuilder(state.diagramAttributesUpdates, state.graphLayout)
+  val builder = RowBuilder(state.diagramAttributesUpdates, state.diagramContexts, org.jpablo.graphexplorer.viewer.settings.Kind.Diagram)
   import builder.{row, rows}
 
   val labelRow =

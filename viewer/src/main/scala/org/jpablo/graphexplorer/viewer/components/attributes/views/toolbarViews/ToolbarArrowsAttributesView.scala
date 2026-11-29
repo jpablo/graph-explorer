@@ -10,6 +10,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow,
 import org.jpablo.graphexplorer.viewer.components.attributes.views.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.AttributeUpdates
+import org.jpablo.graphexplorer.viewer.settings.{Context, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.Icons.bigXIcon
 import org.jpablo.graphexplorer.viewer.widgets.InputType.*
@@ -18,11 +19,12 @@ import org.jpablo.graphexplorer.viewer.widgets.*
 def ToolbarArrowsAttributesView(
     state:           ViewerState,
     resetAttributes: Command[Nothing],
-    updates:         Var[AttributeUpdates]
+    updates:         Var[AttributeUpdates],
+    contexts:        Signal[Seq[Context]]
 ) =
   val multiSelection = state.selection.signal.map(_.size != 1)
 
-  val builder = RowBuilder(updates, state.graphLayout)
+  val builder = RowBuilder(updates, contexts, Kind.Arrow)
   import builder.{row, rows}
 
   val labelRow = row(Label, InputType.multiText(), onReset = Some("")).copy(hidden = multiSelection)

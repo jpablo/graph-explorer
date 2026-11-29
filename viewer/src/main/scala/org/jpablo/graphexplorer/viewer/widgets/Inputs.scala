@@ -476,6 +476,9 @@ def ResetMarker(row: InputAttribute): Button =
 
 def InputLabelWithResetButton(row: InputAttribute): Div =
   val multipleValues = row.inputVar.signal.map(_ == Multiple)
+  // An inactive row has no reset marker: its line under the row offers the removal when the fix is to remove the
+  // value (ADR 0005, `RowEffect`).
+  val resettable = row.isChanged.combineWithFn(row.isInactive)(_ && !_)
   div(
     cls := "flex items-center justify-start text-nowrap",
     // The label column is fixed width, so a long name truncates — hover has to give it
@@ -484,9 +487,9 @@ def InputLabelWithResetButton(row: InputAttribute): Div =
     // still needs a way to find it.
     div(title := s"${row.label} — ${row.attrId}", cls("font-bold") <-- row.isChanged, row.label),
     div(
-      cls("w-6 flex items-center justify-center") <-- multipleValues.combineWithFn(row.isChanged)(_ || _),
+      cls("w-6 flex items-center justify-center") <-- multipleValues.combineWithFn(resettable)(_ || _),
       child(span(title := s"Multiple values", i(cls := "bi bi-exclamation-triangle text-warning"))) <-- multipleValues,
-      child(ResetMarker(row)) <-- row.isChanged
+      child(ResetMarker(row)) <-- resettable
     )
   )
 

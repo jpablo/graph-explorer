@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.backends
 
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExtractor, DotPrinter, Graphviz, GraphvizRenderer}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidExtractor, MermaidPrinter, MermaidRenderer}
+import org.jpablo.graphexplorer.viewer.settings.RendererChoice
 
 import scala.concurrent.ExecutionContext
 
@@ -63,9 +64,8 @@ trait DiagramLanguages:
     * @param freeLayout true for a diagram in the manual mode.
     */
   def rendererFor(format: DiagramFormat, selected: Option[String], noGraph: Boolean, freeLayout: Boolean): Renderer =
-    val ofLanguage = renderer(format)
-    if noGraph then ofLanguage
-    else selected.flatMap(rendererById).getOrElse(if freeLayout then freeLayoutRenderer else ofLanguage)
+    // The rule is shared code (ADR 0005, law 5): `Drawing.of` gives the drawer with the same function.
+    RendererChoice.choose(renderer(format), selected.flatMap(rendererById), freeLayoutRenderer, noGraph, freeLayout)
 
 /** Default registry wiring the concrete Graphviz and Mermaid parts.
   *

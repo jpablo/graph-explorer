@@ -4,6 +4,7 @@ import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, AttributeId, Attributes, NodeId}
+import org.jpablo.graphexplorer.viewer.settings.FreeLayoutAttributes
 
 /** The graph that Graphviz draws for a diagram in the manual mode (ADR 0004).
   *
@@ -28,11 +29,12 @@ import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, AttributeId, Attr
 object FreeLayout:
 
   /** The engine of the free layout. */
-  val Engine = "neato"
+  val Engine: String = FreeLayoutAttributes.engine.toString
 
-  /** The graph attributes of the free layout. They replace the same attributes of the source. */
-  val graphAttributes: Vector[(String, String)] =
-    Vector("layout" -> Engine, "inputscale" -> "72", "splines" -> "true", "overlap" -> "true")
+  /** The graph attributes of the free layout. They replace the same attributes of the source. The list is in shared
+    * code ([[FreeLayoutAttributes]]), because the rules of the Manual mode in the UI read it too (ADR 0005).
+    */
+  val graphAttributes: Vector[(String, String)] = FreeLayoutAttributes.replaced
 
   /** The graph attributes of the source that a free layout drops, only in the text for the render (ADR 0004).
     *
@@ -46,8 +48,7 @@ object FreeLayout:
     *   - `rotate=90`, `landscape` and `orientation=landscape` turn the SVG. Then the screen matrix of the drawing has
     *     no scale on its x axis, and a drag divides by it.
     */
-  val droppedGraphAttributes: Set[String] =
-    Set("ratio", "normalize", "scale", "mode", "dimen", "dim", "rotate", "landscape", "orientation")
+  val droppedGraphAttributes: Set[String] = FreeLayoutAttributes.dropped
 
   /** The graph for the render.
     *

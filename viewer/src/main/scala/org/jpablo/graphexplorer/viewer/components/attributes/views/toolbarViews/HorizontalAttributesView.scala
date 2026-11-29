@@ -3,6 +3,8 @@ package org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.*
+import org.jpablo.graphexplorer.viewer.components.attributes.views.RowEffect
+import org.jpablo.graphexplorer.viewer.settings.{Effect, Fix}
 import org.jpablo.graphexplorer.viewer.widgets.*
 import org.jpablo.graphexplorer.viewer.widgets.InputType.number
 
@@ -17,14 +19,14 @@ private def buildFieldSets(rows: Seq[AttributeRow]) =
   yield
     child(
       row match
-        case ia: InputAttribute => fieldSet(cls := "fieldset", AttributesViewRow(ia))
+        case ia: InputAttribute => fieldSet(cls := "fieldset", RowEffect.rowMods(ia), AttributesViewRow(ia))
         case ie: InputElement   => fieldSet(cls := "fieldset", ie.element)
         // A section break IS the cluster boundary here: one rule between groups of
         // related controls, instead of the rule after every single one that made six
         // controls read as six equal blocks.
         case sh: SectionHeader =>
           div(cls := "attr-cluster-sep", role := "separator", title := sh.title)
-    ) <-- row.hidden.not
+    ) <-- row.concealed.map(!_)
 
 /** One attribute, as a toolbar control.
   *
@@ -43,18 +45,22 @@ private def AttributesViewRow(row: InputAttribute) =
       Seq(
         label(
           cls := "fieldset-label fieldset-input",
+          title <-- row.effect.map(RowEffect.titleText(row, _)),
           span(row.label),
-          buildInputCell(row)
+          buildInputCell(row).amend(RowEffect.inert(row)),
+          RowEffect.mark(row)
         )
       )
 
     case _ =>
       Seq(
         div(
-          cls   := "attr-control",
-          title := row.label,
-          buildInputCell(row),
-          changedMarker(row)
+          cls := "attr-control",
+          // An inactive control keeps its place, disabled, with the reason in the title (ADR 0005).
+          title <-- row.effect.map(RowEffect.titleText(row, _)),
+          buildInputCell(row).amend(RowEffect.inert(row)),
+          changedMarker(row),
+          RowEffect.mark(row)
         )
       )
 
@@ -69,8 +75,14 @@ private def AttributesViewRow(row: InputAttribute) =
   * for "reset this attribute", in all three places.
   */
 private def changedMarker(row: InputAttribute) =
-  child.maybe <-- row.isChanged.map: changed =>
-    Option.when(changed)(ResetMarker(row))
+  // An inactive value keeps the marker only when the fix is to remove it (ADR 0005). A value that the Manual mode
+  // suspends gets no removal.
+  val removable = row.effect.map:
+    _.effect match
+      case Effect.Applies          => true
+      case Effect.Inactive(_, fix) => fix == Fix.RemoveValue
+  child.maybe <-- row.isChanged.combineWithFn(removable): (changed, ok) =>
+    Option.when(changed && ok)(ResetMarker(row))
 
 private def buildInputCell(row: InputAttribute) =
   row.inputType match

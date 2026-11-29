@@ -5,16 +5,22 @@ import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.attributes.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder.{inputRow, simpleInputVar}
-import org.jpablo.graphexplorer.viewer.extensions.notIn
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{DotAttribute, DotAttributeEnum, DotAttributeSimple, Layout}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{DotAttribute, DotAttributeEnum, DotAttributeSimple}
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.*
 import org.jpablo.graphexplorer.viewer.models.{AttributeId, AttributeUpdates, AttrValueWithStatus}
+import org.jpablo.graphexplorer.viewer.settings.{Context, Kind, SelectionEffect, Settings}
 import org.jpablo.graphexplorer.viewer.widgets.InputType
 
+/** Builds the rows of a panel for the elements of one kind.
+  *
+  * @param contexts one context for each selected element (ADR 0005). Each row gets the effect of its setting on them.
+  * @param kind     the kind of the elements
+  */
 class RowBuilder(
     updates:  Var[AttributeUpdates],
-    layout:   Signal[Layout]
+    contexts: Signal[Seq[Context]],
+    kind:     Kind
 ):
   private type BuildRowsInput = DotAttribute[?]
     | AttributeRow
@@ -34,8 +40,9 @@ class RowBuilder(
             case (attr: DotAttribute[?], it: InputType) => (attr, it)
         row(attr, inputType)
 
-  def invalidLayout(attr: DotAttribute[?]): Signal[Boolean] =
-    layout.map(_ notIn attr.validLayouts)
+  /** The effect of the attribute on the selection: the rule of the registry (`Settings`), in each context. */
+  def effectOf(attr: DotAttribute[?]): Signal[SelectionEffect] =
+    contexts.map(cs => Settings.effect(kind, attr, cs)).distinct
 
   def row(
       attr:        DotAttribute[?],
@@ -52,9 +59,9 @@ class RowBuilder(
       default = Signal.fromValue(attr.default.toString),
       label = label,
       placeholder = placeholder,
-      hidden = hidden.orElse(Some(invalidLayout(attr))),
+      hidden = hidden,
       unit = unit
-    )
+    ).copy(effect = effectOf(attr))
 
 object RowBuilder:
 
@@ -90,6 +97,5 @@ object RowBuilder:
           inputVar = inputVar,
           options = attr.valuesWithLabel.map((l, v) => RowOption(l, Single(AttrValue(v.toString)), None)).toSeq,
           default = default,
-          validLayouts = attr.validLayouts,
           hidden = hidden.getOrElse(Signal.fromValue(false))
         )

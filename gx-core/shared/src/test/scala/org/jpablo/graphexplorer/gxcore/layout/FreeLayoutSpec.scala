@@ -6,6 +6,7 @@ import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidFlowchartParser,
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.viewerGraphToText
 import org.jpablo.graphexplorer.viewer.models.*
+import org.jpablo.graphexplorer.viewer.settings.FreeLayoutAttributes
 
 import scala.collection.immutable.VectorMap
 
@@ -169,6 +170,14 @@ class FreeLayoutSpec extends FunSuite:
     assertEquals(attrs.get("rankdir"), Some("LR"))
     // An automatic layout keeps each attribute.
     assert(FreeLayout.renderGraph(source, DiagramLayout.empty) eq source)
+
+  test("ADR 0005: the free layout changes the graph attributes as FreeLayoutAttributes says, so the UI rules agree"):
+    val source = Vector("ratio" -> "2", "splines" -> "ortho", "layout" -> "dot", "rankdir" -> "LR", "bgcolor" -> "red")
+    val graph  = dotGraph.copy(elements = dotGraph.elements.copy(graphAttributes = Attributes.of(source*)))
+    val attrs  = FreeLayout.renderGraph(graph, DiagramLayout(manual = true)).elements.graphAttributes.values
+      .map((k, v) => k.value -> v.toString)
+    assertEquals(attrs, FreeLayoutAttributes.forRender(source).toMap)
+    assertEquals(FreeLayout.Engine, FreeLayoutAttributes.engine.toString)
 
   // ------------------------------------------------------------ E5 and E6: numbers and keys
 

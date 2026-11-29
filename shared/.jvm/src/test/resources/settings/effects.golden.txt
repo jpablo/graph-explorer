@@ -1,0 +1,722 @@
+# The effect of each setting in the representative contexts (ADR 0005).
+# SettingsGoldenSpec compares this file with the registry. To accept a change of a rule, run
+#   sbt --client "sharedJVM/testOnly org.jpablo.graphexplorer.viewer.settings.SettingsGoldenSpec"
+# and copy the file that the failure names over this file. Then review the diff.
+# Columns: setting | drawer mode language shape text | effect [fix] reason
+diagram label                | dot auto dot text                        | applies
+diagram label                | neato auto dot text                      | applies
+diagram label                | fdp auto dot text                        | applies
+diagram label                | sfdp auto dot text                       | applies
+diagram label                | twopi auto dot text                      | applies
+diagram label                | circo auto dot text                      | applies
+diagram label                | osage auto dot text                      | applies
+diagram label                | patchwork auto dot text                  | applies
+diagram label                | mermaid auto dot text                    | applies
+diagram label                | 3d auto dot text                         | applies
+diagram label                | neato manual dot text                    | applies
+diagram label                | dot auto dot no-text                     | applies
+diagram label                | mermaid auto flowchart text              | applies
+diagram label                | neato manual flowchart text              | applies
+diagram label                | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram labelloc             | dot auto dot text                        | applies
+diagram labelloc             | neato auto dot text                      | applies
+diagram labelloc             | fdp auto dot text                        | applies
+diagram labelloc             | sfdp auto dot text                       | applies
+diagram labelloc             | twopi auto dot text                      | applies
+diagram labelloc             | circo auto dot text                      | applies
+diagram labelloc             | osage auto dot text                      | applies
+diagram labelloc             | patchwork auto dot text                  | applies
+diagram labelloc             | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram labelloc             | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram labelloc             | neato manual dot text                    | applies
+diagram labelloc             | dot auto dot no-text                     | inactive [RemoveValue] There is no title to place.
+diagram labelloc             | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram labelloc             | neato manual flowchart text              | applies
+diagram labelloc             | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram labeljust            | dot auto dot text                        | applies
+diagram labeljust            | neato auto dot text                      | applies
+diagram labeljust            | fdp auto dot text                        | applies
+diagram labeljust            | sfdp auto dot text                       | applies
+diagram labeljust            | twopi auto dot text                      | applies
+diagram labeljust            | circo auto dot text                      | applies
+diagram labeljust            | osage auto dot text                      | applies
+diagram labeljust            | patchwork auto dot text                  | applies
+diagram labeljust            | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram labeljust            | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram labeljust            | neato manual dot text                    | applies
+diagram labeljust            | dot auto dot no-text                     | inactive [RemoveValue] There is no label to align.
+diagram labeljust            | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram labeljust            | neato manual flowchart text              | applies
+diagram labeljust            | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram layout               | dot auto dot text                        | applies
+diagram layout               | neato auto dot text                      | applies
+diagram layout               | fdp auto dot text                        | applies
+diagram layout               | sfdp auto dot text                       | applies
+diagram layout               | twopi auto dot text                      | applies
+diagram layout               | circo auto dot text                      | applies
+diagram layout               | osage auto dot text                      | applies
+diagram layout               | patchwork auto dot text                  | applies
+diagram layout               | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram layout               | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram layout               | neato manual dot text                    | inactive [Arrange] The Manual mode uses its own engine.
+diagram layout               | dot auto dot no-text                     | applies
+diagram layout               | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram layout               | neato manual flowchart text              | inactive [Arrange] The Manual mode uses its own engine.
+diagram layout               | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram rankdir              | dot auto dot text                        | applies
+diagram rankdir              | neato auto dot text                      | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | fdp auto dot text                        | inactive [ChangeEngine(dot)] The Force-directed placement engine does not read the direction.
+diagram rankdir              | sfdp auto dot text                       | inactive [ChangeEngine(dot)] The Multilevel force-directed placement engine does not read the direction.
+diagram rankdir              | twopi auto dot text                      | inactive [ChangeEngine(dot)] The Radial engine does not read the direction.
+diagram rankdir              | circo auto dot text                      | inactive [ChangeEngine(dot)] The Circular engine does not read the direction.
+diagram rankdir              | osage auto dot text                      | inactive [ChangeEngine(dot)] The Clustered engine does not read the direction.
+diagram rankdir              | patchwork auto dot text                  | inactive [ChangeEngine(dot)] The Squarified treemap engine does not read the direction.
+diagram rankdir              | mermaid auto dot text                    | applies
+diagram rankdir              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram rankdir              | neato manual dot text                    | inactive [Arrange] The Manual mode places the nodes.
+diagram rankdir              | dot auto dot no-text                     | applies
+diagram rankdir              | mermaid auto flowchart text              | applies
+diagram rankdir              | neato manual flowchart text              | inactive [Arrange] The Manual mode places the nodes.
+diagram rankdir              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram ranksep              | dot auto dot text                        | applies
+diagram ranksep              | neato auto dot text                      | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | fdp auto dot text                        | inactive [ChangeEngine(dot,twopi)] The Force-directed placement engine does not read the rank gap.
+diagram ranksep              | sfdp auto dot text                       | inactive [ChangeEngine(dot,twopi)] The Multilevel force-directed placement engine does not read the rank gap.
+diagram ranksep              | twopi auto dot text                      | applies
+diagram ranksep              | circo auto dot text                      | inactive [ChangeEngine(dot,twopi)] The Circular engine does not read the rank gap.
+diagram ranksep              | osage auto dot text                      | inactive [ChangeEngine(dot,twopi)] The Clustered engine does not read the rank gap.
+diagram ranksep              | patchwork auto dot text                  | inactive [ChangeEngine(dot,twopi)] The Squarified treemap engine does not read the rank gap.
+diagram ranksep              | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram ranksep              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram ranksep              | neato manual dot text                    | inactive [Arrange] The Manual mode places the nodes.
+diagram ranksep              | dot auto dot no-text                     | applies
+diagram ranksep              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram ranksep              | neato manual flowchart text              | inactive [Arrange] The Manual mode places the nodes.
+diagram ranksep              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram nodesep              | dot auto dot text                        | applies
+diagram nodesep              | neato auto dot text                      | applies
+diagram nodesep              | fdp auto dot text                        | applies
+diagram nodesep              | sfdp auto dot text                       | applies
+diagram nodesep              | twopi auto dot text                      | applies
+diagram nodesep              | circo auto dot text                      | applies
+diagram nodesep              | osage auto dot text                      | applies
+diagram nodesep              | patchwork auto dot text                  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the node gap.
+diagram nodesep              | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram nodesep              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram nodesep              | neato manual dot text                    | applies
+diagram nodesep              | dot auto dot no-text                     | applies
+diagram nodesep              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram nodesep              | neato manual flowchart text              | applies
+diagram nodesep              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram pad                  | dot auto dot text                        | applies
+diagram pad                  | neato auto dot text                      | applies
+diagram pad                  | fdp auto dot text                        | applies
+diagram pad                  | sfdp auto dot text                       | applies
+diagram pad                  | twopi auto dot text                      | applies
+diagram pad                  | circo auto dot text                      | applies
+diagram pad                  | osage auto dot text                      | applies
+diagram pad                  | patchwork auto dot text                  | applies
+diagram pad                  | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram pad                  | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram pad                  | neato manual dot text                    | applies
+diagram pad                  | dot auto dot no-text                     | applies
+diagram pad                  | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram pad                  | neato manual flowchart text              | applies
+diagram pad                  | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram splines              | dot auto dot text                        | applies
+diagram splines              | neato auto dot text                      | applies
+diagram splines              | fdp auto dot text                        | applies
+diagram splines              | sfdp auto dot text                       | applies
+diagram splines              | twopi auto dot text                      | applies
+diagram splines              | circo auto dot text                      | applies
+diagram splines              | osage auto dot text                      | applies
+diagram splines              | patchwork auto dot text                  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the routing.
+diagram splines              | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram splines              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram splines              | neato manual dot text                    | inactive [Arrange] The Manual mode routes each arrow around the nodes.
+diagram splines              | dot auto dot no-text                     | applies
+diagram splines              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram splines              | neato manual flowchart text              | inactive [Arrange] The Manual mode routes each arrow around the nodes.
+diagram splines              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram concentrate          | dot auto dot text                        | applies
+diagram concentrate          | neato auto dot text                      | applies
+diagram concentrate          | fdp auto dot text                        | applies
+diagram concentrate          | sfdp auto dot text                       | applies
+diagram concentrate          | twopi auto dot text                      | applies
+diagram concentrate          | circo auto dot text                      | applies
+diagram concentrate          | osage auto dot text                      | applies
+diagram concentrate          | patchwork auto dot text                  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the merge of parallel arrows.
+diagram concentrate          | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram concentrate          | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram concentrate          | neato manual dot text                    | applies
+diagram concentrate          | dot auto dot no-text                     | applies
+diagram concentrate          | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram concentrate          | neato manual flowchart text              | applies
+diagram concentrate          | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram bgcolor              | dot auto dot text                        | applies
+diagram bgcolor              | neato auto dot text                      | applies
+diagram bgcolor              | fdp auto dot text                        | applies
+diagram bgcolor              | sfdp auto dot text                       | applies
+diagram bgcolor              | twopi auto dot text                      | applies
+diagram bgcolor              | circo auto dot text                      | applies
+diagram bgcolor              | osage auto dot text                      | applies
+diagram bgcolor              | patchwork auto dot text                  | applies
+diagram bgcolor              | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram bgcolor              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram bgcolor              | neato manual dot text                    | applies
+diagram bgcolor              | dot auto dot no-text                     | applies
+diagram bgcolor              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram bgcolor              | neato manual flowchart text              | applies
+diagram bgcolor              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+node label                   | dot auto dot shape=box text              | applies
+node label                   | dot auto dot shape=hexagon text          | applies
+node label                   | dot auto dot shape=ellipse text          | applies
+node label                   | dot auto dot shape=circle text           | applies
+node label                   | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read the label.
+node label                   | dot auto dot shape=plaintext text        | applies
+node label                   | dot auto dot shape=record text           | applies
+node label                   | dot auto dot shape=note text             | applies
+node label                   | dot auto dot shape=square text           | applies
+node label                   | dot auto dot shape=polygon text          | applies
+node label                   | dot auto dot shape=star text             | applies
+node label                   | dot auto dot shape=Mdiamond text         | applies
+node label                   | dot auto dot shape=Msquare text          | applies
+node label                   | dot auto dot shape=Mcircle text          | applies
+node label                   | dot auto dot shape=plain text            | applies
+node label                   | dot auto dot shape=underline text        | applies
+node label                   | dot auto dot shape=cylinder text         | applies
+node label                   | neato auto dot shape=box text            | applies
+node label                   | neato auto dot shape=ellipse text        | applies
+node label                   | patchwork auto dot shape=box text        | applies
+node label                   | neato manual dot shape=box text          | applies
+node label                   | mermaid auto dot shape=box text          | applies
+node label                   | 3d auto dot shape=box text               | applies
+node label                   | dot auto dot shape=box no-text           | applies
+node shape                   | dot auto dot shape=box text              | applies
+node shape                   | dot auto dot shape=hexagon text          | applies
+node shape                   | dot auto dot shape=ellipse text          | applies
+node shape                   | dot auto dot shape=circle text           | applies
+node shape                   | dot auto dot shape=point text            | applies
+node shape                   | dot auto dot shape=plaintext text        | applies
+node shape                   | dot auto dot shape=record text           | applies
+node shape                   | dot auto dot shape=note text             | applies
+node shape                   | dot auto dot shape=square text           | applies
+node shape                   | dot auto dot shape=polygon text          | applies
+node shape                   | dot auto dot shape=star text             | applies
+node shape                   | dot auto dot shape=Mdiamond text         | applies
+node shape                   | dot auto dot shape=Msquare text          | applies
+node shape                   | dot auto dot shape=Mcircle text          | applies
+node shape                   | dot auto dot shape=plain text            | applies
+node shape                   | dot auto dot shape=underline text        | applies
+node shape                   | dot auto dot shape=cylinder text         | applies
+node shape                   | neato auto dot shape=box text            | applies
+node shape                   | neato auto dot shape=ellipse text        | applies
+node shape                   | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape                   | neato manual dot shape=box text          | applies
+node shape                   | mermaid auto dot shape=box text          | applies
+node shape                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape                   | dot auto dot shape=box no-text           | applies
+node cornerstyle             | dot auto dot shape=box text              | applies
+node cornerstyle             | dot auto dot shape=hexagon text          | applies
+node cornerstyle             | dot auto dot shape=ellipse text          | applies
+node cornerstyle             | dot auto dot shape=circle text           | applies
+node cornerstyle             | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read rounded corners.
+node cornerstyle             | dot auto dot shape=plaintext text        | inactive [RemoveValue] The plaintext shape does not read rounded corners.
+node cornerstyle             | dot auto dot shape=record text           | applies
+node cornerstyle             | dot auto dot shape=note text             | applies
+node cornerstyle             | dot auto dot shape=square text           | applies
+node cornerstyle             | dot auto dot shape=polygon text          | applies
+node cornerstyle             | dot auto dot shape=star text             | applies
+node cornerstyle             | dot auto dot shape=Mdiamond text         | inactive [RemoveValue] The Mdiamond shape does not read rounded corners.
+node cornerstyle             | dot auto dot shape=Msquare text          | inactive [RemoveValue] The Msquare shape does not read rounded corners.
+node cornerstyle             | dot auto dot shape=Mcircle text          | inactive [RemoveValue] The Mcircle shape does not read rounded corners.
+node cornerstyle             | dot auto dot shape=plain text            | inactive [RemoveValue] The plain shape does not read rounded corners.
+node cornerstyle             | dot auto dot shape=underline text        | inactive [RemoveValue] The underline shape does not read rounded corners.
+node cornerstyle             | dot auto dot shape=cylinder text         | inactive [RemoveValue] The cylinder shape does not read rounded corners.
+node cornerstyle             | neato auto dot shape=box text            | applies
+node cornerstyle             | neato auto dot shape=ellipse text        | applies
+node cornerstyle             | patchwork auto dot shape=box text        | applies
+node cornerstyle             | neato manual dot shape=box text          | applies
+node cornerstyle             | mermaid auto dot shape=box text          | applies
+node cornerstyle             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node cornerstyle             | dot auto dot shape=box no-text           | applies
+node cornerstyle=rounded     | dot auto dot shape=box text              | applies
+node cornerstyle=rounded     | dot auto dot shape=hexagon text          | applies
+node cornerstyle=rounded     | dot auto dot shape=ellipse text          | inactive [RemoveValue] The ellipse shape does not read rounded corners.
+node cornerstyle=rounded     | dot auto dot shape=circle text           | inactive [RemoveValue] The circle shape does not read rounded corners.
+node cornerstyle=rounded     | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read rounded corners.
+node cornerstyle=rounded     | dot auto dot shape=plaintext text        | inactive [RemoveValue] The plaintext shape does not read rounded corners.
+node cornerstyle=rounded     | dot auto dot shape=record text           | applies
+node cornerstyle=rounded     | dot auto dot shape=note text             | inactive [RemoveValue] The note shape does not read rounded corners.
+node cornerstyle=rounded     | dot auto dot shape=square text           | applies
+node cornerstyle=rounded     | dot auto dot shape=polygon text          | applies
+node cornerstyle=rounded     | dot auto dot shape=star text             | applies
+node cornerstyle=rounded     | dot auto dot shape=Mdiamond text         | inactive [RemoveValue] The Mdiamond shape does not read rounded corners.
+node cornerstyle=rounded     | dot auto dot shape=Msquare text          | inactive [RemoveValue] The Msquare shape does not read rounded corners.
+node cornerstyle=rounded     | dot auto dot shape=Mcircle text          | inactive [RemoveValue] The Mcircle shape does not read rounded corners.
+node cornerstyle=rounded     | dot auto dot shape=plain text            | inactive [RemoveValue] The plain shape does not read rounded corners.
+node cornerstyle=rounded     | dot auto dot shape=underline text        | inactive [RemoveValue] The underline shape does not read rounded corners.
+node cornerstyle=rounded     | dot auto dot shape=cylinder text         | inactive [RemoveValue] The cylinder shape does not read rounded corners.
+node cornerstyle=rounded     | neato auto dot shape=box text            | applies
+node cornerstyle=rounded     | neato auto dot shape=ellipse text        | inactive [RemoveValue] The ellipse shape does not read rounded corners.
+node cornerstyle=rounded     | patchwork auto dot shape=box text        | applies
+node cornerstyle=rounded     | neato manual dot shape=box text          | applies
+node cornerstyle=rounded     | mermaid auto dot shape=box text          | applies
+node cornerstyle=rounded     | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node cornerstyle=rounded     | dot auto dot shape=box no-text           | applies
+node cornerstyle=diagonals   | dot auto dot shape=box text              | applies
+node cornerstyle=diagonals   | dot auto dot shape=hexagon text          | applies
+node cornerstyle=diagonals   | dot auto dot shape=ellipse text          | applies
+node cornerstyle=diagonals   | dot auto dot shape=circle text           | applies
+node cornerstyle=diagonals   | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read diagonals.
+node cornerstyle=diagonals   | dot auto dot shape=plaintext text        | inactive [RemoveValue] The plaintext shape does not read diagonals.
+node cornerstyle=diagonals   | dot auto dot shape=record text           | applies
+node cornerstyle=diagonals   | dot auto dot shape=note text             | applies
+node cornerstyle=diagonals   | dot auto dot shape=square text           | applies
+node cornerstyle=diagonals   | dot auto dot shape=polygon text          | applies
+node cornerstyle=diagonals   | dot auto dot shape=star text             | applies
+node cornerstyle=diagonals   | dot auto dot shape=Mdiamond text         | inactive [RemoveValue] The Mdiamond shape does not read diagonals.
+node cornerstyle=diagonals   | dot auto dot shape=Msquare text          | inactive [RemoveValue] The Msquare shape does not read diagonals.
+node cornerstyle=diagonals   | dot auto dot shape=Mcircle text          | inactive [RemoveValue] The Mcircle shape does not read diagonals.
+node cornerstyle=diagonals   | dot auto dot shape=plain text            | inactive [RemoveValue] The plain shape does not read diagonals.
+node cornerstyle=diagonals   | dot auto dot shape=underline text        | inactive [RemoveValue] The underline shape does not read diagonals.
+node cornerstyle=diagonals   | dot auto dot shape=cylinder text         | inactive [RemoveValue] The cylinder shape does not read diagonals.
+node cornerstyle=diagonals   | neato auto dot shape=box text            | applies
+node cornerstyle=diagonals   | neato auto dot shape=ellipse text        | applies
+node cornerstyle=diagonals   | patchwork auto dot shape=box text        | applies
+node cornerstyle=diagonals   | neato manual dot shape=box text          | applies
+node cornerstyle=diagonals   | mermaid auto dot shape=box text          | applies
+node cornerstyle=diagonals   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node cornerstyle=diagonals   | dot auto dot shape=box no-text           | applies
+node fillcolor               | dot auto dot shape=box text              | applies
+node fillcolor               | dot auto dot shape=hexagon text          | applies
+node fillcolor               | dot auto dot shape=ellipse text          | applies
+node fillcolor               | dot auto dot shape=circle text           | applies
+node fillcolor               | dot auto dot shape=point text            | applies
+node fillcolor               | dot auto dot shape=plaintext text        | applies
+node fillcolor               | dot auto dot shape=record text           | applies
+node fillcolor               | dot auto dot shape=note text             | applies
+node fillcolor               | dot auto dot shape=square text           | applies
+node fillcolor               | dot auto dot shape=polygon text          | applies
+node fillcolor               | dot auto dot shape=star text             | applies
+node fillcolor               | dot auto dot shape=Mdiamond text         | applies
+node fillcolor               | dot auto dot shape=Msquare text          | applies
+node fillcolor               | dot auto dot shape=Mcircle text          | applies
+node fillcolor               | dot auto dot shape=plain text            | applies
+node fillcolor               | dot auto dot shape=underline text        | applies
+node fillcolor               | dot auto dot shape=cylinder text         | applies
+node fillcolor               | neato auto dot shape=box text            | applies
+node fillcolor               | neato auto dot shape=ellipse text        | applies
+node fillcolor               | patchwork auto dot shape=box text        | applies
+node fillcolor               | neato manual dot shape=box text          | applies
+node fillcolor               | mermaid auto dot shape=box text          | applies
+node fillcolor               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node fillcolor               | dot auto dot shape=box no-text           | applies
+node color                   | dot auto dot shape=box text              | applies
+node color                   | dot auto dot shape=hexagon text          | applies
+node color                   | dot auto dot shape=ellipse text          | applies
+node color                   | dot auto dot shape=circle text           | applies
+node color                   | dot auto dot shape=point text            | applies
+node color                   | dot auto dot shape=plaintext text        | inactive [RemoveValue] The plaintext shape does not read the border color.
+node color                   | dot auto dot shape=record text           | applies
+node color                   | dot auto dot shape=note text             | applies
+node color                   | dot auto dot shape=square text           | applies
+node color                   | dot auto dot shape=polygon text          | applies
+node color                   | dot auto dot shape=star text             | applies
+node color                   | dot auto dot shape=Mdiamond text         | applies
+node color                   | dot auto dot shape=Msquare text          | applies
+node color                   | dot auto dot shape=Mcircle text          | applies
+node color                   | dot auto dot shape=plain text            | inactive [RemoveValue] The plain shape does not read the border color.
+node color                   | dot auto dot shape=underline text        | applies
+node color                   | dot auto dot shape=cylinder text         | applies
+node color                   | neato auto dot shape=box text            | applies
+node color                   | neato auto dot shape=ellipse text        | applies
+node color                   | patchwork auto dot shape=box text        | applies
+node color                   | neato manual dot shape=box text          | applies
+node color                   | mermaid auto dot shape=box text          | applies
+node color                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node color                   | dot auto dot shape=box no-text           | applies
+node borderstyle             | dot auto dot shape=box text              | applies
+node borderstyle             | dot auto dot shape=hexagon text          | applies
+node borderstyle             | dot auto dot shape=ellipse text          | applies
+node borderstyle             | dot auto dot shape=circle text           | applies
+node borderstyle             | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read the border style.
+node borderstyle             | dot auto dot shape=plaintext text        | inactive [RemoveValue] The plaintext shape does not read the border style.
+node borderstyle             | dot auto dot shape=record text           | applies
+node borderstyle             | dot auto dot shape=note text             | applies
+node borderstyle             | dot auto dot shape=square text           | applies
+node borderstyle             | dot auto dot shape=polygon text          | applies
+node borderstyle             | dot auto dot shape=star text             | applies
+node borderstyle             | dot auto dot shape=Mdiamond text         | applies
+node borderstyle             | dot auto dot shape=Msquare text          | applies
+node borderstyle             | dot auto dot shape=Mcircle text          | applies
+node borderstyle             | dot auto dot shape=plain text            | inactive [RemoveValue] The plain shape does not read the border style.
+node borderstyle             | dot auto dot shape=underline text        | applies
+node borderstyle             | dot auto dot shape=cylinder text         | applies
+node borderstyle             | neato auto dot shape=box text            | applies
+node borderstyle             | neato auto dot shape=ellipse text        | applies
+node borderstyle             | patchwork auto dot shape=box text        | applies
+node borderstyle             | neato manual dot shape=box text          | applies
+node borderstyle             | mermaid auto dot shape=box text          | applies
+node borderstyle             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node borderstyle             | dot auto dot shape=box no-text           | applies
+node penwidth                | dot auto dot shape=box text              | applies
+node penwidth                | dot auto dot shape=hexagon text          | applies
+node penwidth                | dot auto dot shape=ellipse text          | applies
+node penwidth                | dot auto dot shape=circle text           | applies
+node penwidth                | dot auto dot shape=point text            | applies
+node penwidth                | dot auto dot shape=plaintext text        | inactive [RemoveValue] The plaintext shape does not read the border width.
+node penwidth                | dot auto dot shape=record text           | applies
+node penwidth                | dot auto dot shape=note text             | applies
+node penwidth                | dot auto dot shape=square text           | applies
+node penwidth                | dot auto dot shape=polygon text          | applies
+node penwidth                | dot auto dot shape=star text             | applies
+node penwidth                | dot auto dot shape=Mdiamond text         | applies
+node penwidth                | dot auto dot shape=Msquare text          | applies
+node penwidth                | dot auto dot shape=Mcircle text          | applies
+node penwidth                | dot auto dot shape=plain text            | inactive [RemoveValue] The plain shape does not read the border width.
+node penwidth                | dot auto dot shape=underline text        | applies
+node penwidth                | dot auto dot shape=cylinder text         | applies
+node penwidth                | neato auto dot shape=box text            | applies
+node penwidth                | neato auto dot shape=ellipse text        | applies
+node penwidth                | patchwork auto dot shape=box text        | applies
+node penwidth                | neato manual dot shape=box text          | applies
+node penwidth                | mermaid auto dot shape=box text          | applies
+node penwidth                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node penwidth                | dot auto dot shape=box no-text           | applies
+node labelloc                | dot auto dot shape=box text              | applies
+node labelloc                | dot auto dot shape=hexagon text          | applies
+node labelloc                | dot auto dot shape=ellipse text          | applies
+node labelloc                | dot auto dot shape=circle text           | applies
+node labelloc                | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read the vertical alignment.
+node labelloc                | dot auto dot shape=plaintext text        | applies
+node labelloc                | dot auto dot shape=record text           | inactive [RemoveValue] The record shape does not read the vertical alignment.
+node labelloc                | dot auto dot shape=note text             | applies
+node labelloc                | dot auto dot shape=square text           | applies
+node labelloc                | dot auto dot shape=polygon text          | applies
+node labelloc                | dot auto dot shape=star text             | applies
+node labelloc                | dot auto dot shape=Mdiamond text         | applies
+node labelloc                | dot auto dot shape=Msquare text          | applies
+node labelloc                | dot auto dot shape=Mcircle text          | applies
+node labelloc                | dot auto dot shape=plain text            | inactive [RemoveValue] The plain shape does not read the vertical alignment.
+node labelloc                | dot auto dot shape=underline text        | applies
+node labelloc                | dot auto dot shape=cylinder text         | applies
+node labelloc                | neato auto dot shape=box text            | applies
+node labelloc                | neato auto dot shape=ellipse text        | applies
+node labelloc                | patchwork auto dot shape=box text        | applies
+node labelloc                | neato manual dot shape=box text          | applies
+node labelloc                | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node labelloc                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node labelloc                | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
+node fontcolor               | dot auto dot shape=box text              | applies
+node fontcolor               | dot auto dot shape=hexagon text          | applies
+node fontcolor               | dot auto dot shape=ellipse text          | applies
+node fontcolor               | dot auto dot shape=circle text           | applies
+node fontcolor               | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read the font color.
+node fontcolor               | dot auto dot shape=plaintext text        | applies
+node fontcolor               | dot auto dot shape=record text           | applies
+node fontcolor               | dot auto dot shape=note text             | applies
+node fontcolor               | dot auto dot shape=square text           | applies
+node fontcolor               | dot auto dot shape=polygon text          | applies
+node fontcolor               | dot auto dot shape=star text             | applies
+node fontcolor               | dot auto dot shape=Mdiamond text         | applies
+node fontcolor               | dot auto dot shape=Msquare text          | applies
+node fontcolor               | dot auto dot shape=Mcircle text          | applies
+node fontcolor               | dot auto dot shape=plain text            | applies
+node fontcolor               | dot auto dot shape=underline text        | applies
+node fontcolor               | dot auto dot shape=cylinder text         | applies
+node fontcolor               | neato auto dot shape=box text            | applies
+node fontcolor               | neato auto dot shape=ellipse text        | applies
+node fontcolor               | patchwork auto dot shape=box text        | applies
+node fontcolor               | neato manual dot shape=box text          | applies
+node fontcolor               | mermaid auto dot shape=box text          | applies
+node fontcolor               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node fontcolor               | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
+node fontname                | dot auto dot shape=box text              | applies
+node fontname                | dot auto dot shape=hexagon text          | applies
+node fontname                | dot auto dot shape=ellipse text          | applies
+node fontname                | dot auto dot shape=circle text           | applies
+node fontname                | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read the font.
+node fontname                | dot auto dot shape=plaintext text        | applies
+node fontname                | dot auto dot shape=record text           | applies
+node fontname                | dot auto dot shape=note text             | applies
+node fontname                | dot auto dot shape=square text           | applies
+node fontname                | dot auto dot shape=polygon text          | applies
+node fontname                | dot auto dot shape=star text             | applies
+node fontname                | dot auto dot shape=Mdiamond text         | applies
+node fontname                | dot auto dot shape=Msquare text          | applies
+node fontname                | dot auto dot shape=Mcircle text          | applies
+node fontname                | dot auto dot shape=plain text            | applies
+node fontname                | dot auto dot shape=underline text        | applies
+node fontname                | dot auto dot shape=cylinder text         | applies
+node fontname                | neato auto dot shape=box text            | applies
+node fontname                | neato auto dot shape=ellipse text        | applies
+node fontname                | patchwork auto dot shape=box text        | applies
+node fontname                | neato manual dot shape=box text          | applies
+node fontname                | mermaid auto dot shape=box text          | applies
+node fontname                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node fontname                | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
+node fontsize                | dot auto dot shape=box text              | applies
+node fontsize                | dot auto dot shape=hexagon text          | applies
+node fontsize                | dot auto dot shape=ellipse text          | applies
+node fontsize                | dot auto dot shape=circle text           | applies
+node fontsize                | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read the font size.
+node fontsize                | dot auto dot shape=plaintext text        | applies
+node fontsize                | dot auto dot shape=record text           | applies
+node fontsize                | dot auto dot shape=note text             | applies
+node fontsize                | dot auto dot shape=square text           | applies
+node fontsize                | dot auto dot shape=polygon text          | applies
+node fontsize                | dot auto dot shape=star text             | applies
+node fontsize                | dot auto dot shape=Mdiamond text         | applies
+node fontsize                | dot auto dot shape=Msquare text          | applies
+node fontsize                | dot auto dot shape=Mcircle text          | applies
+node fontsize                | dot auto dot shape=plain text            | applies
+node fontsize                | dot auto dot shape=underline text        | applies
+node fontsize                | dot auto dot shape=cylinder text         | applies
+node fontsize                | neato auto dot shape=box text            | applies
+node fontsize                | neato auto dot shape=ellipse text        | applies
+node fontsize                | patchwork auto dot shape=box text        | applies
+node fontsize                | neato manual dot shape=box text          | applies
+node fontsize                | mermaid auto dot shape=box text          | applies
+node fontsize                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node fontsize                | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
+node invisiblestyle          | dot auto dot shape=box text              | applies
+node invisiblestyle          | dot auto dot shape=hexagon text          | applies
+node invisiblestyle          | dot auto dot shape=ellipse text          | applies
+node invisiblestyle          | dot auto dot shape=circle text           | applies
+node invisiblestyle          | dot auto dot shape=point text            | applies
+node invisiblestyle          | dot auto dot shape=plaintext text        | applies
+node invisiblestyle          | dot auto dot shape=record text           | applies
+node invisiblestyle          | dot auto dot shape=note text             | applies
+node invisiblestyle          | dot auto dot shape=square text           | applies
+node invisiblestyle          | dot auto dot shape=polygon text          | applies
+node invisiblestyle          | dot auto dot shape=star text             | applies
+node invisiblestyle          | dot auto dot shape=Mdiamond text         | applies
+node invisiblestyle          | dot auto dot shape=Msquare text          | applies
+node invisiblestyle          | dot auto dot shape=Mcircle text          | applies
+node invisiblestyle          | dot auto dot shape=plain text            | applies
+node invisiblestyle          | dot auto dot shape=underline text        | applies
+node invisiblestyle          | dot auto dot shape=cylinder text         | applies
+node invisiblestyle          | neato auto dot shape=box text            | applies
+node invisiblestyle          | neato auto dot shape=ellipse text        | applies
+node invisiblestyle          | patchwork auto dot shape=box text        | applies
+node invisiblestyle          | neato manual dot shape=box text          | applies
+node invisiblestyle          | mermaid auto dot shape=box text          | applies
+node invisiblestyle          | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node invisiblestyle          | dot auto dot shape=box no-text           | applies
+node xlabel                  | dot auto dot shape=box text              | applies
+node xlabel                  | dot auto dot shape=hexagon text          | applies
+node xlabel                  | dot auto dot shape=ellipse text          | applies
+node xlabel                  | dot auto dot shape=circle text           | applies
+node xlabel                  | dot auto dot shape=point text            | applies
+node xlabel                  | dot auto dot shape=plaintext text        | applies
+node xlabel                  | dot auto dot shape=record text           | applies
+node xlabel                  | dot auto dot shape=note text             | applies
+node xlabel                  | dot auto dot shape=square text           | applies
+node xlabel                  | dot auto dot shape=polygon text          | applies
+node xlabel                  | dot auto dot shape=star text             | applies
+node xlabel                  | dot auto dot shape=Mdiamond text         | applies
+node xlabel                  | dot auto dot shape=Msquare text          | applies
+node xlabel                  | dot auto dot shape=Mcircle text          | applies
+node xlabel                  | dot auto dot shape=plain text            | applies
+node xlabel                  | dot auto dot shape=underline text        | applies
+node xlabel                  | dot auto dot shape=cylinder text         | applies
+node xlabel                  | neato auto dot shape=box text            | applies
+node xlabel                  | neato auto dot shape=ellipse text        | applies
+node xlabel                  | patchwork auto dot shape=box text        | applies
+node xlabel                  | neato manual dot shape=box text          | applies
+node xlabel                  | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node xlabel                  | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node xlabel                  | dot auto dot shape=box no-text           | applies
+node sides                   | dot auto dot shape=box text              | inactive [RemoveValue] The box shape does not read the sides.
+node sides                   | dot auto dot shape=hexagon text          | inactive [RemoveValue] The hexagon shape does not read the sides.
+node sides                   | dot auto dot shape=ellipse text          | inactive [RemoveValue] The ellipse shape does not read the sides.
+node sides                   | dot auto dot shape=circle text           | inactive [RemoveValue] The circle shape does not read the sides.
+node sides                   | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read the sides.
+node sides                   | dot auto dot shape=plaintext text        | inactive [RemoveValue] The plaintext shape does not read the sides.
+node sides                   | dot auto dot shape=record text           | inactive [RemoveValue] The record shape does not read the sides.
+node sides                   | dot auto dot shape=note text             | inactive [RemoveValue] The note shape does not read the sides.
+node sides                   | dot auto dot shape=square text           | inactive [RemoveValue] The square shape does not read the sides.
+node sides                   | dot auto dot shape=polygon text          | applies
+node sides                   | dot auto dot shape=star text             | inactive [RemoveValue] The star shape does not read the sides.
+node sides                   | dot auto dot shape=Mdiamond text         | inactive [RemoveValue] The Mdiamond shape does not read the sides.
+node sides                   | dot auto dot shape=Msquare text          | inactive [RemoveValue] The Msquare shape does not read the sides.
+node sides                   | dot auto dot shape=Mcircle text          | inactive [RemoveValue] The Mcircle shape does not read the sides.
+node sides                   | dot auto dot shape=plain text            | inactive [RemoveValue] The plain shape does not read the sides.
+node sides                   | dot auto dot shape=underline text        | inactive [RemoveValue] The underline shape does not read the sides.
+node sides                   | dot auto dot shape=cylinder text         | inactive [RemoveValue] The cylinder shape does not read the sides.
+node sides                   | neato auto dot shape=box text            | inactive [RemoveValue] The box shape does not read the sides.
+node sides                   | neato auto dot shape=ellipse text        | inactive [RemoveValue] The ellipse shape does not read the sides.
+node sides                   | patchwork auto dot shape=box text        | inactive [RemoveValue] The box shape does not read the sides.
+node sides                   | neato manual dot shape=box text          | inactive [RemoveValue] The box shape does not read the sides.
+node sides                   | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node sides                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node sides                   | dot auto dot shape=box no-text           | inactive [RemoveValue] The box shape does not read the sides.
+node regular                 | dot auto dot shape=box text              | applies
+node regular                 | dot auto dot shape=hexagon text          | applies
+node regular                 | dot auto dot shape=ellipse text          | applies
+node regular                 | dot auto dot shape=circle text           | inactive [RemoveValue] The circle shape does not read the Regular setting.
+node regular                 | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read the Regular setting.
+node regular                 | dot auto dot shape=plaintext text        | applies
+node regular                 | dot auto dot shape=record text           | inactive [RemoveValue] The record shape does not read the Regular setting.
+node regular                 | dot auto dot shape=note text             | applies
+node regular                 | dot auto dot shape=square text           | inactive [RemoveValue] The square shape does not read the Regular setting.
+node regular                 | dot auto dot shape=polygon text          | applies
+node regular                 | dot auto dot shape=star text             | applies
+node regular                 | dot auto dot shape=Mdiamond text         | applies
+node regular                 | dot auto dot shape=Msquare text          | inactive [RemoveValue] The Msquare shape does not read the Regular setting.
+node regular                 | dot auto dot shape=Mcircle text          | inactive [RemoveValue] The Mcircle shape does not read the Regular setting.
+node regular                 | dot auto dot shape=plain text            | applies
+node regular                 | dot auto dot shape=underline text        | applies
+node regular                 | dot auto dot shape=cylinder text         | applies
+node regular                 | neato auto dot shape=box text            | applies
+node regular                 | neato auto dot shape=ellipse text        | applies
+node regular                 | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the Regular setting.
+node regular                 | neato manual dot shape=box text          | applies
+node regular                 | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node regular                 | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node regular                 | dot auto dot shape=box no-text           | applies
+node orientation             | dot auto dot shape=box text              | applies
+node orientation             | dot auto dot shape=hexagon text          | applies
+node orientation             | dot auto dot shape=ellipse text          | inactive [RemoveValue] The ellipse shape does not read the orientation.
+node orientation             | dot auto dot shape=circle text           | inactive [RemoveValue] The circle shape does not read the orientation.
+node orientation             | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read the orientation.
+node orientation             | dot auto dot shape=plaintext text        | applies
+node orientation             | dot auto dot shape=record text           | inactive [RemoveValue] The record shape does not read the orientation.
+node orientation             | dot auto dot shape=note text             | applies
+node orientation             | dot auto dot shape=square text           | applies
+node orientation             | dot auto dot shape=polygon text          | applies
+node orientation             | dot auto dot shape=star text             | inactive [RemoveValue] The star shape does not read the orientation.
+node orientation             | dot auto dot shape=Mdiamond text         | applies
+node orientation             | dot auto dot shape=Msquare text          | applies
+node orientation             | dot auto dot shape=Mcircle text          | inactive [RemoveValue] The Mcircle shape does not read the orientation.
+node orientation             | dot auto dot shape=plain text            | applies
+node orientation             | dot auto dot shape=underline text        | applies
+node orientation             | dot auto dot shape=cylinder text         | inactive [RemoveValue] The cylinder shape does not read the orientation.
+node orientation             | neato auto dot shape=box text            | applies
+node orientation             | neato auto dot shape=ellipse text        | inactive [RemoveValue] The ellipse shape does not read the orientation.
+node orientation             | patchwork auto dot shape=box text        | applies
+node orientation             | neato manual dot shape=box text          | applies
+node orientation             | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node orientation             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node orientation             | dot auto dot shape=box no-text           | applies
+node peripheries             | dot auto dot shape=box text              | applies
+node peripheries             | dot auto dot shape=hexagon text          | applies
+node peripheries             | dot auto dot shape=ellipse text          | applies
+node peripheries             | dot auto dot shape=circle text           | applies
+node peripheries             | dot auto dot shape=point text            | applies
+node peripheries             | dot auto dot shape=plaintext text        | applies
+node peripheries             | dot auto dot shape=record text           | inactive [RemoveValue] The record shape does not read the peripheries.
+node peripheries             | dot auto dot shape=note text             | applies
+node peripheries             | dot auto dot shape=square text           | applies
+node peripheries             | dot auto dot shape=polygon text          | applies
+node peripheries             | dot auto dot shape=star text             | applies
+node peripheries             | dot auto dot shape=Mdiamond text         | applies
+node peripheries             | dot auto dot shape=Msquare text          | applies
+node peripheries             | dot auto dot shape=Mcircle text          | applies
+node peripheries             | dot auto dot shape=plain text            | applies
+node peripheries             | dot auto dot shape=underline text        | applies
+node peripheries             | dot auto dot shape=cylinder text         | applies
+node peripheries             | neato auto dot shape=box text            | applies
+node peripheries             | neato auto dot shape=ellipse text        | applies
+node peripheries             | patchwork auto dot shape=box text        | applies
+node peripheries             | neato manual dot shape=box text          | applies
+node peripheries             | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node peripheries             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node peripheries             | dot auto dot shape=box no-text           | applies
+node fixedsize               | dot auto dot shape=box text              | applies
+node fixedsize               | dot auto dot shape=hexagon text          | applies
+node fixedsize               | dot auto dot shape=ellipse text          | applies
+node fixedsize               | dot auto dot shape=circle text           | applies
+node fixedsize               | dot auto dot shape=point text            | inactive [RemoveValue] The point shape does not read the fixed size.
+node fixedsize               | dot auto dot shape=plaintext text        | applies
+node fixedsize               | dot auto dot shape=record text           | applies
+node fixedsize               | dot auto dot shape=note text             | applies
+node fixedsize               | dot auto dot shape=square text           | applies
+node fixedsize               | dot auto dot shape=polygon text          | applies
+node fixedsize               | dot auto dot shape=star text             | applies
+node fixedsize               | dot auto dot shape=Mdiamond text         | applies
+node fixedsize               | dot auto dot shape=Msquare text          | applies
+node fixedsize               | dot auto dot shape=Mcircle text          | applies
+node fixedsize               | dot auto dot shape=plain text            | applies
+node fixedsize               | dot auto dot shape=underline text        | applies
+node fixedsize               | dot auto dot shape=cylinder text         | applies
+node fixedsize               | neato auto dot shape=box text            | applies
+node fixedsize               | neato auto dot shape=ellipse text        | applies
+node fixedsize               | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the fixed size.
+node fixedsize               | neato manual dot shape=box text          | applies
+node fixedsize               | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node fixedsize               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node fixedsize               | dot auto dot shape=box no-text           | applies
+node width                   | dot auto dot shape=box text              | applies
+node width                   | dot auto dot shape=hexagon text          | applies
+node width                   | dot auto dot shape=ellipse text          | applies
+node width                   | dot auto dot shape=circle text           | applies
+node width                   | dot auto dot shape=point text            | applies
+node width                   | dot auto dot shape=plaintext text        | applies
+node width                   | dot auto dot shape=record text           | applies
+node width                   | dot auto dot shape=note text             | applies
+node width                   | dot auto dot shape=square text           | applies
+node width                   | dot auto dot shape=polygon text          | applies
+node width                   | dot auto dot shape=star text             | applies
+node width                   | dot auto dot shape=Mdiamond text         | applies
+node width                   | dot auto dot shape=Msquare text          | applies
+node width                   | dot auto dot shape=Mcircle text          | applies
+node width                   | dot auto dot shape=plain text            | inactive [RemoveValue] The plain shape does not read the width.
+node width                   | dot auto dot shape=underline text        | applies
+node width                   | dot auto dot shape=cylinder text         | applies
+node width                   | neato auto dot shape=box text            | applies
+node width                   | neato auto dot shape=ellipse text        | applies
+node width                   | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the width.
+node width                   | neato manual dot shape=box text          | applies
+node width                   | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node width                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node width                   | dot auto dot shape=box no-text           | applies
+node height                  | dot auto dot shape=box text              | applies
+node height                  | dot auto dot shape=hexagon text          | applies
+node height                  | dot auto dot shape=ellipse text          | applies
+node height                  | dot auto dot shape=circle text           | applies
+node height                  | dot auto dot shape=point text            | applies
+node height                  | dot auto dot shape=plaintext text        | applies
+node height                  | dot auto dot shape=record text           | applies
+node height                  | dot auto dot shape=note text             | applies
+node height                  | dot auto dot shape=square text           | applies
+node height                  | dot auto dot shape=polygon text          | applies
+node height                  | dot auto dot shape=star text             | applies
+node height                  | dot auto dot shape=Mdiamond text         | applies
+node height                  | dot auto dot shape=Msquare text          | applies
+node height                  | dot auto dot shape=Mcircle text          | applies
+node height                  | dot auto dot shape=plain text            | inactive [RemoveValue] The plain shape does not read the height.
+node height                  | dot auto dot shape=underline text        | applies
+node height                  | dot auto dot shape=cylinder text         | applies
+node height                  | neato auto dot shape=box text            | applies
+node height                  | neato auto dot shape=ellipse text        | applies
+node height                  | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the height.
+node height                  | neato manual dot shape=box text          | applies
+node height                  | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node height                  | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node height                  | dot auto dot shape=box no-text           | applies
+node URL                     | dot auto dot shape=box text              | applies
+node URL                     | dot auto dot shape=hexagon text          | applies
+node URL                     | dot auto dot shape=ellipse text          | applies
+node URL                     | dot auto dot shape=circle text           | applies
+node URL                     | dot auto dot shape=point text            | applies
+node URL                     | dot auto dot shape=plaintext text        | applies
+node URL                     | dot auto dot shape=record text           | applies
+node URL                     | dot auto dot shape=note text             | applies
+node URL                     | dot auto dot shape=square text           | applies
+node URL                     | dot auto dot shape=polygon text          | applies
+node URL                     | dot auto dot shape=star text             | applies
+node URL                     | dot auto dot shape=Mdiamond text         | applies
+node URL                     | dot auto dot shape=Msquare text          | applies
+node URL                     | dot auto dot shape=Mcircle text          | applies
+node URL                     | dot auto dot shape=plain text            | applies
+node URL                     | dot auto dot shape=underline text        | applies
+node URL                     | dot auto dot shape=cylinder text         | applies
+node URL                     | neato auto dot shape=box text            | applies
+node URL                     | neato auto dot shape=ellipse text        | applies
+node URL                     | patchwork auto dot shape=box text        | applies
+node URL                     | neato manual dot shape=box text          | applies
+node URL                     | mermaid auto dot shape=box text          | applies
+node URL                     | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node URL                     | dot auto dot shape=box no-text           | applies
