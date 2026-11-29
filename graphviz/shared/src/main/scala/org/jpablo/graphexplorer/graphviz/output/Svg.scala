@@ -1696,8 +1696,7 @@ object Svg:
                   val body = a.tail.map(pt).mkString(" ")
                   sb ++= s"""<path fill="none" stroke="$aPen"$aPenOp d="M${pt(a(0))}C$body"/>\n"""
               }
-          val (sFlag, eFlag) = Arrow.flags(g.directed, e.attrs.get("dir"),
-            e.attrs.get("arrowhead"), e.attrs.get("arrowtail"))
+          val (sFlag, eFlag) = org.jpablo.graphexplorer.graphviz.layout.Concentrate.arrowFlags(g, ix)
           if sFlag != Arrow.TypeNone then es.sp.foreach(spR => drawArrow(spR, pts.head, sFlag, tailArrowCol))
           if eFlag != Arrow.TypeNone then es.ep.foreach(epR => drawArrow(epR, pts.last, eFlag, headArrowCol))
           // emit_edge_graphics (emit.c:2352): the plain branch draws each

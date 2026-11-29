@@ -1593,7 +1593,7 @@ object Spline:
                 reversedWork = rt > rh,
                 tailBp = if tGp.defined then tGp.bp else None,
                 headBp = if hGp.defined then hGp.bp else None,
-                startMerge = tM, endMerge = hM)
+                startMerge = tM, endMerge = hM, oppE = Concentrate.opposite(g, oIx))
               if piece.isDefined then concBeziers.getOrElseUpdate(oIx, mutable.ArrayBuffer.empty) += sp
               else out(oIx) = sp
             val members = res.mergedInto.indices.filter(res.mergedInto(_) == i).toVector
@@ -2897,7 +2897,9 @@ object Spline:
       /** concentrate=true: the working start / end is a spline_merge vnode.
         * arrow_clip (arrows.c:281) then drops the arrow flag of that end
         * BEFORE the swap of a reversed edge. */
-      startMerge: Boolean = false, endMerge: Boolean = false
+      startMerge: Boolean = false, endMerge: Boolean = false,
+      /** concentrate=true: the opposite edge when `e` has ED_conc_opp_flag. */
+      oppE: Option[org.jpablo.graphexplorer.graphviz.model.REdge] = None
   ): ESpline =
     val ps =
       if ctrl0.length >= 4 && (ctrl0.length - 1) % 3 == 0 then ctrl0.toArray
@@ -3103,8 +3105,12 @@ object Spline:
     // a length like any other type.
     val (sflagO0, eflagO0) = Arrow.flags(g.directed, e.attrs.get("dir"),
       e.attrs.get("arrowhead"), e.attrs.get("arrowtail"))
-    val sflagO = if startMerge then Arrow.TypeNone else sflagO0
-    val eflagO = if endMerge then Arrow.TypeNone else eflagO0
+    val (sflagO1, eflagO1) = oppE.fold((sflagO0, eflagO0)) { f =>
+      val (s0, e0) = Arrow.flags(g.directed, f.attrs.get("dir"), f.attrs.get("arrowhead"), f.attrs.get("arrowtail"))
+      (sflagO0 | e0, eflagO0 | s0)
+    }
+    val sflagO = if startMerge then Arrow.TypeNone else sflagO1
+    val eflagO = if endMerge then Arrow.TypeNone else eflagO1
     val (sFlag, eFlag) = if reversedWork || curvedSwap then (eflagO, sflagO) else (sflagO, eflagO)
     val pw  = e.attrs.get("penwidth").flatMap(_.toDoubleOption).getOrElse(1.0) // ATTR only (geometry)
     val asz = e.attrs.get("arrowsize").flatMap(_.toDoubleOption).getOrElse(1.0)

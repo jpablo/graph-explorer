@@ -1,0 +1,6 @@
+digraph G {
+  concentrate=true
+  subgraph cluster_0 { label="c0"; a -> b -> c -> d; a -> c; a -> d }
+  x -> a; x -> c; x -> d
+  b -> y; c -> y; a -> y
+}

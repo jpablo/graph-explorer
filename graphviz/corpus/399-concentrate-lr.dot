@@ -1,0 +1,7 @@
+digraph G {
+  concentrate=true
+  rankdir=LR
+  node [shape=box]
+  s -> {a b c}; a -> m; s -> m; s -> n; b -> n; m -> n
+  {a b c} -> t; m -> t; n -> t
+}

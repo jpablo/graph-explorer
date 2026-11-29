@@ -41,6 +41,28 @@ object Concentrate:
 
   def enabled(g: RGraph): Boolean = NodeSize.mapBool(g.rootAttrs.get("concentrate"))
 
+  /** The opposite edge of `g.edges(ix)` when class2 gave it
+    * `ED_conc_opp_flag` (arrows.c:241 `agfindedge(g, head, tail)`). */
+  def opposite(g: RGraph, ix: Int): Option[org.jpablo.graphexplorer.graphviz.model.REdge] =
+    val e = g.edges(ix)
+    if !enabled(g) || e.tail == e.head then None
+    else
+      val d = g.edges.iterator.take(ix).count(f => f.tail != f.head)
+      if Order.order(g).concOpp(d) then g.edges.find(f => f.tail == e.head && f.head == e.tail)
+      else None
+
+  /** arrow_flags (arrows.c:213): the (tail, head) arrow flags of
+    * `g.edges(ix)`. An edge with `ED_conc_opp_flag` also takes the arrows of
+    * the opposite edge: `eflag |= s0` and `sflag |= e0`. */
+  def arrowFlags(g: RGraph, ix: Int): (Int, Int) =
+    val e = g.edges(ix)
+    val (s, t) = Arrow.flags(g.directed, e.attrs.get("dir"), e.attrs.get("arrowhead"), e.attrs.get("arrowtail"))
+    opposite(g, ix) match
+      case None => (s, t)
+      case Some(f) =>
+        val (s0, e0) = Arrow.flags(g.directed, f.attrs.get("dir"), f.attrs.get("arrowhead"), f.attrs.get("arrowtail"))
+        (s | e0, t | s0)
+
   private val fastMemo   = GraphMemo[Option[Fast]]()
   private val resultMemo = GraphMemo[Order.Result]()
 

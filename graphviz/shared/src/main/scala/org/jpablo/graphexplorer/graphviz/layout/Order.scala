@@ -80,7 +80,15 @@ object Order:
         * the indices of the [[Order.order]] segments whose `ED_weight` it
         * carries after `dot_concentrate`. Empty without concentrate: each
         * segment then carries its own weight. */
-      segContrib: Vector[Vector[Int]] = Vector.empty
+      segContrib: Vector[Vector[Int]] = Vector.empty,
+      /** concentrate=true only: the dedges that class2 marks IGNORED (a
+        * multi-edge, or a back edge with an opposite forward edge). They
+        * have no chain and no spline. */
+      ignored: Set[Int] = Set.empty,
+      /** concentrate=true only: the dedges with `ED_conc_opp_flag` (the
+        * forward edge of an IGNORED back edge). They also draw the arrows of
+        * the opposite edge (arrows.c arrow_flags). */
+      concOpp: Set[Int] = Set.empty
   ) derives CanEqual:
     /** rank index → real-node ids (Strings), preserving left-to-right order. */
     def realOrder: Map[Int, Vector[String]] =
@@ -195,18 +203,45 @@ object Order:
     def portsEq(i: Int, j: Int): Boolean =
       realEdges(i).tailPort == realEdges(j).tailPort &&
         realEdges(i).headPort == realEdges(j).headPort
+    // concentrate=true (class2.c:216/271): an unlabelled multi-edge with
+    // equal ports is IGNORED instead of merged. A back edge whose opposite
+    // forward edge is unlabelled with equal ports is IGNORED too, and the
+    // forward edge gets ED_conc_opp_flag. class2 makes the chain of each
+    // opposite edge that it looks at (make_chain), so that chain comes
+    // first in ND_out. Without concentrate the port keeps its old path.
+    val conc     = Concentrate.enabled(g)
+    val ignoredA = mutable.Set.empty[Int]
+    val concOppA = mutable.Set.empty[Int]
+    val emitted  = Array.fill(dedges.length)(false)
+    def cgraphOut(id: String): Vector[Int] =
+      byOrigTail.getOrElse(id, Vector.empty)
+        .sortBy(i => (nodeSeq.getOrElse(origEnds(i)._2, Int.MaxValue), i))
+    def rank0Of(id: String): Int = rankOf(LayoutNode.Real(id))
     g.nodes.foreach { n =>
       var prev = -1
-      byOrigTail.getOrElse(n.id, Vector.empty)
-        .sortBy(i => (nodeSeq.getOrElse(origEnds(i)._2, Int.MaxValue), i))
+      cgraphOut(n.id)
         .foreach { idx =>
           val flat = rankOf(LayoutNode.Real(dedges(idx).tail)) == rankOf(LayoutNode.Real(dedges(idx).head))
-          if prev >= 0 && origEnds(idx) == origEnds(prev) &&
+          if emitted(idx) then prev = idx // "already processed" (ED_to_virt)
+          else if prev >= 0 && origEnds(idx) == origEnds(prev) &&
              (flat || (unlabeled(idx) && unlabeled(prev) && portsEq(idx, prev))) then
-            mergedInto(idx) = mergedInto(prev) // merge_oneway / merge_chain; prev unchanged
+            if conc && !flat then ignoredA += idx // IGNORED; prev unchanged
+            else mergedInto(idx) = mergedInto(prev) // merge_oneway / merge_chain; prev unchanged
           else
-            emit(idx)
-            prev = idx
+            val (ot, oh) = origEnds(idx)
+            var found = false
+            if conc && rank0Of(oh) < rank0Of(ot) then
+              val it = cgraphOut(oh).iterator
+              while !found && it.hasNext do
+                val opp = it.next()
+                if origEnds(opp)._2 == ot && !ignoredA(opp) then
+                  if !emitted(opp) then { emit(opp); emitted(opp) = true }
+                  if unlabeled(idx) && unlabeled(opp) && portsEq(idx, opp) then
+                    ignoredA += idx; concOppA += opp; found = true
+            if !found then
+              emit(idx)
+              emitted(idx) = true
+              prev = idx
         }
     }
 
@@ -292,7 +327,7 @@ object Order:
       flatLabelSlots(g, order, posNlist, g.edges.filter(e => e.tail != e.head),
         n => out.getOrElse(n, Seq.empty).toSeq)
     Result(rank0, order2, cross, segs.toVector, segOwn.toVector, mergedInto.toVector,
-      flatCreation, posNlist)
+      flatCreation, posNlist, ignored = ignoredA.toSet, concOpp = concOppA.toSet)
 
   /** `flat_edges` + `flat_node` (flat.c), the step `dot_position` runs after
     * `set_ycoords` and before `create_aux_edges`.

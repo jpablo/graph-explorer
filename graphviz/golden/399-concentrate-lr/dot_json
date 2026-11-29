@@ -1,0 +1,138 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 414 208",
+  "concentrate": "true",
+  "rankdir": "LR",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "%1",
+      "concentrate": "true",
+      "rankdir": "LR",
+      "_gvid": 0,
+      "nodes": [
+        3,4,5
+      ]
+    },
+    {
+      "name": "%19",
+      "concentrate": "true",
+      "rankdir": "LR",
+      "_gvid": 1,
+      "nodes": [
+        3,4,5
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "s",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 3,
+      "name": "a",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 4,
+      "name": "b",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 5,
+      "name": "c",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 6,
+      "name": "m",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 7,
+      "name": "n",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 8,
+      "name": "t",
+      "label": "\\N",
+      "shape": "box"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 2,
+      "head": 3
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 4
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 5
+    },
+    {
+      "_gvid": 5,
+      "tail": 3,
+      "head": 6
+    },
+    {
+      "_gvid": 3,
+      "tail": 2,
+      "head": 6
+    },
+    {
+      "_gvid": 4,
+      "tail": 2,
+      "head": 7
+    },
+    {
+      "_gvid": 7,
+      "tail": 4,
+      "head": 7
+    },
+    {
+      "_gvid": 10,
+      "tail": 6,
+      "head": 7
+    },
+    {
+      "_gvid": 6,
+      "tail": 3,
+      "head": 8
+    },
+    {
+      "_gvid": 8,
+      "tail": 4,
+      "head": 8
+    },
+    {
+      "_gvid": 9,
+      "tail": 5,
+      "head": 8
+    },
+    {
+      "_gvid": 11,
+      "tail": 6,
+      "head": 8
+    },
+    {
+      "_gvid": 12,
+      "tail": 7,
+      "head": 8
+    }
+  ]
+}
