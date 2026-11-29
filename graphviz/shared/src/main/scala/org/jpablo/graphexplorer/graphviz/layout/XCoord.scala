@@ -148,6 +148,8 @@ object XCoord:
     // rw=labelWidth; every other node is symmetric (lw=rw=half) so this is
     // identical to `half` unless a label vnode is involved.
     val labelW = Coord.labelVnodeWidths(g)
+    // ND_rw of a label vnode: 1 for a floating label (ED_label_ontop).
+    val labelRw = Coord.labelVnodeRw(g)
     // make_LR_constraints (position.c:251): a self-looped node's ND_rw is
     // inflated by Σ selfRightSpace BEFORE the aux solve (the original rw is
     // parked in ND_mval) — the loop + its label reserve space on the right,
@@ -159,7 +161,7 @@ object XCoord:
       case v: LayoutNode.Virtual if labelW.contains(v.name) => NodeSep + mergeExtra(v.edgeIdx)
       case _                                                => half(n)
     def rw(n: LayoutNode): Double = n match
-      case v: LayoutNode.Virtual if labelW.contains(v.name) => labelW(v.name) + mergeExtra(v.edgeIdx)
+      case v: LayoutNode.Virtual if labelW.contains(v.name) => labelRw(v.name) + mergeExtra(v.edgeIdx)
       case LayoutNode.Real(id) if selfRw.contains(id)       => half(n) + selfRw(id)
       case _                                                => half(n)
 

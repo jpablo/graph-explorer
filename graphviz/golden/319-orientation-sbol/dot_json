@@ -1,0 +1,149 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 3018 36",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "promoter",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "promoter"
+    },
+    {
+      "_gvid": 1,
+      "name": "cds",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "cds"
+    },
+    {
+      "_gvid": 2,
+      "name": "terminator",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "terminator"
+    },
+    {
+      "_gvid": 3,
+      "name": "utr",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "utr"
+    },
+    {
+      "_gvid": 4,
+      "name": "primersite",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "primersite"
+    },
+    {
+      "_gvid": 5,
+      "name": "restrictionsite",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "restrictionsite"
+    },
+    {
+      "_gvid": 6,
+      "name": "fivepoverhang",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "fivepoverhang"
+    },
+    {
+      "_gvid": 7,
+      "name": "threepoverhang",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "threepoverhang"
+    },
+    {
+      "_gvid": 8,
+      "name": "noverhang",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "noverhang"
+    },
+    {
+      "_gvid": 9,
+      "name": "assembly",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "assembly"
+    },
+    {
+      "_gvid": 10,
+      "name": "signature",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "signature"
+    },
+    {
+      "_gvid": 11,
+      "name": "insulator",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "insulator"
+    },
+    {
+      "_gvid": 12,
+      "name": "ribosite",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "ribosite"
+    },
+    {
+      "_gvid": 13,
+      "name": "rnastab",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "rnastab"
+    },
+    {
+      "_gvid": 14,
+      "name": "proteasesite",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "proteasesite"
+    },
+    {
+      "_gvid": 15,
+      "name": "proteinstab",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "proteinstab"
+    },
+    {
+      "_gvid": 16,
+      "name": "rpromoter",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "rpromoter"
+    },
+    {
+      "_gvid": 17,
+      "name": "rarrow",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "rarrow"
+    },
+    {
+      "_gvid": 18,
+      "name": "larrow",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "larrow"
+    },
+    {
+      "_gvid": 19,
+      "name": "lpromoter",
+      "label": "\\N",
+      "orientation": "30",
+      "shape": "lpromoter"
+    }
+  ]
+}

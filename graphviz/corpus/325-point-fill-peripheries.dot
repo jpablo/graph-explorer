@@ -1,0 +1,6 @@
+digraph G {
+  p1 [shape=point fillcolor=red]
+  p2 [shape=point peripheries=2]
+  p3 [shape=point fillcolor=blue color=green peripheries=3]
+  p1 -> p2 -> p3
+}

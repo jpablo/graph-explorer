@@ -1,0 +1,8 @@
+graph 1 2.0241 2.5278
+node a 1.0278 2.2778 0.75 0.5 a solid ellipse black lightgrey
+node b 0.375 1.2639 0.75 0.5 b solid ellipse black lightgrey
+node c 0.80556 0.25 0.75 0.5 c solid ellipse black lightgrey
+edge a b 4 0.88291 2.045 0.80177 1.9225 0.6987 1.7668 0.60664 1.6277 "a long edge label" 1.3628 1.7708 solid black
+edge a c 4 1.001 2.0226 0.96343 1.6848 0.89475 1.0666 0.84962 0.66049 "another label" 1.4472 1.2639 solid black
+edge b c 4 0.47704 1.0163 0.52583 0.90455 0.58548 0.76794 0.64049 0.64195 solid black
+stop

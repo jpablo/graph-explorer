@@ -1,0 +1,121 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 2174 131",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "triangle",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "triangle"
+    },
+    {
+      "_gvid": 1,
+      "name": "diamond",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "diamond"
+    },
+    {
+      "_gvid": 2,
+      "name": "hexagon",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "hexagon"
+    },
+    {
+      "_gvid": 3,
+      "name": "star",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "star"
+    },
+    {
+      "_gvid": 4,
+      "name": "cylinder",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "cylinder"
+    },
+    {
+      "_gvid": 5,
+      "name": "note",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "note"
+    },
+    {
+      "_gvid": 6,
+      "name": "tab",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "tab"
+    },
+    {
+      "_gvid": 7,
+      "name": "folder",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "folder"
+    },
+    {
+      "_gvid": 8,
+      "name": "box3d",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "box3d"
+    },
+    {
+      "_gvid": 9,
+      "name": "component",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "component"
+    },
+    {
+      "_gvid": 10,
+      "name": "house",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "house"
+    },
+    {
+      "_gvid": 11,
+      "name": "invtriangle",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "invtriangle"
+    },
+    {
+      "_gvid": 12,
+      "name": "trapezium",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "trapezium"
+    },
+    {
+      "_gvid": 13,
+      "name": "parallelogram",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "parallelogram"
+    },
+    {
+      "_gvid": 14,
+      "name": "egg",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "egg"
+    },
+    {
+      "_gvid": 15,
+      "name": "septagon",
+      "label": "\\N",
+      "peripheries": "2",
+      "shape": "septagon"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+digraph G {
+  subgraph cluster_a { style=dashed; label=A; a1 -> a2 }
+  subgraph cluster_b { style=dotted; label=B; b1 -> b2 }
+  subgraph cluster_c { style="dashed,filled"; fillcolor=lightgrey; c1 }
+  a1 -> b1
+}

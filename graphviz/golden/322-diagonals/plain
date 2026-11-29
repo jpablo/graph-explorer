@@ -1,0 +1,8 @@
+graph 1 9.0624 0.90259
+node box 0.375 0.45129 0.75 0.5 box diagonals box black lightgrey
+node hexagon 1.7083 0.45129 1.4033 0.5 hexagon diagonals hexagon black lightgrey
+node diamond 3.5417 0.45129 1.7611 0.5 diamond diagonals diamond black lightgrey
+node triangle 5.7917 0.45129 2.2517 0.68889 triangle diagonals triangle black lightgrey
+node rec 7.5417 0.45129 0.75 0.51389 "a|b" diagonals record black lightgrey
+node Msquare 8.6111 0.45129 0.90259 0.90259 Msquare diagonals Msquare black lightgrey
+stop

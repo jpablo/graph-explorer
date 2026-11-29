@@ -1,0 +1,6 @@
+digraph G {
+  a [shape=doublecircle style=filled fillcolor=lightblue]
+  b [shape=doubleoctagon style=filled fillcolor=pink]
+  c [shape=tripleoctagon style=filled fillcolor=yellow]
+  a -> b -> c
+}

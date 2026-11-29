@@ -61,7 +61,13 @@ object Spline:
     * gv's `place_vnlabel` reads the label vnode's *post-routing* x — after
     * `recover_slack` snaps it to its channel box (dotsplines.c:498/2126). */
   private val splinesMemo = GraphMemo[(Map[Int, ESpline], Map[Int, XY])]()
-  def splinesEx(g: RGraph): Map[Int, ESpline] = splinesMemo(g)(splinesExImpl(g))._1
+  private val compoundMemo = GraphMemo[Map[Int, ESpline]]()
+  def splinesEx(g: RGraph): Map[Int, ESpline] = compoundMemo(g)(Compound(g, splinesRouted(g)))
+
+  /** The splines as clip_and_install makes them, before dot_compoundEdges
+    * clips them at the `lhead`/`ltail` clusters. The graph bb grows with
+    * these splines (update_bb_bz in clip_and_install). */
+  def splinesRouted(g: RGraph): Map[Int, ESpline] = splinesMemo(g)(splinesExImpl(g))._1
 
   /** Edge-label position `lp` (json0 `lp` / svg text), keyed by g.edges index —
     * `lp = routedLabelVnode.x + labelWidth/2` (place_vnlabel), where the vnode x
@@ -123,6 +129,8 @@ object Spline:
     def cy(id: String): Double   = yOf(rankOf(id)).value
     val labelW = Coord.labelVnodeWidths(g) // class2 label_vnode: lw=nodesep, rw=labelWidth
     def isLabelV(id: String): Boolean = labelW.contains(id)
+    // ND_rw of a label vnode: 1 for a floating label (ED_label_ontop).
+    val labelRw = Coord.labelVnodeRw(g)
     // gv quirk (as in XCoord): intra-cluster chain vnodes are created by
     // class2(subg), and incr_width reads GD_nodesep(subg) — unset (0) on
     // cluster subgraphs — so they keep lw=rw=1, not 1 + nodesep/2.
@@ -149,7 +157,7 @@ object Spline:
       else if isV(id) then vHalf(id)
       else byId.get(id).flatMap(n => NodeSize.layoutSize(n, g)).map(_.halfWidthPt.value).getOrElse(1.0)
     def lw(id: String): Double  = lwOv.getOrElse(id, lw0(id))
-    def rw(id: String): Double  = rwOv.getOrElse(id, labelW.getOrElse(id, lw0(id)))
+    def rw(id: String): Double  = rwOv.getOrElse(id, labelRw.getOrElse(id, lw0(id)))
     // gv `ND_mval`: the PRE-spline rw (set at set_xcoords, before recover_slack
     // narrows a virtual). `rw` without the `rwOv` snap override. For a
     // SELF-LOOP node the dot_splines swap leaves mval holding the
@@ -160,7 +168,7 @@ object Spline:
       g.edges.filter(e => e.tail == e.head).groupBy(_.tail).view
         .mapValues(_.map(Coord.selfRightSpace(_, g)).sum).toMap
     def mvalRw(id: String): Double =
-      labelW.getOrElse(id, lw0(id) + selfRwSpl.getOrElse(id, 0.0))
+      labelRw.getOrElse(id, lw0(id) + selfRwSpl.getOrElse(id, 0.0))
 
     // ht1/ht2 (GD_rank[r] half-heights): rank_box/maximal_bbox use the
     // CLUSTER-INFLATED per-rank values (clust_ht adds label bands + margins
@@ -444,8 +452,11 @@ object Spline:
         if b < boxes.length && boxes(b).ury >= vy then
           val bx = boxes(b)
           if isLabelV(vn) then
-            val wl = rw(vn) // labelWidth (unchanged by resize)
-            cxOv(vn) = bx.urx; lwOv(vn) = bx.urx - bx.llx; rwOv(vn) = wl
+            // resize_vn keeps ND_rw. place_vnlabel reads the label width,
+            // which differs from ND_rw for a floating label.
+            val r  = rw(vn) // ND_rw (unchanged by resize)
+            val wl = labelW(vn)
+            cxOv(vn) = bx.urx; lwOv(vn) = bx.urx - bx.llx; rwOv(vn) = r
             labelPos(origIdx) = XY(bx.urx + wl / 2.0, vy)
           else
             val c = (bx.llx + bx.urx) / 2.0
@@ -485,6 +496,60 @@ object Spline:
     def halfH(id: String): Double =
       byId.get(id).flatMap(n => NodeSize.layoutSize(n, g)).map(_.halfHeightPt.value).getOrElse(0.0)
     val centerOf: String => XY = id => XY(cx(id), cy(id))
+
+    // dot_sameports (sameport.c): it runs after dot_position and before
+    // dot_splines. The edges of one node with the same `samehead` (or
+    // `sametail`) value get one port on the node boundary, in the average
+    // direction to their far ends. The key is (edge index, node id).
+    val samePorts: Map[(Int, String), PortAnchor.GvPort] =
+      val acc = mutable.LinkedHashMap.empty[(Int, String), PortAnchor.GvPort]
+      val nonLoop = g.edges.zipWithIndex.filter((e, _) => e.tail != e.head)
+      def attrOf(e: org.jpablo.graphexplorer.graphviz.model.REdge, k: String): Option[String] =
+        e.attrs.get(k).filter(_.nonEmpty)
+      if nonLoop.exists((e, _) => attrOf(e, "samehead").isDefined || attrOf(e, "sametail").isDefined) then
+        // sameport (sameport.c:87) for node u and the edges l.
+        def sameport(u: String, l: Vector[(org.jpablo.graphexplorer.graphviz.model.REdge, Int)]): Unit =
+          var x = 0.0; var y = 0.0
+          l.foreach { (e, _) =>
+            val v  = if e.head == u then e.tail else e.head
+            val x1 = cx(v) - cx(u); val y1 = cy(v) - cy(u)
+            val r  = math.hypot(x1, y1)
+            x += x1 / r; y += y1 / r
+          }
+          val r0 = math.hypot(x, y)
+          x /= r0; y /= r0
+          val x1 = cx(u); val y1 = cy(u)
+          val r  = math.max(lw(u) + mvalRw(u), 2.0 * halfH(u) + Coord.gdRanksep(g)) // far away
+          val x2 = x * r + cx(u); val y2 = y * r + cy(u)
+          // shape_clip: move (x1,y1) to the node boundary. clipInstall with
+          // only the tail clip and no arrow is the same bezier_clip.
+          val curve = Vector(XY(x1, y1), XY((2 * x1 + x2) / 3, (2 * y1 + y2) / 3),
+                             XY((2 * x2 + x1) / 3, (2 * y2 + y1) / 3), XY(x2, y2))
+          val probe = org.jpablo.graphexplorer.graphviz.model.REdge(u, u,
+            org.jpablo.graphexplorer.graphviz.model.Attrs(Map("dir" -> "none")))
+          val c0 = clipInstall(g, curve, probe, byId, centerOf, headClip = false).pts.head
+          // C round() rounds half away from zero.
+          def cround(d: Double): Double = if d < 0 then -math.floor(-d + 0.5) else math.floor(d + 0.5)
+          val prt = PortAnchor.GvPort(cround(c0.x - cx(u)), cround(c0.y - cy(u)), 0.0,
+            constrained = false, clip = false, side = 0, defined = true, dyna = false, bp = None)
+          l.foreach((_, ix) => acc((ix, u)) = prt)
+        g.nodes.foreach { n =>
+          val u = n.id
+          // agfstedge/agnxtedge: the out-edges of u, then its in-edges.
+          val es = nonLoop.filter((e, _) => e.tail == u) ++ nonLoop.filter((e, _) => e.head == u)
+          val sh = mutable.LinkedHashMap.empty[String, Vector[(org.jpablo.graphexplorer.graphviz.model.REdge, Int)]]
+          val st = mutable.LinkedHashMap.empty[String, Vector[(org.jpablo.graphexplorer.graphviz.model.REdge, Int)]]
+          es.foreach { (e, ix) =>
+            (if e.head == u then attrOf(e, "samehead") else None) match
+              case Some(id) => sh(id) = sh.getOrElse(id, Vector.empty) :+ (e, ix)
+              case None =>
+                if e.tail == u then attrOf(e, "sametail").foreach(id =>
+                  st(id) = st.getOrElse(id, Vector.empty) :+ (e, ix))
+          }
+          sh.valuesIterator.filter(_.length > 1).foreach(sameport(u, _))
+          st.valuesIterator.filter(_.length > 1).foreach(sameport(u, _))
+        }
+      acc.toMap
 
     // ── beginpath/endpath port branch (record field ports, TB) ────────────
     // Returns the per-end channel box, aim point and constrained tangent for
@@ -885,8 +950,11 @@ object Spline:
       // ports of its forward copy. When edges[ind] goes from hn to tn, gv
       // thus puts the port of hn at tn. Without ports, p is (0, 0).
       val (eT, eH, eTPort, eHPort) = flatIndEdge(group.head)
-      val tpp   = rawPort(eT, eTPort).getOrElse(PortAnchor.GvPort.center)
-      val hpp   = rawPort(eH, eHPort).getOrElse(PortAnchor.GvPort.center)
+      // dot_sameports puts its port on every edge of the chain, so the port
+      // at a node is the sameport of the orig edge at that node.
+      val sameIx = dedgeOrigIdx(group.head)
+      val tpp   = samePorts.get((sameIx, eT)).orElse(rawPort(eT, eTPort)).getOrElse(PortAnchor.GvPort.center)
+      val hpp   = samePorts.get((sameIx, eH)).orElse(rawPort(eH, eHPort)).getOrElse(PortAnchor.GvPort.center)
       val tp    = XY(cx(tn) + tpp.px, cy(tn) + tpp.py)
       val hp    = XY(cx(hn) + hpp.px, cy(hn) + hpp.py)
       val cnt   = group.length
@@ -908,8 +976,8 @@ object Spline:
         // compass port has clip = false: the edge starts at the port point.
         val (wtPort, whPort) =
           if ek.tail == tn then (ek.tailPort, ek.headPort) else (ek.headPort, ek.tailPort)
-        val wt = rawPort(tn, wtPort)
-        val wh = rawPort(hn, whPort)
+        val wt = samePorts.get((dedgeOrigIdx(k), tn)).orElse(rawPort(tn, wtPort))
+        val wh = samePorts.get((dedgeOrigIdx(k), hn)).orElse(rawPort(hn, whPort))
         out(dedgeOrigIdx(k)) = clipInstall(g, ctrl, ek, byId, centerOf,
           tailClip = wt.forall(_.clip), headClip = wh.forall(_.clip),
           reversedWork = ek.tail != tn,
@@ -1006,8 +1074,16 @@ object Spline:
       // to node.y (its `makeregularend` extension to node.y+ht2 comes out
       // degenerate and is dropped), so a single box per end. UR.y already
       // equals node.y+ht2 from maximal_bbox.
-      val tend    = Box(tmb.llx, cy(tn), tmb.urx, tmb.ury)
-      val hend    = Box(hmb.llx, cy(hn), hmb.urx, hmb.ury)
+      // A dot_sameports port (side 0) moves the end point, and with it the
+      // floor of the end box (beginpath/endpath FLATEDGE, sidemask TOP).
+      // The boxes come from edges[ind], the first edge of the run.
+      val ix0   = dedgeOrigIdx(run.head)
+      val tSame = samePorts.get((ix0, tn))
+      val hSame = samePorts.get((ix0, hn))
+      val tpt   = XY(cx(tn) + tSame.fold(0.0)(_.px), cy(tn) + tSame.fold(0.0)(_.py))
+      val hpt   = XY(cx(hn) + hSame.fold(0.0)(_.px), cy(hn) + hSame.fold(0.0)(_.py))
+      val tend    = Box(tmb.llx, tpt.y, tmb.urx, tmb.ury)
+      val hend    = Box(hmb.llx, hpt.y, hmb.urx, hmb.ury)
       val cnt     = run.length
       val stepx   = NodeSep / (cnt + 1) // sp->Multisep / (cnt + 1)
       // dotsplines.c:1610. gv tests `r > 0`, not the lowest rank: a rank 0
@@ -1032,8 +1108,8 @@ object Spline:
         // add_box copies each box, so checkpath does not change tend/hend
         // for the next edge.
         val boxes = mutable.ArrayBuffer(tend.copy(), cb0, cb1, cb2, hend.copy())
-        val st    = Array(cx(tn), cy(tn))
-        val en    = Array(cx(hn), cy(hn))
+        val st    = Array(tpt.x, tpt.y)
+        val en    = Array(hpt.x, hpt.y)
         val ctrl  =
           if checkpath(boxes, st, en) then Vector(XY(st(0), st(1)), XY(en(0), en(1)))
           else
@@ -1042,7 +1118,11 @@ object Spline:
             proutespline(poly, sp)
         // gv routes AND clips tn→hn (left→right, the working direction) and
         // swap_spline's at install — clipInstall(reversedWork) does both.
-        out(dedgeOrigIdx(k)) = clipInstall(g, ctrl, ek, byId, centerOf, reversedWork = ek.tail != tn)
+        // Each edge clips with the clip flag of its own orig port.
+        val ok = dedgeOrigIdx(k)
+        out(ok) = clipInstall(g, ctrl, ek, byId, centerOf,
+          tailClip = !samePorts.contains((ok, tn)), headClip = !samePorts.contains((ok, hn)),
+          reversedWork = ek.tail != tn)
       }
 
     // ── splines=curved (dot_splines_, dotsplines.c:397) ─────────────────────
@@ -1199,11 +1279,18 @@ object Spline:
             // [startp, startp, endp, endp], then the normal clip+install.
             // (The labeled 7-point variant detours through ED_label pos; no
             // corpus case — labeled line edges keep the straight route.)
-            val (tpx, tpy, _) = wtPort.flatMap(pp => byId.get(tn0).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128))
-            val (hpx, hpy, _) = whPort.flatMap(pp => byId.get(hn0).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128))
+            // A dot_sameports port replaces ED_*_port(e).p, and its clip is
+            // false (clip_and_install reads the orig port).
+            val tSame = samePorts.get((origIdx, tn0))
+            val hSame = samePorts.get((origIdx, hn0))
+            val (tpx, tpy, _) = tSame.map(p => (p.px, p.py, 0)).getOrElse(
+              wtPort.flatMap(pp => byId.get(tn0).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128)))
+            val (hpx, hpy, _) = hSame.map(p => (p.px, p.py, 0)).getOrElse(
+              whPort.flatMap(pp => byId.get(hn0).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128)))
             val startp = XY(cx(tn0) + tpx, cy(tn0) + tpy)
             val endp   = XY(cx(hn0) + hpx, cy(hn0) + hpy)
             out(origIdx) = clipInstall(g, Vector(startp, startp, endp, endp), e, byId, centerOf,
+              tailClip = tSame.isEmpty, headClip = hSame.isEmpty,
               reversedWork = rt > rh)
           else
             // ── unified make_regular_edge channel (dotsplines.c:1820) ─────
@@ -1223,8 +1310,12 @@ object Spline:
             // (poly_port html branch → compassPort inside endPort).
             val tOther = mids.headOption.map(m => XY(cx(m), cy(m))).getOrElse(XY(cx(hn0), cy(hn0)))
             val hOther = mids.lastOption.map(m => XY(cx(m), cy(m))).getOrElse(XY(cx(tn0), cy(tn0)))
-            val (tGp, tOrigClip) = endPort(tn0, wtPort, tOther)
-            val (hGp, hOrigClip) = endPort(hn0, whPort, hOther)
+            // A dot_sameports port replaces the port of that end (orig clip
+            // false, so clip_and_install does not clip it).
+            val (tGp, tOrigClip) = samePorts.get((origIdx, tn0)).map((_, false))
+              .getOrElse(endPort(tn0, wtPort, tOther))
+            val (hGp, hOrigClip) = samePorts.get((origIdx, hn0)).map((_, false))
+              .getOrElse(endPort(hn0, whPort, hOther))
 
             // gv's maximal_bbox (ie, oe) threading: tail (NULL, first seg),
             // chain vnode (in seg, out seg), head (last seg, NULL).
@@ -2600,7 +2691,9 @@ object Spline:
         // OUTLINE (penwidth/2-inflated) polygon — inside ⇔ on the centre's
         // side of every outline edge (same_side, shapes.c:371). Order-
         // independent so this full loop equals gv's optimised segment walk.
-        Polygon.descOf(shapeName) match
+        // A box-family shape with an `orientation` that is not a multiple
+        // of 90 is not a box: it clips against its polygon, too.
+        NodeSize.polyDescOf(n).filter(d => Polygon.descOf(shapeName).isDefined || !d.isBox) match
           case Some(_) =>
             NodeSize.polygon(n, g).map { poly =>
               val cen = centerOf(id)
@@ -2662,8 +2755,15 @@ object Spline:
               // late_double(n, N_penwidth, 1, 0): the OUTLINE (clip boundary)
               // sits penwidth/2 outside the outermost periphery (shapes.c
               // poly_init) — a penwidth=7 circle clips 3.5pt out (logo).
+              // poly_init adds the outline ring only when peripheries >= 1
+              // (the polygon branch tests `outp > 1`), so a box with
+              // peripheries=0 clips at its bb. An ellipse with
+              // peripheries=0 still gets the outline (`outp > peripheries`).
+              val ellipse = !(plain ||
+                Set("box", "rect", "rectangle", "square", "Msquare", "underline", "image")
+                  .contains(shapeName) || RoundCorners.codeOf.contains(shapeName))
               val pw =
-                if plain then 0.0
+                if !ellipse && NodeSize.peripheriesOf(n) == 0 then 0.0
                 else n.attrs.get("penwidth").flatMap(_.toDoubleOption) // ATTR only: geometry (shapes.c late_double)
                   .map(math.max(0.0, _)).getOrElse(NodePenwidth)
               val urx = (sz.widthPt.value + pw) / 2.0
@@ -2674,10 +2774,7 @@ object Spline:
               // corner shapes (note/tab/…/bio — their poly_inside uses the box
               // periphery, the corner geometry is render-only). Records clip
               // against their FIELD-TREE root box (the case above).
-              val boxLike = plain ||
-                Set("box", "rect", "rectangle", "square", "Msquare", "underline", "image")
-                  .contains(shapeName) ||
-                RoundCorners.codeOf.contains(shapeName)
+              val boxLike = !ellipse
               (p: XY) =>
                 var px = (p.x - cen.x) * sx; var py = p.y - cen.y
                 // poly_inside's normalizing scale (shapes.c:2472): scalex =
@@ -2725,10 +2822,17 @@ object Spline:
     // for a reversed edge (gv clip_and_install clips fe's tn/hn, splines.c:269).
     val startNodeId = if reversedWork then e.head else e.tail
     val endNodeId   = if reversedWork then e.tail else e.head
+    // common_init_edge (utils.c): noClip(e, E_tailclip/E_headclip) sets the
+    // ORIG port's clip to false. A value that is not empty and not true
+    // stops the clip. The flags apply to the working ends, as tailClip does.
+    def noClip(k: String): Boolean = e.attrs.get(k).exists(s => s.nonEmpty && !NodeSize.mapBool(Some(s)))
+    val (noStartClip, noEndClip) =
+      if reversedWork then (noClip("headclip"), noClip("tailclip"))
+      else (noClip("tailclip"), noClip("headclip"))
     // tail node clip — skipped when the port set clip=false (the resolved
     // port point IS the endpoint; cf. beginpath `ED_*_port.clip = false`).
     var start = 0
-    if tailClip then tailBp.map(bp => Some(bpInsideFn(startNodeId, bp))).getOrElse(insideFn(startNodeId)).foreach { ins =>
+    if tailClip && !noStartClip then tailBp.map(bp => Some(bpInsideFn(startNodeId, bp))).getOrElse(insideFn(startNodeId)).foreach { ins =>
       var s = 0
       var stop = false
       while !stop && s < pn - 4 do
@@ -2738,7 +2842,7 @@ object Spline:
     }
     // head node clip — likewise skipped for a clip=false port.
     var end = pn - 4
-    if headClip then headBp.map(bp => Some(bpInsideFn(endNodeId, bp))).getOrElse(insideFn(endNodeId)).foreach { ins =>
+    if headClip && !noEndClip then headBp.map(bp => Some(bpInsideFn(endNodeId, bp))).getOrElse(insideFn(endNodeId)).foreach { ins =>
       var en = pn - 4
       var stop = false
       while !stop && en > 0 do

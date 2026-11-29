@@ -1,0 +1,32 @@
+digraph G {
+	graph [bb="0,0,652.49,64.986"];
+	node [label="\N",
+		style=diagonals
+	];
+	box	[height=0.5,
+		pos="27,32.493",
+		shape=box,
+		width=0.75];
+	hexagon	[height=0.5,
+		pos="123,32.493",
+		shape=hexagon,
+		width=1.4033];
+	diamond	[height=0.5,
+		pos="255,32.493",
+		shape=diamond,
+		width=1.7611];
+	triangle	[height=0.68889,
+		pos="417,32.493",
+		shape=triangle,
+		width=2.2517];
+	rec	[height=0.51389,
+		label="a|b",
+		pos="543,32.493",
+		rects="516,14.493,542.21,50.493 542.21,14.493,569.21,50.493",
+		shape=record,
+		width=0.75];
+	Msquare	[height=0.90259,
+		pos="620,32.493",
+		shape=Msquare,
+		width=0.90259];
+}

@@ -1,0 +1,6 @@
+digraph G {
+  node [style=diagonals]
+  box [shape=box]; hexagon [shape=hexagon]; diamond [shape=diamond]
+  triangle [shape=triangle]; rec [shape=record label="a|b"]
+  Msquare [shape=Msquare]
+}

@@ -1,0 +1,7 @@
+graph 1 0.27222 1.4833
+node p1 0.13611 1.4583 0.05 0.05 p1 solid point black red
+node p2 0.13611 0.85278 0.16111 0.16111 p2 solid point black lightgrey
+node p3 0.13611 0.13611 0.27222 0.27222 p3 solid point green blue
+edge p1 p2 4 0.13611 1.4302 0.13611 1.3833 0.13611 1.2294 0.13611 1.0942 solid black
+edge p2 p3 4 0.13611 0.77032 0.13611 0.6926 0.13611 0.56079 0.13611 0.43862 solid black
+stop

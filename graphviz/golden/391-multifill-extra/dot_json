@@ -1,0 +1,202 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 477 293",
+  "label": "",
+  "_subgraph_cnt": 6,
+  "objects": [
+    {
+      "name": "cluster_r",
+      "fillcolor": "white:blue",
+      "gradientangle": "45",
+      "label": "R",
+      "style": "radial",
+      "_gvid": 0,
+      "nodes": [
+        6
+      ]
+    },
+    {
+      "name": "cluster_g",
+      "fillcolor": "#ff000080:green",
+      "label": "G",
+      "style": "filled,rounded",
+      "_gvid": 1,
+      "nodes": [
+        7
+      ]
+    },
+    {
+      "name": "cluster_p",
+      "fillcolor": "yellow",
+      "label": "P",
+      "peripheries": "0",
+      "style": "filled",
+      "_gvid": 2,
+      "nodes": [
+        8
+      ]
+    },
+    {
+      "name": "cluster_s",
+      "fillcolor": "red;0.25:blue",
+      "label": "S",
+      "penwidth": "0.3",
+      "style": "striped,dotted",
+      "_gvid": 3,
+      "nodes": [
+        9
+      ]
+    },
+    {
+      "name": "cluster_d",
+      "label": "\\G",
+      "style": "dashed,solid",
+      "tooltip": "tip \\G",
+      "_gvid": 4,
+      "nodes": [
+        10
+      ]
+    },
+    {
+      "name": "cluster_u",
+      "URL": "https:\/\/example.com\/u",
+      "label": "U",
+      "target": "_blank",
+      "_gvid": 5,
+      "nodes": [
+        11
+      ]
+    },
+    {
+      "_gvid": 6,
+      "name": "r1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "g1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "p1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "s1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "d1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "u1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "rec",
+      "fillcolor": "red:blue",
+      "label": "{a|b}",
+      "shape": "record",
+      "style": "filled"
+    },
+    {
+      "_gvid": 13,
+      "name": "rb",
+      "fillcolor": "green:yellow",
+      "gradientangle": "270",
+      "label": "\\N",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 14,
+      "name": "sp",
+      "fillcolor": "red:green",
+      "label": "\\N",
+      "shape": "box",
+      "style": "striped,bold"
+    },
+    {
+      "_gvid": 15,
+      "name": "ra",
+      "fillcolor": "red:blue",
+      "gradientangle": "60",
+      "label": "\\N",
+      "shape": "ellipse",
+      "style": "radial"
+    },
+    {
+      "_gvid": 16,
+      "name": "tr",
+      "fillcolor": "red:blue;0.3",
+      "gradientangle": "30",
+      "label": "\\N",
+      "shape": "triangle",
+      "style": "filled"
+    },
+    {
+      "_gvid": 17,
+      "name": "we",
+      "fillcolor": "red;0.6:green;0.6:blue",
+      "label": "\\N",
+      "shape": "ellipse",
+      "style": "wedged"
+    },
+    {
+      "_gvid": 18,
+      "name": "tall",
+      "fillcolor": "red:green:blue:yellow",
+      "fixedsize": "true",
+      "height": "1.5",
+      "label": "\\N",
+      "shape": "ellipse",
+      "style": "wedged",
+      "width": "0.5"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 6,
+      "head": 12
+    },
+    {
+      "_gvid": 4,
+      "tail": 12,
+      "head": 13
+    },
+    {
+      "_gvid": 1,
+      "tail": 7,
+      "head": 14
+    },
+    {
+      "_gvid": 5,
+      "tail": 14,
+      "head": 15
+    },
+    {
+      "_gvid": 2,
+      "tail": 8,
+      "head": 16
+    },
+    {
+      "_gvid": 6,
+      "tail": 16,
+      "head": 17
+    },
+    {
+      "_gvid": 3,
+      "tail": 9,
+      "head": 18
+    }
+  ]
+}

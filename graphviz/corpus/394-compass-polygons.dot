@@ -1,0 +1,11 @@
+digraph G {
+  a [shape=diamond]; b [shape=square]; c [shape=hexagon]
+  d [shape=triangle]; e [shape=box]; f [shape=octagon]
+  a:ne -> b:sw
+  a:e -> c:w
+  b:s -> d:n
+  c:se -> d:ne
+  e:nw -> f:se
+  a:sw -> e:n
+  d:w -> f:e
+}

@@ -1,0 +1,51 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 652 65",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "box",
+      "label": "\\N",
+      "shape": "box",
+      "style": "diagonals"
+    },
+    {
+      "_gvid": 1,
+      "name": "hexagon",
+      "label": "\\N",
+      "shape": "hexagon",
+      "style": "diagonals"
+    },
+    {
+      "_gvid": 2,
+      "name": "diamond",
+      "label": "\\N",
+      "shape": "diamond",
+      "style": "diagonals"
+    },
+    {
+      "_gvid": 3,
+      "name": "triangle",
+      "label": "\\N",
+      "shape": "triangle",
+      "style": "diagonals"
+    },
+    {
+      "_gvid": 4,
+      "name": "rec",
+      "label": "a|b",
+      "shape": "record",
+      "style": "diagonals"
+    },
+    {
+      "_gvid": 5,
+      "name": "Msquare",
+      "label": "\\N",
+      "shape": "Msquare",
+      "style": "diagonals"
+    }
+  ]
+}

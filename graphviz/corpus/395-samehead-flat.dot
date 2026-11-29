@@ -1,0 +1,8 @@
+digraph G {
+  {rank=same; a -> m -> c}
+  t -> a
+  t -> c [samehead=h]
+  a -> c [samehead=h]
+  c -> u [sametail=s]
+  c -> v [sametail=s]
+}

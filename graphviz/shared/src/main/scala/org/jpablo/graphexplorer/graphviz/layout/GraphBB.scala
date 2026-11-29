@@ -61,7 +61,7 @@ object GraphBB:
     * during routing (before the rankdir transform). */
   private def growBySplines(g: RGraph, minX: Double, minY: Double, maxX: Double, maxY: Double)
       : (Double, Double, Double, Double) =
-    val spls = Spline.splinesEx(g)
+    val spls = Spline.splinesRouted(g) // before dot_compoundEdges
     if spls.isEmpty then (minX, minY, maxX, maxY)
     else
       val bb = Array(minX, minY, maxX, maxY)
