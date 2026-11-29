@@ -119,7 +119,7 @@ object Spline:
     if edgeTypeNone(g) then (Map.empty, Map.empty) else splinesExRoute(g)
 
   private def splinesExRoute(g: RGraph): (Map[Int, ESpline], Map[Int, XY]) =
-    val res          = Order.order(g)
+    val res          = Concentrate.result(g)
     val (_, allXNode) = XCoord.solveAll(g)
     val (_, yOf)     = Coord.rankY(g)
     val byId         = g.nodes.iterator.map(n => n.id -> n).toMap

@@ -83,7 +83,11 @@ object XCoord:
 
   /** Core solve: ordering + x (points) for all placed nodes, left edge at 0. */
   private def xSolveImpl(g: RGraph): (Order.Result, Map[LayoutNode, Pt], Vector[(Double, Double)]) =
-    val res  = Order.order(g)
+    // concentrate=true: the x-solve sees the fast graph after dot_concentrate.
+    // The decompose order is from before the merge (delete_fast_node only
+    // takes the merged nodes out of GD_nlist).
+    val res0 = Order.order(g)
+    val res  = Concentrate.result(g)
     val byId = g.nodes.iterator.map(n => n.id -> n).toMap
 
     // GD_nodesep (attr-driven, default 18pt) + a plain virtual node's half
@@ -420,13 +424,13 @@ object XCoord:
     // use the final order, identical unless interior mincross swaps.)
     val decomp: Vector[LayoutNode] =
       val cs = Cluster.clusters(g)
-      if cs.isEmpty then decomposeOrder(g, res)
+      if cs.isEmpty then decomposeOrder(g, res0).filterNot(Concentrate.fast(g).fold(Set.empty[LayoutNode])(_.deleted))
       else if res.nlist.nonEmpty then
         // `merge_ranks` blocks, then `decompose(g, 1)`'s leftovers — both
         // captured where they are actually built (see Order.orderClustered).
         // The filter is a safety net only; it should never add anything.
         val inN = res.nlist.toSet
-        res.nlist ++ decomposeOrder(g, res).filterNot(inN)
+        res.nlist ++ decomposeOrder(g, res0).filterNot(Concentrate.fast(g).fold(Set.empty[LayoutNode])(_.deleted)).filterNot(inN)
       else
         val directMembers: Vector[Set[String]] = cs.indices.toVector.map { ci =>
           val childIds = Cluster.childrenOf(g, ci).flatMap(cc => cs(cc).members)
@@ -453,7 +457,7 @@ object XCoord:
         val expansion = Cluster.childrenOf(g, -1).flatMap(preorder)
         val blocks    = expansion.reverseIterator.map(ci => blockOf(ci).reverse).toVector
         val inBlocks  = blocks.iterator.flatten.toSet
-        blocks.flatten ++ decomposeOrder(g, res).filterNot(inBlocks)
+        blocks.flatten ++ decomposeOrder(g, res0).filterNot(Concentrate.fast(g).fold(Set.empty[LayoutNode])(_.deleted)).filterNot(inBlocks)
     // `expand_cluster` runs `class2` (which builds the interior) and then
     // `interclexp` (which re-does the edges LEAVING the cluster) — and
     // `mincross_clust` recurses PREORDER over the cluster forest, so this is the
@@ -540,6 +544,11 @@ object XCoord:
       slackNodes += sn
       val owner = res.segOwner.lift(i).getOrElse(-1)
       val owned = if owner >= 0 && owner < realEdges.length then Some(realEdges(owner)) else None
+      // The ED_weight of an original segment (t, h, owner) of res0. With
+      // concentrate=true, a merged fast edge carries the sum of the weights
+      // of the segments in segContrib (new_virtual_edge + merge_oneway).
+      def segW(t: LayoutNode, h: LayoutNode, owner: Int): Int = {
+      val owned = if owner >= 0 && owner < realEdges.length then Some(realEdges(owner)) else None
       // make_edge_pairs slack weight = the SEGMENT's ED_weight, and a merged
       // multi-edge class builds that in two unequal halves:
       //
@@ -603,7 +612,11 @@ object XCoord:
         case _                   => 0
       val reborn = math.max(rebornAt(t), rebornAt(h))
       val omega  = if reborn > 0 then 1 else NSClass.weight(cls(t, chainCi), cls(h, chainCi))
-      val w      = omega * wtRep + (mergePasses - reborn) * wtMerged
+      omega * wtRep + (mergePasses - reborn) * wtMerged
+      }
+      val w = res.segContrib.lift(i) match
+        case Some(cs) => cs.iterator.map(j => segW(res0.segments(j)._1, res0.segments(j)._2, res0.segOwner(j))).sum
+        case None     => segW(t, h, owner)
       val (m0, m1) =
         owned match
           case Some(re) =>

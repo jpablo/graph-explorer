@@ -75,7 +75,12 @@ object Order:
         * walks this, and the walk fixes the slack nodes' creation order and so
         * the aux network simplex's node indices. With clusters it is NOT the
         * decompose order: `merge_ranks` PREPENDS each expanded cluster's block. */
-      nlist: Vector[LayoutNode]
+      nlist: Vector[LayoutNode],
+      /** concentrate=true only ([[Concentrate.result]]): for each segment,
+        * the indices of the [[Order.order]] segments whose `ED_weight` it
+        * carries after `dot_concentrate`. Empty without concentrate: each
+        * segment then carries its own weight. */
+      segContrib: Vector[Vector[Int]] = Vector.empty
   ) derives CanEqual:
     /** rank index → real-node ids (Strings), preserving left-to-right order. */
     def realOrder: Map[Int, Vector[String]] =
