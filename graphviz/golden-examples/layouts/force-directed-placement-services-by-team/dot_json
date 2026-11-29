@@ -1,0 +1,611 @@
+{
+  "name": "services_by_team",
+  "directed": true,
+  "strict": false,
+  "K": "0.7",
+  "bb": "0 0 706 510",
+  "fontname": "Helvetica",
+  "fontsize": "16",
+  "label": "<B>Force-directed placement<\/B> (fdp) · services by team<BR\/><FONT POINT-SIZE=\"10\" COLOR=\"#555555\">A force model that keeps each cluster in one box. Use it for systems with groups and no main direction.<BR\/>K sets the length of an edge, sep keeps space between the boxes.<\/FONT>",
+  "labelloc": "t",
+  "layout": "fdp",
+  "overlap": "false",
+  "sep": "+10",
+  "splines": "true",
+  "start": "3",
+  "_subgraph_cnt": 6,
+  "objects": [
+    {
+      "name": "cluster_edge",
+      "K": "0.7",
+      "color": "#BBBBBB",
+      "fillcolor": "#F2F2F2",
+      "fontcolor": "#555555",
+      "fontname": "Helvetica",
+      "fontsize": "11",
+      "label": "Edge",
+      "labelloc": "t",
+      "layout": "fdp",
+      "overlap": "false",
+      "sep": "+10",
+      "splines": "true",
+      "start": "3",
+      "style": "rounded,filled",
+      "_gvid": 0,
+      "nodes": [
+        6,7,8
+      ]
+    },
+    {
+      "name": "cluster_identity",
+      "K": "0.7",
+      "color": "#9DB7D5",
+      "fillcolor": "#EEF4FB",
+      "fontcolor": "#2F5D8A",
+      "fontname": "Helvetica",
+      "fontsize": "11",
+      "label": "Identity team",
+      "labelloc": "t",
+      "layout": "fdp",
+      "overlap": "false",
+      "sep": "+10",
+      "splines": "true",
+      "start": "3",
+      "style": "rounded,filled",
+      "_gvid": 1,
+      "nodes": [
+        9,10,11
+      ]
+    },
+    {
+      "name": "cluster_catalog",
+      "K": "0.7",
+      "color": "#DCC28A",
+      "fillcolor": "#FBF5E8",
+      "fontcolor": "#8A6A12",
+      "fontname": "Helvetica",
+      "fontsize": "11",
+      "label": "Catalog team",
+      "labelloc": "t",
+      "layout": "fdp",
+      "overlap": "false",
+      "sep": "+10",
+      "splines": "true",
+      "start": "3",
+      "style": "rounded,filled",
+      "_gvid": 2,
+      "nodes": [
+        12,13,14,15
+      ]
+    },
+    {
+      "name": "cluster_checkout",
+      "K": "0.7",
+      "color": "#9CCDAA",
+      "fillcolor": "#EAF6EE",
+      "fontcolor": "#2E7D4A",
+      "fontname": "Helvetica",
+      "fontsize": "11",
+      "label": "Checkout team",
+      "labelloc": "t",
+      "layout": "fdp",
+      "overlap": "false",
+      "sep": "+10",
+      "splines": "true",
+      "start": "3",
+      "style": "rounded,filled",
+      "_gvid": 3,
+      "nodes": [
+        16,17,18,19
+      ]
+    },
+    {
+      "name": "cluster_fulfillment",
+      "K": "0.7",
+      "color": "#B7A6D6",
+      "fillcolor": "#F1EDF8",
+      "fontcolor": "#5E3F8F",
+      "fontname": "Helvetica",
+      "fontsize": "11",
+      "label": "Fulfillment team",
+      "labelloc": "t",
+      "layout": "fdp",
+      "overlap": "false",
+      "sep": "+10",
+      "splines": "true",
+      "start": "3",
+      "style": "rounded,filled",
+      "_gvid": 4,
+      "nodes": [
+        20,21,22,23
+      ]
+    },
+    {
+      "name": "cluster_platform",
+      "K": "0.7",
+      "color": "#DDA99E",
+      "fillcolor": "#FBEDEA",
+      "fontcolor": "#A0442F",
+      "fontname": "Helvetica",
+      "fontsize": "11",
+      "label": "Platform team",
+      "labelloc": "t",
+      "layout": "fdp",
+      "overlap": "false",
+      "sep": "+10",
+      "splines": "true",
+      "start": "3",
+      "style": "rounded,filled",
+      "_gvid": 5,
+      "nodes": [
+        24,25,26
+      ]
+    },
+    {
+      "_gvid": 6,
+      "name": "web",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "web app",
+      "margin": "0.08,0.03",
+      "shape": "component",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 7,
+      "name": "mobile",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "mobile app",
+      "margin": "0.08,0.03",
+      "shape": "component",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 8,
+      "name": "gateway",
+      "color": "#5B6B7F",
+      "fillcolor": "#E8E8E8",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "API gateway",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 9,
+      "name": "auth",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "auth",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 10,
+      "name": "users",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "users",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 11,
+      "name": "sessions",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "sessions",
+      "margin": "0.08,0.03",
+      "shape": "cylinder",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 12,
+      "name": "catalog",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "catalog",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 13,
+      "name": "search",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "search",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 14,
+      "name": "recommendations",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "recommendations",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 15,
+      "name": "pricing",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "pricing",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 16,
+      "name": "cart",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "cart",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 17,
+      "name": "checkout",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "checkout",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 18,
+      "name": "payments",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "payments",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 19,
+      "name": "fraud",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "fraud check",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 20,
+      "name": "orders",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "orders",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 21,
+      "name": "inventory",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "inventory",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 22,
+      "name": "shipping",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "shipping",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 23,
+      "name": "warehouse",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "warehouse\\nsystem",
+      "margin": "0.08,0.03",
+      "shape": "box3d",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 24,
+      "name": "events",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "event bus",
+      "margin": "0.08,0.03",
+      "shape": "cds",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 25,
+      "name": "notifications",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "notifications",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 26,
+      "name": "flags",
+      "color": "#5B6B7F",
+      "fillcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "feature flags",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 6,
+      "head": 8,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 1,
+      "tail": 7,
+      "head": 8,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 2,
+      "tail": 8,
+      "head": 9,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 4,
+      "tail": 8,
+      "head": 13,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 3,
+      "tail": 8,
+      "head": 12,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 5,
+      "tail": 8,
+      "head": 16,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 6,
+      "tail": 8,
+      "head": 17,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 7,
+      "tail": 8,
+      "head": 20,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 8,
+      "tail": 9,
+      "head": 10,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 9,
+      "tail": 9,
+      "head": 11,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 11,
+      "tail": 13,
+      "head": 12,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 12,
+      "tail": 13,
+      "head": 14,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 14,
+      "tail": 14,
+      "head": 10,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 10,
+      "tail": 12,
+      "head": 15,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 15,
+      "tail": 16,
+      "head": 15,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 16,
+      "tail": 16,
+      "head": 21,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 17,
+      "tail": 17,
+      "head": 16,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 18,
+      "tail": 17,
+      "head": 18,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 19,
+      "tail": 17,
+      "head": 20,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 21,
+      "tail": 18,
+      "head": 19,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 22,
+      "tail": 18,
+      "head": 24,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 23,
+      "tail": 20,
+      "head": 21,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 24,
+      "tail": 20,
+      "head": 22,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 25,
+      "tail": 20,
+      "head": 24,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 26,
+      "tail": 22,
+      "head": 23,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 28,
+      "tail": 24,
+      "head": 25,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 27,
+      "tail": 24,
+      "head": 14,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 29,
+      "tail": 25,
+      "head": 10,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A"
+    },
+    {
+      "_gvid": 20,
+      "tail": 17,
+      "head": 26,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A",
+      "style": "dashed"
+    },
+    {
+      "_gvid": 13,
+      "tail": 13,
+      "head": 26,
+      "arrowsize": "0.6",
+      "color": "#7A8A9A",
+      "style": "dashed"
+    }
+  ]
+}

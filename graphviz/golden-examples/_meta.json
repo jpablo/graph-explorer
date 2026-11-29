@@ -2,7 +2,7 @@
   "graphvizVersion": "13.0.1",
   "vizJsPackage": "3.14.0",
   "engine": "dot",
-  "generatedAt": "2026-07-16T15:53:33.839Z",
+  "generatedAt": "2026-11-29T20:21:31.185Z",
   "examples": {
     "data-structures": {
       "input": "data-structures.dot",
@@ -163,6 +163,168 @@
         "svg": {
           "status": "success",
           "sha256": "0c11bc570e1fd5a2f2276f0730f8705f24e71f8df57cfae08f05000eef019a08"
+        }
+      }
+    },
+    "layouts/circular-hash-ring": {
+      "input": "layouts/circular-hash-ring.dot",
+      "sha256": "816feff1b8461d90596b0a42b9b71d563177ee8c0c26c873eba59e52fd4d7448",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "9964beae0e196fbb1d012c5fb50012e281cf20e262b8735b6cd7462e95d41be8"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "c4b67e45ce81cb854479791f7c240ace0bcbe3aca65b419a59ef88aeacfb8df6"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "e6f92eb0d514d88acbf29f98ad9bd614e47a5c671b96e399a86d34854817f485"
+        }
+      }
+    },
+    "layouts/clustered-cloud-deployment": {
+      "input": "layouts/clustered-cloud-deployment.dot",
+      "sha256": "34fad65006fc627d7c72af14ed18bd0af74ccbe9c1ccc10ef7b167ac512140db",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "a0690c252517d3be468d39b1c3e18a08d20e94302c18c8bdaed5039d8b264ccd"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "8671178c5e9ef04c613747b1c0b7cd68d52f41badb3f06ce567b6ada1b8c2f82"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "6d3e3870d602013510b8f2ec727e75d7481ce18d6c5122de77af84ebb56793f1"
+        }
+      }
+    },
+    "layouts/force-directed-placement-services-by-team": {
+      "input": "layouts/force-directed-placement-services-by-team.dot",
+      "sha256": "b87cb87d9eb969f8c5b75384047d22506b1202d7e91c79b0ec079f6853caabe6",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "388021c5a4dad58099714425384a2175fbc4f456d930345125414dc1282fce43"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "88877bd10e69b778987559e9dd5659d4aae332f89e4459573b97f433c2926ded"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "3a214a1f0e1df312efd9c6079a1a31e3dcc1e43f95d2e8f809396def043406b4"
+        }
+      }
+    },
+    "layouts/hierarchical-ci-cd-pipeline": {
+      "input": "layouts/hierarchical-ci-cd-pipeline.dot",
+      "sha256": "9e8c5997f508e66bb85160b454fbc0ef1fc0873d5518ea2fdb2837ecdba187a3",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "085bcb18bf1f86f9066a013503adbab77f62e76ea58b7d12e5812278f721e974"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "52262ba7d2cfdd82bebd8c7cbbd462bf1eb6396a846bc44a40d6c3e6289bd376"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "7eaf2fe7fb8313cb8f3da1a6ba16fa06d7d0c62c5c94300604ca425db4de4563"
+        }
+      }
+    },
+    "layouts/manual-cellular-respiration": {
+      "input": "layouts/manual-cellular-respiration.dot",
+      "sha256": "b02f6b28c252b223b194b97bbdfff32beb8011395b324c21cbcaad1e995450a8",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "f556bdc2f979d315e9bd6506f4e7c9b721694710ab9d27ff2547c6f5e7b53d3a"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "e6050b307caa67bb4733d36af9dd1c030fbb58adfa6d478e4fde7ee8ef0c7ec6"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "713215f03fa3a405c5a21956140a5ad7fbbd50f81a488e3a8f4b0759c1c34a92"
+        }
+      }
+    },
+    "layouts/multilevel-force-directed-placement-npm-dependencies": {
+      "input": "layouts/multilevel-force-directed-placement-npm-dependencies.dot",
+      "sha256": "77872a487e0678caf73b016b2fe9787c6a458edbecb00c81216cb576117947e3",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "bd86897d7e7ad1dea60220d51158e365acaadda1107c7a8bbcc64ef7d0d0155e"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "c2446dcc8ce7a2e0b3a8ee2b99caf1ee18be984bea7f69f3f098431f9bcd333e"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "b26041dccfc7b8b0d589295d665251a125e5618768f1adb00e384b5ddc16aa3a"
+        }
+      }
+    },
+    "layouts/radial-blast-radius-of-a-change": {
+      "input": "layouts/radial-blast-radius-of-a-change.dot",
+      "sha256": "564dc13b34c94470311ef4161a8eb4d37493d58544665f4c3053c38cd1ab0c1a",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "63a486324c93d521f968b92c3da642a62dd7cf1f025ec748a37cc4c1dd2c712e"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "17d9dd17c2bd8eef3b523358b3dd0fee8da5f9bb10cef08fee4fa7c5236dffcd"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "7167e5c8482e6156c67b59d4495e9c6b6de8b3622deee0d7dfd5b0d76a32dae6"
+        }
+      }
+    },
+    "layouts/spring-model-rail-travel-times": {
+      "input": "layouts/spring-model-rail-travel-times.dot",
+      "sha256": "78294da86ed8bb861d0a00b56661c29ac78037342e94e91b11c1b2ea75dfe6e4",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "a8bf6a0b0c6195f3dce6308ddf93b67178bda6dad17aee7420009a4580981616"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "c27d9e947215830bb70d2eebaa0fd4761377b994dd0466e20703ba478ec53d40"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "5ac37f3b919872f1aa5a235dba6edc289595d4a79917dd2132781f49f36a69c3"
+        }
+      }
+    },
+    "layouts/squarified-treemap-cloud-bill": {
+      "input": "layouts/squarified-treemap-cloud-bill.dot",
+      "sha256": "09a91e21c7b94f2875604ffdf99ed050a182f64e765ff144c3c126ccd9dc3bdc",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "910f85f9ece487382fb27443941b0f4da91f3822d8ec1de34f32f511c71f48c9"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "3f03006ba4493d4fbb2e76c880cc0c2a39be56b8ebc9266c5bde0c8b4ad31e68"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "6e486772726579502b7e2aab808120bcc01c6002c57a43c4c20466f686e42612"
         }
       }
     },

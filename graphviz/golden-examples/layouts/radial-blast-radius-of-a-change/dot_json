@@ -1,0 +1,647 @@
+{
+  "name": "blast_radius",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 671 685",
+  "fontname": "Helvetica",
+  "fontsize": "16",
+  "label": "<B>Radial<\/B> (twopi) · the blast radius of a change<BR\/><FONT POINT-SIZE=\"10\" COLOR=\"#555555\">One root in the center, and one ring for each step away from it. Use it for impact analysis, network hops and ego networks.<BR\/>root picks the center, ranksep sets the space between the rings. Red: imports auth-sdk. Orange: calls a red service. Yellow: uses an orange service.<\/FONT>",
+  "labelloc": "t",
+  "layout": "twopi",
+  "ranksep": "1.4",
+  "root": "auth_sdk",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "auth_sdk",
+      "color": "#7F1D1D",
+      "fillcolor": "#7F1D1D",
+      "fontcolor": "#FFFFFF",
+      "fontname": "Helvetica",
+      "fontsize": "12",
+      "label": "auth-sdk 3.0\\nbreaking change",
+      "margin": "0.08,0.03",
+      "penwidth": "2",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 1,
+      "name": "api_gateway",
+      "color": "#C0392B",
+      "fillcolor": "#FCD5D0",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "api-gateway",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 2,
+      "name": "accounts",
+      "color": "#C0392B",
+      "fillcolor": "#FCD5D0",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "accounts",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 3,
+      "name": "billing",
+      "color": "#C0392B",
+      "fillcolor": "#FCD5D0",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "billing",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 4,
+      "name": "admin_api",
+      "color": "#C0392B",
+      "fillcolor": "#FCD5D0",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "admin-api",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 5,
+      "name": "partner_api",
+      "color": "#C0392B",
+      "fillcolor": "#FCD5D0",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "partner-api",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 6,
+      "name": "notifications",
+      "color": "#C0392B",
+      "fillcolor": "#FCD5D0",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "notifications",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 7,
+      "name": "web_bff",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "web-bff",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 8,
+      "name": "mobile_bff",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "mobile-bff",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 9,
+      "name": "orders",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "orders",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 10,
+      "name": "support_desk",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "support-desk",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 11,
+      "name": "crm_sync",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "crm-sync",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 12,
+      "name": "invoicing",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "invoicing",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 13,
+      "name": "subscriptions",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "subscriptions",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 14,
+      "name": "admin_portal",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "admin-portal",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 15,
+      "name": "audit_log",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "audit-log",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 16,
+      "name": "webhooks",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "webhooks",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 17,
+      "name": "reseller_portal",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "reseller-portal",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 18,
+      "name": "email_sender",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "email-sender",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 19,
+      "name": "push_sender",
+      "color": "#D9822B",
+      "fillcolor": "#FDE4C3",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "push-sender",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 20,
+      "name": "web_app",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "customer\\nweb app",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 21,
+      "name": "ios_app",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "iOS app",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 22,
+      "name": "android_app",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "Android app",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 23,
+      "name": "storefront",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "storefront",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 24,
+      "name": "support_agents",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "support\\nagents",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 25,
+      "name": "admins",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "internal\\nadmins",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 26,
+      "name": "sales_team",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "sales team",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 27,
+      "name": "finance",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "finance\\nreports",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 28,
+      "name": "plans_page",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "plans and\\npricing page",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 29,
+      "name": "compliance",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "compliance\\nexports",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 30,
+      "name": "integrations",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "partner\\nintegrations",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 31,
+      "name": "resellers",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "resellers",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    },
+    {
+      "_gvid": 32,
+      "name": "customers",
+      "color": "#B8A13A",
+      "fillcolor": "#FFF6C9",
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "label": "customer\\nemail and push",
+      "margin": "0.08,0.03",
+      "shape": "box",
+      "style": "rounded,filled,dashed"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 2,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 3,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 3,
+      "tail": 0,
+      "head": 4,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 4,
+      "tail": 0,
+      "head": 5,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 5,
+      "tail": 0,
+      "head": 6,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 6,
+      "tail": 1,
+      "head": 7,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 7,
+      "tail": 1,
+      "head": 8,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 8,
+      "tail": 2,
+      "head": 9,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 9,
+      "tail": 2,
+      "head": 10,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 10,
+      "tail": 2,
+      "head": 11,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 11,
+      "tail": 3,
+      "head": 12,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 12,
+      "tail": 3,
+      "head": 13,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 13,
+      "tail": 4,
+      "head": 14,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 14,
+      "tail": 4,
+      "head": 15,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 15,
+      "tail": 5,
+      "head": 16,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 16,
+      "tail": 5,
+      "head": 17,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 17,
+      "tail": 6,
+      "head": 18,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 18,
+      "tail": 6,
+      "head": 19,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 19,
+      "tail": 7,
+      "head": 20,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 20,
+      "tail": 8,
+      "head": 21,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 21,
+      "tail": 8,
+      "head": 22,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 22,
+      "tail": 9,
+      "head": 23,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 23,
+      "tail": 10,
+      "head": 24,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 24,
+      "tail": 11,
+      "head": 26,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 25,
+      "tail": 12,
+      "head": 27,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 26,
+      "tail": 13,
+      "head": 28,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 27,
+      "tail": 14,
+      "head": 25,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 28,
+      "tail": 15,
+      "head": 29,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 29,
+      "tail": 16,
+      "head": 30,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 30,
+      "tail": 17,
+      "head": 31,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 31,
+      "tail": 18,
+      "head": 32,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    },
+    {
+      "_gvid": 32,
+      "tail": 19,
+      "head": 32,
+      "arrowsize": "0.6",
+      "color": "#B0A090"
+    }
+  ]
+}
