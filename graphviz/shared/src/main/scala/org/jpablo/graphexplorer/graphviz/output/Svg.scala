@@ -1331,8 +1331,18 @@ object Svg:
           // arrow takes the 2nd color, the head arrow the 1st.
           val numc  = eStroke.count(_ == ':')
           val comps = eStroke.split(":").iterator.filter(_.nonEmpty).toVector
-          val multi = numc > 0 && !eStroke.contains(';')
-          if multi then
+          // emit_edge_graphics `tapered` branch (emit.c:2223): it comes before
+          // the `numc` branch. The edge is a filled polygon (taper.c) with a
+          // transparent pen and the edge color as fill, from list[0] only.
+          val tapered = eStyles.contains("tapered")
+          val multi = !tapered && numc > 0 && !eStroke.contains(';')
+          if tapered then
+            import org.jpablo.graphexplorer.graphviz.layout.Taper
+            val poly = Taper.taper(pts.map(p => (p.x, p.y)),
+              Taper.radFunc(e.attrs.get("dir"), g.directed), ePw)
+            val ps = (poly :+ poly.head).map(p => s"${d2(p._1)},${d2(-p._2)}").mkString(" ")
+            sb ++= s"""<polygon fill="${fillPaint(eStroke)}" stroke="none"$eSw$dash points="$ps"/>\n"""
+          else if multi then
             val SepE = 2.0; val EpsE = 0.0001
             val np = pts.length
             def offP(p: Spline.XY, q: Spline.XY): (Double, Double) =
