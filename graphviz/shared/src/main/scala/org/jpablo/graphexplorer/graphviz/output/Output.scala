@@ -421,7 +421,13 @@ object Output:
       val a  = n.attrs.toMap.updatedWith("label")(v => Some(v.getOrElse("\\N")))
       val kv = scala.collection.mutable.LinkedHashMap.empty[String, String]
       attrPairs(a).foreach((k, v) => kv(k) = s""""${jesc(v)}"""")
-      sz.foreach { s => kv("height") = s""""${g5(s.height.value)}""""; kv("width") = s""""${g5(s.width.value)}"""" }
+      // output.c:304 writes PS2INCH(ND_lw + ND_rw): a node can keep its
+      // self-loop space in ND_rw (Spline.keptSelfRw).
+      val keptRw = Spline.keptSelfRw(g).get(id)
+      sz.foreach { s =>
+        kv("height") = s""""${g5(s.height.value)}""""
+        kv("width")  = s""""${g5(keptRw.fold(s.width.value)(Spline.keptWidthIn(s.widthPt.value, _)))}""""
+      }
       val (tpx, tpy) = tf(px, py)
       kv("pos") = s""""${g5(tpx)},${g5(tpy)}""""
       // placed external label (addXLabels) — json0-only `xlp`

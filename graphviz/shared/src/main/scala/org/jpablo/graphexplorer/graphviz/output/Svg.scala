@@ -1341,7 +1341,15 @@ object Svg:
             // TR,TL,BL,BR).
             def af    = Vector((rx, ry), (-rx, ry), (-rx, -ry), (rx, -ry))
             def afSvg(p: (Double, Double)) = s"${d2(x + p._1)},${d2(-(cy + p._2))}"
-            val polyOpt = if isPoint then None else NodeSize.polygon(n, g)
+            // poly_gencode (shapes.c:2948): xsize = (ND_lw + ND_rw) / width
+            // scales the x of every vertex. It is 1, unless ND_rw keeps the
+            // self-loop space (Spline.keptSelfRw).
+            val keptSw = Spline.keptSelfRw(g).get(n.id)
+            val xsize  = keptSw.fold(1.0)(Spline.keptXsize(sz.widthPt.value, _))
+            val polyOpt =
+              if isPoint then None
+              else NodeSize.polygon(n, g).map(p =>
+                if xsize == 1.0 then p else p.copy(rings = p.rings.map(_.map((vx, vy) => (vx * xsize, vy)))))
             if polyOpt.isDefined then
               sb ++= polyGencode(NodeSize.polyDescOf(n).get, polyOpt.get, x, cy, polyFill, stroke,
                 swAttr, strokeOp, styles,
@@ -1417,8 +1425,8 @@ object Svg:
                       if isPoint then (pointR(j), pointR(j))
                       else if peris == 0 then
                         val opw = Polygon.attrPenwidth(n.attrs)
-                        (rx + opw / 2, ry + opw / 2)
-                      else (rx - off, ry - off)
+                        ((rx + opw / 2) * xsize, ry + opw / 2)
+                      else ((rx - off) * xsize, ry - off)
                     if wedged && j == 0 then
                       val wSw = if ringStroke == "none" then thinSw.stripSuffix(strokeOp) else thinSw
                       MultiFill.wedges((x, cy), erx, ery, fillSpec).foreach(_.foreach { (c, wp) =>
@@ -1434,7 +1442,7 @@ object Svg:
                       // Mcircle_hack (style.diagonals, once for each periphery):
                       // two horizontal chords near top/bottom (x=rw·0.6614,
                       // y=ht/2·0.75, on the unit circle x²+y²≈1).
-                      val px = rx * 0.6614
+                      val px = (rx + keptSw.getOrElse(0.0)) * 0.6614 // ND_rw * x
                       val py = ry * 0.75
                       sb ++= s"""<polyline fill="none" stroke="$ringStroke"$swAttr points="${afSvg((px, py))} ${afSvg((-px, py))}"/>\n"""
                       sb ++= s"""<polyline fill="none" stroke="$ringStroke"$swAttr points="${afSvg((px, -py))} ${afSvg((-px, -py))}"/>\n"""
@@ -1452,11 +1460,11 @@ object Svg:
                   // convex polygon that differs from the node box (a triangle's
                   // vertices sit asymmetrically inside its bbox); box/ellipse
                   // fall back to the node box (2rx × 2ry).
-                  val (bllx, burx, blly, bury) = NodeSize.polygon(n, g) match
+                  val (bllx, burx, blly, bury) = polyOpt.orElse(NodeSize.polygon(n, g)) match
                     case Some(poly) =>
                       val vx = poly.vertices.map(_._1); val vy = poly.vertices.map(_._2)
                       (x + vx.min, x + vx.max, cy + vy.min, cy + vy.max)
-                    case None => (x - rx, x + rx, cy - ry, cy + ry)
+                    case None => (x - rx * xsize, x + rx * xsize, cy - ry, cy + ry)
                   sb ++= usershapeImage(src, bllx, burx, blly, bury,
                     dim.w, dim.h, n.attrs.get("imagescale"),
                     n.attrs.get("imagepos").getOrElse("mc"))

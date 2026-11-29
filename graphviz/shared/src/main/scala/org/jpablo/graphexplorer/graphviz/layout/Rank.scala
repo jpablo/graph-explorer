@@ -19,9 +19,10 @@ object Rank:
     attrs.get("minlen").flatMap(_.toIntOption).getOrElse(1)
 
   /** `GD_has_labels(g) & EDGE_LABEL`: any edge carries a non-empty `label`.
-    * Triggers `edgelabel_ranks` rank-doubling (rank.c). */
+    * A self-loop counts too (common_init_edge sets the flag for each edge
+    * with a label). Triggers `edgelabel_ranks` rank-doubling (rank.c). */
   def hasEdgeLabel(g: RGraph): Boolean =
-    g.edges.exists(e => e.tail != e.head && e.attrs.get("label").exists(_.nonEmpty))
+    g.edges.exists(e => e.attrs.get("label").exists(_.nonEmpty))
 
   /** `GD_rankdir`: const.h RANKDIR_TB=0/LR=1/BT=2/RL=3. */
   def rankdir(g: RGraph): RankDir = RankDir.fromAttr(g.rootAttrs.get("rankdir"))
@@ -226,22 +227,25 @@ object Rank:
     a.get("weight").flatMap(_.toDoubleOption).map(w => math.max(0, w.toInt)).getOrElse(1)
 
   /** dot_init_edge (dotinit.c:63): when the tail and the head have the same
-    * non-empty `group`, ED_weight gets ×100 and ED_xpenalty gets CL_CROSS.
-    * A `constraint=false` edge then gets weight 0 (the callers skip it), so
-    * the factor is 1 for it. */
+    * non-empty `group`, ED_weight gets ×100 and ED_xpenalty gets CL_CROSS. */
   private[graphviz] def sameGroup(e: org.jpablo.graphexplorer.graphviz.model.REdge, g: RGraph): Boolean =
     val grp = groupMemo(g)(g.nodes.iterator.map(n => n.id -> n.attrs.get("group").getOrElse("")).toMap)
     val tg  = grp.getOrElse(e.tail, "")
-    tg.nonEmpty && tg == grp.getOrElse(e.head, "") && constrained(e.attrs)
+    tg.nonEmpty && tg == grp.getOrElse(e.head, "")
   private val groupMemo = GraphMemo[Map[String, String]]()
 
-  /** The ED_weight factor of [[sameGroup]]: 100 or 1. */
-  private[graphviz] def groupWeightFactor(e: org.jpablo.graphexplorer.graphviz.model.REdge, g: RGraph): Int =
-    if sameGroup(e, g) then 100 else 1
+  /** The ED_weight factor of dot_init_edge (dotinit.c:63): 100 for a
+    * [[sameGroup]] edge, else 1. A `constraint=false` edge (nonconstraint_edge)
+    * then gets weight 0, so its factor is 0. */
+  private[graphviz] def initWeightFactor(e: org.jpablo.graphexplorer.graphviz.model.REdge, g: RGraph): Int =
+    if !constrained(e.attrs) then 0 else if sameGroup(e, g) then 100 else 1
 
-  /** ED_xpenalty (dotinit.c:65): CL_CROSS (1000) in a [[sameGroup]] edge, else 1. */
-  private[graphviz] def groupXpenalty(e: org.jpablo.graphexplorer.graphviz.model.REdge, g: RGraph): Long =
-    if sameGroup(e, g) then 1000L else 1L
+  /** ED_xpenalty of dot_init_edge (dotinit.c:65): 0 for a `constraint=false`
+    * edge, CL_CROSS (1000) for a [[sameGroup]] edge, else 1. mincross counts
+    * crossings by the product of the xpenalties, and `medians` skips an edge
+    * with xpenalty 0 (mincross.c:1705). */
+  private[graphviz] def initXpenalty(e: org.jpablo.graphexplorer.graphviz.model.REdge, g: RGraph): Long =
+    if !constrained(e.attrs) then 0L else if sameGroup(e, g) then 1000L else 1L
 
   /** rank1 (rank.c:373): the NS runs per CONNECTED COMPONENT (gv
     * `decompose(g,0)` + the comp loop). Feeding a disconnected graph to one
@@ -542,7 +546,7 @@ object Rank:
               val ml = minlenOf(e.attrs) * minlenScale
               // class1 merge: ED_weight starts at the `weight` ATTR and the
               // merge adds the weights of duplicates (pprof's weight=94).
-              val w  = weightOf(e.attrs) * groupWeightFactor(e, g)
+              val w  = weightOf(e.attrs) * initWeightFactor(e, g)
               if childLeader.contains(e.tail) || childLeader.contains(e.head) then
                 orient(i) = Slack
                 val off = ml + childLocal.getOrElse(e.tail, 0) - childLocal.getOrElse(e.head, 0)
@@ -648,7 +652,7 @@ object Rank:
             val e = realEdges(i)
             val (t, h) = (leader(e.tail), leader(e.head))
             if t != h && constrained(e.attrs) then
-              fg.make(t, h, minlenOf(e.attrs) * minlenScaleG, weightOf(e.attrs) * groupWeightFactor(e, g))
+              fg.make(t, h, minlenOf(e.attrs) * minlenScaleG, weightOf(e.attrs) * initWeightFactor(e, g))
           }
       }
     }
