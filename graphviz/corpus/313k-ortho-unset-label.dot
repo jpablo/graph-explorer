@@ -1,0 +1,8 @@
+digraph flatl {
+ splines=ortho
+
+  { rank=same; a; b; }
+  a -> b [label="x"];
+  a -> c;
+  b -> d;
+}

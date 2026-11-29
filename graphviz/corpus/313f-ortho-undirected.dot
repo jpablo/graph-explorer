@@ -1,0 +1,5 @@
+graph G {
+  splines=ortho
+  a -- b; a -- c; b -- d; c -- d; b -- c; d -- e; a -- e
+  {rank=same; b; c}
+}

@@ -1,0 +1,6 @@
+digraph G {
+  splines=ortho
+  subgraph cluster_0 { label="C0"; a; b; }
+  subgraph cluster_1 { c; d; }
+  a -> c; b -> d; a -> d; c -> e; d -> e; b -> e
+}

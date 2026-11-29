@@ -1,0 +1,192 @@
+graph 1 32.349 31.683
+node RuntimeContext 15.974 5.7528 1.218 0.5 RuntimeContext filled box #B06000 #FCE8B2
+node DspyError 22.679 4.9056 0.84729 0.5 DspyError filled box #B06000 #FCE8B2
+node FieldSpecType 28.884 3.2806 0.83983 0.5 FieldSpec filled box #B06000 #FCE8B2
+node SignatureLayoutType 22.679 2.4333 3.3584 3.75 <
+              <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FFF8E1">
+              <tr><td bgcolor="#FAD2CF"><b>SignatureLayout</b><br/><font point-size="8">final case class · private constructor · public fields + methods</font></td></tr>
+              <tr><td port="f_name" align="left" bgcolor="#EFF7F1">name: String</td></tr>
+              <tr><td port="f_fields" align="left" bgcolor="#EFF7F1">fields: Vector[FieldSpec] &#8594;</td></tr>
+              <tr><td port="f_instructions" align="left" bgcolor="#EFF7F1">instructions: Option[String]</td></tr>
+              <tr><td port="m_inputFields" align="left">inputFields &#8594;</td></tr>
+              <tr><td port="m_outputFields" align="left">outputFields &#8594;</td></tr>
+              <tr><td port="m_withInstructionsOption" align="left">withInstructions(text: Option[String]) <font color="#9AA0A6" point-size="8">&#8594; Self</font></td></tr>
+              <tr><td port="m_withInstructionsString" align="left">withInstructions(text: String) <font color="#9AA0A6" point-size="8">&#8594; Self</font></td></tr>
+              <tr><td port="m_signatureString" align="left">signatureString: String</td></tr>
+              <tr><td port="m_equalsByStructure" align="left">equalsByStructure(other: SignatureLayout): Boolean</td></tr>
+              <tr><td port="m_dumpState" align="left">dumpState &#8594;</td></tr>
+              <tr><td port="m_dumpJson" align="left">dumpJson: String</td></tr>
+              </table>
+            > filled plain black #FCE8B2
+node SignatureLayoutCompanion 15.974 4.35 4.84 1.6111 <
+              <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FFF8E1">
+              <tr><td bgcolor="#FEEFC3"><b>SignatureLayout</b><br/><font point-size="8">companion object · public constructors</font></td></tr>
+              <tr><td port="m_parse" align="left">parse(dsl: String, instructions: String) &#8594;</td></tr>
+              <tr><td port="m_create" align="left">create(name: String, fields: Vector[FieldSpec], instructions: Option[String]) &#8594;</td></tr>
+              <tr><td port="m_fromState" align="left">fromState(state: DynamicValue.Record) &#8594;</td></tr>
+              <tr><td port="m_fromJson" align="left">fromJson(json: String) &#8594;</td></tr>
+              </table>
+            > filled plain black #FCE8B2
+node DynamicPrediction 28.884 22.281 1.3801 0.5 DynamicPrediction filled box #B06000 #FCE8B2
+node a 31.288 22.281 1.6777 0.5 Completions solid ellipse black lightgrey
+node ExampleType 28.884 23.128 0.76259 0.5 Example filled box #B06000 #FCE8B2
+node RecordCodecI 3.2137 30.072 1.1872 0.5 "RecordCodec[I]" filled box #B06000 #FCE8B2
+node RecordCodecA 3.2137 30.919 1.2412 0.5 "RecordCodec[A]" filled box #B06000 #FCE8B2
+node DynamicPredictType 9.6243 28.461 1.1947 0.5 DynamicPredict filled box #B06000 #FCE8B2
+node PredictType 3.2137 27.447 5.9829 4.0556 <
+              <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FFF8E1">
+              <tr><td bgcolor="#AECBFA"><b>Predict[I, O]</b><br/><font point-size="8">final case class · Module[ProgramCall[I], Prediction[O]]</font></td></tr>
+              <tr><td port="f_signature" align="left" bgcolor="#EFF7F1">signature: Signature[I, O] &#8594;</td></tr>
+              <tr><td port="f_demos" align="left" bgcolor="#EFF7F1">demos: Vector[Example] &#8594;</td></tr>
+              <tr><td port="f_name" align="left" bgcolor="#EFF7F1">name: Option[String]</td></tr>
+              <tr><td port="f_runtime" align="left" bgcolor="#EFF7F1">runtime: ProgramRuntime &#8594;</td></tr>
+              <tr><td port="f_config" align="left" bgcolor="#EFF7F1">config: DynamicValue.Record &#8594;</td></tr>
+              <tr><td port="f_lm" align="left" bgcolor="#EFF7F1">lm: Option[LanguageModel] &#8594;</td></tr>
+              <tr><td port="f_tools" align="left" bgcolor="#EFF7F1">tools: Vector[ToolSpec] &#8594;</td></tr>
+              <tr><td port="f_moduleName" align="left" bgcolor="#EFF7F1">moduleName: String</td></tr>
+              <tr><td port="m_withLm" align="left">withLm(model: LanguageModel) <font color="#9AA0A6" point-size="8">&#8594; Self</font></td></tr>
+              <tr><td port="m_boundLm" align="left">boundLm &#8594;</td></tr>
+              <tr><td port="m_erase" align="left">erase &#8594;</td></tr>
+              <tr><td port="m_apply" align="left">apply(input: I, config: DynamicValue.Record, traceEnabled: Boolean)(using RuntimeContext) &#8594;</td></tr>
+              </table>
+            > filled plain black #FCE8B2
+node ModuleBound 9.6243 22.85 2.5225 0.5 "Module[ProgramCall[I], Prediction[O]]" filled box #B06000 #FCE8B2
+node ProgramCallI 9.6243 22.003 1.1098 0.5 "ProgramCall[I]" filled box #B06000 #FCE8B2
+node ProgramCallRecord 9.6243 23.697 2.453 0.5 "ProgramCall[DynamicValue.Record]" filled box #B06000 #FCE8B2
+node ProgramRuntimeType 9.6243 24.544 1.272 0.5 ProgramRuntime filled box #B06000 #FCE8B2
+node PredictorsRep 22.679 7.725 1.1794 0.5 "Predictors[Rep]" filled box #B06000 #FCE8B2
+node PredictorsF 22.679 6.8778 1.0094 0.5 "Predictors[F]" filled box #B06000 #FCE8B2
+node PredictorView 22.679 8.5722 1.079 0.5 PredictorView filled box #B06000 #FCE8B2
+node PredictorState 22.679 9.4194 1.1023 0.5 PredictorState filled box #B06000 #FCE8B2
+node PredictionO 22.679 22.392 2.2394 1.1889 <
+              <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FFF8E1">
+              <tr><td bgcolor="#C5CAE9"><b>Prediction[O]</b><br/><font point-size="8">final case class · public fields</font></td></tr>
+              <tr><td port="f_output" align="left">output: O</td></tr>
+              <tr><td port="f_raw" align="left">raw: DynamicPrediction &#8594;</td></tr>
+              </table>> filled plain black #FCE8B2
+node SignatureIO 22.679 23.586 1.1177 0.5 "Signature[I, O]" filled box #B06000 #FCE8B2
+node ToolSpecType 9.6243 7.6833 0.80897 0.5 ToolSpec filled box #B06000 #FCE8B2
+node LanguageModelType 9.6243 6.5583 1.2185 0.5 LanguageModel filled box #B06000 #FCE8B2
+node DynamicValueRecord 9.6243 8.8083 1.604 0.5 "DynamicValue.Record" filled box #B06000 #FCE8B2
+node ParamsHomAB 28.884 15.281 1.3336 0.5 "ParamsHom[A, B]" filled box #B06000 #FCE8B2
+node ProgramType 15.974 16.85 3.3499 1.3056 <
+              <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FFF8E1">
+              <tr><td bgcolor="#D2E3FC"><b>Program[I, O]</b><br/><font point-size="8">sealed trait · public fields + method</font></td></tr>
+              <tr><td port="f_program" align="left" bgcolor="#EFF7F1">program: Rep &#8594;</td></tr>
+              <tr><td port="f_addressable" align="left" bgcolor="#EFF7F1">addressable: Predictors[Rep] &#8594;</td></tr>
+              <tr><td port="m_apply" align="left">apply(call: ProgramCall[I])(using RuntimeContext) &#8594;</td></tr>
+              </table>
+            > filled plain black #FCE8B2
+node ProgramCompanion 9.6243 16.586 3.3656 1.6111 <
+              <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FFF8E1">
+              <tr><td bgcolor="#CEEAD6"><b>Program</b><br/><font point-size="8">companion object · public API/providers</font></td></tr>
+              <tr><td port="m_of" align="left">of(f: F)(using Predictors[F], RecordCodec[I]) &#8594;</td></tr>
+              <tr><td port="m_programPredictors" align="left">given programPredictors[I, O] &#8594;</td></tr>
+              <tr><td port="m_programRunner" align="left">given programRunner[I, O](using RecordCodec[I]) &#8594;</td></tr>
+              <tr><td port="m_paraCategoryProgram" align="left">given paraCategoryProgram &#8594;</td></tr>
+              </table>
+            > filled plain black #FCE8B2
+node ProgramPredictorsGiven 22.679 13.044 4.2764 1.3056 <
+              <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FFF8E1">
+              <tr><td bgcolor="#E1BEE7"><b>Predictors[Program[I, O]]</b><br/><font point-size="8">given programPredictors</font></td></tr>
+              <tr><td port="m_inspect" align="left">inspect(program: Program[I, O]) &#8594;</td></tr>
+              <tr><td port="m_replace" align="left">replace(program: Program[I, O], updates: Vector[PredictorState]) &#8594;</td></tr>
+              <tr><td port="m_inspectNamed" align="left">inspectNamed(program: Program[I, O]) &#8594;</td></tr>
+              </table>
+            > filled plain black #FCE8B2
+node ProgramRunnerGiven 22.679 11.697 2.8482 0.69444 <
+              <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FFF8E1">
+              <tr><td bgcolor="#B2DFDB"><b>ProgramRunner[Program[I, O]]</b><br/><font point-size="8">given programRunner</font></td></tr>
+              <tr><td port="m_run" align="left">run(program, call)(using RuntimeContext) &#8594;</td></tr>
+              </table>
+            > filled plain black #FCE8B2
+node ParaCategoryGiven 22.679 17.614 2.7555 1.9167 <
+              <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FFF8E1">
+              <tr><td bgcolor="#FFCC80"><b>ParaCategory[RecordCodec, Program]</b><br/><font point-size="8">given paraCategoryProgram</font></td></tr>
+              <tr><td port="m_id" align="left">id[A](using RecordCodec[A]) &#8594;</td></tr>
+              <tr><td port="m_fanout" align="left">fanout(f: Program[I, A], g: Program[I, B]) &#8594;</td></tr>
+              <tr><td port="m_compose" align="left">f.&gt;&gt;&gt;(g: Program[B, C]) &#8594;</td></tr>
+              <tr><td port="m_params" align="left">f.params &#8594;</td></tr>
+              <tr><td port="m_reparam" align="left">f.reparam(ps: Vector[PredictorState]) &#8594;</td></tr>
+              </table>
+            > filled plain black #FCE8B2
+node ReadFunctor 22.679 15.475 3.8688 0.69444 <
+              <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#FFF8E1">
+              <tr><td bgcolor="#C5CAE9"><b>ReadFunctor</b><br/><font point-size="8">object · CategoryFunctor[RecordCodec, Program, AnyObject, ParamsHom]</font></td></tr>
+              <tr><td port="m_map" align="left">map(f: Program[A, B]) &#8594;</td></tr>
+              </table>
+            > filled plain black #FCE8B2
+edge RuntimeContext PredictType 7 15.363 5.7528 12.548 5.7528 0.97414 5.7528 0.97414 5.7528 0.97414 5.7528 0.97414 25.299 0.97414 25.299 using 9.6243 9.9944 solid #5F6368
+edge RuntimeContext ProgramType 4 15.974 6.0095 15.974 6.0095 15.974 16.073 15.974 16.073 using 12.431 12.975 solid #5F6368
+edge RuntimeContext ProgramRunnerGiven 7 16.59 5.7528 18.036 5.7528 21.53 5.7528 21.53 5.7528 21.53 5.7528 21.53 11.23 21.53 11.23 using 19.467 9.5778 solid #5F6368
+edge FieldSpecType SignatureLayoutCompanion 7 28.891 3.5354 28.891 3.9033 28.891 4.5398 28.891 4.5398 28.891 4.5398 16.125 4.5398 16.125 4.5398 "fields: Vector 0..*" 22.679 5.925 solid #5F6368
+edge SignatureLayoutType FieldSpecType 4 24.354 3.4056 24.354 3.4056 28.31 3.4056 28.31 3.4056 "Vector 0..*" 26.505 3.6472 solid #137333
+edge SignatureLayoutType FieldSpecType 4 22.68 3.2806 22.68 3.2806 28.309 3.2806 28.309 3.2806 "Vector 0..*" 26.505 3.0778 solid #137333
+edge SignatureLayoutType FieldSpecType 4 22.68 3.1556 22.68 3.1556 28.309 3.1556 28.309 3.1556 "Vector 0..*" 26.505 2.5083 solid #137333
+edge SignatureLayoutType SignatureLayoutType 16 21 4.1992 20.857 4.1992 20.766 4.1992 20.766 4.1992 20.766 4.1992 20.766 4.4241 20.766 4.4241 20.766 4.4241 24.585 4.4241 24.585 4.4241 24.585 4.4241 24.585 3.9194 24.585 3.9194 24.585 3.9194 22.805 3.9194 22.805 3.9194 other 32.238 0.33611 solid #5F6368
+edge SignatureLayoutType DynamicValueRecord 7 21.057 1.1694 21.057 2.2472 21.057 8.6639 21.057 8.6639 21.057 8.6639 10.558 8.6639 10.558 8.6639 "DynamicValue.Record" 15.974 1.2444 solid #137333
+edge SignatureLayoutCompanion DspyError 4 15.975 4.8431 15.975 4.8431 22.125 4.8431 22.125 4.8431 Left 19.467 5.925 solid #EA4335
+edge SignatureLayoutCompanion DspyError 4 15.975 4.7806 15.975 4.7806 22.125 4.7806 22.125 4.7806 Left 19.467 4.6889 solid #EA4335
+edge SignatureLayoutCompanion DspyError 4 15.975 4.9056 15.975 4.9056 22.125 4.9056 22.125 4.9056 Left 19.467 4.1194 solid #EA4335
+edge SignatureLayoutCompanion DspyError 4 15.975 4.7181 15.975 4.7181 22.125 4.7181 22.125 4.7181 Left 19.467 3.55 solid #EA4335
+edge SignatureLayoutCompanion SignatureLayoutType 4 15.975 3.8718 15.975 3.8718 20.876 3.8718 20.876 3.8718 Right 19.467 5.2583 solid #137333
+edge SignatureLayoutCompanion SignatureLayoutType 4 15.975 3.981 15.975 3.981 20.876 3.981 20.876 3.981 Right 19.467 2.9806 solid #137333
+edge SignatureLayoutCompanion SignatureLayoutType 4 15.975 3.7627 15.975 3.7627 20.876 3.7627 20.876 3.7627 Right 19.467 2.4111 solid #137333
+edge SignatureLayoutCompanion SignatureLayoutType 4 18.39 3.6536 18.39 3.6536 20.879 3.6536 20.879 3.6536 Right 19.467 1.8417 solid #137333
+edge DynamicPrediction a 4 29.58 22.281 29.58 22.281 30.285 22.281 30.285 22.281 solid black
+edge DynamicPrediction PredictionO 4 28.19 22.406 28.19 22.406 23.957 22.406 23.957 22.406 "Prediction.from(Shape[O]).right" 26.505 22.675 solid black
+edge RecordCodecI ProgramCompanion 7 3.8131 30.156 5.143 30.156 8.2241 30.156 8.2241 30.156 8.2241 30.156 8.2241 17.125 8.2241 17.125 codec 7.0733 27.022 solid #5F6368
+edge RecordCodecI ProgramCompanion 7 3.811 29.989 5.1119 29.989 8.0852 29.989 8.0852 29.989 8.0852 29.989 8.0852 16.514 8.0852 16.514 codec 7.0733 22.578 solid #5F6368
+edge RecordCodecA ParaCategoryGiven 7 3.8408 30.919 7.0444 30.919 21.432 30.919 21.432 30.919 21.432 30.919 21.432 18.305 21.432 18.305 codec 12.431 27.05 solid #5F6368
+edge PredictType DspyError 10 3.2144 26.35 3.3405 26.35 19.474 26.35 19.474 26.35 19.474 26.35 19.474 5.0306 19.474 5.0306 19.474 5.0306 22.128 5.0306 22.128 5.0306 Left 12.431 0.36944 solid #EA4335
+edge PredictType ExampleType 7 3.2149 27.746 3.4139 27.746 28.891 27.746 28.891 27.746 28.891 27.746 28.891 23.533 28.891 23.533 "Vector 0..*" 15.974 27.925 solid #137333
+edge PredictType DynamicPredictType 4 3.2149 28.461 3.2149 28.461 8.8991 28.461 8.8991 28.461 DynamicPredict 7.0733 28.244 solid #137333
+edge PredictType ProgramRuntimeType 7 3.2149 25.885 3.3135 25.885 9.6269 25.885 9.6269 25.885 9.6269 25.885 9.6269 24.922 9.6269 24.922 runtime 7.0733 24.883 solid #137333
+edge PredictType PredictionO 7 3.2145 26.815 3.3589 26.815 21.835 26.815 21.835 26.815 21.835 26.815 21.835 23.109 21.835 23.109 Right 12.431 25.564 solid #137333
+edge PredictType SignatureIO 7 3.2146 27.281 3.3655 27.281 22.682 27.281 22.682 27.281 22.682 27.281 22.682 23.965 22.682 23.965 signature 12.431 26.342 solid #137333
+edge PredictType ToolSpecType 7 3.9602 26.949 3.9602 25.142 3.9602 7.6833 3.9602 7.6833 3.9602 7.6833 9.0666 7.6833 9.0666 7.6833 "Vector 0..*" 7.0733 8.2028 solid #137333
+edge PredictType LanguageModelType 7 2.4602 27.256 2.4602 25.381 2.4602 6.5583 2.4602 6.5583 2.4602 6.5583 8.8883 6.5583 8.8883 6.5583 "Option 0..1" 7.0733 9.55 dashed #137333
+edge PredictType LanguageModelType 7 1.7241 26.036 1.7241 24.228 1.7241 6.4333 1.7241 6.4333 1.7241 6.4333 8.8858 6.4333 8.8858 6.4333 "Option 0..1" 7.0733 6.7028 dashed #137333
+edge PredictType DynamicValueRecord 7 4.7102 27.564 4.7102 25.797 4.7102 8.725 4.7102 8.725 4.7102 8.725 8.6932 8.725 8.6932 8.725 config 7.0733 15.189 solid #137333
+edge ModuleBound ProgramCompanion 4 10.419 22.596 10.419 22.596 10.419 17.125 10.419 17.125 "f: F" 7.0733 20.003 solid #5F6368
+edge ProgramCallI ProgramType 7 9.6269 21.75 9.6269 20.791 9.6269 17.429 9.6269 17.429 9.6269 17.429 15.848 17.429 15.848 17.429 call 12.431 18.453 solid #5F6368
+edge ProgramCallRecord ProgramRunnerGiven 10 10.856 23.642 11.611 23.642 12.432 23.642 12.432 23.642 12.432 23.642 12.432 11.697 12.432 11.697 12.432 11.697 22.552 11.697 22.552 11.697 call 15.974 21.661 solid #5F6368
+edge PredictorsF ProgramCompanion 7 22.169 6.9681 19.887 6.9681 10.724 6.9681 10.724 6.9681 10.724 6.9681 10.724 16.574 10.724 16.574 ev 15.974 9.3556 solid #5F6368
+edge PredictorState ProgramPredictorsGiven 7 23.237 9.4194 23.679 9.4194 24.224 9.4194 24.224 9.4194 24.224 9.4194 24.224 12.548 24.224 12.548 "updates: Vector 0..*" 19.467 11.239 solid #5F6368
+edge PredictorState ParaCategoryGiven 10 22.121 9.3361 21.289 9.3361 19.821 9.3361 19.821 9.3361 19.821 9.3361 19.821 16.786 19.821 16.786 19.821 16.786 21.154 16.786 21.154 16.786 "ps: Vector 0..*" 19.467 11.906 solid #5F6368
+edge PredictionO DynamicPrediction 4 22.68 22.281 22.68 22.281 28.063 22.281 28.063 22.281 raw 26.505 22.064 solid #137333
+edge SignatureIO SignatureLayoutType 10 22.116 23.392 21.03 23.392 18.752 23.392 18.752 23.392 18.752 23.392 18.752 4.0901 18.752 4.0901 18.752 4.0901 20.877 4.0901 20.877 4.0901 layout 19.467 14.128 solid #137333
+edge LanguageModelType PredictType 7 9.0093 6.6833 7.4039 6.6833 3.2102 6.6833 3.2102 6.6833 3.2102 6.6833 3.2102 26.216 3.2102 26.216 model 7.0733 7.3694 solid #5F6368
+edge DynamicValueRecord SignatureLayoutCompanion 7 10.43 8.6111 11.677 8.6111 13.932 8.6111 13.932 8.6111 13.932 8.6111 13.932 4.2761 13.932 4.2761 state 12.431 6.3 solid #5F6368
+edge DynamicValueRecord PredictType 7 8.8165 8.8917 7.6056 8.8917 5.4602 8.8917 5.4602 8.8917 5.4602 8.8917 5.4602 25.298 5.4602 25.298 config 7.0733 8.9111 solid #5F6368
+edge ProgramType DspyError 10 17.645 16.263 18.394 16.263 19.113 16.263 19.113 16.263 19.113 16.263 19.113 4.9681 19.113 4.9681 19.113 4.9681 22.123 4.9681 22.123 4.9681 Left 19.467 9.0083 solid #EA4335
+edge ProgramType ModuleBound 7 15.973 17.466 15.891 17.466 10.655 17.466 10.655 17.466 10.655 17.466 10.655 22.469 10.655 22.469 "program: Rep" 12.431 20.508 solid #137333
+edge ProgramType PredictorsRep 7 16.932 16.504 16.932 15.328 16.932 7.7042 16.932 7.7042 16.932 7.7042 21.96 7.7042 21.96 7.7042 addressable 19.467 10.147 solid #137333
+edge ProgramType PredictionO 7 15.974 16.502 15.974 17.404 15.974 22.025 15.974 22.025 15.974 22.025 21.435 22.025 21.435 22.025 Right 19.467 22.369 solid #137333
+edge ProgramType ProgramPredictorsGiven 7 17.649 16.328 18.978 16.328 20.613 16.328 20.613 16.328 20.613 16.328 20.613 13.43 20.613 13.43 "program: Program[I, O]" 19.467 14.689 solid #5F6368
+edge ProgramType ProgramPredictorsGiven 7 17.647 16.459 19.001 16.459 20.682 16.459 20.682 16.459 20.682 16.459 20.682 13.126 20.682 13.126 "program: Program[I, O]" 19.467 13.814 solid #5F6368
+edge ProgramType ProgramPredictorsGiven 7 17.644 16.525 19.007 16.525 20.71 16.525 20.71 16.525 20.71 16.525 20.71 12.821 20.71 12.821 "program: Program[I, O]" 19.467 12.467 solid #5F6368
+edge ProgramType ProgramRunnerGiven 7 17.294 16.199 17.294 14.849 17.294 11.871 17.294 11.871 17.294 11.871 22.552 11.871 22.552 11.871 "program: Program[I, O]" 19.467 10.717 solid #5F6368
+edge ProgramType ParaCategoryGiven 4 17.649 17.242 17.649 17.242 22.551 17.242 22.551 17.242 "f: Program[I, A]" 19.467 20.481 solid #5F6368
+edge ProgramType ParaCategoryGiven 4 17.649 16.851 17.649 16.851 22.551 16.851 22.551 16.851 "g: Program[I, B]" 19.467 19.342 solid #5F6368
+edge ProgramType ParaCategoryGiven 4 17.649 16.981 17.649 16.981 22.551 16.981 22.551 16.981 "f: Program[A, B]" 19.467 18.203 solid #5F6368
+edge ProgramType ParaCategoryGiven 4 17.649 17.307 17.649 17.307 21.176 17.307 21.176 17.307 "g: Program[B, C]" 19.467 18.772 solid #5F6368
+edge ProgramType ParaCategoryGiven 4 17.649 17.177 17.649 17.177 21.176 17.177 21.176 17.177 "f: Program[A, B]" 19.467 17.064 solid #5F6368
+edge ProgramType ParaCategoryGiven 4 17.649 16.916 17.649 16.916 21.176 16.916 21.176 16.916 "f: Program[A, B]" 19.467 15.925 solid #5F6368
+edge ProgramType ReadFunctor 7 17.646 16.59 19.114 16.59 21.016 16.59 21.016 16.59 21.016 16.59 21.016 15.556 21.016 15.556 "f: Program[A, B]" 19.467 15.356 solid #5F6368
+edge ProgramCompanion ProgramType 4 11.305 16.794 11.305 16.794 14.176 16.794 14.176 16.794 "Program[I, O] { Rep = F }" 12.431 16.925 solid #137333
+edge ProgramCompanion ProgramPredictorsGiven 7 9.6263 16.01 9.7947 16.01 20.571 16.01 20.571 16.01 20.571 16.01 20.571 13.82 20.571 13.82 "Predictors[Program[I, O]]" 15.974 15.772 solid #137333
+edge ProgramCompanion ProgramRunnerGiven 7 11.016 16.087 11.016 15.28 11.016 11.524 11.016 11.524 11.016 11.524 21.135 11.524 21.135 11.524 "ProgramRunner[Program[I, O]]" 15.974 11.161 solid #137333
+edge ProgramCompanion ParaCategoryGiven 7 11.099 16.085 11.099 16.567 11.099 18.038 11.099 18.038 11.099 18.038 21.18 18.038 21.18 18.038 "ParaCategory[RecordCodec, Program]" 15.974 14.925 solid #137333
+edge ProgramPredictorsGiven PredictorView 7 21.127 12.394 21.127 11.687 21.127 8.7167 21.127 8.7167 21.127 8.7167 21.985 8.7167 21.985 8.7167 "Vector[(String, _)] 0..*" 19.467 11.683 solid #137333
+edge ProgramPredictorsGiven PredictorView 7 21.196 13.005 21.196 12.233 21.196 8.7694 21.196 8.7694 21.196 8.7694 21.985 8.7694 21.985 8.7694 "Vector 0..*" 19.467 11.461 solid #137333
+edge ProgramPredictorsGiven ProgramType 7 20.641 13.002 20.641 13.681 20.641 16.394 20.641 16.394 20.641 16.394 17.771 16.394 17.771 16.394 "Program[I, O]" 19.467 13.244 solid #137333
+edge ProgramRunnerGiven DspyError 7 21.807 11.351 21.807 10.38 21.807 5.0931 21.807 5.0931 21.807 5.0931 22.123 5.0931 22.123 5.0931 Left 19.467 10.933 solid #EA4335
+edge ProgramRunnerGiven DynamicPrediction 10 22.679 11.697 22.738 11.697 26.502 11.697 26.502 11.697 26.502 11.697 26.502 22.156 26.502 22.156 26.502 22.156 28.064 22.156 28.064 22.156 Right 26.505 18.703 solid #137333
+edge ParaCategoryGiven PredictorState 10 22.677 16.721 22.601 16.721 20.182 16.721 20.182 16.721 20.182 16.721 20.182 9.5028 20.182 9.5028 20.182 9.5028 21.974 9.5028 21.974 9.5028 "Vector 0..*" 19.467 12.683 solid #137333
+edge ParaCategoryGiven ProgramType 4 22.677 17.438 22.677 17.438 17.773 17.438 17.773 17.438 "Program[A, A]" 19.467 21.05 solid #137333
+edge ParaCategoryGiven ProgramType 4 22.677 17.372 22.677 17.372 17.773 17.372 17.773 17.372 "Program[I, (A, B)]" 19.467 19.911 solid #137333
+edge ParaCategoryGiven ProgramType 4 22.677 17.112 22.677 17.112 17.773 17.112 17.773 17.112 "Program[A, C]" 19.467 17.633 solid #137333
+edge ParaCategoryGiven ProgramType 4 22.677 17.047 22.677 17.047 17.773 17.047 17.773 17.047 "Program[A, B]" 19.467 16.494 solid #137333
+edge ReadFunctor ParamsHomAB 4 24.612 15.329 24.612 15.329 28.087 15.329 28.087 15.329 "ParamsHom[A, B]" 26.505 15.356 solid #137333
+stop

@@ -365,7 +365,7 @@ object Svg:
     val (_, yOf)   = Coord.rankY(g)
     val ranks      = Rank.assign(g)
     val spl        = Spline.splinesEx(g)
-    val labelPos   = Spline.labelPositions(g)
+    val labelPos   = org.jpablo.graphexplorer.graphviz.layout.XLabels.labelPositions(g)
     val xlabels    = org.jpablo.graphexplorer.graphviz.layout.XLabels.place(g)
     // map_point (postproc.c): rotate canonical coords into the drawing frame
     // (identity for TB — the corpus is untouched). Every point below is drawn

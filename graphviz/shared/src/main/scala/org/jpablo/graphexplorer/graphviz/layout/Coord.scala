@@ -190,7 +190,10 @@ object Coord:
       rootHt1: Double,
       rootHt2: Double,
       clHt1:   Vector[Double],
-      clHt2:   Vector[Double]
+      clHt2:   Vector[Double],
+      /** The rank y of set_ycoords in the C frame, before translate_drawing
+        * and without the bottom root label pad. splines=ortho routes here. */
+      rawYOf:  Map[Int, Double] = Map.empty
   ) derives CanEqual
 
   private val yInfoMemo = GraphMemo[YInfo]()
@@ -357,7 +360,8 @@ object Coord:
       // leaves node Y unchanged (bbox is the writers' concern, not gated here).
       // set_ycoords:783: rank spacing = max(primitive-node sep, cluster sep).
       val yOf = mutable.Map.empty[Int, Double]
-      yOf(maxR) = ht1(maxR) + (if labelTop then 0.0 else gLabelPad)
+      // The C frame has y(maxR) = ht1(maxR). The pad goes in at the end.
+      yOf(maxR) = ht1(maxR)
       var maxht = 0.0
       var r = maxR - 1
       while r >= rootMin do
@@ -464,13 +468,15 @@ object Coord:
     // clusters (rootHt1 == ht1(maxR)), and CL_OFFSET when a top-level
     // cluster gives the bottom rank its ht1.
     val shiftY = rootHt1 - ht1(maxR)
+    val padY   = if labelTop then 0.0 else gLabelPad
     (YInfo(
       ranks,
-      yOf.iterator.map((rr, y) => rr -> Pt(y + shiftY)).toMap,
+      yOf.iterator.map((rr, y) => rr -> Pt(y + padY + shiftY)).toMap,
       ht1.toMap.withDefaultValue(0.0),
       ht2.toMap.withDefaultValue(0.0),
       rootHt1, rootHt2,
-      clHt1.toVector, clHt2.toVector
+      clHt1.toVector, clHt2.toVector,
+      yOf.toMap
     ))
 
   def yCoords(g: RGraph): Map[String, Pt] =

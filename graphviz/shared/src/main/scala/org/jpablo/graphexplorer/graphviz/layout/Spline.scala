@@ -547,6 +547,25 @@ object Spline:
             else gp0
           (resolved, gp0.clip)
 
+    // splines=ortho (dotsplines.c:259): dot_splines_ gives all the edges to
+    // the orthogonal router of lib/ortho and does nothing else.
+    // setEdgeLabelPos (dotsplines.c:208) runs first if the graph has edge
+    // labels: a regular label vnode gives lp = (x + width/2, y) (place_vnlabel)
+    // and a flat label vnode gives lp = its own position. No recover_slack
+    // runs, so the vnode positions are the ones that position.c gave.
+    if isOrtho(g) then
+      val origOf = g.edges.zipWithIndex.collect { case (e, oi) if e.tail != e.head => oi }
+      labelW.foreach { (vn, w) =>
+        LayoutNode.fromName(vn) match
+          case LayoutNode.Virtual(d, _) if allX.contains(vn) => labelPos(origOf(d)) = XY(cx(vn) + w / 2.0, cy(vn))
+          case _ => ()
+      }
+      origOf.indices.foreach { d =>
+        val ln = LayoutNode.FlatLabel(d).name
+        if rankOf.contains(ln) && allX.contains(ln) then labelPos(origOf(d)) = XY(cx(ln), cy(ln))
+      }
+      return (orthoSplines(g, byId, centerOf, rawPort), labelPos.toMap)
+
     /** record_path (shapes.c:3817), canonical: the top-level field whose
       * canonical-x slice holds the port x, as a full-node-height corridor
       * (`flip_rec_boxf` for LR/RL is the transpose of the true-frame box). */
@@ -1609,6 +1628,72 @@ object Spline:
     }
     (out.toMap, labelPos.toMap)
 
+  /** The C-frame y minus the port-frame y: Coord.yInfo bakes the
+    * translate_drawing shift and a bottom root label pad into its rank y. */
+  private[graphviz] def orthoFrameDy(g: RGraph): Double =
+    val yi = Coord.yInfo(g)
+    if yi.ranks.isEmpty then 0.0
+    else
+      val maxR = yi.ranks.values.max
+      yi.rawYOf.getOrElse(maxR, 0.0) - yi.yOf(maxR).value
+
+  /** `EDGETYPE_ORTHO` (utils.c edgeType): `splines` is "ortho", in any case. */
+  def isOrtho(g: RGraph): Boolean =
+    g.rootAttrs.get("splines").exists(_.equalsIgnoreCase("ortho"))
+
+  /** orthoEdges (ortho.c:1236) and its clip_and_install calls. The nodes go
+    * in agfstnode order and the edges in agfstnode/agfstout order. The
+    * node box is ND_lw + ND_rw by ND_ht: resetRW gives back the rw without
+    * the self-loop space. The port offset is ED_tail_port(e).p. */
+  private def orthoSplines(
+      g: RGraph, byId: Map[String, org.jpablo.graphexplorer.graphviz.model.RNode],
+      centerOf: String => XY,
+      rawPort: (String, Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]) => Option[PortAnchor.GvPort]
+  ): Map[Int, ESpline] =
+    import org.jpablo.graphexplorer.graphviz.layout.ortho.{Ortho, PointF}
+    val nodeIx = g.nodes.iterator.map(_.id).zipWithIndex.toMap
+    // Coord.yInfo bakes the translate_drawing shift (and a bottom root label
+    // pad) into the rank y. dot routes before that shift, and htrack rounds
+    // its result, so the router gets the rank y of the C frame (rawYOf).
+    // `dy` takes the result back to the frame of the port.
+    val yi = Coord.yInfo(g)
+    val rankOfN = yi.ranks
+    def rawY(id: String, cy: Double): Double =
+      rankOfN.get(id).flatMap(yi.rawYOf.get).getOrElse(cy)
+    val dy = orthoFrameDy(g)
+    val nodes = g.nodes.map { n =>
+      val c  = centerOf(n.id)
+      val sz = NodeSize.layoutSize(n, g)
+      Ortho.Node(c.x, rawY(n.id, c.y), sz.map(_.widthPt.value).getOrElse(0.0), sz.map(_.heightPt.value).getOrElse(0.0))
+    }
+    // agfstout order (cgraph agedgeseqcmpf): the out-edges of each node by
+    // the sequence of the head node, then by the edge sequence
+    val byTail = g.edges.indices.groupBy(i => g.edges(i).tail)
+    val order  = g.nodes.flatMap(n => byTail.getOrElse(n.id, Vector.empty)
+      .sortBy(i => (nodeIx.getOrElse(g.edges(i).head, Int.MaxValue), i))).toVector
+    def portP(id: String, pp: Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]): PointF =
+      rawPort(id, pp).map(gp => PointF(gp.px, gp.py)).getOrElse(PointF(0, 0))
+    val oedges = order.map { i =>
+      val e = g.edges(i)
+      Ortho.Edge(nodeIx(e.tail), nodeIx(e.head), portP(e.tail, e.tailPort), portP(e.head, e.headPort))
+    }
+    val routes = Ortho.orthoEdges(nodes, oedges, NodeSize.mapBool(g.rootAttrs.get("concentrate")))
+    val out = mutable.LinkedHashMap.empty[Int, ESpline]
+    order.indices.foreach { k =>
+      routes(k).foreach { pts =>
+        val i  = order(k)
+        val e  = g.edges(i)
+        val tp = rawPort(e.tail, e.tailPort)
+        val hp = rawPort(e.head, e.headPort)
+        out(i) = clipInstall(g, pts.map(p => XY(p.x, p.y - dy)), e, byId, centerOf,
+          tailClip = tp.forall(_.clip), headClip = hp.forall(_.clip),
+          tailBp = tp.filter(_.defined).flatMap(_.bp),
+          headBp = hp.filter(_.defined).flatMap(_.bp),
+          ortho = true)
+      }
+    }
+    out.toMap
+
   // ── adjustregularpath: widen path boxes to ≥ MINW ─────────────────────────
   // Legacy simplified overlap-guarantee (the HTML port-route branch's
   // corpus-verified form — equivalent to the exact one on its box lists).
@@ -2376,7 +2461,9 @@ object Spline:
         * (record_inside with inside_context.bp, splines.c:277/288). Keyed to
         * the WORKING ends like tailClip/headClip. */
       tailBp: Option[(Double, Double, Double, Double)] = None,
-      headBp: Option[(Double, Double, Double, Double)] = None
+      headBp: Option[(Double, Double, Double, Double)] = None,
+      /** splines=ortho: arrow_clip calls arrowOrthoClip (splineInfo.isOrtho). */
+      ortho: Boolean = false
   ): ESpline =
     val ps =
       if ctrl0.length >= 4 && (ctrl0.length - 1) % 3 == 0 then ctrl0.toArray
@@ -2508,11 +2595,17 @@ object Spline:
     // record_inside with a port bp (clip_and_install → insidefn with
     // inside_context.bp): the query point is ccw-rotated into the node's
     // TRUE frame and INSIDE-tested against the FIELD box ± penwidth/2.
+    // poly_inside with a bp (shapes.c:2419, an HTML cell port of a polygon
+    // shape) tests the plain box: no penwidth extension.
     def bpInsideFn(id: String, bp: (Double, Double, Double, Double)): XY => Boolean =
       val cen = centerOf(id)
       val rd  = Rank.rankdir(g)
-      val pw  = byId.get(id).flatMap(_.attrs.get("penwidth")).flatMap(_.toDoubleOption) // ATTR only
-        .map(math.max(0.0, _)).getOrElse(NodePenwidth) / 2.0
+      val isRecord = byId.get(id).exists(n =>
+        Set("record", "mrecord").contains(n.attrs.get("shape").getOrElse("").toLowerCase))
+      val pw  =
+        if !isRecord then 0.0
+        else byId.get(id).flatMap(_.attrs.get("penwidth")).flatMap(_.toDoubleOption) // ATTR only
+          .map(math.max(0.0, _)).getOrElse(NodePenwidth) / 2.0
       val (bllx, blly, burx, bury) = bp
       (p: XY) =>
         val (tx, ty) = PortAnchor.ccwrot(p.x - cen.x, p.y - cen.y, rd)
@@ -2565,9 +2658,13 @@ object Spline:
     val asz = e.attrs.get("arrowsize").flatMap(_.toDoubleOption).getOrElse(1.0)
     var spAttachW: Option[XY] = None // working-start arrow attach (spl->sp)
     var epAttachW: Option[XY] = None // working-end arrow attach (spl->ep)
+    if ortho then
+      if sFlag != Arrow.TypeNone || eFlag != Arrow.TypeNone then
+        val (sa, ea) = arrowOrthoClip(ps, start, end, sFlag, eFlag, pw, asz)
+        spAttachW = sa; epAttachW = ea
     // arrowStartClip (arrows.c:315): `sp` saved before the segment advance;
     // the working segment enters the clip reversed, written back reversed.
-    if sFlag != Arrow.TypeNone then
+    else if sFlag != Arrow.TypeNone then
       // arrow type sets the trim length: `vee` (crow, ≈11.22) ≠ `normal`
       // (≈11.53) — the miter differs, so the end-side control points shift.
       val elen  = Arrow.arrowLength(sFlag, pw, asz).value
@@ -2579,7 +2676,7 @@ object Spline:
       bezierClip(w, false, (p: XY) => dist2(p, sp) < elen2)
       ps(start) = w(3); ps(start + 1) = w(2); ps(start + 2) = w(1); ps(start + 3) = w(0)
     // arrowEndClip
-    if eFlag != Arrow.TypeNone then
+    if !ortho && eFlag != Arrow.TypeNone then
       val elen  = Arrow.arrowLength(eFlag, pw, asz).value
       val elen2 = elen * elen
       val ep = ps(end + 3)
@@ -2595,6 +2692,66 @@ object Spline:
     val pts = ps.slice(start, end + 4).toVector
     if reversedWork then ESpline(pts.reverse, spAttachW, epAttachW)
     else ESpline(pts, epAttachW, spAttachW)
+
+  /** arrowOrthoClip (arrows.c:355): each bezier of an ortho spline is a
+    * straight line, so the arrows shrink to fit the end segments instead of
+    * a bezier clip. Writes `ps` in place; returns the (sp, ep) attaches. */
+  private def arrowOrthoClip(ps: Array[XY], startp: Int, endp: Int, sflag: Int, eflag: Int,
+                             pw: Double, asz: Double): (Option[XY], Option[XY]) =
+    def alen(flag: Int): Double = Arrow.arrowLength(flag, pw, asz).value
+    def dist(a: XY, b: XY): Double = math.sqrt(dist2(a, b)) // DIST (geom.h)
+    val hasS = sflag != Arrow.TypeNone
+    val hasE = eflag != Arrow.TypeNone
+    if hasS && hasE && endp == startp then
+      // two arrows on a single segment
+      val p = ps(endp)
+      val q = ps(endp + 3)
+      var tlen = alen(sflag)
+      var hlen = alen(eflag)
+      val d = dist(p, q)
+      if hlen + tlen >= d then
+        hlen = d / 3.0
+        tlen = d / 3.0
+      val (s, t) =
+        if p.y == q.y then // horizontal segment
+          if p.x < q.x then (XY(p.x + tlen, p.y), XY(q.x - hlen, p.y))
+          else (XY(p.x - tlen, p.y), XY(q.x + hlen, p.y))
+        else // vertical segment
+          if p.y < q.y then (XY(p.x, p.y + tlen), XY(p.x, q.y - hlen))
+          else (XY(p.x, p.y - tlen), XY(p.x, q.y + hlen))
+      ps(endp) = s; ps(endp + 1) = s
+      ps(endp + 2) = t; ps(endp + 3) = t
+      (Some(p), Some(q))
+    else
+      var epA: Option[XY] = None
+      var spA: Option[XY] = None
+      if hasE then
+        var hlen = alen(eflag)
+        val p = ps(endp)
+        val q = ps(endp + 3)
+        val d = dist(p, q)
+        val maxd = 0.9 * d
+        if hlen >= maxd then hlen = maxd // arrow too long
+        val r =
+          if p.y == q.y then XY(if p.x < q.x then q.x - hlen else q.x + hlen, p.y)
+          else XY(p.x, if p.y < q.y then q.y - hlen else q.y + hlen)
+        ps(endp + 1) = p
+        ps(endp + 2) = r; ps(endp + 3) = r
+        epA = Some(q)
+      if hasS then
+        var tlen = alen(sflag)
+        val p = ps(startp)
+        val q = ps(startp + 3)
+        val d = dist(p, q)
+        val maxd = 0.9 * d
+        if tlen >= maxd then tlen = maxd // arrow too long
+        val r =
+          if p.y == q.y then XY(if p.x < q.x then p.x + tlen else p.x - tlen, p.y)
+          else XY(p.x, if p.y < q.y then p.y + tlen else p.y - tlen)
+        ps(startp) = r; ps(startp + 1) = r
+        ps(startp + 2) = q
+        spA = Some(p)
+      (spA, epA)
 
   private def dist2(a: XY, b: XY): Double =
     val dx = a.x - b.x; val dy = a.y - b.y

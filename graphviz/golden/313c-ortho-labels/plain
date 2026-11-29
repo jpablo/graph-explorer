@@ -1,0 +1,11 @@
+graph 1 2.2083 3.9806
+node a 1.25 3.7306 0.75 0.5 a solid ellipse black lightgrey
+node b 0.375 2.4972 0.75 0.5 b solid ellipse black lightgrey
+node c 1.25 1.4833 0.75 0.5 c solid ellipse black lightgrey
+node d 1.8333 0.25 0.75 0.5 d solid ellipse black lightgrey
+edge a b 7 0.86876 3.7361 0.63296 3.7361 0.375 3.7361 0.375 3.7361 0.375 3.7361 0.375 2.9138 0.375 2.9138 x 0.71528 3.1139 solid black
+edge a c 4 1.375 3.4901 1.375 3.4901 1.375 1.882 1.375 1.882 "long label" 1.6361 2.4972 solid black
+edge a d 7 1.6301 3.7361 1.7798 3.7361 1.9167 3.7361 1.9167 3.7361 1.9167 3.7361 1.9167 0.66062 1.9167 0.66062 solid black
+edge b c 7 0.75439 2.5 0.94042 2.5 1.125 2.5 1.125 2.5 1.125 2.5 1.125 1.8842 1.125 1.8842 solid black
+edge c d 4 1.5417 1.3221 1.5417 1.3221 1.5417 0.57512 1.5417 0.57512 y 1.7292 0.86667 solid black
+stop
