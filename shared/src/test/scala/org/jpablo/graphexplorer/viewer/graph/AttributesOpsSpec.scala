@@ -57,6 +57,18 @@ class AttributesOpsSpec extends FunSuite:
     )
   }
 
+  test("the visible graph keeps the overlap attribute, so neato, fdp and sfdp remove the overlaps of the nodes"):
+    // The attribute chooses how an engine moves the nodes apart. With no value, sfdp draws the 195 boxes of the
+    // npm example on top of each other (LayoutExamplesSpec). The engines of viz-js read `false`, `vpsc`, `voronoi`,
+    // `scale` and `ortho`.
+    val graph = createTestGraph()
+    val source = graph.copy(elements =
+      graph.elements.copy(graphAttributes = graph.elements.graphAttributes ++ Attributes.of("overlap" -> "vpsc", "size" -> "8,5"))
+    )
+    val visible = source.toVisibleGraph().elements.graphAttributes
+    assertEquals(visible.get(Overlap.attrId).map(_.toString), Some("vpsc"))
+    assertEquals(visible.get(Size.attrId), None)
+
   test("expandStyleAttributes should expand style attributes into sub-attributes") {
     // Create a graph with a style attribute
 

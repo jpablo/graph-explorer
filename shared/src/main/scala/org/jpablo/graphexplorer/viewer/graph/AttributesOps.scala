@@ -14,8 +14,17 @@ import scala.collection.immutable.VectorMap
 trait AttributesOps:
   this: ViewerGraph =>
 
+  /** The graph with no root `size` attribute. [[ViewerGraph.toVisibleGraph]] calls it before each render.
+    *
+    *   - `size` goes. Graphviz scales the drawing down to fit `size` (in inches): the SVG gets a `scale` transform, and
+    *     the layout on the canvas is wrong. The canvas fits and zooms the drawing itself.
+    *   - `overlap` stays. It chooses how `neato`, `fdp`, `sfdp` and `twopi` move overlapping nodes apart. With no
+    *     value, `sfdp` draws the nodes of a large graph on top of each other. The `dot` engine ignores it. The manual
+    *     mode sets `overlap=true` after this step (`FreeLayout.renderGraph`), because an overlap removal moves the
+    *     pinned nodes (ADR 0004).
+    */
   def withoutUnsupportedFeatures: ViewerGraph =
-    this.modify(_.elements.graphAttributes).using(_ - Size.attrId - Overlap.attrId)
+    this.modify(_.elements.graphAttributes).using(_ - Size.attrId)
 
   /** Updates attributes for a set of nodes and arrows.
     *

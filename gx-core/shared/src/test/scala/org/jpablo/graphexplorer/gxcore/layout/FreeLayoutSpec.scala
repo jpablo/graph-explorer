@@ -73,6 +73,16 @@ class FreeLayoutSpec extends FunSuite:
     // The other attributes of the source stay.
     assertEquals(attrs.get("rankdir"), Some("LR"))
 
+  test("the free layout keeps overlap=true, also when the source asks for an overlap removal"):
+    // An automatic diagram keeps the overlap attribute of its source (sfdp, neato and fdp need it). The removal moves
+    // a pinned node, so a free layout replaces the value.
+    val source = dotGraph.copy(elements =
+      dotGraph.elements.copy(graphAttributes = dotGraph.elements.graphAttributes ++ Attributes.of("overlap" -> "vpsc"))
+    )
+    val layout = DiagramLayout(nodes = Map("a b" -> NodePlace(10, 20)))
+    val attrs  = FreeLayout.renderGraph(source, layout).elements.graphAttributes.values.map((k, v) => k.value -> v.toString)
+    assertEquals(attrs.get("overlap"), Some("true"))
+
   test("a stored id that the graph does not have adds no node"):
     val layout = DiagramLayout(nodes = Map("a b" -> NodePlace(1, 2), "gone" -> NodePlace(3, 4)))
     val graph  = FreeLayout.renderGraph(dotGraph, layout)
