@@ -1,0 +1,9 @@
+digraph G {
+  splines=ortho
+  {rank=same; a; b; c}
+  a -> c [label="over"]
+  a -> b [label="adj"]
+  b -> d [label="down"]
+  d -> d [label="self"]
+  c -> d [headlabel="h", taillabel="t"]
+}

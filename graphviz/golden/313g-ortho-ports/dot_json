@@ -1,0 +1,89 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 172 252",
+  "splines": "ortho",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 4,
+      "name": "e",
+      "label": "\\N",
+      "shape": "ellipse"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "headport": "n",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 2,
+      "headport": "n",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 3,
+      "tail": 1,
+      "head": 3,
+      "headport": "n",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 4,
+      "tail": 2,
+      "head": 3,
+      "tailport": "s"
+    },
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 3,
+      "headport": "n"
+    },
+    {
+      "_gvid": 5,
+      "tail": 4,
+      "head": 0,
+      "headport": "n",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 6,
+      "tail": 4,
+      "head": 3,
+      "headport": "s",
+      "tailport": "n"
+    }
+  ]
+}

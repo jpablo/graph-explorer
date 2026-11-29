@@ -1,0 +1,8 @@
+digraph G {
+  splines=ortho
+  a -> b [label="x"]
+  a -> c [label="long label"]
+  b -> c
+  c -> d [label=y]
+  a -> d
+}

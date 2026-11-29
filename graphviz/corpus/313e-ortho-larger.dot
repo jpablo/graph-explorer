@@ -1,0 +1,8 @@
+digraph G {
+  splines=ortho
+  node [shape=box]
+  s -> a; s -> b; s -> c; a -> d; a -> e; b -> e; b -> f; c -> f; c -> g
+  d -> h; e -> h; e -> i; f -> i; f -> j; g -> j; h -> k; i -> k; j -> k
+  s -> k; a -> j; g -> d; a -> a; b -> f
+  x [shape=circle]; k -> x; x -> s
+}

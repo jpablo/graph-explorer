@@ -1,0 +1,6 @@
+digraph G {
+  rankdir=LR
+  splines=ortho
+  node [shape=box]
+  a -> b; a -> c; b -> d; c -> d; a -> d; d -> e; e -> b
+}

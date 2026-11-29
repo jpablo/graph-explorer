@@ -390,7 +390,7 @@ object Output:
     val (_, yOf) = Coord.rankY(g)
     val ranks = org.jpablo.graphexplorer.graphviz.layout.Rank.assign(g)
     val spl   = Spline.splinesEx(g)
-    val lps   = Spline.labelPositions(g)
+    val lps   = org.jpablo.graphexplorer.graphviz.layout.XLabels.outputLabelPositions(g)
     val sb = new StringBuilder
     sb ++= "{\n"
     sb ++= s"""  "name": "${jesc(d.name)}",\n"""

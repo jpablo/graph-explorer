@@ -1,0 +1,78 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 324 128",
+  "rankdir": "LR",
+  "splines": "ortho",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 4,
+      "name": "e",
+      "label": "\\N",
+      "shape": "box"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 2
+    },
+    {
+      "_gvid": 3,
+      "tail": 1,
+      "head": 3
+    },
+    {
+      "_gvid": 4,
+      "tail": 2,
+      "head": 3
+    },
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 3
+    },
+    {
+      "_gvid": 5,
+      "tail": 3,
+      "head": 4
+    },
+    {
+      "_gvid": 6,
+      "tail": 4,
+      "head": 1
+    }
+  ]
+}

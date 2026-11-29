@@ -1,0 +1,111 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,172,252.32",
+  "splines": "ortho",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "118,162",
+      "shape": "box",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,90",
+      "shape": "box",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "99,90",
+      "shape": "box",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "126,18",
+      "shape": "box",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "e",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "145,234",
+      "shape": "ellipse",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "headport": "n",
+      "pos": "e,27,108 118,162 118,162 27,162 27,162 27,162 27,119.51 27,119.51",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 2,
+      "headport": "n",
+      "pos": "e,108.5,108 108.5,144 108.5,144 108.5,119.51 108.5,119.51",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 3,
+      "tail": 1,
+      "head": 3,
+      "headport": "n",
+      "pos": "e,126,18 27,72 27,72 27,18 27,18 27,18 114.49,18 114.49,18",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 4,
+      "tail": 2,
+      "head": 3,
+      "pos": "e,112.5,36.282 112.5,72 112.5,72 112.5,47.795 112.5,47.795",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 3,
+      "headport": "n",
+      "pos": "e,135.5,36 135.5,143.68 135.5,143.68 135.5,47.514 135.5,47.514"
+    },
+    {
+      "_gvid": 5,
+      "tail": 4,
+      "head": 0,
+      "headport": "n",
+      "pos": "e,131.5,180 131.5,215.68 131.5,215.68 131.5,191.51 131.5,191.51",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 6,
+      "tail": 4,
+      "head": 3,
+      "headport": "s",
+      "pos": "e,149,0 149,252.32 149,252.32 149,11.514 149,11.514",
+      "tailport": "n"
+    }
+  ]
+}
