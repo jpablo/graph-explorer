@@ -1,0 +1,169 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,2173.7,130.94",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "triangle",
+      "height": "0.81114",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "99.368,65.472",
+      "shape": "triangle",
+      "width": "2.7602"
+    },
+    {
+      "_gvid": 1,
+      "name": "diamond",
+      "height": "0.6155",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "294.37,65.472",
+      "shape": "diamond",
+      "width": "2.168"
+    },
+    {
+      "_gvid": 2,
+      "name": "hexagon",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "447.37,65.472",
+      "shape": "hexagon",
+      "width": "1.5948"
+    },
+    {
+      "_gvid": 3,
+      "name": "star",
+      "height": "1.8187",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "590.37,65.472",
+      "shape": "star",
+      "width": "1.8761"
+    },
+    {
+      "_gvid": 4,
+      "name": "cylinder",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "710.37,65.472",
+      "shape": "cylinder",
+      "width": "0.9704"
+    },
+    {
+      "_gvid": 5,
+      "name": "note",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "794.37,65.472",
+      "shape": "note",
+      "width": "0.86111"
+    },
+    {
+      "_gvid": 6,
+      "name": "tab",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "874.37,65.472",
+      "shape": "tab",
+      "width": "0.86111"
+    },
+    {
+      "_gvid": 7,
+      "name": "folder",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "954.37,65.472",
+      "shape": "folder",
+      "width": "0.86111"
+    },
+    {
+      "_gvid": 8,
+      "name": "box3d",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "1034.4,65.472",
+      "shape": "box3d",
+      "width": "0.86111"
+    },
+    {
+      "_gvid": 9,
+      "name": "component",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "1126.4,65.472",
+      "shape": "component",
+      "width": "1.1973"
+    },
+    {
+      "_gvid": 10,
+      "name": "house",
+      "height": "0.616",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "1233.4,65.472",
+      "shape": "house",
+      "width": "1.2638"
+    },
+    {
+      "_gvid": 11,
+      "name": "invtriangle",
+      "height": "0.80668",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "1426.4,65.472",
+      "shape": "invtriangle",
+      "width": "3.5879"
+    },
+    {
+      "_gvid": 12,
+      "name": "trapezium",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "1652.4,65.472",
+      "shape": "trapezium",
+      "width": "2.1835"
+    },
+    {
+      "_gvid": 13,
+      "name": "parallelogram",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "1854.4,65.472",
+      "shape": "parallelogram",
+      "width": "2.9165"
+    },
+    {
+      "_gvid": 14,
+      "name": "egg",
+      "height": "0.61111",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "2010.4,65.472",
+      "shape": "egg",
+      "width": "0.90966"
+    },
+    {
+      "_gvid": 15,
+      "name": "septagon",
+      "height": "0.61267",
+      "label": "\\N",
+      "peripheries": "2",
+      "pos": "2117.4,65.472",
+      "shape": "septagon",
+      "width": "1.5636"
+    }
+  ]
+}

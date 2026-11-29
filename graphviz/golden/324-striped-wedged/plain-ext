@@ -1,0 +1,7 @@
+graph 1 2.6367 1.6344
+node s 0.375 1.3172 0.75 0.5 s striped box black red:green:blue
+node s2 1.375 1.3172 0.75 0.5 s2 striped box black red;0.2:green;0.5:blue
+node w 0.375 0.25 0.75 0.5 w wedged ellipse black red:green:blue
+node w2 2.3194 1.3172 0.63441 0.63441 w2 wedged circle black yellow;0.3:cyan
+edge s w 4 0.375 1.0622 0.375 0.94286 0.375 0.79563 0.375 0.66025 solid black
+stop

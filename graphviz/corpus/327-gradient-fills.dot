@@ -1,0 +1,7 @@
+digraph G {
+  a [shape=box style=filled fillcolor="red:blue"]
+  b [shape=ellipse style=filled fillcolor="yellow:green" gradientangle=90]
+  c [shape=box style=radial fillcolor="white:black"]
+  d [shape=hexagon style=filled fillcolor="orange;0.3:purple"]
+  a -> b -> c -> d
+}

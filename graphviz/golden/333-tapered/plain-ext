@@ -1,0 +1,8 @@
+graph 1 1.125 2.5
+node a 0.75 2.25 0.75 0.5 a solid ellipse black lightgrey
+node b 0.375 1.25 0.75 0.5 b solid ellipse black lightgrey
+node c 0.75 0.25 0.75 0.5 c solid ellipse black lightgrey
+edge a b 4 0.65922 2.0008 0.6256 1.9136 0.58626 1.8116 0.54775 1.7118 tapered black
+edge a c 10 0.80075 1.9987 0.82883 1.8551 0.86084 1.6679 0.875 1.5 0.89367 1.2786 0.89367 1.2214 0.875 1 0.86084 0.83208 0.82883 0.64488 0.80075 0.50128 tapered black
+edge b c 4 0.54555 0.79395 0.58507 0.69148 0.62561 0.58638 0.66006 0.49707 tapered black
+stop

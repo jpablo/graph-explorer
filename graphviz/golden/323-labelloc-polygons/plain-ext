@@ -1,0 +1,9 @@
+graph 1 7.4448 1.2
+node t1 0.52816 0.6 1.0563 1.2 t1 solid triangle black lightgrey
+node t2 1.8337 0.6 1.0563 1.2 t2 solid triangle black lightgrey
+node h1 2.9865 0.6 0.75 1.2 h1 solid hexagon black lightgrey
+node h2 3.9865 0.6 0.75 1.2 h2 solid hexagon black lightgrey
+node c1 4.9865 0.6 0.75 1.2 c1 solid cylinder black lightgrey
+node c2 5.9865 0.6 0.75 1.2 c2 solid cylinder black lightgrey
+node d1 7.0282 0.6 0.83333 1.2 d1 solid diamond black lightgrey
+stop

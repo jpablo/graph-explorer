@@ -1,0 +1,8 @@
+digraph G {
+  compound=true
+  subgraph cluster_a { a1 -> a2 }
+  subgraph cluster_b { b1 -> b2 }
+  a1 -> b1 [lhead=cluster_b]
+  a2 -> b2 [ltail=cluster_a]
+  a1 -> b2 [ltail=cluster_a lhead=cluster_b]
+}

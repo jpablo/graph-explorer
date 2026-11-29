@@ -1,0 +1,22 @@
+graph 1 41.918 0.5
+node promoter 0.91206 0.25 1.8241 0.5 promoter solid promoter black lightgrey
+node cds 2.5371 0.25 0.93925 0.5 cds solid cds black lightgrey
+node terminator 4.2593 0.25 2.0136 0.5 terminator solid terminator black lightgrey
+node utr 5.9398 0.25 0.85496 0.5 utr solid utr black lightgrey
+node primersite 7.6065 0.25 1.9716 0.5 primersite solid primersite black lightgrey
+node restrictionsite 10.093 0.25 2.4984 0.5 restrictionsite solid restrictionsite black lightgrey
+node fivepoverhang 12.898 0.25 2.6245 0.5 fivepoverhang solid fivepoverhang black lightgrey
+node threepoverhang 15.857 0.25 2.7929 0.5 threepoverhang solid threepoverhang black lightgrey
+node noverhang 18.523 0.25 2.0347 0.5 noverhang solid noverhang black lightgrey
+node assembly 20.718 0.25 1.8454 0.5 assembly solid assembly black lightgrey
+node signature 22.801 0.25 1.8241 0.5 signature solid signature black lightgrey
+node insulator 24.843 0.25 1.7611 0.5 insulator solid insulator black lightgrey
+node ribosite 26.759 0.25 1.5715 0.5 ribosite solid ribosite black lightgrey
+node rnastab 28.565 0.25 1.529 0.5 rnastab solid rnastab black lightgrey
+node proteasesite 30.69 0.25 2.2242 0.5 proteasesite solid proteasesite black lightgrey
+node proteinstab 33.107 0.25 2.1192 0.5 proteinstab solid proteinstab black lightgrey
+node rpromoter 35.398 0.25 1.9504 0.5 rpromoter solid rpromoter black lightgrey
+node rarrow 37.343 0.25 1.4446 0.5 rarrow solid rarrow black lightgrey
+node larrow 39.023 0.25 1.4236 0.5 larrow solid larrow black lightgrey
+node lpromoter 40.954 0.25 1.9295 0.5 lpromoter solid lpromoter black lightgrey
+stop

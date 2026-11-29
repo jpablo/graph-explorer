@@ -1,0 +1,100 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,1224.3,49.6",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "triangle",
+      "height": "0.68889",
+      "label": "\\N",
+      "pos": "81.061,24.8",
+      "shape": "triangle",
+      "style": "rounded",
+      "width": "2.2517"
+    },
+    {
+      "_gvid": 1,
+      "name": "diamond",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "243.06,24.8",
+      "shape": "diamond",
+      "style": "rounded",
+      "width": "1.7611"
+    },
+    {
+      "_gvid": 2,
+      "name": "hexagon",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "375.06,24.8",
+      "shape": "hexagon",
+      "style": "rounded",
+      "width": "1.4033"
+    },
+    {
+      "_gvid": 3,
+      "name": "pentagon",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "501.06,24.8",
+      "shape": "pentagon",
+      "style": "rounded",
+      "width": "1.5943"
+    },
+    {
+      "_gvid": 4,
+      "name": "octagon",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "621.06,24.8",
+      "shape": "octagon",
+      "style": "rounded",
+      "width": "1.2509"
+    },
+    {
+      "_gvid": 5,
+      "name": "house",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "726.06,24.8",
+      "shape": "house",
+      "style": "rounded",
+      "width": "1.1525"
+    },
+    {
+      "_gvid": 6,
+      "name": "trapezium",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "856.06,24.8",
+      "shape": "trapezium",
+      "style": "rounded",
+      "width": "1.9503"
+    },
+    {
+      "_gvid": 7,
+      "name": "parallelogram",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "1039.1,24.8",
+      "shape": "parallelogram",
+      "style": "rounded",
+      "width": "2.6334"
+    },
+    {
+      "_gvid": 8,
+      "name": "filled",
+      "fillcolor": "lightblue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "1188.1,24.8",
+      "shape": "hexagon",
+      "style": "rounded,filled",
+      "width": "1.0077"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+digraph G {
+  subgraph cluster_a { URL="https://example.com/a"; tooltip="cluster A"; label=A; a1 -> a2 }
+  subgraph cluster_b { href="https://example.com/b"; label=B; b1 }
+  a1 -> b1
+}

@@ -1,0 +1,11 @@
+graph 1 17.005 0.68889
+node triangle 1.1259 0.34444 2.2517 0.68889 triangle rounded triangle black lightgrey
+node diamond 3.3759 0.34444 1.7611 0.5 diamond rounded diamond black lightgrey
+node hexagon 5.2092 0.34444 1.4033 0.5 hexagon rounded hexagon black lightgrey
+node pentagon 6.9592 0.34444 1.5943 0.5 pentagon rounded pentagon black lightgrey
+node octagon 8.6259 0.34444 1.2509 0.5 octagon rounded octagon black lightgrey
+node house 10.084 0.34444 1.1525 0.5 house rounded house black lightgrey
+node trapezium 11.89 0.34444 1.9503 0.5 trapezium rounded trapezium black lightgrey
+node parallelogram 14.431 0.34444 2.6334 0.5 parallelogram rounded parallelogram black lightgrey
+node filled 16.501 0.34444 1.0077 0.5 filled rounded,filled hexagon black lightblue
+stop

@@ -1,0 +1,23 @@
+digraph G {
+	graph [bb="0,0,198,108"];
+	node [label="\N"];
+	a	[height=0.5,
+		pos="99,90",
+		width=0.75];
+	b	[height=0.5,
+		pos="27,18",
+		width=0.75];
+	a -> b	[headclip=false,
+		pos="e,27,19 84.082,74.496 69.253,60.079 47.057,38.5 35.185,26.957"];
+	c	[height=0.5,
+		pos="99,18",
+		width=0.75];
+	a -> c	[pos="e,99,36.303 99,89 99,89 99,67.077 99,47.768",
+		tailclip=false];
+	d	[height=0.5,
+		pos="171,18",
+		width=0.75];
+	a -> d	[headclip=false,
+		pos="e,171,19 99,89 99,89 144.27,44.984 163.02,26.759",
+		tailclip=false];
+}

@@ -1,0 +1,119 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,1307.4,126.79",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "box",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "36.093,63.394",
+      "shape": "box",
+      "width": "1.0026"
+    },
+    {
+      "_gvid": 1,
+      "name": "rect",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "126.09,63.394",
+      "shape": "rect",
+      "width": "1.002"
+    },
+    {
+      "_gvid": 2,
+      "name": "square",
+      "height": "1.4236",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "231.09,63.394",
+      "shape": "square",
+      "width": "1.4236"
+    },
+    {
+      "_gvid": 3,
+      "name": "Msquare",
+      "height": "1.7609",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "364.09,63.394",
+      "shape": "Msquare",
+      "width": "1.7609"
+    },
+    {
+      "_gvid": 4,
+      "name": "underline",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "513.09,63.394",
+      "shape": "underline",
+      "width": "1.8662"
+    },
+    {
+      "_gvid": 5,
+      "name": "plaintext",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "662.09,63.394",
+      "shape": "plaintext",
+      "width": "1.7609"
+    },
+    {
+      "_gvid": 6,
+      "name": "note",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "783.09,63.394",
+      "shape": "note",
+      "width": "1.0867"
+    },
+    {
+      "_gvid": 7,
+      "name": "tab",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "872.09,63.394",
+      "shape": "tab",
+      "width": "0.89701"
+    },
+    {
+      "_gvid": 8,
+      "name": "folder",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "971.09,63.394",
+      "shape": "folder",
+      "width": "1.3394"
+    },
+    {
+      "_gvid": 9,
+      "name": "box3d",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "1087.1,63.394",
+      "shape": "box3d",
+      "width": "1.382"
+    },
+    {
+      "_gvid": 10,
+      "name": "component",
+      "height": "0.5",
+      "label": "\\N",
+      "orientation": "30",
+      "pos": "1231.1,63.394",
+      "shape": "component",
+      "width": "2.1192"
+    }
+  ]
+}

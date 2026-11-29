@@ -1,0 +1,6 @@
+digraph G {
+  a [shape=plaintext]; b [shape=plain]; c [shape=none]
+  a:e -> b:w
+  b:s -> c:n
+  a:ne -> c:sw
+}

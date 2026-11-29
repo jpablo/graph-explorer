@@ -1,0 +1,5 @@
+digraph G {
+  subgraph cluster_a { peripheries=0; label=A; a1 -> a2 }
+  subgraph cluster_b { peripheries=2; label=B; b1 }
+  a1 -> b1
+}

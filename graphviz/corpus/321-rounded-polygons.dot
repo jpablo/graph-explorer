@@ -1,0 +1,7 @@
+digraph G {
+  node [style=rounded]
+  triangle [shape=triangle]; diamond [shape=diamond]; hexagon [shape=hexagon]
+  pentagon [shape=pentagon]; octagon [shape=octagon]; house [shape=house]
+  trapezium [shape=trapezium]; parallelogram [shape=parallelogram]
+  filled [shape=hexagon style="rounded,filled" fillcolor=lightblue]
+}

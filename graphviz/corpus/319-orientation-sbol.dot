@@ -1,0 +1,10 @@
+digraph G {
+  node [orientation=30]
+  promoter [shape=promoter]; cds [shape=cds]; terminator [shape=terminator]
+  utr [shape=utr]; primersite [shape=primersite]; restrictionsite [shape=restrictionsite]
+  fivepoverhang [shape=fivepoverhang]; threepoverhang [shape=threepoverhang]
+  noverhang [shape=noverhang]; assembly [shape=assembly]; signature [shape=signature]
+  insulator [shape=insulator]; ribosite [shape=ribosite]; rnastab [shape=rnastab]
+  proteasesite [shape=proteasesite]; proteinstab [shape=proteinstab]
+  rpromoter [shape=rpromoter]; rarrow [shape=rarrow]; larrow [shape=larrow]; lpromoter [shape=lpromoter]
+}

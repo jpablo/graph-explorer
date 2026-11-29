@@ -1,0 +1,5 @@
+digraph G {
+  concentrate=true
+  a -> {b c d}; b -> e; a -> e; a -> f; b -> f; e -> f
+  p -> q -> r -> s -> t; p -> t; p -> s; p -> r
+}
