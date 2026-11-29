@@ -101,6 +101,24 @@ object NodeSize:
     if w == Double.MaxValue && h == Double.MaxValue then 0.05 // DEF_POINT
     else if m > 0.0 then math.max(m, 0.0003) else m // MIN_POINT
 
+  /** `point_init` vertices: the radius (points) of each drawn periphery,
+    * innermost first. The first radius is half the diameter. Each next
+    * periphery adds GAP. A point with `peripheries=0` gets one radius:
+    * point_gencode then draws one ring. */
+  def pointRadii(n: RNode): Vector[Double] =
+    val peris = peripheriesOf(n)
+    var p     = pointDiamIn(n) * PointsPerInch / 2.0
+    val b     = Vector.newBuilder[Double]
+    b += p
+    var j = 1
+    while j < peris do
+      p += Gap; b += p; j += 1
+    b.result()
+
+  /** `point_init`: the final diameter (inches) = PS2INCH(2·P.x) of the
+    * outermost periphery. */
+  private def pointSizeIn(n: RNode): Double = 2.0 * pointRadii(n).last / PointsPerInch
+
   /** Number of concentric peripheries actually drawn — shape default, overridden
     * by an explicit `peripheries` attr (late_int, ≥ 0). Consumed by both the
     * size (each extra periphery adds GAP to the radius) and the svg draw. */
@@ -439,7 +457,7 @@ object NodeSize:
     val shapeName = n.attrs.getOrElse("shape", "ellipse")
     val sn        = shapeName.toLowerCase
     if sn == "point" then
-      val d = pointDiamIn(n) // circle: width == height == diameter, no label pad
+      val d = pointSizeIn(n) // circle: width == height == diameter, no label pad
       return Some(Size(In(d), In(d)))
     if sn == "record" || sn == "mrecord" then
       val fixed = n.attrs.getOrElse("fixedsize", "false").toLowerCase match

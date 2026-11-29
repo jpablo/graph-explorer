@@ -1047,8 +1047,13 @@ object Svg:
             // shape=point (point_init): implicitly style=filled with the pen
             // colour, and an empty label — a small filled circle.
             val isPoint = n.attrs.get("shape").contains("point")
+            // point_gencode: fill = findFillDflt(n, "black") = fillcolor, else
+            // color, else black.
+            val pointFill =
+              n.attrs.get("fillcolor").filter(_.nonEmpty)
+                .orElse(n.attrs.get("color").filter(_.nonEmpty)).getOrElse("black")
             val fill = fillPaint(
-              if isPoint then n.attrs.get("color").getOrElse("black")
+              if isPoint then pointFill
               else if styles.contains("filled") then
                 n.attrs.get("fillcolor").orElse(n.attrs.get("color")).getOrElse("lightgrey")
               else "none")
@@ -1171,10 +1176,23 @@ object Svg:
                   // draws periphery 0 first). doublecircle ⇒ 2 rings (18, 22).
                   val peris = NodeSize.peripheriesOf(n)
                   val gap   = 4.0 // const.h GAP
+                  // point_gencode: the point_init radii; peripheries=0 draws
+                  // one ring with the pen in the fill colour. poly_gencode:
+                  // peripheries=0 and filled draws one ring with a
+                  // transparent pen.
+                  val pointR = if isPoint then NodeSize.pointRadii(n) else Vector.empty
+                  val noRing = peris == 0 && (isPoint || fill != "none")
+                  val ringStroke =
+                    if !noRing then stroke
+                    else if isPoint then strokeSplit(pointFill)._1
+                    else "none"
                   var j     = 0
-                  while j < peris do
-                    val off = gap * (peris - 1 - j) // inner ring is smallest
-                    sb ++= s"""<ellipse fill="$fill" stroke="$stroke"$swAttr cx="${d2(x)}" cy="${d2(-cy)}" rx="${d2(rx - off)}" ry="${d2(ry - off)}"/>\n"""
+                  while j < peris || (noRing && j == 0) do
+                    val off = gap * math.max(peris - 1 - j, 0) // inner ring is smallest
+                    val (erx, ery) = if isPoint then (pointR(j), pointR(j)) else (rx - off, ry - off)
+                    // fill innermost periphery only (poly_gencode, point_gencode)
+                    val ef = if j == 0 then fill else "none"
+                    sb ++= s"""<ellipse fill="$ef" stroke="$ringStroke"$swAttr cx="${d2(x)}" cy="${d2(-cy)}" rx="${d2(erx)}" ry="${d2(ery)}"/>\n"""
                     j += 1
                   if shapeName == "Mcircle" then
                     // Mcircle_hack: two horizontal chords near top/bottom
