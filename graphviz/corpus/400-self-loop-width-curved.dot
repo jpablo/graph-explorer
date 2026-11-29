@@ -1,0 +1,8 @@
+digraph G {
+  splines=curved
+  a -> a; a -> b; a -> c
+  b [shape=box]; b -> b [label=loop]; b -> d
+  c [shape=hexagon]; c -> c; c -> c; c -> d
+  d [shape=doublecircle]; d -> d; d -> e
+  e [shape=Mcircle]; e -> e
+}

@@ -159,4 +159,30 @@ class DiagramSettingsSpec extends FunSuite:
       """"pos": "e,57.796,252.59 100.43,294.63 90.541,284.88 77.26,271.78 65.961,260.64""""
     ))
 
+  // poly_gencode and output.c read ND_lw + ND_rw. With splines=none (or
+  // curved) in TB, ND_rw keeps the self-loop space: the json0 width grows,
+  // and the drawn polygon or ellipse stretches in x. A record and a point
+  // do not stretch.
+  test("splines=none: a self-loop node keeps the self-loop space in its width"):
+    val g = graph("""digraph G {
+  splines=none
+  r [shape=record label="{x|y}"]; r -> r; r -> p
+  p [shape=point]; p -> p
+  t [shape=triangle style=filled fillcolor="red:blue"]; p -> t; t -> t; t -> t [label=two]
+  w [style=wedged fillcolor="red:green"]; t -> w; w -> w
+  m [shape=box style=rounded]; w -> m; m -> m
+}""")
+    val widths = """"width": "[^"]*"""".r.findAllIn(Output.json0(g)).toVector
+    assertEquals(widths, Vector(""""width": "1"""", """"width": "0.3"""", """"width": "1.5539"""", """"width": "1"""", """"width": "1""""))
+    val svg = Svg.svg(g)
+    assert(svg.contains("""<polygon fill="none" stroke="black" points="0.44,-273.7 0.44,-323.3 54.44,-323.3 54.44,-273.7 0.44,-273.7"/>"""), svg)
+    assert(svg.contains("""<ellipse fill="black" stroke="black" cx="27.44" cy="-234.4" rx="1.8" ry="1.8"/>"""), svg)
+    assert(svg.contains("""<polygon fill="url(#node3_l_0)" stroke="black" points="27.44,-195.6 -28.5,-158.4 83.38,-158.4 27.44,-195.6"/>"""), svg)
+    assert(svg.contains("""<ellipse fill="none" stroke="black" cx="27.44" cy="-91" rx="36" ry="18"/>"""), svg)
+    assert(svg.contains("""<path fill="none" stroke="black" d="M51.44,-36C51.44,-36 3.44,-36 3.44,-36 -2.56,-36 -8.56,-30 -8.56,-24 -8.56,-24 -8.56,-12 -8.56,-12 -8.56,-6 -2.56,0 3.44,0 3.44,0 51.44,0 51.44,0 57.44,0 63.44,-6 63.44,-12 63.44,-12 63.44,-24 63.44,-24 63.44,-30 57.44,-36 51.44,-36"/>"""), svg)
+
+  test("splines=curved, rankdir=LR: translate_drawing resets the width"):
+    val js = Output.json0(graph("digraph { splines=curved; rankdir=LR; a -> a; a -> b }"))
+    assert(!js.contains(""""width": "1""""), js)
+
 end DiagramSettingsSpec
