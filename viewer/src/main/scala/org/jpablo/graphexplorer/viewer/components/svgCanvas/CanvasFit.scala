@@ -64,9 +64,23 @@ object CanvasFit:
     *
     * It is empty when the drawing has no mark with a size, or when the svg has no screen transform (it is not in
     * the document, or it does not show).
+    *
+    * The function measures at a zoom of 1, with no pan: the viewBox then fills the SVG box. It removes the transform
+    * of the canvas for the measure, and it puts the transform back before it returns. The browser paints neither
+    * change. The measure must not use the zoom of now. At a very small zoom, a text is less than 1 px high, and
+    * Chromium on Linux gives it a box of approximately 1 px. The inverse of the screen transform then makes that
+    * error approximately 100 times larger. Two cases had this zoom: the drawing after the empty drawing (Auto shows
+    * the empty drawing at the natural scale, approximately 0.02), and a fit after the smallest zoom.
     */
   def drawingBounds(svg: dom.svg.SVG): Option[BBox] =
-    val group       = CanvasRoot.mainGroup(svg)
+    val group     = CanvasRoot.mainGroup(svg)
+    val transform = Option(group.getAttribute("transform"))
+    group.removeAttribute("transform")
+    try drawingBoundsNow(svg, group)
+    finally transform.foreach(group.setAttribute("transform", _))
+
+  /** The bounds of the drawing of `svg` with the transform of now of `group` (see [[drawingBounds]]). */
+  private def drawingBoundsNow(svg: dom.svg.SVG, group: dom.svg.G): Option[BBox] =
     val backgrounds = backgroundsOf(group)
     var left        = Double.PositiveInfinity
     var top         = Double.PositiveInfinity

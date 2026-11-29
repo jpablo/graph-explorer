@@ -108,6 +108,19 @@ class FitAxisSpec extends FunSuite with TestHelpers with LoggedChecks:
         check(near(d.bottom, bottomMargin), s"after the open the bottom of the drawing is not at the bottom margin: $d")
         check(d.centeredAcross, s"after the open the drawing is not centered across: $d")
 
+  // The fit measures the screen boxes of the marks. At a very small zoom, Chromium on Linux gives a text box of
+  // approximately 1 px for a text of less than 1 px. The measure must not depend on the zoom before the fit.
+  test("f after the smallest zoom fits the drawing"):
+    withCanvas("fit-axis-min-zoom", tall): p =>
+      (1 to 60).foreach(_ => p.state.zoomOut())
+      afterMicrotasks(p.key("f"))
+        .flatMap(_ => afterMicrotasks(p.drawn))
+        .map: d =>
+          check(near(d.height, innerH), s"after f the tall drawing is not the canvas height minus the top and bottom margins: $d")
+          check(near(d.top, sideMargin), s"after f the top of the tall drawing is not at the margin: $d")
+          check(near(d.bottom, bottomMargin), s"after f the bottom of the tall drawing is not at the bottom margin: $d")
+          check(d.centeredAcross, s"after f the drawing is not centered across: $d")
+
   test("h still hides the selection, and ⇧H does not hide it"):
     withCanvas("fit-axis-hide", tall): p =>
       val n1 = NodeId("n1")
