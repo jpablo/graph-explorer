@@ -8,7 +8,10 @@ import org.jpablo.graphexplorer.gxcore.layout.BendPath.Vec
 import org.jpablo.graphexplorer.gxcore.layout.FreePlacement.Box
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint, NodePlace}
 import org.jpablo.graphexplorer.library.LoggedChecks
-import org.jpablo.graphexplorer.viewer.backends.graphviz.BendRender
+import org.jpablo.graphexplorer.graphviz.html.ImageDim
+import org.jpablo.graphexplorer.viewer.backends.graphviz.{BendRender, Graphviz, SvgWithPositions}
+import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.VizJS
+import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.components.selection.{GraphvizSelectionStrategy, SelectableElement}
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, NodeId}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
@@ -16,6 +19,7 @@ import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
+import scala.util.Try
 
 /** The drawing of a free layout (ADR 0004): the bugs C1 to C9 of the review of the manual mode.
   *
@@ -315,11 +319,73 @@ class ManualDrawingSpec extends FunSuite with TestHelpers with LoggedChecks:
         same(view.layout, before, "one undo did not remove the bend")
         check(view.layout.arrows.isEmpty, s"one undo kept the bend: ${view.layout.arrows}")
 
+  // ------------------------------------------------------------ D1: the box of a collapsed group
+
+  /** A Graphviz that counts each render of a drawing (`textToSvg`). The parse of the text is not a render. */
+  private def countingGraphviz(count: () => Unit): Future[Graphviz] =
+    VizJS.instance().toFuture.map: viz =>
+      new Graphviz(viz):
+        override def textToSvg(dot: DotText, images: ImageDim.Table): Try[SvgWithPositions] =
+          count()
+          super.textToSvg(dot, images)
+
+  private val d1Source =
+    """digraph G {
+      |  subgraph cluster_g { label="Group"; a; b }
+      |  a -> b
+      |  b -> c
+      |  c -> d
+      |}""".stripMargin
+
+  // Found on 2026-11-28. The render computed a place for the box of a collapsed group, and the layout did not store
+  // it. Thus each render of a manual diagram with a collapsed group drew the diagram two times.
+  test("D1: a render of a manual diagram with a collapsed group calls Graphviz once when the box does not change"):
+    var renders = 0
+    val owner   = ManualOwner()
+    countingGraphviz(() => renders += 1)
+      .flatMap: graphviz =>
+        given Owner = owner
+        val state   = ViewerState(ViewTarget.diagram("manual-d1-count"), graphviz, initialSource = Some(d1Source))
+        val drawing = state.svgWithPositions.observe
+        def group   = state.fullGraphNow().membership(NodeId("a"))
+        def box     = group.flatMap(g => drawing.now().flatMap(_.nodePositions.get(g.value)))
+        def moveD(y: Double): Future[Int] =
+          val n0 = renders
+          state.history.markGesture()
+          state.placeNodes(Map(NodeId("d") -> LayoutPoint(200, y)))
+          Waits.after(50).map(_ => renders - n0)
+        Waits
+          .settle(state.fullGraphNow().nodeIds.nonEmpty && drawing.now().nonEmpty, timeoutMs = 10000)
+          .flatMap: _ =>
+            state.history.adoptLayout(pinned("a" -> (0, 0), "b" -> (0, -90), "c" -> (200, 0), "d" -> (200, -90)))
+            check(group.isDefined, "precondition: a is not in a group")
+            state.toggleGroupCollapsed(group.get)
+            Waits.settle(box.isDefined).flatMap(_ => Waits.after(50))
+          .flatMap: _ =>
+            check(box.isDefined, s"precondition: the drawing has no box for the collapsed group: ${state.visibleGraphNow().nodeIds}")
+            Future.unit
+          .flatMap(_ => moveD(-180))
+          .flatMap: withMembers =>
+            check(withMembers == 1, s"with stored members, one render of the diagram called Graphviz $withMembers times")
+            // The box sits at the center of the stored places of its members.
+            val offset = state.layoutOffsetNow()
+            box.foreach: p =>
+              check(math.abs(p.x + offset._1 - 0) <= 0.6 && math.abs(p.y + offset._2 - -45) <= 0.6, s"the box is not at the center of its members: $p, $offset")
+            // A group with no stored member: the first render computes the place of the box, and the layout stores it.
+            state.history.adoptLayout(pinned("c" -> (200, 0), "d" -> (200, -90)))
+            Waits.after(100)
+          .flatMap(_ => moveD(-180))
+          .map: withNoMember =>
+            check(withNoMember == 1, s"with no stored member, one render of the diagram called Graphviz $withNoMember times")
+      .transform: outcome =>
+        owner.killSubscriptions()
+        outcome
+
   // ------------------------------------------------------------ C9: the cache key of the thumbnails
 
   test("C9: the cache key of a thumbnail has the version of this drawing rule"):
     val key = ThumbnailRenderer.cacheKeyOf("digraph { a }")
-    check(key.startsWith("thumb-v3\u0000"), s"the key has an old version: ${key.takeWhile(_ != '\u0000')}")
+    check(key.startsWith("thumb-v5\u0000"), s"the key has an old version: ${key.takeWhile(_ != '\u0000')}")
     Future.unit
 
 object ManualDrawingSpec:

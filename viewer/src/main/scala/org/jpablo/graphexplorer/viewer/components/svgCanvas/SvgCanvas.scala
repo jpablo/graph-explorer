@@ -170,15 +170,18 @@ def SvgCanvas(
     mouseAction.lastDragMove = Some((end, alt))
     mouseAction.dragCanvas = Some(dragToken)
 
-  /** The start of the look of a drag of nodes on this svg. None when this svg cannot show it. */
-  def beginNodeLook(plan: ManualLayoutOps.NodeDragPlan): Option[NodeDrag] =
+  /** The start of the look of a drag of nodes on this svg, for a press at the client point `pressAt`. None when this
+    * svg cannot show it.
+    */
+  def beginNodeLook(plan: ManualLayoutOps.NodeDragPlan, pressAt: ClientPoint): Option[NodeDrag] =
     val visible = viewerOps.drawnArrowEndsNow()
     val shapes  = BendRender.nodeShapes(mainGroup, nodePositions, nodeSizes)
-    NodeDrag.begin(rawSvg.ref, mainGroup, strategy, plan, visible, edgePositions, shapes, viewerOps.bendsNow)
+    NodeDrag.begin(rawSvg.ref, mainGroup, strategy, plan, pressAt, visible, edgePositions, shapes, viewerOps.bendsNow)
 
-  /** The node of the full graph under the target of a press. A collapsed group box is not a node of the full graph,
-    * so a press on it keeps its old meaning. The search starts at the target itself: the label of a Mermaid node is
-    * HTML in a `foreignObject`, and a search of svg elements only does not find it.
+  /** The node under the target of a press: a node of the full graph, or the box of a collapsed group. A collapsed
+    * group is a node of the drawing, and a press on its box acts as a press of the group (ADR 0004): a click selects
+    * the box, and a drag moves the members of the group. The search starts at the target itself: the label of a
+    * Mermaid node is HTML in a `foreignObject`, and a search of svg elements only does not find it.
     */
   def pressedNode(target: dom.EventTarget): Option[NodeId] =
     target match
@@ -186,7 +189,7 @@ def SvgCanvas(
         Option(el.closest(strategy.nodeSelector))
           .flatMap(SelectableElement.fromDomElement(_, strategy))
           .flatMap(_.nodeId)
-          .filter(viewerOps.isGraphNodeNow)
+          .filter(viewerOps.isPressableNodeNow)
       case _ => None
 
   /** The group of the full graph whose box is under a press at the client point `at`, and not a node or an arrow in
@@ -210,17 +213,7 @@ def SvgCanvas(
         Option(el.closest(strategy.allSelector)) match
           case Some(hit) => Some(hit).filter(strategy.isCluster).flatMap(groupOf)
           case None if viewerOps.drawsFreeLayoutNow && onBackground(el) =>
-            mainGroup
-              .querySelectorAll(strategy.clusterSelector)
-              .toSeq
-              .collect { case c: dom.Element => c }
-              .flatMap: c =>
-                Option(c.querySelector("polygon, path")).map(_.getBoundingClientRect()).collect:
-                  case r if at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom => (c, r.width * r.height)
-              .sortBy(_._2)
-              .iterator
-              .flatMap((c, _) => groupOf(c))
-              .nextOption()
+            GroupBoxes.innermostAt(mainGroup, strategy, at, viewerOps.isGraphGroupNow)
           case None => None
       case _ => None
 
@@ -243,15 +236,15 @@ def SvgCanvas(
         // The press becomes a drag. It is not the first click of a double-click.
         forgetClick()
         val plan = viewerOps.startNodeDrag(a.pressed)
-        val drag = plan.flatMap(beginNodeLook)
+        val drag = plan.flatMap(beginNodeLook(_, a.rect.start))
         nodeDrag = drag
         followDrag(end, alt)
-        drag.foreach(_.update(end.x - a.rect.start.x, end.y - a.rect.start.y, alt))
+        drag.foreach(_.update(end, alt))
         val phase = if drag.isDefined then NodePress.Dragging else NodePress.Inert
         mouseAction.start(a.copy(rect = a.rect.update(end, a.rect.shift), alt = alt, phase = phase, plan = plan.filter(_ => drag.isDefined)))
       case NodePress.Dragging =>
         mouseAction.lastDragMove = Some((end, alt))
-        nodeDrag.foreach(_.update(end.x - a.rect.start.x, end.y - a.rect.start.y, alt))
+        nodeDrag.foreach(_.update(end, alt))
       case _ => ()
 
   /** The release of a press on a node or on a group box: a click selects, and a drag stores one move. */
@@ -298,7 +291,9 @@ def SvgCanvas(
   def layoutToSvg(p: LayoutPoint): BendPath.Vec = BendRender.toSvg(p, viewerOps.layoutOffsetNow())
 
   /** The arrow of a press on the path of the selected arrow: in a free layout, a drag there adds a bend. Shift keeps
-    * the meaning of a click with Shift (a change of the selection).
+    * the meaning of a click with Shift (a change of the selection). An arrow with no key in the layout (an arrow to
+    * the box of a collapsed group, which the full graph does not have) cannot store a bend, so a press on it is not a
+    * press of a bend.
     */
   def pressedBendPath(ev: dom.MouseEvent): Option[ArrowId] =
     if ev.shiftKey || !viewerOps.drawsFreeLayoutNow then None
@@ -308,7 +303,7 @@ def SvgCanvas(
           Option(el.closest(strategy.edgeSelector))
             .flatMap(SelectableElement.fromDomElement(_, strategy))
             .flatMap(_.arrowId)
-            .filter(id => selection.now().size == 1 && selection.now().contains(id))
+            .filter(id => selection.now().size == 1 && selection.now().contains(id) && viewerOps.arrowKeyNow(id).isDefined)
         case _ => None
 
   /** A press on the handle of the bend `index` of the arrow `arrow`. A second press soon after a click is a
@@ -359,13 +354,15 @@ def SvgCanvas(
         shape     = BendRender.nodeShapes(mainGroup, nodePositions, nodeSizes)
         source   <- shape(from)
         target   <- shape(to)
-        ctm      <- Option(mainGroup.getScreenCTM()).filter(m => m.a != 0 && m.d != 0)
+        start    <- screenMatrix()
         base      = viewerOps.bendsNow(a.arrow)
         if a.insert || base.indices.contains(a.index)
       yield
         val (ox, oy) = viewerOps.layoutOffsetNow()
+        // Each move reads the screen matrix again: a zoom or a pan during the drag (a pinch, the wheel) keeps the bend
+        // under the pointer. With no matrix, the matrix of the start applies.
         def toLayout(at: ClientPoint): LayoutPoint =
-          val local = at.toSvgPoint(ctm)
+          val local = at.toSvgPoint(screenMatrix().getOrElse(start))
           LayoutPoint(local.x + ox, -local.y + oy)
         def drawingToLayout(x: Double, y: Double) = BendPath.Vec(x + ox, y + oy)
         val pressAt = toLayout(a.rect.start)
@@ -377,6 +374,9 @@ def SvgCanvas(
             (at, pressAt)
           else (a.index, base(a.index))
         BendControls.BendDrag(mainGroup, edge, position, source, target, a.arrow, base, index, a.insert, origin, pressAt, toLayout, layoutToSvg)
+
+  /** The screen matrix of the drawing group now, or None when it has no use (the svg is not in the document). */
+  def screenMatrix(): Option[dom.SVGMatrix] = Option(mainGroup.getScreenCTM()).filter(m => m.a != 0 && m.d != 0)
 
   /** A move of the pointer during a press on a bend or on the path. The action changes only at a change of phase. */
   def onBendPressMove(a: MoveBendAction, end: ClientPoint, alt: Boolean): Unit =
@@ -432,11 +432,11 @@ def SvgCanvas(
     (mouseAction.now(), mouseAction.lastDragMove) match
       case (a: MoveNodesAction, Some((end, alt))) if a.phase == NodePress.Dragging && nodeDrag.isEmpty =>
         // The new drawing can have a different offset from the layout.
-        nodeDrag = a.plan.flatMap(p => beginNodeLook(p.copy(offset = viewerOps.layoutOffsetNow())))
+        nodeDrag = a.plan.flatMap(p => beginNodeLook(p.copy(offset = viewerOps.layoutOffsetNow()), a.rect.start))
         nodeDrag match
           case Some(drag) =>
             mouseAction.dragCanvas = Some(dragToken)
-            drag.update(end.x - a.rect.start.x, end.y - a.rect.start.y, alt)
+            drag.update(end, alt)
           case None => stopDrag()
       case (a: MoveBendAction, Some((end, alt))) if a.phase == NodePress.Dragging && bendDrag.isEmpty =>
         bendDrag = beginBendDrag(a)
@@ -772,6 +772,31 @@ def SvgCanvas(
       )
     }
 end SvgCanvas
+
+/** The boxes of the groups of a drawing (ADR 0004). */
+object GroupBoxes:
+
+  /** The group whose drawn box is the smallest box that holds the client point `at`, and for which `isGroup` is true.
+    * A nested box is smaller than its parent, so a point in it gives the nested group.
+    *
+    * Graphviz draws the border of a group with `fill="none"`, and an svg shape with no fill takes no pointer events
+    * inside it. Thus this is a test of the geometry, and not a hit test. A press on the background of a free layout
+    * (see `SvgCanvas.pressedGroup`) and a new node at a point (see `ManualLayoutOps.groupAtLayoutPointNow`) use it.
+    */
+  def innermostAt(mainGroup: dom.Element, strategy: SelectableElementStrategy, at: ClientPoint, isGroup: GroupId => Boolean): Option[GroupId] =
+    mainGroup
+      .querySelectorAll(strategy.clusterSelector)
+      .toSeq
+      .collect { case c: dom.Element => c }
+      .flatMap: c =>
+        Option(c.querySelector("polygon, path")).map(_.getBoundingClientRect()).collect:
+          case r if at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom => (c, r.width * r.height)
+      .sortBy(_._2)
+      .iterator
+      .flatMap((c, _) => SelectableElement.fromDomElement(c, strategy).flatMap(_.groupId).filter(isGroup))
+      .nextOption()
+
+end GroupBoxes
 
 /** What a press did in `handleElementClick`. */
 private enum ClickResult derives CanEqual:

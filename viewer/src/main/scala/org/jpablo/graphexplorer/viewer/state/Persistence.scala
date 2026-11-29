@@ -491,7 +491,10 @@ trait Persistence:
       format = Some(formatSelection.now().toString),
       metadata = metadata.now(),
       name = storedName.now(),
-      layout = layout.now()
+      layout = layout.now(),
+      // A stored layout that this build cannot read stays while the layout of the view is empty: the person did not
+      // change the layout. A change replaces it, and an undo back to the empty layout gives it back (ADR 0004).
+      unreadLayout = persistence.initial.unreadLayout.filter(_ => layout.now() == DiagramLayout.empty)
     )
 
   /** Save this diagram, because the person asked (§11).
@@ -543,6 +546,10 @@ trait Persistence:
     */
   def initializePersistence(): Unit =
     restorePersistedState()
+    // The view tells the person one time about a stored layout that this build cannot read. The alert of the view
+    // listens only after the view mounts, so the message goes after the current task.
+    if persistence.initial.unreadLayout.isDefined then
+      scala.scalajs.js.timers.setTimeout(0)(errorBus.emit(Persistence.UnreadLayoutMessage)): Unit
     Transaction(_ => phases.applyAutoDetectNow())
     Transaction(_ => setupStateSynchronization())
     attachToSession()
@@ -557,6 +564,11 @@ trait Persistence:
   def closePersistence(): Unit = persistence.close()
 
 object Persistence:
+
+  /** The message when the stored layout of a browser diagram is from a newer version of the app (ADR 0004). */
+  val UnreadLayoutMessage: String =
+    "The layout of this diagram is from a newer version of Graph Explorer, and this version cannot read it. " +
+      "The diagram shows the automatic layout, and the stored layout stays. A change of the layout here replaces it."
 
   /** The longest time that a view holds its first drawing for the read of its layout (`followLayout`). A read of a
     * side file through the shell usually ends in a few milliseconds. This limit is for a shell that does not reply.
@@ -583,7 +595,12 @@ final case class DiagramSnapshot(
     /** The stored positions of the nodes (ADR 0004). A file keeps them in its side file, and a browser diagram in
       * its entry.
       */
-    layout:   DiagramLayout = DiagramLayout.empty
+    layout:   DiagramLayout = DiagramLayout.empty,
+    /** The stored text of a browser layout that this build cannot read, for example a newer `version` after a
+      * downgrade (ADR 0004). The diagram then has the empty layout. A write keeps this text while the layout is
+      * empty, so an autosave does not remove the layout of the newer build. A change of the layout replaces it.
+      */
+    unreadLayout: Option[String] = None
 ) derives CanEqual
 
 object DiagramSnapshot:
@@ -663,23 +680,27 @@ object DiagramSnapshot:
       locked = m.locked,
       tags = m.tags,
       notes = m.notes,
-      layout = if snapshot.layout == DiagramLayout.empty then "" else DiagramLayout.render(snapshot.layout)
+      layout =
+        if snapshot.layout != DiagramLayout.empty then DiagramLayout.render(snapshot.layout)
+        else snapshot.unreadLayout.getOrElse("")
     )
 
-  /** The layout of a stored text. A text that this build cannot read (a newer version) gives no layout, with a
-    * warning in the console. Only this viewer writes the browser library, so a newer version occurs only after a
-    * downgrade of the web app.
+  /** The layout of a stored text, and the text when this build cannot read it. A text that this build cannot read (a
+    * newer version) gives no layout, with a warning in the console. The snapshot keeps the text
+    * ([[DiagramSnapshot.unreadLayout]]), so the next write gives it back. Only this viewer writes the browser library,
+    * so a newer version occurs only after a downgrade of the web app.
     */
-  private def layoutOf(text: String): DiagramLayout =
-    if text.isEmpty then DiagramLayout.empty
+  private def layoutOf(text: String): (DiagramLayout, Option[String]) =
+    if text.isEmpty then (DiagramLayout.empty, None)
     else
       DiagramLayout.parse(text) match
-        case Right(layout) => layout
+        case Right(layout) => (layout, None)
         case Left(message) =>
           dom.console.warn(s"The layout of a diagram does not load: $message")
-          DiagramLayout.empty
+          (DiagramLayout.empty, Some(text))
 
   private def fromStored(stored: Stored): DiagramSnapshot =
+    val (layout, unread) = layoutOf(stored.layout)
     DiagramSnapshot(
       source = stored.source,
       format = stored.format,
@@ -694,7 +715,8 @@ object DiagramSnapshot:
         notes = stored.notes
       ),
       name = stored.projectName,
-      layout = layoutOf(stored.layout)
+      layout = layout,
+      unreadLayout = unread
     )
 
 case class ViewerSettings(

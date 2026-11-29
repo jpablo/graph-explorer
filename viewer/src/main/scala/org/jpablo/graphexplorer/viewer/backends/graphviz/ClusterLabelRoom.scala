@@ -13,6 +13,10 @@ import org.scalajs.dom
   *   - The box has a margin of 8 points around its nodes and around the box of each child group.
   *   - The box gets a band for the label: at the top (the default), or at the bottom for `labelloc=b`. The label goes
   *     to the middle of the band. `labeljust=l` puts it at the left, `labeljust=r` at the right, else at the center.
+  *   - When the band covers a drawn node that is not in the group, the band goes to the other side of the box (the
+  *     bottom for a top label, the top for `labelloc=b`). When the band covers a node on each side, the band stays on
+  *     its side, and the drawing names the node and the group (`SvgWithPositions.bandCover`). A pinned node never
+  *     moves: the person put it there.
   *   - The box is at least as wide as the label and its two margins.
   *   - The sheet of the drawing and the size of the SVG grow, so that they hold each box.
   *
@@ -92,6 +96,8 @@ object ClusterLabelRoom:
     def width: Double              = x1 - x0
     def grow(d: Double): Box       = Box(x0 - d, y0 - d, x1 + d, y1 + d)
     def union(other: Box): Box     = Box(x0 min other.x0, y0 min other.y0, x1 max other.x1, y1 max other.y1)
+    /** True when the two boxes have a common part with an area. */
+    def intersects(other: Box): Boolean = x0 < other.x1 && other.x0 < x1 && y0 < other.y1 && other.y0 < y1
 
   private object Box:
     def around(points: Seq[Vec]): Option[Box] =
@@ -106,6 +112,13 @@ object ClusterLabelRoom:
   def applyTo(drawn: SvgWithPositions): SvgWithPositions =
     val root     = drawn.svg.ref
     val groups   = drawn.groupLabels
+    // The box of each drawn node, in the frame of the SVG.
+    val nodeBoxes = drawn.nodePositions.toVector.sortBy(_._1).map: (id, p) =>
+      val (w, h) = drawn.nodeSizes.getOrElse(id, (54.0, 36.0))
+      id -> Box(p.x - w / 2, -p.y - h / 2, p.x + w / 2, -p.y + h / 2)
+    // The side of the band of each group with a label: true for the top.
+    val sides  = scala.collection.mutable.Map.empty[String, Boolean]
+    val covers = scala.collection.mutable.Map.empty[String, String]
     val all      = root.querySelectorAll("g.cluster").toSeq.collect { case e: dom.Element => e }
     def nameOf(e: dom.Element) = Option(e.querySelector("title")).map(_.textContent)
     val (empty, clusters) = all.partition(e => nameOf(e).flatMap(groups.get).exists(_.empty))
@@ -127,7 +140,23 @@ object ClusterLabelRoom:
           val content =
             drawnChildren(name, seen + name).flatMap(c => boxOf(c, seen + name)).foldLeft(frame.grow(Margin)): (b, child) =>
               b.union(child.grow(Margin))
-          val box = groups.get(name).flatMap(_.size).fold(content)((w, h) => withLabel(content, w, h, groups(name)))
+          val box = groups.get(name).flatMap(_.size).fold(content): (w, h) =>
+            val label = groups(name)
+            // The drawn nodes that are not in the group, and that the band covers on the side `top`. A node that the
+            // box covers also with no band does not count: the other side does not help it.
+            def covered(top: Boolean): Vector[String] =
+              val full = withLabel(content, w, h, top)
+              nodeBoxes.collect:
+                case (id, b) if !label.nodes.contains(id) && full.intersects(b) && !content.intersects(b) => id
+            val first = covered(label.top)
+            val top =
+              if first.isEmpty then label.top
+              else if covered(!label.top).isEmpty then !label.top
+              else
+                covers(name) = first.head
+                label.top
+            sides(name) = top
+            withLabel(content, w, h, top)
           boxes(name) = box
           box
 
@@ -143,24 +172,31 @@ object ClusterLabelRoom:
           (w, h)   <- label.size
           old      <- label.center
         do
-          val next = labelCenter(box, w, label)
+          val next = labelCenter(box, w, label, sides.getOrElse(name, label.top))
           val from = Vec(old.x, -old.y)
           moveLabel(cluster, shape, Box(from.x - w / 2, from.y - h / 2, from.x + w / 2, from.y + h / 2), next - from)
     growSheet(root, boxes.values.toSeq)
-    drawn
+    // The places of a new node (`FreePlaces`) use the side of the band of the drawing.
+    val labels = groups.map((name, label) => name -> sides.get(name).fold(label)(top => label.copy(top = top)))
+    val cover = covers.toVector.sortBy(_._1).headOption.map: (name, node) =>
+      val text = drawnByName.get(name).flatMap(c => Option(c.querySelector("text")).map(_.textContent.trim)).filter(_.nonEmpty)
+      (node, text.getOrElse(name))
+    drawn.copy(groupLabels = labels, bandCover = cover)
 
-  /** The box `content` with a band for a label of `w` by `h` points, and at least as wide as the label. */
-  private def withLabel(content: Box, w: Double, h: Double, label: GroupLabel): Box =
+  /** The box `content` with a band for a label of `w` by `h` points, at the top or at the bottom, and at least as
+    * wide as the label.
+    */
+  private def withLabel(content: Box, w: Double, h: Double, top: Boolean): Box =
     val band  = h + Margin
-    val tall  = if label.top then content.copy(y0 = content.y0 - band) else content.copy(y1 = content.y1 + band)
+    val tall  = if top then content.copy(y0 = content.y0 - band) else content.copy(y1 = content.y1 + band)
     val extra = (w + 2 * Margin - tall.width) max 0.0
     tall.copy(x0 = tall.x0 - extra / 2, x1 = tall.x1 + extra / 2)
 
   /** The center of the label in the box, in the frame of the SVG. */
-  private def labelCenter(box: Box, w: Double, label: GroupLabel): Vec =
+  private def labelCenter(box: Box, w: Double, label: GroupLabel, top: Boolean): Vec =
     val h    = label.size.fold(0.0)(_._2)
     val band = h + Margin
-    val y    = if label.top then box.y0 + band / 2 else box.y1 - band / 2
+    val y    = if top then box.y0 + band / 2 else box.y1 - band / 2
     val x = label.just match
       case 'l' => box.x0 + Margin + w / 2
       case 'r' => box.x1 - Margin - w / 2

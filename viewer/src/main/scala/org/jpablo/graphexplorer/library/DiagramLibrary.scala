@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.library
 
 import com.raquo.laminar.api.L.*
+import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
 import org.jpablo.graphexplorer.viewer.backends.DiagramLanguages
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, ThumbnailView}
@@ -59,6 +60,8 @@ trait DiagramLibrary extends LibraryListing:
 
   def createEmptyDiagram(name: String): DiagramId
 
-  def createDiagram(name: String, source: String): DiagramId
+  /** Make a new diagram with its name, its source and its layout (ADR 0004), and write them at once. */
+  def createDiagram(name: String, source: String, layout: DiagramLayout = DiagramLayout.empty): DiagramId
 
-  def findDiagramBySource(dot: String): Option[DiagramId]
+  /** A diagram with the source `dot`. With `layout`, the diagram must also have that layout. */
+  def findDiagramBySource(dot: String, layout: Option[DiagramLayout] = None): Option[DiagramId]

@@ -315,12 +315,18 @@ case class ViewerGraph(
     * @return
     *   A new ViewerGraph with the specified arrows reversed.
     */
-  def reverseArrows(elementIds: ElementIds): ViewerGraph =
+  def reverseArrows(elementIds: ElementIds): ViewerGraph = reverseArrowsWithIds(elementIds)._1
+
+  /** Reverse the arrows of `elementIds`, as [[reverseArrows]] does, and give the new id of each reversed arrow, by its
+    * old id. The layout of a free layout uses the map: the bends of an arrow go to its new key (ADR 0004).
+    */
+  def reverseArrowsWithIds(elementIds: ElementIds): (ViewerGraph, Map[ArrowId, ArrowId]) =
     val arrowIdsToReverse = elementIds.classify.arrows
 
-    arrowIdsToReverse.foldLeft(this): (currentGraph, arrowId) =>
+    arrowIdsToReverse.foldLeft((this, Map.empty[ArrowId, ArrowId])): (acc, arrowId) =>
+      val (currentGraph, ids) = acc
       currentGraph.arrows.get(arrowId) match
-        case None                => currentGraph // Arrow not found, skip
+        case None                => acc // Arrow not found, skip
         case Some(originalArrow) =>
           // 1. Remove the original arrow
           val graphWithoutOriginal = currentGraph.modifyArrows.using(_ - arrowId)
@@ -331,8 +337,9 @@ case class ViewerGraph(
           // 3. Create the reversed arrow
           val reversedArrow = Arrow(newSource, newTarget, attributes = originalArrow.attributes, seq = newSeq)
           // 4. Add the reversed arrow, carrying its cluster ownership across the id change
-          graphWithoutOriginal.modifyArrows.using(_ + (reversedArrow.id -> reversedArrow))
+          val next = graphWithoutOriginal.modifyArrows.using(_ + (reversedArrow.id -> reversedArrow))
             .rekeyArrowMembership(arrowId, reversedArrow.id)
+          (next, ids + (arrowId -> reversedArrow.id))
 
   /** Smart connection behavior for adding nodes.
     *
@@ -345,6 +352,28 @@ case class ViewerGraph(
     * @return
     *   A tuple of (updated graph, new node ID, optional arrow ID)
     */
+  /** Add a new node in the group `group` (None: no group). With `linked`, an arrow joins the new node and that node:
+    * from `linked` to the new node for `forward`, and from the new node to `linked` for `backward`.
+    *
+    * A new node at a point of a free layout uses this (ADR 0004): the point gives the group, and a selected node gives
+    * the arrow.
+    */
+  def addNodeInGroup(
+      group:      Option[GroupId],
+      linked:     Option[NodeId],
+      attributes: Attributes,
+      direction:  ArrowDirection
+  ): (ViewerGraph, NodeId, Option[ArrowId]) =
+    val nodeId   = nextNodeId()
+    val withNode = addNodeWithId(nodeId, group, attributes)
+    linked match
+      case None => (withNode, nodeId, None)
+      case Some(other) =>
+        val (newGraph, arrow) = direction match
+          case ArrowDirection.forward  => withNode.addArrow(other, nodeId)
+          case ArrowDirection.backward => withNode.addArrow(nodeId, other)
+        (newGraph, nodeId, Some(arrow.id))
+
   def addNodeWithSmartConnection(
       selectedElementId: Option[ElementId],
       attributes:        Attributes,

@@ -5,8 +5,10 @@ import com.raquo.laminar.api.features.unitArrows
 import com.raquo.laminar.nodes.ChildNode
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.{Commands, toSvgPoint}
+import org.jpablo.graphexplorer.viewer.components.selection.GraphvizSelectionStrategy
 import org.jpablo.graphexplorer.viewer.components.scene3d.Scene3D
 import org.jpablo.graphexplorer.viewer.desktop.DesktopDrop
+import org.jpablo.graphexplorer.viewer.models.GroupId
 import org.jpablo.graphexplorer.viewer.state.{CanvasTransform, EditorNotice, FitMode, ManualLayoutOps, UndoOps, ViewerState}
 import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, DistanceUtils, Platform, TransferItems}
 import org.jpablo.graphexplorer.viewer.widgets.{Button, IconButtonTitled, Tooltip, TooltipPos, primary, tiny}
@@ -57,7 +59,8 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
         drawingPoint = at => drawingPointAt(container.ref, at),
         drawingOrigin = () => drawingOriginOf(container.ref),
         pointer = () => pointer,
-        visibleCenter = () => visibleCenterOf(container.ref)
+        visibleCenter = () => visibleCenterOf(container.ref),
+        groupAt = p => groupBoxAt(container.ref, p)
       )
       Seq(
         onMountUnmountCallback(
@@ -96,13 +99,23 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
     child.maybe <-- state.editorNotice.signal
       .map(_.filter(n => !n.isError))
       .map(_.map(ViewOnlyChip(_, viewOnlyNudge.events))),
-    onMouseDown --> { _ =>
+    onMouseDown --> { ev =>
       if state.editorNotice.now().exists(n => !n.isError) then viewOnlyNudge.emit(())
+      // The next press on the canvas closes the offer of Freeze. A press on the offer itself does not.
+      val onOffer = ev.target match
+        case el: dom.Element => el.closest(s"#$FreezeOfferId") != null
+        case _               => false
+      if !onOffer then closeFreezeOffer(state)
     },
     // A drag on a node of an automatic layout offers Freeze (ADR 0004). The offer goes away when the diagram becomes
-    // a free layout, for example by the command or by an undo.
+    // a free layout, for example by the command or by an undo. It also goes away when it is stale: a change of the
+    // source, of the graph or of the renderer. Else Freeze then freezes a different diagram, or a diagram with no
+    // positions.
     child.maybe <-- state.freezeOffer.signal.map(Option.when(_)(FreezeOffer(state))),
-    state.hasFreeLayout --> { free => if free && state.freezeOffer.now() then state.freezeOffer.set(false) },
+    state.hasFreeLayout --> { free => if free then closeFreezeOffer(state) },
+    state.sourceText.signal.changes --> { _ => closeFreezeOffer(state) },
+    state.fullGraph.changes --> { _ => closeFreezeOffer(state) },
+    state.currentRenderer.changes --> { _ => closeFreezeOffer(state) },
     // A DOT `URL` or `href` attribute and a Mermaid `click X href` put the
     // element in an svg `<a>` link. A click on the canvas only selects. Thus the
     // canvas cancels the link, so that the window stays on the diagram. The
@@ -127,7 +140,7 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
     // `embedded` makes sure that an embedded view never takes the keys of the page.
     inContext: container =>
       documentEvents(_.onKeyDown).filter(e => !state.embedded && routesToCanvas(e, container.ref)) -->
-        commands.handleKeyDown
+        (e => handleCanvasKey(state, commands, e))
     ,
     documentEvents(_.onKeyUp) --> { e => if isCommandKeyName(e.key) then linksRevealed.set(false) },
     // A window that loses the focus while the key is down (⌘-Tab) gets no
@@ -142,7 +155,7 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
 //    onBlur --> state.mouseAction.inactive(),
     // The keys of the canvas when the canvas has the focus. A handled key stops here, and the document-level
     // listener above ignores a key from inside the canvas. Thus a key runs its command one time.
-    onKeyDown --> commands.handleKeyDown,
+    onKeyDown --> (e => handleCanvasKey(state, commands, e)),
     // ⌘V / Ctrl+V, bound as the browser's own PASTE EVENT rather than as a
     // keyboard shortcut in `handleKeyDown`. Three things fall out of that:
     //   - the text arrives ON the event, so there is no clipboard-read
@@ -222,6 +235,35 @@ private def drawingPointAt(container: dom.Element, at: ClientPoint): Option[(Dou
     Option(CanvasRoot.mainGroup(svg).getScreenCTM()).filter(m => m.a != 0 && m.d != 0).map: ctm =>
       val local = at.toSvgPoint(ctm)
       (local.x, -local.y)
+
+/** The group whose drawn box is the smallest box that holds the point `p` of the drawing (points, the y axis up), or
+  * None outside each box or with no drawing (see `GroupBoxes.innermostAt`). Only a free layout asks, and Graphviz draws
+  * a free layout.
+  */
+private def groupBoxAt(container: dom.Element, p: (Double, Double)): Option[GroupId] =
+  Option(container.querySelector(":scope > svg")).collect { case svg: dom.svg.SVG => svg }.flatMap: svg =>
+    val group = CanvasRoot.mainGroup(svg)
+    Option(group.getScreenCTM()).flatMap: m =>
+      val (x, y) = (p._1, -p._2)
+      val at     = ClientPoint(m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f)
+      GroupBoxes.innermostAt(group, GraphvizSelectionStrategy, at, _ => true)
+
+/** A key for the canvas. Escape with an open offer of Freeze closes the offer, and the key stops there: the same key
+  * does not also clear the selection. Each other key goes to the commands.
+  */
+private def handleCanvasKey(state: ViewerState, commands: Commands, e: dom.KeyboardEvent): Unit =
+  if e.key == "Escape" && state.freezeOffer.now() && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey then
+    e.preventDefault()
+    e.stopPropagation()
+    closeFreezeOffer(state)
+  else commands.handleKeyDown(e)
+
+/** Close the offer of Freeze, if it is open. */
+private def closeFreezeOffer(state: ViewerState): Unit =
+  if state.freezeOffer.now() then state.freezeOffer.set(false)
+
+/** The id of the offer of Freeze on the canvas. */
+private val FreezeOfferId = "gx-freeze-offer"
 
 /** The client point of the point (0, 0) of the drawing group, or None with no drawing. */
 private def drawingOriginOf(container: dom.Element): Option[ClientPoint] =
@@ -342,13 +384,17 @@ private def ViewOnlyChip(notice: EditorNotice, nudge: EventStream[Unit]) =
   */
 private def FreezeOffer(state: ViewerState) =
   div(
-    idAttr := "gx-freeze-offer",
+    idAttr := FreezeOfferId,
     cls    := "floating-toolbar",
     role   := "status",
     span(cls := "gx-freeze-text", "The layout is automatic. Freeze it to move nodes by hand."),
     Button(cls := "gx-freeze-accept", "Freeze layout", onClick --> { _ => state.acceptFreezeOffer() }).tiny.primary,
     IconButtonTitled("bi bi-x", "Close", cls := "gx-freeze-dismiss")(state.freezeOffer.set(false)),
-    onKeyDown.filter(_.key == "Escape") --> { _ => state.freezeOffer.set(false) }
+    // The key stops here, so that the canvas does not also clear the selection.
+    onKeyDown.filter(_.key == "Escape") --> { ev =>
+      ev.stopPropagation()
+      state.freezeOffer.set(false)
+    }
   )
 
 extension (e: dom.MouseEvent)

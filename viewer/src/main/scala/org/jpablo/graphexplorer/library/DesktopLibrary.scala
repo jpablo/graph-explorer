@@ -397,13 +397,26 @@ final class DesktopLibrary private () extends LibraryListing:
     * on: the shell refuses a name that exists (`create_document`), and the
     * next number is tried.
     */
-  def newDiagram(name: String, text: String, extension: String): Future[Either[String, Route]] =
-    newFile("diagram", name, text, extension)
+  def newDiagram(name: String, text: String, extension: String, layout: Option[String] = None): Future[Either[String, Route]] =
+    newFile("diagram", name, text, extension, layout)
 
   /** A new file with an entry, open on the screen. `kind` is the word for the
     * message of a failure.
+    *
+    * With `layout`, the file gets its side file (`<file name>.layout.json`,
+    * ADR 0004) after the open and before the view: the shell writes a side
+    * file only next to an open file, and the view reads the side file when it
+    * opens. A copy of an example with a Freeze uses this. A side file that the
+    * shell does not write gives the automatic layout, with a warning in the
+    * console: the file and its entry stay.
     */
-  private def newFile(kind: String, name: String, text: String, extension: String): Future[Either[String, Route]] =
+  private def newFile(
+      kind:      String,
+      name:      String,
+      text:      String,
+      extension: String,
+      layout:    Option[String] = None
+  ): Future[Either[String, Route]] =
     val created =
       for
         folder <- DesktopIpc.diagramsFolder()
@@ -421,7 +434,15 @@ final class DesktopLibrary private () extends LibraryListing:
               Future.successful(Left(s"The new file ${file.path} exists, but it could not join the library (${messageOf(e)})."))
             case Success(_) =>
               files.update(_.updated(file.path, FileState.Loaded(file.text, file.revision)))
-              openPath(file.path)
+              openPath(file.path).flatMap:
+                case Right(route @ Route.File(session)) if layout.isDefined =>
+                  val path = DesktopDocumentRegistry.get(DocumentSessionId(session)).fold(file.path)(_.path)
+                  DesktopFiles
+                    .writeLayout(path, layout, None)
+                    .transform: written =>
+                      written.failed.foreach(e => dom.console.warn(s"The layout file of $path was not written: ${messageOf(e)}"))
+                      Success(Right(route))
+                case other => Future.successful(other)
 
   private def createUnique(folder: DiagramsFolder, base: String, extension: String, text: String): Future[FileSnapshot] =
     val taken = folder.existing.map(_.toLowerCase).toSet

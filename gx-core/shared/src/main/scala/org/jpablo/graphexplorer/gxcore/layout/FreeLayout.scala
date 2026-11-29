@@ -71,8 +71,13 @@ object FreeLayout:
       val kept   = elements.graphAttributes.filterNot((k, _) => droppedGraphAttributes.contains(k.value))
       graph.copy(elements = elements.copy(nodes = nodes, graphAttributes = kept ++ engine))
 
-  /** The `pos` value of a pinned node: `x,y!`, in points, with no exponent. */
-  def posValue(point: LayoutPoint): String = s"${number(point.x)},${number(point.y)}!"
+  /** The `pos` value of a pinned node: `x,y!`, in points, with no exponent. A value beyond the range of a layout
+    * (`DiagramLayout.MaxCoordinate`) stops at the edge of the range, so the number has no more than eight digits
+    * before the point.
+    */
+  def posValue(point: LayoutPoint): String =
+    val p = point.clamped
+    s"${number(p.x)},${number(p.y)}!"
 
   /** A number with no exponent and no `.0`: `12345678.5`, `0.01`, `27`. */
   private[gxcore] def number(v: Double): String =
@@ -85,12 +90,16 @@ object FreeLayout:
     * arrows with the same ends and ports, from 1, in the order of the source.
     * The key does not use `Arrow.seq`. In DOT, `seq` counts each arrow of the
     * file, so a new arrow before this arrow changes it.
+    *
+    * An id gets a `\` before each `\`, `:`, `->` and `#` in it, and a port gets one before each `\`, `->` and `#`
+    * (see [[keyPart]]). Thus the quoted id `"a:b"` and the node `a` with the port `b` have different keys. The key of
+    * an id with none of these characters does not change, so an older side file keeps its bends.
     */
   def arrowKeys(graph: ViewerGraph): Map[ArrowId, String] =
     def ends(a: Arrow): String =
-      val sp = a.sourcePort.fold("")(":" + _)
-      val tp = a.targetPort.fold("")(":" + _)
-      s"${a.source.value}$sp${Arrow.titleIdSeparator}${a.target.value}$tp"
+      val sp = a.sourcePort.fold("")(p => ":" + keyPart(p, port = true))
+      val tp = a.targetPort.fold("")(p => ":" + keyPart(p, port = true))
+      s"${keyPart(a.source.value, port = false)}$sp${Arrow.titleIdSeparator}${keyPart(a.target.value, port = false)}$tp"
     graph.arrows.values.toVector
       .groupBy(ends)
       .flatMap: (prefix, same) =>
@@ -125,6 +134,55 @@ object FreeLayout:
       arrows = layout.arrows.filterNot((key, _) => known.contains(key)) ++ rekeyed
     )
     if next == layout then layout else next.copy(manual = layout.isManual)
+
+  /** An id or a port in the key of an arrow, with a `\` before each character that marks a part of the key. A port
+    * keeps its `:`, because a compass point (`p:n`) is a part of the port, and the first `:` with no `\` ends the
+    * id. Thus each key names one arrow.
+    */
+  private def keyPart(text: String, port: Boolean): String =
+    if !text.exists(c => c == '\\' || c == ':' || c == '#' || c == '>') then text
+    else
+      val out = StringBuilder()
+      text.indices.foreach: i =>
+        val c = text(i)
+        val marked =
+          c == '\\' || c == '#' || (!port && c == ':') || (c == '-' && i + 1 < text.length && text(i + 1) == '>')
+        if marked then out += '\\'
+        out += c
+      out.result()
+
+  /** The layout after a canvas edit from `before` to `after` that changes the ids of arrows and deletes nothing: a
+    * move of an end of an arrow to a different node, or a reverse of an arrow (ADR 0004). The edit is one step of the
+    * history with this layout.
+    *
+    *   - `renamed` gives the old id of each arrow with a new id, by its new id. The arrow keeps its bends under its
+    *     new key. A moved end keeps the bends, as a move of one end of an arrow does: the person put them, and
+    *     Straighten removes them.
+    *   - The bends of each arrow of `reversed` (by its new id) go in the reverse order, so the route stays the same.
+    *   - Each other arrow gets its bends under its new key: the number `#n` of a parallel arrow can change.
+    *   - The old key of a renamed arrow loses its bends. Else a later arrow with that key takes them.
+    *   - A key that `before` does not have stays: the layout keeps it (see `DiagramLayout`).
+    */
+  def afterArrowChange(
+      layout:   DiagramLayout,
+      before:   ViewerGraph,
+      after:    ViewerGraph,
+      renamed:  Map[ArrowId, ArrowId],
+      reversed: Set[ArrowId] = Set.empty
+  ): DiagramLayout =
+    if layout.arrows.isEmpty then layout
+    else
+      val oldKeys = arrowKeys(before)
+      val newKeys = arrowKeys(after)
+      val known   = oldKeys.values.toSet
+      val rekeyed =
+        for
+          (id, newKey) <- newKeys
+          oldKey       <- oldKeys.get(renamed.getOrElse(id, id))
+          entry        <- layout.arrows.get(oldKey)
+        yield newKey -> (if reversed.contains(id) then entry.copy(points = entry.points.reverse) else entry)
+      val next = layout.copy(arrows = layout.arrows.filterNot((key, _) => known.contains(key)) ++ rekeyed)
+      if next == layout then layout else next.copy(manual = layout.isManual)
 
   /** The bend points of each arrow of `graph` that has bend points, by its id (part 4 of the feature).
     *

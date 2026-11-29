@@ -18,8 +18,22 @@ final case class LayoutPoint(x: Double, y: Double) derives CanEqual:
     */
   def rounded: LayoutPoint = LayoutPoint(LayoutPoint.round2(x), LayoutPoint.round2(y))
 
+  /** The point with each value in the range of a layout: from `-DiagramLayout.MaxCoordinate` to
+    * `DiagramLayout.MaxCoordinate`. A value that is not a number becomes 0.
+    */
+  def clamped: LayoutPoint =
+    if math.abs(x) <= DiagramLayout.MaxCoordinate && math.abs(y) <= DiagramLayout.MaxCoordinate then this
+    else LayoutPoint(LayoutPoint.clamp(x), LayoutPoint.clamp(y))
+
 object LayoutPoint:
-  private def round2(v: Double): Double = math.round(v * 100).toDouble / 100
+  /** The value with two decimals. A value with no decimals in a Double (above 1e13) stays: else `math.round` gives
+    * `Long.MaxValue` for a very large value.
+    */
+  private def round2(v: Double): Double =
+    if !(math.abs(v) < 1e13) then v else math.round(v * 100).toDouble / 100
+
+  private def clamp(v: Double): Double =
+    if v.isNaN then 0.0 else v.max(-DiagramLayout.MaxCoordinate).min(DiagramLayout.MaxCoordinate)
 
 /** The stored position of one node: the center of the node.
   *
@@ -78,19 +92,30 @@ final case class DiagramLayout(
 
   def point(id: String): Option[LayoutPoint] = nodes.get(id).map(_.point)
 
-  /** Set the position of each node of `points`. Each other node keeps its position. */
+  /** Set the position of each node of `points`. Each other node keeps its position. A value beyond the range of a
+    * layout stops at the edge of the range ([[DiagramLayout.MaxCoordinate]]).
+    */
   def placed(points: Map[String, LayoutPoint]): DiagramLayout =
     copy(nodes = points.foldLeft(nodes):
-      case (done, (id, p)) => done.updated(id, done.get(id).fold(NodePlace(p.x, p.y))(_.copy(x = p.x, y = p.y))))
+      case (done, (id, point)) =>
+        val p = point.clamped
+        done.updated(id, done.get(id).fold(NodePlace(p.x, p.y))(_.copy(x = p.x, y = p.y))))
 
   /** Move each stored node of `ids` by `dx` and `dy`. A node with no stored position does not move. The bends of
     * each arrow of `arrows` (by its key) move by the same amount: the caller gives the arrows with both ends in `ids`.
+    * Each moved point has two decimals, so the file gets no noise of the arithmetic (`0.30000000000000004`), and it
+    * stays in the range of a layout.
     */
   def movedBy(ids: Set[String], dx: Double, dy: Double, arrows: Set[String] = Set.empty): DiagramLayout =
+    def move(x: Double, y: Double): LayoutPoint = LayoutPoint(x + dx, y + dy).clamped.rounded
     copy(
-      nodes = nodes.map((id, place) => if ids.contains(id) then id -> place.copy(x = place.x + dx, y = place.y + dy) else id -> place),
+      nodes = nodes.map: (id, place) =>
+        if ids.contains(id) then
+          val p = move(place.x, place.y)
+          id -> place.copy(x = p.x, y = p.y)
+        else id -> place,
       arrows = this.arrows.map: (key, bends) =>
-        if arrows.contains(key) then key -> bends.copy(points = bends.points.map(p => LayoutPoint(p.x + dx, p.y + dy)))
+        if arrows.contains(key) then key -> bends.copy(points = bends.points.map(p => move(p.x, p.y)))
         else key -> bends
     )
 
@@ -98,9 +123,10 @@ final case class DiagramLayout(
   def bends(key: String): Vector[LayoutPoint] = arrows.get(key).fold(Vector.empty)(_.points)
 
   /** Set the bend points of the arrow with the key `key`. No point removes the entry, but an entry with keys that this
-    * build does not know stays, with no point.
+    * build does not know stays, with no point. A value beyond the range of a layout stops at the edge of the range.
     */
-  def withBends(key: String, points: Vector[LayoutPoint]): DiagramLayout =
+  def withBends(key: String, bends: Vector[LayoutPoint]): DiagramLayout =
+    val points = bends.map(_.clamped)
     arrows.get(key) match
       case Some(entry) if points.isEmpty && entry.other.nonEmpty => copy(arrows = arrows.updated(key, entry.copy(points = Vector.empty)))
       case _ if points.isEmpty                                 => copy(arrows = arrows - key)
@@ -135,6 +161,12 @@ object DiagramLayout:
   val Suffix = ".layout.json"
 
   val empty: DiagramLayout = DiagramLayout()
+
+  /** The largest value of a coordinate, in points: about 3.5 km. A drawing of Graphviz is much smaller. A reader
+    * refuses a larger value, and a place or a move stops at it. Thus a rounding to two decimals does not overflow, and
+    * a `pos` for Graphviz has no number with hundreds of digits.
+    */
+  val MaxCoordinate = 1e7
 
   /** True for the path of a layout file. Such a file is not a diagram. */
   def isLayoutPath(path: String): Boolean = path.toLowerCase.endsWith(Suffix)
@@ -186,14 +218,19 @@ object DiagramLayout:
 
   // A write gives each number as a Double. ujson writes a Double that is not
   // finite as a text, and the reader refuses a text. Thus the reader also
-  // refuses such a number here, as the board file does.
+  // refuses such a number here, as the board file does. The reader also
+  // refuses a number out of the range of a layout (`MaxCoordinate`), and the
+  // file stays as it is.
+  private val MaxRange = "10000000"
   private def number(obj: VectorMap[String, BufferedValue], key: String, where: String): Double =
     obj.get(key) match
       case None => throw BadLayout(s"$where has no $key")
       case Some(value) =>
         JsonText.toValue(value) match
-          case ujson.Num(n) if n.isFinite => n
-          case _                          => throw BadLayout(s"the $key of $where is not a finite number: ${JsonText.render(value)}")
+          case ujson.Num(n) if n.isFinite && math.abs(n) <= MaxCoordinate => n
+          case ujson.Num(n) if n.isFinite =>
+            throw BadLayout(s"the $key of $where is out of the range of a layout (-$MaxRange to $MaxRange): ${JsonText.render(value)}")
+          case _ => throw BadLayout(s"the $key of $where is not a finite number: ${JsonText.render(value)}")
 
   private def parseNode(id: String, value: BufferedValue): NodePlace =
     val where = s"the node \"$id\""

@@ -56,8 +56,22 @@ trait ManualLayoutOps:
   /** True when the diagram is in the manual mode: the diagram is a free layout. */
   lazy val hasFreeLayout: Signal[Boolean] = activeLayout.map(_.isManual).distinct
 
+  /** The layout that the renderer draws: [[activeLayout]], and a place for the box of each collapsed group (ADR 0004).
+    *
+    * The box of a collapsed group is a node of the drawing, but not of the full graph. A box with a member that has a
+    * stored place sits at the center of the stored places of its members. Thus a drag of the box moves its members,
+    * and the box follows them. A box with no such member keeps the place that the layout stores under the id of the
+    * box: the first render computes it, as for a new node. Thus a render does not compute the place again, and it
+    * draws the diagram one time.
+    */
+  lazy val drawnLayout: Signal[DiagramLayout] =
+    activeLayout
+      .combineWithFn(layout.signal, fullGraph, visibleGraph)((active, stored, full, visible) => ManualLayoutOps.withCollapsedBoxes(active, stored, full, visible))
+      .distinct
+
   private lazy val drawingObs      = svgWithPositions.observe
   private lazy val activeLayoutObs = activeLayout.observe
+  private lazy val drawnLayoutObs  = drawnLayout.observe
 
   /** True when the source is a kind of diagram with no graph, for example a Mermaid sequence diagram. Positions do
     * not apply to it.
@@ -67,32 +81,61 @@ trait ManualLayoutOps:
       case DiagramLoadStatus.RenderOnly(_) => true
       case _                               => false
 
-  /** The place of each drawn node of the full graph, in the frame of the layout.
+  /** The place of each drawn node of the full graph and of each drawn box of a collapsed group, in the frame of the
+    * layout.
     *
-    * A node with a stored position gives that position. Each other node gives its center in the drawing, moved by
-    * the offset between the drawing and the layout. A pinned node in the drawing gives that offset. With no pinned
-    * node, the frame of the drawing becomes the frame of the layout.
+    * A node with a stored position gives that position, and a box gives its place of [[drawnLayout]]. Each other node
+    * gives its center in the drawing, moved by the offset between the drawing and the layout. A pinned node in the
+    * drawing gives that offset. With no pinned node, the frame of the drawing becomes the frame of the layout.
     */
   def nodePlacesNow(): Map[NodeId, LayoutPoint] =
     val drawn    = drawnCentersNow()
-    val active   = activeLayoutObs.now()
+    val active   = drawnLayoutObs.now()
     val (dx, dy) = layoutOffsetNow()
     drawn.map: (id, p) =>
       id -> active.point(id.value).getOrElse(LayoutPoint(p.x + dx, p.y + dy).rounded)
 
-  /** The center of each drawn node of the full graph, in the frame of the drawing (points, the y axis up). */
+  /** The places of [[nodePlacesNow]] that the layout can store: a box of a collapsed group with a stored member is not
+    * one, because its place comes from its members.
+    */
+  private def storablePlacesNow(): Map[String, LayoutPoint] =
+    nodePlacesNow().collect { case (id, p) if !isDerivedBoxNow(id) => id.value -> p }
+
+  /** The center of each drawn node of the full graph and of each drawn box of a collapsed group, in the frame of the
+    * drawing (points, the y axis up).
+    */
   private def drawnCentersNow(): Map[NodeId, LayoutPoint] =
-    val graphNodes = fullGraphNow().nodeIds
+    val ids = fullGraphNow().nodeIds ++ visibleGraphNow().proxyIds
     drawingObs.now().fold(Map.empty[NodeId, LayoutPoint]):
-      _.nodePositions.collect { case (name, p) if graphNodes.contains(NodeId(name)) => NodeId(name) -> LayoutPoint(p.x, p.y) }
+      _.nodePositions.collect { case (name, p) if ids.contains(NodeId(name)) => NodeId(name) -> LayoutPoint(p.x, p.y) }
+
+  /** The group of the box `id` of a collapsed group on the canvas, or None when `id` is not such a box. */
+  def collapsedGroupOf(id: NodeId): Option[GroupId] = visibleGraphNow().proxyOrigin(id)
+
+  /** True when `id` is the box of a collapsed group, and a member of the group has a stored place. The box then sits at
+    * the center of its members (see [[drawnLayout]]), and a move of the box is a move of its members.
+    */
+  private def isDerivedBoxNow(id: NodeId): Boolean =
+    collapsedGroupOf(id).exists: g =>
+      val stored = layout.now()
+      nodesOfGroupNow(g).exists(m => stored.point(m.value).isDefined)
+
+  /** The layout that the drawing of now was drawn with: its pins. A drawing of Graphviz holds it
+    * (`SvgWithPositions.layout`). Right after a change of the layout, and before the new drawing, the layout of the
+    * state is newer than the drawing. A drawing with no layout (Mermaid) uses the layout of the state.
+    */
+  private def drawingLayoutNow(): DiagramLayout =
+    drawingObs.now().flatMap(_.layout).getOrElse(drawnLayoutObs.now())
 
   /** The offset from the frame of the drawing to the frame of the layout: a place of the layout is a place of the
-    * drawing plus this offset. A pinned node in the drawing gives it. With no pinned node, the offset is zero.
+    * drawing plus this offset. A pinned node in the drawing gives it, with the place that the drawing has for it
+    * ([[drawingLayoutNow]]). Thus the offset is right also before the drawing of a move comes. With no pinned node,
+    * the offset is zero.
     *
     * A Graphviz drawing has the place `(x, y)` at the point `(x, -y)` of its SVG.
     */
   def layoutOffsetNow(): (Double, Double) =
-    val active = activeLayoutObs.now()
+    val active = drawingLayoutNow()
     drawnCentersNow().iterator
       .flatMap((id, p) => active.point(id.value).map(stored => (stored.x - p.x, stored.y - p.y)))
       .nextOption()
@@ -109,7 +152,7 @@ trait ManualLayoutOps:
   def freezeLayout(): Unit =
     if renderOnlyNow then infoBus.emit("Positions do not apply to this kind of diagram.")
     else
-      val next = layout.now().placed(nodePlacesNow().map((id, p) => id.value -> p)).asManual
+      val next = layout.now().placed(storablePlacesNow()).asManual
       val selectedOther = metadata.renderer.now().flatMap(languages.rendererById).exists(_.id != languages.freeLayoutRenderer.id)
       if selectedOther then Var.set(layout -> next, metadata.metadata -> metadata.now().copy(renderer = None))
       else if next != layout.now() then layout.set(next)
@@ -127,18 +170,24 @@ trait ManualLayoutOps:
     */
   private var lastTouching = Option.empty[Seq[String]]
 
+  /** The node and the group of the last message about a label band that covers a node on each side, or None. The
+    * message shows once for each such node and group, not on each render.
+    */
+  private var lastBandCover = Option.empty[(String, String)]
+
   /** Watch the drawings of the free layout. The view calls this one time, after its drawing signal exists.
     *
     *   - A drawn node with no stored place has a place that the renderer computed (`SvgWithPositions.placed`). The
     *     layout stores it, in the step of the change that made the node ([[UndoOps.adoptComputedLayout]]). Thus the
     *     node stays where the person sees it, and one undo of that change removes the node and its place.
     *   - When nodes touch, Graphviz draws each arrow straight. A short message names two of the nodes.
+    *   - When the label band of a group covers a node of a different group at the top and at the bottom of the box, a
+    *     short message names the node and the group (see `ClusterLabelRoom`).
     */
   private[state] def watchFreeLayoutDrawings(): Unit =
     svgWithPositions.foreach: drawn =>
-      val graph  = fullGraphNow().nodeIds
       val stored = layout.now()
-      val places = drawn.fold(Map.empty[String, LayoutPoint])(_.placed).filter((id, _) => graph.contains(NodeId(id)) && stored.point(id).isEmpty)
+      val places = drawn.fold(Map.empty[String, LayoutPoint])(_.placed).filter((id, _) => storesComputedPlace(id) && stored.point(id).isEmpty)
       // The places go into the layout after the transactions of this render, in a microtask: the history then knows
       // the change that drew the node, and the canvas has the view of the new drawing. Else the new render of the
       // places measures the screen matrix of the old view (`LayoutStabilityOps.beforeLayoutSwap`), and the drawing
@@ -150,6 +199,19 @@ trait ManualLayoutOps:
         lastTouching = touching
         touching.foreach: ids =>
           infoBus.emit(ManualLayoutOps.touchMessage(ids))
+      val cover = drawn.flatMap(_.bandCover)
+      if cover != lastBandCover then
+        lastBandCover = cover
+        cover.foreach((node, group) => infoBus.emit(ManualLayoutOps.bandCoverMessage(node, group)))
+
+  /** True when the layout stores a place that the render computed for the drawn node `id`: a node of the full graph,
+    * or the box of a collapsed group with no stored member. The layout stores the place of such a box under the id of
+    * the box, and the next render pins the box there (see [[drawnLayout]]). Else each render computes the place again,
+    * and it draws the diagram two times.
+    */
+  private def storesComputedPlace(id: String): Boolean =
+    val node = NodeId(id)
+    fullGraphNow().nodeIds.contains(node) || (collapsedGroupOf(node).isDefined && !isDerivedBoxNow(node))
 
   /** The places that the render computed and the layout took, by node id (see [[watchFreeLayoutDrawings]]). A place
     * here is not a change of the person, so it does not make the file dirty (`Persistence.layoutDirty`).
@@ -165,8 +227,7 @@ trait ManualLayoutOps:
     */
   private def adoptRenderedPlaces(places: Map[String, LayoutPoint]): Unit =
     val stored = layout.now()
-    val graph  = fullGraphNow().nodeIds
-    val fresh  = places.filter((id, _) => stored.point(id).isEmpty && graph.contains(NodeId(id)))
+    val fresh  = places.filter((id, _) => stored.point(id).isEmpty && storesComputedPlace(id))
     if fresh.nonEmpty && stored.isManual && phases.graphInSyncNow && history.adoptComputedLayout(stored.placed(fresh)) then
       computedPlaces.update(_ ++ fresh)
 
@@ -175,7 +236,7 @@ trait ManualLayoutOps:
   /** The box of each drawn node, by its id, in the frame of the layout. A node with no size uses the default size. */
   private def drawnBoxesNow(): Map[String, FreePlacement.Box] =
     drawingObs.now().fold(Map.empty[String, FreePlacement.Box]): drawn =>
-      val active   = activeLayoutObs.now()
+      val active   = drawnLayoutObs.now()
       val (dx, dy) = layoutOffsetNow()
       drawn.nodePositions.map: (id, p) =>
         val (w, h) = drawn.nodeSizes.getOrElse(id, ManualLayoutOps.DefaultNodeSize)
@@ -197,9 +258,13 @@ trait ManualLayoutOps:
     * from Graphviz has.
     */
   def moveNodesBy(ids: Set[NodeId], dx: Double, dy: Double): Unit =
-    val stored   = layout.now()
-    val unpinned = ids.filter(id => stored.point(id.value).isEmpty)
-    val start    = if unpinned.isEmpty then Map.empty else nodePlacesNow().filter((id, _) => unpinned.contains(id))
+    val stored = layout.now()
+    val places = nodePlacesNow()
+    // The box of a collapsed group with a stored member sits at the center of its members, so the move of its members
+    // moves it. The layout stores no place for it.
+    val kept     = ids.filterNot(isDerivedBoxNow)
+    val unpinned = kept.filter(id => stored.point(id.value).isEmpty)
+    val start    = places.filter((id, _) => unpinned.contains(id))
     // The bends of an arrow with both ends in the move go with the nodes: the arrow keeps its shape, as during the
     // drag. The bends of an arrow with one moved end stay where the person put them.
     val within = FreeLayout.arrowKeysWithin(fullGraphNow(), ids)
@@ -210,11 +275,11 @@ trait ManualLayoutOps:
     val moving = ids.toSeq.flatMap: id =>
       for
         b <- boxes.get(id.value)
-        p <- base.point(id.value)
+        p <- base.point(id.value).orElse(places.get(id))
       yield id.value -> FreePlacement.Box.around(LayoutPoint(p.x + dx, p.y + dy), b.width, b.height)
     val (ex, ey) = touchFreeShift(moving.toMap)
-    val moved    = base.movedBy(ids.map(_.value), dx + ex, dy + ey, within)
-    layout.set(moved.placed(ids.flatMap(id => moved.point(id.value).map(p => id.value -> p.rounded)).toMap))
+    val moved    = base.movedBy(kept.map(_.value), dx + ex, dy + ey, within)
+    layout.set(moved.placed(kept.flatMap(id => moved.point(id.value).map(p => id.value -> p.rounded)).toMap))
 
   // ------------------------------------------------------------ the drag of nodes (part 2)
 
@@ -246,16 +311,19 @@ trait ManualLayoutOps:
       // "Freeze for dot": a drag does not convert the diagram in silence. The canvas offers Freeze.
       freezeOffer.set(true)
       None
-    else if rendererObs.now().id != languages.freeLayoutRenderer.id then
-      infoBus.emit(s"${rendererObs.now().label} does not use the positions. Select Auto to move the nodes by hand.")
+    else if ignoresPositionsNow then
+      infoBus.emit(ignoredPositionsMessage)
       None
     else
       val places = nodePlacesNow()
-      val nodes  = nodesToDrag(pressed).filter(places.contains)
+      val nodes  = nodesToDrag(pressed)
       val anchor = pressed match
         case id: NodeId  => Some(id).filter(places.contains)
-        case id: GroupId => nodesOfGroupNow(id).filter(places.contains).minByOption(_.value)
+        case id: GroupId => movedNodesNow(Set.empty, Set(id)).filter(places.contains).minByOption(_.value)
       anchor.flatMap(id => places.get(id).map(id -> _)).map: (id, from) =>
+        // A change to the manual mode (Freeze) animates the drawing. The drag ends the animation first: else a frame
+        // writes over the move of the drag, and the drag measures a frame of the animation.
+        finishLayoutTransition()
         // Auto fits the view again after each layout, so the drawing moved under the pointer after each drop. The
         // person places the nodes on the screen, so the drag sets Auto to off, as a pan does. The anchor of the
         // next layout then keeps the dropped node where the person dropped it.
@@ -268,29 +336,61 @@ trait ManualLayoutOps:
   def dragStopped(): Unit =
     infoBus.emit("The drawing changed during the drag. The drag stopped, and nothing moved.")
 
-  /** The nodes that a drag from `pressed` (a node or the box of a group) moves. A press on a selected element, or on
-    * an element in a selected group, moves the selected nodes and each node in a selected group. A press on another
-    * node moves only that node. A press on the box of another group moves the nodes of that group.
+  /** The renderer of now does not use the positions: a selected renderer that cannot pin a node (Mermaid). */
+  private def ignoresPositionsNow: Boolean = rendererObs.now().id != languages.freeLayoutRenderer.id
+
+  /** The message of a drag or of a nudge with a renderer that does not use the positions. */
+  private def ignoredPositionsMessage: String =
+    s"${rendererObs.now().label} does not use the positions. Select Auto to move the nodes by hand."
+
+  /** The nodes that a drag from `pressed` (a node, the box of a group, or the box of a collapsed group) moves. A press
+    * on a selected element, or on an element in a selected group, moves the selection (see [[selectedNodesNow]]). A
+    * press on another node moves only that node. A press on the box of another group, or on the box of a collapsed
+    * group, moves that group (see [[movedNodesNow]]).
     */
   def nodesToDrag(pressed: GroupMemberId): Set[NodeId] =
     if inDragSelection(pressed) then selectedNodesNow()
     else
       pressed match
-        case id: NodeId  => Set(id)
-        case id: GroupId => nodesOfGroupNow(id)
+        case id: NodeId =>
+          collapsedGroupOf(id) match
+            case Some(g) => movedNodesNow(Set.empty, Set(g))
+            case None    => movedNodesNow(Set(id), Set.empty)
+        case id: GroupId => movedNodesNow(Set.empty, Set(id))
+
+  /** The nodes that a move of the nodes `nodes` and of the groups `groups` takes: a drag and a nudge move the same
+    * nodes (ADR 0004).
+    *
+    *   - Each node of `nodes`, and each node of the full graph in a group of `groups`, also in its nested groups, when
+    *     the node is drawn or has a stored place. Thus a hidden member and a member of a collapsed nested group move
+    *     with their group, and the group keeps its shape when the person shows or expands them again.
+    *   - Each drawn box of a collapsed group in `groups` or in a group of `groups`. The look of the drag moves the box.
+    */
+  private def movedNodesNow(nodes: Set[NodeId], groups: Set[GroupId]): Set[NodeId] =
+    val full    = fullGraphNow()
+    val stored  = layout.now()
+    val drawn   = drawnCentersNow().keySet
+    val members = (nodes.filter(full.nodeIds.contains) ++ ManualLayoutOps.nodesWithin(full.nodeIds, full.membership, groups))
+      .filter(id => drawn.contains(id) || stored.point(id.value).isDefined)
+    // A walk up the groups, with a limit, as in `nodesWithin`.
+    def inMoved(g: GroupId): Boolean =
+      Iterator.iterate(Option(g))(_.flatMap(full.membership)).take(64).takeWhile(_.isDefined).flatten.exists(groups.contains)
+    val boxes = visibleGraphNow().proxyOrigins.collect { case (box, g) if drawn.contains(box) && inMoved(g) => box }
+    members ++ boxes
 
   /** Each node of the full graph in the group `id`, also in its nested groups. */
   private def nodesOfGroupNow(id: GroupId): Set[NodeId] =
     val graph = fullGraphNow()
     ManualLayoutOps.nodesWithin(graph.nodeIds, graph.membership, Set(id))
 
-  /** The groups whose box moves with a drag of `nodes`: each group with a drawn node, where the drag moves all the
-    * drawn nodes. `drawn` gives the drawn nodes.
+  /** The groups whose box moves with a drag of `nodes`: each drawn group with a drawn node, where the drag moves all
+    * the drawn nodes. `drawn` gives the drawn nodes. The groups and the nodes are those of the visible graph, so the box
+    * of a collapsed group in a group counts as a node of that group.
     */
   private def groupsMovedWith(nodes: Set[NodeId], drawn: Set[NodeId]): Set[GroupId] =
     if nodes.isEmpty then Set.empty
     else
-      val graph = fullGraphNow()
+      val graph = visibleGraphNow()
       val shown = graph.nodeIds.filter(drawn.contains)
       graph.groupIds.filter: g =>
         val inside = ManualLayoutOps.nodesWithin(shown, graph.membership, Set(g))
@@ -298,6 +398,11 @@ trait ManualLayoutOps:
 
   /** True when `id` is a node of the full graph. A collapsed group box is not. */
   def isGraphNodeNow(id: NodeId): Boolean = fullGraphNow().nodeIds.contains(id)
+
+  /** True when `id` is a node that a press on the canvas can drag: a node of the full graph, or the box of a collapsed
+    * group. A collapsed group is a node of the drawing, and it drags as its group (ADR 0004).
+    */
+  def isPressableNodeNow(id: NodeId): Boolean = isGraphNodeNow(id) || collapsedGroupOf(id).isDefined
 
   /** True when `id` is a group of the full graph. */
   def isGraphGroupNow(id: GroupId): Boolean = fullGraphNow().groupIds.contains(id)
@@ -310,11 +415,15 @@ trait ManualLayoutOps:
     * selection.
     */
   def inDragSelection(id: GroupMemberId): Boolean =
-    val selected = selection.now()
+    // The selection holds the ids of the canvas: the box of a collapsed group is its group.
+    val selected = visibleGraphNow().resolveProxies(selection.now())
     val graph    = fullGraphNow()
+    val start: GroupMemberId = id match
+      case n: NodeId => collapsedGroupOf(n).getOrElse(n)
+      case g         => g
     // A walk up the groups, with a limit, as in `nodesWithin`.
     Iterator
-      .iterate(Option[GroupMemberId](id))(_.flatMap(graph.membership))
+      .iterate(Option[GroupMemberId](start))(_.flatMap(graph.membership))
       .take(64)
       .takeWhile(_.isDefined)
       .flatten
@@ -323,20 +432,22 @@ trait ManualLayoutOps:
   /** True when a node is selected, or a group with a node. */
   def hasSelectedNodesNow: Boolean = selectedNodesNow().nonEmpty
 
-  /** The selected nodes of the full graph, and each node in a selected group. */
+  /** The nodes that a move of the selection takes (see [[movedNodesNow]]): the selected nodes, and the nodes of each
+    * selected group. A selected box of a collapsed group is its group.
+    */
   private def selectedNodesNow(): Set[NodeId] =
-    val selected = selection.now()
-    val graph    = fullGraphNow()
-    selected.nodeIds.filter(graph.nodeIds.contains) ++
-      ManualLayoutOps.nodesWithin(graph.nodeIds, graph.membership, selected.classify.groups)
+    val selected = visibleGraphNow().resolveProxies(selection.now())
+    movedNodesNow(selected.nodeIds, selected.classify.groups)
 
   /** Move the selected nodes (and the nodes in the selected groups) by `dx` and `dy` steps of the grid. The y axis
-    * goes up. Shift and an arrow key do this.
+    * goes up. Shift and an arrow key do this. A nudge moves the nodes that a drag of the selection moves. With a
+    * renderer that does not use the positions, a nudge moves nothing and shows the message of a drag.
     */
   def nudgeSelection(dx: Int, dy: Int): Unit =
-    if hasFreeLayoutNow then
+    if hasFreeLayoutNow && !renderOnlyNow then
       val ids = selectedNodesNow()
-      if ids.nonEmpty then
+      if ids.nonEmpty && ignoresPositionsNow then infoBus.emit(ignoredPositionsMessage)
+      else if ids.nonEmpty then
         // As for a drag: Auto would fit the view again after the new layout, and the drawing would move on the screen.
         if autoFit.now() then autoFit.set(false)
         moveNodesBy(ids, dx * ManualLayoutOps.GridPt, dy * ManualLayoutOps.GridPt)
@@ -383,6 +494,14 @@ trait ManualLayoutOps:
     */
   def newNodePlaceNow(): Option[LayoutPoint] =
     placeGeometry.flatMap(g => g.pointer().orElse(g.visibleCenter())).flatMap(layoutPointAt)
+
+  /** The group of the full graph that a new node at the layout point `p` joins: the group whose drawn box is the
+    * smallest box that holds the point, as for a press on the background of the box (ADR 0004). None outside each box,
+    * and with no canvas. A double-click, New node, a paste and a drop use this one rule.
+    */
+  private[state] def groupAtLayoutPointNow(p: LayoutPoint): Option[GroupId] =
+    val (dx, dy) = layoutOffsetNow()
+    placeGeometry.flatMap(_.groupAt((p.x - dx, p.y - dy))).filter(isGraphGroupNow)
 
   /** A double-click on the empty canvas at the client point `at`: in a free layout, a new node at that point, as New
     * node adds it (with the label dialog when the setting asks for it). In an automatic diagram, nothing changes.
@@ -436,6 +555,25 @@ trait ManualLayoutOps:
     val next = FreeLayout.afterRemoval(layout.now(), before, after)
     if next != layout.now() then layout.set(next)
 
+  /** Give the bends of the arrows of a canvas edit from `before` to `after` their new keys (`FreeLayout.afterArrowChange`):
+    * a move of an end of an arrow, or a reverse of an arrow. `renamed` gives the new id of each changed arrow, by its
+    * old id. With `reversedArrows`, the bends of each changed arrow go in the reverse order.
+    *
+    * The edit calls this in the update of the graph, so the change of the layout goes in the next transaction of the
+    * same gesture, and the history has one step. Else the bends stay under the old key, and a later arrow with that
+    * key takes them.
+    */
+  private[state] def rekeyLayoutAfter(
+      before:         ViewerGraph,
+      after:          ViewerGraph,
+      renamed:        Map[ArrowId, ArrowId],
+      reversedArrows: Boolean
+  ): Unit =
+    val byNewId  = renamed.map((oldId, newId) => newId -> oldId)
+    val reversed = if reversedArrows then byNewId.keySet else Set.empty[ArrowId]
+    val next     = FreeLayout.afterArrowChange(layout.now(), before, after, byNewId, reversed)
+    if next != layout.now() then layout.set(next)
+
   // ------------------------------------------------------------ bend points (part 4)
 
   /** The bend points of each arrow of the full graph that has bend points, by its id. The keys of the layout come from
@@ -470,13 +608,13 @@ trait ManualLayoutOps:
       // same change. The canvas gave the bend in the frame of the drawing (`layoutOffsetNow` is zero), and the pins
       // are in that frame too.
       val stored = layout.now()
-      val base   = if points.nonEmpty && !hasPinnedDrawnNodeNow then stored.placed(nodePlacesNow().map((n, p) => n.value -> p)) else stored
+      val base   = if points.nonEmpty && !hasPinnedDrawnNodeNow then stored.placed(storablePlacesNow()) else stored
       val next   = base.withBends(key, points.map(_.rounded))
       if next != stored then layout.set(next)
 
   /** True when a drawn node of the full graph has a stored position: the drawing then has an offset to the layout. */
   private def hasPinnedDrawnNodeNow: Boolean =
-    val active = activeLayoutObs.now()
+    val active = drawingLayoutNow()
     drawnCentersNow().keysIterator.exists(id => active.point(id.value).isDefined)
 
   /** The time of the last removal of a bend with a double-click, from `Date.now`. The double-click event comes after
@@ -540,9 +678,12 @@ trait ManualLayoutOps:
   /** True when a selected arrow has bend points. */
   def hasBentArrowSelectedNow: Boolean = selection.now().classify.arrows.exists(id => bendsNow(id).nonEmpty)
 
-  /** The start of a drag of a bend. Auto goes off, as for a drag of a node. A locked diagram takes the drag. */
+  /** The start of a drag of a bend. Auto goes off, as for a drag of a node. A locked diagram takes the drag. A running
+    * layout transition ends first, as for a drag of a node.
+    */
   def startBendDrag(): Boolean =
     if autoFit.now() then autoFit.set(false)
+    finishLayoutTransition()
     true
 
 end ManualLayoutOps
@@ -557,6 +698,10 @@ object ManualLayoutOps:
     ids match
       case Seq(a, b) => s"The nodes $a and $b touch, so Graphviz draws each arrow as a straight line. Move one of them."
       case _         => "Some nodes touch, so Graphviz draws each arrow as a straight line. Move the nodes apart."
+
+  /** The message when the label band of the group `group` covers the node `node` on each side of the box. */
+  def bandCoverMessage(node: String, group: String): String =
+    s"The label of the group \"$group\" covers the node $node at the top and at the bottom of the box. Move the node or the group."
 
   /** The longest time between the two clicks of a double-click on a bend handle, in milliseconds. */
   val DoubleClickMs = 500.0
@@ -634,13 +779,39 @@ object ManualLayoutOps:
     * @param drawingOrigin the client point of the point (0, 0) of the drawing
     * @param pointer       the last client point of the pointer over the canvas, or None when the pointer is not over it
     * @param visibleCenter the client point at the center of the visible part of the canvas
+    * @param groupAt       the group whose drawn box is the smallest box that holds a point of the drawing (points, with
+    *                      the y axis up), or None outside each box
     */
   final case class PlaceGeometry(
       drawingPoint:  ClientPoint => Option[(Double, Double)],
       drawingOrigin: () => Option[ClientPoint],
       pointer:       () => Option[ClientPoint],
-      visibleCenter: () => Option[ClientPoint]
+      visibleCenter: () => Option[ClientPoint],
+      groupAt:       ((Double, Double)) => Option[GroupId] = _ => None
   )
+
+  /** The layout `active` with a place for the box of each collapsed group of `visible` (see
+    * [[ManualLayoutOps.drawnLayout]]). The view and the thumbnail use this function, so that the two draw the same
+    * picture.
+    *
+    *   - A box with a member of `full` that has a stored place in `stored` gets the center of the box around these
+    *     places.
+    *   - Else the box gets the place that `stored` keeps under the id of the box, if any.
+    *
+    * An automatic layout does not change.
+    */
+  def withCollapsedBoxes(active: DiagramLayout, stored: DiagramLayout, full: ViewerGraph, visible: ViewerGraph): DiagramLayout =
+    if !active.isManual || visible.proxyOrigins.isEmpty then active
+    else
+      val boxes = visible.proxyOrigins.flatMap: (box, group) =>
+        val points = nodesWithin(full.nodeIds, full.membership, Set(group)).toSeq.flatMap(m => stored.point(m.value))
+        val place =
+          if points.isEmpty then stored.point(box.value)
+          else
+            val (xs, ys) = (points.map(_.x), points.map(_.y))
+            Some(LayoutPoint((xs.min + xs.max) / 2, (ys.min + ys.max) / 2).rounded)
+        place.map(box.value -> _)
+      if boxes.isEmpty then active else active.placed(boxes)
 
   /** Each node of `nodes` that is in one of `groups`, directly or in a group inside it. `parent` gives the group
     * that holds a node or a group.

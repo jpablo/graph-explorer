@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.library
 
 import com.raquo.laminar.api.L.*
+import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
 import org.jpablo.graphexplorer.viewer.backends.DiagramLanguages
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.router.Route
@@ -72,8 +73,10 @@ object Library:
   def refusedWrites(id: DiagramId): EventStream[String]                   = BrowserLibrary.refusedWrites(id)
 
   def createEmptyDiagram(name: String): DiagramId            = BrowserLibrary.createEmptyDiagram(name)
-  def createDiagram(name: String, source: String): DiagramId = BrowserLibrary.createDiagram(name, source)
-  def findDiagramBySource(dot: String): Option[DiagramId]    = BrowserLibrary.findDiagramBySource(dot)
+  def createDiagram(name: String, source: String, layout: DiagramLayout = DiagramLayout.empty): DiagramId =
+    BrowserLibrary.createDiagram(name, source, layout)
+  def findDiagramBySource(dot: String, layout: Option[DiagramLayout] = None): Option[DiagramId] =
+    BrowserLibrary.findDiagramBySource(dot, layout)
 
   // ------------------------------------------------------------- notices
 

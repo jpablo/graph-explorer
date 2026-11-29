@@ -148,7 +148,7 @@ case class ViewerState(
   lazy val storedName: Var[String] = Var("")
 
   /** Undo and redo of this view: the text, the hidden elements, the folded
-    * groups, the layout and the selection (see `UndoOps`).
+    * groups, the layout, the selected renderer and the selection (see `UndoOps`).
     */
   lazy val history: UndoOps =
     UndoOps(
@@ -157,6 +157,7 @@ case class ViewerState(
       hidden       = metadata.hiddenElements,
       collapsed    = metadata.collapsedGroups,
       layout       = layout,
+      renderer     = metadata.renderer,
       selection    = selection.signal,
       selectionNow = () => selection.now(),
       select       = selection.set
@@ -451,7 +452,7 @@ case class ViewerState(
       // always draw the text of the visible graph.
       viewDiffersFromSource = if sourceInItsLanguage then viewDiffersFromSource else Val(true),
       localImages = localImages.signal,
-      layout = activeLayout,
+      layout = drawnLayout,
       bends = activeBends
     )
 
@@ -608,6 +609,10 @@ case class ViewerState(
     * selected element is a group/cluster, the new node will be added to that group. The new node will become the only selected element
     * after creation. A selected box is its group. The new node then goes into the collapsed group, and the box stays selected.
     *
+    * In a free layout, `at` is the place of the new node, and the place gives the group (ADR 0004): the new node joins
+    * the innermost group whose drawn box holds the point, and outside each box it joins no group. A selected node
+    * still gets an arrow to the new node, but its group does not apply. A selected group does not apply.
+    *
     * @param attributes
     *   The attributes to apply to the new node
     * @param direction
@@ -626,11 +631,13 @@ case class ViewerState(
     val applies = phases.graphEditApplies
     at.filter(_ => applies) match
       case Some(place) =>
-        // A free layout: the node and its place are one change (see `ManualLayoutOps.setGraphWithPlaces`).
-        val selectedElementId        = selection.targets().ids.headOption
-        val (newGraph, newNodeId, _) = phases.fullGraphV.now().addNodeWithSmartConnection(selectedElementId, attributes, direction)
+        // A free layout: the node and its place are one change (see `ManualLayoutOps.setGraphWithPlaces`). The new
+        // node shows at its place, so it becomes the selection.
+        val selectedNode = selection.targets().ids.headOption.collect { case id: NodeId => id }
+        val group        = groupAtLayoutPointNow(place)
+        val (newGraph, newNodeId, _) = phases.fullGraphV.now().addNodeInGroup(group, selectedNode, attributes, direction)
         setGraphWithPlaces(newGraph, Seq(newNodeId -> place))
-        if !selectedElementId.exists(hasBox) then selection.set2(newNodeId)
+        selection.set2(newNodeId)
       case None => addNodeWithNoPlace(attributes, direction, applies)
 
   /** [[addNodeWithSmartConnection]] with no place: the layout places the node. */
@@ -686,7 +693,10 @@ case class ViewerState(
         phases.fullGraphV.update: g =>
           val (g1, port)       = recordCells.resolvePortIn(g, endpointNode, cell)
           val (g2, newArrowId) = g1.moveArrowEndpoint(arrowId, newEndpoint, port)
-          if applies then selection.set(ElementIds.from(newArrowId))
+          if applies then
+            selection.set(ElementIds.from(newArrowId))
+            // The bends of the arrow go to its new key (ADR 0004): a moved end keeps the bends.
+            rekeyLayoutAfter(g, g2, Map(arrowId -> newArrowId), reversedArrows = false)
           g2
 
   /** Why the node `id` cannot be one end of a new arrow or of a moved arrow

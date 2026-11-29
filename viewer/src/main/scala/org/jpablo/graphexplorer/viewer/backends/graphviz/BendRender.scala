@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{ArrowPosition, Point}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.{ArrowId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttributeId, NodeId}
 import org.scalajs.dom
 
 /** The arrows with bend points in the SVG of a free layout (ADR 0004, part 4).
@@ -137,6 +137,12 @@ object BendRender:
     * label moves near an other part.
     */
   private val PartAttr = "data-gx-part"
+
+  /** The marks of the length of the arrowhead and of the tail decoration on the group of the arrow, in SVG units (see
+    * [[reroute]]). A length does not change during a drag, so a cancel of the drag keeps the marks.
+    */
+  private val HeadLengthAttr = "data-gx-head-length"
+  private val TailLengthAttr = "data-gx-tail-length"
 
   /** The mark of a label on the group of the arrow: `data-gx-label-<index>` holds its anchor (see [[LabelAnchor]]). */
   private def labelAttr(i: Int) = s"data-gx-label-$i"
@@ -328,8 +334,17 @@ object BendRender:
         def decoration(tip: Vec, base: Vec, shapes: Vector[dom.Element]): Double =
           val l = (tip - base).length
           if l > 0.5 && shapes.nonEmpty then l else 0.0
-        val headLength = decoration(headTip, oldEnd, parts.head)
-        val tailLength = decoration(tailTip, oldStart, parts.tail)
+        // The first reroute reads the length of each decoration from the path of Graphviz, and it marks the arrow.
+        // Each later reroute reads the mark. Near a node, a route leaves less room for the arrowhead, and its path
+        // ends nearer to the tip (see `BendPath.route`). A length read back from such a path was too short, and the
+        // line then went under an open arrowhead.
+        def lengthOf(attr: String, tip: Vec, base: Vec, shapes: Vector[dom.Element]): Double =
+          Option(edge.getAttribute(attr)).flatMap(_.trim.toDoubleOption).getOrElse:
+            val l = decoration(tip, base, shapes)
+            edge.setAttribute(attr, fmt(l))
+            l
+        val headLength = lengthOf(HeadLengthAttr, headTip, oldEnd, parts.head)
+        val tailLength = lengthOf(TailLengthAttr, tailTip, oldStart, parts.tail)
         // The frames of the old path, for the first mark of a label.
         val oldHead = ArrowEnd(headTip, (headTip - oldEnd).unit.getOrElse(Vec(1, 0)))
         val oldTail = ArrowEnd(tailTip, (tailTip - oldStart).unit.getOrElse(Vec(-1, 0)))
@@ -382,6 +397,139 @@ object BendRender:
         def drawing(v: Vec) = Point(v.x, -v.y)
         val controls = route.segments.headOption.map(_.p0).toList ++ route.segments.flatMap(s => List(s.c1, s.c2, s.p1))
         ArrowPosition(drawing(route.tail.tip), drawing(route.head.tip), controls.map(drawing))
+
+  // ------------------------------------------------------------ an arrow to a group box (lhead, ltail)
+
+  /** End each arrow with `lhead` at the border of the drawn box of that group, and start each arrow with `ltail` at
+    * the border of its box, as `dot` does with `compound=true` (ADR 0004).
+    *
+    * `neato` ignores `compound`, `lhead` and `ltail`, so it ends such an arrow at the node. Thus this function cuts the
+    * path of the drawing where it goes into the box: the arrowhead moves to that point, it turns to the direction of
+    * the path there, and the path stops at the base of the arrowhead. The box is the box that the canvas draws, with
+    * its margin and its label band (see [[ClusterLabelRoom]]), so this function comes after it.
+    *
+    *   - The graph must have `compound=true`, as for `dot`.
+    *   - For `lhead`, the head of the arrow must be in the group, and the tail must not be in it. For `ltail`, the
+    *     reverse. Else the arrow does not change, as in `dot`.
+    *   - A group with no outline in the SVG (`peripheries=0` and no fill) does not change the arrow.
+    *   - The labels of the arrow stay where `neato` put them.
+    */
+  def clipAtGroupBoxes(drawn: SvgWithPositions, graph: ViewerGraph): SvgWithPositions =
+    def isTrue(v: String) = Set("true", "yes", "1").contains(v.trim.toLowerCase)
+    val compound = graph.elements.graphAttributes.get(AttributeId("compound")).exists(v => isTrue(v.toString))
+    val wanted = graph.arrows.values.toVector.flatMap: arrow =>
+      def attr(name: String) = arrow.attributes.get(AttributeId(name)).map(_.toString.trim).filter(_.nonEmpty)
+      val (head, tail) = (attr("lhead"), attr("ltail"))
+      Option.when(head.isDefined || tail.isDefined)((arrow, head, tail))
+    if !compound || wanted.isEmpty then drawn
+    else
+      val svg   = drawn.svg.ref
+      val edges = edgesById(svg)
+      // The outline of each drawn group: the largest polygon or path of its box.
+      val boxes = svg.querySelectorAll("g.cluster").toSeq.collect { case e: dom.Element => e }.flatMap: cluster =>
+        val outline = cluster.querySelectorAll("polygon, path").toSeq.collect { case e: dom.Element => e }
+          .flatMap(e => rectOf(shapePoints(e)))
+          .maxByOption(r => (r.x1 - r.x0) * (r.y1 - r.y0))
+        Option(cluster.querySelector("title")).map(_.textContent).zip(outline)
+      .toMap
+      def member(group: String, node: NodeId) = drawn.groupLabels.get(group).exists(_.nodes.contains(node.value))
+      val clipped =
+        for
+          (arrow, head, tail) <- wanted
+          edge                <- edges.get(arrow.id)
+          position            <- drawn.edgePositions.get(arrow.id.value)
+          headBox = head.filter(g => member(g, arrow.target) && !member(g, arrow.source)).flatMap(boxes.get)
+          tailBox = tail.filter(g => member(g, arrow.source) && !member(g, arrow.target)).flatMap(boxes.get)
+          if headBox.isDefined || tailBox.isDefined
+          next <- clipEnds(edge, position, headBox, tailBox)
+        yield arrow.id.value -> next
+      drawn.copy(edgePositions = drawn.edgePositions ++ clipped)
+
+  /** Cut the arrow `edge` at the box `headBox` (its head) and at the box `tailBox` (its tail), in the frame of the SVG. */
+  private def clipEnds(edge: dom.Element, current: ArrowPosition, headBox: Option[Rect], tailBox: Option[Rect]): Option[ArrowPosition] =
+    partsOf(edge, current).flatMap: parts =>
+      val old = BendPath.parsePath(parts.splines.head.getAttribute("d"))
+      Option.when(old.nonEmpty):
+        val headTip = Vec(current.endPoint.x, -current.endPoint.y)
+        val tailTip = Vec(current.startPoint.x, -current.startPoint.y)
+        def length(tip: Vec, base: Vec, shapes: Vector[dom.Element]): Double =
+          val l = (tip - base).length
+          if l > 0.5 && shapes.nonEmpty then l else 0.0
+        val headLength = length(headTip, old.last.p1, parts.head)
+        val tailLength = length(tailTip, old.head.p0, parts.tail)
+        var segments   = old
+        var (head, tail) = (headTip, tailTip)
+        // The path ends at the base of the arrowhead, and the arrowhead can be the only part in the box. Thus the search
+        // goes on the path and on the line of the decoration to its tip.
+        def withLine(path: Vector[Cubic], to: Vec): Vector[Cubic] =
+          path.lastOption.map(_.p1).filter(end => (to - end).length > 0.5).fold(path): end =>
+            path :+ Cubic(end, end + (to - end) * (1.0 / 3), end + (to - end) * (2.0 / 3), to)
+        headBox.foreach: box =>
+          cutAtBox(withLine(segments, headTip), box, headLength).foreach: (cut, tip, direction) =>
+            val from = ArrowEnd(headTip, (headTip - old.last.p1).unit.getOrElse(direction))
+            if headLength > 0 then parts.head.foreach(mapShape(_, BendPath.endMove(from, ArrowEnd(tip, direction))))
+            segments = cut
+            head = tip
+        tailBox.foreach: box =>
+          // The tail is the head of the reversed path.
+          cutAtBox(withLine(reversed(segments), tailTip), box, tailLength).foreach: (cut, tip, direction) =>
+            val from = ArrowEnd(tailTip, (tailTip - old.head.p0).unit.getOrElse(direction))
+            if tailLength > 0 then parts.tail.foreach(mapShape(_, BendPath.endMove(from, ArrowEnd(tip, direction))))
+            segments = reversed(cut)
+            tail = tip
+        val d = BendPath.pathData(segments)
+        (parts.splines ++ parts.halos).foreach(_.setAttribute("d", d))
+        def drawing(v: Vec) = Point(v.x, -v.y)
+        val controls = segments.headOption.map(_.p0).toList ++ segments.flatMap(s => List(s.c1, s.c2, s.p1))
+        ArrowPosition(drawing(tail), drawing(head), controls.map(drawing))
+
+  private def reversed(segments: Vector[Cubic]): Vector[Cubic] =
+    segments.reverse.map(c => Cubic(c.p1, c.c2, c.c1, c.p0))
+
+  /** The two parts of the segment `c` at the parameter `t` (de Casteljau). */
+  private def split(c: Cubic, t: Double): (Cubic, Cubic) =
+    def lerp(a: Vec, b: Vec) = a + (b - a) * t
+    val (p01, p12, p23) = (lerp(c.p0, c.c1), lerp(c.c1, c.c2), lerp(c.c2, c.p1))
+    val (p012, p123)    = (lerp(p01, p12), lerp(p12, p23))
+    val p               = lerp(p012, p123)
+    (Cubic(c.p0, p01, p012, p), Cubic(p, p123, p23, c.p1))
+
+  /** The path `segments` up to the base of its arrowhead, when the path goes into `box`: the tip is the first point of
+    * the path in the box, and the base is `headLength` before the tip, on the path. The result has the cut path, the
+    * tip and the direction of the arrow at the tip. None when the path starts in the box, when it does not go into
+    * the box, or when it is shorter than the arrowhead.
+    */
+  private def cutAtBox(segments: Vector[Cubic], box: Rect, headLength: Double): Option[(Vector[Cubic], Vec, Vec)] =
+    val steps   = 64
+    val samples = segments.indices.flatMap(i => (0 to steps).map(k => (i, k.toDouble / steps))).toVector
+    def at(s: (Int, Double)): Vec = segments(s._1).at(s._2)
+    // Bisect the parameter of one segment, from `t0` (where `test` is false) to `t1` (where it is true).
+    def bisect(i: Int, t0: Double, t1: Double, test: Vec => Boolean): Double =
+      (1 to 40).foldLeft((t0, t1)) { case ((lo, hi), _) =>
+        val mid = (lo + hi) / 2
+        if test(segments(i).at(mid)) then (lo, mid) else (mid, hi)
+      }._2
+    if samples.isEmpty || box.holds(at(samples.head)) then None
+    else
+      samples.indexWhere(s => box.holds(at(s))) match
+        case j if j <= 0 => None
+        case j =>
+          val (i, t0) = samples(j - 1)
+          val tc      = bisect(i, t0, samples(j)._2, box.holds)
+          val tip     = segments(i).at(tc)
+          if headLength <= 0 then
+            val cut = segments.take(i) :+ split(segments(i), tc)._1
+            Some((cut, tip, (tip - segments(i).at(t0)).unit.getOrElse(Vec(1, 0))))
+          else
+            // The base: back from the tip on the path, at the length of the arrowhead from the tip.
+            val far = (j - 1 to 0 by -1).find(k => (at(samples(k)) - tip).length >= headLength)
+            far.flatMap: m =>
+              val (ib, tFar)  = samples(m)
+              val tNear       = if samples(m + 1)._1 == ib then samples(m + 1)._2 else 1.0
+              val tb          = bisect(ib, tNear, tFar, p => (p - tip).length >= headLength)
+              val base        = segments(ib).at(tb)
+              val cut         = segments.take(ib) :+ split(segments(ib), tb)._1
+              (tip - base).unit.map(direction => (cut, tip, direction))
 
   /** The anchor of a label with its center at `c`: the part of the arrow of the nearest label center of Graphviz
     * (`lp` and `xlp` for the middle, `head_lp` and `tail_lp` for the tips, see `Graphviz.markLabelCenters`). With no

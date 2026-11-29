@@ -196,6 +196,19 @@ class BendPathSpec extends FunSuite:
     assertEquals(BendPath.insertionIndex(start, bend, end, Vec(98, 50)), 1)
     assertEquals(BendPath.insertionIndex(start, Vector.empty, end, Vec(10, 30)), 0)
 
+  // Found on 2026-11-28 (D8). The search measured the distance to the straight lines between the points. The drawn
+  // curve bulges away from these lines, and a press on the curve picked the wrong part: the curve then zigzagged.
+  test("a new bend goes into the part of the drawn curve under the point, also where the curve bulges"):
+    val start = Vec(63, 171)
+    val bends = Vector(Vec(180, 9), Vec(171, 9))
+    val end   = Vec(126, 126)
+    val curve = BendPath.catmullRom((start +: bends) :+ end)
+    // The middle of the second part of the curve is nearer to the first straight line than to the second one.
+    val p = curve(1).at(0.5)
+    assertEquals(BendPath.insertionIndex(start, bends, end, p), 1)
+    for (segment, i) <- curve.zipWithIndex; t <- Seq(0.3, 0.5, 0.7) do
+      assertEquals(BendPath.insertionIndex(start, bends, end, segment.at(t)), i, s"a point at $t of the part $i")
+
   test("the path data of a Graphviz edge reads as cubic segments, and a write gives the same segments"):
     val d    = "M27,-71.7C27,-63.98 27,-54.71 27,-46.11"
     val segs = BendPath.parsePath(d)

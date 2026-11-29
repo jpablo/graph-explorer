@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.library
 
+import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.DiagramSnapshot
@@ -24,7 +25,7 @@ object LibraryNavigation:
           case Right(route)  => router.navigateTo(route)
           case Left(message) => reportError(message)
 
-  /** Open the diagram of a share link (`/diagrams/<id>?dot=...`) in the web app.
+  /** Open the diagram of a share link (`/diagrams/<id>?dot=...&layout=...`) in the web app.
     *
     * The link opens the diagram of its path when the library has it. Else it
     * opens a diagram with the same text. Else it makes a new diagram with the
@@ -36,16 +37,20 @@ object LibraryNavigation:
     * the old text of the link, and that text replaced the edits of the person.
     */
   def openShareLink(router: Router, dot: String): Unit =
+    // A link of a manual diagram holds its layout (ADR 0004). A new diagram of
+    // the link gets it, and a diagram with the same text matches only with the
+    // same layout. An older link has no layout, and it opens as before.
+    val layout = ShareUrl.readLayoutParam()
     // The path of the link holds the diagram id. When that diagram is in the
     // local library, open IT. A match by exact source alone made a new
     // "Untitled" copy each time the owner opened their own link after an edit.
     ShareUrl.readDiagramIdFromPath().filter(Library.diagramExists) match
       case Some(pathId) => router.redirectTo(Route.Diagram(pathId.value))
       case None =>
-        Library.findDiagramBySource(dot) match
+        Library.findDiagramBySource(dot, layout) match
           case Some(existingId) => router.redirectTo(Route.Diagram(existingId.value))
           case None =>
-            val newId = Library.createDiagram(DiagramSnapshot.defaultDiagramName, dot)
+            val newId = Library.createDiagram(DiagramSnapshot.defaultDiagramName, dot, layout.getOrElse(DiagramLayout.empty))
             // The route keeps the text too. When the storage refuses the
             // payload, the viewer still starts with the text of the link.
             router.redirectTo(Route.Diagram(newId.value, Some(dot)))

@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.library
 
 import com.raquo.laminar.api.L.*
 import io.laminext.syntax.core.storedString
+import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguages}
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, ThumbnailView, ViewerSettings}
@@ -320,9 +321,9 @@ object BrowserLibrary extends DiagramLibrary:
     * has is not stored until the first edit. A source that must stay (the
     * text of a share link) comes through this method.
     */
-  def createDiagram(name: String, source: String): DiagramId =
+  def createDiagram(name: String, source: String, layout: DiagramLayout = DiagramLayout.empty): DiagramId =
     val id = createEmptyDiagram(name)
-    Try(writeLocalStorage(diagramKey(id), write(DiagramSnapshot.minimal(Some(source)).copy(name = name))))
+    Try(writeLocalStorage(diagramKey(id), write(DiagramSnapshot.minimal(Some(source)).copy(name = name, layout = layout))))
       .failed.foreach(reportRefusal("the new diagram"))
     id
 
@@ -499,12 +500,14 @@ object BrowserLibrary extends DiagramLibrary:
   def diagramExists(id: DiagramId): Boolean =
     indexNow().diagrams.exists(_.id == id)
 
-  /** Find a diagram whose stored source is exactly the given DOT text. */
-  def findDiagramBySource(dot: String): Option[DiagramId] =
+  /** Find a diagram whose stored source is exactly the given DOT text. With `layout`, its stored layout must also be
+    * that layout (ADR 0004).
+    */
+  def findDiagramBySource(dot: String, layout: Option[DiagramLayout] = None): Option[DiagramId] =
     indexNow().diagrams.collectFirst(Function.unlift { summary =>
       try
         val state = read[DiagramSnapshot](readLocalStorage(diagramKey(summary.id), write(DiagramSnapshot.empty)))
-        if state.source == dot then Some(summary.id) else None
+        if state.source == dot && layout.forall(_ == state.layout) then Some(summary.id) else None
       catch
         case _: Throwable => None
     })

@@ -221,3 +221,32 @@ class DiagramLayoutSpec extends FunSuite:
     assert(DiagramLayout.isLayoutPath("/w/ARCH.LAYOUT.JSON"))
     assert(!DiagramLayout.isLayoutPath("/w/arch.dot"))
     assert(!DiagramLayout.isLayoutPath("/w/layout.json.dot"))
+
+  // ------------------------------------------------------------ E5: the range and the rounding of the numbers
+
+  test("E5: a reader refuses a coordinate beyond the range of a layout"):
+    val huge = DiagramLayout.parse("""{"version": 1, "nodes": {"a": {"x": 1e300, "y": 2}}}""")
+    assert(huge.left.exists(_.contains("range")), huge.toString)
+    val bend = DiagramLayout.parse("""{"version": 1, "nodes": {}, "arrows": {"a->b#1": {"points": [{"x": 0, "y": -2e7}]}}}""")
+    assert(bend.left.exists(_.contains("range")), bend.toString)
+    val edge = DiagramLayout.parse("""{"version": 1, "nodes": {"a": {"x": 10000000, "y": -10000000}}}""")
+    assert(edge.isRight, edge.toString)
+
+  test("E5: a place or a move beyond the range stops at the edge of the range"):
+    val placed = DiagramLayout.empty.placed(Map("a" -> LayoutPoint(1e300, -1e300)))
+    assertEquals(placed.point("a"), Some(LayoutPoint(DiagramLayout.MaxCoordinate, -DiagramLayout.MaxCoordinate)))
+    val moved = DiagramLayout(nodes = Map("a" -> NodePlace(0, 0))).movedBy(Set("a"), 5e7, -5e7)
+    assertEquals(moved.point("a"), Some(LayoutPoint(DiagramLayout.MaxCoordinate, -DiagramLayout.MaxCoordinate)))
+    val bent = DiagramLayout.empty.withBends("a->b#1", Vector(LayoutPoint(-1e300, 3)))
+    assertEquals(bent.bends("a->b#1"), Vector(LayoutPoint(-DiagramLayout.MaxCoordinate, 3)))
+
+  test("E5: the rounding of a very large value does not overflow"):
+    assertEquals(LayoutPoint(1e17, -1e300).rounded, LayoutPoint(1e17, -1e300))
+
+  test("E5: a move of the bends rounds them, as a move of the nodes does"):
+    val layout = DiagramLayout(nodes = Map("a" -> NodePlace(0.1, 0.2), "b" -> NodePlace(0, 0)))
+      .withBends("a->b#1", Vector(LayoutPoint(0.1, 0.2)))
+    val moved = layout.movedBy(Set("a", "b"), 0.2, 0.1, Set("a->b#1"))
+    assertEquals(moved.bends("a->b#1"), Vector(LayoutPoint(0.3, 0.3)))
+    assertEquals(moved.point("a"), Some(LayoutPoint(0.3, 0.3)))
+    assert(!DiagramLayout.render(moved).contains("0000000"), DiagramLayout.render(moved))

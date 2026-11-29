@@ -25,7 +25,12 @@ import scala.scalajs.js
   * Before this class, undo was the history of the source editor (CodeMirror). It had no hide and no fold, and ⌘Z on the
   * canvas did nothing.
   *
+  * A step also holds the selected renderer, because Freeze selects Auto (ADR 0004): one undo of Freeze puts back the
+  * renderer of the person. A change of the renderer alone is not a step. It goes into each state of the history, so
+  * that an undo of a different step does not change the renderer.
+  *
   * @param restoreText writes a text of the history, as an undo of the source editor did (`ImportOps.restoreSource`)
+  * @param renderer    the id of the selected renderer (`MetadataOps.renderer`)
   */
 final class UndoOps(
     text:        StrictSignal[String],
@@ -33,6 +38,7 @@ final class UndoOps(
     hidden:      Var[ElementIds],
     collapsed:   Var[Set[GroupId]],
     layout:      Var[DiagramLayout],
+    renderer:    Var[Option[String]],
     selection:   Signal[ElementIds],
     selectionNow: () => ElementIds,
     select:      ElementIds => Unit,
@@ -40,7 +46,7 @@ final class UndoOps(
 )(using owner: Owner):
 
   /** The part of the state that a step changes. */
-  final case class Content(text: String, hidden: ElementIds, collapsed: Set[GroupId], layout: DiagramLayout)
+  final case class Content(text: String, hidden: ElementIds, collapsed: Set[GroupId], layout: DiagramLayout, renderer: Option[String])
 
   /** A state of the history: the content, and the selection that goes with it. */
   final case class Snapshot(content: Content, selection: ElementIds)
@@ -52,7 +58,7 @@ final class UndoOps(
 
   private val history = UndoHistory[Snapshot]()
 
-  private def contentNow(): Content = Content(text.now(), hidden.now(), collapsed.now(), layout.now())
+  private def contentNow(): Content = Content(text.now(), hidden.now(), collapsed.now(), layout.now(), renderer.now())
 
   /** The last state that the history knows. A change is the difference from it. */
   private var current = Snapshot(contentNow(), selectionNow())
@@ -167,6 +173,7 @@ final class UndoOps(
       hidden.set(target.content.hidden)
       collapsed.set(target.content.collapsed)
       layout.set(target.content.layout)
+      renderer.set(target.content.renderer)
       select(target.selection)
     refresh()
 
@@ -176,7 +183,16 @@ final class UndoOps(
         // A write of an undo or of a redo. The history follows the content, and records no step.
         current = current.copy(content = next)
         if next == target then restoring = None
-      case None => recordChange(next)
+      case None =>
+        if next != current.content && next.copy(renderer = current.content.renderer) == current.content then adoptRenderer(next.renderer)
+        else recordChange(next)
+
+  /** A change of the selected renderer alone: not a step. Each state of the history gets the renderer, so that an undo
+    * or a redo of a step that did not change the renderer keeps it.
+    */
+  private def adoptRenderer(next: Option[String]): Unit =
+    history.mapStates(s => s.copy(content = s.content.copy(renderer = next)))
+    current = current.copy(content = current.content.copy(renderer = next))
 
   private def recordChange(next: Content): Unit =
     if next != current.content then
@@ -203,8 +219,8 @@ final class UndoOps(
     else "Edit"
 
   Signal
-    .combine(text, hidden.signal, collapsed.signal, layout.signal)
-    .foreach((t, h, c, l) => onChange(Content(t, h, c, l)))
+    .combine(text, hidden.signal, collapsed.signal, layout.signal, renderer.signal)
+    .foreach((t, h, c, l, r) => onChange(Content(t, h, c, l, r)))
 
   selection.foreach: sel =>
     current = current.copy(selection = sel)
@@ -213,7 +229,10 @@ final class UndoOps(
   private val onPointerDown: js.Function1[dom.Event, Unit] = _ => markGesture()
   private val onKeyDown: js.Function1[dom.KeyboardEvent, Unit] = ev =>
     if !UndoOps.isModifierKey(ev.key) then
-      if UndoOps.isEditable(ev.target) then markTyping() else markGesture()
+      if UndoOps.isEditable(ev.target) then markTyping()
+      // A held ⇧ and arrow key repeats the nudge about 30 times each second. A repeat continues the gesture of the
+      // first key, so that one hold is one step (ADR 0004).
+      else if !(ev.repeat && UndoOps.isNudgeKey(ev)) then markGesture()
   // Edit → Undo and Edit → Redo of the desktop menu. The shell sends them to the page as window events.
   //
   // A ⌘Z key does not undo twice. On macOS, WKWebView gives the key to the page first. The key equivalent of the
@@ -284,6 +303,11 @@ object UndoOps:
     else if isEditable(focus) then MenuTarget.Text
     else if focus.closest("dialog[open]") != null then MenuTarget.Nothing
     else MenuTarget.Diagram
+
+  /** The nudge keys of a free layout: ⇧ and an arrow key, with no other modifier (ADR 0004). */
+  def isNudgeKey(ev: dom.KeyboardEvent): Boolean =
+    ev.shiftKey && !ev.metaKey && !ev.ctrlKey && !ev.altKey &&
+      (ev.key == "ArrowLeft" || ev.key == "ArrowRight" || ev.key == "ArrowUp" || ev.key == "ArrowDown")
 
   /** The undo chord of the platforms: ⌘Z or Ctrl+Z. Shift gives redo. */
   def isUndoKey(ev: dom.KeyboardEvent): Boolean =

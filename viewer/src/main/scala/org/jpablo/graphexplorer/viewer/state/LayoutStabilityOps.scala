@@ -111,6 +111,14 @@ trait LayoutStabilityOps:
     cancelTransition.foreach(_())
     cancelTransition = None
 
+  /** End a running layout transition at once: each element goes to the place of the new layout. A drag of a node or
+    * of a bend measures the drawing when it starts, and it writes the transforms and the paths of the drawing. A frame
+    * of the transition must not write over them, and the drag must not measure a frame of the transition (ADR 0004).
+    */
+  def finishLayoutTransition(): Unit =
+    cancelTransition.foreach(_())
+    cancelTransition = None
+
   /** The client px for one user unit of the element `e`: the `a` of its screen matrix, or 0 with no matrix. */
   private def ctmScale(e: dom.Element): Double =
     val ctm = e.asInstanceOf[js.Dynamic].getScreenCTM()

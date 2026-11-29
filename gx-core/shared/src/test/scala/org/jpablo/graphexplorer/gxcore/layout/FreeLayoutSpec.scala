@@ -96,7 +96,10 @@ class FreeLayoutSpec extends FunSuite:
     assert(text.contains("layout=\"neato\""), text)
 
   test("a large or a small number has no exponent"):
-    assertEquals(FreeLayout.posValue(org.jpablo.graphexplorer.gxcore.model.LayoutPoint(12345678.5, 0.01)), "12345678.5,0.01!")
+    // 1e7 and 1e-4 are the first values that `Double.toString` writes with an exponent. A larger value is out of the
+    // range of a layout (`DiagramLayout.MaxCoordinate`).
+    assertEquals(FreeLayout.posValue(org.jpablo.graphexplorer.gxcore.model.LayoutPoint(10000000, 0.0001)), "10000000,0.0001!")
+    assertEquals(FreeLayout.posValue(org.jpablo.graphexplorer.gxcore.model.LayoutPoint(9999999.5, 0.01)), "9999999.5,0.01!")
 
   test("the key of an arrow counts the arrows of the same ends in the order of the source"):
     val keys = FreeLayout.arrowKeys(dotGraph)
@@ -156,3 +159,68 @@ class FreeLayoutSpec extends FunSuite:
     assertEquals(attrs.get("rankdir"), Some("LR"))
     // An automatic layout keeps each attribute.
     assert(FreeLayout.renderGraph(source, DiagramLayout.empty) eq source)
+
+  // ------------------------------------------------------------ E5 and E6: numbers and keys
+
+  test("E5: the pos of a value beyond the range has no long number"):
+    val pos = FreeLayout.posValue(LayoutPoint(1e300, -1e300))
+    assertEquals(pos, "10000000,-10000000!")
+
+  private def graphOf(arrows: Arrow*): ViewerGraph =
+    val ids = arrows.flatMap(a => Seq(a.source, a.target)).distinct
+    ViewerGraph(
+      elements = ViewerGraphElements(
+        nodes = VectorMap.from(ids.map(id => id -> ViewerNode.nodeNoDefaults(id, Attributes.empty))),
+        arrows = arrows.map(a => a.id -> a).toMap
+      )
+    )
+
+  test("E6: a quoted id with a colon and an id with a port give different keys"):
+    // The ids of the arrows differ by their numbers, as the arrows of a DOT file do.
+    val quoted = Arrow(NodeId("a:b"), c, seq = 1)
+    val port   = Arrow(NodeId("a"), c, sourcePort = Some("b"), seq = 2)
+    val keys   = FreeLayout.arrowKeys(graphOf(quoted, port))
+    assertNotEquals(keys(quoted.id), keys(port.id))
+    assertEquals(keys(port.id), "a:b->c#1")
+
+  test("E6: ids with an arrow or a number mark give different keys"):
+    val one   = Arrow(NodeId("a->b"), c, seq = 1)
+    val two   = Arrow(NodeId("a"), NodeId("b->c"), seq = 2)
+    val three = Arrow(NodeId("a#1"), c, seq = 3)
+    val four  = Arrow(NodeId("a\\"), c, seq = 4)
+    val keys  = FreeLayout.arrowKeys(graphOf(one, two, three, four))
+    assertEquals(keys.values.toSet.size, 4, keys.toString)
+    assertNotEquals(keys(one.id), "a->b->c#1")
+
+  test("E6: the key of an ordinary id does not change, so an old side file keeps its bends"):
+    val plain = Arrow(NodeId("n_1"), NodeId("Node2"), targetPort = Some("w"))
+    val space = Arrow(NodeId("a b"), NodeId("x.y"))
+    val keys  = FreeLayout.arrowKeys(graphOf(plain, space))
+    assertEquals(keys(plain.id), "n_1->Node2:w#1")
+    assertEquals(keys(space.id), "a b->x.y#1")
+    val old = DiagramLayout(manual = true).withBends("n_1->Node2:w#1", Vector(LayoutPoint(1, 2)))
+    assertEquals(FreeLayout.bendsByArrow(graphOf(plain, space), old), Map(plain.id -> Vector(LayoutPoint(1, 2))))
+
+  test("E6: a moved end keeps the bends under the new key, and the parallel arrow gets its new number"):
+    val first  = Arrow(NodeId("a"), NodeId("b"), seq = 1)
+    val second = Arrow(NodeId("a"), NodeId("b"), seq = 2)
+    val before = graphOf(first, second, Arrow(NodeId("b"), c, seq = 3))
+    val moved  = first.copy(target = c)
+    val after  = before.copy(elements = before.elements.copy(arrows = before.arrows - first.id + (moved.id -> moved)))
+    val layout = DiagramLayout(manual = true)
+      .withBends("a->b#1", Vector(LayoutPoint(1, 1)))
+      .withBends("a->b#2", Vector(LayoutPoint(2, 2)))
+    val next = FreeLayout.afterArrowChange(layout, before, after, Map(moved.id -> first.id))
+    assertEquals(next.bends("a->c#1"), Vector(LayoutPoint(1, 1)))
+    assertEquals(next.bends("a->b#1"), Vector(LayoutPoint(2, 2)))
+    assertEquals(next.arrows.keySet, Set("a->c#1", "a->b#1"))
+
+  test("E6: a reversed arrow keeps its bends in the reverse order"):
+    val arrow    = Arrow(NodeId("a"), NodeId("b"), seq = 1)
+    val before   = graphOf(arrow)
+    val reversed = Arrow(NodeId("b"), NodeId("a"), seq = 1)
+    val after    = graphOf(reversed)
+    val layout   = DiagramLayout(manual = true).withBends("a->b#1", Vector(LayoutPoint(1, 1), LayoutPoint(2, 2)))
+    val next     = FreeLayout.afterArrowChange(layout, before, after, Map(reversed.id -> arrow.id), reversed = Set(reversed.id))
+    assertEquals(next.arrows.keySet, Set("b->a#1"))
+    assertEquals(next.bends("b->a#1"), Vector(LayoutPoint(2, 2), LayoutPoint(1, 1)))

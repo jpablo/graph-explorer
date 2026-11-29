@@ -163,7 +163,7 @@ trait ImportOps:
           case Failure(error) => errorBus.emit(s"The viewer did not $action: ${error.getMessage}")
 
   /** Add a new node for each item, as the New node command adds a node: with no arrow, and in the selected group when
-    * a group is selected. The layout gives the place of each node (see `NodeInsertion`). The new nodes become the
+    * a group is selected. In a free layout, the point of the gesture gives the group in place of the selection. The layout gives the place of each node (see `NodeInsertion`). The new nodes become the
     * selection. A selected box is its collapsed group: the nodes go into the group, and the box stays selected, as for
     * New node.
     *
@@ -189,11 +189,13 @@ trait ImportOps:
           val group   = target.collect { case g: GroupId => g }
           at.filter(_ => applies) match
             case Some(first) =>
-              val (next, ids) = NodeInsertion.insertAll(phases.fullGraphV.now(), items, group)
+              // A free layout: the point gives the group of each new node, as for New node (ADR 0004). The new nodes
+              // show at their places, so they become the selection.
+              val (next, ids) = NodeInsertion.insertAll(phases.fullGraphV.now(), items, groupAtLayoutPointNow(first))
               val sizes       = items.map(NodeInsertion.estimatedSize)
               val places      = ManualLayoutOps.columnPlaces(first, sizes)
               setGraphWithPlaces(next, ids.zip(places), sizes)
-              if !target.exists(hasBox) then selection.set1(ids.toSet)
+              selection.set1(ids.toSet)
             case None =>
               phases.fullGraphV.update: graph =>
                 val (next, ids) = NodeInsertion.insertAll(graph, items, group)

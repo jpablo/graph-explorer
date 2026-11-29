@@ -191,17 +191,31 @@ object BendPath:
           val (a, b, l) = parts(i)
           if l <= 1e-12 then a else a + (b - a) * ((half - before(i)) / l)
 
-  /** The index in `bends` for a new bend at `p`: the new bend goes between the two points of the part of the polyline
-    * `start, bends, end` that is nearest to `p`.
+  /** The index in `bends` for a new bend at `p`: the new bend goes between the two points of the part of the drawn
+    * curve through `start, bends, end` that is nearest to `p`.
+    *
+    * The distance is to the curve that the arrow draws ([[catmullRom]]), and not to the straight lines between the
+    * points. The curve bulges away from these lines, and a press on the curve then picked the wrong part: the new bend
+    * went between the wrong points, and the curve zigzagged. Each part of the curve is a line through
+    * [[InsertionSamples]] points.
     */
   def insertionIndex(start: Vec, bends: Vector[Vec], end: Vec, p: Vec): Int =
     val points = (start +: bends) :+ end
-    def distance(a: Vec, b: Vec): Double =
+    def toSegment(a: Vec, b: Vec): Double =
       val ab = b - a
       val l2 = ab.dot(ab)
       val t  = if l2 <= 1e-12 then 0.0 else ((p - a).dot(ab) / l2).max(0).min(1)
       (p - (a + ab * t)).length
-    points.indices.init.minBy(i => distance(points(i), points(i + 1)))
+    val parts = catmullRom(points)
+    if parts.size != points.size - 1 then 0
+    else
+      def toPart(part: Cubic): Double =
+        val samples = (0 to InsertionSamples).map(i => part.at(i.toDouble / InsertionSamples))
+        samples.zip(samples.tail).map((a, b) => toSegment(a, b)).min
+      parts.indices.minBy(i => toPart(parts(i)))
+
+  /** The number of lines on each part of the curve for the distance of [[insertionIndex]]. */
+  private val InsertionSamples = 24
 
   /** The SVG path data of the segments, with absolute commands: `M x,y C x,y x,y x,y ...`. */
   def pathData(segments: Vector[Cubic]): String =

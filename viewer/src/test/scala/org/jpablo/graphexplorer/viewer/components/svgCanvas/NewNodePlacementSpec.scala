@@ -576,6 +576,44 @@ class NewNodePlacementSpec extends FunSuite with TestHelpers with LoggedChecks w
                 s"the first node moved on the screen from $firstAt to ($fx, $fy)"
               )
 
+  // E8 of the review of the manual mode (ADR 0004). The place of a new node and the map of the next drawing must use
+  // one rule for "the drawing has a node". A drawing of only the box of a collapsed group has a node: the box. Before
+  // part 1 (D1), the place of a new node did not count the box, so it used the natural scale, and the next drawing kept
+  // the map of the box. The new node then showed away from the pointer, at a zoom that is not the natural scale.
+  test("E8: in a drawing of only a collapsed group box, with Auto off and a zoom, a double-click adds the node at the pointer"):
+    val source = "digraph G {\n  subgraph cluster_g { label=\"G\"; a; b }\n  a -> b\n}"
+    withCanvas(source, a): canvas =>
+      sizeLikeApp(canvas.box)
+      canvas.state.animateLayoutChanges.set(false)
+      canvas.state.promptLabelBeforeNewNode.set(false)
+      val first = canvas.svg
+      canvas.state.history.markGesture()
+      canvas.state.freezeLayout()
+      redrawn(canvas, first, a).flatMap: _ =>
+        val group  = canvas.state.fullGraphNow().membership(a)
+        check(group.isDefined, "precondition: the node a is in no group")
+        val box    = NodeId(group.get.value)
+        val folded = canvas.svg
+        canvas.state.history.markGesture()
+        canvas.state.toggleGroupCollapsed(group.get)
+        Waits.settle(!(canvas.svg eq folded) && canvas.nodeGroup(a).isEmpty, timeoutMs = 5000).flatMap(_ => Waits.after(30)).flatMap: _ =>
+          val ids = canvas.box.querySelectorAll("g.node").toSeq.collect { case e: dom.Element => e.id }
+          check(canvas.nodeGroup(a).isEmpty, s"precondition: the canvas still shows the node a: $ids")
+          check(canvas.nodeGroup(box).isDefined, s"precondition: the canvas does not show the box of the group: $ids")
+          canvas.state.autoFit.set(false)
+          canvas.state.zoomIn()
+          canvas.state.zoomIn()
+          Waits.after(100).flatMap: _ =>
+            val scale = pxPerPoint(canvas.nodeGroup(box).get)
+            check(math.abs(scale / naturalPxPerPoint - 1) > 0.1, f"precondition: the zoom is the natural scale: $scale%.2f")
+            // Far from the box, so that the new node does not touch it (a node that touches moves to a free place).
+            val p      = freePointBeside(canvas, box, 160, 0)
+            val before = nodeIds(canvas)
+            doubleClickAt(p)
+            Waits.settle(nodeIds(canvas).size == before.size + 1).flatMap: _ =>
+              val id = oneNew(canvas, before)
+              drawnNode(canvas, id).map(_ => drawnAt(canvas, id, p))
+
   // ------------------------------------------------------------ a double-click
 
   test("a double-click on the empty canvas of a free layout adds a node at that point"):

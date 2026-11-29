@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.components
 
+import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
 import org.jpablo.graphexplorer.library.Library
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.components.Command.{and, selectionNonEmpty, single}
@@ -140,7 +141,7 @@ class RouterCommands(router: Router, reportError: String => Unit = message => Li
     )
 
   /** Copy the example that the person views into the library, with the name
-    * that the gallery gives it. The `createDiagram` command above can only make
+    * that the gallery gives it, and with its layout. The `createDiagram` command above can only make
     * an "Untitled" diagram. The copy of "Finite State Machine" must show that
     * name in the library. On the desktop, the copy is a new file with that
     * name.
@@ -148,13 +149,15 @@ class RouterCommands(router: Router, reportError: String => Unit = message => Li
   val copyExampleToLibrary =
     Command(
       "Copy example to library",
-      (nameAndSource: (String, String)) =>
-        val (name, source) = nameAndSource
+      (example: (String, String, DiagramLayout)) =>
+        // The layout of the example comes with the copy: a Freeze on the example stays (ADR 0004).
+        val (name, source, layout) = example
         Library.desktop match
           case Some(desktop) =>
-            navigateWhenReady(desktop.newDiagram(name, source, DiagramFormat.detect(source).fileExtension))
+            val sideFile = Option.when(layout != DiagramLayout.empty)(DiagramLayout.render(layout))
+            navigateWhenReady(desktop.newDiagram(name, source, DiagramFormat.detect(source).fileExtension, sideFile))
           case None =>
-            val id = Library.createDiagram(name, source)
+            val id = Library.createDiagram(name, source, layout)
             // No source through the route: the payload is already written, so the
             // detail page restores the named diagram rather than seeding a fresh one.
             router.navigateTo(Route.Diagram(id.value))
@@ -618,7 +621,9 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       "Share URL",
       () => {
         val dot  = state.sourceText.now()
-        val url  = org.jpablo.graphexplorer.viewer.utils.ShareUrl.buildForDiagram(state.diagramId, dot)
+        // The link holds the layout of a manual diagram, so the person who opens it sees the same positions.
+        val share = org.jpablo.graphexplorer.viewer.utils.ShareUrl
+        val url   = share.buildForDiagram(state.diagramId, dot, share.layoutText(state.layout.now()))
         state.writeText(url)
         dom.console.info("Share URL copied to clipboard", url)
         state.infoBus.emit("Link copied to clipboard")

@@ -265,8 +265,10 @@ trait DiagramSelectionOps:
               }
             }
           else (Set.empty[ArrowId], arrowIds)
-        val newGraph = graph.reverseArrowsStyle(ElementIds(toSwap)).reverseArrows(ElementIds(toReverse))
-        if applies then followNewArrows(graph, newGraph, classified.nodes ++ classified.groups ++ toSwap)
+        val (newGraph, reversed) = graph.reverseArrowsStyle(ElementIds(toSwap)).reverseArrowsWithIds(ElementIds(toReverse))
+        if applies then
+          followNewArrows(graph, newGraph, classified.nodes ++ classified.groups ++ toSwap)
+          rekeyLayoutAfter(graph, newGraph, reversed, reversedArrows = true)
         newGraph
       }
 
@@ -275,8 +277,11 @@ trait DiagramSelectionOps:
       phases.fullGraphV.update { graph =>
         // The edit reads the targets. The selection afterwards keeps the ids of the canvas.
         val classified = now().classify
-        val newGraph   = graph.reverseArrows(targets())
-        if applies then followNewArrows(graph, newGraph, classified.nodes ++ classified.groups)
+        val (newGraph, reversed) = graph.reverseArrowsWithIds(targets())
+        if applies then
+          followNewArrows(graph, newGraph, classified.nodes ++ classified.groups)
+          // The bends of a reversed arrow go to its new key, in the reverse order (ADR 0004).
+          rekeyLayoutAfter(graph, newGraph, reversed, reversedArrows = true)
         newGraph
       }
 

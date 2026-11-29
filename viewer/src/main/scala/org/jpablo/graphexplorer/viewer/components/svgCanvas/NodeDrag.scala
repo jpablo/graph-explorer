@@ -5,12 +5,12 @@ import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
 import org.jpablo.graphexplorer.viewer.backends.graphviz.BendRender
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.ArrowPosition
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
+import org.jpablo.graphexplorer.viewer.components.toSvgPoint
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.ManualLayoutOps
 import org.jpablo.graphexplorer.viewer.state.ManualLayoutOps.NodeDragPlan
+import org.jpablo.graphexplorer.viewer.utils.ClientPoint
 import org.scalajs.dom
-
-import scala.scalajs.js
 
 /** The look of a drag of nodes on the canvas (manual layout, ADR 0004).
   *
@@ -31,6 +31,9 @@ import scala.scalajs.js
   *     ([[NodeDragPlan.groups]]). The box of a nested group moves in the same way. The next render draws each box
   *     around its nodes again.
   *   - Without Alt, the canvas shows the snap grid under the drawing, in layout points.
+  *   - The move is the move of the point of the drawing under the pointer. Each move reads the screen matrix of the
+  *     drawing group again, so that a zoom or a pan during the drag (a pinch, the wheel) keeps the node under the
+  *     pointer.
   *
   * The SVG of a free layout comes from Graphviz: the nodes and the arrows are children of the root group, and a
   * place `(x, y)` of the drawing is the point `(x, -y)` of the SVG.
@@ -42,9 +45,10 @@ final class NodeDrag private (
     rigid: Seq[dom.Element],
     /** Each arrow with one moved end, and its stand-in, if the canvas can route one. */
     stretched: Seq[(dom.Element, Option[NodeDrag.StandIn])],
-    /** Client pixels for one SVG unit, on each axis. */
-    pxX: Double,
-    pxY: Double
+    /** The point of the drawing group under the press, in SVG units (the y axis down). */
+    pressAt: (Double, Double),
+    /** Client pixels for one SVG unit at the start, for the size of the dots of the grid. */
+    pxAtStart: Double
 ):
   private val originalTransforms = rigid.map(e => e -> Option(e.getAttribute("transform")))
   private var grid               = Option.empty[dom.Element]
@@ -56,10 +60,17 @@ final class NodeDrag private (
   /** The nodes that the drag moves. */
   def nodes: Set[NodeId] = plan.nodes
 
-  /** Follow the pointer: the client move `(dx, dy)` from the press. Without `alt`, the move snaps to the grid. */
-  def update(clientDx: Double, clientDy: Double, alt: Boolean): Unit =
-    val raw = (clientDx / pxX, -clientDy / pxY)
-    current = ManualLayoutOps.dragDelta(plan.from, raw._1, raw._2, snap = !alt)
+  /** Follow the pointer at the client point `at`. Without `alt`, the move snaps to the grid. With no screen matrix
+    * (the svg is not in the document), the drag keeps its last move.
+    */
+  def update(at: ClientPoint, alt: Boolean): Unit =
+    NodeDrag.localPoint(mainGroup, at).foreach: (x, y) =>
+      // The SVG y axis goes down, and the y axis of the layout goes up.
+      val raw = (x - pressAt._1, -(y - pressAt._2))
+      current = ManualLayoutOps.dragDelta(plan.from, raw._1, raw._2, snap = !alt)
+    move(alt)
+
+  private def move(alt: Boolean): Unit =
     val (sx, sy) = (current._1, -current._2)
     for (e, original) <- originalTransforms do
       e.setAttribute("transform", s"translate(${fmt(sx)} ${fmt(sy)})" + original.fold("")(" " + _))
@@ -88,7 +99,7 @@ final class NodeDrag private (
   private def showGrid(on: Boolean): Unit =
     (on, grid) match
       case (true, None) =>
-        val layer = NodeDrag.gridLayer(mainGroup, plan.offset, pxX)
+        val layer = NodeDrag.gridLayer(mainGroup, plan.offset, pxAtStart)
         grid = Some(layer)
       case (false, Some(layer)) =>
         layer.remove()
@@ -111,6 +122,14 @@ object NodeDrag:
 
   /** The class of the layer of the snap grid. */
   val GridClass = "gx-snap-grid"
+
+  /** The point of the drawing group `mainGroup` under the client point `at`, in SVG units, with the screen matrix of
+    * now. None with no usable matrix.
+    */
+  private def localPoint(mainGroup: dom.svg.G, at: ClientPoint): Option[(Double, Double)] =
+    Option(mainGroup.getScreenCTM()).filter(m => m.a > 0 && m.d > 0).map: ctm =>
+      val local = at.toSvgPoint(ctm)
+      (local.x, local.y)
 
   /** The stand-in of an arrow with one moved end: a copy of the arrow, routed again at each move.
     *
@@ -158,15 +177,20 @@ object NodeDrag:
     edge.parentNode.insertBefore(copy, edge.nextSibling)
     copy
 
-  /** Start the look of a drag. `arrows` gives the visible arrows with their two ends. `positions` gives the position
-    * of each arrow in the SVG, by the value of its id. `shapes` gives the shape of a node in the SVG, and `bends` the
-    * stored bends of an arrow, in layout points. None when the SVG has no group for the pressed node.
+  /** Start the look of a drag. `pressAt` is the client point of the press. `arrows` gives the visible arrows with
+    * their two ends. `positions` gives the position of each arrow in the SVG, by the value of its id. `shapes` gives
+    * the shape of a node in the SVG, and `bends` the stored bends of an arrow, in layout points. None when the SVG has
+    * no group for the pressed node, or when the drawing group has no screen matrix.
+    *
+    * The drag measures the drawing group, not the pressed node: a transform of the node (a frame of a layout
+    * transition) is not a part of the map from the screen to the drawing.
     */
   def begin(
       svg:       dom.svg.SVG,
       mainGroup: dom.svg.G,
       strategy:  SelectableElementStrategy,
       plan:      NodeDragPlan,
+      pressAt:   ClientPoint,
       arrows:    Iterable[(ArrowId, NodeId, NodeId)],
       positions: Map[String, ArrowPosition],
       shapes:    NodeId => Option[NodeShape],
@@ -174,9 +198,9 @@ object NodeDrag:
   ): Option[NodeDrag] =
     val groups = SelectableElement.query(svg, ElementIds(plan.nodes), strategy).flatMap(e => e.nodeId.map(_ -> e.ref)).toMap
     for
-      pressed <- groups.get(plan.pressed)
-      ctm     <- Option(pressed.asInstanceOf[js.Dynamic].getScreenCTM().asInstanceOf[dom.SVGMatrix])
-      if ctm.a > 0 && ctm.d > 0
+      _     <- groups.get(plan.pressed)
+      start <- localPoint(mainGroup, pressAt)
+      ctm   <- Option(mainGroup.getScreenCTM())
     yield
       val touched     = arrows.filter((_, s, t) => plan.nodes.contains(s) || plan.nodes.contains(t)).toVector
       val edgeOf      = SelectableElement.query(svg, ElementIds(touched.map(_._1).toSet), strategy).flatMap(e => e.arrowId.map(_ -> e.ref)).toMap
@@ -203,7 +227,7 @@ object NodeDrag:
             (edge, routed)
       val boxes = SelectableElement.query(svg, ElementIds(plan.groups), strategy).filter(_.groupId.isDefined).map(_.ref)
       svg.classList.add(DraggingClass)
-      NodeDrag(plan, mainGroup, groups.values.toSeq ++ boxes ++ both.flatMap((id, _, _) => edgeOf.get(id)), stretched, ctm.a, ctm.d)
+      NodeDrag(plan, mainGroup, groups.values.toSeq ++ boxes ++ both.flatMap((id, _, _) => edgeOf.get(id)), stretched, start, ctm.a)
 
   /** The snap grid under the drawing: a dot at each point of the grid of the layout.
     *

@@ -143,6 +143,17 @@ object LayoutTransition:
     if ref.tagName.equalsIgnoreCase("path") then Some(ref)
     else Option(ref.querySelector(SelectableElement.splineSelector))
 
+  /** The hit halos of an edge: the invisible copies of its path (`SelectableElement.hitAreaClass`). The halo of a
+    * selected edge is its casing, so it must take the tween of the path. Graphviz puts the halo in the group of the
+    * edge. Mermaid puts it just before the path of the edge, with the id of the edge in `data-edge-id`.
+    */
+  private def halosOf(ref: dom.Element): Seq[dom.Element] =
+    if ref.tagName.equalsIgnoreCase("path") then
+      Option(ref.previousElementSibling)
+        .filter(h => h.classList.contains(SelectableElement.hitAreaClass) && ref.id.nonEmpty && h.getAttribute("data-edge-id") == ref.id)
+        .toSeq
+    else ref.querySelectorAll(s"path.${SelectableElement.hitAreaClass}").toSeq.collect { case e: dom.Element => e }
+
   private def samplePath(path: dom.Element): Option[Vector[(Double, Double)]] =
     val p   = path.asInstanceOf[js.Dynamic]
     val len = p.getTotalLength().asInstanceOf[Double]
@@ -379,6 +390,15 @@ object LayoutTransition:
             yield edgeTweens += EdgeTween(path, path.getAttribute("d"), oldClient.map(ctm.toLocal), to)
             ).isDefined
           }
+          // The casing of a selected edge (its hit halo) has the route of the path. It gets the same tween, so that it
+          // does not show the new route at frame 0.
+          for
+            oldClient <- snap.edges.get(key).toSeq
+            if tweened
+            halo      <- halosOf(se.ref)
+            ctm       <- ctmOf(halo)
+            to        <- samplePath(halo)
+          do edgeTweens += EdgeTween(halo, halo.getAttribute("d"), oldClient.map(ctm.toLocal), to)
           // Arrowheads and labels morph as rects of their own — a head that
           // only translated kept its NEW size and orientation at frame 0.
           se.ref.querySelectorAll("text").zipWithIndex.foreach { (t, i) =>

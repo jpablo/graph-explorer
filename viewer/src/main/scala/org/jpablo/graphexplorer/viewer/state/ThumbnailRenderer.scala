@@ -136,8 +136,14 @@ object ThumbnailRenderer:
     *
     * `thumb-v3`: the free layout draws the boxes of nested groups, gives a place to each node with no stored place,
     * draws no box for an empty group, and moves the labels of a bent arrow as one group (ADR 0004).
+    *
+    * `thumb-v4`: the box of a collapsed group in a free layout sits at the center of the stored places of its members
+    * (ADR 0004).
+    *
+    * `thumb-v5`: the label band of a group goes to the other side when it covers a node of a different group, and an
+    * arrow with `lhead` or `ltail` ends at the border of the group box (ADR 0004).
     */
-  private val CacheVersion = "thumb-v3"
+  private val CacheVersion = "thumb-v5"
 
   /** The cache key of a thumbnail: each input that changes the drawing. A source has no NUL character, so each part
     * of the key stays apart.
@@ -333,9 +339,16 @@ object ThumbnailRenderer:
             case Drawing.Source => renderSource(startedAt, images)
             case Drawing.GraphvizGraph =>
               onIdle { () =>
-                // As the view: the layout keeps the nodes of the full graph, and the bends come from the full graph.
+                // As the view: the layout keeps the nodes of the full graph, and the bends come from the full graph. The
+                // box of a collapsed group gets the place of the view (`ManualLayoutOps.drawnLayout`).
                 val active = view.layout.restrictedTo(graph.nodeIds.map(_.value))
-                val drawn  = GraphvizRenderer.drawGraph(graphviz, visible, active, FreeLayout.bendsByArrow(graph, active), images)
+                val drawn = GraphvizRenderer.drawGraph(
+                  graphviz,
+                  visible,
+                  ManualLayoutOps.withCollapsedBoxes(active, view.layout, graph, visible),
+                  FreeLayout.bendsByArrow(graph, active),
+                  images
+                )
                 log("thumb.graphviz.total", "dtMs" -> (Telemetry.nowMs() - startedAt), "ok" -> drawn.isSuccess)
                 withoutHitAreas(drawn.get.svg.ref).outerHTML
               }

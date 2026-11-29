@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
+import com.raquo.laminar.api.L.unsafeWindowOwner
 import munit.FunSuite
 import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
 import org.jpablo.graphexplorer.library.LoggedChecks
@@ -171,3 +172,149 @@ class ClusterLabelSpec extends FunSuite with TestHelpers with LoggedChecks with 
           check(canvas.box.querySelector("g.cluster text") != null, "precondition: the free layout shows no group label")
           val faults = labelFaults(canvas) ++ sheetFaults(canvas)
           check(faults.isEmpty, s"in the free layout: ${faults.mkString("; ")}")
+
+  // ------------------------------------------------------------ E1: a label band over a pinned node of a different group
+
+  /** Pin the nodes at `places`, and wait for the drawing that shows the node `first`. */
+  private def pinned(canvas: TestCanvas, first: NodeId, places: Map[String, LayoutPoint]): Future[Unit] =
+    val before = canvas.svg
+    canvas.state.history.markGesture()
+    canvas.state.placeNodes(places.map((id, p) => NodeId(id) -> p))
+    Waits
+      .settle(!(canvas.svg eq before) && canvas.nodeGroup(first).isDefined, timeoutMs = 10000)
+      .flatMap(_ => Waits.after(100))
+
+  private def clusterFrame(canvas: TestCanvas): Box =
+    val cluster = Option(canvas.box.querySelector("g.cluster"))
+    check(cluster.isDefined, "precondition: the drawing has no group box")
+    boxOf(Option(cluster.get.querySelector("polygon")).orElse(Option(cluster.get.querySelector("path"))).get)
+
+  private def labelBox(canvas: TestCanvas): Box =
+    val text = Option(canvas.box.querySelector("g.cluster text"))
+    check(text.isDefined, "precondition: the group box has no label")
+    boxOf(text.get)
+
+  private def nodeBox(canvas: TestCanvas, id: String): Box =
+    val g = canvas.nodeGroup(NodeId(id))
+    check(g.isDefined, s"precondition: the drawing has no node $id")
+    boxOf(Option(g.get.querySelector("ellipse")).orElse(Option(g.get.querySelector("polygon"))).get)
+
+  private def infosOf(canvas: TestCanvas): (scala.collection.mutable.Buffer[String], () => Unit) =
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val infos = scala.collection.mutable.Buffer.empty[String]
+    canvas.state.infoBus.events.foreach(infos += _)(using owner)
+    (infos, () => owner.killSubscriptions())
+
+  private val bandSource =
+    """digraph G {
+      |  subgraph cluster_g { label="Group"; a; b }
+      |  a -> b
+      |  w
+      |}""".stripMargin
+
+  test("E1: when the top band of a group covers a pinned node of no group, the band and the label go to the bottom"):
+    withCanvas(bandSource, NodeId("a")): canvas =>
+      canvas.state.animateLayoutChanges.set(false)
+      // The content box of the group ends 26 points above the centers (18 + the margin of 8). The node w is above
+      // that, in the band of the label.
+      pinned(canvas, NodeId("w"), Map("a" -> LayoutPoint(0, 0), "b" -> LayoutPoint(120, 0), "w" -> LayoutPoint(60, 54))).map: _ =>
+        val frame = clusterFrame(canvas)
+        val w     = nodeBox(canvas, "w")
+        val label = labelBox(canvas)
+        val a     = nodeBox(canvas, "a")
+        check(!overlaps(frame, w), s"the group box ${fmt(frame)} covers the node w ${fmt(w)}")
+        check(label._2 >= a._4, s"the label ${fmt(label)} is not below the nodes of the group ${fmt(a)}")
+        check(inside(label, frame), s"the label ${fmt(label)} is not in the box ${fmt(frame)}")
+        // The places of a new node (FreePlacement) use the side that the drawing uses.
+        val side = canvas.state.renderState.observe(using unsafeWindowOwner).now().drawing.flatMap(_.groupLabels.get("cluster_g")).map(_.top)
+        same(side, Some(false), "the drawing gives the top band to the places of a new node")
+
+  test("E1: a group with labelloc=b mirrors the rule: a node under the bottom band puts the band at the top"):
+    val source = bandSource.replace("label=\"Group\";", "label=\"Group\"; labelloc=b;")
+    withCanvas(source, NodeId("a")): canvas =>
+      canvas.state.animateLayoutChanges.set(false)
+      pinned(canvas, NodeId("w"), Map("a" -> LayoutPoint(0, 0), "b" -> LayoutPoint(120, 0), "w" -> LayoutPoint(60, -54))).map: _ =>
+        val frame = clusterFrame(canvas)
+        val w     = nodeBox(canvas, "w")
+        val label = labelBox(canvas)
+        val a     = nodeBox(canvas, "a")
+        check(!overlaps(frame, w), s"the group box ${fmt(frame)} covers the node w ${fmt(w)}")
+        check(label._4 <= a._2, s"the label ${fmt(label)} is not above the nodes of the group ${fmt(a)}")
+
+  test("E1: when both bands cover a node, the box keeps its band, nothing moves, and one message names the node and the group"):
+    val source =
+      """digraph G {
+        |  subgraph cluster_g { label="Group"; a; b }
+        |  a -> b
+        |  w
+        |  v
+        |  far
+        |}""".stripMargin
+    withCanvas(source, NodeId("a")): canvas =>
+      canvas.state.animateLayoutChanges.set(false)
+      val (infos, stop) = infosOf(canvas)
+      val places = Map(
+        "a"   -> LayoutPoint(0, 0),
+        "b"   -> LayoutPoint(120, 0),
+        "w"   -> LayoutPoint(60, 54),
+        "v"   -> LayoutPoint(60, -54),
+        "far" -> LayoutPoint(400, 0)
+      )
+      pinned(canvas, NodeId("w"), places)
+        .flatMap: _ =>
+          val label = labelBox(canvas)
+          val a     = nodeBox(canvas, "a")
+          check(label._4 <= a._2, s"the label ${fmt(label)} left the top band")
+          same(canvas.state.layout.now().point("w"), Some(LayoutPoint(60, 54)), "a pinned node moved")
+          same(canvas.state.layout.now().point("v"), Some(LayoutPoint(60, -54)), "a pinned node moved")
+          val notes = infos.filter(m => m.contains("cluster_g") || m.contains("Group"))
+          check(notes.size == 1, s"the view did not show one message about the band: $infos")
+          check(notes.head.contains("w") && notes.head.contains("Group"), s"the message does not name the node and the group: ${notes.head}")
+          // The next drawing with the same node and group shows no new message.
+          pinned(canvas, NodeId("far"), places + ("far" -> LayoutPoint(450, 0)))
+        .map: _ =>
+          stop()
+          val notes = infos.filter(m => m.contains("cluster_g") || m.contains("Group"))
+          check(notes.size == 1, s"the message showed again on a new drawing: $infos")
+
+  // ------------------------------------------------------------ E7: an arrow to a group box (lhead, ltail)
+
+  /** The group of the drawn arrow with the title `title` (for example `x->a`). */
+  private def edgeTitled(canvas: TestCanvas, title: String): dom.Element =
+    val edge = canvas.box.querySelectorAll("g.edge").toSeq.collect { case e: dom.Element => e }
+      .find(e => Option(e.querySelector("title")).exists(_.textContent == title))
+    check(edge.isDefined, s"precondition: the drawing has no arrow $title")
+    edge.get
+
+  private val compound =
+    """digraph G {
+      |  compound=true
+      |  subgraph cluster_a { label="A"; a; b }
+      |  x -> a [lhead=cluster_a]
+      |  b -> y [ltail=cluster_a]
+      |  x -> b
+      |}""".stripMargin
+
+  test("E7: in a free layout, an arrow with lhead ends at the border of the group box, and one with ltail starts there"):
+    withCanvas(compound, NodeId("a")): canvas =>
+      canvas.state.animateLayoutChanges.set(false)
+      val places = Map(
+        "a" -> LayoutPoint(0, 0),
+        "b" -> LayoutPoint(0, -90),
+        "x" -> LayoutPoint(-250, 0),
+        "y" -> LayoutPoint(250, -90)
+      )
+      pinned(canvas, NodeId("y"), places).map: _ =>
+        val frame = clusterFrame(canvas)
+        // x -> a goes to the right: the tip of its arrowhead is its point at the right.
+        val head = edgeTitled(canvas, "x->a").querySelector("polygon")
+        check(head != null, "precondition: the arrow x->a has no arrowhead")
+        val tip = boxOf(head)._3
+        check(math.abs(tip - frame._1) <= 2, f"the arrowhead of x->a ends at $tip%.1f, and the group box starts at ${frame._1}%.1f")
+        // b -> y goes to the right: its path starts at its point at the left.
+        val path  = edgeTitled(canvas, "b->y").querySelector("path")
+        val start = boxOf(path)._1
+        check(math.abs(start - frame._3) <= 2, f"the arrow b->y starts at $start%.1f, and the group box ends at ${frame._3}%.1f")
+        // An arrow with no lhead keeps its end at the node.
+        val plain = boxOf(edgeTitled(canvas, "x->b").querySelector("polygon"))._3
+        check(plain > frame._1 + 4, f"the arrow x->b with no lhead ends at the box ($plain%.1f, the box starts at ${frame._1}%.1f)")

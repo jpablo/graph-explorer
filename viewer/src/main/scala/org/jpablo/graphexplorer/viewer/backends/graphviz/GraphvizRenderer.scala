@@ -106,11 +106,15 @@ object GraphvizRenderer:
   ): Try[SvgWithPositions] =
     val drawn = FreeLayout.renderGraph(images.graph(graph), layout)
     val dot   = DotText(DotPrinter.graphToText(drawn, omitInternal = false))
-    graphviz.textToSvg(dot, images.table).map: svg =>
+    graphviz.textToSvg(dot, images.table).map: drawnSvg =>
+      val svg      = drawnSvg.copy(layout = Some(layout))
       val rerouted = BendRender.applyTo(svg, graph, layout, bends)
       // neato draws only the top group boxes. In a free layout, more passes draw the nested boxes (see
       // NestedGroupBoxes), and then each box gets the room for its label.
-      if layout.isManual then ClusterLabelRoom.applyTo(NestedGroupBoxes.addTo(graphviz, drawn, rerouted, images))
+      // neato ignores `lhead` and `ltail`. In a free layout, such an arrow ends at the border of the drawn group box,
+      // as in dot (see BendRender.clipAtGroupBoxes).
+      if layout.isManual then
+        BendRender.clipAtGroupBoxes(ClusterLabelRoom.applyTo(NestedGroupBoxes.addTo(graphviz, drawn, rerouted, images)), graph)
       else rerouted
 
   /** The drawing with the ids of two nodes that touch, when neato drew each arrow straight because nodes touch. */

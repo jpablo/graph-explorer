@@ -9,7 +9,7 @@ import org.jpablo.graphexplorer.viewer.domUtils.{parseSVG, querySelectorAllT}
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.graphviz.html.ImageDim
-import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
+import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import upickle.default.*
 
 import scala.concurrent.Future
@@ -40,7 +40,17 @@ case class SvgWithPositions(
     /** In a free layout: the place that the renderer computed for each drawn node with no stored place, by its id, in
       * the frame of the layout. The drawing has each such node at this place. The state stores the places (ADR 0004).
       */
-    placed: Map[String, LayoutPoint] = Map.empty
+    placed: Map[String, LayoutPoint] = Map.empty,
+    /** The layout that the renderer drew this drawing with (Graphviz only): the pins of the drawing. The offset from
+      * the drawing to the layout comes from it (`ManualLayoutOps.layoutOffsetNow`). The layout of the state can be
+      * newer than the drawing, for example right after a move and before the new drawing.
+      */
+    layout: Option[DiagramLayout] = None,
+    /** In a free layout: a drawn node and a group, when the label band of the group covers the node at the top and at
+      * the bottom of the box (see `ClusterLabelRoom`). The node is not in the group. The group is its label, or else
+      * its name.
+      */
+    bandCover: Option[(String, String)] = None
 )
 
 /** Backend-neutral render result (the slice both engines expose). */
@@ -129,7 +139,8 @@ class Graphviz(viz: Viz):
         val svg          = parseSVG(result_svg)
         Graphviz.addEdgeHitAreas(svg.ref)
         Graphviz.markLabelCenters(svg.ref, graph)
-        SvgWithPositions(svg, edgePos, simplegraph.getNodePos(graph), Graphviz.nodeSizes(graph), ClusterLabelRoom.labels(graph), result.errors)
+        val nodePos      = Graphviz.preciseNodePositions(svg.ref, simplegraph.getNodePos(graph))
+        SvgWithPositions(svg, edgePos, nodePos, Graphviz.nodeSizes(graph), ClusterLabelRoom.labels(graph), result.errors)
       else
         dom.console.group("Graphviz.renderToSvg")
         dom.console.error(dot.value)
@@ -139,6 +150,35 @@ class Graphviz(viz: Viz):
     }
 
 object Graphviz:
+
+  /** The center of each node of a render, with two decimals (ADR 0004).
+    *
+    * `json0` gives the `pos` of a node with five significant digits: a node at x = 12372.68 reads 12373. A free
+    * layout reads places from the drawing (the offset of the drawing, the boxes of the nested groups, Freeze), so a
+    * drawing wider than about 1000 points had an error of up to half a point. The SVG has two decimals. Thus the
+    * center of the shape of the node in the SVG (an ellipse, or the box of a polygon or of a path) replaces the place
+    * of `json0`, when the two agree in the precision of `json0`. A shape with its center away from the place of the
+    * node (a `triangle`, a node with no shape) keeps the place of `json0`.
+    */
+  private[graphviz] def preciseNodePositions(svg: dom.svg.SVG, positions: Map[String, Point]): Map[String, Point] =
+    if positions.isEmpty then positions
+    else
+      // The error of a value with five significant digits, and the two decimals of the SVG.
+      def tolerance(v: Double): Double =
+        val a = math.abs(v)
+        (if a < 1 then 5e-6 else 0.5 * math.pow(10, math.floor(math.log10(a)) - 4)) + 0.011
+      val centers = svg.querySelectorAllT[dom.Element]("g.node").iterator.flatMap: g =>
+        for
+          title <- Option(g.querySelector(":scope > title")).map(_.textContent)
+          p     <- positions.get(title)
+          shape <- BendRender.shapeOf(g)
+        yield
+          val c = shape match
+            case org.jpablo.graphexplorer.gxcore.layout.BendPath.NodeShape.Ellipse(center, _, _) => Point(center.x, -center.y)
+            case org.jpablo.graphexplorer.gxcore.layout.BendPath.NodeShape.Polygon(ps) =>
+              Point((ps.map(_.x).min + ps.map(_.x).max) / 2, -(ps.map(_.y).min + ps.map(_.y).max) / 2)
+          title -> (if math.abs(c.x - p.x) <= tolerance(p.x) && math.abs(c.y - p.y) <= tolerance(p.y) then c else p)
+      positions ++ centers
 
   /** The width and the height of each node of a render, in points. Graphviz gives them in inches. */
   private[graphviz] def nodeSizes(graph: SimpleGraph): Map[String, (Double, Double)] =
