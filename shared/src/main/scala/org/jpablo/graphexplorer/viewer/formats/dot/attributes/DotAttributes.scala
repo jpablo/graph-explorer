@@ -246,7 +246,7 @@ object LabelJust extends DotAttributeEnum[LabelJust]:
 enum LabelJust:
   case l, c, r
 
-enum Layout:
+enum Layout derives CanEqual:
   case dot, neato, fdp, sfdp, twopi, circo, osage, patchwork
 
 object Layout extends DotAttributeEnum[Layout]:

@@ -7,6 +7,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, TextUtils}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Layout
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttrValueWithStatus, AttributeId}
+import org.jpablo.graphexplorer.viewer.settings.SelectionEffect
 import org.jpablo.graphexplorer.viewer.widgets.InputType
 
 sealed trait AttributeRow:
@@ -23,6 +24,9 @@ object AttributeRow:
       default:          Signal[String],
       validLayouts:     Set[Layout],
       hidden:           Signal[Boolean],
+      // The effect of the setting on the selection (ADR 0005). An inactive row stays in its place, disabled, with
+      // the reason. A structural reason hides the row.
+      effect:           Signal[SelectionEffect] = Signal.fromValue(SelectionEffect.applies),
       singleRow:        Boolean = false,
       missingRowOption: Option[String => ReactiveElement.Base] = None,
       // Shown after a numeric value. Graphviz measures pad/ranksep/nodesep in inches,
