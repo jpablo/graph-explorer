@@ -65,7 +65,7 @@ object GraphBB:
     if spls.isEmpty then (minX, minY, maxX, maxY)
     else
       val bb = Array(minX, minY, maxX, maxY)
-      spls.valuesIterator.foreach { es =>
+      spls.valuesIterator.flatMap(_.beziers).foreach { es =>
         val pts = es.pts
         var i = 0
         while i + 3 < pts.length do

@@ -45,7 +45,14 @@ object Spline:
     * attach points Graphviz records on the `bezier` struct — `ep` (head, set
     * iff a head arrow is drawn) / `sp` (tail). These drive json0's
     * `e,EX,EY`/`s,SX,SY` `pos` prefixes. All coordinates are in points. */
-  final case class ESpline(pts: Vector[XY], ep: Option[XY], sp: Option[XY])
+  final case class ESpline(pts: Vector[XY], ep: Option[XY], sp: Option[XY],
+                           rest: Vector[ESpline] = Vector.empty):
+    /** All the beziers of `ED_spl(e)->list`, in list order. With
+      * `concentrate=true`, an edge that shares a merged virtual chain gets
+      * one bezier for each piece that it routes, and `rest` holds the
+      * beziers after the first one. Each element of `rest` has an empty
+      * `rest`. */
+    def beziers: Vector[ESpline] = if rest.isEmpty then Vector(this) else this +: rest
   private final case class Box(var llx: Double, var lly: Double, var urx: Double, var ury: Double)
 
   /** Declared-edge index (position in `g.edges`) → piecewise-cubic control

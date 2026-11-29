@@ -1692,6 +1692,19 @@ object Svg:
             e.attrs.get("arrowhead"), e.attrs.get("arrowtail"))
           if sFlag != Arrow.TypeNone then es.sp.foreach(spR => drawArrow(spR, pts.head, sFlag, tailArrowCol))
           if eFlag != Arrow.TypeNone then es.ep.foreach(epR => drawArrow(epR, pts.last, eFlag, headArrowCol))
+          // emit_edge_graphics (emit.c:2352): the plain branch draws each
+          // bezier of ED_spl(e) and then its arrows. Only concentrate=true
+          // makes more than one bezier. The tapered and the multicolor
+          // branches keep the first bezier only (no corpus).
+          if !tapered && !multi then
+            es.rest.foreach { bz =>
+              val bp = bz.pts.map(p => { val (x, y) = tf(p.x, p.y); Spline.XY(x, y) })
+              val body = bp.tail.map(p => s"${d2(p.x)},${d2(-p.y)}").mkString(" ")
+              val (ep, eop) = strokeSplit(eStroke)
+              sb ++= s"""<path fill="none" stroke="$ep"$eSw$dash$eop d="M${d2(bp.head.x)},${d2(-bp.head.y)}C$body"/>\n"""
+              if sFlag != Arrow.TypeNone then bz.sp.foreach(spR => drawArrow(spR, bp.head, sFlag, tailArrowCol))
+              if eFlag != Arrow.TypeNone then bz.ep.foreach(epR => drawArrow(epR, bp.last, eFlag, headArrowCol))
+            }
           if eAnchored then sb ++= "</a>\n</g>\n"
           // emit_attachment (emit.c:1920): `decorate=true` ties a label to the
           // curve with a polyline along the label box's bottom edge and on to

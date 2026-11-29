@@ -523,16 +523,19 @@ object Output:
           endLp("head_lp", true, xl.heads)
           endLp("tail_lp", false, xl.tails)
       }
-      spl.get(e.idx).foreach { es =>
+      spl.get(e.idx).foreach { es0 =>
         def m(p: Spline.XY): (Double, Double) = tf(p.x, p.y)
         // output.c:355 writes the START arrow's attach point before the END
         // one. Only an edge with arrows at BOTH ends can tell the two orders
         // apart, which is why this went unnoticed until `dir=both` reached the
         // corpus.
-        val pre = es.sp.map(p => { val (x, y) = m(p); s"s,${g5(x)},${g5(y)} " }).getOrElse("") +
-                  es.ep.map(p => { val (x, y) = m(p); s"e,${g5(x)},${g5(y)} " }).getOrElse("")
-        val pts = es.pts.map(p => { val (x, y) = m(p); s"${g5(x)},${g5(y)}" }).mkString(" ")
-        kv("pos") = s""""$pre$pts""""
+        // output.c:351: the beziers of ED_spl(e) are separated by ';'.
+        kv("pos") = es0.beziers.map { es =>
+          val pre = es.sp.map(p => { val (x, y) = m(p); s"s,${g5(x)},${g5(y)} " }).getOrElse("") +
+                    es.ep.map(p => { val (x, y) = m(p); s"e,${g5(x)},${g5(y)} " }).getOrElse("")
+          val pts = es.pts.map(p => { val (x, y) = m(p); s"${g5(x)},${g5(y)}" }).mkString(" ")
+          s"$pre$pts"
+        }.mkString("\"", ";", "\"")
       }
       val fields = Vector.newBuilder[String]
       fields += s"""      "_gvid": ${e.gv}"""
