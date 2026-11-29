@@ -316,16 +316,10 @@ object PortAnchor:
         // Non-box shapes pass an inside context: the compass point comes
         // from compassPoint (shapes.c:2648) — a degenerate bezier from the
         // centre toward the ray target, trimmed by bezier_clip against the
-        // penwidth-inflated inside fn (±0.5pt convergence — the coarse
-        // bisection IS the oracle value). Ellipse-family only (a compass on
-        // a non-box POLYGON would need its polygon inside fn — no corpus).
-        val shapeName = n.attrs.getOrElse("shape", "ellipse").toLowerCase
-        val ellipseLike = Set("ellipse", "circle", "oval", "doublecircle", "point").contains(shapeName)
-        // plaintext/plain/none are p_plaintext/p_plain, not p_box, so IS_BOX
-        // is false and compassPoint runs. Their poly_inside has peripheries
-        // 0: no penwidth outline, and the test is the node box (the bbox
-        // test rejects only points strictly outside, same_side is >= 0).
-        val plainLike = Set("plaintext", "plain", "none").contains(shapeName)
+        // shape's inside fn (±0.5pt convergence — the coarse bisection IS
+        // the oracle value). Only p_box (box, rect, rectangle) is IS_BOX and
+        // keeps the exact box point.
+        val inside0 = compassInside(n, g, w2, h2)
         import Compass.*
         val ray: Option[(Double, Double)] = c match // FINAL-frame ray target
           case E  => Some((1.0, 0.0));  case W  => Some((-1.0, 0.0))
@@ -335,30 +329,94 @@ object PortAnchor:
           case _  => None
         // Ascribed: without it the branches infer `ray.type | None.type`, a
         // union the exhaustivity checker cannot see Some/None as covering.
-        ((if ellipseLike || plainLike then ray else None): Option[(Double, Double)]) match
+        ((if inside0.isDefined then ray else None): Option[(Double, Double)]) match
           case Some((rx, ry)) =>
-            val pw   =
-              if plainLike then 0.0
-              else n.attrs.get("penwidth").flatMap(_.toDoubleOption).map(math.max(0.0, _)).getOrElse(1.0) // ATTR only
-            val urx  = w2 + pw / 2.0
-            val ury  = h2 + pw / 2.0
             val maxv = 4.0 * math.max(w2, h2)
             // target: axis rays keep the centred coordinate (compassPort
             // passes ctr for the other axis = 0 in node-local).
             val (tfx, tfy) = (rx * maxv, ry * maxv)
             val (cx0, cy0) = cwrot(tfx, tfy, rd) // final → canonical
-            // poly_inside ellipse: canonical query ccw-rotates to the true
-            // frame; box test strict >, then hypot < 1 on the outline.
+            // poly_inside: the canonical query ccw-rotates to the true frame.
+            // One inside context for each compassPoint call (poly_port makes
+            // a fresh one), so the cached segment starts at 0.
+            val ins = inside0.get()
             val inside: Spline.XY => Boolean = p =>
               val (px, py) = ccwrot(p.x, p.y, rd)
-              if math.abs(px) > urx || math.abs(py) > ury then false
-              else plainLike || math.hypot(px / urx, py / ury) < 1.0
+              ins(px, py)
             val curve = Array(Spline.XY(0, 0), Spline.XY(0, 0), Spline.XY(cx0, cy0), Spline.XY(cx0, cy0))
             Spline.bezierClip(curve, true, inside)
             base.copy(px = curve(0).x, py = curve(0).y) // already canonical
           case None => base
       }
     }
+
+  /** The `insidefn` of a node for compassPoint, as a factory of fresh
+    * inside contexts over TRUE-frame node-local points. None for IS_BOX
+    * (p_box: box, rect, rectangle), where compassPort uses the box point.
+    *   - a builtin polygon: poly_inside on the outline ring (the outer
+    *     periphery inflated by penwidth/2), with the cached segment `last`;
+    *   - plaintext/plain/none (peripheries 0): the node box, no penwidth;
+    *   - the other sides=4 shapes (square, Msquare, underline, the special
+    *     corner shapes): the penwidth-inflated box;
+    *   - else the ellipse test (sides <= 2) on the inflated box.
+    * The bbox test rejects only points strictly outside; same_side is >= 0. */
+  private def compassInside(n: RNode, g: RGraph, w2: Double, h2: Double)
+      : Option[() => (Double, Double) => Boolean] =
+    val shapeName = n.attrs.getOrElse("shape", "ellipse")
+    val lower     = shapeName.toLowerCase
+    if Set("box", "rect", "rectangle").contains(lower) then None
+    else
+      val pw = n.attrs.get("penwidth").flatMap(_.toDoubleOption).map(math.max(0.0, _)).getOrElse(1.0) // ATTR only
+      // poly_inside: "if (sides <= 2)" is the ellipse test (egg, polygon
+      // with sides < 3), so those shapes take the last branch.
+      NodeSize.polyDescOf(n).filter(_.sides > 2) match
+        case Some(_) =>
+          NodeSize.polygon(n, g).map { poly =>
+            val ol = poly.outline
+            val m  = ol.length
+            val boxURx = ol.iterator.map(v => math.abs(v._1)).max
+            val boxURy = ol.iterator.map(v => math.abs(v._2)).max
+            () =>
+              var last = 0
+              (px: Double, py: Double) =>
+                if math.abs(px) > boxURx || math.abs(py) > boxURy then false
+                else
+                  var i  = last % m
+                  var i1 = (i + 1) % m
+                  val (qx, qy) = ol(i); val (rx, ry) = ol(i1)
+                  if !sameSide(px, py, 0.0, 0.0, qx, qy, rx, ry) then false
+                  else
+                    val s = sameSide(px, py, qx, qy, rx, ry, 0.0, 0.0)
+                    if s && sameSide(px, py, rx, ry, 0.0, 0.0, qx, qy) then true
+                    else
+                      var j = 1; var res = true; var done = false
+                      while j < m && !done do
+                        if s then { i = i1; i1 = (i + 1) % m }
+                        else { i1 = i; i = (i + m - 1) % m }
+                        val (ax, ay) = ol(i); val (bx, by) = ol(i1)
+                        if !sameSide(px, py, 0.0, 0.0, ax, ay, bx, by) then
+                          last = i; res = false; done = true
+                        j += 1
+                      if res then last = i
+                      res
+          }
+        case None =>
+          val plain   = Set("plaintext", "plain", "none").contains(lower)
+          val boxLike = Polygon.descOf(shapeName).isEmpty && (plain ||
+            Set("square", "msquare", "underline", "image").contains(lower) ||
+            RoundCorners.codeOf.contains(shapeName))
+          val p   = if plain then 0.0 else pw
+          val urx = w2 + p / 2.0
+          val ury = h2 + p / 2.0
+          Some(() => (px: Double, py: Double) =>
+            if math.abs(px) > urx || math.abs(py) > ury then false
+            else boxLike || math.hypot(px / urx, py / ury) < 1.0)
+
+  /** shapes.c `same_side`, with the inclusive `>= 0` half-plane test. */
+  private def sameSide(p0x: Double, p0y: Double, p1x: Double, p1y: Double,
+                       l0x: Double, l0y: Double, l1x: Double, l1y: Double): Boolean =
+    val a = -(l1y - l0y); val b = l1x - l0x; val c = a * l0x + b * l0y
+    ((a * p0x + b * p0y - c) >= 0) == ((a * p1x + b * p1y - c) >= 0)
 
   /** HTML table cell port: `<td port="name">`. The cell box is table-local,
     * y-up, centred on the table — and the table is centred on the node — so it

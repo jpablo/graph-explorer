@@ -936,8 +936,11 @@ object Spline:
       // ports of its forward copy. When edges[ind] goes from hn to tn, gv
       // thus puts the port of hn at tn. Without ports, p is (0, 0).
       val (eT, eH, eTPort, eHPort) = flatIndEdge(group.head)
-      val tpp   = rawPort(eT, eTPort).getOrElse(PortAnchor.GvPort.center)
-      val hpp   = rawPort(eH, eHPort).getOrElse(PortAnchor.GvPort.center)
+      // dot_sameports puts its port on every edge of the chain, so the port
+      // at a node is the sameport of the orig edge at that node.
+      val sameIx = dedgeOrigIdx(group.head)
+      val tpp   = samePorts.get((sameIx, eT)).orElse(rawPort(eT, eTPort)).getOrElse(PortAnchor.GvPort.center)
+      val hpp   = samePorts.get((sameIx, eH)).orElse(rawPort(eH, eHPort)).getOrElse(PortAnchor.GvPort.center)
       val tp    = XY(cx(tn) + tpp.px, cy(tn) + tpp.py)
       val hp    = XY(cx(hn) + hpp.px, cy(hn) + hpp.py)
       val cnt   = group.length
@@ -959,8 +962,8 @@ object Spline:
         // compass port has clip = false: the edge starts at the port point.
         val (wtPort, whPort) =
           if ek.tail == tn then (ek.tailPort, ek.headPort) else (ek.headPort, ek.tailPort)
-        val wt = rawPort(tn, wtPort)
-        val wh = rawPort(hn, whPort)
+        val wt = samePorts.get((dedgeOrigIdx(k), tn)).orElse(rawPort(tn, wtPort))
+        val wh = samePorts.get((dedgeOrigIdx(k), hn)).orElse(rawPort(hn, whPort))
         out(dedgeOrigIdx(k)) = clipInstall(g, ctrl, ek, byId, centerOf,
           tailClip = wt.forall(_.clip), headClip = wh.forall(_.clip),
           reversedWork = ek.tail != tn,
@@ -1057,8 +1060,16 @@ object Spline:
       // to node.y (its `makeregularend` extension to node.y+ht2 comes out
       // degenerate and is dropped), so a single box per end. UR.y already
       // equals node.y+ht2 from maximal_bbox.
-      val tend    = Box(tmb.llx, cy(tn), tmb.urx, tmb.ury)
-      val hend    = Box(hmb.llx, cy(hn), hmb.urx, hmb.ury)
+      // A dot_sameports port (side 0) moves the end point, and with it the
+      // floor of the end box (beginpath/endpath FLATEDGE, sidemask TOP).
+      // The boxes come from edges[ind], the first edge of the run.
+      val ix0   = dedgeOrigIdx(run.head)
+      val tSame = samePorts.get((ix0, tn))
+      val hSame = samePorts.get((ix0, hn))
+      val tpt   = XY(cx(tn) + tSame.fold(0.0)(_.px), cy(tn) + tSame.fold(0.0)(_.py))
+      val hpt   = XY(cx(hn) + hSame.fold(0.0)(_.px), cy(hn) + hSame.fold(0.0)(_.py))
+      val tend    = Box(tmb.llx, tpt.y, tmb.urx, tmb.ury)
+      val hend    = Box(hmb.llx, hpt.y, hmb.urx, hmb.ury)
       val cnt     = run.length
       val stepx   = NodeSep / (cnt + 1) // sp->Multisep / (cnt + 1)
       // dotsplines.c:1610. gv tests `r > 0`, not the lowest rank: a rank 0
@@ -1083,8 +1094,8 @@ object Spline:
         // add_box copies each box, so checkpath does not change tend/hend
         // for the next edge.
         val boxes = mutable.ArrayBuffer(tend.copy(), cb0, cb1, cb2, hend.copy())
-        val st    = Array(cx(tn), cy(tn))
-        val en    = Array(cx(hn), cy(hn))
+        val st    = Array(tpt.x, tpt.y)
+        val en    = Array(hpt.x, hpt.y)
         val ctrl  =
           if checkpath(boxes, st, en) then Vector(XY(st(0), st(1)), XY(en(0), en(1)))
           else
@@ -1093,7 +1104,11 @@ object Spline:
             proutespline(poly, sp)
         // gv routes AND clips tn→hn (left→right, the working direction) and
         // swap_spline's at install — clipInstall(reversedWork) does both.
-        out(dedgeOrigIdx(k)) = clipInstall(g, ctrl, ek, byId, centerOf, reversedWork = ek.tail != tn)
+        // Each edge clips with the clip flag of its own orig port.
+        val ok = dedgeOrigIdx(k)
+        out(ok) = clipInstall(g, ctrl, ek, byId, centerOf,
+          tailClip = !samePorts.contains((ok, tn)), headClip = !samePorts.contains((ok, hn)),
+          reversedWork = ek.tail != tn)
       }
 
     g.edges.zipWithIndex.filter { case (e, _) => e.tail != e.head }
@@ -1187,11 +1202,18 @@ object Spline:
             // [startp, startp, endp, endp], then the normal clip+install.
             // (The labeled 7-point variant detours through ED_label pos; no
             // corpus case — labeled line edges keep the straight route.)
-            val (tpx, tpy, _) = wtPort.flatMap(pp => byId.get(tn0).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128))
-            val (hpx, hpy, _) = whPort.flatMap(pp => byId.get(hn0).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128))
+            // A dot_sameports port replaces ED_*_port(e).p, and its clip is
+            // false (clip_and_install reads the orig port).
+            val tSame = samePorts.get((origIdx, tn0))
+            val hSame = samePorts.get((origIdx, hn0))
+            val (tpx, tpy, _) = tSame.map(p => (p.px, p.py, 0)).getOrElse(
+              wtPort.flatMap(pp => byId.get(tn0).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128)))
+            val (hpx, hpy, _) = hSame.map(p => (p.px, p.py, 0)).getOrElse(
+              whPort.flatMap(pp => byId.get(hn0).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128)))
             val startp = XY(cx(tn0) + tpx, cy(tn0) + tpy)
             val endp   = XY(cx(hn0) + hpx, cy(hn0) + hpy)
             out(origIdx) = clipInstall(g, Vector(startp, startp, endp, endp), e, byId, centerOf,
+              tailClip = tSame.isEmpty, headClip = hSame.isEmpty,
               reversedWork = rt > rh)
           else
             // ── unified make_regular_edge channel (dotsplines.c:1820) ─────
