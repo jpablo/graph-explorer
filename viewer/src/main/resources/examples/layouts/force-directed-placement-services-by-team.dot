@@ -1,0 +1,92 @@
+digraph "services_by_team" {
+    graph [
+        layout="fdp",
+        K="0.7",
+        sep="+10",
+        overlap="false",
+        splines="true",
+        start="3",
+        fontname="Helvetica",
+        fontsize="16",
+        labelloc="t",
+        label=<<B>Force-directed placement</B> (fdp) · services by team<BR/><FONT POINT-SIZE="10" COLOR="#555555">A force model that keeps each cluster in one box. Use it for systems with groups and no main direction.<BR/>K sets the length of an edge, sep keeps space between the boxes.</FONT>>
+    ];
+    node [fontname="Helvetica", fontsize="10", shape="box", style="rounded,filled", fillcolor="#FFFFFF", color="#5B6B7F", margin="0.08,0.03"];
+    edge [color="#7A8A9A", arrowsize="0.6"];
+
+    subgraph cluster_edge {
+        graph [label="Edge", style="rounded,filled", fillcolor="#F2F2F2", color="#BBBBBB", fontcolor="#555555", fontname="Helvetica", fontsize="11"];
+        "web" [label="web app", shape="component"];
+        "mobile" [label="mobile app", shape="component"];
+        "gateway" [label="API gateway", fillcolor="#E8E8E8"];
+    }
+
+    subgraph cluster_identity {
+        graph [label="Identity team", style="rounded,filled", fillcolor="#EEF4FB", color="#9DB7D5", fontcolor="#2F5D8A", fontname="Helvetica", fontsize="11"];
+        "auth" [label="auth"];
+        "users" [label="users"];
+        "sessions" [label="sessions", shape="cylinder"];
+    }
+
+    subgraph cluster_catalog {
+        graph [label="Catalog team", style="rounded,filled", fillcolor="#FBF5E8", color="#DCC28A", fontcolor="#8A6A12", fontname="Helvetica", fontsize="11"];
+        "catalog" [label="catalog"];
+        "search" [label="search"];
+        "recommendations" [label="recommendations"];
+        "pricing" [label="pricing"];
+    }
+
+    subgraph cluster_checkout {
+        graph [label="Checkout team", style="rounded,filled", fillcolor="#EAF6EE", color="#9CCDAA", fontcolor="#2E7D4A", fontname="Helvetica", fontsize="11"];
+        "cart" [label="cart"];
+        "checkout" [label="checkout"];
+        "payments" [label="payments"];
+        "fraud" [label="fraud check"];
+    }
+
+    subgraph cluster_fulfillment {
+        graph [label="Fulfillment team", style="rounded,filled", fillcolor="#F1EDF8", color="#B7A6D6", fontcolor="#5E3F8F", fontname="Helvetica", fontsize="11"];
+        "orders" [label="orders"];
+        "inventory" [label="inventory"];
+        "shipping" [label="shipping"];
+        "warehouse" [label="warehouse\nsystem", shape="box3d"];
+    }
+
+    subgraph cluster_platform {
+        graph [label="Platform team", style="rounded,filled", fillcolor="#FBEDEA", color="#DDA99E", fontcolor="#A0442F", fontname="Helvetica", fontsize="11"];
+        "events" [label="event bus", shape="cds"];
+        "notifications" [label="notifications"];
+        "flags" [label="feature flags"];
+    }
+
+    "web" -> "gateway";
+    "mobile" -> "gateway";
+    "gateway" -> "auth";
+    "gateway" -> "search";
+    "gateway" -> "catalog";
+    "gateway" -> "cart";
+    "gateway" -> "checkout";
+    "gateway" -> "orders";
+    "auth" -> "users";
+    "auth" -> "sessions";
+    "search" -> "catalog";
+    "search" -> "recommendations";
+    "recommendations" -> "users";
+    "catalog" -> "pricing";
+    "cart" -> "pricing";
+    "cart" -> "inventory";
+    "checkout" -> "cart";
+    "checkout" -> "payments";
+    "checkout" -> "orders";
+    "payments" -> "fraud";
+    "payments" -> "events";
+    "orders" -> "inventory";
+    "orders" -> "shipping";
+    "orders" -> "events";
+    "shipping" -> "warehouse";
+    "events" -> "notifications";
+    "events" -> "recommendations";
+    "notifications" -> "users";
+    "checkout" -> "flags" [style="dashed"];
+    "search" -> "flags" [style="dashed"];
+}

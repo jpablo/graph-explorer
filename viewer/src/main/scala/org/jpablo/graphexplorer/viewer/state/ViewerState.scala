@@ -17,7 +17,7 @@ import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ClientSize.Normal
 import org.jpablo.graphexplorer.viewer.state.mouseActions.{AddNewArrowOps, ExtendSelectionOps, MouseActionVar, MoveArrowEndpointOps}
 import org.jpablo.graphexplorer.gxcore.command.SourceCommand
-import org.jpablo.graphexplorer.gxcore.model.{DiagramMetadata, LayoutPoint, LibraryEntry}
+import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint, LibraryEntry}
 import org.jpablo.graphexplorer.zoomLens
 import org.scalajs.dom.svg.SVG
 
@@ -54,6 +54,10 @@ case class ViewerState(
       * own text, and a file takes the text of its session.
       */
     initialSource:            Option[String] = None,
+    /** The layout for a store that has no layout yet: an example with a layout file (ADR 0004). A stored diagram
+      * and a file keep their own layout.
+      */
+    initialLayout:            DiagramLayout = DiagramLayout.empty,
     /** The section that the right panel shows. The diagram workspace gives
       * its own Var, so a switch of diagrams keeps the panel as it is. A view
       * with no workspace gets a Var of its own, and the restore sets it from

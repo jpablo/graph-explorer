@@ -1,0 +1,109 @@
+graph "cloud_deployment" {
+    graph [
+        layout="osage",
+        pack="10",
+        packmode="array_u1",
+        fontname="Helvetica",
+        fontsize="16",
+        labelloc="t",
+        label=<<B>Clustered</B> (osage) · where each part of a deployment runs<BR/><FONT POINT-SIZE="10" COLOR="#555555">Clusters in clusters, packed as boxes in rows. Use it for containment with few or no edges: regions, zones, racks, folders.<BR/>pack sets the space between the boxes, packmode the arrangement, and sortv the order of the boxes.</FONT>>
+    ];
+    node [fontname="Helvetica", fontsize="9", shape="box", style="rounded,filled", margin="0.06,0.02", width="0.8"];
+
+    subgraph cluster_global {
+        graph [label="Global", style="rounded,filled", fillcolor="#F2F2F2", color="#AAAAAA", fontname="Helvetica", fontsize="12", sortv="1", packmode="array_u3"];
+        "dns" [label="DNS", fillcolor="#E6E6E6", color="#888888"];
+        "cdn" [label="CDN", fillcolor="#E6E6E6", color="#888888"];
+        "waf" [label="web firewall", fillcolor="#E6E6E6", color="#888888"];
+    }
+
+    subgraph cluster_fra {
+        graph [label="Region Frankfurt · primary", style="rounded,filled", fillcolor="#EEF4FB", color="#7FA3CC", fontname="Helvetica", fontsize="12", sortv="2", packmode="array_u2"];
+
+        subgraph cluster_fra_a {
+            graph [label="Zone a", style="rounded,filled", fillcolor="#FFFFFF", color="#AFC6E0", fontsize="10", sortv="1", packmode="array_u2"];
+            subgraph cluster_fra_a_pub {
+                graph [label="public subnet", style="dashed,rounded", color="#B0B0B0", fontsize="9"];
+                "fra_a_lb" [label="load balancer", fillcolor="#E6E6E6", color="#888888"];
+                "fra_a_nat" [label="NAT gateway", fillcolor="#E6E6E6", color="#888888"];
+            }
+            subgraph cluster_fra_a_app {
+                graph [label="private subnet", style="dashed,rounded", color="#B0B0B0", fontsize="9"];
+                "fra_a_web1" [label="web-1", fillcolor="#DCE9FA", color="#2F6FA8"];
+                "fra_a_web2" [label="web-2", fillcolor="#DCE9FA", color="#2F6FA8"];
+                "fra_a_api1" [label="api-1", fillcolor="#DDF1E1", color="#2E7D4A"];
+                "fra_a_api2" [label="api-2", fillcolor="#DDF1E1", color="#2E7D4A"];
+                "fra_a_wrk1" [label="worker-1", fillcolor="#E9E0F7", color="#6B4C9A"];
+            }
+            subgraph cluster_fra_a_data {
+                graph [label="data subnet", style="dashed,rounded", color="#B0B0B0", fontsize="9"];
+                "fra_a_db" [label="db primary", shape="cylinder", fillcolor="#FCE6CF", color="#B86A14", penwidth="2"];
+                "fra_a_cache" [label="cache-1", fillcolor="#FBE3E1", color="#C0392B"];
+            }
+        }
+
+        subgraph cluster_fra_b {
+            graph [label="Zone b", style="rounded,filled", fillcolor="#FFFFFF", color="#AFC6E0", fontsize="10", sortv="2", packmode="array_u2"];
+            subgraph cluster_fra_b_pub {
+                graph [label="public subnet", style="dashed,rounded", color="#B0B0B0", fontsize="9"];
+                "fra_b_lb" [label="load balancer", fillcolor="#E6E6E6", color="#888888"];
+                "fra_b_nat" [label="NAT gateway", fillcolor="#E6E6E6", color="#888888"];
+            }
+            subgraph cluster_fra_b_app {
+                graph [label="private subnet", style="dashed,rounded", color="#B0B0B0", fontsize="9"];
+                "fra_b_web3" [label="web-3", fillcolor="#DCE9FA", color="#2F6FA8"];
+                "fra_b_web4" [label="web-4", fillcolor="#DCE9FA", color="#2F6FA8"];
+                "fra_b_api3" [label="api-3", fillcolor="#DDF1E1", color="#2E7D4A"];
+                "fra_b_api4" [label="api-4", fillcolor="#DDF1E1", color="#2E7D4A"];
+                "fra_b_wrk2" [label="worker-2", fillcolor="#E9E0F7", color="#6B4C9A"];
+            }
+            subgraph cluster_fra_b_data {
+                graph [label="data subnet", style="dashed,rounded", color="#B0B0B0", fontsize="9"];
+                "fra_b_db" [label="db replica", shape="cylinder", fillcolor="#FCE6CF", color="#B86A14"];
+                "fra_b_cache" [label="cache-2", fillcolor="#FBE3E1", color="#C0392B"];
+            }
+        }
+
+        subgraph cluster_fra_c {
+            graph [label="Zone c", style="rounded,filled", fillcolor="#FFFFFF", color="#AFC6E0", fontsize="10", sortv="3", packmode="array_u2"];
+            subgraph cluster_fra_c_pub {
+                graph [label="public subnet", style="dashed,rounded", color="#B0B0B0", fontsize="9"];
+                "fra_c_nat" [label="NAT gateway", fillcolor="#E6E6E6", color="#888888"];
+            }
+            subgraph cluster_fra_c_app {
+                graph [label="private subnet", style="dashed,rounded", color="#B0B0B0", fontsize="9"];
+                "fra_c_web5" [label="web-5", fillcolor="#DCE9FA", color="#2F6FA8"];
+                "fra_c_api5" [label="api-5", fillcolor="#DDF1E1", color="#2E7D4A"];
+                "fra_c_wrk3" [label="worker-3", fillcolor="#E9E0F7", color="#6B4C9A"];
+            }
+            subgraph cluster_fra_c_data {
+                graph [label="data subnet", style="dashed,rounded", color="#B0B0B0", fontsize="9"];
+                "fra_c_db" [label="db replica", shape="cylinder", fillcolor="#FCE6CF", color="#B86A14"];
+            }
+        }
+
+        subgraph cluster_fra_shared {
+            graph [label="Regional services", style="rounded,filled", fillcolor="#FFFFFF", color="#AFC6E0", fontsize="10", sortv="4", packmode="array_u2"];
+            "fra_queue" [label="message queue", fillcolor="#FFF3BF", color="#9A7B00"];
+            "fra_store" [label="object storage", fillcolor="#FFF3BF", color="#9A7B00"];
+            "fra_secrets" [label="secrets", fillcolor="#FFF3BF", color="#9A7B00"];
+            "fra_logs" [label="log storage", fillcolor="#FFF3BF", color="#9A7B00"];
+        }
+    }
+
+    subgraph cluster_dub {
+        graph [label="Region Dublin · standby", style="rounded,filled", fillcolor="#F6F6F6", color="#B5B5B5", fontname="Helvetica", fontsize="12", sortv="3", packmode="array_u2"];
+        subgraph cluster_dub_a {
+            graph [label="Zone a", style="rounded,filled", fillcolor="#FFFFFF", color="#CCCCCC", fontsize="10"];
+            "dub_a_lb" [label="load balancer", fillcolor="#E6E6E6", color="#888888"];
+            "dub_a_web" [label="web-dr-1", fillcolor="#DCE9FA", color="#2F6FA8", style="rounded,filled,dashed"];
+            "dub_a_api" [label="api-dr-1", fillcolor="#DDF1E1", color="#2E7D4A", style="rounded,filled,dashed"];
+            "dub_a_db" [label="db replica", shape="cylinder", fillcolor="#FCE6CF", color="#B86A14"];
+        }
+        subgraph cluster_dub_shared {
+            graph [label="Regional services", style="rounded,filled", fillcolor="#FFFFFF", color="#CCCCCC", fontsize="10"];
+            "dub_store" [label="object storage\n(copy)", fillcolor="#FFF3BF", color="#9A7B00"];
+            "dub_backup" [label="nightly backups", fillcolor="#FFF3BF", color="#9A7B00"];
+        }
+    }
+}

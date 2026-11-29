@@ -1,0 +1,89 @@
+digraph "blast_radius" {
+    graph [
+        layout="twopi",
+        root="auth_sdk",
+        ranksep="1.4",
+        fontname="Helvetica",
+        fontsize="16",
+        labelloc="t",
+        label=<<B>Radial</B> (twopi) · the blast radius of a change<BR/><FONT POINT-SIZE="10" COLOR="#555555">One root in the center, and one ring for each step away from it. Use it for impact analysis, network hops and ego networks.<BR/>root picks the center, ranksep sets the space between the rings. Red: imports auth-sdk. Orange: calls a red service. Yellow: uses an orange service.</FONT>>
+    ];
+    node [fontname="Helvetica", fontsize="10", shape="box", style="rounded,filled", margin="0.08,0.03"];
+    edge [color="#B0A090", arrowsize="0.6"];
+
+    "auth_sdk" [label="auth-sdk 3.0\nbreaking change", fontsize="12", fillcolor="#7F1D1D", fontcolor="#FFFFFF", color="#7F1D1D", penwidth="2"];
+
+    node [fillcolor="#FCD5D0", color="#C0392B"];
+    "api_gateway" [label="api-gateway"];
+    "accounts" [label="accounts"];
+    "billing" [label="billing"];
+    "admin_api" [label="admin-api"];
+    "partner_api" [label="partner-api"];
+    "notifications" [label="notifications"];
+
+    node [fillcolor="#FDE4C3", color="#D9822B"];
+    "web_bff" [label="web-bff"];
+    "mobile_bff" [label="mobile-bff"];
+    "orders" [label="orders"];
+    "support_desk" [label="support-desk"];
+    "crm_sync" [label="crm-sync"];
+    "invoicing" [label="invoicing"];
+    "subscriptions" [label="subscriptions"];
+    "admin_portal" [label="admin-portal"];
+    "audit_log" [label="audit-log"];
+    "webhooks" [label="webhooks"];
+    "reseller_portal" [label="reseller-portal"];
+    "email_sender" [label="email-sender"];
+    "push_sender" [label="push-sender"];
+
+    node [fillcolor="#FFF6C9", color="#B8A13A", shape="box", style="rounded,filled,dashed"];
+    "web_app" [label="customer\nweb app"];
+    "ios_app" [label="iOS app"];
+    "android_app" [label="Android app"];
+    "storefront" [label="storefront"];
+    "support_agents" [label="support\nagents"];
+    "admins" [label="internal\nadmins"];
+    "sales_team" [label="sales team"];
+    "finance" [label="finance\nreports"];
+    "plans_page" [label="plans and\npricing page"];
+    "compliance" [label="compliance\nexports"];
+    "integrations" [label="partner\nintegrations"];
+    "resellers" [label="resellers"];
+    "customers" [label="customer\nemail and push"];
+
+    "auth_sdk" -> "api_gateway";
+    "auth_sdk" -> "accounts";
+    "auth_sdk" -> "billing";
+    "auth_sdk" -> "admin_api";
+    "auth_sdk" -> "partner_api";
+    "auth_sdk" -> "notifications";
+
+    "api_gateway" -> "web_bff";
+    "api_gateway" -> "mobile_bff";
+    "accounts" -> "orders";
+    "accounts" -> "support_desk";
+    "accounts" -> "crm_sync";
+    "billing" -> "invoicing";
+    "billing" -> "subscriptions";
+    "admin_api" -> "admin_portal";
+    "admin_api" -> "audit_log";
+    "partner_api" -> "webhooks";
+    "partner_api" -> "reseller_portal";
+    "notifications" -> "email_sender";
+    "notifications" -> "push_sender";
+
+    "web_bff" -> "web_app";
+    "mobile_bff" -> "ios_app";
+    "mobile_bff" -> "android_app";
+    "orders" -> "storefront";
+    "support_desk" -> "support_agents";
+    "crm_sync" -> "sales_team";
+    "invoicing" -> "finance";
+    "subscriptions" -> "plans_page";
+    "admin_portal" -> "admins";
+    "audit_log" -> "compliance";
+    "webhooks" -> "integrations";
+    "reseller_portal" -> "resellers";
+    "email_sender" -> "customers";
+    "push_sender" -> "customers";
+}

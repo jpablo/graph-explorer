@@ -1,19 +1,49 @@
 package org.jpablo.graphexplorer.viewer.backends.graphviz
 
+import com.raquo.laminar.api.L.*
+import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.scalajs.dom
 
 import scala.collection.immutable.VectorMap
 
 object DotExamples:
 
-  case class ExampleSource(path: String, format: DiagramFormat)
+  /** A built-in example.
+    *
+    * @param layout the path of the layout file of the example (ADR 0004). An example with a layout file opens in the
+    *   manual mode, with the positions and the bend points of the file.
+    */
+  case class ExampleSource(path: String, format: DiagramFormat, layout: Option[String] = None)
 
   val emptyGraph: ExampleSource = ExampleSource("/examples/empty-graph.dot", DiagramFormat.DOT)
   val emptyMermaidGraph: ExampleSource = ExampleSource("/examples/empty-mermaid.mmd", DiagramFormat.Mermaid)
 
+  private def layoutExample(name: String): ExampleSource =
+    ExampleSource(s"/examples/layouts/$name.dot", DiagramFormat.DOT)
+
+  /** One example for each entry of the Engine list, in the order of the list. The name of each example starts with
+    * the label of its entry, and its source sets the engine. Each example uses data that suits its engine, and the
+    * attributes that the engine needs to look good. The graph label tells when to use the engine.
+    */
+  val layoutExamples: VectorMap[String, ExampleSource] = VectorMap(
+    "Manual: Cellular respiration" -> layoutExample("manual-cellular-respiration")
+      .copy(layout = Some("/examples/layouts/manual-cellular-respiration.dot.layout.json")),
+    "Hierarchical: CI/CD pipeline"                         -> layoutExample("hierarchical-ci-cd-pipeline"),
+    "Spring model: Rail travel times"                      -> layoutExample("spring-model-rail-travel-times"),
+    "Force-directed placement: Services by team"           -> layoutExample("force-directed-placement-services-by-team"),
+    "Multilevel force-directed placement: npm dependencies" ->
+      layoutExample("multilevel-force-directed-placement-npm-dependencies"),
+    "Radial: Blast radius of a change"                     -> layoutExample("radial-blast-radius-of-a-change"),
+    "Circular: Hash ring"                                  -> layoutExample("circular-hash-ring"),
+    "Clustered: Cloud deployment"                          -> layoutExample("clustered-cloud-deployment"),
+    "Squarified treemap: Cloud bill"                       -> layoutExample("squarified-treemap-cloud-bill")
+  )
+
   val examples: VectorMap[String, ExampleSource] = VectorMap(
     "Empty Graph (Graphviz)"      -> emptyGraph,
-    "Empty Graph (MermaidJS)"     -> emptyMermaidGraph,
+    "Empty Graph (MermaidJS)"     -> emptyMermaidGraph
+  ) ++ layoutExamples ++ VectorMap(
     "Finite State Machine"        -> ExampleSource("/examples/finite-state-machine.dot", DiagramFormat.DOT),
     "Groups"                      -> ExampleSource("/examples/groups.dot", DiagramFormat.DOT),
     // Fixme:
@@ -64,6 +94,26 @@ object DotExamples:
     * is what makes this safe, and DotExamplesSpec asserts it — `bySlug` is a Map,
     * so a collision would silently swallow an example rather than fail.
     */
+  /** The text and the layout of an example, from the server. An example with no layout file has the empty layout. A
+    * layout file that this build cannot read gives the empty layout too, with a warning in the console, as a share
+    * link does: the example then opens with the automatic layout.
+    */
+  def fetch(example: ExampleSource): EventStream[(String, DiagramLayout)] =
+    FetchStream
+      .get(example.path)
+      .flatMapSwitch: text =>
+        example.layout match
+          case None => EventStream.fromValue(text -> DiagramLayout.empty)
+          case Some(path) =>
+            FetchStream
+              .get(path)
+              .map: layoutText =>
+                DiagramLayout.parse(layoutText) match
+                  case Right(layout) => text -> layout
+                  case Left(message) =>
+                    dom.console.warn(s"The layout of the example ${example.path} does not load: $message")
+                    text -> DiagramLayout.empty
+
   def slugFor(name: String): String =
     name.toLowerCase
       .map(c => if c.isLetterOrDigit then c else '-')

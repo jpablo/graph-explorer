@@ -1,0 +1,77 @@
+digraph "ci_cd_pipeline" {
+    graph [
+        layout="dot",
+        rankdir="LR",
+        newrank="true",
+        ranksep="0.45",
+        nodesep="0.28",
+        fontname="Helvetica",
+        fontsize="16",
+        labelloc="t",
+        label=<<B>Hierarchical</B> (dot) · a CI/CD pipeline<BR/><FONT POINT-SIZE="10" COLOR="#555555">Ranks in one direction. Use it for pipelines, workflows, build dependencies and state machines.<BR/>rankdir sets the direction, a cluster holds each stage, and weight keeps the main path straight.</FONT>>
+    ];
+    node [fontname="Helvetica", fontsize="10", shape="box", style="rounded,filled", fillcolor="#FFFFFF", color="#5B6B7F"];
+    edge [fontname="Helvetica", fontsize="9", color="#5B6B7F", arrowsize="0.7"];
+
+    "push" [label="push to main", shape="cds", fillcolor="#E8EEF6"];
+
+    subgraph cluster_build {
+        graph [label="Build", style="rounded,filled", fillcolor="#EEF4FB", color="#9DB7D5", fontcolor="#2F5D8A"];
+        "checkout" [label="checkout"];
+        "install" [label="install\ndependencies"];
+        "compile" [label="compile"];
+        "bundle" [label="bundle"];
+    }
+
+    subgraph cluster_test {
+        graph [label="Test", style="rounded,filled", fillcolor="#FBF5E8", color="#DCC28A", fontcolor="#8A6A12"];
+        "lint" [label="lint"];
+        "audit" [label="dependency\naudit"];
+        "unit" [label="unit tests"];
+        "integration" [label="integration\ntests"];
+        "e2e" [label="end-to-end\ntests"];
+    }
+
+    "green" [label="all checks\npass?", shape="diamond", style="filled", fillcolor="#FFFFFF", fontsize="9"];
+
+    subgraph cluster_package {
+        graph [label="Package", style="rounded,filled", fillcolor="#F1EDF8", color="#B7A6D6", fontcolor="#5E3F8F"];
+        "image" [label="container\nimage"];
+        "sbom" [label="SBOM"];
+        "sign" [label="sign image"];
+    }
+
+    subgraph cluster_deploy {
+        graph [label="Deploy", style="rounded,filled", fillcolor="#EAF6EE", color="#9CCDAA", fontcolor="#2E7D4A"];
+        "staging" [label="staging"];
+        "smoke" [label="smoke tests"];
+        "approve" [label="manual\napproval", shape="diamond", style="filled", fontsize="9"];
+        "canary" [label="production\n10 %"];
+        "prod" [label="production\n100 %", fillcolor="#D3F0D9", penwidth="1.5"];
+        "rollback" [label="roll back to\nthe last release", fillcolor="#FBE3E1", color="#C0392B"];
+    }
+
+    "push" -> "checkout" [weight="8"];
+    "checkout" -> "install" [weight="8"];
+    "install" -> "compile" [weight="8"];
+    "compile" -> "bundle" [weight="8"];
+    "bundle" -> "lint";
+    "bundle" -> "audit";
+    "bundle" -> "unit";
+    "bundle" -> "integration" [weight="8"];
+    "bundle" -> "e2e";
+    "lint" -> "green";
+    "audit" -> "green";
+    "unit" -> "green";
+    "integration" -> "green" [weight="8"];
+    "e2e" -> "green";
+    "green" -> "image" [label="yes", weight="8"];
+    "image" -> "sbom";
+    "image" -> "sign" [weight="8"];
+    "sign" -> "staging" [weight="8"];
+    "staging" -> "smoke" [weight="8"];
+    "smoke" -> "approve" [weight="8"];
+    "approve" -> "canary" [label="yes", weight="8"];
+    "canary" -> "prod" [label="error rate\n< 1 % for 30 min", weight="8"];
+    "canary" -> "rollback" [label="error rate\n≥ 1 %", color="#C0392B", fontcolor="#C0392B", style="dashed"];
+}

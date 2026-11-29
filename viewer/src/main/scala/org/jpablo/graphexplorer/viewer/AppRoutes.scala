@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.board.{BoardFileView, BoardView, BrowserBoardStore}
-import org.jpablo.graphexplorer.gxcore.model.Board
+import org.jpablo.graphexplorer.gxcore.model.{Board, DiagramLayout}
 import org.jpablo.graphexplorer.library.{BrowserBoards, Library, LibraryView}
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.backends.DefaultDiagramLanguages
@@ -103,7 +103,12 @@ object AppRoutes:
       * all its views, so the Library panel and the right panel stay as they
       * are after a switch.
       */
-    def openVisit(target: ViewTarget, source: Option[String], panels: Panels): DiagramVisit =
+    def openVisit(
+        target: ViewTarget,
+        source: Option[String],
+        panels: Panels,
+        layout: DiagramLayout = DiagramLayout.empty
+    ): DiagramVisit =
       // An owner for this one diagram visit. The code kills it when the view
       // unmounts. Thus the subscriptions of the ViewerState (phases, persistence,
       // theme, panels...) and the whole object graph that they keep are released.
@@ -120,6 +125,7 @@ object AppRoutes:
           errorBus = errors,
           infoBus = infos,
           initialSource = source,
+          initialLayout = layout,
           rightPanelActiveSection = panels.rightPanelActiveSection,
           leftPanelVisible = panels.leftPanelVisible,
           settings3D = panels.settings3D,
@@ -174,8 +180,8 @@ object AppRoutes:
       * on top. An example is the SAME viewer as a diagram, not a second,
       * weaker one. Each example route builds the whole page again.
       */
-    def exampleView(slug: String, name: String, text: String): Div =
-      val visit = openVisit(ViewTarget.Example(slug, name), Some(text), storedPanels())
+    def exampleView(slug: String, name: String, text: String, layout: DiagramLayout): Div =
+      val visit = openVisit(ViewTarget.Example(slug, name), Some(text), storedPanels(), layout)
       TopLevel(visit.state, router, visit.commands, Some(exampleBanner(name, visit.state, routerCmds)))
         .amend(onUnmountCallback(_ => visit.close()))
 
@@ -289,9 +295,9 @@ object AppRoutes:
                   // real address, not a transient side effect of a click.
                   div(
                     cls := "contents",
-                    child <-- FetchStream
-                      .get(example.path)
-                      .map(text => exampleView(slug, name, text))
+                    child <-- DotExamples
+                      .fetch(example)
+                      .map((text, layout) => exampleView(slug, name, text, layout))
                   )
                 case None =>
                   // A renamed or removed example. Say so and offer the way back,

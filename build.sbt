@@ -273,8 +273,9 @@ lazy val viewer =
           val out  = (Test / sourceManaged).value / "BundledExampleSources.scala"
           // Only the folders that DotExamples uses. The other folders hold
           // large test inputs (glitches, slow), which the app does not show.
-          val dirs  = Seq(root / "examples", root / "examples" / "neato")
-          val files = dirs.flatMap(d => (d * ("*.dot" || "*.mmd")).get()).sortBy(_.getPath)
+          // A layout file of an example is in the bundle too.
+          val dirs  = Seq(root / "examples", root / "examples" / "neato", root / "examples" / "layouts")
+          val files = dirs.flatMap(d => (d * ("*.dot" || "*.mmd" || "*.layout.json")).get()).sortBy(_.getPath)
           def literal(text: String): String =
             text.flatMap {
               case '\\'                    => "\\\\"

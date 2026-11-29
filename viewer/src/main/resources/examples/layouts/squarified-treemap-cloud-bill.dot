@@ -1,0 +1,52 @@
+digraph "cloud_bill" {
+    graph [
+        layout="patchwork",
+        fontname="Helvetica",
+        fontsize="16",
+        labelloc="t",
+        label=<<B>Squarified treemap</B> (patchwork) · a monthly cloud bill, $122,900<BR/><FONT POINT-SIZE="10" COLOR="#555555">area sets the size of each rectangle, in square inches (here, $400 for each square inch), inside the rectangle of its cluster. Use it for sizes in a hierarchy: costs, disk use, code size. patchwork draws no edges.<BR/><FONT COLOR="#6B4C9A"><B>■ Machine learning</B> $35,600</FONT> &nbsp; <FONT COLOR="#2F6FA8"><B>■ Data</B> $37,900</FONT> &nbsp; <FONT COLOR="#777777"><B>■ Platform</B> $21,900</FONT> &nbsp; <FONT COLOR="#9A7B00"><B>■ Search</B> $14,400</FONT> &nbsp; <FONT COLOR="#2E7D4A"><B>■ Checkout</B> $9,800</FONT> &nbsp; <FONT COLOR="#C0392B"><B>■ Identity</B> $3,300</FONT></FONT>>
+    ];
+    node [fontname="Helvetica", fontsize="10", shape="box", style="filled", penwidth="1.5"];
+    subgraph cluster_ml {
+        graph [label="", tooltip="Machine learning · $35,600", style="filled", fillcolor="#6B4C9A", color="#FFFFFF", fontcolor="#FFFFFF", fontname="Helvetica", fontsize="12", penwidth="3"];
+        "ml_model_training__gpu" [label="model training (GPU)\n$21,700", area="54.25", fillcolor="#E9E0F7", color="#FFFFFF", fontsize="13"];
+        "ml_inference" [label="inference\n$9,800", area="24.5", fillcolor="#E9E0F7", color="#FFFFFF", fontsize="13"];
+        "ml_feature_store" [label="feature\nstore\n$3,200", area="8", fillcolor="#E9E0F7", color="#FFFFFF", fontsize="10"];
+        "ml_experiments" [label="experiments\n$900", area="2.25", fillcolor="#E9E0F7", color="#FFFFFF", fontsize="8"];
+    }
+    subgraph cluster_data {
+        graph [label="", tooltip="Data · $37,900", style="filled", fillcolor="#2F6FA8", color="#FFFFFF", fontcolor="#FFFFFF", fontname="Helvetica", fontsize="12", penwidth="3"];
+        "data_warehouse" [label="warehouse\n$18,400", area="46", fillcolor="#DCE9FA", color="#FFFFFF", fontsize="13"];
+        "data_stream_processing" [label="stream\nprocessing\n$7,900", area="19.75", fillcolor="#DCE9FA", color="#FFFFFF", fontsize="13"];
+        "data_data_lake_storage" [label="data\nlake storage\n$6,200", area="15.5", fillcolor="#DCE9FA", color="#FFFFFF", fontsize="13"];
+        "data_etl_jobs" [label="ETL jobs\n$4,100", area="10.25", fillcolor="#DCE9FA", color="#FFFFFF", fontsize="10"];
+        "data_dashboards" [label="dashboards\n$1,300", area="3.25", fillcolor="#DCE9FA", color="#FFFFFF", fontsize="8"];
+    }
+    subgraph cluster_platform {
+        graph [label="", tooltip="Platform · $21,900", style="filled", fillcolor="#777777", color="#FFFFFF", fontcolor="#FFFFFF", fontname="Helvetica", fontsize="12", penwidth="3"];
+        "platform_logs_and_metrics" [label="logs\nand metrics\n$6,800", area="17", fillcolor="#E6E6E6", color="#FFFFFF", fontsize="13"];
+        "platform_cdn_and_egress" [label="CDN\nand egress\n$5,300", area="13.25", fillcolor="#E6E6E6", color="#FFFFFF", fontsize="10"];
+        "platform_ci_runners" [label="CI\nrunners\n$4,600", area="11.5", fillcolor="#E6E6E6", color="#FFFFFF", fontsize="10"];
+        "platform_kubernetes" [label="Kubernetes\n$2,400", area="6", fillcolor="#E6E6E6", color="#FFFFFF", fontsize="10"];
+        "platform_backups" [label="backups\n$1,700", area="4.25", fillcolor="#E6E6E6", color="#FFFFFF", fontsize="9"];
+        "platform_nat_gateways" [label="NAT\ngateways\n$1,100", area="2.75", fillcolor="#E6E6E6", color="#FFFFFF", fontsize="8"];
+    }
+    subgraph cluster_search {
+        graph [label="", tooltip="Search · $14,400", style="filled", fillcolor="#9A7B00", color="#FFFFFF", fontcolor="#FFFFFF", fontname="Helvetica", fontsize="12", penwidth="3"];
+        "search_search_cluster" [label="search\ncluster\n$8,700", area="21.75", fillcolor="#FFF0C2", color="#FFFFFF", fontsize="13"];
+        "search_recommendations" [label="recommendations\n$3,400", area="8.5", fillcolor="#FFF0C2", color="#FFFFFF", fontsize="10"];
+        "search_indexing" [label="indexing\n$2,300", area="5.75", fillcolor="#FFF0C2", color="#FFFFFF", fontsize="10"];
+    }
+    subgraph cluster_checkout {
+        graph [label="", tooltip="Checkout · $9,800", style="filled", fillcolor="#2E7D4A", color="#FFFFFF", fontcolor="#FFFFFF", fontname="Helvetica", fontsize="12", penwidth="3"];
+        "checkout_payments" [label="payments\n$3,900", area="9.75", fillcolor="#DDF1E1", color="#FFFFFF", fontsize="10"];
+        "checkout_checkout_api" [label="checkout\nAPI\n$2,600", area="6.5", fillcolor="#DDF1E1", color="#FFFFFF", fontsize="10"];
+        "checkout_fraud_scoring" [label="fraud\nscoring\n$2,100", area="5.25", fillcolor="#DDF1E1", color="#FFFFFF", fontsize="10"];
+        "checkout_cart" [label="cart\n$1,200", area="3", fillcolor="#DDF1E1", color="#FFFFFF", fontsize="8"];
+    }
+    subgraph cluster_identity {
+        graph [label="", tooltip="Identity · $3,300", style="filled", fillcolor="#C0392B", color="#FFFFFF", fontcolor="#FFFFFF", fontname="Helvetica", fontsize="12", penwidth="3"];
+        "identity_user_database" [label="user\ndatabase\n$1,900", area="4.75", fillcolor="#FBE3E1", color="#FFFFFF", fontsize="9"];
+        "identity_auth" [label="auth\n$1,400", area="3.5", fillcolor="#FBE3E1", color="#FFFFFF", fontsize="8"];
+    }
+}

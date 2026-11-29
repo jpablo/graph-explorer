@@ -137,11 +137,15 @@ object DiagramPersistence:
     * a file cannot reach the browser library, because no branch here gives it
     * one. A new target must choose a store to compile.
     */
-  def forTarget(target: ViewTarget, initialSource: Option[String]): DiagramPersistence =
+  def forTarget(
+      target:        ViewTarget,
+      initialSource: Option[String],
+      initialLayout: DiagramLayout = DiagramLayout.empty
+  ): DiagramPersistence =
     target match
       case ViewTarget.Diagram(id)      => LibraryPersistence(id, initialSource)
       case ViewTarget.File(session)    => FilePersistence(session, Library.desktop)
-      case ViewTarget.Example(_, name) => EphemeralPersistence.example(initialSource, name)
+      case ViewTarget.Example(_, name) => EphemeralPersistence.example(initialSource, name, initialLayout)
 
 /** The store for a diagram of the browser library (the web app).
   *
@@ -215,9 +219,11 @@ object EphemeralPersistence:
   /** The name that the gallery gives the example becomes the name of the
     * diagram. Without it, `displayTitle` shows "Untitled", because an example
     * has no stored name, and its source almost never declares a title.
+    *
+    * An example with a layout file (ADR 0004) starts with that layout, so it opens in the manual mode.
     */
-  def example(initialSource: Option[String], name: String): EphemeralPersistence =
+  def example(initialSource: Option[String], name: String, layout: DiagramLayout = DiagramLayout.empty): EphemeralPersistence =
     EphemeralPersistence(
-      DiagramSnapshot.minimal(initialSource).copy(name = name),
+      DiagramSnapshot.minimal(initialSource).copy(name = name, layout = layout),
       "Copy this example to your library before you save it"
     )

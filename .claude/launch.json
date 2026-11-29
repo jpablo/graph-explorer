@@ -8,6 +8,12 @@
       "port": 5173
     },
     {
+      "name": "dev-5193",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5193", "--strictPort"],
+      "port": 5193
+    },
+    {
       "name": "dev-attach",
       "url": "http://localhost:5173",
       "port": 5173

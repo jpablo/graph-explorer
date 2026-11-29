@@ -39,7 +39,7 @@ trait Persistence:
     * be kept out at all.
     */
   protected val persistence: DiagramPersistence =
-    DiagramPersistence.forTarget(target, initialSource)
+    DiagramPersistence.forTarget(target, initialSource, initialLayout)
 
   /** This viewer's session, while it shows a file (§7.3).
     *
