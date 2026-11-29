@@ -1,0 +1,225 @@
+# A setting says when it has an effect
+
+Status: accepted (2026-11-29)
+
+## The problem
+
+The app shows many settings that have no effect in the current diagram, on the current element, or with the current engine. The person changes the value, and nothing changes on the canvas. Examples from use:
+
+- In the Manual mode, Direction, Rank gap and Routing have no effect. Background has an effect.
+- On some node shapes, Corner and Peripheries have no effect.
+- In the Hierarchical engine, Orientation has no effect on the default node.
+- With the Mermaid renderer, many shapes of the shape palette draw as a rectangle, and the palette never shows the shapes of Mermaid.
+
+A study of the code and about 2,700 test renders (2026-11-28) found the causes:
+
+1. **The app has no model of the context.** The only rule of this kind is `DotAttribute.validLayouts`, on three attributes (`rankdir`, `ranksep`, `constraint`). It reads the `layout` attribute of the source. In the Manual mode the drawing uses `neato`, and the source still says `dot`. With the Mermaid renderer there is no engine. So the rule is wrong in both cases.
+2. **Each panel has its own ad-hoc rules.** Examples: `shapeIsNotPolygon` (Sides), `shapeIsPlainOrPlainText` (Border), and three different `labelRelatedHidden` rules. Some of them are wrong. For example, the Sides row shows for a node with no shape, and `shape=none` still shows the Border rows. A `.copy(hidden = …)` replaces the layout rule of a row; it does not combine with it.
+3. **Two renderers already keep their own lists of what they draw, and the UI does not read them.** `FreeLayout` replaces or drops 13 graph attributes in the Manual mode. The Mermaid printer maps 11 shapes and a fixed set of styles.
+4. **The `dot` engine of the app is a Scala port of Graphviz (`graphviz/`), not Graphviz.** The port ignores some settings that Graphviz draws (see "Gaps of the dot port" below). The other engines and the Manual mode use viz-js.
+5. **The Diagram panel follows the source language, not the renderer that draws.** A DOT source drawn by Mermaid shows Engine and Rank gap. A Mermaid flowchart in the Manual mode shows the Mermaid theme and fonts, and Graphviz ignores them.
+
+## The decision
+
+One shared mechanism decides, for each setting that the UI offers, whether it has an effect in the current context. Every surface reads it: the selection toolbar, the Diagram panel, the shape palette, the engine and renderer menus, the commands, and the `gx` command line.
+
+### Terms
+
+- A **setting** is a thing that the person can change: an attribute row (`orientation`), one option of a row (the shape `star`, the engine `circo`), a renderer choice, or a command (Freeze).
+- The **context** is what decides the effect of a setting (see below).
+- The **effect** of a setting in a context is one of these:
+  - `Applies`.
+  - `Inactive(reason, fix)`. The reason is a short sentence for the person, and it is never empty. The fix tells the UI what to offer: `RemoveValue`, `Arrange` (leave the Manual mode), or a change of the engine or the shape.
+
+### The context
+
+```scala
+enum Drawer:                                // what draws, after the renderer choice
+  case GraphvizPort                         // the dot engine (the Scala port)
+  case GraphvizViz(engine: Layout)          // neato, fdp, sfdp, twopi, circo, osage, patchwork (viz-js)
+  case Mermaid
+  case ThreeD
+enum Mode:        case Auto, Manual
+enum Language:    case Dot, MermaidFlowchart, MermaidRenderOnly
+enum Kind:        case Node, Arrow, Group, Diagram, Cell
+enum ShapeFamily: case Box, Polygon, Ellipse, Circle, Point, Plain, Record, Special   // see the node table
+
+final case class Context(
+    drawer:   Drawer,
+    mode:     Mode,
+    language: Language,
+    kind:     Kind,
+    shape:    Option[ShapeFamily],          // the effective shape of a node, also from `node [...]` and the theme
+    value:    AttributeId => Option[String] // the effective values of the same element
+)
+```
+
+One function gives the drawer from the source language, the selected renderer, the mode and the 3D switch. The renderer choice (`DiagramLanguages.rendererFor`) moves to shared code, so the UI, the renderer and the CLI use the same function. The Manual mode always gives `GraphvizViz(neato)`.
+
+### Rules are data
+
+A rule is a small value, not a function. It is a conjunction of conditions, and each condition is "this dimension of the context is in this set". The reason comes from the first condition that fails, in a fixed order of the dimensions (drawer, language, mode, kind, shape, value). Thus the most general reason wins: "The Manual mode places the nodes" comes before "Only a polygon reads Sides".
+
+```scala
+enum Rule:
+  case Always
+  case In[A](dim: Dim, allowed: Set[A], read: Context => A, why: A => Reason, fix: A => Fix)
+  case All(rules: List[Rule])
+  case Any(rules: List[Rule])
+
+// combinators
+def drawers(ds: Drawer => Boolean, why: String): Rule
+def notManual(why: String): Rule                       // fix = Arrange
+def shapes(fs: ShapeFamily*): Rule
+def whenValue(id: AttributeId, p: String => Boolean, why: String): Rule
+
+// examples
+Rankdir.appliesWhen     = drawers(_ == GraphvizPort, "Only the Hierarchical engine reads the direction.")
+RankSep.appliesWhen     = drawers({ case GraphvizPort | GraphvizViz(twopi) => true; case _ => false },
+                                  "Only the Hierarchical and Radial engines read the rank gap.")
+Sides.appliesWhen       = shapes(Polygon)
+Orientation.appliesWhen = shapes(Polygon) && portGap(Box)      // see "Gaps of the dot port"
+FontName.appliesWhen    = whenValue(Label, _.nonEmpty, "The element has no text.")
+```
+
+A rule that is a fact of Graphviz stays on the attribute object (`appliesWhen` replaces `validLayouts`). A rule that comes from a renderer comes from the list that the renderer itself uses:
+
+- The Manual mode rules come from `FreeLayout.graphAttributes` and `FreeLayout.droppedGraphAttributes`.
+- The Mermaid rules come from the shape map and the style map of the Mermaid printer (`mermaidMappedShape`, the CSS map in `FromViewerGraph`), moved to one named object.
+
+Thus the list that changes the drawing is the list that drives the UI, and the two cannot drift. One registry lists every setting, for the tests and for the CLI.
+
+Laws (each one is a test):
+
+1. `Inactive` always has a reason that is not empty.
+2. `(a && b)` applies if and only if `a` and `b` apply. The reason is the first failure in the order of the dimensions.
+3. If a rule does not name a dimension, a change of that dimension alone does not change the effect. The test matrix depends on this law.
+4. A setting applies to a multi-selection if it applies to at least one selected element.
+5. The UI, the renderer and the CLI get the drawer from one function.
+
+### What the UI does (the choices of 2026-11-28)
+
+- **An inactive control is disabled, with the reason.** The control stays in its place, greyed out. The reason shows on hover and in the row. The label editor already uses this pattern (`aria-disabled`, a `title`, and a visible reason). A control is hidden only when the reason is structural: the element kind, or a render-only language. The panels already do that.
+- **A value that is set but inactive stays in the source.** The row shows the value with an "inactive" mark and the reason. When the fix is `RemoveValue`, the row offers a button that removes the value. When the fix is `Arrange` (for example `rankdir` in the Manual mode), the value is suspended, not wrong, so the row offers no removal. A value that comes from a `node [...]` statement shows "from the defaults", with no removal on the element.
+- **A multi-selection.** A row stays enabled if the setting applies to at least one element, with a note such as "No effect on 2 of 5". A change goes to all selected elements.
+- **The shape palette offers the shapes that the current renderer draws and that the source language can store.**
+  - A DOT source drawn by Graphviz: all Graphviz shapes.
+  - A Mermaid flowchart drawn by Mermaid: the Mermaid shapes. This needs the parser and the printer to keep the Mermaid shape names (see "Defects found"). Until then, the palette offers the Graphviz shapes that the printer maps to an exact Mermaid shape.
+  - A DOT source drawn by Mermaid, or a Mermaid source drawn by Graphviz: only the shapes that both sides support.
+  - A shape that is set but not drawn shows as inactive, with its reason ("Mermaid has no `star` shape. It draws a rectangle.").
+- **The Diagram panel follows the drawer, not the source language.** A Mermaid flowchart in the Manual mode shows the Mermaid theme rows as inactive ("Graphviz draws this diagram"). A DOT source drawn by Mermaid shows the Graphviz layout rows as inactive.
+- **Commands** get an effect next to `isVisible`. `isVisible` keeps the selection rules. The effect disables the command in the palette and the menus, with its reason. The menus recompute when the context changes, not only when the selection changes.
+- **The CLI.** After `gx set`, the CLI prints one warning for each value that has no effect, and keeps exit code 0. Example: `warning: rankdir has no effect: the Manual mode places the nodes (run gx arrange to use it)`. The `--json` output gets a `warnings` list.
+
+### Gaps of the dot port
+
+The port ignores these settings, but Graphviz draws them (found by test renders, 2026-11-28):
+
+| Area | Ignored or wrong in the port |
+|---|---|
+| Diagram | `splines=ortho`, `curved`, `none`; `concentrate`; root `labeljust` (the title is always centered); the node attribute `group` |
+| Node | `orientation` on the box family, Msquare, underline, the note family, the SBOL family, plaintext; `peripheries` on many shapes; `style=rounded` except on the box family; `diagonals` except on the M shapes; `labelloc` on non-box polygons and cylinder; `striped`, `wedged`; `fillcolor` and `peripheries` on `point`; the fill of `doublecircle`; gradient fills |
+| Arrow | `samehead`, `sametail`, `lhead`, `ltail`, `headclip`, `tailclip`, `labelfloat`; `style=tapered`; compass ports on plain nodes |
+| Group | `style=dashed`, `dotted`, `striped`; `URL`; `peripheries` |
+
+A gap of the port is a defect of the port, not a fact of Graphviz. But the person must not see a control that does nothing. The study found three ways to treat a gap:
+
+1. **A gap is a rule, marked as a gap.** The reason says "The Hierarchical engine of this app does not draw this yet."
+2. **A source that uses a gap draws with viz-js `dot`.** The cost: a second `dot` path, and drawings that can jump between the two engines.
+3. **Fix the port first.** Each fix is a byte-exact port of Graphviz code, with corpus cases.
+
+**Decision (2026-11-28): fix the port first.** The rules then hold only facts of Graphviz, and the `dot` column of the tables is the same as the Graphviz column. Each gap has a corpus probe, `graphviz/corpus/313-*.dot` to `338-*.dot`, with goldens from viz-js. A probe fails until the port draws the setting byte-exact. The edge attribute `group` in the table above is a study error: `group` is a node attribute. The probe `332-node-group` tests it. A gap that the port work cannot close stays a rule of type 1 until it is closed.
+
+**Result (2026-11-29): all 26 gaps are closed** on the branch `port-gaps`. Each probe is byte-exact in `dot_json`, `json0` and `svg`. The work also added 27 probes for nearby cases (for example `313b`–`313k` for ortho and `397`–`399c` for concentrate), and these are byte-exact too. The port now has `lib/ortho` and `conc.c`, and an edge spline can hold more than one bezier. So the "port gap" marks in the tables below are history: the `dot` column is now the Graphviz column. The work found three position errors of the port that are not about a setting (compass ports with an x offset, a record with field ports, a 2-cycle across a rank). These are separate work.
+
+### Verification
+
+- **The laws** run as ScalaCheck properties on the JVM.
+- **An oracle test keeps the table true.** For each setting and each representative context, the test draws a small diagram two times: with the default value and with a probe value. The two drawings differ if and only if the rule says `Applies`. The dot port runs on the JVM (fast). viz-js, the Manual mode and Mermaid run in the browser test harness. Law 3 keeps the matrix small: one context inside and one outside each set that a rule names, one representative per shape family. That is under 400 browser renders, about 20 seconds.
+- **A golden file** holds the whole table (setting × representative contexts → the effect). A change of a rule then shows in the review.
+- When viz-js or Mermaid gets a new version, the oracle names the exact cell that changed.
+
+## The rules, by area (summary of the test renders)
+
+Engines: dot = the port; the others = viz-js 3.14 (Graphviz 13.0.1); Manual = neato with pinned nodes. Y = effect, – = no effect, P = partial.
+
+**The Diagram panel**
+
+| Setting | dot | neato | fdp | sfdp | twopi | circo | osage | patchwork | Manual | Mermaid |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Direction (`rankdir`) | Y | – | – | – | – | – | – | – | – | Y (as `flowchart LR`) |
+| Rank gap (`ranksep`) | Y | – | – | – | Y | – | – | – | – | – (could map to `rankSpacing`) |
+| Node gap (`nodesep`) | Y | P | P | P | P | P | P | – | P | – (could map to `nodeSpacing`) |
+| Margin (`pad`), Background, Title | Y | Y | Y | Y | Y | Y | Y | Y | Y | Title only |
+| Routing (`splines`) | Y, except ortho, curved, none (port gaps) | Y | Y | P | Y | Y | Y | – | – | – (could map to `curve`) |
+| Merge parallel (`concentrate`) | – (port gap) | P | P | P | P | P | P | – | P | – |
+| Align (`labeljust`) | – (port gap) | Y | Y | Y | Y | Y | Y | Y | Y | – |
+
+P for Node gap: the nodes keep their places; only parallel arrows and loops change. `splines=ortho` crashes twopi and circo on some graphs (viz-js throws, and the app keeps the old drawing).
+
+**Nodes.** Fill, border color, border width, line style, font, External label, Invisible, URL, Width, Height and Fixed size apply to every shape. These rules depend on the shape family (Graphviz, all engines):
+
+| Setting | Box family | Polygon family (triangle … octagon, egg, star) | Ellipse, circle | Point | Plain (plaintext, plain, none) | Record, Mrecord |
+|---|---|---|---|---|---|---|
+| Orientation | Y (port gap in dot) | Y (not star) | – | – | – | – |
+| Sides, Skew, Distortion | – | Y only for `polygon` | – | – | – | – |
+| Regular | Y | Y | Y | – | Y | – |
+| Peripheries | Y | Y (port is wrong on some) | Y | – | – | – |
+| Corner rounded | Y | Y (port gap in dot) | – | – | – | – (Mrecord is rounded) |
+| Corner diagonals | Y (port gap) | Y (port gap) | – | – | – | Y (port gap) |
+| Border color, width, style | Y | Y | Y | Y | – | Y |
+| Vertical alignment (`labelloc`) | Y | Y (port gap on non-box) | Y | – | Y (not `plain`) | – |
+
+Patchwork ignores shape, width, height and fixed size. With Mermaid, a node keeps only its shape (11 mapped shapes), fill, border color, border width, line style, font and URL.
+
+**Arrows.** Label, External label, arrowheads, direction, arrow size, color, width, style, Invisible and URL apply in every engine except patchwork (no arrows). Constraint and min length apply only in dot. Weight applies in dot and fdp. Tail Port and Head Port apply in every engine except patchwork. `samehead` and `sametail` apply only in viz-js dot (a port gap). With Mermaid, an arrow keeps its label, color, width, dashed or thick style, and only "an arrowhead or none".
+
+**Groups.** sfdp, twopi and circo draw no group box, so every group setting is inactive there. Rank applies only in dot. With the port, the dashed and dotted styles, `URL` and `peripheries` are gaps.
+
+### Corrections from the first slice (2026-11-29)
+
+The oracle test of the first slice rendered each rule with the real engines. It corrected these parts of the design and of the tables above. The golden file `shared/.jvm/src/test/resources/settings/effects.golden.txt` holds the full table.
+
+- **The order of the reasons is kind, language, mode, drawer, shape, value.** The Manual mode always draws with `neato`, so a setting that `neato` does not read fails on the mode and on the drawer. The Manual reason (fix `Arrange`) is the useful one. A structural reason (kind, language) comes first, so that the row hides.
+- **`a || b` fails with the reason of `a`.** The main condition comes first, and the others are exceptions.
+- **The context holds the exact shape, not only its family.** Some rules name one shape.
+- **There is no "change the shape" fix.** A shape that does not read a value gives `RemoveValue`. An engine that does not read it gives `ChangeEngine`, with no button. A 3D view gives `Leave3D`.
+- **"From the defaults" is not possible yet.** The DOT reader copies the `node [...]` values to each node, so the app cannot tell where a value comes from.
+- **Node table:**
+  - Orientation: Y also on the plain family. – on ellipse, circle, cylinder, Mcircle, point and records.
+  - Regular: – on circle, doublecircle, square, Msquare and Mcircle (they are always regular), on point and on records.
+  - Peripheries: Y also on point and on the plain family. – only on records.
+  - Corner rounded: Y also on `record`.
+  - Corner diagonals: Y also on ellipse and circle. – on underline and the M shapes (they already have diagonals).
+  - Border style: – on point. Border color and width stay Y on point.
+  - Point draws no label, no font, no fixed size and no line style. `plain` ignores width and height.
+  - Patchwork draws every node as a box, so the box rules apply there. It also ignores Regular.
+- **Port defects found by the oracle:** a `point` with `style=dashed` gets a dash in the port, and Graphviz ignores it; the port fails ("Infinite or NaN") on a `cylinder` with `style=diagonals`.
+
+## Defects found by the study (separate work)
+
+These are bugs, not rules. Each one gets a test and a fix of its own.
+
+1. **Mermaid edits lose data with no warning.** After a canvas edit, the app prints the whole flowchart again, and these are lost: the shapes `[/ /]`, `[\ \]`, `[\ /]` and `> ]` (they come back as boxes); every v11 `@{ shape: … }` shape; the invisible link `~~~`; the arrow ends `--o` and `--x`; the link length `--->`. `RoundTripLoss` does not detect these losses.
+2. **Mermaid styles do not draw with Graphviz.** A Mermaid flowchart drawn by Graphviz (also in the Manual mode) loses its `style` and `classDef` CSS, but the panel shows those values.
+3. **The JVM Mermaid parser (used by `gx`) is behind the browser parser.** It rejects `--o`, `--x`, `~~~`, `-- text -->`, chains and `&`.
+4. **sfdp gives a new drawing for the same text** in one viz-js instance, so a diagram under sfdp jumps on each render.
+5. **Menus are stale.** The command menus recompute only when the selection changes. Example: Arrange after Freeze.
+
+## The first slice
+
+After this ADR is accepted, one slice proves the mechanism from end to end:
+
+1. The context, the rules, the effect and the registry, in shared code. The renderer choice moves to shared code.
+2. `RowBuilder` gets the context as a signal. Each row gets an effect. The row shows the disabled state with its reason, and the inactive mark with its fix. The old `validLayouts` rule and the ad-hoc rules of the node toolbar go away.
+3. The rules for the Diagram panel against every engine and the Manual mode, and the rules for nodes by shape family.
+4. The oracle test for these rules, and the golden file.
+
+Then, in later batches: arrows and groups; the shape palette by renderer; Mermaid (after defect 1); commands; and the CLI. The port gaps are fixed before the first slice (see "Gaps of the dot port").
+
+## Consequences
+
+- Each new attribute row or renderer must declare its rule. The oracle test fails for a rule that does not match the drawing.
+- The panels stop to hide rows that a change of the context would make active. The person sees what is possible, and why it is not active now.
+- The renderer choice becomes shared code, so the CLI can say what the app would draw.
+- The table shows the gaps of the dot port in one place, and the oracle test shows when a gap is fixed.
