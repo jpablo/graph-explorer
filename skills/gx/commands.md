@@ -198,11 +198,16 @@ a code base. The library locks the file. Each run writes the whole file again.
 | Command | Notes |
 |---|---|
 | `gx extract <file> --notation type-hierarchy --semanticdb <dir> [--package P] [--focus T]` | a new file. `<dir>` holds `META-INF/semanticdb` |
-| `gx extract <file> [--semanticdb <dir>] [--package P] [--focus T]` | a file that gx extract made. Each flag replaces the parameter in the file |
+| `gx extract <file> [--semanticdb <dir>] [--package P] [--focus T]` | a file that gx extract made. Each flag replaces the parameter in the file. An empty `--package ""` or `--focus ""` removes the parameter |
 
 - **Parameters:** the graph attributes `gx_extract` (the notation), `gx_semanticdb` (the
   folder, relative to the folder of the file when the two share a folder below the root),
-  `gx_package` and `gx_focus`.
+  `gx_package` and `gx_focus`. A file with no `gx_package` shows all the packages, and a file
+  with no `gx_focus` has no focus.
+- **The focus:** a full name, or a simple name. gx looks up a simple name in the package of the
+  view first, and then in all the types. When two types in that place have the name, it is
+  an error. A class and its companion object have one name: the name gives the class, and
+  the id `<name>.type` gives the object.
 - **A file that gx extract did not make** (it has no `gx_extract`) is exit 4, and gx writes
   nothing.
 - **The view:** the ids are the full names of the types (an object adds `.type`). A parent

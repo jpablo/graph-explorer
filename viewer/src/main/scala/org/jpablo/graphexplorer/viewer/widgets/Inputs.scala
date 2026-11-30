@@ -518,7 +518,8 @@ def NotationMarker(row: InputAttribute): Modifier[HtmlElement] =
   child.maybe <-- row.notationNote.map(_.map(note => span(cls := "attr-from-notation", title := note, aria.label := note)))
 
 def InputLabelWithResetButton(row: InputAttribute): Div =
-  val multipleValues = row.inputVar.signal.map(_ == Multiple)
+  // A notation can also give different values to the selection, where the source has none (ADR 0006).
+  val multipleValues = row.hasMultipleValues
   val resettable = row.isChanged
   val fromNotation = row.notationNote.map(_.isDefined)
   div(

@@ -212,10 +212,20 @@ case class ViewerState(
   val fullGraph       = phases.fullGraph
   val visibleText     = phases.visibleText
   val visibleGraph    = phases.visibleGraph
-  /** The visible graph with the look of its notation (ADR 0006). Only the renderers get it: the selection and the
-    * panels read the source values of `visibleGraph`.
+  /** The full graph with the look of its notation (ADR 0006). The parts of the app that show the diagram as the canvas
+    * draws it read this graph. An edit and the panels read the source values of `fullGraph`.
     */
-  val drawnGraph      = visibleGraph.map(Notation.drawn).distinct
+  val drawnFullGraph: Signal[ViewerGraph] = fullGraph.map(Notation.drawn).distinct
+  /** The visible graph with the look of its notation (ADR 0006): the same rule as `MetadataView.drawn`. The notation
+    * applies to the full graph first, and then the hide and the collapse apply as for `visibleGraph`. Thus the box of a
+    * collapsed group gets the drawn attributes of its group. The ids are the ids of `visibleGraph`, because the
+    * notation changes only attributes. The renderers get this graph: the selection and the panels read the source
+    * values of `visibleGraph`.
+    */
+  val drawnGraph: Signal[ViewerGraph] =
+    drawnFullGraph
+      .combineWithFn(metadata.hiddenElements.signal, metadata.collapsedGroups.signal)(_.toVisibleGraph(_, _))
+      .distinct
   /** The legend of the notation of the view: a row for each kind and each modifier that the view shows (ADR 0006). */
   lazy val legend: Signal[Option[Legend]] = visibleGraph.map(Legend.of).distinct
   val currentFormat   = phases.currentFormat
@@ -271,11 +281,13 @@ case class ViewerState(
   // unboundedly (one subscription per mouse-move). Read through these instead.
   private lazy val fullGraphObs         = fullGraph.observe
   private lazy val visibleGraphObs      = visibleGraph.observe
+  private lazy val drawnGraphObs        = drawnGraph.observe
   private lazy val selectionStrategyObs = selectionStrategy.observe
   private lazy val graphRankDirObs      = graphRankDir.observe
   private lazy val currentFormatObs     = currentFormat.observe
   def fullGraphNow(): ViewerGraph         = fullGraphObs.now()
   def visibleGraphNow(): ViewerGraph      = visibleGraphObs.now()
+  def drawnGraphNow(): ViewerGraph        = drawnGraphObs.now()
   def selectionStrategyNow(): SelectableElementStrategy = selectionStrategyObs.now()
   def graphRankDirNow(): Rankdir          = graphRankDirObs.now()
   def currentFormatNow(): DiagramFormat   = currentFormatObs.now()
@@ -783,8 +795,11 @@ case class ViewerState(
   lazy val graphLayout: Signal[Layout] =
     graphAttributes.map(_.getAs(Layout))
 
+  /** The rank direction that the canvas draws: the source value, else the value of the notation (ADR 0006). The
+    * new-arrow handle and the cell order of tables and records read it. `graphAttributes` keeps the source values.
+    */
   lazy val graphRankDir: Signal[Rankdir] =
-    graphAttributes.map(_.getAs(Rankdir))
+    drawnFullGraph.map(_.elements.graphAttributes.getAs(Rankdir)).distinct
 
   // --- the contexts of the settings (ADR 0005) ---
 
@@ -821,9 +836,13 @@ case class ViewerState(
     settingsDrawing.combineWithFn(settingsLanguage, fullGraph, visibleGraph): (d, l, g, v) =>
       Seq(Contexts.diagram(d, l, g, drawn = Some(v)))
 
-  /** One context for each element of `ids` (law 4). A collapsed group is a node of the visible graph only. */
+  /** One context for each element of `ids` (law 4). A collapsed group is a node of the visible graph only.
+    *
+    * The contexts come from the drawn graphs, so a rule sees the element as the canvas draws it: with the look of the
+    * notation (ADR 0006). For example, an `object` of the type hierarchy notation is an ellipse.
+    */
   def elementContexts(ids: ElementIds): Signal[Seq[settings.Context]] =
-    settingsDrawing.combineWithFn(settingsLanguage, fullGraph, visibleGraph): (d, l, full, visible) =>
+    settingsDrawing.combineWithFn(settingsLanguage, drawnFullGraph, drawnGraph): (d, l, full, visible) =>
       ids.ids.toSeq.flatMap(id => Contexts.element(d, l, full, id).orElse(Contexts.element(d, l, visible, id)))
 
   /** The context of an element with no entry in the graph, for example a cell of a table. */

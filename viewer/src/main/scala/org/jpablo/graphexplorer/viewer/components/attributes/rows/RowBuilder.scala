@@ -86,7 +86,11 @@ class RowBuilder(
       placeholder = placeholder,
       hidden = hidden,
       unit = unit
-    ).copy(effect = effectOf(attr), notationNote = RowBuilder.notationNote(inputVar.signal, attr.attrId, look))
+    ).copy(
+      effect = effectOf(attr),
+      notationNote = RowBuilder.notationNote(inputVar.signal, attr.attrId, look),
+      notationValue = look.map(_.values.statuses.getOrElse(attr.attrId, Missing)).distinct
+    )
 
 object RowBuilder:
 

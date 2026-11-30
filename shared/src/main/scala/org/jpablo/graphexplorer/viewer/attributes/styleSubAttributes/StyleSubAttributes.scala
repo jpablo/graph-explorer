@@ -5,6 +5,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.*
+import org.jpablo.graphexplorer.viewer.notation.Notation
 import StyleSubAttributes.missing
 import scala.collection.mutable.ArrayBuffer
 
@@ -179,7 +180,9 @@ object StyleSubAttributes:
     val fillColor = attrs.get(FillColor)
     // It doesn't make sense to have a fill color without the fill style,
     // because Graphviz will just ignore it. Let's remove it here to avoid confusion.
-    if fillColor.isDefined && !subAttrs.fill.is(true) then
+    // An element with a `kind` keeps it: the notation fills the element, and the
+    // source color wins over the color of the look (ADR 0006).
+    if fillColor.isDefined && !subAttrs.fill.is(true) && !attrs.contains(Notation.KindAttribute) then
       attrs - FillColor
     else
       attrs

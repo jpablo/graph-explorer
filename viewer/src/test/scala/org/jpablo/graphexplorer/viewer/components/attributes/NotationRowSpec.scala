@@ -96,3 +96,14 @@ class NotationRowSpec extends FunSuite:
     val mixed = LookValues("Type hierarchy", AttributeUpdates(Map(FillColor.attrId -> AttrStatus.Multiple)))
     withRow(source = None, mixed, toolbar = true): m =>
       check(m.ring.isEmpty, "a Multiple notation value has a ring")
+
+  test("a source value equal to the value of the notation shows the reset dot, and no ring"):
+    bothViews.foreach: toolbar =>
+      withRow(source = Some(Blue), look, toolbar): m =>
+        check(m.dot.isDefined, s"a source value equal to the notation value has no reset dot (toolbar $toolbar)")
+        check(m.ring.isEmpty, s"a source value has a ring (toolbar $toolbar)")
+
+  test("a notation value that differs in the selection shows the Multiple mark in the panel"):
+    val mixed = LookValues("Type hierarchy", AttributeUpdates(Map(FillColor.attrId -> AttrStatus.Multiple)))
+    withRow(source = None, mixed, toolbar = false): m =>
+      check(m.find(".bi-exclamation-triangle").isDefined, s"no Multiple mark: ${m.box.innerHTML.take(500)}")

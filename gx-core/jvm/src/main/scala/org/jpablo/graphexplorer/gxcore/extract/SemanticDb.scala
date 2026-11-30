@@ -150,8 +150,15 @@ object SemanticDb:
   def packageOf(symbol: String): String =
     parts(symbol).takeWhile(_._2 == '/').filterNot(isEmptyPackage).map(_._1).mkString(".")
 
-  /** True for a symbol that no source outside its definition can name: a local symbol or a type parameter. */
-  def isLocal(symbol: String): Boolean = symbol.startsWith("local") || symbol.contains("[")
+  /** True for a symbol that no source outside its definition can name: a local symbol or a type parameter.
+    *
+    * A local symbol is `local` and digits, such as `local12`. A global symbol in a package such as `localization/`
+    * also starts with `local`, so the prefix alone is not enough.
+    */
+  def isLocal(symbol: String): Boolean =
+    val isLocalSymbol =
+      symbol.length > "local".length && symbol.startsWith("local") && symbol.drop("local".length).forall(_.isDigit)
+    isLocalSymbol || symbol.contains("[")
 
   private def isPackageObject(part: (String, Char)): Boolean =
     part._2 == '.' && (part._1 == "package" || part._1.endsWith("$package"))

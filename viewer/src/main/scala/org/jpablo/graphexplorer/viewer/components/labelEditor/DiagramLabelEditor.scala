@@ -21,8 +21,9 @@ import scala.annotation.tailrec
   * The tab "Formatted" uses `graph` and `element` for the font of the
   * element (see `LabelPreview.elementFont`) and for the faces of the diagram.
   *
-  * @param graph   the graph of the preview; `state.fullGraph` for a label of
-  *                the diagram
+  * @param graph   the graph of the preview; `state.drawnFullGraph` for a
+  *                label of the diagram, so that the preview has the look of
+  *                the notation (ADR 0006)
   * @param element the element of the label in `graph`
   * @param startCell the cell of a table label where the cursor starts
   */
@@ -66,7 +67,8 @@ def DiagramLabelDrawing(
 ): HtmlElement =
   LabelEditorParts.preview(
     label,
-    state.fullGraph,
+    // As the canvas: with the look of the notation (ADR 0006).
+    state.drawnFullGraph,
     Signal.fromValue(element),
     dot => state.graphviz.textToSvgOnly(DotText(dot)),
     state.diagramDarkColors.signal,

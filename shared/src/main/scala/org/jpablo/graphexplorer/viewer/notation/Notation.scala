@@ -1,6 +1,8 @@
 package org.jpablo.graphexplorer.viewer.notation
 
+import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, FillStyle, Label, Style}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, VizViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 
@@ -46,11 +48,16 @@ final case class ElementRules(kinds: Seq[Kind] = Seq.empty, modifiers: Seq[Modif
   def kind(name: String): Option[Kind] = kinds.find(_.name == name)
 
   /** The look of an element with `attrs`: the look of its kind, then the look of each modifier that applies, in the
-    * order of the notation. A later look wins for each attribute. An unknown kind has no look.
+    * order of the notation. A later look wins for each attribute, also for each part of `style`. Thus a trait that is
+    * external is rounded, filled, and dashed. An unknown kind has no look.
     */
   def lookOf(attrs: Attributes): Attributes =
     val ofKind = attrs.get(Notation.KindAttribute).flatMap(v => kind(v.toString)).fold(Look.none)(_.look)
     modifiers.filter(_.appliesTo(attrs)).foldLeft(ofKind.attributes)(_ ++ _.look.attributes)
+
+  /** The attributes that give an element its role in the notation: `kind` and the attribute of each modifier. */
+  def roleAttributes: Set[AttributeId] =
+    modifiers.map(m => AttributeId(m.attribute)).toSet + Notation.KindAttribute
 
 /** A set of element kinds, each with one exact meaning and one look (ADR 0006).
   *
@@ -68,15 +75,29 @@ final case class Notation(
     groups:    ElementRules
 ):
 
-  /** `graph` with the look of the notation. An attribute in the source wins over the look, also over each part of
-    * `style`. A default of the source (`node [...]`) also wins, because the load gives it to each element.
+  /** The rules for the type of element of `id`. */
+  def rulesFor(id: ElementId): ElementRules =
+    id match
+      case _: NodeId  => nodes
+      case _: ArrowId => arrows
+      case _: GroupId => groups
+
+  /** The parts of `style` that the look gives to the element `id` with the source attributes `attrs`. */
+  def lookStyleOf(id: ElementId, attrs: Attributes): Attributes =
+    rulesFor(id).lookOf(attrs).filterKeys(StyleSubAttributes.subAttributeIds)
+
+  /** `graph` with the look of the notation. An attribute in the source wins over the same attribute of the look, and
+    * a style in the source replaces the whole style of the look (see [[Notation.merge]]). A default of the source
+    * (`node [...]`) also wins, because the load gives it to each element.
     */
   def applyTo(graph: ViewerGraph): ViewerGraph =
     graph.modifyElements.using: e =>
+      val nodeDefaults  = StyleSubAttributes.fromExpandedAttributes(e.defaultNodeAttributes)
+      val arrowDefaults = StyleSubAttributes.fromExpandedAttributes(e.defaultArrowAttributes)
       e.copy(
-        nodes = e.nodes.transform((_, n) => n.modifyAttrs.using(a => nodes.lookOf(a) ++ a)),
-        arrows = e.arrows.transform((_, a) => a.modifyAttrs.using(attrs => arrows.lookOf(attrs) ++ attrs)),
-        groups = e.groups.transform((_, g) => g.modifyAttrs.using(a => groups.lookOf(a) ++ a)),
+        nodes = e.nodes.transform((_, n) => n.modifyAttrs.using(a => Notation.merge(nodes.lookOf(a), a, nodeDefaults))),
+        arrows = e.arrows.transform((_, a) => a.modifyAttrs.using(as => Notation.merge(arrows.lookOf(as), as, arrowDefaults))),
+        groups = e.groups.transform((_, g) => g.modifyAttrs.using(a => Notation.merge(groups.lookOf(a), a, StyleSubAttributes.missing))),
         graphAttributes = graphLook.attributes ++ e.graphAttributes
       )
 
@@ -104,27 +125,74 @@ object Notation:
   def drawn(graph: ViewerGraph): ViewerGraph =
     of(graph).fold(graph)(_.applyTo(graph))
 
+  /** True when `attrs` have a style: a part of `style`, or a `style` attribute. A load gives only the parts, but a
+    * panel edit of an arrow writes `style`.
+    */
+  def hasStyle(attrs: Attributes): Boolean =
+    attrs.values.keysIterator.exists(StyleSubAttributes.subAttributeIds) || attrs.contains(Style.attrId)
+
+  /** The drawn attributes of one element: the source attributes `source` over the attributes `look` of the notation.
+    *
+    *   - An attribute in the source wins over the same attribute of the look.
+    *   - A style in the source replaces the whole style of the look, as in Graphviz. Thus `style="dashed"` on a trait
+    *     draws a dashed border, with no fill and no rounded corners.
+    *   - An empty label in the source does not hide the label of the look. The reader gives `label=""` to each arrow
+    *     when one arrow has a label.
+    *   - An element with no fill has no fill color. Graphviz ignores the color, and the printer requires this. A fill
+    *     that `color=none` or `fillcolor=none` turns off becomes `false`, so it stays off without the color.
+    *
+    * @param defaults
+    *   the style parts of the graph defaults for this type of element. The printer adds them to the element.
+    */
+  private[notation] def merge(look: Attributes, source: Attributes, defaults: StyleSubAttributes): Attributes =
+    val lookPart  = if hasStyle(source) then look -- StyleSubAttributes.subAttributeIds else look
+    val emptyText = source.get(Label).exists(_.toString.isEmpty) && lookPart.contains(Label.attrId)
+    val merged    = lookPart ++ withStyleParts(if emptyText then source - Label else source)
+    val filled    = StyleSubAttributes.fromExpandedAttributes(merged).combine(defaults).fill.is(true)
+    if filled then merged
+    else if merged.contains(FillStyle.attrId) then merged - FillColor + (FillStyle.attrId -> AttrValue(false.toString))
+    else merged - FillColor
+
+  /** `attrs` with a `style` attribute changed into its parts, as the load changes it. A style with no known part
+    * stays, for example `tapered`, and the printer writes it.
+    */
+  private def withStyleParts(attrs: Attributes): Attributes =
+    attrs.get(Style.attrId).fold(attrs): style =>
+      val parts = StyleSubAttributes.fromStyleString(Some(style.toString))
+      if parts == StyleSubAttributes.missing then attrs
+      else attrs -- StyleSubAttributes.subAttributeIds - Style.attrId ++ parts.toAttributes
+
   /** The look that the notation of `graph` gives to the elements `ids`, as the panels read the values of a selection.
-    * An attribute that two elements give different values is `Multiple`. The look comes from the source attributes
-    * of each element (its kind and its modifiers), and it does not hold the source values.
+    * An attribute that two elements give different values is `Multiple`. An attribute that the look of one element
+    * gives, and the look of an other element does not give, is also `Multiple`. The look comes from the source
+    * attributes of each element (its kind and its modifiers), and it does not hold the source values. The look also
+    * gives `style`, the style text of its parts, for a row that reads `style` (the Style row of an arrow).
     */
   def lookValues(graph: ViewerGraph, ids: ElementIds): LookValues =
     of(graph).fold(LookValues.none): n =>
-      val looks = ids.ids.toSeq.map:
-        case id: NodeId  => n.nodes.lookOf(graph.getAttributesById(id))
-        case id: ArrowId => n.arrows.lookOf(graph.getAttributesById(id))
-        case id: GroupId => n.groups.lookOf(graph.getAttributesById(id))
+      val looks = ids.ids.toSeq.map(id => withStyleText(n.rulesFor(id).lookOf(graph.getAttributesById(id))))
       LookValues(n.title, combine(looks))
 
   /** The graph attributes that the notation of `graph` gives, for the Diagram panel. */
   def graphLookValues(graph: ViewerGraph): LookValues =
     of(graph).fold(LookValues.none)(n => LookValues(n.title, combine(Seq(n.graphLook.attributes))))
 
+  private def withStyleText(look: Attributes): Attributes =
+    StyleSubAttributes.fromExpandedAttributes(look).toStyleStrings.fold(look)(s => look + (Style.attrId -> AttrValue(s)))
+
+  /** The value of each attribute of `looks`: `Single` when each look gives the attribute the same value, else
+    * `Multiple`.
+    */
   private def combine(looks: Seq[Attributes]): AttributeUpdates =
+    val ids = looks.flatMap(_.values.keys).distinct
     AttributeUpdates(
-      looks.foldLeft(Map.empty[AttributeId, AttrValueWithStatus]): (acc, look) =>
-        acc ++ look.values.map: (id, v) =>
-          id -> (if acc.get(id).exists(s => !s.is(v)) then AttrStatus.Multiple else AttrStatus.Single(v))
+      ids
+        .map: id =>
+          val status: AttrValueWithStatus = looks.map(_.get(id)).distinct match
+            case Seq(Some(v)) => AttrStatus.Single(v)
+            case _            => AttrStatus.Multiple
+          id -> status
+        .toMap
     )
 
 /** The values that a notation gives to a selection, for the panels.

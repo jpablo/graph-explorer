@@ -81,6 +81,18 @@ class ExtractCliSpec extends FunSuite:
     assertEquals(r.entry(file).map(_.metadata.locked), Some(true))
   }
 
+  tmp.test("an empty --focus or --package removes the parameter from the file") { dir =>
+    extract(dir, "types.dot", "--focus", "Shape")
+    val file = dir.resolve("types.dot")
+    assert(Files.readString(file).contains("gx_focus"), Files.readString(file))
+    val r = Run(dir)
+    assertEquals(r("extract", "types.dot", "--focus", ""), ExitCode.Ok, r.stderr)
+    assert(!Files.readString(file).contains("gx_focus"), Files.readString(file))
+    val r2 = Run(dir)
+    assertEquals(r2("extract", "types.dot", "--package", ""), ExitCode.Ok, r2.stderr)
+    assert(!Files.readString(file).contains("gx_package"), Files.readString(file))
+  }
+
   tmp.test("a run locks the file again after a person unlocked it") { dir =>
     extract(dir, "types.dot")
     val file = dir.resolve("types.dot")

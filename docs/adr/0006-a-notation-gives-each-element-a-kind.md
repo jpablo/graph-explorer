@@ -8,7 +8,8 @@ Graph Explorer gets four notations: architecture, type hierarchy, call graph, an
 
 - A diagram has zero or one notation. A DOT source names it in the graph attribute `notation`, for example `notation="type-hierarchy"`. To show two notations together, put two diagrams on a board.
 - Each element names its kind in the attribute `kind`, for example `kind="trait"`. An element can also have modifier attributes, for example `external="true"` or `certainty="dynamic"`.
-- The source holds the kinds and the modifiers, not the look. The app adds the look of each kind and each modifier when it draws the diagram. An attribute in the source wins over the look of the notation, as in CSS.
+- The source holds the kinds and the modifiers, not the look. The app adds the look of each kind and each modifier when it draws the diagram. An attribute in the source wins over the same attribute of the look, as in CSS.
+- A `style` in the source replaces the whole style of the look. DOT has no token for "not rounded" or "not filled", so a source cannot remove one part of the look's style. When the panel changes one part of the style of an element, it writes the whole drawn style with the change, so the other parts stay and the choice survives a save and a load. (Changed after the review of the first version, which merged the style part by part.)
 - The app draws the legend as an overlay. The legend has one row for each (kind, look) pair that the view shows. The source holds no legend.
 - An extracted diagram is a DOT file that the library marks `locked`. Each run of the extractor writes the file again.
 

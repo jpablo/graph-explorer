@@ -36,8 +36,14 @@ trait ExportOps:
   private def visibleDOT: String =
     viewerGraphToText(visibleGraphNow(), omitInternal = false)
 
+  /** The text that "Copy as DOT" writes: the graph that the canvas draws, with the looks of its notation (ADR 0006).
+    * It is the same graph that `gx export` prints, so plain Graphviz draws the text as the app does.
+    */
+  def dotExportText(): String =
+    viewerGraphToText(drawnGraphNow(), omitInternal = false)
+
   def copyAsDOT(): Unit =
-    writeText(visibleDOT)
+    writeText(dotExportText())
 
   def copyAsJSON(): Unit =
     val graph = visibleGraphNow()

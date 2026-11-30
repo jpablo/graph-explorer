@@ -143,8 +143,11 @@ object ThumbnailRenderer:
     *
     * `thumb-v5`: the label band of a group goes to the other side when it covers a node of a different group, and an
     * arrow with `lhead` or `ltail` ends at the border of the group box (ADR 0004).
+    *
+    * `thumb-v6`: a diagram with a notation draws the look of each kind, and the box of a collapsed group gets the look
+    * of its group (ADR 0006).
     */
-  private val CacheVersion = "thumb-v5"
+  private val CacheVersion = "thumb-v6"
 
   /** The cache key of a thumbnail: each input that changes the drawing. A source has no NUL character, so each part
     * of the key stays apart.

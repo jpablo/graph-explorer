@@ -108,6 +108,7 @@ object Cli:
       |Make a diagram from code (gx writes the file, and the library locks it)
       |  gx extract <file> --notation type-hierarchy --semanticdb <dir> [--package P] [--focus T]
       |  gx extract <file>                  run again, with the parameters in the file
+      |  gx extract <file> --focus ""       an empty --focus or --package removes the parameter
       |
       |A board file (.gxboard) shows many diagrams. open, fit and the library
       |commands take it. The commands that read elements refuse it.
@@ -1462,7 +1463,8 @@ object Cli:
               Left(ExitCode.InvalidPathOrPolicy)
 
   /** The parameters of the run: the flags, and else the parameters in the file. A new file needs `--notation` and
-    * `--semanticdb`. The file keeps the SemanticDB folder relative to its own folder.
+    * `--semanticdb`. The file keeps the SemanticDB folder relative to its own folder. An empty `--package` or
+    * `--focus` removes that parameter, so the view has all the packages or no focus.
     */
   private def extractParams(
       command: Command,
@@ -1472,6 +1474,11 @@ object Cli:
       env:     CliEnv
   ): Either[Int, TypeHierarchyParams] =
     val folder = args.value("semanticdb").map(raw => relativePath(path, env.cwd.resolve(raw))).orElse(stored.map(_.semanticdb))
+    def optional(flag: String, inFile: Option[String]): Option[String] =
+      args.value(flag) match
+        case Some("") => None
+        case Some(v)  => Some(v)
+        case None     => inFile
     args.value("notation") match
       case Some(n) if n != TypeHierarchyParams.Notation =>
         Left(usage(command, s"gx extract does not know the notation '$n'; it knows ${TypeHierarchyParams.Notation}", env))
@@ -1481,8 +1488,8 @@ object Cli:
             Right(
               TypeHierarchyParams(
                 semanticdb,
-                args.value("package").orElse(stored.flatMap(_.packagePrefix)),
-                args.value("focus").orElse(stored.flatMap(_.focus))
+                optional("package", stored.flatMap(_.packagePrefix)),
+                optional("focus", stored.flatMap(_.focus))
               )
             )
           case _ =>

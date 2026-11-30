@@ -29,3 +29,12 @@ class MetadataViewSpec extends FunSuite:
     val drawn = MetadataView.drawn(parse(Types), DiagramMetadata.empty)
     assertEquals(drawn.nodeIds.map(_.value), Set("A", "B"))
     assertEquals(drawn.arrows.size, 1)
+
+  test("a collapsed group draws with the look of its kind"):
+    val g     = parse("""digraph G { notation="type-hierarchy"; subgraph cluster_p { kind="package"; label="p"; A; B } }""")
+    val group = g.groups
+      .collectFirst { case (id, grp) if grp.attributes.get(AttributeId("kind")).exists(_.toString == "package") => id }
+      .getOrElse(fail(s"no package group in ${g.groupIds}"))
+    val drawn = MetadataView.drawn(g, DiagramMetadata(collapsedGroups = Set(ElementRef.render(group))))
+    val proxy = drawn.nodeIds.find(id => drawn.proxyOrigin(id).isDefined).getOrElse(fail(s"no box in ${drawn.nodeIds}"))
+    assertEquals(drawn.nodes(proxy).attributes.get(AttributeId("color")).map(_.toString), Some("#999999"))

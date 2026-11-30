@@ -52,7 +52,10 @@ object AttributeRow:
       // The note of a value that comes from the notation of the diagram (ADR 0006), for example
       // "From the Type hierarchy notation." It is defined while the source has no value for the
       // selection and the notation gives one. The row then shows that value as its `default`.
-      notationNote: Signal[Option[String]] = Signal.fromValue(None)
+      notationNote: Signal[Option[String]] = Signal.fromValue(None),
+      // The value that the notation of the diagram gives to the selection (ADR 0006): `Single`, `Multiple` when the
+      // elements of the selection get different values, or `Missing` when the notation gives no value.
+      notationValue: Signal[AttrValueWithStatus] = Signal.fromValue(AttrStatus.Missing)
   ) extends AttributeRow:
     override def concealed: Signal[Boolean] =
       hidden.combineWithFn(effect)((h, e) => h || !e.effect.applies).distinct
@@ -110,8 +113,22 @@ object AttributeRow:
 
     def combineDefault = _combineDefault(row)
 
+    /** True when the row shows the reset dot.
+      *
+      * With no notation, a source value counts as a change when it differs from the default. Under a notation (ADR
+      * 0006), the default is the value of the notation, and a source value equal to it still replaces the look. Thus,
+      * when the notation gives a value, each source value counts as a change.
+      */
     def isChanged: Signal[Boolean] =
-      row.combineDefault.map { (attr, d) => attr.exists(_.toString != d) }
+      row.inputVar.signal.combineWithFn(row.default, row.notationValue): (attr, d, notation) =>
+        attr match
+          case AttrStatus.Single(_) if notation != AttrStatus.Missing => true
+          case _                                                      => attr.exists(_.toString != d)
+
+    /** True when the selection has different values: in the source, or in the notation where the source has none. */
+    def hasMultipleValues: Signal[Boolean] =
+      row.inputVar.signal.combineWithFn(row.notationValue): (attr, notation) =>
+        attr == AttrStatus.Multiple || (attr == AttrStatus.Missing && notation == AttrStatus.Multiple)
 
     def isSelected(rowOption: RowOption): Signal[Boolean] =
       row.combineDefault.map((sv, d) => rowOption.hasValue(sv.getOrElse(d).toString))

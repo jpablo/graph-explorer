@@ -84,7 +84,7 @@ object TypeHierarchyView:
       extracted.types.filter(t => t.name.startsWith(p + ".") || t.name == p)
     for
       _     <- Either.cond(inScope.nonEmpty, (), params.packagePrefix.fold("the SemanticDB data has no type")(p => s"no type is in the package $p"))
-      focus <- params.focus.fold(Right(None))(f => findFocus(extracted.types, f).map(Some(_)))
+      focus <- params.focus.fold(Right(None))(f => findFocus(extracted.types, inScope, f).map(Some(_)))
     yield
       val selected = focus.fold(inScope)(f => withRelatives(f, inScope, classes))
       val selectedNames = selected.map(_.name).toSet
@@ -97,15 +97,39 @@ object TypeHierarchyView:
       val external  = arrows.map(_.head).filterNot(drawnIds).distinct.sorted
       View(text(params, focus, drawn, external, arrows, classes), drawn.size + external.size, arrows.size, selected.size - drawn.size)
 
-  /** The type with the full name `name`, or else the one type with the simple name `name`. */
-  private def findFocus(types: Vector[TypeEntry], name: String): Either[String, TypeEntry] =
-    types.filter(_.name == name) match
-      case Vector(one) => Right(one)
-      case _ =>
-        types.filter(_.simpleName == name) match
+  /** The type that the focus `name` gives: the type with the id `name`, else the type with the full name `name`, else
+    * the one type with the simple name `name`.
+    *
+    *   - A class and its companion object have one name. A name gives the class, and the id `<name>.type` gives the
+    *     object. An object with no companion class is the type of its name.
+    *   - A simple name is looked up in the scope first, and then in all the types.
+    */
+  private def findFocus(types: Vector[TypeEntry], scope: Vector[TypeEntry], name: String): Either[String, TypeEntry] =
+    // One type for each name: the type that is not an object, if there is one.
+    def preferred(matches: Vector[TypeEntry]): Vector[TypeEntry] =
+      matches
+        .groupBy(_.name)
+        .values
+        .toVector
+        .map(same => same.find(_.kind != TypeEntry.ObjectKind).getOrElse(same.head))
+        .sortBy(_.id)
+    def simpleId(t: TypeEntry): String = t.id.substring(t.name.lastIndexOf('.') + 1)
+    def bySimpleName(in: Vector[TypeEntry]): Vector[TypeEntry] =
+      preferred(in.filter(t => t.simpleName == name || simpleId(t) == name))
+    def moreThanOne(many: Vector[TypeEntry]): Left[String, TypeEntry] =
+      Left(s"more than one type is named $name: ${many.map(_.name).mkString(", ")}. Give the full name.")
+
+    types.find(_.id == name).orElse(preferred(types.filter(_.name == name)).headOption) match
+      case Some(t) => Right(t)
+      case None =>
+        bySimpleName(scope) match
           case Vector(one) => Right(one)
-          case Vector()    => Left(s"no type is named $name")
-          case many        => Left(s"more than one type is named $name: ${many.map(_.name).mkString(", ")}. Give the full name.")
+          case Vector() =>
+            bySimpleName(types) match
+              case Vector(one) => Right(one)
+              case Vector()    => Left(s"no type is named $name")
+              case many        => moreThanOne(many)
+          case many => moreThanOne(many)
 
   /** The focus, its ancestors and its descendants. The ancestors come from all the types, and the descendants from
     * the scope.

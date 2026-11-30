@@ -47,9 +47,13 @@ object Protobuf:
               case 5 => fixed(a, start, until, 4)
               case 2 =>
                 varint(a, start, until).flatMap: (length, dataStart) =>
-                  val end = dataStart + length
-                  if length < 0 || end > until then Left(s"a value of field $number ends after the message")
-                  else Right((WireValue.Bytes(new Slice(a, dataStart, end.toInt)), end.toInt))
+                  // Compare the length with the bytes that stay, before the addition: a length near Long.MaxValue
+                  // makes `dataStart + length` overflow, and the reader then goes back and loops for ever.
+                  if length < 0 || length > (until - dataStart).toLong then
+                    Left(s"a value of field $number ends after the message")
+                  else
+                    val end = dataStart + length.toInt
+                    Right((WireValue.Bytes(new Slice(a, dataStart, end)), end))
               case t => Left(s"wire type $t of field $number is not supported")
             value match
               case Left(e)            => Left(e)

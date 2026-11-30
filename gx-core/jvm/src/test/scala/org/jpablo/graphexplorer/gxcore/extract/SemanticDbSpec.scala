@@ -48,6 +48,13 @@ class SemanticDbSpec extends FunSuite:
     assertEquals(SemanticDb.fullName("a/`my type`#"), "a.my type")
     assertEquals(SemanticDb.fullName("Top#"), "Top")
 
+  test("only a symbol `local<digits>` is local, and a package can start with local"):
+    assert(SemanticDb.isLocal("local12"))
+    assert(SemanticDb.isLocal("a/B#[T]"))
+    assert(!SemanticDb.isLocal("localization/Translator#"))
+    assert(!SemanticDb.isLocal("locale/Foo#"))
+    assert(!SemanticDb.isLocal("local/Foo#"))
+
   test("the package of a symbol is the part before its first type or term"):
     assertEquals(SemanticDb.packageOf("a/b/Outer#Inner#"), "a.b")
     assertEquals(SemanticDb.packageOf("a/b/package.Alias#"), "a.b")

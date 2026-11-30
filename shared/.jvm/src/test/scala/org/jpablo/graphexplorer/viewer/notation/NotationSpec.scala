@@ -56,9 +56,9 @@ class NotationSpec extends FunSuite:
     assertEquals(attr(a, "fillcolor"), Some("red"))
     assertEquals(attr(a, "shape"), Some("ellipse"))
 
-  test("a part of style in the source wins, and the other parts of the look stay"):
+  test("a style in the source replaces the whole style of the look"):
     val a = nodeAttrs(Notation.drawn(typeGraph("""A [kind="trait" style="dashed"];""")), "A")
-    assertEquals(styleTokens(a), Set("filled", "rounded", "dashed"))
+    assertEquals(styleTokens(a), Set("dashed"))
 
   test("a default node attribute of the source also wins over the look of the kind"):
     // On load, Graphviz gives each node the defaults of `node [...]`, so a default is a source attribute.

@@ -3,8 +3,9 @@ package org.jpablo.graphexplorer.viewer.graph
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes.{fromExpandedAttributes, subAttributeIds}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BorderStyle, FillColor, Style}
 import org.jpablo.graphexplorer.viewer.models.*
+import org.jpablo.graphexplorer.viewer.notation.Notation
 import upickle.default.*
 
 import scala.collection.immutable.VectorMap
@@ -87,17 +88,21 @@ object ViewerGraphElements:
 
   private def combineAttributes(expandedAttrs: Attributes): Attributes =
     // Collapse only the element’s own sub-attributes into style (no inheritance)
-    addStyle(expandedAttrs, fromExpandedAttributes(expandedAttrs).toStyleStrings)
+    val subAttrs = fromExpandedAttributes(expandedAttrs)
+    val kept     = if subAttrs != StyleSubAttributes.missing then keptStyle(expandedAttrs) else None
+    addStyle(expandedAttrs, subAttrs.toStyleStrings.orElse(kept))
 
   private def combineAttributes(expandedAttrs: Attributes, defaults: StyleSubAttributes): Attributes =
     // Merge element sub-attributes with defaults to simulate inheritance for DOT export
     val elementSubAttrs  = fromExpandedAttributes(expandedAttrs)
     val effectiveSubAttr = elementSubAttrs.combine(defaults)
 
-    // Forbid invalid expanded state: an explicit fillcolor without an effective filled style
+    // Forbid invalid expanded state: an explicit fillcolor without an effective filled style.
+    // An element with a `kind` can have one: the source color wins over the look of the
+    // notation, and the notation fills the element (ADR 0006). Graphviz ignores it.
     val hasFillColor   = expandedAttrs.get(FillColor).isDefined
     val effectiveFilled = effectiveSubAttr.fill.is(true)
-    assert(!(hasFillColor && !effectiveFilled),
+    assert(!(hasFillColor && !effectiveFilled) || hasKind(expandedAttrs),
       s"Invalid attributes: 'fillcolor' present without 'filled' style in element: ${expandedAttrs.values}")
 
     // If the element has no explicit style sub-attributes, do not emit a style
@@ -109,10 +114,22 @@ object ViewerGraphElements:
       if elementHasExplicitStyle then
         // Use effective (element + defaults) to simulate inheritance when emitting DOT.
         // If no tokens result but the element had explicit style sub-attributes, emit an explicit reset: style="".
-        effectiveSubAttr.toStyleStrings.orElse(Some(""))
+        effectiveSubAttr.toStyleStrings.orElse(keptStyle(expandedAttrs)).orElse(Some(""))
       else None
 
     addStyle(expandedAttrs, styleForElement)
+
+  private def hasKind(expandedAttrs: Attributes): Boolean =
+    expandedAttrs.contains(Notation.KindAttribute)
+
+  /** The style to print for an element with style parts but no token to print, or None.
+    *
+    * The reader reads `style=""` as no style. Under a notation, an element with no style gets the style of its look,
+    * so a style with only default parts must stay a style after a save and a load (ADR 0006). For an element with a
+    * `kind`, the printer thus writes the default border, `solid`.
+    */
+  private def keptStyle(expandedAttrs: Attributes): Option[String] =
+    Option.when(hasKind(expandedAttrs))(BorderStyle.default.toString)
 
   private def combineDefaultAttributes(expandedAttrs: Attributes, subAttrs: StyleSubAttributes): Attributes =
     // Emit default style (including filled) when present, so node [style="filled"] can be output.

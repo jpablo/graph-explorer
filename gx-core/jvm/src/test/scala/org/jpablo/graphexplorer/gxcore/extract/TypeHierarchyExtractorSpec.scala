@@ -22,19 +22,20 @@ class TypeHierarchyExtractorSpec extends FunSuite:
   // ------------------------------------------------------------ extraction
 
   test("each type of the source gets the kind of the notation"):
-    val kinds = extracted.types.map(t => t.name -> t.kind).toMap
+    // The id: an object and its companion class have one name.
+    val kinds = extracted.types.map(t => t.id -> t.kind).toMap
     assertEquals(
       kinds,
       Map(
         s"$S.Shape"         -> "trait",
         s"$S.Circle"        -> "class",
-        s"$S.Empty"         -> "object",
+        s"$S.Empty.type"    -> "object",
         s"$S.Polygon"       -> "abstract",
         s"$S.Square"        -> "class",
         s"$S.Named"         -> "trait",
         s"$S.Drawing"       -> "trait",
-        s"$S.Origin"        -> "object",
-        s"$S.Registry"      -> "object",
+        s"$S.Origin.type"   -> "object",
+        s"$S.Registry.type" -> "object",
         s"$S.Task"          -> "class",
         s"$S.Answer"        -> "enum",
         s"$S.Answer.true"   -> "enum-value",
@@ -45,6 +46,8 @@ class TypeHierarchyExtractorSpec extends FunSuite:
         s"$S.Area"          -> "alias",
         s"$S.Id"            -> "alias",
         "fixture.solids.Cube"        -> "class",
+        "fixture.solids.Cube.type"   -> "object",
+        "fixture.solids.Circle"      -> "class",
         "fixture.solids.Sphere"      -> "class",
         "fixture.solids.Sphere.Pole" -> "class",
         "fixture.solids.Volume"      -> "alias"
@@ -53,7 +56,7 @@ class TypeHierarchyExtractorSpec extends FunSuite:
 
   test("the companion objects that the compiler makes, the givens and the package objects are not types"):
     val objects = extracted.types.filter(_.kind == "object").map(_.name).toSet
-    assertEquals(objects, Set(s"$S.Empty", s"$S.Origin", s"$S.Registry"))
+    assertEquals(objects, Set(s"$S.Empty", s"$S.Origin", s"$S.Registry", "fixture.solids.Cube"))
 
   test("sealed comes from the source"):
     assertEquals(extracted.types.filter(_.isSealed).map(_.name).toSet, Set(s"$S.Shape", s"$S.Answer"))
@@ -113,8 +116,8 @@ class TypeHierarchyExtractorSpec extends FunSuite:
     val g = graph(view(pkg = Some("fixture.solids")))
     assertEquals(
       g.nodeIds.map(_.value).toSet,
-      Set("fixture.solids.Cube", "fixture.solids.Sphere", "fixture.solids.Sphere.Pole", "fixture.solids.Volume",
-        s"$S.Square", s"$S.Named", "scala.Double")
+      Set("fixture.solids.Cube", "fixture.solids.Circle", "fixture.solids.Sphere", "fixture.solids.Sphere.Pole",
+        "fixture.solids.Volume", s"$S.Square", s"$S.Named", "scala.Double")
     )
     assertEquals(node(g, s"$S.Square").get("external"), Some("true"))
     // A parent from the project keeps its kind, and a parent from outside the project has none.
@@ -125,6 +128,7 @@ class TypeHierarchyExtractorSpec extends FunSuite:
       arrows(g),
       Set(
         ("fixture.solids.Cube", s"$S.Square", "extends"),
+        ("fixture.solids.Circle", s"$S.Named", "extends"),
         ("fixture.solids.Sphere", s"$S.Named", "extends"),
         ("fixture.solids.Sphere.Pole", s"$S.Named", "extends"),
         ("fixture.solids.Volume", "scala.Double", "alias-of")
@@ -180,6 +184,17 @@ class TypeHierarchyExtractorSpec extends FunSuite:
     assertEquals(view(focus = Some("Square")).text, view(focus = Some(s"$S.Square")).text.replace(s"gx_focus=\"$S.Square\"", "gx_focus=\"Square\""))
     val unknown = TypeHierarchyView.render(extracted, TypeHierarchyParams("meta", None, Some("NoSuchType")))
     assert(unknown.left.exists(_.contains("NoSuchType")), unknown)
+
+  test("a focus can name a type that has a companion object, by its full name or by its simple name"):
+    for f <- Seq("fixture.solids.Cube", "Cube") do
+      val g = graph(view(focus = Some(f)))
+      assertEquals(node(g, "fixture.solids.Cube").get("focus"), Some("true"), f)
+
+  test("a simple focus name is looked up in the package of the view first"):
+    val g = graph(view(pkg = Some("fixture.solids"), focus = Some("Circle")))
+    assertEquals(node(g, "fixture.solids.Circle").get("focus"), Some("true"))
+    val both = TypeHierarchyView.render(extracted, TypeHierarchyParams("meta", None, Some("Circle")))
+    assert(both.left.exists(_.contains("more than one type")), both)
 
   test("a scope with no type is an error"):
     val empty = TypeHierarchyView.render(extracted, TypeHierarchyParams("meta", Some("no.such.package"), None))

@@ -24,9 +24,14 @@ object MetadataView:
   def visible(graph: ViewerGraph, metadata: DiagramMetadata): ViewerGraph =
     graph.toVisibleGraph(hiddenIn(metadata), collapsedIn(metadata))
 
-  /** The graph that a renderer draws: the visible graph, with the looks of its notation (ADR 0006). */
+  /** The graph that a renderer draws: the visible graph, with the looks of its notation (ADR 0006).
+    *
+    * The notation applies first, to the full graph, and then the hide and the collapse apply. Thus the box of a
+    * collapsed group gets the drawn attributes of its group (its label, color and fill), as the panel shows them. The
+    * box has no kind, so a notation that applies after the collapse gives the box no look.
+    */
   def drawn(graph: ViewerGraph, metadata: DiagramMetadata): ViewerGraph =
-    Notation.drawn(visible(graph, metadata))
+    visible(Notation.drawn(graph), metadata)
 
   private def known(refs: Set[String]): Set[ElementId] =
     refs.flatMap(ElementRef.parse(_).toOption)

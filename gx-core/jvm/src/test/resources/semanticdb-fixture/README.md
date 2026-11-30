@@ -15,7 +15,7 @@ The sources hold one case of each fact that the extractor reads or drops:
 | an enum with value cases, backtick names, a case with fields, and `derives` | `Answer` |
 | a top-level alias and an opaque type | `Area`, `Id` |
 | a given object, an alias given, and a `using` parameter (not an instance) | `Show` |
-| a parent in a different package, and an inner class | `Solids.scala` |
+| a parent in a different package, an explicit companion object, an inner class, and a simple name that two packages have | `Solids.scala` |
 | an alias in a package object | `package.scala` |
 
 To make `meta/` again, for example after a change of the sources or of the Scala version:

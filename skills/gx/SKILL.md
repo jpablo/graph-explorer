@@ -248,12 +248,18 @@ gx extract types.dot --notation type-hierarchy \
   --semanticdb target/out/jvm/scala-3.7.1/shared/meta --package org.example.model
 gx extract types.dot                    # later: run again, with the parameters in the file
 gx extract types.dot --focus Shape      # a flag replaces the parameter in the file
+gx extract types.dot --focus ""         # an empty value removes the parameter from the file
 ```
 
 - `--semanticdb` is the folder that holds `META-INF/semanticdb`. sbt 2 writes it next to the
   classes of each module (`.../<module>/meta`).
 - `--package P` keeps the types of the package `P`. `--focus T` keeps the type `T`, its
   ancestors and its descendants (a full name, or a simple name that one type has).
+- gx looks up a simple focus name in the package of the view first, and then in all the
+  types. A class and its companion object have one name: the name gives the class, and
+  `<name>.type` gives the object.
+- An empty `--focus ""` or `--package ""` removes the parameter from the file. The view then
+  has no focus, or all the packages.
 - The file keeps the parameters in graph attributes (`gx_extract`, `gx_semanticdb`,
   `gx_package`, `gx_focus`), so a run needs only the file.
 - The library locks the file, so each change command refuses it. `gx extract` writes it again,

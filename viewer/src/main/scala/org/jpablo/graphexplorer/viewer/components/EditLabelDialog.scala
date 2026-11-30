@@ -96,14 +96,20 @@ private def LabelDialog(
 ) =
   val modalText: Var[String] = Var("")
 
+  // An OK with no change writes nothing. A write of the same text can add a value that the source did not have, for
+  // example `label=""`, and under a notation (ADR 0006) that value replaces the label of the look.
   def saveAndClose(): Unit =
-    labelVar().foreach(_.set(modalText.now()))
+    labelVar().foreach: label =>
+      val text = modalText.now()
+      if text != label.now() then label.set(text)
     close()
 
+  // The preview draws the element as the canvas draws it: with the look of the notation (ADR 0006). The dialog
+  // writes only to the source, through `labelVar`.
   def labelEditor = DiagramLabelEditor(
     state    = state,
     text     = modalText,
-    graph    = state.fullGraph,
+    graph    = state.drawnFullGraph,
     element  = element,
     onSave   = () => saveAndClose(),
     onCancel = () => close(),

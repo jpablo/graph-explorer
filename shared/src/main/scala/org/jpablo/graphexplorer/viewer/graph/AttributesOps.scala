@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.graph
 
+import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
 import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidShapes, MermaidStyleDeclarations}
 import org.jpablo.graphexplorer.viewer.extensions.in
@@ -8,6 +9,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.{Multiple, Single}
 import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeWithDefaults
+import org.jpablo.graphexplorer.viewer.notation.Notation
 
 import scala.collection.immutable.VectorMap
 
@@ -41,6 +43,11 @@ trait AttributesOps:
     *   1. Separates the input IDs into arrow IDs, node IDs and group IDs 2. Updates attributes for matching arrows 3. Updates attributes
     *      for matching nodes and groups
     *
+    * Under a notation (ADR 0006), a style in the source replaces the whole style of the look. So when the update gives
+    * the first style to an element, the element first gets the style parts of its look. Thus it keeps the parts of its
+    * drawn style that the update does not change. A `style` attribute on an arrow replaces the whole style, so it does
+    * not get these parts.
+    *
     * @return
     *   Updated ViewerGraphData with the new attributes applied
     */
@@ -48,24 +55,32 @@ trait AttributesOps:
     val classified = ids.classify
     // A new DOT shape replaces the kept Mermaid name of the shape (see MermaidShapes).
     val selectionAttrs = MermaidShapes.forWrite(updates)
-
+    val notation       = Notation.of(this)
     // The Tail Port and Head Port rows have their own write (AttributesOps.writePortRows).
     val arrowAttrs = selectionAttrs - TailPort.attrId - HeadPort.attrId
+
+    def updated(id: ElementId, attrs: Attributes): Attributes =
+      val write: Attributes => Attributes = id match
+        case _: ArrowId => arrowAttrs.applyTo
+        case _          => a => AttributesOps.normalizeFill(selectionAttrs.applyTo(a))
+      val result = write(attrs)
+      notation match
+        case Some(n) if !Notation.hasStyle(attrs) && AttributesOps.startsStyle(id, result) =>
+          write(attrs ++ n.lookStyleOf(id, attrs))
+        case _ => result
+
     val updatedArrows = arrows.view
       .filterKeys(classified.arrows)
-      .mapValues(arrow => AttributesOps.writePortRows(arrow.modify(_.attributes).using(arrowAttrs.applyTo), selectionAttrs))
+      .map((id, a) => id -> AttributesOps.writePortRows(a.modify(_.attributes).using(updated(id, _)), selectionAttrs))
       .toMap
 
     val updatedClusters = groups.view
       .filterKeys(classified.groups)
-      .mapValues(_.modifyAttrs.using(attrs => AttributesOps.normalizeFill(selectionAttrs.applyTo(attrs))))
+      .map((id, g) => id -> g.modifyAttrs.using(updated(id, _)))
       .toMap
 
     val updatedNodes = classified.nodes.foldLeft(nodes): (nodes, id) =>
-      nodes.updated(
-        id,
-        nodes.getOrElse(id, nodeWithDefaults(id)).modifyAttrs.using(attrs => AttributesOps.normalizeFill(selectionAttrs.applyTo(attrs)))
-      )
+      nodes.updated(id, nodes.getOrElse(id, nodeWithDefaults(id)).modifyAttrs.using(updated(id, _)))
 
     modifyElements.using(
       _.copy(
@@ -126,7 +141,8 @@ trait AttributesOps:
       .modify(_.elements.defaultNodeAttributes).setTo(defaultNodeTheme)
       .modify(_.elements.defaultArrowAttributes).setTo(defaultEdgeTheme)
 
-  /** Resets all attributes except 'label' from the specified elements.
+  /** Resets all attributes except 'label' from the specified elements. Under a notation (ADR 0006), each element also
+    * keeps `kind` and the attributes of the modifiers, because they give the element its role, not its look.
     *
     * @return
     *   Updated ViewerGraph with attributes reset (keeping only 'label')
@@ -134,6 +150,7 @@ trait AttributesOps:
   def resetAttributes(selection: ElementIds): ViewerGraph =
 
     val keepAttributes = Set(Label.attrId.value, Cluster.attrId.value)
+    val notation       = Notation.of(this)
 
     selection.ids.foldLeft(this): (currentGraph, elementId) =>
       val currentAttrs = currentGraph.getAttributesById(elementId).toDotAttr
@@ -141,8 +158,9 @@ trait AttributesOps:
         // No attributes to remove
         currentGraph
       else
+        val roleAttributes = notation.fold(Set.empty[String])(_.rulesFor(elementId).roleAttributes.map(_.value))
         // Get keys as Strings from toDotAttr, compare with Label.attrId.value
-        val keysToRemove = currentAttrs.map(_.id).toSet -- keepAttributes
+        val keysToRemove = currentAttrs.map(_.id).toSet -- keepAttributes -- roleAttributes
         if keysToRemove.isEmpty then
           // Only label attribute was present (or attrs were empty), nothing to remove
           currentGraph
@@ -199,6 +217,14 @@ object AttributesOps:
     def withCompass(attrs: Attributes, key: AttributeId, port: ArrowPort): Attributes =
       port.compass.fold(attrs - key)(c => attrs + (key -> AttrValue(c)))
     withCompass(withCompass(arrow.attributes, TailPort.attrId, arrow.drawnSourceArrowPort), HeadPort.attrId, arrow.drawnTargetArrowPort)
+
+  /** True when the attributes `result` of the element `id` have a style. A `style` attribute on an arrow does not
+    * count: the Style row of an arrow writes it, and it replaces the whole style.
+    */
+  private def startsStyle(id: ElementId, result: Attributes): Boolean =
+    id match
+      case _: ArrowId => result.values.keysIterator.exists(StyleSubAttributes.subAttributeIds)
+      case _          => Notation.hasStyle(result)
 
   /** Lens for accessing and updating the main graph attributes */
   def diagramAttributesUpdates: Lens[ViewerGraph, AttributeUpdates] =
