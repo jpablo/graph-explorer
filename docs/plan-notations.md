@@ -1,0 +1,43 @@
+# Plan: notations and their extractors
+
+Status: decided (2026-11-29), on the branch `worktree-diagram-notations`. No code yet. Decision: `docs/adr/0006-a-notation-gives-each-element-a-kind.md`. Terms: `CONTEXT.md`. Research: `docs/research/code-diagram-notations.md`, with its notes in `docs/research/code-diagram-notations-notes/`.
+
+## 1. Goal
+
+Graph Explorer makes four predefined notations: architecture, type hierarchy, call graph, and string diagram. Each kind of each notation has one exact meaning and one look. Extractors make these diagrams from existing code.
+
+## 2. Decisions for the first version
+
+| Item | Decision |
+|---|---|
+| D1. Terms | "notation" for the four predefined types, and "kind" for the role of one element. |
+| D2. Storage | The DOT source holds `notation=` and `kind=`. The app adds the look when it draws (ADR 0006). |
+| D3. Channels | One channel grammar for all notations (ADR 0006). |
+| D4. Arrow directions | As in ADR 0006. |
+| D5. Engine | The `dot` port for all notations. Decide on elkjs later, when string diagrams with many ports show a real problem. |
+| D6. Mermaid | Stay on mermaid 11.12.0. The first version targets DOT only. An upgrade to Mermaid 12 is a separate task. |
+| D7. Legend | The app draws it as an overlay (ADR 0006). |
+| D8. Scala compiler data | Extract the type hierarchy of `shared/` with tasty-query and with SemanticDB. Compare the classpath setup, the time, and the fit in the native-image `gx`. Then select one. |
+| D9. Other languages | Finish the Scala path first. Then call `ast-grep outline --json` as a subprocess. |
+| D10. Extracted diagrams | A DOT file that the library marks `locked`. Each run writes it again (ADR 0006). |
+| D11. View limits | None in the first version. Thus the `more` kind of the research proposal is not in the first version. |
+| D12. First string diagrams | The signature view and the pipeline view. A body view only for code with no branches. |
+
+## 3. Order of work
+
+The type hierarchy is the first notation, end to end. UML gives its meaning, compiler data gives it exactly, and it has a small set of kinds.
+
+1. Write the type hierarchy notation: its kinds, modifiers, and looks. Start from the proposal in section 9 of the research report.
+2. Make the viewer add the look of each kind when it draws a diagram that has a `notation` attribute. An attribute in the source wins.
+3. Show where each value comes from in the attribute panels (the notation or the source).
+4. Draw the legend overlay.
+5. Do the D8 spike on `shared/`, and select tasty-query or SemanticDB.
+6. Add the type hierarchy extractor to `gx`. It writes a locked DOT file with stable IDs.
+7. Add a `gx` export that writes the full attributes for plain Graphviz.
+
+After the type hierarchy: the call graph, the architecture notation at the module level, and the string diagram.
+
+## 4. Open questions
+
+- How does a Mermaid source name its notation?
+- Which command of `gx` runs an extractor, and how does the library keep its parameters?

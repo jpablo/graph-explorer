@@ -58,6 +58,16 @@ _Avoid_: edge, link
 A set of nodes that a diagram draws in one box: a cluster in DOT, a subgraph in Mermaid.
 _Avoid_: cluster, subgraph
 
+## Notations
+
+**Notation**:
+A set of element kinds, each with one exact meaning and one look: architecture, type hierarchy, call graph, or string diagram. A diagram has zero or one notation.
+_Avoid_: diagram kind, diagram type, style (alone)
+
+**Kind**:
+The role of one element in the notation of its diagram, for example a `trait` node or a `call` arrow.
+_Avoid_: role, element type, stereotype
+
 ## Where a change lives
 
 **Source**:
@@ -85,3 +95,7 @@ _Avoid_: session, session tier, view state
 **Record node**:
 A DOT node with the `record` shape, which divides the node into cells. It has no relation to the metadata of a diagram.
 _Avoid_: record (alone)
+
+**Mermaid diagram type**:
+The keyword at the top of a Mermaid source, such as `flowchart` or `classDiagram`. It is not a notation.
+_Avoid_: diagram kind
