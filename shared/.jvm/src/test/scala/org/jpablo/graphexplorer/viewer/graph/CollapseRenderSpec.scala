@@ -18,6 +18,11 @@ import scala.io.Source
   */
 class CollapseRenderSpec extends FunSuite:
 
+  // Each test lays out a large corpus diagram once for each of its clusters. Here a test takes about 4 s, but a
+  // GitHub runner took 15 to 28 s, and once 32 s: more than the default limit of munit (30 s). The limit is for a
+  // test that hangs, not for a slow runner.
+  override val munitTimeout = scala.concurrent.duration.Duration(120, "s")
+
   private lazy val repoRoot: File =
     Iterator
       .iterate(File(sys.props("user.dir")).getCanonicalFile)(_.getParentFile)
