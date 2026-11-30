@@ -132,21 +132,67 @@ class ArrowRulesSpec extends FunSuite:
     assertApplies(Color, c)
     assertNoEffect(Constraint, c)
 
-  test("Mermaid draws only the ends and the strokes that MermaidLinks maps"):
+  private def option(attr: DotAttribute[?], o: String) =
+    Settings.arrow.find(s => s.id.value == attr.attrId.value && s.option.contains(o))
+      .getOrElse(fail(s"no arrow option ${attr.attrId}=$o"))
+
+  /** The options of the row `attr` that the toolbar offers in `c`, in the order of the row. The default of the row is
+    * an option too: it has no entry in the registry, but the toolbar shows it.
+    */
+  private def offeredWithDefault(attr: DotAttributeEnum[?], c: Context): List[String] =
+    attr.valuesWithLabel.map(_._2.toString).toList.filter(o => Settings.ruleOf(Kind.Arrow, attr, Some(o)).effect(c).applies)
+
+  test("Mermaid draws one end for each mark of MermaidLinks, and one stroke for each stroke of MermaidLinks"):
     val c = arrow(labeled, drawer(Drawer.Mermaid))
-    def option(attr: DotAttribute[?], o: String) = Settings.arrow.find(s => s.id.value == attr.attrId.value && s.option.contains(o))
-    ArrowType.values.toList.map(_.toString).foreach: o =>
-      option(ArrowHead, o).foreach: s =>
-        val mapped = MermaidLinks.endOf(o) != MermaidLinks.endOf(ArrowHead.default.toString)
-        assertEquals(s.rule.effect(c).applies, mapped, s"arrowhead=$o")
-    EdgeStyle.values.toList.map(_.toString).foreach: o =>
-      option(EdgeStyle, o).foreach: s =>
-        val mapped = MermaidLinks.strokeOf(o) != MermaidLinks.strokeOf(EdgeStyle.default.toString)
-        assertEquals(s.rule.effect(c).applies, mapped, s"style=$o")
-    assert(!option(ArrowHead, "box").get.rule.effect(c).applies)
-    assert(option(ArrowHead, "dot").get.rule.effect(c).applies)
-    assert(!option(EdgeStyle, "tapered").get.rule.effect(c).applies)
-    assert(option(EdgeStyle, "tapered").get.rule.effect(arrow(labeled)).applies)
+    ArrowType.values.toList.map(_.toString).filter(_ != ArrowHead.default.toString).foreach: o =>
+      val exact = MermaidLinks.dotArrow(MermaidLinks.endOf(o)).getOrElse(ArrowHead.default.toString) == o
+      assertEquals(option(ArrowHead, o).rule.effect(c).applies, exact, s"arrowhead=$o")
+    assert(!option(ArrowHead, "box").rule.effect(c).applies)
+    assert(option(ArrowHead, "dot").rule.effect(c).applies)
+    assert(!option(EdgeStyle, "tapered").rule.effect(c).applies)
+    assert(option(EdgeStyle, "tapered").rule.effect(arrow(labeled)).applies)
+
+  test("a Mermaid arrow offers exactly the ends and the strokes that MermaidLinks draws, with the default of each row"):
+    // One option for each mark: the head point is the default (vee), the tail point is normal (as the Mermaid reader
+    // writes it), the circle is dot, and the cross is tee. One option for each stroke: solid, dashed, bold, invis.
+    val contexts = List(
+      arrow(labeled, drawer(Drawer.Mermaid)),
+      arrow(labeled, drawer(Drawer.Mermaid), Language.MermaidFlowchart),
+      arrow(labeled, manual, Language.MermaidFlowchart)
+    )
+    contexts.foreach: c =>
+      assertEquals(offeredWithDefault(ArrowHead, c), List("none", "vee", "dot", "tee"), s"the heads in $c")
+      assertEquals(offeredWithDefault(ArrowTail, c), List("none", "normal", "dot", "tee"), s"the tails in $c")
+      assertEquals(offeredWithDefault(EdgeStyle, c), List("solid", "dashed", "bold", "invis"), s"the strokes in $c")
+
+  test("Mermaid draws odot as dot and dotted as dashed: the reason names the value that Mermaid draws"):
+    val c = arrow(labeled, drawer(Drawer.Mermaid))
+    assertEquals(option(ArrowHead, "odot").rule.effect(c).why.map(_.text), Some("Mermaid draws this value (odot) as dot."))
+    assertEquals(option(EdgeStyle, "dotted").rule.effect(c).why.map(_.text), Some("Mermaid draws this value (dotted) as dashed."))
+    assertEquals(option(ArrowTail, "box").rule.effect(c).why.map(_.text), Some("Mermaid draws this value (box) as normal."))
+    assertEquals(option(ArrowHead, "normal").rule.effect(c).why.map(_.text), Some("Mermaid does not read this value (normal)."))
+
+  test("a Mermaid flowchart drawn by Graphviz cannot keep odot: the reason is the language, and Graphviz draws DOT"):
+    val flowchart = arrow(labeled, manual, Language.MermaidFlowchart)
+    assertEquals(
+      option(ArrowHead, "odot").rule.effect(flowchart).why.map(_.text),
+      Some("A Mermaid flowchart has no link for this value (odot).")
+    )
+    assert(option(ArrowHead, "odot").rule.effect(arrow(labeled, manual)).applies, "odot in a DOT source, the Manual mode")
+    assert(option(ArrowHead, "box").rule.effect(arrow(labeled)).applies, "box in a DOT source, the dot port")
+
+  test("a Graphviz engine offers each end and each stroke of a DOT source"):
+    val c = arrow(labeled)
+    assertEquals(offeredWithDefault(ArrowHead, c), ArrowType.values.toList.map(_.toString))
+    assertEquals(offeredWithDefault(ArrowTail, c), ArrowType.values.toList.map(_.toString))
+    assertEquals(offeredWithDefault(EdgeStyle, c), EdgeStyle.valuesWithLabel.map(_._2.toString).toList)
+
+  test("the options of the ends read the direction, also with Mermaid"):
+    val back = arrow("digraph G { a -> b [dir=back] }", drawer(Drawer.Mermaid))
+    assertEquals(offeredWithDefault(ArrowHead, back), Nil)
+    assertEquals(offeredWithDefault(ArrowTail, back), List("none", "normal", "dot", "tee"))
+    val forward = arrow("digraph G { a -> b [dir=forward] }")
+    assertEquals(offeredWithDefault(ArrowTail, forward), Nil)
 
   test("the 3D view draws only the label of an arrow"):
     val c = arrow(labeled, drawer(Drawer.ThreeD))

@@ -3,7 +3,9 @@ package org.jpablo.graphexplorer.viewer.components.attributes
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.color.ColorFormat.{RGB, toHex}
 import org.jpablo.graphexplorer.viewer.color.TailWindColors.ColorName.*
+import com.raquo.laminar.nodes.ReactiveElement
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidShapes
+import org.jpablo.graphexplorer.viewer.settings.MermaidReads
 import org.jpablo.graphexplorer.viewer.color.{ColorFormat, TailWindColors}
 import org.jpablo.graphexplorer.viewer.components.attributes.previews.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.RowOption
@@ -61,9 +63,29 @@ package object views:
   val colorOptions = twColorOptions.values.toSeq
 
   // The options of the Graphviz Shape row. The rules of the registry say which ones show (`RowBuilder.offered`).
-  val shapesOptions =
+  val shapesOptions = shapesOptionsDrawnBy(Signal.fromValue(false))
+
+  /** The options of the Graphviz Shape row, as the drawer draws them (ADR 0005, the shape palette). When `mermaid` is
+    * true, Mermaid draws the diagram: a shape with an exact Mermaid figure shows the preview of that figure, and its
+    * tooltip names the figure. The value of the option stays the DOT shape, because the source keeps it.
+    */
+  def shapesOptionsDrawnBy(mermaid: Signal[Boolean]): List[RowOption] =
     Shape.palette.map: shape =>
-      RowOption(shape.toString, Single(AttrValue(shape.toString)), ShapePreview(shape, 20, 20))
+      val name   = shape.toString
+      val figure = Option.when(MermaidReads.exact(name))(MermaidShapes.shownShape(Some(name), rounded = false, None)).flatten
+      figure match
+        case None => RowOption(name, Single(AttrValue(name)), ShapePreview(shape, 20, 20))
+        case Some(f) =>
+          val graphviz = ShapePreview(shape, 20, 20)
+          val drawn    = MermaidShapePreview(f.name, 20, 20)
+          def preview(m: Boolean): ReactiveElement.Base =
+            (if m then drawn else graphviz).fold(span(if m then f.name else name))(_())
+          RowOption(
+            name,
+            Single(AttrValue(name)),
+            Some(() => span(cls := "gx-shape-option", child <-- mermaid.map(preview))),
+            title = Some(mermaid.map(m => if m then s"$name (Mermaid draws ${f.name})" else name))
+          )
 
   // The options of the Mermaid Shape row: one for each figure of Mermaid, with the preview of real Mermaid.
   val mermaidShapesOptions =

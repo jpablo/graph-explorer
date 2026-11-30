@@ -117,7 +117,8 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
       settled(view.shown("overlap")).flatMap: _ =>
         check(view.shown("overlap"), "Overlap is hidden in a neato diagram")
         val options = view.row("overlap").querySelectorAll("option").toList.map(_.textContent.trim)
-        check(options.contains("Allow overlaps (default)"), s"the Overlap options are $options")
+        check(options.contains("Allow overlaps"), s"the Overlap options are $options")
+        check(!options.exists(_.contains("(default)")), s"the Overlap options are $options")
         check(options.contains("Remove overlaps"), s"the Overlap options are $options")
         check(!options.exists(o => o.contains("compress") || o.contains("prism")), s"the Overlap options are $options")
         view.pickEngine("dot")
@@ -130,3 +131,16 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
             view.state.freezeLayout()
             settled(!view.shown("overlap")).map: _ =>
               check(!view.shown("overlap"), "Overlap shows in the Manual mode")
+
+  test("with no Overlap value, the row shows what the engine does: neato allows the overlaps, and fdp removes them"):
+    withView("effects-overlap-default", neato)(s => div(DiagramAttributesViews.forFormat(DiagramFormat.DOT, s))): view =>
+      def selected: String =
+        Option(view.row("overlap").querySelector("select")).map(_.asInstanceOf[dom.html.Select]).flatMap: sel =>
+          Option.when(sel.selectedIndex >= 0)(sel.options(sel.selectedIndex).textContent.trim)
+        .getOrElse("")
+      settled(view.shown("overlap") && selected.nonEmpty).flatMap: _ =>
+        check(selected == "Default: allow overlaps", s"neato shows '$selected'")
+        view.pickEngine("fdp")
+        settled(selected.contains("fdp")).map: _ =>
+          check(selected == "Default: fdp removes the overlaps with its own step", s"fdp shows '$selected'")
+          check(!view.state.sourceText.now().contains("overlap"), s"the source has an overlap value: ${view.state.sourceText.now()}")

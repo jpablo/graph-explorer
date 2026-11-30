@@ -334,7 +334,7 @@ private def edgeToAttributes(edge: MermaidEdge): Attributes =
   MermaidLinks.dotStyle(link.stroke).foreach(v => attrs += Style.attrId -> AttrValue(v))
   MermaidLinks.dotArrow(link.end).foreach(v => attrs += ArrowHead.attrId -> AttrValue(v))
   if link.double then
-    attrs += ArrowTail.attrId -> AttrValue(MermaidLinks.dotArrow(link.end).getOrElse("normal"))
+    attrs += ArrowTail.attrId -> AttrValue(MermaidLinks.tailValue(link.end))
   if link.length > 1 then attrs += MermaidLinks.MinLenAttr -> AttrValue(link.length.toString)
 
   // Store edge type as custom attribute

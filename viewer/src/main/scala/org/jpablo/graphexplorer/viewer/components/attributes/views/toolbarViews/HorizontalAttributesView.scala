@@ -1,31 +1,61 @@
 package org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews
 
 import com.raquo.laminar.api.L.*
+import org.jpablo.graphexplorer.viewer.components.Command
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.*
 import org.jpablo.graphexplorer.viewer.components.attributes.views.RowEffect
 import org.jpablo.graphexplorer.viewer.widgets.*
+import org.jpablo.graphexplorer.viewer.widgets.Icons.bigXIcon
 import org.jpablo.graphexplorer.viewer.widgets.InputType.number
 
-def HorizontalAttributesView(rows: Seq[AttributeRow]) =
+/** A toolbar of rows.
+  *
+  * @param resetAll the command that resets each attribute of the selection. The bar ends with its button, in a
+  *                 section of its own. The button hides when each row of the bar hides (ADR 0005): then the person
+  *                 sees no value that the button can reset.
+  */
+def HorizontalAttributesView(rows: Seq[AttributeRow], resetAll: Option[Command[Nothing]] = None) =
+  val resetRows = resetAll.toSeq.flatMap: cmd =>
+    Seq(
+      SectionHeader("Reset"),
+      InputElement(
+        Button(title := "Reset all attributes", span().bigXIcon, onClick --> (_ => cmd.execute())).tiny.ghost,
+        hidden = AttributeRow.allConcealed(rows.filter(!isSeparator(_)))
+      )
+    )
   div(
     cls := "horizontal-attributes-view",
-    buildFieldSets(rows)
+    buildFieldSets(rows ++ resetRows)
   )
 
+private def isSeparator(row: AttributeRow): Boolean = row match
+  case _: SectionHeader => true
+  case _                => false
+
+/** True when the bar shows the separator at the index `i` of `rows` (ADR 0005). A separator separates two clusters, so
+  * it shows only when a row before it shows and a row of its own section shows. Thus a cluster whose rows all hide
+  * leaves no separator, and the bar never starts or ends with a separator.
+  */
+private def separatorShown(rows: Seq[AttributeRow], i: Int): Signal[Boolean] =
+  val before  = rows.take(i).filterNot(isSeparator)
+  val section = rows.drop(i + 1).takeWhile(!isSeparator(_))
+  def anyShown(rs: Seq[AttributeRow]) =
+    if rs.isEmpty then Signal.fromValue(false) else Signal.combineSeq(rs.map(_.concealed)).map(_.exists(!_))
+  anyShown(before).combineWithFn(anyShown(section))(_ && _).distinct
+
 private def buildFieldSets(rows: Seq[AttributeRow]) =
-  for row <- rows
-  yield
-    child(
-      row match
-        case ia: InputAttribute => fieldSet(cls := "fieldset", RowEffect.rowMods(ia), AttributesViewRow(ia))
-        case ie: InputElement   => fieldSet(cls := "fieldset", ie.element)
-        // A section break IS the cluster boundary here: one rule between groups of
-        // related controls, instead of the rule after every single one that made six
-        // controls read as six equal blocks.
-        case sh: SectionHeader =>
-          div(cls := "attr-cluster-sep", role := "separator", title := sh.title)
-    ) <-- row.concealed.map(!_)
+  for (row, i) <- rows.zipWithIndex
+  yield row match
+    case ia: InputAttribute =>
+      child(fieldSet(cls := "fieldset", RowEffect.rowMods(ia), AttributesViewRow(ia))) <-- row.concealed.map(!_)
+    case ie: InputElement => child(fieldSet(cls := "fieldset", ie.element)) <-- row.concealed.map(!_)
+    // A section break IS the cluster boundary here: one rule between groups of
+    // related controls, instead of the rule after every single one that made six
+    // controls read as six equal blocks.
+    case sh: SectionHeader =>
+      child(div(cls := "attr-cluster-sep", role := "separator", title := sh.title)) <--
+        separatorShown(rows, i).combineWithFn(sh.concealed)(_ && !_)
 
 /** One attribute, as a toolbar control.
   *

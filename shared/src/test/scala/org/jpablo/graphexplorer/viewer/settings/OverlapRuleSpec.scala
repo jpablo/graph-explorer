@@ -75,12 +75,21 @@ class OverlapRuleSpec extends FunSuite:
     List("compress", "prism", "prism0", "ipsep", "voronoi").foreach: v =>
       assert(Overlap.fromString(v).isEmpty, s"the row offers $v")
 
-  test("each value has a label that a person understands, and the label of the default says so"):
+  test("each value has a label that a person understands, and no value label says default"):
+    // The default is not the same in each engine (see the next test), so the label of a value does not say it.
     val labels = Overlap.valuesWithLabel.map(_._1).toList
     assertEquals(labels.distinct.size, labels.size, s"two values have one label: $labels")
     labels.zip(working).foreach: (l, v) =>
       assert(l != v, s"the label of $v is the Graphviz value")
-    val defaultLabel = Overlap.valuesWithLabel.find(_._2.toString == Overlap.default.toString).map(_._1).getOrElse("")
-    assert(defaultLabel.contains("(default)"), s"the label of the default is '$defaultLabel'")
+      assert(!l.toLowerCase.contains("default"), s"the label of $v is '$l'")
+
+  test("with no value, fdp removes the overlaps with its own step, and the other engines allow the overlaps"):
+    // viz-js 3.14, a graph with overlaps (`sep=+40`): with no value, neato, sfdp, twopi and circo draw as
+    // `overlap=true`. fdp draws as none of the values. `SettingsBrowserOracleSpec` checks this.
+    readers.filter(_ != Layout.fdp).foreach: e =>
+      assertEquals(Overlap.drawnDefault(GraphvizViz(e)), Some(Overlap.`true`), s"no value in $e")
+      assertEquals(Overlap.noValueLabel(GraphvizViz(e)), "Default: allow overlaps", s"no value in $e")
+    assertEquals(Overlap.drawnDefault(GraphvizViz(Layout.fdp)), None)
+    assertEquals(Overlap.noValueLabel(GraphvizViz(Layout.fdp)), "Default: fdp removes the overlaps with its own step")
 
 end OverlapRuleSpec

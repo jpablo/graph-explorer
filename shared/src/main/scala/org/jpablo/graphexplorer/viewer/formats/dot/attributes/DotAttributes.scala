@@ -505,8 +505,22 @@ object Overlap extends DotAttributeEnum[Overlap]:
     engines(e => e == Layout.neato || e == Layout.fdp || e == Layout.sfdp || e == Layout.twopi || e == Layout.circo, "the Overlap setting")
   val default = `true`
   val label   = "Overlap"
+
+  /** The value that the drawer `d` draws when the diagram has no value. None for fdp: with no value, fdp removes the
+    * overlaps with a step of its own, and no value of the row gives that drawing (viz-js 3.14, see
+    * `SettingsBrowserOracleSpec`). The other engines draw no value as `true`.
+    */
+  def drawnDefault(d: Drawer): Option[Overlap] = d match
+    case Drawer.GraphvizViz(Layout.fdp) => None
+    case _                              => Some(`true`)
+
+  /** The text of the row when the diagram has no value: what the drawer `d` does then. */
+  def noValueLabel(d: Drawer): String = drawnDefault(d) match
+    case Some(v) => s"Default: ${valuesWithLabel.find(_._2 == v).fold(v.toString)(_._1.toLowerCase)}"
+    case None    => "Default: fdp removes the overlaps with its own step"
   override val valuesWithLabel = Array(
-    ("Allow overlaps (default)", `true`),
+    // The label does not say "default": with no value, fdp removes the overlaps (see `noValueLabel`).
+    ("Allow overlaps", `true`),
     ("Remove overlaps", `false`),
     ("Scale up the layout", scale),
     ("Scale up x and y separately", scalexy),

@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidShapeAttr
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, CornerStyle, Dir, DotAttributeEnum, Shape, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, CornerStyle, Dir, DotAttributeEnum, EdgeStyle, Shape, Style}
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttrValueWithStatus, AttributeId, AttributeUpdates}
 
 /** The node shapes of a Mermaid 11.12 flowchart, and the closest DOT form of each one.
@@ -434,12 +434,29 @@ object MermaidLinks:
     case "tee"          => End.Cross
     case _              => End.Point
 
+  /** The DOT value of the end `end` that the reader (`ToViewerGraph`) gives to the head of an arrow: no value (the
+    * default `vee` of the app) for an arrow point.
+    */
+  def headValue(end: End): String = dotArrow(end).getOrElse(ArrowHead.default.toString)
+
+  /** The DOT value of the end `end` that the reader gives to the tail of an arrow: `normal` for an arrow point (a
+    * link with two ends), and no value (the default `none`) for no end.
+    */
+  def tailValue(end: End): String = end match
+    case End.NoEnd => ArrowTail.default.toString
+    case other     => dotArrow(other).getOrElse("normal")
+
   /** The DOT style of a stroke, or `None` for the normal stroke. */
   def dotStyle(stroke: Stroke): Option[String] = stroke match
     case Stroke.normal    => None
     case Stroke.thick     => Some("bold")
     case Stroke.dotted    => Some("dashed")
     case Stroke.invisible => Some("invis")
+
+  /** The DOT style of the stroke `stroke` that the reader gives to an arrow: no value (the default `solid`) for the
+    * normal stroke.
+    */
+  def strokeValue(stroke: Stroke): String = dotStyle(stroke).getOrElse(EdgeStyle.default.toString)
 
   /** The stroke of the DOT style `style` (a list such as `dashed,bold`). An invisible arrow wins, then a bold one.
     * Mermaid has one dotted stroke, thus `dashed` and `dotted` are both `dotted`.

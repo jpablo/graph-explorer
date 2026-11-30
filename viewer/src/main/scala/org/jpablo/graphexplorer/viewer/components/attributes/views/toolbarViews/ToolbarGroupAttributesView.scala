@@ -2,7 +2,6 @@ package org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews
 
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
-import com.raquo.laminar.api.features.unitArrows
 import org.jpablo.graphexplorer.viewer.components.Command
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputElement, SectionHeader}
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow, RowBuilder}
@@ -11,7 +10,6 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.AttributeUpdates
 import org.jpablo.graphexplorer.viewer.settings.{Context, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
-import org.jpablo.graphexplorer.viewer.widgets.Icons.bigXIcon
 import org.jpablo.graphexplorer.viewer.widgets.InputType.checkbox
 import org.jpablo.graphexplorer.viewer.widgets.*
 
@@ -96,14 +94,7 @@ def ToolbarGroupAttributesView(
       InputElement(
         VerticalCardWithButton(id = "extra-group-attributes", i(cls := "bi-three-dots", title := "More attributes"), extraRows),
         hidden = AttributeRow.allConcealed(extraRows)
-      ),
-      SectionHeader("Reset"),
-      InputElement(
-        Button(
-          title := "Reset all attributes",
-          span().bigXIcon,
-          onClick --> resetAttributes.execute()
-        ).tiny.ghost
       )
-    )
+    ),
+    resetAll = Some(resetAttributes)
   )

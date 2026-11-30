@@ -2,10 +2,11 @@ package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
+import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidShapes
 import org.jpablo.graphexplorer.viewer.components.attributes.previews.{MermaidShapePreview, ShapePreview}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Shape
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.minimal.defaultNodeTheme
-import org.jpablo.graphexplorer.viewer.settings.NewNodeShapes
+import org.jpablo.graphexplorer.viewer.settings.{Drawer, NewNodeShapes}
 import org.jpablo.graphexplorer.viewer.state.{UndoOps, ViewerState}
 import org.jpablo.graphexplorer.viewer.utils.Platform
 import org.jpablo.graphexplorer.viewer.widgets.*
@@ -93,23 +94,28 @@ def Toolbar(
   val defaultShapePreview: ReactiveSvgElement[SVG] | String =
     shapePreview((defaultNodeTheme.getAs(Shape): Shape))
 
-  /** The preview of a shape of the menu of a new node: the Graphviz preview, or the Mermaid preview of a figure. */
-  def entryPreview(e: NewNodeShapes.Entry): ReactiveSvgElement[SVG] | String = e match
-    case NewNodeShapes.Entry.Graphviz(shape) => shapePreview(shape)
+  /** The preview of a shape of the menu of a new node: the Graphviz preview, or the Mermaid preview of a figure. When
+    * Mermaid draws a DOT source (`mermaid`), a Graphviz shape shows the figure that Mermaid draws for it.
+    */
+  def entryPreview(e: NewNodeShapes.Entry, mermaid: Boolean): ReactiveSvgElement[SVG] | String = e match
+    case NewNodeShapes.Entry.Graphviz(shape) =>
+      val figure = Option.when(mermaid)(MermaidShapes.shownShape(Some(shape.toString), rounded = false, None)).flatten
+      figure.flatMap(f => MermaidShapePreview(f.name, 16)).map(_()).getOrElse(shapePreview(shape))
     case NewNodeShapes.Entry.Mermaid(figure) => MermaidShapePreview(figure, 16).map(_()).getOrElse(figure)
 
   // The shapes that the shape palette of the current view offers (ADR 0005): Graphviz shapes for a DOT source, Mermaid
   // figures for a Mermaid flowchart that Mermaid draws. A click reads the view.
   val shapePreviews: Signal[Seq[MenuEntry[ViewAction]]] =
     views.flatMapSwitch: view =>
-      view.state.settingsDrawing.combineWithFn(view.state.settingsLanguage)(NewNodeShapes.offered).distinct.map: entries =>
-        entries.map: e =>
-          MenuOption(
-            elem = entryPreview(e),
-            value = (view: DiagramView) => view.state.createNodeMaybePrompt(e.attributes),
-            description = None,
-            shortcut = None
-          )
+      view.state.settingsDrawing.combineWithFn(view.state.settingsLanguage)((d, l) => (d, NewNodeShapes.offered(d, l))).distinct.map:
+        (d, entries) =>
+          entries.map: e =>
+            MenuOption(
+              elem = entryPreview(e, d.drawer == Drawer.Mermaid),
+              value = (view: DiagramView) => view.state.createNodeMaybePrompt(e.attributes),
+              description = None,
+              shortcut = None
+            )
 
   /** The options of a menu for the current view and its selection. The view
     * comes through one `flatMapSwitch`, so the options never mix the commands

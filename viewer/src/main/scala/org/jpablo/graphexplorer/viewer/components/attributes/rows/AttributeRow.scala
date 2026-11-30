@@ -45,7 +45,10 @@ object AttributeRow:
       // A view that the side panel shows in place of the input of a text row. The Title row
       // shows the drawing of the title with it. The XLabel row (`xlabelRow`) shows a text box or
       // the drawing of an external label with markup.
-      customCell: Option[() => ReactiveElement.Base] = None
+      customCell: Option[() => ReactiveElement.Base] = None,
+      // The text of a select row when the element has no value: what the drawer does then (ADR 0005). The select
+      // offers it as its first option, and a pick of it removes the value. Example: the Overlap row of fdp.
+      noValue: Option[Signal[String]] = None
   ) extends AttributeRow:
     override def concealed: Signal[Boolean] =
       hidden.combineWithFn(effect)((h, e) => h || !e.effect.applies).distinct
@@ -137,12 +140,15 @@ object AttributeRow:
     *
     * @param shown false when the option has no effect on the selection (ADR 0005): the menu hides it. The trigger of
     *              the row still shows a current value that is a hidden option.
+    * @param title the tooltip of the option when it changes with the context, for example the name of the figure that
+    *              Mermaid draws for a Graphviz shape. Else the tooltip is `name`.
     */
   case class RowOption(
       name:  String,
       value: AttrValueWithStatus,
       elem:  Option[() => ReactiveElement.Base] = None,
-      shown: Signal[Boolean] = Signal.fromValue(true)
+      shown: Signal[Boolean] = Signal.fromValue(true),
+      title: Option[Signal[String]] = None
   ):
     def hasValue(s: String) =
       value.exists(_.toString == s)
