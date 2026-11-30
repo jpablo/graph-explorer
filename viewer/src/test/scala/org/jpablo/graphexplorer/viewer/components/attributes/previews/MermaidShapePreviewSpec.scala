@@ -212,9 +212,17 @@ class MermaidShapePreviewSpec extends FunSuite:
     drawPalette(previewLabel).map: (nodes, remove) =>
       val data = MermaidShapes.palette.map(p => p.name -> dataOf(nodes(p.name)))
       remove()
-      val wrong = data.filterNot((n, d) => MermaidShapePreviews.byName.get(n).contains(d)).map(_._1)
+      // Mermaid sizes each figure from its label, and the width of a label comes from the fonts of the platform. The
+      // data in the source comes from macOS, so only macOS can compare it number for number. A Linux CI runner gets
+      // other numbers for almost every figure. On other platforms the test checks only that the data has a figure
+      // for each figure of the palette, and no other figure. The other tests of this spec check the figures with real
+      // Mermaid on every platform.
+      val exact = dom.window.navigator.userAgent.contains("Macintosh")
+      val wrong =
+        if exact then data.filterNot((n, d) => MermaidShapePreviews.byName.get(n).contains(d)).map(_._1)
+        else data.filterNot((n, _) => MermaidShapePreviews.byName.contains(n)).map(_._1)
       val extra = MermaidShapePreviews.byName.keySet -- data.map(_._1)
-      if wrong.nonEmpty || extra.nonEmpty then
+      if exact && (wrong.nonEmpty || extra.nonEmpty) then
         println("PREVIEWS-BEGIN")
         source(data).linesIterator.foreach(l => println(s"PREVIEWS|$l"))
         println("PREVIEWS-END")
