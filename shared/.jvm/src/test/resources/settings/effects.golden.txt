@@ -325,6 +325,52 @@ diagram nodesep              | neato auto dot shared-ends text          | inacti
 diagram nodesep              | neato auto dot ports text                | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
 diagram nodesep              | neato auto dot parallel text splines=none | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
 diagram nodesep              | neato manual dot shared-ends text overlap=true splines=true | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
+diagram overlap              | dot auto dot text                        | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Hierarchical engine does not read the Overlap setting.
+diagram overlap              | neato auto dot text                      | applies
+diagram overlap              | fdp auto dot text                        | applies
+diagram overlap              | sfdp auto dot text                       | applies
+diagram overlap              | twopi auto dot text                      | applies
+diagram overlap              | circo auto dot text                      | applies
+diagram overlap              | osage auto dot text                      | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Clustered engine does not read the Overlap setting.
+diagram overlap              | patchwork auto dot text                  | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Squarified treemap engine does not read the Overlap setting.
+diagram overlap              | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram overlap              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram overlap              | neato manual dot text                    | inactive [Arrange] The Manual mode replaces this setting with its own value.
+diagram overlap              | dot auto dot no-text                     | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Hierarchical engine does not read the Overlap setting.
+diagram overlap              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram overlap              | neato manual flowchart text              | inactive [Arrange] The Manual mode replaces this setting with its own value.
+diagram overlap              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram overlap              | dot auto dot loop+parallel text          | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Hierarchical engine does not read the Overlap setting.
+diagram overlap              | neato auto dot loop text                 | applies
+diagram overlap              | neato auto dot parallel text             | applies
+diagram overlap              | neato auto dot loop+parallel text        | applies
+diagram overlap              | neato auto dot loop text splines=spline  | applies
+diagram overlap              | neato auto dot loop text splines=ortho   | applies
+diagram overlap              | neato auto dot loop text splines=none    | applies
+diagram overlap              | neato auto dot parallel text splines=spline | applies
+diagram overlap              | neato auto dot parallel text splines=polyline | applies
+diagram overlap              | neato auto dot parallel text splines=curved | applies
+diagram overlap              | neato auto dot parallel text splines=ortho | applies
+diagram overlap              | neato auto dot parallel text concentrate=true | applies
+diagram overlap              | neato auto dot loop+parallel text splines=spline | applies
+diagram overlap              | circo auto dot parallel text splines=spline | applies
+diagram overlap              | osage auto dot parallel text splines=spline | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Clustered engine does not read the Overlap setting.
+diagram overlap              | osage auto dot parallel text splines=ortho | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Clustered engine does not read the Overlap setting.
+diagram overlap              | sfdp auto dot parallel text splines=spline | applies
+diagram overlap              | sfdp auto dot loop text splines=ortho    | applies
+diagram overlap              | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram overlap              | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Squarified treemap engine does not read the Overlap setting.
+diagram overlap              | neato manual dot loop text overlap=true splines=true | inactive [Arrange] The Manual mode replaces this setting with its own value.
+diagram overlap              | neato manual dot parallel text overlap=true splines=true | inactive [Arrange] The Manual mode replaces this setting with its own value.
+diagram overlap              | dot auto dot shared-ends text            | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Hierarchical engine does not read the Overlap setting.
+diagram overlap              | dot auto dot shared-ends text splines=none | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Hierarchical engine does not read the Overlap setting.
+diagram overlap              | dot auto dot loop+node-pairs text        | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Hierarchical engine does not read the Overlap setting.
+diagram overlap              | dot auto dot ports text                  | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Hierarchical engine does not read the Overlap setting.
+diagram overlap              | neato auto dot loop+node-pairs text      | applies
+diagram overlap              | neato auto dot shared-ends text          | applies
+diagram overlap              | neato auto dot ports text                | applies
+diagram overlap              | neato auto dot parallel text splines=none | applies
+diagram overlap              | neato manual dot shared-ends text overlap=true splines=true | inactive [Arrange] The Manual mode replaces this setting with its own value.
 diagram pad                  | dot auto dot text                        | applies
 diagram pad                  | neato auto dot text                      | applies
 diagram pad                  | fdp auto dot text                        | applies

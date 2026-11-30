@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{Simp
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidRenderer
 import org.jpablo.graphexplorer.viewer.backends.mermaid.RealMermaid.oneByOne
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, Layout, NodeSep, Shape}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, Layout, NodeSep, Overlap, Shape}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, Attributes, GroupId, NodeId, ViewerNode}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
@@ -387,3 +387,74 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
 
   test("the group rules agree with the drawings of Mermaid"):
     checked(groupMismatches(mermaid, mermaidDrawing, Nil, "Mermaid"))
+
+  // ------------------------------------------------------------------ Overlap
+
+  private lazy val overlap = Settings.diagram.find(_.id.value == Overlap.attrId.value)
+    .getOrElse(throw AssertionError("[SettingsBrowserOracleSpec] no Overlap setting"))
+
+  /** The values of `overlap` that Graphviz 13 knows. The row offers only some of them. */
+  private val overlapCandidates = List(
+    "true", "false", "scale", "scalexy", "vpsc", "voronoi", "ortho", "orthoxy", "orthoyx", "portho", "porthoxy",
+    "porthoyx", "ipsep", "compress", "prism", "prism0"
+  )
+
+  /** The engines where the Overlap row shows: the rule decides, not the test. */
+  private lazy val overlapEngines: List[Layout] =
+    vizEngines.filter(e => overlap.rule.effect(Context(Kind.Diagram, Language.Dot, Mode.Auto, Drawer.GraphvizViz(e))).applies)
+
+  /** The SVG and the messages of `dot` from a new viz-js instance, or None when the render fails. */
+  private def freshWithMessages(dot: String): Future[Option[(String, Set[String])]] =
+    VizJS
+      .instance()
+      .toFuture
+      .map: viz =>
+        Try(viz.render(dot, RenderOptions(format = "svg"))).toOption
+          .filter(_.status == "success")
+          .map(r => (normalize(r.output), r.errors.toList.map(e => s"${e.level.getOrElse("")}: ${e.message.trim}").toSet))
+      .recover(_ => None)
+
+  test("the Overlap row offers exactly the values that work in each engine where it shows"):
+    // A value works in an engine when the render succeeds with no new message, and it changes the drawing of `true`
+    // (the probe gives the nodes overlaps). A value that does not work, or that draws as a value of the row in each
+    // engine (a synonym), stays out of the row.
+    check(overlapEngines.nonEmpty, "the Overlap row shows in no engine")
+    val offered = Overlap.values.map(_.toString).toList
+    def text(e: Layout, v: Option[String]) =
+      Probe.diagramText(overlap.probe.base ++ List("layout" -> e.toString) ++ v.map("overlap" -> _).toList)
+    oneByOne(overlapEngines): e =>
+      for
+        base  <- freshWithMessages(text(e, None))
+        drawn <- oneByOne(overlapCandidates)(v => freshWithMessages(text(e, Some(v))).map(v -> _))
+      yield e -> (base, drawn.toMap)
+    .map: results =>
+      val works: Map[Layout, Set[String]] = results.map:
+        case (e, (base, drawn)) =>
+          val baseMessages = base.fold(Set.empty[String])(_._2)
+          val keep         = drawn.get("true").flatten.map(_._1)
+          val ok = drawn.collect:
+            case (v, Some((svg, messages))) if messages.subsetOf(baseMessages) && (v == "true" || !keep.contains(svg)) => v
+          e -> ok.toSet
+      .toMap
+      val svgs: Map[Layout, Map[String, Option[String]]] = results.map:
+        case (e, (_, drawn)) => e -> drawn.map((v, d) => v -> d.map(_._1))
+      .toMap
+      def synonym(v: String): Option[String] =
+        offered.find(o => o != v && overlapEngines.forall(e => svgs(e)(v).isDefined && svgs(e)(v) == svgs(e)(o)))
+      val broken = for v <- offered; e <- overlapEngines if !works(e).contains(v) yield s"$v does not work in $e"
+      check(broken.isEmpty, broken.mkString("\n", "\n", ""))
+      val missing = overlapCandidates.filterNot(offered.contains).filter(v => overlapEngines.forall(works(_).contains(v)))
+        .filter(synonym(_).isEmpty)
+      check(missing.isEmpty, s"these values work in each engine, and the row does not offer them: $missing")
+      check(Overlap.default.toString == "true", s"the default is ${Overlap.default}")
+
+  test("the Overlap rule agrees with the drawings of each viz-js engine and of the Manual mode, with new instances"):
+    // The Diagram test above skips sfdp, because one instance gives a new drawing for each render. Here each drawing
+    // gets its own instance. viz-js dot draws the Hierarchical engine as Graphviz does.
+    val cases = Layout.values.toList.map(e => (Drawing(Drawer.ofEngine(e), Mode.Auto), List("layout" -> e.toString))) :+
+      (manual, Nil)
+    checked:
+      oneByOne(cases): (d, layout) =>
+        val base = layout ++ overlap.probe.base
+        mismatchF(fresh, overlap, diagramContext(d, base, Probe.arrows), s"$d", extra => drawnText(d, base ++ extra, Probe.arrows))
+      .map(_.flatten.toList)

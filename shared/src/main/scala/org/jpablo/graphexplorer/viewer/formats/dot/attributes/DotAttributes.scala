@@ -479,12 +479,45 @@ object Orientation extends DotAttributeSimple[Double]:
   val default                  = 0.0
   override val placeholderText = "Enter orientation here"
 
-enum Overlap:
-  case `false`, scale, compress
+/** The values of `overlap` that the row offers. Each one renders in each engine that reads `overlap`, and it gives its
+  * own drawing (viz-js 3.14, Graphviz 13). The row does not offer these values:
+  *   - `prism` and `prism0`: viz-js has no triangulation library. Graphviz writes a warning and draws as `false`.
+  *   - `voronoi`: it draws as `false`.
+  *   - `ipsep` (only neato with `mode=ipsep`) and `compress` (only with `size`): else they draw as `true`.
+  */
+enum Overlap derives CanEqual:
+  case `true`, `false`, scale, scalexy, vpsc, ortho, orthoxy, orthoyx, portho, porthoxy, porthoyx
 
+/** How the engine moves overlapping nodes apart (`overlap`).
+  *
+  * neato, fdp, sfdp, twopi and circo read it. The Hierarchical engine, osage and patchwork do not. The Manual mode sets
+  * `overlap=true` itself (`FreeLayoutAttributes.replaced`), so the registry gives the row the fix Arrange there.
+  *
+  * A value changes the drawing only when nodes overlap, or when `sep` makes them overlap. The rule does not model this:
+  * the row shows also for a small graph with no overlaps. (`scale`, `vpsc` and the `ortho` values can move the nodes
+  * of such a graph too.)
+  *
+  * With no value, fdp removes the overlaps with a step of its own, and `true` keeps them. The other engines draw no
+  * value as `true`.
+  */
 object Overlap extends DotAttributeEnum[Overlap]:
-  val default = `false`
+  override def appliesWhen: Rule =
+    engines(e => e == Layout.neato || e == Layout.fdp || e == Layout.sfdp || e == Layout.twopi || e == Layout.circo, "the Overlap setting")
+  val default = `true`
   val label   = "Overlap"
+  override val valuesWithLabel = Array(
+    ("Allow overlaps (default)", `true`),
+    ("Remove overlaps", `false`),
+    ("Scale up the layout", scale),
+    ("Scale up x and y separately", scalexy),
+    ("Move the nodes as little as possible", vpsc),
+    ("Keep the node order", ortho),
+    ("Keep the node order, x first", orthoxy),
+    ("Keep the node order, y first", orthoyx),
+    ("Keep the node order loosely", portho),
+    ("Keep the node order loosely, x first", porthoxy),
+    ("Keep the node order loosely, y first", porthoyx)
+  )
 
 object Pad extends DotAttributeSimple[Double]:
   val label   = "Padding"

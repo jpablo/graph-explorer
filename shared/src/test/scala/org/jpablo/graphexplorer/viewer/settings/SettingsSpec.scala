@@ -33,7 +33,7 @@ class SettingsSpec extends FunSuite:
 
   test("each row of the Diagram panel is in the registry"):
     val ids = Settings.diagram.map(_.id.value).toSet
-    List("label", "labelloc", "labeljust", "layout", "rankdir", "ranksep", "nodesep", "pad", "splines", "concentrate", "bgcolor")
+    List("label", "labelloc", "labeljust", "layout", "rankdir", "ranksep", "nodesep", "overlap", "pad", "splines", "concentrate", "bgcolor")
       .foreach(id => assert(ids.contains(id), s"no Diagram setting $id"))
 
   test("each row of the node toolbar is in the registry, and the options of the Corner row"):

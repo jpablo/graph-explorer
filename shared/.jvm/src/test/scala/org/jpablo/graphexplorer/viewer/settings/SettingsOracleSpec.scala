@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.settings
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, NodeSep}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, NodeSep, Overlap}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import upickle.default.read
 
@@ -58,6 +58,20 @@ class SettingsOracleSpec extends FunSuite:
         st    <- Probe.structures
         attrs <- routingCases
         m     <- checkDiagram(nodeSep, port, (b: Seq[(String, String)]) => Probe.diagramText(attrs ++ b, Probe.arrowsOf(st)))
+      yield m
+    assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
+
+  test("the Overlap rule agrees with the drawings of the dot port, for each value of the row"):
+    // The Hierarchical engine does not read overlap. Each value of the row is a probe here, with and without loops and
+    // parallel arrows.
+    val port    = Drawing(Drawer.GraphvizPort, Mode.Auto)
+    val setting = Settings.diagram.find(_.id.value == Overlap.attrId.value).get
+    val values  = Overlap.values.toList.filter(_ != Overlap.default).map(v => List("overlap" -> v.toString))
+    val each    = setting.copy(probe = setting.probe.copy(values = values))
+    val mismatches =
+      for
+        st <- Probe.structures
+        m  <- checkDiagram(each, port, (b: Seq[(String, String)]) => Probe.diagramText(each.probe.base ++ b, Probe.arrowsOf(st)))
       yield m
     assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
 

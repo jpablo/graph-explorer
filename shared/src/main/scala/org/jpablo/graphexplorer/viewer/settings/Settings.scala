@@ -172,6 +172,9 @@ object Settings:
       d(Rankdir, Probe("rankdir" -> "LR")),
       d(RankSep, Probe("ranksep" -> "1.5")),
       d(NodeSep, Probe("nodesep" -> "1.5")),
+      // The nodes of the probe do not overlap. `sep` adds a margin around each node for the overlap removal, so that
+      // the removal moves the nodes. With `overlap=true` (the default), the engine ignores `sep`.
+      d(Overlap, Probe(List("sep" -> "+40"), List(List("overlap" -> "false"), List("overlap" -> "scale")))),
       d(Pad, Probe("pad" -> "0.5")),
       d(Splines, Probe("splines" -> "curved", "splines" -> "line", "splines" -> "polyline", "splines" -> "ortho")),
       d(Concentrate, Probe("concentrate" -> "true")),

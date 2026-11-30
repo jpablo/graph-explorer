@@ -23,6 +23,7 @@ import scala.concurrent.Future
   *     too, and the value stays in the source. The automatic layout shows the rows again.
   *   - A node with `shape=ellipse` hides Sides and Orientation.
   *   - A selection of a box and an ellipse shows Orientation, with a note.
+  *   - A neato diagram shows Overlap. The Hierarchical engine and the Manual mode hide it.
   */
 class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
 
@@ -34,6 +35,7 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
   override def munitFixtures = List(mockStorageFixture())
 
   private val diagram = "digraph G {\n  rankdir=LR\n  a -> b\n  a -> c\n}"
+  private val neato   = "digraph G {\n  layout=neato\n  a -> b\n  a -> c\n}"
   private val shapes  = "digraph G {\n  a [shape=ellipse]\n  b [shape=box]\n  c [shape=hexagon]\n  a -> b\n  b -> c\n}"
 
   private final class View(val state: ViewerState, val box: dom.html.Element):
@@ -42,6 +44,14 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
       rowOf(attr).getOrElse(throw AssertionError(s"no $attr row: ${box.innerHTML.take(800)}"))
     /** True when the row is in the DOM and no ancestor has the hidden state. */
     def shown(attr: String): Boolean = rowOf(attr).exists(_.closest(".hidden") == null)
+    /** Pick `value` in the Engine select, as a person does. */
+    def pickEngine(value: String): Unit =
+      val select = Option(box.querySelector(".gx-engine-select"))
+        .getOrElse(throw AssertionError(s"no Engine select: ${box.innerHTML.take(400)}"))
+        .asInstanceOf[dom.html.Select]
+      state.history.markGesture()
+      select.value = value
+      select.dispatchEvent(new dom.Event("change", scala.scalajs.js.Dynamic.literal(bubbles = true).asInstanceOf[dom.EventInit]))
     def note(attr: String): Option[String] = rowOf(attr).flatMap(r => Option(r.querySelector(".gx-row-note"))).map(_.textContent)
 
   private def withView(name: String, source: String)(mount: ViewerState => com.raquo.laminar.nodes.ReactiveElement.Base)(
@@ -101,3 +111,22 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
         settled(view.note("orientation").isEmpty).map: _ =>
           check(view.shown("orientation"), "Orientation is hidden on a box and a hexagon")
           check(view.note("orientation").isEmpty, "a box and a hexagon have a note")
+
+  test("a neato diagram shows Overlap with the values that work; the Hierarchical engine and the Manual mode hide it"):
+    withView("effects-overlap", neato)(s => div(DiagramAttributesViews.forFormat(DiagramFormat.DOT, s))): view =>
+      settled(view.shown("overlap")).flatMap: _ =>
+        check(view.shown("overlap"), "Overlap is hidden in a neato diagram")
+        val options = view.row("overlap").querySelectorAll("option").toList.map(_.textContent.trim)
+        check(options.contains("Allow overlaps (default)"), s"the Overlap options are $options")
+        check(options.contains("Remove overlaps"), s"the Overlap options are $options")
+        check(!options.exists(o => o.contains("compress") || o.contains("prism")), s"the Overlap options are $options")
+        view.pickEngine("dot")
+        settled(!view.shown("overlap")).flatMap: _ =>
+          check(!view.shown("overlap"), "Overlap shows with the Hierarchical engine")
+          check(view.shown("nodesep"), "Node gap is hidden with the Hierarchical engine")
+          view.pickEngine("neato")
+          settled(view.shown("overlap")).flatMap: _ =>
+            check(view.shown("overlap"), "Overlap is hidden after neato comes back")
+            view.state.freezeLayout()
+            settled(!view.shown("overlap")).map: _ =>
+              check(!view.shown("overlap"), "Overlap shows in the Manual mode")

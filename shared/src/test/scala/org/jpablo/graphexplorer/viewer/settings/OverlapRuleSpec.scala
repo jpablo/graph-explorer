@@ -1,0 +1,86 @@
+package org.jpablo.graphexplorer.viewer.settings
+
+import munit.FunSuite
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Layout, Overlap}
+import org.jpablo.graphexplorer.viewer.models.AttributeId
+
+/** When Overlap (`overlap`) has an effect, and the values that the row offers (ADR 0005).
+  *
+  * The engines neato, fdp, sfdp, twopi and circo read `overlap` (viz-js 3.14, Graphviz 13). The Hierarchical engine,
+  * osage and patchwork do not. The Manual mode sets `overlap=true` itself (`FreeLayoutAttributes.replaced`), so the
+  * row has no effect there, and the fix is Arrange.
+  *
+  * The values come from test renders with viz-js 3.14 in each engine that reads `overlap` (see
+  * `SettingsBrowserOracleSpec`). No value makes a render fail, but some values do nothing new:
+  *   - `prism` and `prism0`: viz-js has no triangulation library. Graphviz writes "Overlap value "prism" unsupported -
+  *     ignored" and draws as `false`.
+  *   - `voronoi` is the same as `false`.
+  *   - `ipsep` has an effect only in neato with `mode=ipsep`, and `compress` only with `size`. Else they draw as
+  *     `true`.
+  */
+class OverlapRuleSpec extends FunSuite:
+  import Drawer.*
+
+  private val label = AttributeId("label")
+
+  private def diagram(drawer: Drawer, mode: Mode = Mode.Auto, language: Language = Language.Dot) =
+    Context(Kind.Diagram, language, mode, drawer, values = Map(label -> "Title"))
+
+  private def effect(c: Context): Effect = Settings.effect(Kind.Diagram, Overlap, List(c)).effect
+
+  private val readers = List(Layout.neato, Layout.fdp, Layout.sfdp, Layout.twopi, Layout.circo)
+
+  /** The values that render with no message in each engine that reads `overlap`, and that change the drawing of a
+    * graph with overlaps, one value for each drawing (viz-js 3.14). `SettingsBrowserOracleSpec` checks this list.
+    */
+  private val working =
+    List("true", "false", "scale", "scalexy", "vpsc", "ortho", "orthoxy", "orthoyx", "portho", "porthoxy", "porthoyx")
+
+  test("Overlap is a row of the Diagram panel in the registry, with a probe"):
+    val s = Settings.diagram.find(_.id.value == "overlap")
+    assert(s.isDefined, "no Diagram setting overlap")
+    assert(s.exists(_.probe.values.nonEmpty), "the Overlap setting has no probe")
+
+  test("the row applies with the engines that read overlap"):
+    readers.foreach: e =>
+      assertEquals(effect(diagram(GraphvizViz(e))), Effect.Applies, s"overlap with $e")
+
+  test("the row has no effect with the Hierarchical engine, osage and patchwork"):
+    val inside = readers.map(GraphvizViz(_))
+    List(GraphvizPort, GraphvizViz(Layout.osage), GraphvizViz(Layout.patchwork)).foreach: d =>
+      effect(diagram(d)) match
+        case Effect.Inactive(_, fix) => assertEquals(fix, Fix.ChangeEngine(inside), s"overlap with $d")
+        case Effect.Applies          => fail(s"overlap applies with $d")
+
+  test("the row has no effect in the Manual mode, and the fix is Arrange"):
+    List(Language.Dot, Language.MermaidFlowchart).foreach: l =>
+      effect(diagram(GraphvizViz(Layout.neato), Mode.Manual, l)) match
+        case Effect.Inactive(_, fix) => assertEquals(fix, Fix.Arrange, s"overlap in the Manual mode, $l")
+        case Effect.Applies          => fail(s"overlap applies in the Manual mode, $l")
+
+  test("the row has no effect with Mermaid and in the 3D view"):
+    List(diagram(Mermaid), diagram(Mermaid, language = Language.MermaidFlowchart), diagram(ThreeD)).foreach: c =>
+      assert(!effect(c).applies, s"overlap applies in $c")
+    effect(diagram(ThreeD)) match
+      case Effect.Inactive(_, fix) => assertEquals(fix, Fix.Leave3D)
+      case Effect.Applies          => fail("overlap applies in the 3D view")
+
+  test("a render-only diagram hides the row"):
+    assert(effect(diagram(Mermaid, language = Language.MermaidRenderOnly)).structural)
+
+  test("the row offers exactly the values that work in each engine that reads overlap, and true is the default"):
+    assertEquals(Overlap.valuesWithLabel.map(_._2.toString).toList, working)
+    assertEquals(Overlap.values.map(_.toString).toList, working)
+    assertEquals(Overlap.default.toString, "true")
+    List("compress", "prism", "prism0", "ipsep", "voronoi").foreach: v =>
+      assert(Overlap.fromString(v).isEmpty, s"the row offers $v")
+
+  test("each value has a label that a person understands, and the label of the default says so"):
+    val labels = Overlap.valuesWithLabel.map(_._1).toList
+    assertEquals(labels.distinct.size, labels.size, s"two values have one label: $labels")
+    labels.zip(working).foreach: (l, v) =>
+      assert(l != v, s"the label of $v is the Graphviz value")
+    val defaultLabel = Overlap.valuesWithLabel.find(_._2.toString == Overlap.default.toString).map(_._1).getOrElse("")
+    assert(defaultLabel.contains("(default)"), s"the label of the default is '$defaultLabel'")
+
+end OverlapRuleSpec

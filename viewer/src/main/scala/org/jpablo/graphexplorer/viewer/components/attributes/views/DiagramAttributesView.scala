@@ -77,9 +77,11 @@ def DiagramAttributesView(state: ViewerState) =
         // The engines of Graphviz, and "Manual" (ADR 0004).
         engineRow.copy(customCell = Some(() => EngineSelect.dot(state, engineRow))),
         row(Rankdir, InputType.menuWithExtra(4), label = Some("Direction")).copy(options = directionOptions),
-        // Graphviz measures all three in inches.
+        // Graphviz measures the two gaps and the margin in inches.
         row(RankSep, range(start = Some(0.02), end = Some(2.0), step = Some(0.05)), label = Some("Rank gap"), unit = Some("in")),
         row(NodeSep, range(start = Some(0.02), end = Some(2.0), step = Some(0.05)), label = Some("Node gap"), unit = Some("in")),
+        // How neato, fdp, sfdp, twopi and circo move overlapping nodes apart (ADR 0005).
+        row(Overlap, InputType.select, label = Some("Overlap")),
         row(Pad, range(start = Some(0.0), end = Some(1.0), step = Some(0.05)), label = Some("Margin"), unit = Some("in")),
         SectionHeader("Arrows"),
         // "Directed" describes the graph; the toggle draws arrowheads. Naming it after the
