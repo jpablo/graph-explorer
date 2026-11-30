@@ -117,19 +117,26 @@ def Toolbar(
               shortcut = None
             )
 
-  /** The options of a menu for the current view and its selection. The view
-    * comes through one `flatMapSwitch`, so the options never mix the commands
-    * of one view with the selection of a different view. A switch renders the
-    * options again, inside the dropdown. The dropdown button stays.
+  /** The options of a menu for the current view, its selection and the
+    * context of its commands (ADR 0005, "Commands"). The view comes through one
+    * `flatMapSwitch`, so the options never mix the commands of one view with
+    * the selection of a different view. A switch renders the options again,
+    * inside the dropdown. The dropdown button stays.
+    *
+    * The options recompute when the selection or the context changes: after
+    * Freeze, the menu offers Arrange with no new selection. `distinct` keeps
+    * the DOM when the offered commands stay the same.
     */
   def filteredMenu(cmds: Commands => Seq[Command[?] | Sep.type]): Signal[Seq[MenuEntry[ViewAction]]] =
     views.flatMapSwitch: view =>
-      view.state.selection.signal.map: selection =>
-        cmds(view.commands)
-          .filter:
-            case cmd: Command[?] => cmd.isVisible(selection)
+      view.commands.offerInputs
+        .map: (selection, context) =>
+          cmds(view.commands).filter:
+            case cmd: Command[?] => cmd.offered(selection, context)
             case _               => true
-          .map:
+        .distinct
+        .map:
+          _.map:
             case cmd: Command[?] =>
               MenuOption(
                 elem = cmd.shortLabel,
@@ -242,6 +249,8 @@ def Toolbar(
               case svg: ReactiveSvgElement[SVG] => span(svg)
               case str: String                  => span(str)
             ,
+            // A render-only diagram has no graph, so New node has no effect there (ADR 0005, "Commands").
+            disabled <-- views.flatMapSwitch(v => v.commands.offerInputs.map((s, c) => !v.commands.all.newNode.offered(s, c))).distinct,
             onClick(_.sample(views)) --> (_.commands.all.newNode.execute())
           ).tiny
         ),

@@ -778,6 +778,29 @@ case class ViewerState(
   def kindContexts(kind: settings.Kind): Signal[Seq[settings.Context]] =
     settingsDrawing.combineWithFn(settingsLanguage)((d, l) => Seq(Contexts.of(d, l, kind)))
 
+  /** The facts of the graph that the commands read: what the canvas draws, the hidden elements and the collapsed
+    * groups (ADR 0005, "Commands").
+    */
+  lazy val commandGraphFacts: Signal[settings.GraphFacts] =
+    fullGraph
+      .combineWithFn(visibleGraph, metadata.hiddenElements.signal, metadata.collapsedGroups.signal)(settings.GraphFacts.of)
+      .distinct
+
+  /** The context of the commands: the language, the drawer and the mode, the stored layout, the graph and the history.
+    * The menus and the palette recompute when it changes (ADR 0005, "Commands").
+    */
+  lazy val commandContext: Signal[settings.CommandContext] =
+    settingsLanguage
+      .combineWithFn(settingsDrawing, layout.signal.map(_.isManual).distinct, commandGraphFacts, history.canUndo, history.canRedo)(
+        settings.CommandContext.apply
+      )
+      .distinct
+
+  private lazy val commandContextObs = commandContext.observe
+
+  /** The context of the commands now. A key of a command reads it. */
+  def commandContextNow(): settings.CommandContext = commandContextObs.now()
+
   def updateLabel(elementId: ElementId, label: String): Unit =
     elementAttributesUpdates(ElementIds.from(elementId)).set:
       AttributeUpdates.of(Label -> TextUtils.escape(label))

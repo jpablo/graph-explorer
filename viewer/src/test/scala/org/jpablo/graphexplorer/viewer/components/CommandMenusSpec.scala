@@ -1,0 +1,180 @@
+package org.jpablo.graphexplorer.viewer.components
+
+import com.raquo.airstream.ownership.ManualOwner
+import com.raquo.laminar.api.L.{Val, render}
+import munit.FunSuite
+import org.jpablo.graphexplorer.library.LoggedChecks
+import org.jpablo.graphexplorer.router.Router
+import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
+import org.jpablo.graphexplorer.viewer.settings.Language
+import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.KeyEvents.keyDown
+import org.scalajs.dom
+
+import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.Future
+import scala.concurrent.duration.*
+
+/** The menus of the toolbar and the ⌘K palette offer only the commands that have an effect (ADR 0005, "Commands").
+  *
+  * A command with no effect in the context of now hides. The menus recompute when the context changes (the mode, the
+  * language, the structure of the graph), not only when the selection changes. Before, a menu recomputed only on a
+  * change of the selection: after Freeze, the Actions menu still offered Freeze and not Arrange.
+  */
+class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
+
+  def checkPrefix = "CommandMenusSpec"
+
+  // Through the Scala.js test bridge and the sbt client, a munit failure arrives with no message. An AssertionError
+  // keeps its message.
+  override def check(condition: Boolean, clue: => String): Unit =
+    if !condition then throw AssertionError(s"[$checkPrefix] $clue")
+
+  // The first Mermaid parse of the run loads Mermaid, and a test can take more than 5 s on a slow machine.
+  override def munitTimeout: Duration = 120.seconds
+
+  override def munitFixtures = List(mockStorageFixture())
+
+  private final class Page(val state: ViewerState, val commands: Commands, val box: dom.Element):
+    private def labelsIn(menu: dom.Element): Seq[String] =
+      menu.querySelectorAll("li > a").toSeq.map(a => Option(a.firstElementChild).fold("")(_.textContent.trim))
+
+    /** The labels of the toolbar menu whose button says `title`. */
+    def menu(title: String): Seq[String] =
+      val dropdowns = box.querySelectorAll(".dropdown").toSeq
+      val found = dropdowns.find: d =>
+        Option(d.querySelector("[role=button]")).exists(_.textContent.trim == title)
+      check(found.isDefined, s"the toolbar has no menu $title")
+      labelsIn(found.get.querySelector("ul.menu"))
+
+    /** The labels of the rows of the ⌘K palette, with no search term. */
+    def palette: Seq[String] =
+      val input = box.querySelector("input[type=search]")
+      check(input != null, "the toolbar has no palette")
+      labelsIn(input.closest(".dropdown").querySelector("ul.menu"))
+
+  private def withPage(source: String, loaded: ViewerState => Boolean)(body: Page => Future[Unit]): Future[Unit] =
+    val owner = ManualOwner()
+    val box   = dom.document.createElement("div")
+    dom.document.body.appendChild(box)
+    TestHelpers.sharedGraphviz
+      .flatMap: graphviz =>
+        val state    = ViewerState(ViewTarget.diagram("command-menus-spec"), graphviz, initialSource = Some(source))(using owner)
+        val commands = Commands(state, RouterCommands(Router()))
+        val root     = render(box, Toolbar(Val("Diagram"), commands, state))
+        Waits
+          .settle(loaded(state), timeoutMs = 20000)
+          .flatMap: _ =>
+            check(loaded(state), s"precondition: the diagram did not load. The status is ${state.loadStatus.now()}")
+            body(Page(state, commands, box))
+          .transform(outcome => { root.unmount(); outcome })
+      .transform: outcome =>
+        box.remove()
+        owner.killSubscriptions()
+        outcome
+
+  private def hasNode(id: String)(state: ViewerState): Boolean =
+    state.loadStatus.now() == DiagramLoadStatus.Ready && state.fullGraphNow().nodeIds.contains(NodeId(id))
+
+  private val freeze  = "Freeze layout"
+  private val arrange = "Arrange"
+
+  test("after Freeze, the Actions menu and the palette offer Arrange and not Freeze, with no new selection"):
+    withPage("digraph { a -> b }", hasNode("a")): p =>
+      check(p.menu("Actions").contains(freeze), s"precondition: Actions has no Freeze: ${p.menu("Actions")}")
+      check(!p.menu("Actions").contains(arrange), s"precondition: Actions has Arrange in the Auto mode: ${p.menu("Actions")}")
+      p.commands.all.freezeLayout.execute()
+      Waits
+        .settle(p.menu("Actions").contains(arrange))
+        .flatMap: _ =>
+          check(p.state.layout.now().isManual, "precondition: Freeze did not set the Manual mode")
+          check(p.state.selection.now().isEmpty, "precondition: the selection changed")
+          val actions = p.menu("Actions")
+          check(actions.contains(arrange), s"after Freeze, Actions has no Arrange: $actions")
+          check(!actions.contains(freeze), s"after Freeze, Actions still has Freeze: $actions")
+          check(p.palette.contains(arrange), s"after Freeze, the palette has no Arrange: ${p.palette}")
+          check(!p.palette.contains(freeze), s"after Freeze, the palette still has Freeze: ${p.palette}")
+          p.commands.all.arrangeLayout.execute()
+          Waits.settle(p.menu("Actions").contains(freeze))
+        .map: _ =>
+          val actions = p.menu("Actions")
+          check(actions.contains(freeze), s"after Arrange, Actions has no Freeze: $actions")
+          check(!actions.contains(arrange), s"after Arrange, Actions still has Arrange: $actions")
+          check(p.palette.contains(freeze) && !p.palette.contains(arrange), s"after Arrange, the palette: ${p.palette}")
+
+  test("the nudge shows in the palette only in the Manual mode, with a selected node"):
+    withPage("digraph { a -> b }", hasNode("a")): p =>
+      p.state.selection.set(ElementIds(Set(NodeId("a"))))
+      check(!p.palette.contains("Nudge left"), s"the palette has Nudge left in the Auto mode: ${p.palette}")
+      p.commands.all.freezeLayout.execute()
+      Waits.settle(p.palette.contains("Nudge left")).map: _ =>
+        check(p.palette.contains("Nudge left"), s"the palette has no Nudge left in the Manual mode: ${p.palette}")
+
+  test("Collapse all and Expand all follow the collapsed groups, with no new selection"):
+    withPage("digraph { subgraph cluster_x { a; b } a -> b }", hasNode("a")): p =>
+      check(p.menu("Actions").contains("Collapse all groups"), s"precondition: ${p.menu("Actions")}")
+      check(!p.menu("Actions").contains("Expand all groups"), s"Expand all with no collapsed group: ${p.menu("Actions")}")
+      p.commands.all.collapseAllGroups.execute()
+      Waits.settle(p.menu("Actions").contains("Expand all groups")).map: _ =>
+        val actions = p.menu("Actions")
+        check(actions.contains("Expand all groups"), s"after Collapse all, Actions has no Expand all: $actions")
+        check(!actions.contains("Collapse all groups"), s"after Collapse all, Actions still has Collapse all: $actions")
+
+  test("a Mermaid render-only diagram offers no editing commands"):
+    def renderOnly(s: ViewerState) = s.loadStatus.now() match
+      case DiagramLoadStatus.RenderOnly(_) => true
+      case _                               => false
+    withPage("sequenceDiagram\n  Alice->>Bob: Hi\n", renderOnly): p =>
+      // A selection that a source change left behind does not bring the commands back.
+      p.state.selection.set(ElementIds(Set(NodeId("Alice"))))
+      Future:
+        val palette = p.palette
+        for label <- List("New node", "Freeze layout", "Arrange", "Select all", "Delete selection", "Hide selection",
+            "Duplicate selection", "Group", "Collapse all groups", "Show roots only", "Hide all", "as DOT", "as JSON")
+        do check(!palette.contains(label), s"the palette of a render-only diagram has $label: $palette")
+        check(palette.contains("Copy full diagram as SVG"), s"the palette has no Copy full diagram as SVG: $palette")
+        check(palette.contains("Fit"), s"the palette has no Fit: $palette")
+        check(p.menu("Add").isEmpty, s"the Add menu of a render-only diagram: ${p.menu("Add")}")
+        check(p.menu("Select").isEmpty, s"the Select menu of a render-only diagram: ${p.menu("Select")}")
+        val actions = p.menu("Actions")
+        check(!actions.contains(freeze) && !actions.contains("Delete selection"), s"Actions: $actions")
+
+  test("a command that needs a node does not show with no node selected"):
+    withPage("digraph { a -> b }", hasNode("a")): p =>
+      Future:
+        val actions = p.menu("Actions")
+        for label <- List("Hide selection", "Delete selection", "Combine into Table", "Edit label") do
+          check(!actions.contains(label), s"Actions has $label with no selection: $actions")
+        check(!p.menu("Add").contains("New backwards node"), s"Add: ${p.menu("Add")}")
+        p.state.selection.set(ElementIds(Set(NodeId("a"))))
+        check(p.menu("Actions").contains("Hide selection"), s"Actions has no Hide selection with a node: ${p.menu("Actions")}")
+
+  test("Match width does not show in a Mermaid flowchart"):
+    def loaded(s: ViewerState) = hasNode("a")(s) && s.currentFormatNow().toString.toLowerCase.contains("mermaid")
+    withPage("flowchart LR\n  a --> b\n", loaded): p =>
+      p.state.selection.set(ElementIds(Set(NodeId("a"), NodeId("b"))))
+      Future:
+        val actions = p.menu("Actions")
+        check(actions.contains("Combine into Table"), s"precondition: Actions has no Combine into Table: $actions")
+        check(!actions.contains("Match width"), s"Actions has Match width in a Mermaid flowchart: $actions")
+
+  test("the key of a command with no effect does nothing and leaves the key to the browser"):
+    withPage("digraph { }", s => s.loadStatus.now() == DiagramLoadStatus.Ready): p =>
+      Future:
+        check(!p.menu("Select").contains("Select all"), s"the Select menu of an empty graph: ${p.menu("Select")}")
+        val event = keyDown("a")
+        p.commands.handleKeyDown(event)
+        check(!event.defaultPrevented, "the key a of Select all is consumed in an empty graph")
+
+  test("the key of a command with an effect runs it"):
+    withPage("digraph { a -> b }", hasNode("a")): p =>
+      Future:
+        val event = keyDown("a")
+        p.commands.handleKeyDown(event)
+        check(event.defaultPrevented, "the key a of Select all is not consumed")
+        check(p.state.selection.now().nonEmpty, "the key a did not select the elements")
+
+  test("the language of the context is the language of the source"):
+    withPage("digraph { a -> b }", hasNode("a")): p =>
+      Future(check(p.state.commandContextNow().language == Language.Dot, s"${p.state.commandContextNow()}"))

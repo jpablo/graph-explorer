@@ -223,6 +223,7 @@ These are bugs, not rules. Each one gets a test and a fix of its own.
 3. **The JVM Mermaid parser (used by `gx`) is behind the browser parser.** It rejects `--o`, `--x`, `~~~`, `-- text -->`, chains and `&`. **Partly fixed (2026-11-29):** it reads each link token of Mermaid (`--o`, `x--x`, `~~~`, `--->`) and each bracket shape. `-- text -->`, chains and `&` are still open.
 4. **sfdp gives a new drawing for the same text** in one viz-js instance, so a diagram under sfdp jumps on each render.
 5. **Menus are stale.** The command menus recompute only when the selection changes. Example: Arrange after Freeze.
+   **Fixed (2026-11-30).** The menus and the palette recompute when the selection or the context of the commands changes (`Commands.offerInputs`). After Freeze, the menus offer Arrange and not Freeze, with no new selection.
 
 ## The first slice
 
@@ -274,6 +275,32 @@ Then, in later batches: arrows and groups; the shape palette by renderer; Mermai
 - **The Engine row** offers the engines of Graphviz when the rule of `layout` applies, or when only the Manual mode suspends it (a pick then leaves the Manual mode). Else it offers Manual and Automatic (`EngineRow`).
 - The flowchart has no rows for the other keys of the init directive (for example `flowchart.curve`, `nodeSpacing`, `rankSpacing`). The printer keeps these keys.
 - The oracles: the dot port draws each Diagram row of a flowchart with the graph attributes that the flowchart keeps (`Probe.keptByFlowchart`). viz-js draws each row in each engine and in the Manual mode, also for a flowchart. Real Mermaid draws each row for a DOT source and for the text of a flowchart.
+
+**Done (2026-11-30): commands.** Each command has an effect next to `isVisible` (`Command.effect`, a `CommandRule`). `isVisible` keeps the rules of the selection. The rules are in shared code (`CommandEffects`). They read a `CommandContext`: the language, the drawer and the mode (`Drawing.of`), the stored layout, the facts of the graph (`GraphFacts`) and the history. A command with no effect hides from the palette and the menus. Its key does nothing, and the browser gets the key.
+
+| Command | It has an effect when |
+|---|---|
+| Freeze layout | the diagram has a graph, the 3D view does not show, and the Manual mode does not draw the diagram. With Mermaid as the selected renderer of a manual layout, Freeze removes the selection of the renderer, so it has an effect there. |
+| Arrange | the diagram has a graph, the 3D view does not show, and the stored layout is manual (also when Mermaid draws it) |
+| Nudge (Shift and an arrow key) | as for Arrange. The selection rule also needs a node. |
+| Match width | the source is DOT. A Mermaid flowchart does not keep `width`. |
+| Select all; Select all nodes, arrows, groups | the canvas shows an element of that kind |
+| Collapse all groups; Expand all groups | a group is expanded; a group is collapsed |
+| Show roots only | a shown node is not a root |
+| Show all; Delete hidden elements | the view hides an element |
+| Hide all | a node is shown |
+| Copy as DOT, as JSON | the diagram has a graph |
+| Undo; Redo | the history has a step |
+| Each other command that reads or changes the graph: New node, the selection commands, the record cells, the navigation | the diagram has a graph |
+| Rename, Create, Paste, Copy full diagram as SVG, Share URL, Zoom, Fit, Find elements, Help, About, the Developer commands, Toggle layout animation | always |
+
+- A render-only diagram (a Mermaid sequence diagram) keeps a placeholder graph, and the app refuses each edit of it. Thus it offers no command of the graph, also with a selection that a change of the source left.
+- The 3D view places the nodes with its own layout, so Freeze, Arrange and the nudge hide there (fix `Leave3D`).
+- A Mermaid flowchart keeps the shape of a record node (the class `gx-shape-record`), so Combine, Split and Transpose stay.
+- The menus and the palette recompute when the selection or the context changes (`Commands.offerInputs`). The signal also changes with the selected cell, the graph and the bend points, because some selection rules read them.
+- The keys of Undo and Redo keep their own path: the app keeps the key, and an empty history does nothing.
+- The New node button of the toolbar is disabled when New node has no effect.
+- The tests: `CommandEffectsSpec` (the rules and the laws, on the JVM) and `CommandMenusSpec` (the menus, the palette and the keys, in the browser).
 
 ## Consequences
 

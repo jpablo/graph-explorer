@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.components
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.widgets.{InputBox, InputVariant}
 import com.raquo.laminar.api.features.unitArrows
+import org.jpablo.graphexplorer.viewer.settings.CommandContext
 import org.jpablo.graphexplorer.viewer.state.{Selection, ViewerState}
 import org.jpablo.graphexplorer.viewer.utils.{Platform, intersperse}
 import org.scalajs.dom.KeyValue
@@ -37,13 +38,21 @@ def CommandsPanel(views: Signal[DiagramView], isMac: Boolean): Div =
   val highlightedIndex = Var(-1)
   val scrollDown       = Var(true)
 
-  def shouldShowCommand(term: String, selection: Selection)(cmd: Command[?]) =
-    cmd.shortLabel.toLowerCase.contains(term.toLowerCase) && cmd.isVisible(selection)
+  /** True when the row of `cmd` shows: its label has the term, it applies to the selection, and it has an effect in
+    * the context (ADR 0005, "Commands").
+    */
+  def shouldShowCommand(term: String, selection: Selection, context: CommandContext)(cmd: Command[?]) =
+    cmd.shortLabel.toLowerCase.contains(term.toLowerCase) && cmd.offered(selection, context)
 
   /** The sections that have a visible command, in the order of `byHeader`. */
-  def visibleSections(commands: Commands, term: String, selection: Selection): Seq[(String, List[Command[?]])] =
+  def visibleSections(
+      commands:  Commands,
+      term:      String,
+      selection: Selection,
+      context:   CommandContext
+  ): Seq[(String, List[Command[?]])] =
     commands.byHeader.toSeq
-      .map((title, cmds) => title -> cmds.filter(shouldShowCommand(term, selection)))
+      .map((title, cmds) => title -> cmds.filter(shouldShowCommand(term, selection, context)))
       .filter((_, cmds) => cmds.nonEmpty)
 
   /** The visible sections now. The rows and the keys read this one value.
@@ -55,7 +64,9 @@ def CommandsPanel(views: Signal[DiagramView], isMac: Boolean): Div =
     */
   val sections: Signal[Seq[(String, List[Command[?]])]] =
     views.flatMapSwitch: view =>
-      searchTerm.signal.combineWithFn(view.state.selection.signal)(visibleSections(view.commands, _, _))
+      searchTerm.signal
+        .combineWithFn(view.commands.offerInputs)((term, inputs) => visibleSections(view.commands, term, inputs._1, inputs._2))
+        .distinct
 
   def commandRow(cmd: Command[?], cmdIndex: Int): LI =
     val isActive = highlightedIndex.signal.map(_ == cmdIndex)

@@ -6,9 +6,11 @@ import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.components.Command.{and, selectionNonEmpty, single}
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, ElementIds}
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.settings.{CommandContext, CommandEffects, CommandRule}
 import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, FitMode, NavDirection, RightPanelSection, SaveResult, UndoOps, ViewerState}
 import org.jpablo.graphexplorer.viewer.state.DiagramSnapshot.minimalGraphText
 import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
+import com.raquo.airstream.core.Signal
 import org.scalajs.dom.KeyValue
 import org.scalajs.dom
 
@@ -70,13 +72,27 @@ object CmdAction:
   given Conversion[() => Unit, CmdAction[Any]] = NoArg(_)
   given [A] => Conversion[A => Unit, CmdAction[A]] = OneArg(_)
 
+/** A command of the palette, the menus and the keys.
+  *
+  * @param isVisible the rules of the selection: the command applies to the selected elements
+  * @param effect    the rules of the context (ADR 0005, "Commands"): the command has an effect in the language, the
+  *                  drawer, the mode and the graph of the view. A command with no effect hides from the palette and
+  *                  the menus, and its key does nothing.
+  */
 case class Command[-A](
     shortLabel:         String,
     private val action: CmdAction[A],
     isVisible:          ElementIds => Boolean = selectionNonEmpty,
     shortcut:           Option[Shortcut] = None,
-    description:        Option[String] = None
+    description:        Option[String] = None,
+    effect:             CommandRule = CommandRule.always
 ):
+  /** True when the palette, the menus and the key offer the command: it applies to the selection, and it has an
+    * effect in the context.
+    */
+  def offered(selection: ElementIds, context: CommandContext): Boolean =
+    isVisible(selection) && effect.applies(context)
+
   def labelWithShortcut = withShortcut(description.getOrElse(shortLabel))
 
   /** The text, and then the shortcut of the command in parentheses, if it has one. */
@@ -228,10 +244,6 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       graph.isRecordNode(classified.nodes.head) || graph.canSplitTable(classified.nodes.head)
     }
 
-  /** Two or more nodes of a DOT diagram. A Mermaid node has no width attribute. */
-  private def canMatchWidthVisible(selection: ElementIds): Boolean =
-    canCombineNodesVisible(selection) && state.currentFormatNow() == DiagramFormat.DOT
-
   private def canSplitRecordVisible(selection: ElementIds): Boolean =
     val classified = selection.classify
     classified.nodes.size == 1 && classified.arrows.isEmpty && classified.groups.isEmpty &&
@@ -253,7 +265,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
         () => state.createNodeMaybePrompt(),
         always,
         Some(Shortcut("n")),
-        Some("Add a new node")
+        Some("Add a new node"),
+        effect = CommandEffects.graph
       )
 
     val newBackwardsNode = Command(
@@ -263,7 +276,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       // Shift of its sibling `n` (New node), like b/B and s/S. It moved off bare `p`
       // so the predecessor family could have the letter every user guesses for it.
       Some(Shortcut("n", shift = true)),
-      Some("Add a new node without connections")
+      Some("Add a new node without connections"),
+      effect = CommandEffects.graph
     )
 
     val editLabel = Command(
@@ -273,7 +287,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => if !state.recordCells.enterOrEdit() then state.selection.editSelectedLabel(),
       single,
       Some(Shortcut(KeyValue.Enter)),
-      description = Some("Edit the label of the selected element (records: select/edit the cell)")
+      description = Some("Edit the label of the selected element (records: select/edit the cell)"),
+      effect = CommandEffects.graph
     )
 
     val selectAll = Command(
@@ -281,39 +296,49 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.selectAll(),
       always,
       Some(Shortcut("a")),
-      description = Some("Select all visible elements (nodes, arrows, and groups)")
+      description = Some("Select all visible elements (nodes, arrows, and groups)"),
+      effect = CommandEffects.selectAll
     )
 
     val selectAllNodes = Command(
       "Select all nodes",
       () => state.selection.selectAllVisibleNodes(),
       always,
-      description = Some("Select all visible nodes")
+      description = Some("Select all visible nodes"),
+      effect = CommandEffects.selectAllNodes
     )
 
     val selectAllArrows = Command(
       "Select all arrows",
       () => state.selection.selectAllVisibleArrows(),
       always,
-      description = Some("Select all visible arrows")
+      description = Some("Select all visible arrows"),
+      effect = CommandEffects.selectAllArrows
     )
 
     val selectAllGroups = Command(
       "Select all groups",
       () => state.selection.selectAllVisibleGroups(),
       always,
-      description = Some("Select all visible groups")
+      description = Some("Select all visible groups"),
+      effect = CommandEffects.selectAllGroups
     )
 
-    val hideSelection =
-      Command("Hide selection", () => state.selection.hide(), shortcut = Some(Shortcut("h")), description = Some("Hide selected nodes"))
+    val hideSelection = Command(
+      "Hide selection",
+      () => state.selection.hide(),
+      shortcut = Some(Shortcut("h")),
+      description = Some("Hide selected nodes"),
+      effect = CommandEffects.graph
+    )
 
     val keep = Command(
       "Keep selection",
       () => state.hideNonSelectedNodes(),
       and(not(singleGroupSelected), selectionNonEmpty),
       Some(Shortcut("k")),
-      description = Some("Hide all nodes except selected")
+      description = Some("Hide all nodes except selected"),
+      effect = CommandEffects.graph
     )
 
     val delete = Command(
@@ -324,7 +349,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () =>
         if !state.deleteSelectedBend() && !state.recordCells.removeSelectedCell() then state.selection.deleteSelection(),
       shortcut = Some(Shortcut(KeyValue.Backspace)),
-      description = Some("Delete selected nodes (records: the selected cell; arrows: the selected bend point)")
+      description = Some("Delete selected nodes (records: the selected cell; arrows: the selected bend point)"),
+      effect = CommandEffects.graph
     )
 
     val duplicate = Command(
@@ -332,7 +358,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.duplicateSelection(),
       selectionNonEmpty,
       shortcut = Some(Shortcut("d")),
-      description = Some("Duplicate selected nodes")
+      description = Some("Duplicate selected nodes"),
+      effect = CommandEffects.graph
     )
 
     val group = Command(
@@ -340,21 +367,24 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.group(),
       and(not(onlyArrowSelected), selectionNonEmpty),
       shortcut = Some(Shortcut("g")),
-      description = Some("Add selected nodes into a new group")
+      description = Some("Add selected nodes into a new group"),
+      effect = CommandEffects.graph
     )
 
     val moveToGroup = Command(
       "Move to group",
       () => state.selection.addToGroup(),
       moveToGroupActionVisible,
-      description = Some("Move selected nodes to existing group")
+      description = Some("Move selected nodes to existing group"),
+      effect = CommandEffects.graph
     )
 
     val ungroup = Command(
       "Ungroup",
       () => state.selection.ungroup(),
       shortcut = Some(Shortcut("u")),
-      description = Some("Remove selected nodes from their current group")
+      description = Some("Remove selected nodes from their current group"),
+      effect = CommandEffects.graph
     )
 
     val clearSelection = Command(
@@ -369,14 +399,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.combineIntoTable(),
       canCombineNodesVisible,
       shortcut = Some(Shortcut("b")),
-      description = Some("Combine selected nodes into one table node that keeps the style of each node")
+      description = Some("Combine selected nodes into one table node that keeps the style of each node"),
+      effect = CommandEffects.graph
     )
 
     val combineIntoRecord = Command(
       "Combine into Record",
       () => state.selection.combineIntoRecord(),
       canCombineNodesVisible,
-      description = Some("Combine selected nodes into a record node (one style for all fields)")
+      description = Some("Combine selected nodes into a record node (one style for all fields)"),
+      effect = CommandEffects.graph
     )
 
     val splitRecord = Command(
@@ -384,14 +416,17 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.split(),
       canSplitVisible,
       shortcut = Some(Shortcut("b", shift = true)),
-      description = Some("Split a record, or a table made by Combine into Table, into individual nodes")
+      description = Some("Split a record, or a table made by Combine into Table, into individual nodes"),
+      effect = CommandEffects.graph
     )
 
     val matchWidth = Command(
       "Match width",
       () => state.selection.matchWidth(),
-      canMatchWidthVisible,
-      description = Some("Give the selected nodes the width of the widest one")
+      // Two or more nodes. A Mermaid flowchart has no width attribute: the effect says so.
+      canCombineNodesVisible,
+      description = Some("Give the selected nodes the width of the widest one"),
+      effect = CommandEffects.matchWidth
     )
 
     val transposeRecord = Command(
@@ -399,7 +434,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.transposeRecord(),
       canSplitRecordVisible,  // Same visibility condition as split
       shortcut = Some(Shortcut("t")),
-      description = Some("Toggle record node between horizontal and vertical orientation")
+      description = Some("Toggle record node between horizontal and vertical orientation"),
+      effect = CommandEffects.graph
     )
 
     val selectGroupMembers = Command(
@@ -407,7 +443,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.selectGroupMembers(),
       singleGroupSelected,
       shortcut = Some(Shortcut("m")),
-      description = Some("Select all nodes that are members of the selected group")
+      description = Some("Select all nodes that are members of the selected group"),
+      effect = CommandEffects.graph
     )
 
     val zoomIntoGroup = Command(
@@ -415,7 +452,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.showOnlyGroup(),
       singleGroupSelected,
       shortcut = Some(Shortcut("z")),
-      description = Some("Show only the selected group and its members")
+      description = Some("Show only the selected group and its members"),
+      effect = CommandEffects.graph
     )
 
     val toggleCollapseGroup = Command(
@@ -426,7 +464,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       // expand what it just collapsed.
       groupOrCollapsedBox,
       shortcut = Some(Shortcut("e")),
-      description = Some("Render the selected group as a single box, or unfold it again")
+      description = Some("Render the selected group as a single box, or unfold it again"),
+      effect = CommandEffects.graph
     )
 
     // The one-directional versions, for a mixed selection where "toggle" would
@@ -435,28 +474,32 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       "Collapse selected groups",
       () => state.selection.collapse(),
       groupOrCollapsedBox,
-      description = Some("Render each selected group as a single box")
+      description = Some("Render each selected group as a single box"),
+      effect = CommandEffects.graph
     )
 
     val expandSelectedGroups = Command(
       "Expand selected groups",
       () => state.selection.expand(),
       groupOrCollapsedBox,
-      description = Some("Unfold the selected collapsed groups")
+      description = Some("Unfold the selected collapsed groups"),
+      effect = CommandEffects.graph
     )
 
     val collapseAllGroups = Command(
       "Collapse all groups",
       () => state.collapseAllGroups(),
       always,
-      description = Some("Render every group in the diagram as a single box")
+      description = Some("Render every group in the diagram as a single box"),
+      effect = CommandEffects.collapseAllGroups
     )
 
     val expandAllGroups = Command(
       "Expand all groups",
       () => state.expandAllGroups(),
       always,
-      description = Some("Unfold every collapsed group")
+      description = Some("Unfold every collapsed group"),
+      effect = CommandEffects.expandAllGroups
     )
 
     // Manual layout (ADR 0004). Each is one step of the undo history.
@@ -464,14 +507,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       "Freeze layout",
       () => state.freezeLayout(),
       always,
-      description = Some("Go to the manual mode: keep each node at its place as a free layout")
+      description = Some("Go to the manual mode: keep each node at its place as a free layout"),
+      effect = CommandEffects.freeze
     )
 
     val arrangeLayout = Command(
       "Arrange",
       () => state.arrangeLayout(),
-      _ => state.layout.now().isManual,
-      description = Some("Leave the manual mode: remove each stored position, and lay out the diagram automatically again")
+      always,
+      description = Some("Leave the manual mode: remove each stored position, and lay out the diagram automatically again"),
+      effect = CommandEffects.arrange
     )
 
     val toggleLayoutAnimation = Command(
@@ -485,33 +530,38 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       "Copy selection as SVG",
       () => state.copySelectionAsSVG(),
       shortcut = Some(Shortcut("c")),
-      description = Some("Copy the selected nodes as SVG to the clipboard")
+      description = Some("Copy the selected nodes as SVG to the clipboard"),
+      effect = CommandEffects.graph
     )
 
     val showAllSuccessors = Command(
       "Show all successors",
       () => state.showAllSuccessors(),
-      description = Some("Show all successors of the selected nodes")
+      description = Some("Show all successors of the selected nodes"),
+      effect = CommandEffects.graph
     )
 
     val showDirectSuccessors = Command(
       "Show direct successors",
       () => state.showDirectSuccessors(),
       shortcut = Some(Shortcut("+")),
-      description = Some("Show direct successors of the selected nodes")
+      description = Some("Show direct successors of the selected nodes"),
+      effect = CommandEffects.graph
     )
 
     val hideSuccessorsRecursive = Command(
       "Hide successors (recursive)",
       () => state.hideSuccessors(recursive = true),
       shortcut = Some(Shortcut("-")),
-      description = Some("Hide outgoing arrows; hide successors that lose all incoming arrows, recursively")
+      description = Some("Hide outgoing arrows; hide successors that lose all incoming arrows, recursively"),
+      effect = CommandEffects.graph
     )
 
     val hideSuccessorLayer = Command(
       "Hide successor layer",
       () => state.hideSuccessors(recursive = false),
-      description = Some("Hide outgoing arrows; hide successors that lose all incoming arrows (one layer)")
+      description = Some("Hide outgoing arrows; hide successors that lose all incoming arrows (one layer)"),
+      effect = CommandEffects.graph
     )
 
     val selectAllSuccessors = Command(
@@ -519,7 +569,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.selectSuccessors(),
       // pairs with bare `s` (direct successors), like b/B for combine/split
       shortcut = Some(Shortcut("s", shift = true)),
-      description = Some("Select all successors of the selected nodes")
+      description = Some("Select all successors of the selected nodes"),
+      effect = CommandEffects.graph
     )
 
     val toggleSuccessors = Command(
@@ -529,7 +580,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
         "Tree-style toggle: show the selected nodes' hidden direct successors, or hide the successor layer if none are hidden"
       ),
       // '.' points forward, ',' backward — a mirror pair like +/- and s/p.
-      shortcut = Some(Shortcut("."))
+      shortcut = Some(Shortcut(".")),
+      effect = CommandEffects.graph
     )
 
     val selectDirectSuccessors = Command(
@@ -540,7 +592,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       // Bare `s` cannot collide with the desktop save bridge: that path requires
       // meta/ctrl and is intercepted before shortcut dispatch.
       shortcut = Some(Shortcut("s")),
-      description = Some("Select direct successors of the selected nodes")
+      description = Some("Select direct successors of the selected nodes"),
+      effect = CommandEffects.graph
     )
 
     val togglePredecessors = Command(
@@ -549,31 +602,36 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       description = Some(
         "Tree-style toggle: show the selected nodes' hidden direct predecessors, or hide the predecessor layer if none are hidden"
       ),
-      shortcut = Some(Shortcut(","))
+      shortcut = Some(Shortcut(",")),
+      effect = CommandEffects.graph
     )
 
     val hidePredecessorsRecursive = Command(
       "Hide predecessors (recursive)",
       () => state.hidePredecessors(recursive = true),
-      description = Some("Hide incoming arrows; hide predecessors that lose all outgoing arrows, recursively")
+      description = Some("Hide incoming arrows; hide predecessors that lose all outgoing arrows, recursively"),
+      effect = CommandEffects.graph
     )
 
     val hidePredecessorLayer = Command(
       "Hide predecessor layer",
       () => state.hidePredecessors(recursive = false),
-      description = Some("Hide incoming arrows; hide predecessors that lose all outgoing arrows (one layer)")
+      description = Some("Hide incoming arrows; hide predecessors that lose all outgoing arrows (one layer)"),
+      effect = CommandEffects.graph
     )
 
     val showAllPredecessors = Command(
       "Show all predecessors",
       () => state.showAllPredecessors(),
-      description = Some("Show all predecessors of the selected nodes")
+      description = Some("Show all predecessors of the selected nodes"),
+      effect = CommandEffects.graph
     )
 
     val showDirectPredecessors = Command(
       "Show direct predecessors",
       () => state.showDirectPredecessors(),
-      description = Some("Show direct predecessors of the selected nodes")
+      description = Some("Show direct predecessors of the selected nodes"),
+      effect = CommandEffects.graph
     )
 
     val selectAllPredecessors = Command(
@@ -581,7 +639,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.selectPredecessors(),
       // mirrors S (all successors): shift = transitive, bare = one hop
       shortcut = Some(Shortcut("p", shift = true)),
-      description = Some("Select all predecessors of the selected nodes")
+      description = Some("Select all predecessors of the selected nodes"),
+      effect = CommandEffects.graph
     )
 
     val selectDirectPredecessors = Command(
@@ -590,19 +649,38 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       // `p` = predecessors, the mirror of bare `s` for successors. Bare `p` used to
       // create a backwards node; that command now sits on `N`, next to `n`.
       shortcut = Some(Shortcut("p")),
-      description = Some("Select direct predecessors of the selected nodes")
+      description = Some("Select direct predecessors of the selected nodes"),
+      effect = CommandEffects.graph
     )
 
-    val rootsOnly =
-      Command("Show roots only", () => state.keepRootsOnly(), always, description = Some("A root is a node without predecessors"))
-    val showAll      = Command("Show all", () => state.showAll(), always, description = Some("Show all elements"))
-    val hideAllNodes = Command("Hide all", () => state.hideAllNodes(), always, description = Some("Hide all nodes"))
+    val rootsOnly = Command(
+      "Show roots only",
+      () => state.keepRootsOnly(),
+      always,
+      description = Some("A root is a node without predecessors"),
+      effect = CommandEffects.rootsOnly
+    )
+    val showAll = Command(
+      "Show all",
+      () => state.showAll(),
+      always,
+      description = Some("Show all elements"),
+      effect = CommandEffects.showAll
+    )
+    val hideAllNodes = Command(
+      "Hide all",
+      () => state.hideAllNodes(),
+      always,
+      description = Some("Hide all nodes"),
+      effect = CommandEffects.hideAllNodes
+    )
 
     val deleteHiddenElements = Command(
       "Delete hidden elements",
       () => state.deleteHiddenElements(),
       always,
-      description = Some("Delete all currently hidden nodes, arrows, and groups")
+      description = Some("Delete all currently hidden nodes, arrows, and groups"),
+      effect = CommandEffects.deleteHidden
     )
 
     /** The shortcut here is a LABEL, not a binding: ⌘V reaches the canvas as the
@@ -638,10 +716,20 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
         description = Some("Copy the full diagram as SVG to the clipboard")
       )
 
-    val exportAsDOT =
-      Command("as DOT", () => state.copyAsDOT(), always, description = Some("Copy the full diagram as DOT to the clipboard"))
-    val exportAsJSON =
-      Command("as JSON", () => state.copyAsJSON(), always, description = Some("Copy the full diagram as JSON to the clipboard"))
+    val exportAsDOT = Command(
+      "as DOT",
+      () => state.copyAsDOT(),
+      always,
+      description = Some("Copy the full diagram as DOT to the clipboard"),
+      effect = CommandEffects.exportGraph
+    )
+    val exportAsJSON = Command(
+      "as JSON",
+      () => state.copyAsJSON(),
+      always,
+      description = Some("Copy the full diagram as JSON to the clipboard"),
+      effect = CommandEffects.exportGraph
+    )
 
     val copyShareURL = Command(
       "Share URL",
@@ -687,14 +775,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.history.undo(),
       always,
       Some(Shortcut("z", meta = true)),
-      description = Some("Undo the last action")
+      description = Some("Undo the last action"),
+      effect = CommandEffects.undo
     )
     val redo = Command(
       "Redo",
       () => state.history.redo(),
       always,
       Some(Shortcut("z", shift = true, meta = true)),
-      description = Some("Redo the last action")
+      description = Some("Redo the last action"),
+      effect = CommandEffects.redo
     )
 
     val findElements = Command(
@@ -761,7 +851,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.resetAttributes(), // Action to be implemented in ViewerState/SelectionHandler
       selectionNonEmpty,                       // Visible when selection is not empty
       shortcut = None,                         // No shortcut for now
-      description = Some("Remove all attributes except 'label' from selected elements")
+      description = Some("Remove all attributes except 'label' from selected elements"),
+      effect = CommandEffects.graph
     )
 
     val resetLayout = Command(
@@ -769,14 +860,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.resetLayout(), // Action to be implemented in ViewerState/SelectionHandler
       selectionNonEmpty,                   // Visible when selection is not empty
       shortcut = None,                     // No shortcut for now
-      description = Some("Reset the layout of the selected elements")
+      description = Some("Reset the layout of the selected elements"),
+      effect = CommandEffects.graph
     )
 
     val reverseArrows = Command(
       "Reverse Arrows direction",
       () => state.selection.reverseArrows(), // Action needs implementation in SelectionHandler
       onlyArrowSelected,                     // Visible only when arrows are selected
-      description = Some("Reverse the direction of the selected arrows")
+      description = Some("Reverse the direction of the selected arrows"),
+      effect = CommandEffects.graph
     )
 
     val reverseArrowsStyle = Command(
@@ -784,7 +877,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.reverseArrowsStyle(), // Action needs implementation in SelectionHandler
       onlyArrowSelected,                          // Visible only when arrows are selected
       shortcut = Some(Shortcut("r")),             // Shortcut 'r'
-      description = Some("Reverse the Head/Tail *Style* of the selected arrows")
+      description = Some("Reverse the Head/Tail *Style* of the selected arrows"),
+      effect = CommandEffects.graph
     )
 
     // Manual layout, part 4 (ADR 0004): the bends of the selected arrows go, and Graphviz routes them again.
@@ -792,7 +886,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       "Reset arrow route",
       () => state.resetSelectedArrowRoutes(),
       _ => state.hasBentArrowSelectedNow,
-      description = Some("Remove the bend points of the selected arrows: Graphviz routes them again")
+      description = Some("Remove the bend points of the selected arrows: Graphviz routes them again"),
+      effect = CommandEffects.graph
     )
 
     // ── Keyboard navigation (KeyboardNavOps) ──────────────────────────────
@@ -811,7 +906,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
           s"$label: follow an arrow from the selected element " +
             "(a lone match jumps through; several select the arrow first — " +
             "perpendicular keys pick among them, the same key continues)"
-        )
+        ),
+        effect = CommandEffects.graph
       )
     val navigateLeft  = navCommand("Navigate left", "ArrowLeft", NavDirection.NavLeft)
     val navigateRight = navCommand("Navigate right", "ArrowRight", NavDirection.NavRight)
@@ -820,15 +916,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
 
     // ── Nudge (manual layout, ADR 0004) ───────────────────────────────────
     // Shift and an arrow key move the selected nodes of a free layout by one step of the snap grid. The plain arrow
-    // keys stay the navigation above. The key is free for the canvas only in a free layout with a selected node, so
-    // the key does its default in each other case.
+    // keys stay the navigation above. The key is free for the canvas only in a free layout with a selected node (the
+    // effect and the selection rule), so the key does its default in each other case.
     private def nudgeCommand(label: String, key: String, dx: Int, dy: Int) =
       Command(
         label,
         () => state.nudgeSelection(dx, dy),
-        _ => state.hasFreeLayoutNow && state.hasSelectedNodesNow,
+        _ => state.hasSelectedNodesNow,
         shortcut = Some(Shortcut(key, shift = true)),
-        description = Some(s"$label: move the selected nodes of a free layout by one step of the grid")
+        description = Some(s"$label: move the selected nodes of a free layout by one step of the grid"),
+        effect = CommandEffects.nudge
       )
     val nudgeLeft  = nudgeCommand("Nudge left", "ArrowLeft", -1, 0)
     val nudgeRight = nudgeCommand("Nudge right", "ArrowRight", 1, 0)
@@ -843,28 +940,32 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.recordCells.insertSibling(after = true),
       cellSelected,
       shortcut = Some(Shortcut("|")),
-      description = Some("Insert an empty record cell after the selected cell")
+      description = Some("Insert an empty record cell after the selected cell"),
+      effect = CommandEffects.graph
     )
 
     val insertCellBefore = Command(
       "Insert cell before",
       () => state.recordCells.insertSibling(after = false),
       cellSelected,
-      description = Some("Insert an empty record cell before the selected cell")
+      description = Some("Insert an empty record cell before the selected cell"),
+      effect = CommandEffects.graph
     )
 
     val splitCell = Command(
       "Split cell",
       () => state.recordCells.splitSelectedCell(),
       recordCellSelected,
-      description = Some("Split the selected cell perpendicular to its group ({…} nesting)")
+      description = Some("Split the selected cell perpendicular to its group ({…} nesting)"),
+      effect = CommandEffects.graph
     )
 
     val removeCell = Command(
       "Remove cell",
       () => { state.recordCells.removeSelectedCell(); () },
       cellSelected,
-      description = Some("Remove the selected record cell (html tables: clear the cell)")
+      description = Some("Remove the selected record cell (html tables: clear the cell)"),
+      effect = CommandEffects.graph
     )
 
     // ── Html-table cells: true grid operations ────────────────────────────
@@ -872,35 +973,40 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       "Insert row above",
       () => state.recordCells.insertHtmlRow(below = false),
       htmlCellSelected,
-      description = Some("Insert a row of empty cells above the selected table cell")
+      description = Some("Insert a row of empty cells above the selected table cell"),
+      effect = CommandEffects.graph
     )
 
     val insertRowBelow = Command(
       "Insert row below",
       () => state.recordCells.insertHtmlRow(below = true),
       htmlCellSelected,
-      description = Some("Insert a row of empty cells below the selected table cell")
+      description = Some("Insert a row of empty cells below the selected table cell"),
+      effect = CommandEffects.graph
     )
 
     val deleteTableRow = Command(
       "Delete row",
       () => state.recordCells.deleteHtmlRow(),
       htmlCellSelected,
-      description = Some("Delete the selected table cell's row")
+      description = Some("Delete the selected table cell's row"),
+      effect = CommandEffects.graph
     )
 
     val deleteTableCol = Command(
       "Delete column",
       () => state.recordCells.deleteHtmlCol(),
       htmlCellSelected,
-      description = Some("Delete the selected table cell's column")
+      description = Some("Delete the selected table cell's column"),
+      effect = CommandEffects.graph
     )
 
     val editRecordLabelRaw = Command(
       "Edit record label (raw)",
       () => state.selection.editSelectedLabel(),
       canSplitRecordVisible,
-      description = Some("Edit the record's whole label as raw record syntax")
+      description = Some("Edit the record's whole label as raw record syntax"),
+      effect = CommandEffects.graph
     )
 
   object headers:
@@ -1080,6 +1186,22 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
     val isSymbol = sh.key.length == 1 && !sh.key.head.isLetterOrDigit
     if isSymbol then sh.copy(key = keyLower, shift = false) else sh.copy(key = keyLower)
 
+  /** The inputs that decide which commands the palette and the menus offer: the selection and the context of the
+    * commands (ADR 0005, "Commands").
+    *
+    * The signal also changes with the selected cell, the graph and the bend points, because some selection rules
+    * read them (`cellSelected`, `canSplitVisible`, `resetArrowRoute`). Before, the menus recomputed only when the
+    * selection changed: after Freeze, the Actions menu still offered Freeze and not Arrange.
+    */
+  lazy val offerInputs: Signal[(ElementIds, CommandContext)] =
+    state.selection.signal
+      .combineWith(state.commandContext, state.selectedCellV.signal, state.fullGraph, state.activeBends)
+      .map((selection, context, _, _, _) => (selection, context))
+
+  /** True when the palette, the menus and the key offer `cmd` now. */
+  def offeredNow(cmd: Command[?]): Boolean =
+    cmd.offered(state.selection.now(), state.commandContextNow())
+
   val byShortcut: Map[Shortcut, Command[Any]] =
     byHeader.values.flatten
       .collect { case c @ Command(shortcut = Some(sh)) => normalizeShortcut(sh) -> c }
@@ -1132,11 +1254,13 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
     if isPasteShortcut then return
 
     val sh = normalizeShortcut(Shortcut(ev.key, ev.shiftKey, ev.metaKey, ev.altKey, ev.ctrlKey))
-    // A shortcut only fires — and only CONSUMES the key — when its command is
-    // applicable (same isVisible gate the palette uses). Swallowing keys for
-    // inapplicable commands broke browser defaults: bare arrow keys with an
-    // empty selection used to kill scrolling of the focused canvas pane.
-    for cmd <- byShortcut.get(sh) if cmd.isVisible(state.selection.now()) do
+    // A shortcut only fires — and only CONSUMES the key — when the palette and
+    // the menus offer its command: the selection rule and the effect (ADR 0005).
+    // A key of a command with no effect does nothing, and the browser gets it.
+    // Swallowing keys for inapplicable commands broke browser defaults: bare
+    // arrow keys with an empty selection used to kill scrolling of the focused
+    // canvas pane.
+    for cmd <- byShortcut.get(sh) if offeredNow(cmd) do
       // Prevent default for all handled shortcuts so the pressed key
       // does not leak into newly-focused inputs (e.g. New Node label dialog)
       ev.preventDefault()
