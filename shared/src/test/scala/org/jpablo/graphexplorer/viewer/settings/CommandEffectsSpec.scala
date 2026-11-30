@@ -42,8 +42,9 @@ class CommandEffectsSpec extends FunSuite:
       manualLayout: Boolean = false,
       graph:        GraphFacts = someGraph,
       canUndo:      Boolean = false,
-      canRedo:      Boolean = false
-  ) = CommandContext(language, drawing, manualLayout, graph, canUndo, canRedo)
+      canRedo:      Boolean = false,
+      sourceParses: Boolean = true
+  ) = CommandContext(language, drawing, manualLayout, graph, canUndo, canRedo, sourceParses)
 
   /** The contexts of a diagram with a graph, in each language and with each drawer, the mode and the layout. */
   private val contexts: List[CommandContext] =
@@ -52,7 +53,8 @@ class CommandEffectsSpec extends FunSuite:
       (drawing, stored) <- List(dotAuto -> false, manual -> true, mermaid -> false, mermaid -> true, threeD -> false,
         threeD -> true, Drawing(Drawer.GraphvizViz(Layout.neato), Mode.Auto) -> false)
       undo <- List(false, true)
-    yield ctx(language, drawing, stored, someGraph, undo, !undo)
+      parses <- List(true, false)
+    yield ctx(language, drawing, stored, someGraph, undo, !undo, parses)
 
   private val named: List[(String, CommandRule)] = List(
     "graph"             -> graph,
@@ -139,6 +141,38 @@ class CommandEffectsSpec extends FunSuite:
   test("the history commands do not read the language"):
     val c = ctx(language = Language.MermaidRenderOnly, drawing = mermaid, canUndo = true, canRedo = true)
     assert(undo.applies(c) && redo.applies(c), "the history commands do not apply in a render-only diagram")
+
+  // ---------------------------------------------------------------- a failed parse
+
+  test("a source that does not parse offers no command that reads or changes the graph"):
+    // After a failed parse, the app keeps a placeholder graph out of sync with the source, and it refuses each edit
+    // of the graph (`InternalPhases.graphEditApplies`). The language is not render-only.
+    for
+      language <- List(Language.Dot, Language.MermaidFlowchart)
+      (drawing, stored) <- List(dotAuto -> false, manual -> true, mermaid -> false, mermaid -> true)
+      c = ctx(language, drawing, stored, someGraph.copy(hidden = true, expandedGroups = true), sourceParses = false)
+      (name, rule) <- named if name != "undo" && name != "redo"
+    do
+      rule.effect(c) match
+        case Effect.Inactive(reason, fix) =>
+          assertEquals(fix, Fix.Hide, s"$name in $c")
+          // A reason of the language comes first (Match width in a Mermaid flowchart).
+          val byLanguage = rule.effect(c.copy(sourceParses = true)) == Effect.Inactive(reason, fix)
+          assert(byLanguage || reason.text.contains("does not parse"), s"$name in $c has the reason ${reason.text}")
+        case Effect.Applies => fail(s"$name applies when the source does not parse: $c")
+
+  test("a render-only diagram gives its own reason, also when the source does not parse"):
+    graph.effect(ctx(language = Language.MermaidRenderOnly, drawing = mermaid, sourceParses = false)) match
+      case Effect.Inactive(reason, _) => assert(reason.text.contains("no graph"), reason.text)
+      case Effect.Applies             => fail("a graph command applies in a render-only diagram")
+
+  test("the history commands do not read whether the source parses"):
+    val c = ctx(canUndo = true, canRedo = true, sourceParses = false)
+    assert(undo.applies(c) && redo.applies(c), "the history commands do not apply after a failed parse")
+
+  test("law 3: a rule that does not name the source does not change when the source parses or not"):
+    for (name, rule) <- named if !rule.dims.contains(CommandRule.On.Source); c <- contexts do
+      assertEquals(rule.effect(c.copy(sourceParses = !c.sourceParses)), rule.effect(c), s"$name with the parse in $c")
 
   test("Match width has an effect only in a DOT source"):
     assert(matchWidth.applies(ctx()), "Match width in DOT")

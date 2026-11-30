@@ -139,8 +139,8 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
           Option.when(sel.selectedIndex >= 0)(sel.options(sel.selectedIndex).textContent.trim)
         .getOrElse("")
       settled(view.shown("overlap") && selected.nonEmpty).flatMap: _ =>
-        check(selected == "Default: allow overlaps", s"neato shows '$selected'")
+        check(selected == "Default (allow overlaps)", s"neato shows '$selected'")
         view.pickEngine("fdp")
         settled(selected.contains("fdp")).map: _ =>
-          check(selected == "Default: fdp removes the overlaps with its own step", s"fdp shows '$selected'")
+          check(selected == "Default (fdp removes)", s"fdp shows '$selected'")
           check(!view.state.sourceText.now().contains("overlap"), s"the source has an overlap value: ${view.state.sourceText.now()}")

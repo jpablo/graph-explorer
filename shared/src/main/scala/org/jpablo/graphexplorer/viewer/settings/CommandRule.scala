@@ -62,6 +62,9 @@ object GraphFacts:
   * @param graph        the facts of the graph of the view
   * @param canUndo      the history has a step to undo
   * @param canRedo      the history has a step to redo
+  * @param sourceParses the last parse of the source did not fail. After a failed parse, the app keeps a placeholder
+  *                     graph that is out of sync with the source, and it refuses each edit of the graph until a parse
+  *                     succeeds. While a parse runs, the value of the last parse stays.
   */
 final case class CommandContext(
     language:     Language,
@@ -69,7 +72,8 @@ final case class CommandContext(
     manualLayout: Boolean = false,
     graph:        GraphFacts = GraphFacts.empty,
     canUndo:      Boolean = false,
-    canRedo:      Boolean = false
+    canRedo:      Boolean = false,
+    sourceParses: Boolean = true
 ) derives CanEqual
 
 /** When a command has an effect (ADR 0005, "Commands").
@@ -107,11 +111,12 @@ object CommandRule:
     * comes first.
     */
   enum On derives CanEqual:
-    case Language, Drawer, Mode, Layout, Graph, History
+    case Language, Source, Drawer, Mode, Layout, Graph, History
 
     /** The dimension of a setting that gives the general reason (see [[Reason]]). */
     def setting: Dim = this match
       case Language => Dim.Language
+      case Source   => Dim.Language
       case Drawer   => Dim.Drawer
       case Mode     => Dim.Mode
       case Layout   => Dim.Mode
@@ -131,7 +136,13 @@ object CommandRule:
     * placeholder graph, and it refuses each edit of the graph.
     */
   val hasGraph: CommandRule =
-    when(On.Language, _.language != Language.MermaidRenderOnly, "This kind of diagram has no graph.")
+    when(On.Language, _.language != Language.MermaidRenderOnly, "This kind of diagram has no graph.") && sourceParses
+
+  /** The last parse of the source did not fail. After a failed parse, the app keeps a placeholder graph, and it
+    * refuses each edit of the graph until the source parses again.
+    */
+  lazy val sourceParses: CommandRule =
+    when(On.Source, _.sourceParses, "The source does not parse, so the diagram has no graph now. Fix the source.")
 
   /** The source is in one of the languages `ls`. */
   def inLanguages(why: String, ls: Language*): CommandRule =

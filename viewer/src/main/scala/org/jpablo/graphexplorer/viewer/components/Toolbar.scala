@@ -239,6 +239,13 @@ def Toolbar(
       cls := "navbar-center gap-2",
       div(
         cls := "flex-nowrap",
+        // A command with no effect hides (ADR 0005, "Commands"). Examples: a render-only diagram has no graph, and a
+        // source that does not parse has only a placeholder graph. The menu of shapes adds a node too, so it hides
+        // with the button.
+        display <-- views
+          .flatMapSwitch(v => v.commands.offerInputs.map((s, c) => v.commands.all.newNode.offered(s, c)))
+          .distinct
+          .map(if _ then "" else "none"),
         Tooltip(
           viewTip(_.commands.all.newNode.labelWithShortcut),
           cls := TooltipPos.bottom,
@@ -249,8 +256,6 @@ def Toolbar(
               case svg: ReactiveSvgElement[SVG] => span(svg)
               case str: String                  => span(str)
             ,
-            // A render-only diagram has no graph, so New node has no effect there (ADR 0005, "Commands").
-            disabled <-- views.flatMapSwitch(v => v.commands.offerInputs.map((s, c) => !v.commands.all.newNode.offered(s, c))).distinct,
             onClick(_.sample(views)) --> (_.commands.all.newNode.execute())
           ).tiny
         ),

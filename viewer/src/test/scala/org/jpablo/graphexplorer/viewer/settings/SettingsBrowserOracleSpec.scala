@@ -5,7 +5,7 @@ import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.{RenderOptions, VizJS}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
-import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidPrinter, MermaidRenderer}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidPrinter, MermaidRenderer, MermaidShape}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.RealMermaid.oneByOne
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, Layout, NodeSep, Overlap, Shape}
@@ -487,6 +487,66 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
   test("the Diagram rules agree with the drawings of Mermaid, for a Mermaid flowchart"):
     // After an edit, the app writes the text of the flowchart, and Mermaid draws that text.
     checked(diagramDrawerMismatches(mermaidSource, mermaidDrawing, Language.MermaidFlowchart, flowchartText, "Mermaid, a flowchart"))
+
+  // ------------------------------------------------------------------ the nodes with Mermaid
+
+  /** The shapes of the node oracle with Mermaid: the box (the representative of the golden file), and two shapes that
+    * Mermaid draws exactly and that are not a box. The Corner rows read the shape.
+    */
+  private val mermaidNodeShapes = List(Shape.box, Shape.ellipse, Shape.diamond)
+
+  /** The SVG `svg` with only the end points of the curves of each path, rounded to one decimal. Mermaid draws some
+    * figures (for example the ellipse) with rough.js, and a curve of rough.js has control points with a random part.
+    * The end points of each segment are on the figure, so two drawings of one figure have the same end points.
+    */
+  private def endPointsOnly(svg: String): String =
+    val number  = """-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?""".r
+    val command = """([MmLlHhVvCcSsQqTtAaZz])([^MmLlHhVvCcSsQqTtAaZz]*)""".r
+    def num(d: Double): String = (math.round(d * 10) / 10.0).toString
+    def ends(d: String): String =
+      command.findAllMatchIn(d).toList.map: m =>
+        val c    = m.group(1)
+        val args = number.findAllIn(m.group(2)).toList.map(_.toDouble)
+        def last(n: Int, to: String) = args.grouped(n).map(g => s"$to ${g.takeRight(2).map(num).mkString(" ")}").mkString(" ")
+        c match
+          case "C" => last(6, "L")
+          case "c" => last(6, "l")
+          case "S" | "Q" => last(4, "L")
+          case "s" | "q" => last(4, "l")
+          case _ => (c :: args.map(num)).mkString(" ")
+      .mkString(" ")
+    """(\sd=")([^"]*)(")""".r.replaceAllIn(svg, m => Regex.quoteReplacement(m.group(1) + ends(m.group(2)) + m.group(3)))
+
+  /** The mismatches of the node rows with real Mermaid, for a source in `language`. A DOT source: the app prints the
+    * graph as a flowchart, and Mermaid draws it. A Mermaid flowchart: after an edit, the app writes the text of the
+    * flowchart, and Mermaid draws that text. The context comes from the graph of the probe, as the app makes it
+    * (`Contexts.element`).
+    */
+  private def mermaidNodeMismatches(language: Language): Future[List[String]] =
+    val source: Draw =
+      if language == Language.Dot then mermaid
+      else dot => mermaidSource(MermaidPrinter.graphToText(graphOf(dot), omitInternal = true))
+    val draw: Draw = dot => source(dot).map(_.map(endPointsOnly))
+    // The two Shape rows are not here. The shape palette has its own oracles (`MermaidShapePreviewSpec` and the
+    // palette tests above): a pick of a Mermaid figure writes its DOT form and its name together (`MermaidShapes.pick`),
+    // and the Mermaid Shape row replaces the Shape row in a flowchart that Mermaid draws.
+    val shapeRows = Set(Shape.attrId.value, MermaidShape.attrId.value)
+    val checks =
+      for
+        shape <- mermaidNodeShapes
+        s     <- Settings.node if s.probe.values.nonEmpty && !shapeRows.contains(s.id.value)
+      yield (shape, s)
+    oneByOne(checks): (shape, s) =>
+      val text = (extra: Seq[(String, String)]) => Probe.nodeText(shape.toString, "Node label", s.probe.base ++ extra)
+      val c    = Contexts.element(mermaidDrawing, language, graphOf(text(Nil)), NodeId("n")).get
+      mismatchF(draw, s, c, s"Mermaid, $language, $shape", text)
+    .map(_.flatten.toList)
+
+  test("the node rules agree with the drawings of Mermaid, for a DOT source"):
+    checked(mermaidNodeMismatches(Language.Dot))
+
+  test("the node rules agree with the drawings of Mermaid, for a Mermaid flowchart"):
+    checked(mermaidNodeMismatches(Language.MermaidFlowchart))
 
   test("the Diagram rules agree with the drawings of the Manual mode, for a Mermaid flowchart"):
     // Graphviz draws the flowchart with the graph attributes that the text keeps. Graphviz ignores the Mermaid rows.

@@ -90,6 +90,7 @@ object MermaidReads:
     val id = attr.attrId.value
     if kind == Kind.Node && id == MermaidShape.attrId.value then mermaidShapes
     else if kind == Kind.Node && id == Shape.attrId.value then option.filterNot(exact).fold(graphvizShapes)(onlyGraphviz)
+    else if kind == Kind.Node && id == CornerStyle.attrId.value then nodeCorner(option)
     else if kind == Kind.Diagram then
       theme.collectFirst { case (k, what) if k.value == id => Rule.drawers(_ == Drawer.Mermaid, what) }.getOrElse:
         if reads(kind, attr.attrId) then Rule.always
@@ -101,6 +102,18 @@ object MermaidReads:
           val drawn = option.fold(reads(kind, attr.attrId))(o => readsOption(kind, attr, o))
           if drawn then Rule.always
           else Rule.drawers(_ != Drawer.Mermaid, option.fold("this setting")(o => s"this value ($o)"))
+
+  /** The Corner row of a node and its options, with Mermaid. The printer writes only the rounded corners of a box: the
+    * round brackets `( )` (`MermaidShapes.formOf`). Mermaid draws no diagonals, and no corner of another shape. Real
+    * Mermaid 11.12 shows this (`SettingsBrowserOracleSpec`, the node rules with Mermaid). A node with no shape is a
+    * box.
+    */
+  private def nodeCorner(option: Option[String]): Rule =
+    val roundedBox =
+      Rule.drawersWhy(_ != Drawer.Mermaid, _ => "Mermaid draws the rounded corners only on a box.") ||
+        Rule.onlyShapes("rounded corners", Shape.box)
+    if option.contains(CornerStyle.diagonals.toString) then Rule.drawers(_ != Drawer.Mermaid, "this value (diagonals)")
+    else roundedBox
 
   /** The value of the row `attr` that Mermaid draws for the option `option` of an arrow end or stroke: the DOT value
     * that the Mermaid reader gives for its mark (`MermaidLinks`). The value is `option` when the option is exact. None

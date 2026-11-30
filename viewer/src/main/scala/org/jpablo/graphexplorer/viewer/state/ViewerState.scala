@@ -791,10 +791,28 @@ case class ViewerState(
     */
   lazy val commandContext: Signal[settings.CommandContext] =
     settingsLanguage
-      .combineWithFn(settingsDrawing, layout.signal.map(_.isManual).distinct, commandGraphFacts, history.canUndo, history.canRedo)(
-        settings.CommandContext.apply
-      )
+      .combineWithFn(
+        settingsDrawing,
+        layout.signal.map(_.isManual).distinct,
+        commandGraphFacts,
+        history.canUndo,
+        history.canRedo,
+        sourceParses
+      )(settings.CommandContext.apply)
       .distinct
+
+  /** False after a failed parse of the source, until a parse succeeds (ADR 0005, "Commands"). The graph is then a
+    * placeholder, and the app refuses each edit of it.
+    *
+    * Each parse sets the status to Loading first. While the status is Loading, the signal keeps its last answer. Thus
+    * the menus and the New node button do not change at each key in the editor.
+    */
+  private lazy val sourceParses: Signal[Boolean] =
+    def parses(last: Boolean, status: DiagramLoadStatus): Boolean = status match
+      case DiagramLoadStatus.Loading   => last
+      case DiagramLoadStatus.Failed(_) => false
+      case _                           => true
+    loadStatus.signal.scanLeft(parses(true, _))(parses).distinct
 
   private lazy val commandContextObs = commandContext.observe
 

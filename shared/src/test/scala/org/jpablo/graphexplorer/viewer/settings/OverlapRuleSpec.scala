@@ -92,8 +92,16 @@ class OverlapRuleSpec extends FunSuite:
     // `overlap=true`. fdp draws as none of the values. `SettingsBrowserOracleSpec` checks this.
     readers.filter(_ != Layout.fdp).foreach: e =>
       assertEquals(Overlap.drawnDefault(GraphvizViz(e)), Some(Overlap.`true`), s"no value in $e")
-      assertEquals(Overlap.noValueLabel(GraphvizViz(e)), "Default: allow overlaps", s"no value in $e")
+      assertEquals(Overlap.noValueLabel(GraphvizViz(e)), "Default (allow overlaps)", s"no value in $e")
     assertEquals(Overlap.drawnDefault(GraphvizViz(Layout.fdp)), None)
-    assertEquals(Overlap.noValueLabel(GraphvizViz(Layout.fdp)), "Default: fdp removes the overlaps with its own step")
+    assertEquals(Overlap.noValueLabel(GraphvizViz(Layout.fdp)), "Default (fdp removes)")
+
+  test("each label of the row is short enough to show in full in the select of the Diagram panel"):
+    // The select of the panel has about 130 px for its text, at 11 px (measured on 2026-11-30 in the browser). A label
+    // of 24 characters is about 120 px. Before, the label "Default: fdp removes the overlaps with its own step" was cut.
+    val noValue = readers.map(e => Overlap.noValueLabel(GraphvizViz(e)))
+    val labels  = Overlap.valuesWithLabel.map(_._1).toList ++ noValue
+    val long    = labels.filter(_.length > 24)
+    assert(long.isEmpty, s"these labels are longer than 24 characters: $long")
 
 end OverlapRuleSpec

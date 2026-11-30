@@ -517,23 +517,27 @@ object Overlap extends DotAttributeEnum[Overlap]:
     case Drawer.GraphvizViz(Layout.fdp) => None
     case _                              => Some(`true`)
 
-  /** The text of the row when the diagram has no value: what the drawer `d` does then. */
+  /** The text of the row when the diagram has no value: what the drawer `d` does then. With no value, fdp removes the
+    * overlaps with a step of its own.
+    */
   def noValueLabel(d: Drawer): String = drawnDefault(d) match
-    case Some(v) => s"Default: ${valuesWithLabel.find(_._2 == v).fold(v.toString)(_._1.toLowerCase)}"
-    case None    => "Default: fdp removes the overlaps with its own step"
+    case Some(v) => s"Default (${valuesWithLabel.find(_._2 == v).fold(v.toString)(_._1.toLowerCase)})"
+    case None    => "Default (fdp removes)"
+
+  // Each label has 24 characters or less, so that the select of the Diagram panel shows it in full (`OverlapRuleSpec`).
   override val valuesWithLabel = Array(
     // The label does not say "default": with no value, fdp removes the overlaps (see `noValueLabel`).
     ("Allow overlaps", `true`),
     ("Remove overlaps", `false`),
     ("Scale up the layout", scale),
-    ("Scale up x and y separately", scalexy),
-    ("Move the nodes as little as possible", vpsc),
+    ("Scale x and y separately", scalexy),
+    ("Move nodes the least", vpsc),
     ("Keep the node order", ortho),
-    ("Keep the node order, x first", orthoxy),
-    ("Keep the node order, y first", orthoyx),
-    ("Keep the node order loosely", portho),
-    ("Keep the node order loosely, x first", porthoxy),
-    ("Keep the node order loosely, y first", porthoyx)
+    ("Keep the order, x first", orthoxy),
+    ("Keep the order, y first", orthoyx),
+    ("Keep the order loosely", portho),
+    ("Loose order, x first", porthoxy),
+    ("Loose order, y first", porthoyx)
   )
 
 object Pad extends DotAttributeSimple[Double]:

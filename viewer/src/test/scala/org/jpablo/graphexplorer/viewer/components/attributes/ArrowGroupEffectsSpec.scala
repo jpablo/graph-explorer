@@ -74,6 +74,17 @@ class ArrowGroupEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
         val all = r.querySelectorAll("li > [data-gx-option]")
         (0 until all.length).map(all(_)).filter(_.closest(".hidden") == null).map(_.getAttribute("data-gx-option")).toList
 
+    /** The options of the row `attr` that show, with the kind of their preview: "mermaid" for a preview of what Mermaid
+      * draws, "graphviz" for another preview.
+      */
+    def previews(attr: String): List[(String, String)] =
+      rowOf(attr).toList.flatMap: r =>
+        val all = r.querySelectorAll("li > [data-gx-option]")
+        (0 until all.length).map(all(_)).filter(_.closest(".hidden") == null).map: o =>
+          val kind = if o.querySelector(".mermaid-arrow-preview") != null then "mermaid" else "graphviz"
+          o.getAttribute("data-gx-option") -> kind
+        .toList
+
     /** The section separators and the Reset button that show. */
     def separators: Int =
       val all = box.querySelectorAll(".attr-cluster-sep")
@@ -199,6 +210,22 @@ class ArrowGroupEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
       settled(view.shown("arrowhead") && !view.offered("arrowhead").contains("odot")).map: _ =>
         check(view.offered("arrowhead") == List("none", "vee", "dot", "tee"), s"the heads are ${view.offered("arrowhead")}")
         check(!view.offered("arrowtail").contains("box"), s"the tails are ${view.offered("arrowtail")}")
+
+  test("with Mermaid, the Head, Tail and Style options show what Mermaid draws; with Graphviz, the Graphviz glyphs"):
+    withToolbar("effects-arrow-mermaid-previews", "digraph G {\n  a -> b [label=\"L\"]\n  b -> c\n}"): view =>
+      view.state.metadata.renderer.set(Some("mermaid"))
+      view.select(view.arrow("a", "b"))
+      settled(view.shown("arrowhead") && view.offered("arrowhead").size == 4).flatMap: _ =>
+        check(view.offered("arrowhead").size == 4, s"precondition: Mermaid offers the heads ${view.offered("arrowhead")}")
+        for attr <- List("arrowhead", "arrowtail", "style") do
+          // The invisible stroke draws nothing in Mermaid: its option keeps the "no line" icon.
+          val wrong = view.previews(attr).filter((v, kind) => kind != "mermaid" && v != "invis")
+          check(wrong.isEmpty, s"with Mermaid, these $attr options show no Mermaid preview: $wrong")
+        view.state.metadata.renderer.set(Some("graphviz"))
+        settled(view.offered("arrowhead").size == 15).map: _ =>
+          for attr <- List("arrowhead", "arrowtail", "style") do
+            val wrong = view.previews(attr).filter(_._2 == "mermaid")
+            check(wrong.isEmpty, s"with Graphviz, these $attr options show a Mermaid preview: $wrong")
 
   test("a node in the 3D view shows no row, no separator and no Reset button"):
     withToolbar("effects-node-3d", "digraph G {\n  a -> b\n}"): view =>
