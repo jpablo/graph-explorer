@@ -16,12 +16,13 @@ import org.scalajs.dom
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
-/** The panels read the effects of the settings from the state (ADR 0005, "The first slice").
+/** The panels read the effects of the settings from the state (ADR 0005, "The first slice", with the decision of
+  * 2026-11-29: a row with no effect hides).
   *
-  *   - A DOT diagram in the Manual mode shows Direction, Rank gap and Routing disabled, with the reason.
-  *   - A set `rankdir` in the Manual mode shows the inactive mark, and no Remove button.
-  *   - A node with `shape=ellipse` shows Sides and Orientation disabled.
-  *   - A selection of a box and an ellipse keeps Orientation enabled, with a note.
+  *   - A DOT diagram in the Manual mode hides Direction, Rank gap and Routing. The source sets `rankdir`: the row hides
+  *     too, and the value stays in the source. The automatic layout shows the rows again.
+  *   - A node with `shape=ellipse` hides Sides and Orientation.
+  *   - A selection of a box and an ellipse shows Orientation, with a note.
   */
 class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
 
@@ -36,11 +37,12 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
   private val shapes  = "digraph G {\n  a [shape=ellipse]\n  b [shape=box]\n  c [shape=hexagon]\n  a -> b\n  b -> c\n}"
 
   private final class View(val state: ViewerState, val box: dom.html.Element):
+    def rowOf(attr: String): Option[dom.Element] = Option(box.querySelector(s"[data-gx-attr='$attr']"))
     def row(attr: String): dom.Element =
-      Option(box.querySelector(s"[data-gx-attr='$attr']")).getOrElse(fail(s"no $attr row: ${box.innerHTML.take(800)}"))
-    def disabled(attr: String): Boolean = row(attr).getAttribute("aria-disabled") == "true"
-    def reason(attr: String): String    = Option(row(attr).querySelector(".gx-row-reason")).fold("")(_.textContent)
-    def has(attr: String, sel: String): Boolean = row(attr).querySelector(sel) != null
+      rowOf(attr).getOrElse(throw AssertionError(s"no $attr row: ${box.innerHTML.take(800)}"))
+    /** True when the row is in the DOM and no ancestor has the hidden state. */
+    def shown(attr: String): Boolean = rowOf(attr).exists(_.closest(".hidden") == null)
+    def note(attr: String): Option[String] = rowOf(attr).flatMap(r => Option(r.querySelector(".gx-row-note"))).map(_.textContent)
 
   private def withView(name: String, source: String)(mount: ViewerState => com.raquo.laminar.nodes.ReactiveElement.Base)(
       body: View => Future[Unit]
@@ -63,35 +65,39 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   private def settled(condition: => Boolean): Future[Unit] = Waits.settle(condition, timeoutMs = 10000)
 
-  test("the Manual mode disables Direction, Rank gap and Routing with the reason, and keeps Background"):
+  test("the Manual mode hides Direction, Rank gap and Routing, also a set rankdir, and keeps Background"):
     withView("effects-manual", diagram)(s => div(DiagramAttributesViews.forFormat(DiagramFormat.DOT, s))): view =>
-      check(!view.disabled("rankdir"), "Direction is disabled before the Manual mode")
+      check(view.shown("rankdir"), "Direction is hidden before the Manual mode")
       view.state.freezeLayout()
-      settled(view.disabled("rankdir")).map: _ =>
+      settled(!view.shown("rankdir")).flatMap: _ =>
         List("rankdir", "ranksep", "splines").foreach: attr =>
-          check(view.disabled(attr), s"$attr is not disabled in the Manual mode")
-          check(view.reason(attr).contains("Manual mode"), s"$attr shows the reason '${view.reason(attr)}'")
-        check(!view.disabled("bgcolor"), "Background is disabled in the Manual mode")
-        // The source sets rankdir: the row shows the inactive mark, and no Remove button (the fix is Arrange).
-        check(view.has("rankdir", ".gx-inactive-mark"), "the set rankdir has no inactive mark")
-        check(!view.has("rankdir", "button.gx-remove-inactive"), "the suspended rankdir has a Remove button")
+          check(!view.shown(attr), s"$attr shows in the Manual mode")
+        check(view.shown("bgcolor"), "Background is hidden in the Manual mode")
+        check(view.box.querySelector(".gx-inactive-mark, button.gx-remove-inactive, .gx-row-reason") == null, "the panel shows an old mark")
+        // The row hides, but the value stays in the source.
+        check(view.state.sourceText.now().contains("rankdir=LR"), s"the source lost rankdir: ${view.state.sourceText.now()}")
+        view.state.arrangeLayout()
+        settled(view.shown("rankdir")).map: _ =>
+          List("rankdir", "ranksep", "splines").foreach: attr =>
+            check(view.shown(attr), s"$attr is hidden after the automatic layout comes back")
 
-  test("a node with shape=ellipse shows Sides and Orientation disabled"):
+  test("a node with shape=ellipse hides Sides and Orientation"):
     withView("effects-ellipse", shapes)(s => AttributesToolbar(Signal.fromValue("d"), Commands(s, RouterCommands(Router())), s)): view =>
       view.state.selection.set(ElementIds.from(NodeId("a")))
-      settled(view.box.querySelector("[data-gx-attr='orientation']") != null).map: _ =>
-        check(view.disabled("orientation"), "Orientation is enabled on an ellipse")
-        check(view.disabled("sides"), "Sides is enabled on an ellipse")
-        check(view.reason("orientation").contains("ellipse"), s"the reason is '${view.reason("orientation")}'")
-        check(!view.disabled("fillcolor"), "Fill is disabled on an ellipse")
+      settled(view.shown("fillcolor") && !view.shown("orientation") && !view.shown("sides")).map: _ =>
+        check(view.shown("fillcolor"), "Fill is hidden on an ellipse")
+        check(!view.shown("orientation"), "Orientation shows on an ellipse")
+        check(!view.shown("sides"), "Sides shows on an ellipse")
+        check(view.box.querySelector(".gx-inactive-mark, button.gx-remove-inactive, .gx-row-reason") == null, "the toolbar shows an old mark")
 
-  test("a selection of a box and an ellipse keeps Orientation enabled, with a note; a box and a hexagon need no note"):
+  test("a selection of a box and an ellipse shows Orientation, with a note; a box and a hexagon need no note"):
     withView("effects-selection", shapes)(s => AttributesToolbar(Signal.fromValue("d"), Commands(s, RouterCommands(Router())), s)): view =>
       view.state.selection.set(ElementIds(Set(NodeId("a"), NodeId("b"))))
-      settled(view.box.querySelector("[data-gx-attr='orientation'] .gx-row-note") != null).flatMap: _ =>
-        check(!view.disabled("orientation"), "Orientation is disabled on a box and an ellipse")
-        val note = view.row("orientation").querySelector(".gx-row-note").textContent
+      settled(view.note("orientation").isDefined).flatMap: _ =>
+        check(view.shown("orientation"), "Orientation is hidden on a box and an ellipse")
+        val note = view.note("orientation").getOrElse("")
         check(note.contains("No effect on 1 of 2"), s"the note is '$note'")
         view.state.selection.set(ElementIds(Set(NodeId("b"), NodeId("c"))))
-        settled(view.box.querySelector("[data-gx-attr='orientation'] .gx-row-note") == null).map: _ =>
-          check(!view.disabled("orientation"), "Orientation is disabled on a box and a hexagon")
+        settled(view.note("orientation").isEmpty).map: _ =>
+          check(view.shown("orientation"), "Orientation is hidden on a box and a hexagon")
+          check(view.note("orientation").isEmpty, "a box and a hexagon have a note")

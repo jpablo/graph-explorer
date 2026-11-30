@@ -24,8 +24,8 @@ def ToolbarNodesAttributesView(
   val multiSelection = state.selection.signal.map(_.size != 1)
 
   // Each row gets the effect of its setting on the selected nodes (ADR 0005): the shape family of each node, its
-  // text, the engine and the mode. A row with no effect stays in its place, disabled, with the reason. A node with
-  // no label attribute still draws its name, so it has text; only a label set to "" has none.
+  // text, the engine and the mode. A row with no effect hides. A node with no label attribute still draws its name,
+  // so it has text; only a label set to "" has none.
   val builder = RowBuilder(updates, contexts, Kind.Node)
   import builder.{row, rows}
 

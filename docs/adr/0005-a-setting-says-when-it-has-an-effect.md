@@ -97,18 +97,18 @@ Laws (each one is a test):
 4. A setting applies to a multi-selection if it applies to at least one selected element.
 5. The UI, the renderer and the CLI get the drawer from one function.
 
-### What the UI does (the choices of 2026-11-28)
+### What the UI does (the choices of 2026-11-28, changed 2026-11-29)
 
-- **An inactive control is disabled, with the reason.** The control stays in its place, greyed out. The reason shows on hover and in the row. The label editor already uses this pattern (`aria-disabled`, a `title`, and a visible reason). A control is hidden only when the reason is structural: the element kind, or a render-only language. The panels already do that.
-- **A value that is set but inactive stays in the source.** The row shows the value with an "inactive" mark and the reason. When the fix is `RemoveValue`, the row offers a button that removes the value. When the fix is `Arrange` (for example `rankdir` in the Manual mode), the value is suspended, not wrong, so the row offers no removal. A value that comes from a `node [...]` statement shows "from the defaults", with no removal on the element.
-- **A multi-selection.** A row stays enabled if the setting applies to at least one element, with a note such as "No effect on 2 of 5". A change goes to all selected elements.
+- **A control with no effect hides.** The panel shows only the settings that have an effect in the context of now. A change of the context (the engine, the mode, the shape) brings the row back. The panel offers no way to show the hidden rows. (The first slice disabled the control in its place, with the reason. On 2026-11-29 the person decided to hide it.)
+- **A value that is set but has no effect hides too.** The value stays in the source, and the panel does not show it. Example: `rankdir=LR` in the Manual mode. The reason and the fix stay in the rules, for the CLI warnings.
+- **A multi-selection.** A row shows if the setting applies to at least one element, with a note such as "No effect on 2 of 5". A change goes to all selected elements.
 - **The shape palette offers the shapes that the current renderer draws and that the source language can store.**
   - A DOT source drawn by Graphviz: all Graphviz shapes.
   - A Mermaid flowchart drawn by Mermaid: the Mermaid shapes. This needs the parser and the printer to keep the Mermaid shape names (see "Defects found"). Until then, the palette offers the Graphviz shapes that the printer maps to an exact Mermaid shape.
   - A DOT source drawn by Mermaid, or a Mermaid source drawn by Graphviz: only the shapes that both sides support.
-  - A shape that is set but not drawn shows as inactive, with its reason ("Mermaid has no `star` shape. It draws a rectangle.").
-- **The Diagram panel follows the drawer, not the source language.** A Mermaid flowchart in the Manual mode shows the Mermaid theme rows as inactive ("Graphviz draws this diagram"). A DOT source drawn by Mermaid shows the Graphviz layout rows as inactive.
-- **Commands** get an effect next to `isVisible`. `isVisible` keeps the selection rules. The effect disables the command in the palette and the menus, with its reason. The menus recompute when the context changes, not only when the selection changes.
+  - The palette does not offer a shape that the renderer does not draw. A shape that is set but not drawn stays in the source.
+- **The Diagram panel follows the drawer, not the source language.** A Mermaid flowchart in the Manual mode hides the Mermaid theme rows, because Graphviz draws it. A DOT source drawn by Mermaid hides the Graphviz layout rows.
+- **Commands** get an effect next to `isVisible`. `isVisible` keeps the selection rules. A command with no effect hides from the palette and the menus. The menus recompute when the context changes, not only when the selection changes.
 - **The CLI.** After `gx set`, the CLI prints one warning for each value that has no effect, and keeps exit code 0. Example: `warning: rankdir has no effect: the Manual mode places the nodes (run gx arrange to use it)`. The `--json` output gets a `warnings` list.
 
 ### Gaps of the dot port

@@ -476,9 +476,7 @@ def ResetMarker(row: InputAttribute): Button =
 
 def InputLabelWithResetButton(row: InputAttribute): Div =
   val multipleValues = row.inputVar.signal.map(_ == Multiple)
-  // An inactive row has no reset marker: its line under the row offers the removal when the fix is to remove the
-  // value (ADR 0005, `RowEffect`).
-  val resettable = row.isChanged.combineWithFn(row.isInactive)(_ && !_)
+  val resettable = row.isChanged
   div(
     cls := "flex items-center justify-start text-nowrap",
     // The label column is fixed width, so a long name truncates — hover has to give it

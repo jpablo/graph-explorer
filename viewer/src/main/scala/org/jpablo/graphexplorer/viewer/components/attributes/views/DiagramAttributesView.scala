@@ -70,7 +70,7 @@ def DiagramAttributesView(state: ViewerState) =
       rows = rows(
         SectionHeader("Title"),
         labelRow,
-        // With no title, the two rows below are disabled with their reason (ADR 0005).
+        // With no title, the two rows below hide (ADR 0005).
         row(RootGraphLabelLoc, InputType.menuWithExtra(4), label = Some("Position")).copy(options = clusterVerticalAlignmentOptions),
         row(LabelJust, InputType.menuWithExtra(4), label = Some("Align")).copy(options = horizontalAlignmentOptions),
         SectionHeader("Layout"),

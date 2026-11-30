@@ -12,7 +12,7 @@ import org.jpablo.graphexplorer.viewer.widgets.InputType
 sealed trait AttributeRow:
   def hidden: Signal[Boolean]
 
-  /** True when the view hides the row: the view hides it, or its effect has a structural reason (ADR 0005). */
+  /** True when the view hides the row: the view hides it, or the setting has no effect on the selection (ADR 0005). */
   def concealed: Signal[Boolean] = hidden
 
 object AttributeRow:
@@ -25,8 +25,8 @@ object AttributeRow:
       options:          Seq[AttributeRow.RowOption] = Seq.empty,
       default:          Signal[String],
       hidden:           Signal[Boolean],
-      // The effect of the setting on the selection (ADR 0005). An inactive row stays in its place, disabled, with
-      // the reason. A structural reason hides the row.
+      // The effect of the setting on the selection (ADR 0005). A row whose effect is not `Applies` hides, also when
+      // the element has a value for it. The value stays in the source.
       effect:           Signal[SelectionEffect] = Signal.fromValue(SelectionEffect.applies),
       singleRow:        Boolean = false,
       missingRowOption: Option[String => ReactiveElement.Base] = None,
@@ -48,7 +48,7 @@ object AttributeRow:
       customCell: Option[() => ReactiveElement.Base] = None
   ) extends AttributeRow:
     override def concealed: Signal[Boolean] =
-      hidden.combineWithFn(effect)((h, e) => h || e.effect.structural).distinct
+      hidden.combineWithFn(effect)((h, e) => h || !e.effect.applies).distinct
 
   case class InputElement(element: ReactiveElement.Base, hidden: Signal[Boolean] = Signal.fromValue(false)) extends AttributeRow
 
@@ -107,14 +107,6 @@ object AttributeRow:
 
     def combineDefaultBoolean: Signal[Boolean] =
       row.combineDefaultString.map(_ == true.toString)
-
-    /** True when the setting has no effect on the selection (ADR 0005). The row is then disabled in its place. */
-    def isInactive: Signal[Boolean] =
-      row.effect.map(e => !e.effect.applies && !e.effect.structural).distinct
-
-    /** True when the element has a value of its own for the attribute. */
-    def isSet: Signal[Boolean] =
-      row.inputVar.signal.map(_ != AttrStatus.Missing).distinct
 
     /*
      * This method is used to determine if the current value of the attribute is

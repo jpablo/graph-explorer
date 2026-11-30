@@ -4,7 +4,6 @@ import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.*
 import org.jpablo.graphexplorer.viewer.components.attributes.views.RowEffect
-import org.jpablo.graphexplorer.viewer.settings.{Effect, Fix}
 import org.jpablo.graphexplorer.viewer.widgets.*
 import org.jpablo.graphexplorer.viewer.widgets.InputType.number
 
@@ -47,8 +46,7 @@ private def AttributesViewRow(row: InputAttribute) =
           cls := "fieldset-label fieldset-input",
           title <-- row.effect.map(RowEffect.titleText(row, _)),
           span(row.label),
-          buildInputCell(row).amend(RowEffect.inert(row)),
-          RowEffect.mark(row)
+          buildInputCell(row)
         )
       )
 
@@ -56,11 +54,10 @@ private def AttributesViewRow(row: InputAttribute) =
       Seq(
         div(
           cls := "attr-control",
-          // An inactive control keeps its place, disabled, with the reason in the title (ADR 0005).
+          // A control with no effect hides (ADR 0005). The title has the note of a selection.
           title <-- row.effect.map(RowEffect.titleText(row, _)),
-          buildInputCell(row).amend(RowEffect.inert(row)),
-          changedMarker(row),
-          RowEffect.mark(row)
+          buildInputCell(row),
+          changedMarker(row)
         )
       )
 
@@ -75,14 +72,7 @@ private def AttributesViewRow(row: InputAttribute) =
   * for "reset this attribute", in all three places.
   */
 private def changedMarker(row: InputAttribute) =
-  // An inactive value keeps the marker only when the fix is to remove it (ADR 0005). A value that the Manual mode
-  // suspends gets no removal.
-  val removable = row.effect.map:
-    _.effect match
-      case Effect.Applies          => true
-      case Effect.Inactive(_, fix) => fix == Fix.RemoveValue
-  child.maybe <-- row.isChanged.combineWithFn(removable): (changed, ok) =>
-    Option.when(changed && ok)(ResetMarker(row))
+  child.maybe <-- row.isChanged.map(changed => Option.when(changed)(ResetMarker(row)))
 
 private def buildInputCell(row: InputAttribute) =
   row.inputType match

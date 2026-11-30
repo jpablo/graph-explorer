@@ -2099,46 +2099,15 @@ svg:not([data-gx-dark]) rect.gx-sheet {
 }
 
 // --- ADR 0005: a setting says when it has an effect ---
-// An inactive row stays in its place, greyed out, with its reason in the line under it (RowEffect). The control is
-// `inert`, so it takes no click and no focus.
+// A row with no effect hides. The line under a row has the note of a selection (RowEffect).
 .fieldset.hidden {
   display: none;
-}
-
-.gx-inactive {
-  .attr-value,
-  .fieldset-input,
-  .attr-control > :first-child,
-  > .fieldset-label > input {
-    @apply opacity-40;
-  }
-
-  .attr-row > :first-child,
-  .fieldset-label > div:first-child {
-    @apply opacity-60;
-  }
 }
 
 .gx-row-effect {
   @apply flex flex-wrap items-center gap-1 px-2 pb-1 text-[0.65rem] leading-tight text-base-content/60;
 }
 
-.gx-inactive-mark {
-  @apply rounded px-1 text-[0.6rem] uppercase tracking-wide bg-base-200 text-base-content/70;
-}
-
-.gx-inactive-dot {
-  @apply ml-0.5 normal-case;
-}
-
 .gx-row-note {
   @apply italic;
-}
-
-.gx-remove-inactive {
-  @apply ml-auto rounded px-1.5 text-[0.65rem] text-primary;
-
-  &:hover {
-    @apply bg-base-200;
-  }
 }
