@@ -2,8 +2,8 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
-import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
-import org.jpablo.graphexplorer.viewer.state.{RecordCellBox, SelectedCell}
+import org.jpablo.graphexplorer.viewer.models.{CompassZone, ElementIds, NodeId}
+import org.jpablo.graphexplorer.viewer.state.{DropSpot, RecordCellBox, SelectedCell}
 
 import scala.scalajs.js
 
@@ -17,6 +17,7 @@ import scala.scalajs.js
 object RecordCellOverlay:
   private[svgCanvas] val overlayId = "record-cell-overlay"
   private[svgCanvas] val dropId    = "record-cell-drop-overlay"
+  private[svgCanvas] val compassId = "drop-compass-overlay"
   private val SvgNS     = "http://www.w3.org/2000/svg"
 
   /** The cell outline's width in CLIENT px, written inline rather than left to
@@ -31,6 +32,10 @@ object RecordCellOverlay:
     */
   private val SelectedStrokePx = 3.0
   private val DropStrokePx     = 2.5
+  private val CompassStrokePx  = 5.0
+  // The dot on the compass point: its radius, and the width of its light ring, in client px.
+  private val CompassDotRadiusPx = 5.0
+  private val CompassDotRingPx   = 1.5
 
   def refresh(
       mainGroup: dom.Element,
@@ -105,6 +110,64 @@ object RecordCellOverlay:
       // cannot see is worse than one you can.
       rect.asInstanceOf[js.Dynamic].style.strokeWidth = s"${ScreenConstant.strokeWidthFor(DropStrokePx)}px"
       g.appendChild(rect)
+      insertBelowRaised(mainGroup, g)
+
+  /** The side mark while an arrow drag is near a side or a corner of the drop target: a thick segment along the
+    * side, or a bracket on the corner, and a dot on the compass point. The target is the cell of the spot, or the node when the spot has no cell. The
+    * segment covers the part of the side that gives that side, and the bracket legs cover the bands of the corner
+    * (see `CompassZone`). Pass None, or a spot with no compass point, to clear.
+    */
+  def refreshDropCompass(
+      mainGroup: dom.Element,
+      strategy:  SelectableElementStrategy,
+      spotOpt:   Option[(NodeId, DropSpot)]
+  ): Unit =
+    Option(mainGroup.querySelector(s"#$compassId")).foreach(_.remove())
+    for
+      (nodeId, spot) <- spotOpt
+      compass        <- spot.compass
+      elem           <- SelectableElement.query(mainGroup, ElementIds(Set(nodeId)), strategy).headOption
+    do
+      val bbox     = ownGeometryBBox(elem.ref)
+      val (cx, cy) = (bbox.x + bbox.width / 2, bbox.y + bbox.height / 2)
+      // The box in the gv frame (centre origin, y up): the cell, else the node.
+      val (llx, lly, urx, ury) =
+        spot.cell.fold((-bbox.width / 2, -bbox.height / 2, bbox.width / 2, bbox.height / 2)): b =>
+          (b.llx, b.lly, b.urx, b.ury)
+      // The same box in the svg frame: the svg frame negates y.
+      val (left, right, top, bottom) = (cx + llx, cx + urx, cy - ury, cy - lly)
+      val (bx, by)                   = (CompassZone.band(urx - llx), CompassZone.band(ury - lly))
+      val (midX, midY)             = ((left + right) / 2, (top + bottom) / 2)
+      // The segment (or the bracket), and the compass point itself.
+      val (d, (px, py)) = compass match
+        case "n"  => (s"M${left + bx},$top H${right - bx}", (midX, top))
+        case "s"  => (s"M${left + bx},$bottom H${right - bx}", (midX, bottom))
+        case "e"  => (s"M$right,${top + by} V${bottom - by}", (right, midY))
+        case "w"  => (s"M$left,${top + by} V${bottom - by}", (left, midY))
+        case "ne" => (s"M${right - bx},$top H$right V${top + by}", (right, top))
+        case "se" => (s"M${right - bx},$bottom H$right V${bottom - by}", (right, bottom))
+        case "sw" => (s"M${left + bx},$bottom H$left V${bottom - by}", (left, bottom))
+        case _    => (s"M${left + bx},$top H$left V${top + by}", (left, top)) // nw
+      val g = dom.document.createElementNS(SvgNS, "g")
+      g.setAttribute("id", compassId)
+      g.setAttribute("pointer-events", "none")
+      val mark = dom.document.createElementNS(SvgNS, "path")
+      mark.setAttribute("class", "drop-compass")
+      mark.setAttribute("data-compass", compass)
+      mark.setAttribute("d", d)
+      // Same HiDPI correction as the cell outlines.
+      mark.asInstanceOf[js.Dynamic].style.strokeWidth = s"${ScreenConstant.strokeWidthFor(CompassStrokePx)}px"
+      g.appendChild(mark)
+      // A dot on the compass point: the point where Graphviz attaches the arrow end.
+      val dot = dom.document.createElementNS(SvgNS, "circle")
+      dot.setAttribute("class", "drop-compass-point")
+      dot.setAttribute("cx", px.toString)
+      dot.setAttribute("cy", py.toString)
+      // The radius is in user units. The overlay comes again on each mouse move, thus the dot keeps its client size.
+      val upp = ScreenConstant.userPerPx(mainGroup).getOrElse(1.0)
+      dot.setAttribute("r", (CompassDotRadiusPx * upp).toString)
+      dot.asInstanceOf[js.Dynamic].style.strokeWidth = s"${ScreenConstant.strokeWidthFor(CompassDotRingPx)}px"
+      g.appendChild(dot)
       insertBelowRaised(mainGroup, g)
 
   /** The area between `outer` and the cell rect, as ONE even-odd subpath pair. */

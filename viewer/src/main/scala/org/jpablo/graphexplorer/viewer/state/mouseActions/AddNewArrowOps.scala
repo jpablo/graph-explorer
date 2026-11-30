@@ -4,7 +4,7 @@ import org.jpablo.graphexplorer.viewer.components.selection.{NodeElement, Select
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.{ArrowFromSourceToPointer, NewArrowControl}
 import org.jpablo.graphexplorer.viewer.domUtils.{DomEvent, elementsFromPoint}
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, NodeId}
-import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.findClosestElementId
+import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.findDropNodeId
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.state.mouseActions.MouseAction.{AddNewArrowAction, Inactive}
 import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, MouseActionRect}
@@ -30,36 +30,51 @@ trait AddNewArrowOps:
 
     // Check if the mouse release point (not the selection rectangle) is inside the source node's bounding box
     val isMouseInsideSourceNode = pointInsideBox(pt = (ev.clientX, ev.clientY), bbox = start.ref.getBoundingClientRect())
+    // The control is near a side of the source node. A release near the press is not a drop on the source node (see
+    // `ArrowControlPress`).
+    val isNearPress = ArrowControlPress.isNearPress(action.rect, ClientPoint(ev.clientX, ev.clientY))
     // Single selection and mouse released on the source node: add a self-loop
-    if current.size == 1 && isMouseInsideSourceNode then
+    if current.size == 1 && isMouseInsideSourceNode && !isNearPress then
       start.nodeId.foreach: nodeId =>
         // A record self-loop can still be cell-to-cell: the drag started from
         // the selected cell, the drop point picks the other end's cell.
-        val dropCell = recordCells.cellPathAtClientPoint(nodeId, ev.clientX, ev.clientY)
-        addArrow(nodeId, nodeId, action.sourceCellPath, dropCell)
+        val spot = recordCells.dropSpotAtClientPoint(nodeId, ev.clientX, ev.clientY)
+        addArrow(nodeId, nodeId, action.sourceCellPath, spot.cellPath, toCompass = spot.compass)
     else if current.size == 2 then
       (current - start.elementId).head.asNodeId.foreach: end =>
         // Dropping on a record attaches to the CELL under the pointer (its
-        // port, minted on commit when the cell has none).
-        val dropCell = recordCells.cellPathAtClientPoint(end, ev.clientX, ev.clientY)
+        // port, minted on commit when the cell has none). A drop near a side
+        // of the cell, or of a node with no cells, also gives the compass
+        // point of that side (see `CompassZone`).
+        val spot = recordCells.dropSpotAtClientPoint(end, ev.clientX, ev.clientY)
         action.direction match
-          case ArrowDirection.forward  => addArrow(start.nodeId.get, end, action.sourceCellPath, dropCell)
-          case ArrowDirection.backward => addArrow(end, start.nodeId.get, dropCell, action.sourceCellPath)
+          case ArrowDirection.forward =>
+            addArrow(start.nodeId.get, end, action.sourceCellPath, spot.cellPath, toCompass = spot.compass)
+          case ArrowDirection.backward =>
+            addArrow(end, start.nodeId.get, spot.cellPath, action.sourceCellPath, fromCompass = spot.compass)
 
   def onAddNewArrowAction(action: AddNewArrowAction) =
     selectWithClosestNode(
       start = action.originator,
-      elementsFromRectEnd = dom.document.elementsFromPoint(action.rect.end.x, action.rect.end.y)
+      elementsFromRectEnd = dom.document.elementsFromPoint(action.rect.end.x, action.rect.end.y),
+      rectEnd = action.rect.end
     )
+
+  /** True when the pointer of `action`, over the node `n`, is near the press, and `n` is the source node of the new
+    * arrow (see `ArrowControlPress`). The canvas then marks no drop target.
+    */
+  def isNearPressOnSourceNode(action: AddNewArrowAction, n: NodeId): Boolean =
+    ArrowControlPress.isNearPress(action.rect, action.rect.end) && action.originator.nodeId.contains(n)
 
   def selectWithClosestNode(
       start:               SelectableElement,
-      elementsFromRectEnd: js.Array[dom.Element]
+      elementsFromRectEnd: js.Array[dom.Element],
+      rectEnd:             ClientPoint
   ) =
     // Make sure only start or (start,end) nodes are selected when creating a new arrow
     // For now only allow a line selection into nodes
     val strategy = selectionStrategyNow()
-    findClosestElementId(elementsFromRectEnd, strategy = strategy, selector = Some(strategy.nodeSelector)) match
+    findDropNodeId(elementsFromRectEnd, rectEnd, strategy) match
       case Some(elementId) => selection.set1(Set(start.elementId, elementId))
       case None               => selection.set2(start.elementId)
 

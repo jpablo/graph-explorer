@@ -21,6 +21,12 @@
   --gx-mark: rgb(251 191 36); // hover / marked rows
   --gx-mark-soft: rgba(251, 191, 36, 0.1);
   --gx-control: #33ade6; // draggable handles: endpoint disks, new-arrow control
+  // The side (or the corner) where a dragged arrow end attaches, and the dot on
+  // its compass point. Orange, so that it shows on the blue outline of a
+  // selected node (--gx-select) and on the light wash in it. A light ring
+  // keeps the dot clear of the lines below it.
+  --gx-drop-compass: #ea580c;
+  --gx-drop-compass-ring: #ffffff;
   --gx-control-soft: #d7effa;
   --gx-control-ink: #1b6d99; // text on control-soft (expand badges)
   --gx-scrim: rgba(0, 0, 0, 0.3); // rubber-band selection rectangle
@@ -1497,6 +1503,27 @@ svg {
         fill: none;
         stroke: var(--gx-select);
         stroke-dasharray: 4, 3;
+        vector-effect: non-scaling-stroke;
+        pointer-events: none;
+      }
+
+      // The side (or the corner) where a dragged arrow end attaches: a thick
+      // segment along the side, or a bracket on the corner. Drawn by
+      // RecordCellOverlay.refreshDropCompass; stroke-width inline, same HiDPI
+      // reason as .record-cell-selected.
+      .drop-compass {
+        fill: none;
+        stroke: var(--gx-drop-compass);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+        pointer-events: none;
+      }
+
+      // The dot on the compass point itself. Radius and ring width inline.
+      .drop-compass-point {
+        fill: var(--gx-drop-compass);
+        stroke: var(--gx-drop-compass-ring);
         vector-effect: non-scaling-stroke;
         pointer-events: none;
       }

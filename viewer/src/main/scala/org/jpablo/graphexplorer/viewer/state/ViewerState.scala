@@ -662,23 +662,36 @@ case class ViewerState(
     * and arrow land in ONE update, so undo reverts them together.
     */
   def addArrow(
-      from:     NodeId,
-      to:       NodeId,
-      fromCell: Option[List[Int]] = None,
-      toCell:   Option[List[Int]] = None
+      from:        NodeId,
+      to:          NodeId,
+      fromCell:    Option[List[Int]] = None,
+      toCell:      Option[List[Int]] = None,
+      fromCompass: Option[String] = None,
+      toCompass:   Option[String] = None
   ) =
     arrowEndRefusal(from, "add").orElse(arrowEndRefusal(to, "add")) match
       case Some(message) => errorBus.emit(message)
       case None =>
         val applies = phases.graphEditApplies
         phases.fullGraphV.update: g =>
-          val (g1, fromPort) = recordCells.resolvePortIn(g, from, fromCell)
-          val (g2, toPort)   = recordCells.resolvePortIn(g1, to, toCell)
-          val (g3, _)        = g2.addArrow(from, to, fromPort, toPort)
+          val (g1, fromCellPort) = recordCells.resolvePortIn(g, from, fromCell)
+          val (g2, toCellPort)   = recordCells.resolvePortIn(g1, to, toCell)
+          val fromPort           = ArrowPort(fromCellPort, fromCompass).render
+          val toPort             = ArrowPort(toCellPort, toCompass).render
+          val (g3, _)            = g2.addArrow(from, to, fromPort, toPort)
           if applies then selection.set(ElementIds.from(from))
           g3
 
-  def moveArrowEndpoint(arrowId: ArrowId, newEndpoint: ArrowEndpointId, cell: Option[List[Int]] = None) =
+  /** Move one end of the arrow `arrowId` to a node. `cell` names a record cell of that node, as for [[addArrow]].
+    * `compass` is the side or corner of the cell (or of the node) where the end attaches. The mint of the cell port and
+    * the move are one update, thus one undo step.
+    */
+  def moveArrowEndpoint(
+      arrowId:     ArrowId,
+      newEndpoint: ArrowEndpointId,
+      cell:        Option[List[Int]] = None,
+      compass:     Option[String] = None
+  ) =
     val endpointNode = newEndpoint match
       case ArrowEndpointId.SourceId(id) => id
       case ArrowEndpointId.TargetId(id) => id
@@ -697,7 +710,8 @@ case class ViewerState(
       case None =>
         val applies = phases.graphEditApplies
         phases.fullGraphV.update: g =>
-          val (g1, port)       = recordCells.resolvePortIn(g, endpointNode, cell)
+          val (g1, cellPort)   = recordCells.resolvePortIn(g, endpointNode, cell)
+          val port             = ArrowPort(cellPort, compass).render
           val (g2, newArrowId) = g1.moveArrowEndpoint(arrowId, newEndpoint, port)
           if applies then
             selection.set(ElementIds.from(newArrowId))
@@ -757,6 +771,16 @@ case class ViewerState(
         graphAttributes.map(_.get(Layout).map(_.toString))
       )(Drawing.of)
       .distinct
+
+  private lazy val settingsDrawingObs = settingsDrawing.observe
+
+  /** True when the drawer of the diagram reads the compass point of an arrow end. Only the Graphviz drawers read
+    * ports. Mermaid and the 3D view ignore them, so a drop there gives no compass point.
+    */
+  def compassPointsApplyNow(): Boolean =
+    settingsDrawingObs.now().drawer match
+      case settings.Drawer.GraphvizPort | settings.Drawer.GraphvizViz(_) => true
+      case settings.Drawer.Mermaid | settings.Drawer.ThreeD              => false
 
   /** The language of the source, and whether it has a graph. */
   lazy val settingsLanguage: Signal[settings.Language] =

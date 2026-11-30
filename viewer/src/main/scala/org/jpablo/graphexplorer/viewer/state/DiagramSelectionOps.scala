@@ -11,7 +11,9 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Rankdir
 import org.jpablo.graphexplorer.viewer.graph.{MatchWidth, TableStack, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.findClosestElementId
-import org.jpablo.graphexplorer.viewer.utils.MouseActionRect
+import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
+import org.jpablo.graphexplorer.viewer.state.mouseActions.pointInsideBox
+import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, MouseActionRect}
 
 import scala.annotation.targetName
 import scala.scalajs.js
@@ -498,5 +500,30 @@ object DiagramSelectionOps:
       .map(SelectableElement.fromDomElement(_, strategy))
       .collectFirst:
         case Some(elem) => elem.elementId
+
+  /** The node where an arrow drag at the client point `point` ends.
+    *
+    * First it is the node of a painted element under the point (see [[findClosestElementId]]). A node with no fill
+    * paints only its border and its text, so a point near its side is often on no painted element of the node. Then
+    * it is the node whose client box holds the point. Only the nodes of the drawing under the point count.
+    *
+    * @param elements the elements at `point`, from `elementsFromPoint`
+    */
+  def findDropNodeId(
+      elements: js.Array[dom.Element],
+      point:    ClientPoint,
+      strategy: SelectableElementStrategy
+  ): Option[ElementId] =
+    findClosestElementId(elements, strategy, Some(strategy.nodeSelector)).orElse:
+      // The outer svg element of the drawing: an svg element in a node is not the drawing.
+      elements
+        .collectFirst { case svg: dom.svg.SVG if svg.ownerSVGElement == null => svg }
+        .flatMap: drawing =>
+          drawing
+            .querySelectorAllT[dom.Element](strategy.nodeSelector)
+            .filter(_.closest(s".${SelectableElement.exitGhostClass}") == null)
+            .find(e => pointInsideBox((point.x, point.y), e.getBoundingClientRect()))
+            .flatMap(SelectableElement.fromDomElement(_, strategy))
+            .map(_.elementId)
 
 end DiagramSelectionOps

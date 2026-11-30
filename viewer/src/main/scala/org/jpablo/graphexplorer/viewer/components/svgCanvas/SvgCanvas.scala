@@ -12,12 +12,12 @@ import org.jpablo.graphexplorer.viewer.components.toSvgPoint
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementId, ElementIds, GroupId, GroupMemberId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.mouseActions.*
 import org.jpablo.graphexplorer.viewer.state.mouseActions.MouseAction.*
-import org.jpablo.graphexplorer.viewer.state.{CanvasTransform, DiagramSelectionOps, ManualLayoutOps, RecordCellOps, SelectedCell, UIState}
+import org.jpablo.graphexplorer.viewer.state.{CanvasTransform, DiagramSelectionOps, DropSpot, ManualLayoutOps, RecordCellOps, SelectedCell, UIState}
 import org.jpablo.graphexplorer.viewer.utils.{BBox, ClientPoint, MouseActionRect}
 
 import scala.scalajs.js
 import org.jpablo.graphexplorer.viewer.domUtils.elementsFromPoint
-import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.findClosestElementId
+import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.{findClosestElementId, findDropNodeId}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{ArrowPosition, Point}
 
 // A SvgCanvas is an SVG element with interactive elements handled by Laminar.
@@ -73,11 +73,14 @@ def SvgCanvas(
   def cellUnderPointer(nodeId: NodeId, ev: dom.MouseEvent) =
     viewerOps.recordCells.cellPathAtClientPoint(nodeId, ev.clientX, ev.clientY)
 
-  /** The record cell an arrow drag is hovering: node under the point, then its cell. */
-  def dropCellAt(end: org.jpablo.graphexplorer.viewer.utils.ClientPoint): Option[(NodeId, List[Int])] =
-    findClosestElementId(dom.document.elementsFromPoint(end.x, end.y), strategy, Some(strategy.nodeSelector))
+  /** Where an arrow drag that hovers the point `end` attaches: the node under the point, then its cell and the
+    * compass point of the drop.
+    */
+  def dropSpotAt(end: org.jpablo.graphexplorer.viewer.utils.ClientPoint): Option[(NodeId, DropSpot)] =
+    findDropNodeId(dom.document.elementsFromPoint(end.x, end.y), end, strategy)
       .flatMap(_.asNodeId)
-      .flatMap(nodeId => viewerOps.recordCells.cellPathAtClientPoint(nodeId, end.x, end.y).map(nodeId -> _))
+      .map: nodeId =>
+        nodeId -> viewerOps.recordCells.dropSpotAtClientPoint(nodeId, end.x, end.y)
 
   def handleElementClick(ev: dom.MouseEvent, now: Double, currentElementIdO: Option[ElementId]): ClickResult =
     val isRepeatClick = currentElementIdO.exists: id =>
@@ -718,12 +721,18 @@ def SvgCanvas(
             case a: MoveArrowEndpointAction if !a.rect.isEmpty => viewerOps.addArrowBetweenPointerAndEndpoint(mainGroup, a)
             case _                                             =>
           // While the drag hovers a record, outline the CELL under the pointer —
-          // the exact attach target (its port, minted on drop).
-          val dropCell = action match
-            case a: AddNewArrowAction if !a.rect.isEmpty       => dropCellAt(a.rect.end)
-            case a: MoveArrowEndpointAction if !a.rect.isEmpty => dropCellAt(a.rect.end)
-            case _                                             => None
+          // the exact attach target (its port, minted on drop). Near a side of
+          // the cell (or of a node with no cells), also mark that side.
+          // A short move from the press on the node of the control is not a drop (see `ArrowControlPress`).
+          val dropSpot = action match
+            case a: AddNewArrowAction if !a.rect.isEmpty =>
+              dropSpotAt(a.rect.end).filterNot((n, _) => viewerOps.isNearPressOnSourceNode(a, n))
+            case a: MoveArrowEndpointAction if !a.rect.isEmpty =>
+              dropSpotAt(a.rect.end).filterNot((n, _) => viewerOps.isNearPressOnEndNode(a, n))
+            case _ => None
+          val dropCell = dropSpot.flatMap((nodeId, spot) => spot.cellPath.map(nodeId -> _))
           RecordCellOverlay.refreshDropHighlight(mainGroup, strategy, dropCell, viewerOps.recordCells.cellBoxes)
+          RecordCellOverlay.refreshDropCompass(mainGroup, strategy, dropSpot)
         },
         // Updates selection as a result of ongoing mouse actions
         mouseAction.signal --> {

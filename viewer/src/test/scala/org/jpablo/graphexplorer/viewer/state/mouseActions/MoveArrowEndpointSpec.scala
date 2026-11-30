@@ -255,6 +255,209 @@ class MoveArrowEndpointSpec extends FunSuite with TestHelpers with LoggedChecks 
             )
 
   // ---------------------------------------------------------------------------
+  // The compass point from the drop position (`CompassZone`)
+  // ---------------------------------------------------------------------------
+
+  /** Drag the `endpoint` of the arrow of `c` to the client point at the
+    * fractions `grip` of the box of the node `to`. Then release it, and give
+    * the arrows of the full graph after the drop.
+    */
+  private def dragAndDrop(canvas: TestCanvas, c: Case, to: NodeId, grip: (Double, Double))(
+      whileOver: () => Unit = () => ()
+  ): Future[Vector[Arrow]] =
+    selectArrow(canvas, c).flatMap: arrow =>
+      startDrag(canvas, arrow, c.endpoint)
+      val group = canvas.nodeGroup(to)
+      check(group.isDefined, s"precondition: the canvas does not show the node $to")
+      val r        = group.get.getBoundingClientRect()
+      val (px, py) = (r.left + r.width * grip._1, r.top + r.height * grip._2)
+      canvas.svg.dispatchEvent(mouse("mousemove", px, py))
+      afterMicrotasks:
+        whileOver()
+        canvas.svg.dispatchEvent(mouse("mouseup", px, py))
+      .flatMap: _ =>
+        afterMicrotasks:
+          canvas.state.fullGraphNow().arrows.values.toVector
+
+  test("a drop near the top of a record cell attaches the end at the top of that cell"):
+    val c = fromRecordPort
+    withCanvas(c.dot, c.source): canvas =>
+      dragAndDrop(canvas, c, c.source, (0.75, 0.05))().map: arrows =>
+        val fromA = arrows.filter(a => a.source == c.source && a.target == c.target)
+        same(fromA.map(_.drawnSourcePort), Vector(Some("f1:n")), s"the drop near the top of f1 gives ${fromA.map(_.id)}")
+
+  // The tail disk is at the bottom of f0 (Graphviz draws the arrow down). The
+  // drop is near the top of f0: the same cell, a different side, and far
+  // from the disk, thus a move.
+  test("a drop near the top of the same cell is a move, and attaches the end at the top"):
+    val c = fromRecordPort
+    withCanvas(c.dot, c.source): canvas =>
+      dragAndDrop(canvas, c, c.source, (0.25, 0.05))().map: arrows =>
+        val fromA = arrows.filter(a => a.source == c.source && a.target == c.target)
+        same(fromA.map(_.drawnSourcePort), Vector(Some("f0:n")), s"the drop near the top of f0 gives ${fromA.map(_.id)}")
+
+  test("a drop in the middle of a different cell attaches the end at the cell with no compass point"):
+    val c = fromRecordPort
+    withCanvas(c.dot, c.source): canvas =>
+      dragAndDrop(canvas, c, c.source, (0.75, 0.5))().map: arrows =>
+        val fromA = arrows.filter(a => a.source == c.source && a.target == c.target)
+        same(fromA.map(_.drawnSourcePort), Vector(Some("f1")), s"the drop in the middle of f1 gives ${fromA.map(_.id)}")
+
+  // A plain node also has sides. The arrow `a -> b` moves its head to `c`.
+  private val toPlainBox = Case(
+    "an arrow between plain boxes",
+    """digraph { node [shape=box]; a -> b; c }""",
+    source = NodeId("a"),
+    target = NodeId("b"),
+    endpoint = ArrowEndpoint.target
+  )
+
+  test("a drop near the right side of a plain node attaches the end at that side"):
+    val c = toPlainBox
+    withCanvas(c.dot, c.source): canvas =>
+      dragAndDrop(canvas, c, NodeId("c"), (0.96, 0.5))().map: arrows =>
+        val toC = arrows.filter(a => a.source == c.source && a.target == NodeId("c"))
+        same(toC.map(_.drawnTargetPort), Vector(Some("e")), s"the drop near the right of c gives ${toC.map(_.id)}")
+
+  test("a drop near the top left corner of a plain node attaches the end at that corner"):
+    val c = toPlainBox
+    withCanvas(c.dot, c.source): canvas =>
+      dragAndDrop(canvas, c, NodeId("c"), (0.04, 0.05))().map: arrows =>
+        val toC = arrows.filter(a => a.source == c.source && a.target == NodeId("c"))
+        same(toC.map(_.drawnTargetPort), Vector(Some("nw")), s"the drop near the top left of c gives ${toC.map(_.id)}")
+
+  test("a drop in the middle of a plain node attaches the end with no port"):
+    val c = toPlainBox
+    withCanvas(c.dot, c.source): canvas =>
+      dragAndDrop(canvas, c, NodeId("c"), (0.5, 0.5))().map: arrows =>
+        val toC = arrows.filter(a => a.source == c.source && a.target == NodeId("c"))
+        same(toC.map(_.drawnTargetPort), Vector(None), s"the drop in the middle of c gives ${toC.map(_.id)}")
+
+  test("while the pointer is near a side, the canvas marks that side"):
+    val c = toPlainBox
+    withCanvas(c.dot, c.source): canvas =>
+      var marks = Vector.empty[String]
+      dragAndDrop(canvas, c, NodeId("c"), (0.5, 0.05)): () =>
+        marks = canvas.box.querySelectorAll(".drop-compass").toVector.map(_.getAttribute("data-compass"))
+      .map: _ =>
+        same(marks, Vector("n"), "the canvas does not mark the top side of c while the pointer is near it")
+        same(canvas.box.querySelectorAll(".drop-compass").length, 0, "the mark stays after the drop")
+
+  // The mark must show against the outline of the target node. A dot marks
+  // the compass point itself: for `n`, the middle of the top side. (The test
+  // browser loads no stylesheet, so the color of the mark is checked in the
+  // app, not here.)
+  test("the side mark has a dot at the compass point"):
+    val c = toPlainBox
+    withCanvas(c.dot, c.source): canvas =>
+      var dot = Option.empty[(Double, Double)]
+      // The box of `c` before the drag: during the drag, `c` is selected, and
+      // its selection casing makes its box larger.
+      val r   = canvas.nodeGroup(NodeId("c")).get.getBoundingClientRect()
+      val top = (r.left + r.width / 2, r.top)
+      dragAndDrop(canvas, c, NodeId("c"), (0.5, 0.05)): () =>
+        dot = Option(canvas.box.querySelector(".drop-compass-point")).map(center)
+      .map: _ =>
+        check(dot.isDefined, "the canvas shows no dot at the compass point")
+        val (dx, dy) = dot.get
+        check(
+          math.abs(dx - top._1) <= 4 && math.abs(dy - top._2) <= 4,
+          s"the dot at ($dx, $dy) is not at the middle of the top side of c, at $top"
+        )
+        same(canvas.box.querySelectorAll(".drop-compass-point").length, 0, "the dot stays after the drop")
+
+  // A person presses the button on the head disk and moves the pointer a few
+  // pixels. The disk is on a side of the end node, thus the pointer is in the
+  // band of that side. That is not a move: the release must not add a compass
+  // point to the arrow, and the canvas must not select the node as a new end.
+  test("a short drag of an endpoint on its own node changes nothing"):
+    val c = toPlainBox
+    withCanvas(c.dot, c.source): canvas =>
+      selectArrow(canvas, c).flatMap: arrow =>
+        val disk = canvas.disk(c.endpoint)
+        check(disk.isDefined, s"precondition: the selected arrow ${arrow.id} has no ${c.endpoint} disk")
+        val (dx, dy) = center(disk.get)
+        startDrag(canvas, arrow, c.endpoint)
+        val (px, py) = (dx, dy + 4)
+        val group    = canvas.nodeGroup(c.target)
+        check(group.isDefined && near((px, py), group.get, margin = 0), s"precondition: ($px, $py) is not over the node ${c.target}")
+        canvas.svg.dispatchEvent(mouse("mousemove", px, py))
+        afterMicrotasks:
+          same(
+            canvas.state.selection.now().ids.toSet[ElementId],
+            Set[ElementId](arrow.id),
+            "a short drag on the end node selects the node as a new end"
+          )
+          canvas.svg.dispatchEvent(mouse("mouseup", px, py))
+        .flatMap: _ =>
+          afterMicrotasks:
+            val after = canvas.state.fullGraphNow().arrows.get(arrow.id)
+            check(after.isDefined, s"the short drag changed the id of ${arrow.id}: ${canvas.state.fullGraphNow().arrows.keys}")
+            same(after.get.drawnTargetPort, None, "the short drag added a port to the head")
+
+  // A NEW arrow also gets the compass point of its drop. The person selects
+  // the node `a`, and drags its forward new-arrow control (the first control)
+  // to the left side of the node `c`. The new arrow `a -> c` must end at the
+  // west side of `c`.
+  test("a drop of a new arrow near the left side of a plain node attaches the head at that side"):
+    val (a, target) = (NodeId("a"), NodeId("c"))
+    withCanvas("""digraph { node [shape=box]; a -> b; c }""", a): canvas =>
+      canvas.state.selection.set2(a)
+      Waits
+        .settle(canvas.box.querySelector("g.new-arrow-control") != null, timeoutMs = 3000)
+        .flatMap: _ =>
+          val control = Option(canvas.box.querySelector("g.new-arrow-control"))
+          check(control.isDefined, s"precondition: the selected node $a has no new-arrow control")
+          val (cx, cy) = center(control.get)
+          control.get.dispatchEvent(mouse("mousedown", cx, cy))
+          val group = canvas.nodeGroup(target)
+          check(group.isDefined, s"precondition: the canvas does not show the node $target")
+          val r        = group.get.getBoundingClientRect()
+          val (px, py) = (r.left + r.width * 0.04, r.top + r.height * 0.5)
+          canvas.svg.dispatchEvent(mouse("mousemove", px, py))
+          afterMicrotasks:
+            canvas.svg.dispatchEvent(mouse("mouseup", px, py))
+          .flatMap: _ =>
+            afterMicrotasks:
+              val toC = canvas.state.fullGraphNow().arrows.values.toVector.filter(x => x.source == a && x.target == target)
+              same(toC.map(_.drawnTargetPort), Vector(Some("w")), s"the new arrow dropped near the left of $target gives ${toC.map(_.id)}")
+
+  // A new-arrow control sits a few pixels from a side of its node. A person
+  // presses the button on the control, at the side near the node, and moves
+  // the pointer a few pixels onto the node. That is not a drop: the release
+  // must not add a self-loop (and must not add a compass point).
+  test("a short drag of a new-arrow control onto its own node adds no arrow"):
+    val a = NodeId("a")
+    withCanvas("""digraph { node [shape=box]; a -> b; c }""", a): canvas =>
+      canvas.state.selection.set2(a)
+      Waits
+        .settle(canvas.box.querySelector("g.new-arrow-control") != null, timeoutMs = 3000)
+        .flatMap: _ =>
+          val group = canvas.nodeGroup(a)
+          check(group.isDefined, s"precondition: the canvas does not show the node $a")
+          val node = group.get.getBoundingClientRect()
+          // The control below the node: the forward control of a layout from top to bottom.
+          val control = canvas.box.querySelectorAll("g.new-arrow-control").toVector.find(e => center(e)._2 > node.bottom)
+          check(control.isDefined, s"precondition: the selected node $a has no new-arrow control below it")
+          val r        = control.get.getBoundingClientRect()
+          val (px, py) = (r.left + r.width / 2, r.top + 1)
+          val (qx, qy) = (px, node.bottom - 2)
+          check(
+            math.hypot(qx - px, qy - py) < 8 && near((qx, qy), group.get, margin = 0),
+            s"precondition: the press at ($px, $py) is not a short move from the point ($qx, $qy) over the node $a ($node)"
+          )
+          val before = canvas.state.fullGraphNow().arrows.keySet
+          control.get.dispatchEvent(mouse("mousedown", px, py))
+          canvas.svg.dispatchEvent(mouse("mousemove", qx, qy))
+          afterMicrotasks:
+            same(canvas.box.querySelectorAll(".drop-compass").length, 0, "a short drag of the control marks a side of its node")
+            canvas.svg.dispatchEvent(mouse("mouseup", qx, qy))
+          .flatMap: _ =>
+            afterMicrotasks:
+              val added = canvas.state.fullGraphNow().arrows.keySet -- before
+              same(added, Set.empty, s"a short drag of the control onto $a adds the arrows $added")
+
+  // ---------------------------------------------------------------------------
   // An arrow to a collapsed box
   // ---------------------------------------------------------------------------
 

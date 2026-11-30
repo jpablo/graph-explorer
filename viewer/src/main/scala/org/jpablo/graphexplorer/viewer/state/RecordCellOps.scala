@@ -41,6 +41,18 @@ final case class RecordCellBox(
     val dy = math.max(0.0, math.max(lly - y, y - ury))
     math.hypot(dx, dy)
 
+/** Where a drop of an arrow end attaches on one node.
+  *
+  * @param cell    the cell under the drop (a record field or a table cell), or `None` for a node with no cells
+  * @param compass the side or corner of the cell (or of the node with no cells) near the drop, from [[CompassZone]].
+  *                It is `None` for a drop in the middle, and when the drawer does not read compass points.
+  */
+final case class DropSpot(cell: Option[RecordCellBox], compass: Option[String]) derives CanEqual:
+  def cellPath: Option[RecordTree.Path] = cell.map(_.path)
+
+object DropSpot:
+  val none: DropSpot = DropSpot(None, None)
+
 /** Cell selection and structured (cell-level) label edits, for BOTH label
   * families that have cells:
   *
@@ -184,13 +196,39 @@ trait RecordCellOps:
       if !isCellEditable(nodeId) then None
       else
         for
-          group <- nodeGroupInDom(nodeId)
-          local <- clientToLocal(group, clientX, clientY)
-          box <- {
-            val bbox = RecordCellOverlay.ownGeometryBBox(group)
-            cellNearestLocalPoint(nodeId, local.x - (bbox.x + bbox.width / 2), (bbox.y + bbox.height / 2) - local.y)
-          }
+          (x, y, _) <- nodeLocalPoint(nodeId, clientX, clientY)
+          box       <- cellNearestLocalPoint(nodeId, x, y)
         yield box
+
+    /** Where a drop at a CLIENT point attaches an arrow end on the node `nodeId`.
+      *
+      * The cell is the cell of [[cellBoxAtClientPoint]]. The compass point comes from the box of that cell. A node
+      * with no cells uses its own box. When the drawer does not read compass points (see `compassPointsApplyNow`),
+      * the spot has no compass point.
+      */
+    def dropSpotAtClientPoint(nodeId: NodeId, clientX: Double, clientY: Double): DropSpot =
+      nodeLocalPoint(nodeId, clientX, clientY).fold(DropSpot.none): (x, y, bbox) =>
+        val cell = if isCellEditable(nodeId) then cellNearestLocalPoint(nodeId, x, y) else None
+        val compass =
+          if !compassPointsApplyNow() then None
+          else
+            cell match
+              case Some(b) => CompassZone.at(b.llx, b.lly, b.urx, b.ury, x, y)
+              case None =>
+                val (hw, hh) = (bbox.width / 2, bbox.height / 2)
+                CompassZone.at(-hw, -hh, hw, hh, x, y)
+        DropSpot(cell, compass)
+
+    /** A CLIENT point in the node-local gv frame of the node `nodeId` (centre origin, y up), and the own box of the
+      * node in its group frame. The point can be out of the node.
+      */
+    private def nodeLocalPoint(nodeId: NodeId, clientX: Double, clientY: Double): Option[(Double, Double, dom.SVGRect)] =
+      for
+        group <- nodeGroupInDom(nodeId)
+        local <- clientToLocal(group, clientX, clientY)
+      yield
+        val bbox = RecordCellOverlay.ownGeometryBBox(group)
+        (local.x - (bbox.x + bbox.width / 2), (bbox.y + bbox.height / 2) - local.y, bbox)
 
     /** The path of the cell under a CLIENT point (see [[cellBoxAtClientPoint]]). */
     def cellPathAtClientPoint(nodeId: NodeId, clientX: Double, clientY: Double): Option[RecordTree.Path] =

@@ -84,6 +84,22 @@ object NodePress:
   def isDrag(rect: MouseActionRect): Boolean =
     math.hypot(rect.end.x - rect.start.x, rect.end.y - rect.start.y) >= ThresholdPx
 
+/** A press on an arrow control: an end disk of an arrow, or a new-arrow control of a node.
+  *
+  * The control is on a side of its node, or near it. Thus a short move after the press can put the pointer on that
+  * node, in the band of a side (see `CompassZone`). That is not a drop on the node. While the pointer is over the
+  * node of the control and near the press, the drag has no drop target.
+  */
+object ArrowControlPress:
+  /** The distance in client pixels from the press, under which the pointer over the node of the control is still on
+    * the control. A drag farther than that on the same node is a drop there.
+    */
+  val SlopPx = 8.0
+
+  /** True when the pointer at `point` is less than [[SlopPx]] from the press at the start of `rect`. */
+  def isNearPress(rect: MouseActionRect, point: ClientPoint): Boolean =
+    math.hypot(point.x - rect.start.x, point.y - rect.start.y) < SlopPx
+
 import MouseAction.*
 
 class MouseActionVar(initial: MouseAction = Inactive):
