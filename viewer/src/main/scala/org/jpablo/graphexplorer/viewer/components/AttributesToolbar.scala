@@ -164,7 +164,7 @@ private def cellPortNameField(state: ViewerState) =
     value <-- portName,
     title <-- refusal.signal.map(_.getOrElse(portNameTip)),
     // A red border shows the refusal. The reason is in the tooltip.
-    cls("input-error") <-- refusal.signal.map(_.isDefined),
+    InputVariant.error(refusal.signal.map(_.isDefined)),
     inContext: el =>
       // `InputField` gives an `<input>`, but its static type is a general element.
       val box = el.ref.asInstanceOf[dom.html.Input]

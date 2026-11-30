@@ -60,6 +60,9 @@ object InputVariant:
   val sm: Mods    = cls := "input-sm"
   val ghost: Mods = cls := "input-ghost"
 
+  /** The error look (a red border) while `on` is true. */
+  def error(on: Signal[Boolean]): Mod[HtmlElement] = cls("input-error") <-- on
+
 /** Bare daisyUI textarea for call sites that set the size themselves (the
   * notes box of the Diagram panel). */
 def TextAreaField(mods: Mods*) =
