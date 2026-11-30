@@ -18,7 +18,12 @@ class StructureSpec extends FunSuite:
     val json = ScalaGraphviz.structureJson(dot).fold(e => fail(s"setup: could not read $dot: $e"), identity)
     toViewerGraph(read[SimpleGraph](json))
 
-  private def structure(dot: String): Structure = Structure.of(graph(dot))
+  private def full(dot: String): Structure = Structure.of(graph(dot))
+
+  /** The facts that the node gap reads: the loops and the parallel arrows. */
+  private def structure(dot: String): Structure =
+    val s = full(dot)
+    Structure(loops = s.loops, parallelArrows = s.parallelArrows)
 
   private val loop     = Structure(loops = true, parallelArrows = false)
   private val parallel = Structure(loops = false, parallelArrows = true)
@@ -48,6 +53,34 @@ class StructureSpec extends FunSuite:
 
   test("the arrows of a group count"):
     assertEquals(structure("digraph { subgraph cluster_x { a; c; a -> c } a -> c }"), parallel)
+
+  test("two arrows join the same two nodes at other ports, or two loops are on one node"):
+    assert(!full("digraph { a -> b; a -> c; b -> c }").nodePairs)
+    assert(!full("digraph { a -> b; a -> b }").nodePairs, "the same ends are parallel arrows, not a node pair")
+    assert(full("digraph { a -> b; a -> b }").sameNodes)
+    assert(full("digraph { a:n -> b; a:s -> b }").nodePairs)
+    assert(full("digraph { a:n -> b; b -> a }").nodePairs)
+    assert(full("digraph { a -> a; a -> a }").nodePairs)
+    assert(full("digraph { a:n -> a:s; a -> a }").nodePairs)
+    assert(!full("digraph { a -> a; b -> b }").nodePairs)
+    assert(!full("digraph { a -> a; b -> b }").sameNodes)
+
+  test("a node is the tail of two arrows, or the head of two arrows"):
+    assert(!full("digraph { a -> b; b -> c; c -> d }").sharedEnds)
+    assert(full("digraph { a -> b; a -> c }").sharedEnds)
+    assert(full("digraph { a -> c; b -> c }").sharedEnds)
+    assert(!full("digraph { a -> b; c -> a }").sharedEnds, "a is the tail of one arrow and the head of the other")
+    assert(!full("digraph { a -> b; b -> a }").sharedEnds, "two opposite arrows share no end")
+    assert(!full("digraph { a -> b; a -> a; b -> b }").sharedEnds, "a loop does not count")
+    assert(full("graph { a -- b; a -- c }").sharedEnds)
+    assert(!full("graph { a -- b; c -- a }").sharedEnds)
+
+  test("an arrow between two different nodes has a port"):
+    assert(!full("digraph { a -> b; b:n -> b:s }").ports, "a loop does not count")
+    assert(full("digraph { a:s -> b }").ports)
+    assert(full("digraph { a -> b:n }").ports)
+    assert(full("digraph { a -> b [tailport=e] }").ports)
+    assert(!full("digraph { a -> b }").ports)
 
   test("the context of the Diagram has the structure of the drawn graph"):
     val full  = graph("digraph { a -> b; b -> b }")

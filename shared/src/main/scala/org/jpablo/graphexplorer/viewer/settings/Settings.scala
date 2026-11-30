@@ -20,8 +20,12 @@ object Probe:
   val arrows: List[(String, String)] =
     List("a" -> "b", "a" -> "b", "a" -> "c", "b" -> "d", "c" -> "d", "d" -> "e", "a" -> "e", "e" -> "f", "c" -> "f", "f" -> "f", "a" -> "d")
 
+  /** The structures of [[arrowsOf]]: with and without loops, and with and without parallel arrows. */
+  val structures: List[Structure] =
+    for l <- List(false, true); p <- List(false, true) yield Structure(loops = l, parallelArrows = p)
+
   /** The arrows of a Diagram probe with the structure `s`: [[arrows]] with no loop when `s` has none, and with no
-    * parallel arrows when `s` has none.
+    * parallel arrows when `s` has none. Only the loops and the parallel arrows of `s` count.
     */
   def arrowsOf(s: Structure): List[(String, String)] =
     val withLoop = if s.loops then arrows else arrows.filterNot((a, b) => a == b)

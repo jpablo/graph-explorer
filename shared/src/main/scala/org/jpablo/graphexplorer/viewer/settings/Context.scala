@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.settings
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Layout, Shape}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttributeId, Attributes, ElementId, GroupId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{Arrow as ViewerArrow, ArrowId, AttributeId, Attributes, ElementId, GroupId, NodeId}
 
 /** What draws the diagram, after the renderer choice (ADR 0005). */
 enum Drawer derives CanEqual:
@@ -135,31 +135,60 @@ object ShapeFamily:
 /** The facts of the drawn graph that a rule can read (ADR 0005). Only the Diagram has them.
   *
   * The engines other than the Hierarchical one do not move the nodes with the node gap (`nodesep`). They use it only
-  * for these parts of the graph (viz-js 3.14, Graphviz 13).
+  * for loops and parallel arrows. Merge parallel (`concentrate`) merges only the arrows that join the same two nodes in
+  * these engines. The Hierarchical engine also merges the arrows that share an end (viz-js 3.14, Graphviz 13).
   *
   * @param loops          the graph has an arrow from a node to the same node
   * @param parallelArrows the graph has two arrows between the same two ends, in the same or in opposite directions.
   *                       An end is a node and its port. Graphviz draws these arrows as one group.
+  * @param nodePairs      the graph has two arrows that join the same two nodes, but not at the same ends: the ports
+  *                       are different, or the two arrows are loops on one node. See [[sameNodes]].
+  * @param sharedEnds     a node is the tail of two arrows, or the head of two arrows. A loop does not count.
+  * @param ports          an arrow between two different nodes has a port
   */
-final case class Structure(loops: Boolean, parallelArrows: Boolean) derives CanEqual:
+final case class Structure(
+    loops:          Boolean,
+    parallelArrows: Boolean,
+    nodePairs:      Boolean = false,
+    sharedEnds:     Boolean = false,
+    ports:          Boolean = false
+) derives CanEqual:
   def any: Boolean = loops || parallelArrows
+
+  /** Two arrows join the same two nodes, at any ports, in the same or in opposite directions. Two loops on one node
+    * count. Parallel arrows always join the same two nodes.
+    */
+  def sameNodes: Boolean = parallelArrows || nodePairs
 
 object Structure:
   /** A graph with no loop and no parallel arrows. The context of an element other than the Diagram has this value. */
   val none: Structure = Structure(loops = false, parallelArrows = false)
 
   /** Each value of the dimension. */
-  val all: List[Structure] = for l <- List(false, true); p <- List(false, true) yield Structure(l, p)
+  val all: List[Structure] =
+    val bools = List(false, true)
+    for l <- bools; p <- bools; n <- bools; s <- bools; ps <- bools yield Structure(l, p, n, s, ps)
 
   /** The structure of the arrows of `graph`. */
   def of(graph: ViewerGraph): Structure =
     val arrows = graph.arrows.values.toList
+    val (selfArrows, between) = arrows.partition(a => a.source == a.target)
+    def port(p: Option[String]): String = p.getOrElse("")
     // Graphviz puts two arrows in one group when they have the same two ends, in either direction (`equivEdge`).
-    val ends = arrows.filter(a => a.source != a.target).map: a =>
-      val tail = (a.source.value, a.drawnSourcePort.getOrElse(""))
-      val head = (a.target.value, a.drawnTargetPort.getOrElse(""))
+    def ends(a: ViewerArrow): ((String, String), (String, String)) =
+      val tail = (a.source.value, port(a.drawnSourcePort))
+      val head = (a.target.value, port(a.drawnTargetPort))
       if Ordering[(String, String)].lteq(tail, head) then (tail, head) else (head, tail)
-    Structure(loops = arrows.exists(a => a.source == a.target), parallelArrows = ends.distinct.size < ends.size)
+    def nodes(a: ViewerArrow): Set[String] = Set(a.source.value, a.target.value)
+    val allEnds = between.map(ends)
+    def repeats[A](as: List[A]): Boolean = as.distinct.size < as.size
+    Structure(
+      loops = selfArrows.nonEmpty,
+      parallelArrows = repeats(allEnds),
+      nodePairs = repeats(selfArrows.map(_.source)) || between.groupBy(nodes).values.exists(g => g.map(ends).distinct.size > 1),
+      sharedEnds = repeats(between.map(_.source)) || repeats(between.map(_.target)),
+      ports = between.exists(a => port(a.drawnSourcePort).nonEmpty || port(a.drawnTargetPort).nonEmpty)
+    )
 
 /** The routing of the arrows (`splines`), as Graphviz reads the value (`setEdgeType` and `edgeType` in
   * `lib/common/utils.c`).

@@ -30,7 +30,14 @@ object SettingsTable:
       case Language.MermaidRenderOnly => "render-only"
     val shape = c.shape.fold("")(s => s" shape=$s")
     val text  = if c.values.get(label).exists(_.nonEmpty) then " text" else " no-text"
-    val parts = List("loop" -> c.structure.loops, "parallel" -> c.structure.parallelArrows).collect { case (n, true) => n }
+    val st    = c.structure
+    val parts = List(
+      "loop"        -> st.loops,
+      "parallel"    -> st.parallelArrows,
+      "node-pairs"  -> st.nodePairs,
+      "shared-ends" -> st.sharedEnds,
+      "ports"       -> st.ports
+    ).collect { case (n, true) => n }
     val struct = if parts.isEmpty then "" else parts.mkString(" ", "+", "")
     val values = shownValues.toList.sortBy(_.value).flatMap(id => c.values.get(id).map(v => s" $id=$v")).mkString
     s"${drawerName(c.drawer)} $mode $lang$struct$shape$text$values"
@@ -56,6 +63,9 @@ object SettingsTable:
   private lazy val loop     = Structure(loops = true, parallelArrows = false)
   private lazy val parallel = Structure(loops = false, parallelArrows = true)
   private lazy val both     = Structure(loops = true, parallelArrows = true)
+  private lazy val pairs    = Structure(loops = true, parallelArrows = false, nodePairs = true)
+  private lazy val shared   = Structure(loops = false, parallelArrows = false, sharedEnds = true)
+  private lazy val ports    = Structure(loops = false, parallelArrows = false, ports = true)
 
   /** A Diagram context with the structure `s` and the graph attributes `attrs`, with the effective values of the
     * Manual mode (as `Contexts.diagram` gives them).
@@ -64,8 +74,9 @@ object SettingsTable:
     val source = (("label" -> "Title") +: attrs).map((k, v) => AttributeId(k) -> v).toMap
     Context(Kind.Diagram, Language.Dot, d.mode, d.drawer, s, values = Contexts.diagramValues(d.mode, source))
 
-  /** The contexts of the rules that read the structure (the node gap): a loop and parallel arrows, with the routings
-    * and the values that change the effect, and each group of drawers that the rules name.
+  /** The contexts of the rules that read the structure (the node gap, Merge parallel): a loop, parallel arrows, two
+    * loops on one node, arrows that share an end and a port, with the routings and the values that change the effect,
+    * and each group of drawers that the rules name.
     */
   lazy val structureContexts: List[Context] =
     val auto  = (e: Layout) => Drawing(Drawer.ofEngine(e), Mode.Auto)
@@ -93,7 +104,17 @@ object SettingsTable:
       structureContext(auto(Layout.patchwork), both),
       structureContext(manual, loop),
       // The Manual mode routes with splines=true for each routing of the source.
-      structureContext(manual, parallel, "splines" -> "line")
+      structureContext(manual, parallel, "splines" -> "line"),
+      // Merge parallel: the Hierarchical engine also merges arrows that share an end, and it reads a port.
+      structureContext(auto(Layout.dot), shared),
+      structureContext(auto(Layout.dot), shared, "splines" -> "none"),
+      structureContext(auto(Layout.dot), pairs),
+      structureContext(auto(Layout.dot), ports),
+      structureContext(neato, pairs),
+      structureContext(neato, shared),
+      structureContext(neato, ports),
+      structureContext(neato, parallel, "splines" -> "none"),
+      structureContext(manual, shared)
     )
 
   /** The shapes of the node table: one shape of each family, and each shape that a rule of the registry names. */

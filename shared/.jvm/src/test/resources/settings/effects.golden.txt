@@ -40,6 +40,15 @@ diagram label                | sfdp auto dot parallel text overlap=false splines
 diagram label                | patchwork auto dot loop+parallel text    | applies
 diagram label                | neato manual dot loop text overlap=true splines=true | applies
 diagram label                | neato manual dot parallel text overlap=true splines=true | applies
+diagram label                | dot auto dot shared-ends text            | applies
+diagram label                | dot auto dot shared-ends text splines=none | applies
+diagram label                | dot auto dot loop+node-pairs text        | applies
+diagram label                | dot auto dot ports text                  | applies
+diagram label                | neato auto dot loop+node-pairs text      | applies
+diagram label                | neato auto dot shared-ends text          | applies
+diagram label                | neato auto dot ports text                | applies
+diagram label                | neato auto dot parallel text splines=none | applies
+diagram label                | neato manual dot shared-ends text overlap=true splines=true | applies
 diagram labelloc             | dot auto dot text                        | applies
 diagram labelloc             | neato auto dot text                      | applies
 diagram labelloc             | fdp auto dot text                        | applies
@@ -77,6 +86,15 @@ diagram labelloc             | sfdp auto dot parallel text overlap=false splines
 diagram labelloc             | patchwork auto dot loop+parallel text    | applies
 diagram labelloc             | neato manual dot loop text overlap=true splines=true | applies
 diagram labelloc             | neato manual dot parallel text overlap=true splines=true | applies
+diagram labelloc             | dot auto dot shared-ends text            | applies
+diagram labelloc             | dot auto dot shared-ends text splines=none | applies
+diagram labelloc             | dot auto dot loop+node-pairs text        | applies
+diagram labelloc             | dot auto dot ports text                  | applies
+diagram labelloc             | neato auto dot loop+node-pairs text      | applies
+diagram labelloc             | neato auto dot shared-ends text          | applies
+diagram labelloc             | neato auto dot ports text                | applies
+diagram labelloc             | neato auto dot parallel text splines=none | applies
+diagram labelloc             | neato manual dot shared-ends text overlap=true splines=true | applies
 diagram labeljust            | dot auto dot text                        | applies
 diagram labeljust            | neato auto dot text                      | applies
 diagram labeljust            | fdp auto dot text                        | applies
@@ -114,6 +132,15 @@ diagram labeljust            | sfdp auto dot parallel text overlap=false splines
 diagram labeljust            | patchwork auto dot loop+parallel text    | applies
 diagram labeljust            | neato manual dot loop text overlap=true splines=true | applies
 diagram labeljust            | neato manual dot parallel text overlap=true splines=true | applies
+diagram labeljust            | dot auto dot shared-ends text            | applies
+diagram labeljust            | dot auto dot shared-ends text splines=none | applies
+diagram labeljust            | dot auto dot loop+node-pairs text        | applies
+diagram labeljust            | dot auto dot ports text                  | applies
+diagram labeljust            | neato auto dot loop+node-pairs text      | applies
+diagram labeljust            | neato auto dot shared-ends text          | applies
+diagram labeljust            | neato auto dot ports text                | applies
+diagram labeljust            | neato auto dot parallel text splines=none | applies
+diagram labeljust            | neato manual dot shared-ends text overlap=true splines=true | applies
 diagram layout               | dot auto dot text                        | applies
 diagram layout               | neato auto dot text                      | applies
 diagram layout               | fdp auto dot text                        | applies
@@ -151,6 +178,15 @@ diagram layout               | sfdp auto dot parallel text overlap=false splines
 diagram layout               | patchwork auto dot loop+parallel text    | applies
 diagram layout               | neato manual dot loop text overlap=true splines=true | inactive [Arrange] The Manual mode uses its own engine.
 diagram layout               | neato manual dot parallel text overlap=true splines=true | inactive [Arrange] The Manual mode uses its own engine.
+diagram layout               | dot auto dot shared-ends text            | applies
+diagram layout               | dot auto dot shared-ends text splines=none | applies
+diagram layout               | dot auto dot loop+node-pairs text        | applies
+diagram layout               | dot auto dot ports text                  | applies
+diagram layout               | neato auto dot loop+node-pairs text      | applies
+diagram layout               | neato auto dot shared-ends text          | applies
+diagram layout               | neato auto dot ports text                | applies
+diagram layout               | neato auto dot parallel text splines=none | applies
+diagram layout               | neato manual dot shared-ends text overlap=true splines=true | inactive [Arrange] The Manual mode uses its own engine.
 diagram rankdir              | dot auto dot text                        | applies
 diagram rankdir              | neato auto dot text                      | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
 diagram rankdir              | fdp auto dot text                        | inactive [ChangeEngine(dot)] The Force-directed placement engine does not read the direction.
@@ -188,6 +224,15 @@ diagram rankdir              | sfdp auto dot parallel text overlap=false splines
 diagram rankdir              | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot)] The Squarified treemap engine does not read the direction.
 diagram rankdir              | neato manual dot loop text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
 diagram rankdir              | neato manual dot parallel text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
+diagram rankdir              | dot auto dot shared-ends text            | applies
+diagram rankdir              | dot auto dot shared-ends text splines=none | applies
+diagram rankdir              | dot auto dot loop+node-pairs text        | applies
+diagram rankdir              | dot auto dot ports text                  | applies
+diagram rankdir              | neato auto dot loop+node-pairs text      | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot shared-ends text          | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot ports text                | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot parallel text splines=none | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato manual dot shared-ends text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
 diagram ranksep              | dot auto dot text                        | applies
 diagram ranksep              | neato auto dot text                      | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
 diagram ranksep              | fdp auto dot text                        | inactive [ChangeEngine(dot,twopi)] The Force-directed placement engine does not read the rank gap.
@@ -225,6 +270,15 @@ diagram ranksep              | sfdp auto dot parallel text overlap=false splines
 diagram ranksep              | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,twopi)] The Squarified treemap engine does not read the rank gap.
 diagram ranksep              | neato manual dot loop text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
 diagram ranksep              | neato manual dot parallel text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
+diagram ranksep              | dot auto dot shared-ends text            | applies
+diagram ranksep              | dot auto dot shared-ends text splines=none | applies
+diagram ranksep              | dot auto dot loop+node-pairs text        | applies
+diagram ranksep              | dot auto dot ports text                  | applies
+diagram ranksep              | neato auto dot loop+node-pairs text      | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot shared-ends text          | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot ports text                | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot parallel text splines=none | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato manual dot shared-ends text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
 diagram nodesep              | dot auto dot text                        | applies
 diagram nodesep              | neato auto dot text                      | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
 diagram nodesep              | fdp auto dot text                        | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
@@ -262,6 +316,15 @@ diagram nodesep              | sfdp auto dot parallel text overlap=false splines
 diagram nodesep              | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the node gap.
 diagram nodesep              | neato manual dot loop text overlap=true splines=true | applies
 diagram nodesep              | neato manual dot parallel text overlap=true splines=true | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
+diagram nodesep              | dot auto dot shared-ends text            | applies
+diagram nodesep              | dot auto dot shared-ends text splines=none | applies
+diagram nodesep              | dot auto dot loop+node-pairs text        | applies
+diagram nodesep              | dot auto dot ports text                  | applies
+diagram nodesep              | neato auto dot loop+node-pairs text      | applies
+diagram nodesep              | neato auto dot shared-ends text          | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
+diagram nodesep              | neato auto dot ports text                | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
+diagram nodesep              | neato auto dot parallel text splines=none | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
+diagram nodesep              | neato manual dot shared-ends text overlap=true splines=true | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
 diagram pad                  | dot auto dot text                        | applies
 diagram pad                  | neato auto dot text                      | applies
 diagram pad                  | fdp auto dot text                        | applies
@@ -299,6 +362,15 @@ diagram pad                  | sfdp auto dot parallel text overlap=false splines
 diagram pad                  | patchwork auto dot loop+parallel text    | applies
 diagram pad                  | neato manual dot loop text overlap=true splines=true | applies
 diagram pad                  | neato manual dot parallel text overlap=true splines=true | applies
+diagram pad                  | dot auto dot shared-ends text            | applies
+diagram pad                  | dot auto dot shared-ends text splines=none | applies
+diagram pad                  | dot auto dot loop+node-pairs text        | applies
+diagram pad                  | dot auto dot ports text                  | applies
+diagram pad                  | neato auto dot loop+node-pairs text      | applies
+diagram pad                  | neato auto dot shared-ends text          | applies
+diagram pad                  | neato auto dot ports text                | applies
+diagram pad                  | neato auto dot parallel text splines=none | applies
+diagram pad                  | neato manual dot shared-ends text overlap=true splines=true | applies
 diagram splines              | dot auto dot text                        | applies
 diagram splines              | neato auto dot text                      | applies
 diagram splines              | fdp auto dot text                        | applies
@@ -336,28 +408,37 @@ diagram splines              | sfdp auto dot parallel text overlap=false splines
 diagram splines              | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the routing.
 diagram splines              | neato manual dot loop text overlap=true splines=true | inactive [Arrange] The Manual mode routes each arrow around the nodes.
 diagram splines              | neato manual dot parallel text overlap=true splines=true | inactive [Arrange] The Manual mode routes each arrow around the nodes.
-diagram concentrate          | dot auto dot text                        | applies
-diagram concentrate          | neato auto dot text                      | applies
-diagram concentrate          | fdp auto dot text                        | applies
-diagram concentrate          | sfdp auto dot text                       | applies
-diagram concentrate          | twopi auto dot text                      | applies
-diagram concentrate          | circo auto dot text                      | applies
-diagram concentrate          | osage auto dot text                      | applies
+diagram splines              | dot auto dot shared-ends text            | applies
+diagram splines              | dot auto dot shared-ends text splines=none | applies
+diagram splines              | dot auto dot loop+node-pairs text        | applies
+diagram splines              | dot auto dot ports text                  | applies
+diagram splines              | neato auto dot loop+node-pairs text      | applies
+diagram splines              | neato auto dot shared-ends text          | applies
+diagram splines              | neato auto dot ports text                | applies
+diagram splines              | neato auto dot parallel text splines=none | applies
+diagram splines              | neato manual dot shared-ends text overlap=true splines=true | inactive [Arrange] The Manual mode routes each arrow around the nodes.
+diagram concentrate          | dot auto dot text                        | inactive [RemoveValue] The Hierarchical engine merges only arrows that share an end, and this diagram has none.
+diagram concentrate          | neato auto dot text                      | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | fdp auto dot text                        | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | sfdp auto dot text                       | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | twopi auto dot text                      | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | circo auto dot text                      | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | osage auto dot text                      | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
 diagram concentrate          | patchwork auto dot text                  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the merge of parallel arrows.
 diagram concentrate          | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 diagram concentrate          | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
-diagram concentrate          | neato manual dot text                    | applies
-diagram concentrate          | dot auto dot no-text                     | applies
+diagram concentrate          | neato manual dot text                    | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | dot auto dot no-text                     | inactive [RemoveValue] The Hierarchical engine merges only arrows that share an end, and this diagram has none.
 diagram concentrate          | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram concentrate          | neato manual flowchart text              | applies
+diagram concentrate          | neato manual flowchart text              | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
 diagram concentrate          | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram concentrate          | dot auto dot loop+parallel text          | applies
-diagram concentrate          | neato auto dot loop text                 | applies
+diagram concentrate          | neato auto dot loop text                 | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
 diagram concentrate          | neato auto dot parallel text             | applies
 diagram concentrate          | neato auto dot loop+parallel text        | applies
-diagram concentrate          | neato auto dot loop text splines=spline  | applies
-diagram concentrate          | neato auto dot loop text splines=ortho   | applies
-diagram concentrate          | neato auto dot loop text splines=none    | applies
+diagram concentrate          | neato auto dot loop text splines=spline  | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | neato auto dot loop text splines=ortho   | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | neato auto dot loop text splines=none    | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
 diagram concentrate          | neato auto dot parallel text splines=spline | applies
 diagram concentrate          | neato auto dot parallel text splines=polyline | applies
 diagram concentrate          | neato auto dot parallel text splines=curved | applies
@@ -368,11 +449,20 @@ diagram concentrate          | circo auto dot parallel text splines=spline | app
 diagram concentrate          | osage auto dot parallel text splines=spline | applies
 diagram concentrate          | osage auto dot parallel text splines=ortho | applies
 diagram concentrate          | sfdp auto dot parallel text splines=spline | applies
-diagram concentrate          | sfdp auto dot loop text splines=ortho    | applies
+diagram concentrate          | sfdp auto dot loop text splines=ortho    | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
 diagram concentrate          | sfdp auto dot parallel text overlap=false splines=spline | applies
 diagram concentrate          | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the merge of parallel arrows.
-diagram concentrate          | neato manual dot loop text overlap=true splines=true | applies
+diagram concentrate          | neato manual dot loop text overlap=true splines=true | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
 diagram concentrate          | neato manual dot parallel text overlap=true splines=true | applies
+diagram concentrate          | dot auto dot shared-ends text            | applies
+diagram concentrate          | dot auto dot shared-ends text splines=none | applies
+diagram concentrate          | dot auto dot loop+node-pairs text        | applies
+diagram concentrate          | dot auto dot ports text                  | applies
+diagram concentrate          | neato auto dot loop+node-pairs text      | applies
+diagram concentrate          | neato auto dot shared-ends text          | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | neato auto dot ports text                | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | neato auto dot parallel text splines=none | inactive [RemoveValue] This routing draws no arrows.
+diagram concentrate          | neato manual dot shared-ends text overlap=true splines=true | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
 diagram bgcolor              | dot auto dot text                        | applies
 diagram bgcolor              | neato auto dot text                      | applies
 diagram bgcolor              | fdp auto dot text                        | applies
@@ -410,6 +500,15 @@ diagram bgcolor              | sfdp auto dot parallel text overlap=false splines
 diagram bgcolor              | patchwork auto dot loop+parallel text    | applies
 diagram bgcolor              | neato manual dot loop text overlap=true splines=true | applies
 diagram bgcolor              | neato manual dot parallel text overlap=true splines=true | applies
+diagram bgcolor              | dot auto dot shared-ends text            | applies
+diagram bgcolor              | dot auto dot shared-ends text splines=none | applies
+diagram bgcolor              | dot auto dot loop+node-pairs text        | applies
+diagram bgcolor              | dot auto dot ports text                  | applies
+diagram bgcolor              | neato auto dot loop+node-pairs text      | applies
+diagram bgcolor              | neato auto dot shared-ends text          | applies
+diagram bgcolor              | neato auto dot ports text                | applies
+diagram bgcolor              | neato auto dot parallel text splines=none | applies
+diagram bgcolor              | neato manual dot shared-ends text overlap=true splines=true | applies
 node label                   | dot auto dot shape=box text              | applies
 node label                   | dot auto dot shape=hexagon text          | applies
 node label                   | dot auto dot shape=ellipse text          | applies

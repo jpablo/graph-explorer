@@ -3,16 +3,19 @@ package org.jpablo.graphexplorer.viewer.settings
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
+import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.{RenderOptions, VizJS}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Layout, NodeSep, Shape}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, Layout, NodeSep, Shape}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.{Attributes, NodeId, ViewerNode}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
 
 import scala.collection.immutable.VectorMap
 import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.Future
 import scala.concurrent.duration.*
+import scala.util.Try
 import upickle.default.read
 
 /** The oracle of the rules for viz-js and the Manual mode (ADR 0005, "Verification").
@@ -93,7 +96,7 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
     */
   private def nodeGapMismatches(graphviz: Graphviz, d: Drawing, layout: Seq[(String, String)], where: String): List[String] =
     for
-      st    <- Structure.all
+      st    <- Probe.structures
       attrs <- routingCases
       arrows = Probe.arrowsOf(st)
       if stable(graphviz, drawnText(d, layout ++ attrs, arrows))
@@ -128,6 +131,63 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
           check(ms.isEmpty, ms.mkString("\n", "\n", ""))
 
   private val manual = Drawing(Drawer.GraphvizViz(FreeLayoutAttributes.engine), Mode.Manual)
+
+  private val concentrate = Settings.diagram.find(_.id.value == Concentrate.attrId.value).get
+
+  /** The SVG of `dot` from a new viz-js instance, or None when the render fails. An instance keeps some state from its
+    * first render (fdp with a group, sfdp), so each drawing of the Merge parallel oracle gets its own instance. The
+    * instance draws `dot` too, so this is also the oracle of the Hierarchical engine against Graphviz.
+    */
+  private def freshSvg(dot: String): Future[Option[String]] =
+    VizJS
+      .instance()
+      .toFuture
+      .map(viz => Try(viz.render(dot, RenderOptions(format = "svg"))).toOption.filter(_.status == "success").map(r => normalize(r.output)))
+      .recover(_ => None)
+
+  /** The mismatches of the Merge parallel rule on generated graphs, and the number of graphs that the oracle compared.
+    *
+    * The rule must never say Inactive when the merge changes the drawing. With `exact`, the rule must also say Inactive
+    * when the merge does not change the drawing of a graph with no ports. (The rule does not read the ports for these
+    * engines: two arrows between the same two nodes at other ports show the row, and Graphviz merges them only with
+    * the orthogonal routing.)
+    */
+  private def mergeMismatches(d: Drawing, layout: Seq[(String, String)], exact: Boolean): Future[(List[String], Int)] =
+    def drawn(g: ProbeGraphs.Graph, extra: Seq[(String, String)]) =
+      if d.mode == Mode.Manual then g.manualText(extra) else g.text(layout ++ extra)
+    val probe = concentrate.probe.values.head
+    ProbeGraphs.generate(seed = 7, n = 80).foldLeft(Future.successful((List.empty[String], 0))): (acc, g) =>
+      acc.flatMap: (ms, compared) =>
+        for
+          base  <- freshSvg(drawn(g, Nil))
+          again <- freshSvg(drawn(g, Nil))
+          merge <- freshSvg(drawn(g, probe))
+        yield (base, again, merge) match
+          case (Some(b), Some(a), Some(m)) if a == b =>
+            val applies = concentrate.rule.effect(Contexts.diagram(d, Language.Dot, graphOf(g.text(layout)))).applies
+            val differs = b != m
+            val wrong   = (!applies && differs) || (exact && !g.hasPorts && applies && !differs)
+            val what    = if applies then "the rule says Applies, and the merge does not change the drawing"
+                          else "the rule says Inactive, and the merge changes the drawing"
+            (if wrong then s"$what:\n${drawn(g, Nil)}" :: ms else ms, compared + 1)
+          case _ => (ms, compared)
+
+  private def checkMerge(d: Drawing, layout: Seq[(String, String)], exact: Boolean, where: String): Future[Unit] =
+    mergeMismatches(d, layout, exact).map: (ms, compared) =>
+      check(compared >= 60, s"$where: only $compared of 80 generated graphs gave a stable drawing")
+      check(ms.isEmpty, s"$where:${ms.reverse.take(3).mkString("\n", "\n", "")}")
+
+  // sfdp is not exact: it sometimes draws two parallel arrows on one line, and then the merge has no effect.
+  vizEngines.foreach: engine =>
+    test(s"the Merge parallel rule agrees with the drawings of viz-js $engine, on generated graphs"):
+      checkMerge(Drawing(Drawer.GraphvizViz(engine), Mode.Auto), List("layout" -> engine.toString), exact = engine != Layout.sfdp, engine.toString)
+
+  test("the Merge parallel rule never hides the row when Graphviz dot (viz-js) merges arrows, on generated graphs"):
+    // The app draws dot with the port. This test reads Graphviz itself, also for constraint=false (a port defect).
+    checkMerge(Drawing(Drawer.GraphvizPort, Mode.Auto), Nil, exact = false, "viz-js dot")
+
+  test("the Merge parallel rule agrees with the drawings of the Manual mode, on generated graphs"):
+    checkMerge(manual, Nil, exact = true, "the Manual mode")
 
   test("the Diagram rules agree with the drawings of the Manual mode"):
     withGraphviz: graphviz =>

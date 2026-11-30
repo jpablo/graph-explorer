@@ -75,8 +75,42 @@ object Color extends DotAttributeSimple[String]:
   val default                  = "#000000"
   override val placeholderText = "Enter color here"
 
+/** Merge parallel (`concentrate`).
+  *
+  * The engines other than the Hierarchical one merge only the arrows that join the same two nodes
+  * ([[org.jpablo.graphexplorer.viewer.settings.Structure.sameNodes]]): `equivEdge` and `makeStraightEdges` keep one
+  * arrow of each group, and the orthogonal routing keeps one arrow for each pair of nodes. They do not move the nodes,
+  * so a routing that draws no arrows gives no change.
+  *
+  * The Hierarchical engine also merges the arrows that share an end (`dot_concentrate` in `conc.c`), and two opposite
+  * arrows (`class2.c`). A flat arrow with a port between two adjacent nodes gets a small layout of its own
+  * (`make_flat_adj_edges`), and the merge changes that layout too. The merge also moves the nodes, so the routing does
+  * not change the effect. The rule shows the row for each graph with these facts. Thus it also shows the row when the
+  * two arrows that share an end are on adjacent ranks, and then the merge has no effect.
+  *
+  * These facts come from the drawings of generated graphs: about 30,000 with the dot port, and about 12,000 with viz-js
+  * 3.14 (Graphviz 13). See `SettingsOracleSpec` and `SettingsBrowserOracleSpec`.
+  */
 object Concentrate extends DotAttributeSimple[Boolean]:
-  override def appliesWhen: Rule = engines(_ != Layout.patchwork, "the merge of parallel arrows")
+  private val what = "the merge of parallel arrows"
+
+  /** The Hierarchical engine: arrows that share an end, two arrows between the same two nodes, or a port. */
+  private val hierarchical: Rule =
+    structure(
+      s => s.sharedEnds || s.sameNodes || s.ports,
+      "The Hierarchical engine merges only arrows that share an end, and this diagram has none."
+    ) || engines(_ != Layout.dot, what)
+
+  /** The other engines: two arrows between the same two nodes, with a routing that draws arrows. */
+  private val others: Rule =
+    (structure(_.sameNodes, "This engine merges only parallel arrows, and this diagram has none.") &&
+      whenValueOption(Splines.attrId, v => Routing.of(v).drawsArrows, "This routing draws no arrows.")) ||
+      engines(_ == Layout.dot, what)
+
+  // The failure of `a || b` is the failure of `a`. Thus each disjunction puts its structure condition first, and its
+  // engine condition is the exception. The engine of the diagram passes the engine condition of one disjunction only.
+  override def appliesWhen: Rule = engines(_ != Layout.patchwork, what) && hierarchical && others
+
   val label   = "Concentrate"
   val default = false
 

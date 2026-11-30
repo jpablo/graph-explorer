@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.settings
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, NodeSep}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, NodeSep}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import upickle.default.read
 
@@ -18,6 +18,11 @@ import upickle.default.read
   * context with no text when the rule reads the text.
   */
 class SettingsOracleSpec extends FunSuite:
+
+  // A test renders 2,000 generated graphs with the dot port. Here it takes about 5 s, but a GitHub runner can be 4 to 7
+  // times slower next to the other modules, and the default limit of munit is 30 s. The limit is for a test that
+  // hangs, not for a slow runner.
+  override val munitTimeout = scala.concurrent.duration.Duration(120, "s")
   import SettingsOracle.*
 
   test("each setting of the registry has a probe, except the Engine row"):
@@ -30,7 +35,8 @@ class SettingsOracleSpec extends FunSuite:
       for
         s     <- Settings.diagram if s.probe.values.nonEmpty
         title <- if s.rule.valueIds.contains(Label.attrId) then List("Title", "") else List("Title")
-        m     <- check(s, diagramContext(port, title), withTitle(s.probe.base, title).map(diagram => (b: Seq[(String, String)]) => Probe.diagramText(diagram ++ b)))
+        base  <- withTitle(s.probe.base, title)
+        m     <- checkDiagram(s, port, (b: Seq[(String, String)]) => Probe.diagramText(base ++ b))
       yield m
     assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
 
@@ -38,7 +44,7 @@ class SettingsOracleSpec extends FunSuite:
     val port = Drawing(Drawer.GraphvizPort, Mode.Auto)
     val mismatches =
       for
-        st <- Structure.all
+        st <- Probe.structures
         s  <- Settings.diagram if s.probe.values.nonEmpty
         m  <- checkDiagram(s, port, (b: Seq[(String, String)]) => Probe.diagramText(s.probe.base ++ b, Probe.arrowsOf(st)))
       yield m
@@ -49,11 +55,30 @@ class SettingsOracleSpec extends FunSuite:
     val nodeSep = Settings.diagram.find(_.id.value == NodeSep.attrId.value).get
     val mismatches =
       for
-        st    <- Structure.all
+        st    <- Probe.structures
         attrs <- routingCases
         m     <- checkDiagram(nodeSep, port, (b: Seq[(String, String)]) => Probe.diagramText(attrs ++ b, Probe.arrowsOf(st)))
       yield m
     assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
+
+  test("the Merge parallel rule never hides the row when the dot port merges arrows, on generated graphs"):
+    val port    = Drawing(Drawer.GraphvizPort, Mode.Auto)
+    val setting = Settings.diagram.find(_.id.value == Concentrate.attrId.value).get
+    // constraint=false is a port defect (see portDefects): the port merges arrows that Graphviz does not merge.
+    val graphs  = ProbeGraphs.generate(seed = 5, n = generatedGraphs, constraintFalse = false)
+    val results =
+      for
+        g    <- graphs
+        base <- render(g.text()).toList
+        conc <- setting.probe.values.flatMap(v => render(g.text(v)))
+      yield (g, setting.rule.effect(Contexts.diagram(port, Language.Dot, graphOf(g.text()))).applies, base != conc)
+    val hidden = results.collect { case (g, false, true) => g.text() }
+    assert(hidden.isEmpty, s"the rule says Inactive, and the merge changes the drawing:\n${hidden.take(5).mkString("\n")}")
+    // The check is not empty: the generated graphs have both effects.
+    val effects  = results.count(_._3)
+    val inactive = results.count(!_._2)
+    assert(results.size > generatedGraphs * 9 / 10, s"only ${results.size} of $generatedGraphs graphs rendered")
+    assert(effects > generatedGraphs / 10 && inactive > generatedGraphs / 10, s"effects=$effects inactive=$inactive")
 
   test("the node rules agree with the drawings of the dot port, for each shape family"):
     val mismatches =
@@ -76,15 +101,23 @@ object SettingsOracle:
     *
     *   - Graphviz draws a point with no line style. The port writes `stroke-dasharray` for `style=dashed`.
     *
-    * Another defect does not show here, because the rule leaves the case out: the port fails ("Infinite or NaN") on a
-    * `cylinder` with `style=diagonals`, and Graphviz draws NaN points for it.
+    * Other defects do not show here:
+    *   - The rule leaves the case out: the port fails ("Infinite or NaN") on a `cylinder` with `style=diagonals`, and
+    *     Graphviz draws NaN points for it.
+    *   - The port places some graphs with a `constraint=false` arrow differently from Graphviz, and `concentrate=true`
+    *     changes the drawing of the port there (for example `g -> b; b -> a [constraint=false]`). Graphviz draws the
+    *     same graph with and without the merge. The generated graphs of the Merge parallel oracle have no
+    *     `constraint=false`. The browser oracle checks them with viz-js `dot`.
+    *   - Graphviz merges a flat arrow with a port between two adjacent nodes (`make_flat_adj_edges` lays out these
+    *     arrows again, and the merge reads that layout). The port does not. The rule shows the row there, because it
+    *     holds the fact of Graphviz.
     */
   val portDefects: List[String] = List(
     "node borderstyle in dot auto dot shape=point "
   )
 
-  def diagramContext(d: Drawing, title: String): Context =
-    Context(Kind.Diagram, Language.Dot, d.mode, d.drawer, values = if title.isEmpty then Map.empty else Map(Label.attrId -> title))
+  /** The number of generated graphs of the Merge parallel oracle. */
+  val generatedGraphs = 2000
 
   /** The graph attributes of the routing cases of the node gap: each routing that changes the rule, and Merge
     * parallel.
