@@ -1,6 +1,6 @@
 # Software architecture diagrams: conventions, notations, and tools (state as of 2026-11-29)
 
-Scope: architecture diagrams only. The notes support a set of predefined diagram kinds for Graph Explorer (DOT and Mermaid). Repository status data (archived flag, last push, latest release, license) comes from the GitHub REST API, read on 2026-11-29. The repository URL is the source for each such line.
+Scope: architecture diagrams only. The notes support a set of predefined notations for Graph Explorer (DOT and Mermaid). Repository status data (archived flag, last push, latest release, license) comes from the GitHub REST API, read on 2026-11-29. The repository URL is the source for each such line.
 
 ## 1. C4 model: element types, relationship rules, notation checklist, supplementary diagrams
 
@@ -39,7 +39,7 @@ C4 defines five abstractions (person, software system, container, component, cod
 - Person `#08427B` (border `#073B6F`); external person `#686868`; software system `#1168BD` (border `#3C7FC0`); external system `#999999`; container `#438DD5`; external container `#B3B3B3`; component `#85BBF0` with black text; external component `#CCCCCC`; element text white `#FFFFFF`; arrows `#666666`; boundaries transparent fill, colour `#444444`, border style `dashed`. — [C4-PlantUML source, C4.puml / C4_Context.puml / C4_Container.puml / C4_Component.puml](https://github.com/plantuml-stdlib/C4-PlantUML)
 
 ### Inferences
-- An adoptable "architecture" diagram kind for Graph Explorer can use this element vocabulary: `person`, `softwareSystem`, `container` (sub-kinds: app, database, queue/topic, file/blob store, function), `component`, plus an `external` flag. Groups map to boundaries: `enterprise`, `softwareSystem` boundary, `container` boundary, and (for deployment) `deploymentNode` (nestable) and `infrastructureNode` as leaf.
+- An "architecture" notation for Graph Explorer can use this element vocabulary: `person`, `softwareSystem`, `container` (sub-kinds: app, database, queue/topic, file/blob store, function), `component`, plus an `external` flag. Groups map to boundaries: `enterprise`, `softwareSystem` boundary, `container` boundary, and (for deployment) `deploymentNode` (nestable) and `infrastructureNode` as leaf.
 - Required attributes per element: `name`, `type`, `description`; `technology` for container and component. Required attributes per arrow: `label` (verb phrase that matches the arrow direction), `technology` between containers. Required per diagram: a title with type and scope, and a legend.
 - A rule set a validator can check: one level of abstraction per diagram; no arrow without a label; no bidirectional arrows; every colour, shape, and line style present in the legend; queues as separate containers or as "via" labels, never one bus node.
 - The C4-PlantUML hex palette is the closest thing to a C4 standard palette. Structurizr, Mermaid C4 and many templates reuse the same blue/grey scheme, but c4model.com calls it a convention only.
@@ -202,7 +202,13 @@ Code-derived architecture views come from tools that emit Graphviz DOT (dependen
 - Sonargraph-Architect: architecture checks with a DSL; artifacts declared with `include` patterns and allowed use with `connect to`; connectors and interfaces; dependencies shown "in form of a layered graph". — [hello2morrow blog via JAX London](https://jaxlondon.com/blog/agile-communication/how-to-organize-your-code/), [Sonargraph product page](https://oreil.ly/apldy) (vendor material)
 
 ### Inferences
-- A "module dependency" diagram kind for Graph Explorer can adopt: folders/packages as nested clusters (`compound=true`), modules as rounded boxes, arrows from importer to imported, a top-to-bottom or left-to-right rank (dependency-cruiser and madge default to `LR`), red = forbidden (error), orange = warning, a distinct marker for cycle edges, dashed = dynamic or runtime-only dependency, hollow arrowhead = type-only dependency, `box3d` = collapsed group.
+- A "module dependency" notation for Graph Explorer can use these parts:
+  - Folders and packages are nested clusters (`compound=true`), and modules are rounded boxes.
+  - An arrow goes from the module that imports to the module that it imports.
+  - The rank goes from top to bottom or from left to right. dependency-cruiser and madge use `LR` by default.
+  - Red means forbidden (an error), and orange means a warning. A cycle arrow has its own marker.
+  - A dashed arrow is a dependency at run time only, and a hollow arrowhead is a dependency on types only.
+  - `box3d` is a collapsed group.
 - A layer rule model can follow ArchUnit: named layers defined by package patterns, and a "may only be accessed by" relation. A tool can then colour each arrow that breaks the rule.
 - For Scala code, no maintained tool draws internal package dependencies as DOT; jdeps on compiled classes (`-verbose:package -dotoutput`) is a practical source.
 
@@ -228,7 +234,7 @@ The main critique is "ambiguous boxes and arrows": shapes, colours, and arrows w
 - Semantic zoom implementations: D2 layers + `link` (click into a lower level) — [d2lang.com/blog/c4](https://d2lang.com/blog/c4/); LikeC4 scoped views as navigation targets — [likec4.dev/dsl/views](https://likec4.dev/dsl/views/); Structurizr diagram level indicator and navigator (v2026.05.16) — [Structurizr releases](https://github.com/structurizr/structurizr/releases); IcePanel levels 1-3 — [IcePanel modelling](https://docs.icepanel.io/core-features/modelling.md).
 
 ### Inferences
-- A diagram kind needs one declared arrow meaning. A practical default for architecture diagrams: an arrow goes from the element that starts the interaction to the element it calls or depends on, and the label is a verb phrase read in that direction. For code-derived module diagrams: importer → imported.
+- A notation needs one declared arrow meaning. A practical default for architecture diagrams: an arrow goes from the element that starts the interaction to the element it calls or depends on, and the label is a verb phrase read in that direction. For code-derived module diagrams: importer → imported.
 - A legend generated from the attributes in use (as in Structurizr, C4-PlantUML `SHOW_LEGEND`, and D2 `d2-legend`) removes the most common checklist failure. Graph Explorer can generate one from the set of kinds and styles present in a diagram.
 - A soft limit of about 20 elements per view, with a warning, follows Brown's statement. Lower numbers have weak sources.
 
@@ -255,7 +261,7 @@ Layered (Sugiyama) layout dominates: Graphviz `dot` (PlantUML, C4-PlantUML, Like
 
 ### Inferences
 - Graphviz `dot` with clusters is the most common engine for architecture diagrams with nested boundaries. So DOT is a sound storage and layout format for Graph Explorer's architecture kind: boundaries → `subgraph cluster_*` with `style=dashed`, nodes → `shape=box style="rounded,filled"`, `compound=true` for edges to groups.
-- Mermaid's move to ELK in v12 means Mermaid flowchart output of the same model can look different from DOT output. A diagram kind defined in Graph Explorer should keep the style rules separate from the layout engine.
+- Mermaid's move to ELK in v12 means Mermaid flowchart output of the same model can look different from DOT output. A notation that Graph Explorer defines should keep the style rules separate from the layout engine.
 - Tools give the user layout hints rather than coordinates (C4-PlantUML `Lay_*`, Structurizr `autoLayout` direction and separation, D2 per-container direction in TALA). A small hint set (direction per group, rank separation, "place A left of B") covers most needs.
 
 ### Gaps

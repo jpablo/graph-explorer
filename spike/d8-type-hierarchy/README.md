@@ -23,7 +23,7 @@ sources disagree. Both can also write a DOT file in the type hierarchy notation.
    sbt --client sharedJVM/nativeImageClasspath
    ```
 
-3. Remove the `shared` jar from that list, so that the types are not read two times. Put the result in `deps.txt`.
+3. Remove the `shared` jar from that list, so that the prototype does not read the types two times. Put the result in `deps.txt`.
 4. Run the tasty prototype:
 
    ```bash

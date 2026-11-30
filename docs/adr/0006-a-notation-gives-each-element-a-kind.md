@@ -2,7 +2,7 @@
 
 Status: accepted (2026-11-29)
 
-Graph Explorer gets four notations: architecture, type hierarchy, call graph, and string diagram. The research ([code-diagram-notations.md](../research/code-diagram-notations.md)) found that only UML and string diagrams give a standard meaning to their arrows. Other tools give conflicting meanings to one line style: a dashed arrow is a dynamic call in go-callvis and a removed frame in pprof. Thus we write one channel grammar for all notations, and the app, not each file, holds the look of each kind.
+Graph Explorer gets four notations: architecture, type hierarchy, call graph, and string diagram. The research ([code-diagram-notations.md](../research/code-diagram-notations.md)) found that only UML and string diagrams give a standard meaning to their arrows. Other tools give one line style meanings that do not agree: a dashed arrow is a dynamic call in go-callvis and a removed frame in pprof. Thus we write one channel grammar for all notations, and the app, not each file, holds the look of each kind.
 
 ## The decision
 

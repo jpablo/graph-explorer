@@ -142,7 +142,7 @@ There is no standard. Each tool has its own legend, but the same ideas recur: (1
   - Truncation mark = red border (Doxygen) or a "+N hidden" badge (Sourcetrail, REACHER).
   - Recursion = self-loop; mutual recursion = cycle or double-headed arrow (pyan `--concentrate`).
   - Direction = `rankdir=LR` with callers left and callees right is the most common default (go-callvis, Doxygen call graph, REACHER, Understand Butterfly with callers on one side and callees on the other).
-- Colors by meaning vs colors by identity: go-callvis and Sourcetrail color by element KIND; pyan colors by FILE; code2flow colors edges by SOURCE function; pprof/gprof2dot color by COST. A diagram kind with exact meanings must fix one rule per channel (fill = kind or group, border = visibility/truncation, line style = certainty, edge color = cost or source).
+- Colors by meaning vs colors by identity: go-callvis and Sourcetrail color by element KIND; pyan colors by FILE; code2flow colors edges by SOURCE function; pprof/gprof2dot color by COST. A notation with exact meanings must fix one rule per channel (fill = kind or group, border = visibility/truncation, line style = certainty, edge color = cost or source).
 
 ### Gaps
 - I did not find an industry or academic STANDARD legend for call graphs (UML has no call graph diagram; the closest UML artifacts are sequence and communication diagrams).
@@ -166,7 +166,7 @@ Profilers encode cost on BOTH nodes and edges: node color by cumulative cost (re
 - Dynamic call graphs are useful as ground truth for static ones: Jelly and the recall study by Sui et al. compare static graphs against runtime-observed calls. — [Jelly](https://github.com/cs-au-dk/jelly); [Sui et al., ICSE 2020](https://2020.icse-conferences.org/details/icse-2020-papers/47/On-the-Recall-of-Static-Call-Graph-Construction-in-Practice)
 
 ### Inferences
-- Yes, a "call graph" kind should support OPTIONAL weights, because the two biggest DOT producers of call graphs in practice (pprof, gprof2dot) emit them, and static graphs have a natural weight (number of call sites). Recommended fixed encoding, aligned with pprof: edge `penwidth` ∝ weight; node/edge color on a sequential scale by cumulative weight; label text for the exact number. Keep line STYLE free for certainty (solid/dashed), so weight and certainty do not collide. Note that pprof already uses DASHED for "elided intermediate frames", which is a third meaning of dashed (go-callvis: dynamic; egypt: dotted address-taken). A diagram kind must pick one meaning and state it in a legend.
+- Yes, a "call graph" notation should support OPTIONAL weights, because the two biggest DOT producers of call graphs in practice (pprof, gprof2dot) emit them, and static graphs have a natural weight (number of call sites). Recommended fixed encoding, aligned with pprof: edge `penwidth` ∝ weight; node/edge color on a sequential scale by cumulative weight; label text for the exact number. Keep line STYLE free for certainty (solid/dashed), so weight and certainty do not collide. Note that pprof already uses DASHED for "elided intermediate frames", which is a third meaning of dashed (go-callvis: dynamic; egypt: dotted address-taken). A notation must pick one meaning and state it in a legend.
 - Flame/icicle charts are a different diagram (a tree of stacks, not a graph). Graph Explorer can import their data but should not try to draw them as node-link graphs.
 
 ### Gaps
@@ -200,7 +200,15 @@ The same small set of techniques recurs: (1) FOCUS on one function with bounded 
 ## Q5. What precision issues must a diagram communicate, and how do tools mark uncertain edges?
 
 ### Takeaway
-Every static call graph is an approximation: dynamic dispatch, function values/higher-order functions, reflection, `invokedynamic`/lambdas, macros, inlining, and (for Scala) traits, abstract type members, closures, and compiler-generated code all cause missing edges or extra edges. Tools mark uncertainty in only a few ways: a dashed line (go-callvis "dynamic"), a dotted "reference" line (egypt address-taken), a pseudo-node that stands for the unknown target (cargo-call-stack signature node, pyan `*.name` wildcard, egypt count node), a per-edge kind code (java-callgraph `M/I/O/S/D`, Go `callgraph` `Dynamic` field), a hatched node for undefined/external symbols (Sourcetrail), or a branching "diamond" fan-out to all possible overrides (REACHER). Many tools say nothing and silently drop the call.
+Each static call graph is an approximation. These parts of a program remove edges or add edges that are not real: dynamic dispatch, function values and higher-order functions, reflection, `invokedynamic` and lambdas, macros, and code that the compiler puts inline. In Scala, traits, abstract type members, closures, and code that the compiler makes have the same effect. Tools mark the uncertainty in a few ways:
+- a dashed line (go-callvis "dynamic")
+- a dotted "reference" line (egypt: the program takes the address)
+- a node that stands for the unknown target (cargo-call-stack signature node, pyan `*.name` wildcard, egypt count node)
+- a code on each edge for its kind (java-callgraph `M/I/O/S/D`, the `Dynamic` field of Go `callgraph`)
+- a hatched node for a symbol that is not defined or is external (Sourcetrail)
+- a "diamond" that branches to each possible override (REACHER)
+
+Many tools show nothing, and they drop the call with no message.
 
 ### Cited Findings
 - code2flow: "No algorithm can generate a perfect call graph for a dynamic language"; known limits: functions with identical names in different namespaces are "(loudly) skipped"; imported functions that share a name with a local function may link to the local one; "Anonymous or generated functions are skipped. This includes lambdas and factories"; renamed or passed-around functions are skipped. — [code2flow README](https://github.com/scottrogowski/code2flow)
@@ -218,7 +226,7 @@ Every static call graph is an approximation: dynamic dispatch, function values/h
 - Profilers have their own distortions: gprof2dot says inlining attributes time to the caller and sibling/tail-call optimization attributes tail calls to the parent; it recommends `-fno-omit-frame-pointer`, `-fno-inline-functions`, `-fno-optimize-sibling-calls`. pprof marks inlined calls with "(inline)". — [gprof2dot README](https://github.com/jrfonseca/gprof2dot); [pprof doc](https://github.com/google/pprof/blob/main/doc/README.md)
 
 ### Inferences
-- A call graph diagram kind should carry, per edge, a CERTAINTY/KIND attribute with a small fixed set, for example: `static` (resolved direct call), `dynamic` (virtual/interface/trait dispatch, one of several targets), `indirect` (through a function value, pointer, or callback), `reference` (function value taken or passed, not called here), `unresolved` (target unknown; points to a pseudo-node), plus optional `async`/`concurrent` and `deferred` flags (go-callvis). This maps onto line style (solid, dashed, dotted) and arrowhead.
+- A call graph notation should carry, per edge, a CERTAINTY/KIND attribute with a small fixed set, for example: `static` (resolved direct call), `dynamic` (virtual/interface/trait dispatch, one of several targets), `indirect` (through a function value, pointer, or callback), `reference` (function value taken or passed, not called here), `unresolved` (target unknown; points to a pseudo-node), plus optional `async`/`concurrent` and `deferred` flags (go-callvis). This maps onto line style (solid, dashed, dotted) and arrowhead.
 - For Scala specifically, the diagram must allow: trait-method dispatch fan-out (REACHER diamond or go-callvis dashed), calls inserted by the compiler from givens/implicit conversions (no call syntax in the source; mark as `implicit`/`synthetic`), and lambdas/closures as anonymous nodes (go-callvis dotted border). The Scala imprecision claims above concern bytecode analysis; a SemanticDB- or compiler-based extractor (covered by the other researcher) is the better source.
 - The diagram should also say what the GRAPH is (algorithm and scope), for example "CHA, project only, stdlib hidden", because recall and precision depend on it (Judge, Sui et al.). A graph-level attribute (DOT `label` or a legend node) is enough.
 
@@ -226,7 +234,7 @@ Every static call graph is an approximation: dynamic dispatch, function values/h
 - I did not find a tool that marks an edge with a numeric confidence or probability; marking is always categorical.
 - I did not find published material on how Metals/SemanticDB represent calls through givens/implicits for a call hierarchy; the other researcher covers extraction.
 
-## Q6. Related diagram kinds for the same question; when is a DSM better than a node-link diagram?
+## Q6. Related notations for the same question; when is a DSM better than a node-link diagram?
 
 ### Takeaway
 Developers use several diagrams for "who calls what": the call graph (node-link), the caller/callee tree (IDE), sequence diagrams generated from code or traces (order of calls), control-flow graphs (inside one function), data-flow graphs, flame/icicle charts (cost per stack), treemaps (KCachegrind maps), and the Dependency Structure Matrix (DSM). The main experimental result: for graphs above about 20 nodes, especially dense ones, an adjacency matrix beats node-link on most reading tasks, but node-link stays better for PATH FINDING, which is the core call graph question.

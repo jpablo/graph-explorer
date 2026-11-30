@@ -65,7 +65,7 @@ UML puts the arrowhead on the supertype. Tools that draw from code put supertype
 ### Inferences
 - For a DOT output, two encodings give "supertypes on top, arrowhead at supertype": (a) `rankdir=BT` with edges `Sub -> Super`; (b) default `rankdir=TB` with `Super -> Sub [dir=back, arrowtail=empty]`. Encoding (a) keeps the edge semantics equal to the UML direction in the file. That is easier for a tool that reads and edits the DOT file (Graph Explorer reads the file as data). Encoding (b) keeps `rankdir` free for other uses.
 - A Mermaid file has the same semantics in the text (`Super <|-- Sub`) for all layout directions, so the edge direction in the model and the visual direction are independent there.
-- Graph Explorer must state the edge meaning in the diagram kind: "an arrow goes from the subtype to the supertype". Then a type class chart in the Typeclassopedia style (general to specific) needs a conversion, or a different arrow kind such as "is required by".
+- Graph Explorer must state the edge meaning in the notation: "an arrow goes from the subtype to the supertype". Then a type class chart in the Typeclassopedia style (general to specific) needs a conversion, or a different arrow kind such as "is required by".
 
 ### Gaps
 - The Doxygen manual does not state the inheritance arrow direction in words. The direction above comes from the source code.
@@ -145,9 +145,9 @@ Mermaid, PlantUML, nomnoml (text-to-diagram)
 - nomnoml directives: `#direction`, `#ranker: network-simplex | tight-tree | longest-path`, `#acyclicer: greedy`, `#edges: hard | rounded`, `#spacing`. — [nomnoml README](https://github.com/skanaar/nomnoml)
 
 ### Inferences
-- Two tool families exist. (1) Local graph per type in API docs: Scaladoc 2 and 3, Doxygen, Sphinx. (2) Text lists: Javadoc, rustdoc, TypeDoc, Dokka, Scala 3 "Supertypes"/"Known subtypes". The lists separate "direct" from "all" (Javadoc "Direct Known Subclasses" vs the full chain). A diagram kind can keep this split: direct edges always, transitive edges on demand.
+- Two tool families exist. (1) Local graph per type in API docs: Scaladoc 2 and 3, Doxygen, Sphinx. (2) Text lists: Javadoc, rustdoc, TypeDoc, Dokka, Scala 3 "Supertypes"/"Known subtypes". The lists separate "direct" from "all" (Javadoc "Direct Known Subclasses" vs the full chain). A notation can keep this split: the direct edges always, and the transitive edges on request.
 - Common legend axes in these tools: node kind (fill color in Scaladoc 3, spot letter in PlantUML, stereotype text in Mermaid), visibility (edge color in Doxygen, node color in cargo-modules), "current type" (black box in Doxygen, gradient cluster in Scaladoc 3), "truncated" (red border in Doxygen, count node in Scaladoc 2), "undocumented/external" (grey in Doxygen).
-- Doxygen is the only tool with a published legend page. Graph Explorer can copy that idea: one legend per diagram kind, generated from the kind definition.
+- Doxygen is the only tool with a published legend page. Graph Explorer can copy that idea: one legend per notation, which the app makes from the definition of the notation.
 - Scala 3 Scaladoc depends on dagre-d3, whose last release is from 2017. Its colors and kinds (`class`, `trait`, `object`, `enum`, `enumcase`, `sealed`) are a good base vocabulary for Scala, and a DOT encoding of it is direct.
 
 ### Gaps

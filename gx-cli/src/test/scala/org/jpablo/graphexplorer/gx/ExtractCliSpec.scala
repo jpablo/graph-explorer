@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.gx
 
 import munit.FunSuite
+import org.jpablo.graphexplorer.gxcore.fs.GxHome
 
 import java.io.File
 import java.nio.file.{Files, Path}
@@ -91,6 +92,17 @@ class ExtractCliSpec extends FunSuite:
     val r2 = Run(dir)
     assertEquals(r2("extract", "types.dot", "--package", ""), ExitCode.Ok, r2.stderr)
     assert(!Files.readString(file).contains("gx_package"), Files.readString(file))
+  }
+
+  tmp.test("extract reads the library entry before it writes the file") { dir =>
+    extract(dir, "types.dot")
+    val file   = dir.resolve("types.dot")
+    val before = Files.readString(file)
+    // The library entry of the file can no longer be read.
+    Files.walk(GxHome.metadataDir(dir.resolve("gx-home"))).filter(_.toString.endsWith(".json")).forEach(Files.writeString(_, "{"))
+    val r = Run(dir)
+    assertNotEquals(r("extract", "types.dot", "--package", "fixture.solids"), ExitCode.Ok)
+    assertEquals(Files.readString(file), before, "gx wrote the file, and then it could not lock it")
   }
 
   tmp.test("a run locks the file again after a person unlocked it") { dir =>

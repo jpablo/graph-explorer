@@ -141,7 +141,10 @@ output starts with the line `(diagram)`, and its `--json` item has `"name": null
 
 `gx export <file>` prints the DOT text that plain Graphviz draws as the app does: the looks
 of the notation of the diagram, with no hidden element, and with each collapsed group as one
-node. `--all` keeps each element. Use it to make an image with Graphviz:
+node. `--all` keeps each element. A diagram with a free layout (a `<file>.layout.json` side
+file) keeps the places of its nodes. The export does not have the bend points of the arrows
+or the nested group boxes, because only the app draws them. Use it to make an image with
+Graphviz:
 
 ```bash
 gx export types.dot | dot -Tsvg > types.svg
@@ -266,7 +269,7 @@ gx extract types.dot --focus ""         # an empty value removes the parameter f
   because the lock says that a person must not edit it. **gx extract writes only a new file
   or a file that it made.** Do not edit an extracted file: hide, tag, or note it instead (the
   metadata stays after each run).
-- A type with no arrow in the view is not drawn. The output counts it (`isolated`).
+- The view does not draw a type with no arrow. The output counts it (`isolated`).
 
 ## Remember about a diagram (metadata)
 

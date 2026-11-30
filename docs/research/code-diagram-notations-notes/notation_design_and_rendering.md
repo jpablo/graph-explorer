@@ -1,4 +1,4 @@
-# Notation design and rendering: the shared foundations for diagram kinds
+# Notation design and rendering: the shared foundations for notations
 
 Scope: the principles to define a diagram notation (elements, styles, exact meanings), the model/view/style architectures of current tools, and what DOT (Graphviz) and Mermaid can express. Research date: 2026-11-29. Versions seen: Graphviz 16.1.2 (download page, last modified 2026-05-24), Mermaid docs 12.4.0 (a "v13 Alpha" page also exists).
 
@@ -60,7 +60,7 @@ Moody's nine principles, Bertin's visual variables, and the cognitive dimensions
 - Green and Petre (1996) is the most detailed published form of the framework, applied to visual programming. Secondary notation includes layout and color. — [Green and Blackwell tutorial](https://www.cl.cam.ac.uk/~afb21/CognitiveDimensions/CDtutorial.pdf); [Wikipedia](https://en.wikipedia.org/wiki/Cognitive_dimensions_of_notations)
 
 ### Inferences
-Rules that the team can adopt for each diagram kind (each rule comes from the findings above):
+Rules that the team can adopt for each notation (each rule comes from the findings above):
 1. **Write a symbol table for each kind.** List each element kind and each relationship kind with exactly one visual form (semiotic clarity). Check the table for the four anomalies: two kinds with one form (overload), one kind with two forms (redundancy), a form with no kind (excess), a kind with no form (deficit).
 2. **Make shape the first difference between element kinds.** Make line style (solid, dashed, dotted) plus arrowhead the first difference between relationship kinds. Use color hue only as a redundant second channel, because UML-style output and printouts can lose color, and hue is not ordered.
 3. **Keep each visual variable to about six values in one kind.** Examples: at most 6 node shapes, 6 hues, 3 line styles, about 6 arrowheads. If a kind needs more element kinds, combine two variables (shape × fill) or move the difference to text (a `«stereotype»` label), as Moody's "symbol deficit" strategy says.
@@ -70,7 +70,7 @@ Rules that the team can adopt for each diagram kind (each rule comes from the fi
 7. **Give each kind a complexity mechanism**: groups (clusters/subgraphs), collapse to one node, and a limit of about 7±2 top-level elements in a default view. The Graph Explorer groups and the hide feature map to Moody's complexity management.
 8. **Give each kind an integration mechanism**: the same element has the same form in all views, and a view can show the context (the external neighbors in pale grey).
 9. **Give two dialects when the audience differs** (cognitive fit). Example: an "overview" style with icons and few arrowheads, and a "precise" style with all UML arrowheads and multiplicities.
-10. **Use the cognitive dimensions as a review list for the editor**, not only for the picture. Viscosity (cost of a change of kind), hidden dependencies (a style that comes from a kind far away), and premature commitment (the user must pick a kind before the first node) apply to a "diagram kind" layer.
+10. **Use the cognitive dimensions as a review list for the editor**, not only for the picture. Viscosity (cost of a change of kind), hidden dependencies (a style that comes from a kind far away), and premature commitment (the user must pick a kind before the first node) apply to a notation layer.
 
 ### Gaps
 - I did not read the full text of Moody (2009). The "6 categories" and "7 +/- 2 elements" numbers come from a course summary, not from the paper. Verify them in the paper before a quote.
@@ -81,7 +81,7 @@ Rules that the team can adopt for each diagram kind (each rule comes from the fi
 ## 2. How do existing tools separate the semantic model, the view, and the style?
 
 ### Takeaway
-The common pattern: a model with typed elements (a kind or tags), views that select parts of the model, and a style sheet that matches elements by kind, tag, or class, with a cascade and an override order. Structurizr and LikeC4 are the nearest examples of a "diagram kind" layer. Cytoscape.js, Graphviz (SVG `class` plus gvpr), Mermaid `classDef`, D2 classes, and PlantUML `<style>` show the style-sheet part only.
+The common pattern: a model with typed elements (a kind or tags), views that select parts of the model, and a style sheet that matches elements by kind, tag, or class, with a cascade and an override order. Structurizr and LikeC4 are the nearest examples of a notation layer. Cytoscape.js, Graphviz (SVG `class` plus gvpr), Mermaid `classDef`, D2 classes, and PlantUML `<style>` show the style-sheet part only.
 
 ### Cited Findings
 
@@ -176,7 +176,7 @@ No lightweight standard for a typed diagram schema (kinds plus allowed connectio
   - `attributes`: per kind, the key, the type, and a default, as GraphML `<key for="node" attr.type=...>` does (GraphML details not verified in this pass; see Gaps).
   - A validation rule: an arrow whose (source kind, target kind) pair is not in its relationship kind gives a warning. This is the "type graph" idea of graph-rewriting theory, and the ArchiMate "allowed relationships" table is a large instance of it.
 - **Keep the kind in the source file**, so that the file stays the only copy (ADR 0001). In DOT, a node can carry a free attribute such as `kind="component"` plus `class="kind-component"`. In Mermaid, the only places are the `:::kind` class, a class-diagram `<<annotation>>`, or a comment/front matter. Graphviz keeps unknown attributes in DOT output in my experience, but I did not verify this in the docs in this pass.
-- Keep the number of kinds per diagram kind small (section 1, rule 3). ArchiMate spreads its element types over seven layers and three aspects. That size breaks graphic economy for one diagram, so use ArchiMate as a source of names and allowed connections, not as a template.
+- Keep the number of kinds per notation small (section 1, rule 3). ArchiMate spreads its element types over seven layers and three aspects. That size breaks graphic economy for one diagram, so use ArchiMate as a source of names and allowed connections, not as a template.
 
 ### Gaps
 - The GraphML primer was not reachable (the graphml.graphdrawing.org certificate failed, and graphml.ethz.ch showed a maintenance notice on 2026-11-29). The `<key>`/`<data>` details above come from memory and are not verified.
@@ -343,7 +343,7 @@ Structurizr and LikeC4 make the legend from the styles and notation texts that t
 
 ### Inferences
 - **Legend algorithm for Graph Explorer:** collect the distinct (element kind, resolved style) and (relationship kind, resolved style) pairs among the visible elements of the view; give one entry per pair, with a sample glyph drawn by the same renderer, and the `notation` text of the kind (fall back to the kind name). Omit kinds that the view does not show (Structurizr behavior). Add a row for "more arrows than shown" when a view hides arrows (Doxygen's red border idea).
-- **Legend content rules:** title with the diagram kind and scope (C4); one entry per shape, color, border style, line style, and arrowhead that carries meaning; no entry for a style that carries no meaning (that is symbol excess); the same order and the same words in all views of a kind (cognitive integration).
+- **Legend content rules:** title with the notation and the scope (C4); one entry per shape, color, border style, line style, and arrowhead that carries meaning; no entry for a style that carries no meaning (that is symbol excess); the same order and the same words in all views of a kind (cognitive integration).
 - **Legend placement:** in DOT, render the legend as a separate cluster (for example `cluster_legend`) with an HTML-like TABLE, or as an overlay in the Graph Explorer canvas; the overlay keeps the source file free of generated content (ADR 0001). In Mermaid, the only option is a separate subgraph or a canvas overlay.
 - The Doxygen and go-callvis legends show the vocabulary size of practical code diagrams: about 3 node colors, 3 border styles, 2 edge colors, 2 line styles, 3 arrowheads. That is inside Moody's "6 categories per variable".
 - A legend does not fix a bad notation: Moody says it adds processing effort. Keep each kind small enough that a frequent user does not need the legend.

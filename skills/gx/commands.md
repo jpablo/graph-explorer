@@ -44,6 +44,14 @@ These parse the file and write nothing.
   hidden elements and draws each collapsed group as one node, as the app does. `--all` keeps
   each element of the file. An attribute in the source wins over a look. A Mermaid file is
   exit 4, because the export is DOT. It works on a locked file.
+- A diagram with a free layout (ADR 0004) keeps the places of its nodes in the export: each
+  node with a place gets `pos="x,y!"`, and the graph gets `layout=neato`. gx reads the side
+  file `<file name>.layout.json` (`arch.dot.layout.json`). An older build wrote
+  `<base name>.layout.json` (`arch.layout.json`). gx reads that file only when the new file
+  does not exist and no other diagram file of the folder has the same base name. A side file
+  that gx cannot read is a warning on stderr, and the export then has no layout. The export
+  does not have the bend points of the arrows or the nested group boxes, because only the
+  app draws them.
 
 ## Change a diagram
 

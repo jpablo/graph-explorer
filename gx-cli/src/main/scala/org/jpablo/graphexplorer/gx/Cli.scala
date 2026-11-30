@@ -16,6 +16,7 @@ import org.jpablo.graphexplorer.gxcore.command.{
 }
 import org.jpablo.graphexplorer.gxcore.extract.{SdbDocument, SemanticDb, TypeHierarchyExtractor, TypeHierarchyParams, TypeHierarchyView}
 import org.jpablo.graphexplorer.gxcore.fs.*
+import org.jpablo.graphexplorer.gxcore.layout.FreeLayout
 import org.jpablo.graphexplorer.gxcore.model.{Board, ContentHash, DiagramLayout, DiagramMetadata, LibraryEntry}
 import org.jpablo.graphexplorer.gxcore.rpc.ChannelError
 import org.jpablo.graphexplorer.gxcore.store.{MetadataError, MetadataMigrationExecutor, MetadataMigrationResult}
@@ -73,7 +74,9 @@ object Cli:
       |  gx arrows <file> [--json]
       |  gx groups <file> [--json]
       |  gx attrs  <file> (<element>... | --diagram) [--json]
-      |  gx export <file> [--all]           the DOT text that plain Graphviz draws as the app does
+      |  gx export <file> [--all]           the DOT text that plain Graphviz draws as the app does.
+      |                                     It has the places of a free layout, but not its bend
+      |                                     points or nested group boxes: only the app draws them.
       |
       |Change a diagram (gx writes the file)
       |  gx set     <file> <element>... <name>=<value>...    (<name>= removes the attribute)
@@ -1378,6 +1381,10 @@ object Cli:
   /** `export` prints the DOT text that plain Graphviz draws as the app draws it (ADR 0006): the looks of the
     * notation, with no hidden element, and with each collapsed group as one node ([[MetadataView]]). `--all` keeps
     * each element of the file. It writes nothing, so it works on a locked file.
+    *
+    * A diagram with a free layout (ADR 0004) gets the places of its nodes and the free layout engine
+    * ([[FreeLayout.renderGraph]]). The app also draws the bend points of the arrows and the nested group boxes after
+    * Graphviz, and DOT text cannot hold them, so the export does not have them.
     */
   private def exportDiagram(command: Command, args: Args, env: CliEnv): Int =
     val result =
@@ -1395,12 +1402,26 @@ object Cli:
         metadata <-
           if args.has("all") then Right(DiagramMetadata.empty)
           else entryOf(loaded.path, env).map(_.fold(DiagramMetadata.empty)(_.metadata))
-      yield DiagramText.render(MetadataView.drawn(loaded.graph, metadata))
+      yield
+        val layout = layoutOf(loaded.path, env).restrictedTo(loaded.graph.nodeIds.map(_.value))
+        DiagramText.render(FreeLayout.renderGraph(MetadataView.drawn(loaded.graph, metadata), layout))
     result match
       case Left(code) => code
       case Right(text) =>
         env.out(text.stripSuffix("\n"))
         ExitCode.Ok
+
+  /** The free layout of a diagram file, from its layout side file ([[LayoutSideFile]], ADR 0004). A diagram with no
+    * side file has no layout. gx reads only a side file that the policy allows, as `gx set` does. A side file that gx
+    * cannot read or parse is a warning, and then the diagram has no layout.
+    */
+  private def layoutOf(path: Path, env: CliEnv): DiagramLayout =
+    LayoutSideFile.read(path, p => env.policy.evaluate(p, env.cwd).isRight) match
+      case None               => DiagramLayout.empty
+      case Some(Right(layout)) => layout
+      case Some(Left(why)) =>
+        env.err(s"gx: warning: gx does not use the layout file $why")
+        DiagramLayout.empty
 
   // ----------------------------------------------------------- extract
 
@@ -1424,6 +1445,9 @@ object Cli:
         view <- TypeHierarchyView.render(TypeHierarchyExtractor.extract(docs), params).left.map: why =>
           env.err(s"gx: $why")
           ExitCode.Usage
+        // Read the library entry before the write. An entry that gx cannot read stops the run, and the file stays
+        // as it is. Else the run writes the file, and then it cannot lock it.
+        _       <- entryOf(path, env)
         written <- writeExtracted(path, current.map(_._1), view.text, env)
         _       <- updateEntry(path, create = true, env)(MetadataCommands.run(_, MetadataCommand.Lock))
       yield (path, written, view)

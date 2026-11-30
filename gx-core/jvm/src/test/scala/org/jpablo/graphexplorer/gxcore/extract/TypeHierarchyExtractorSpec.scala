@@ -217,6 +217,29 @@ class TypeHierarchyExtractorSpec extends FunSuite:
     val params   = TypeHierarchyParams("meta", None, None)
     assertEquals(TypeHierarchyView.render(reversed, params), TypeHierarchyView.render(extracted, params))
 
+  test("a type name that ends with a backslash gives a text that parses, and its label shows the name"):
+    // An operator name such as `/\` is a legal Scala type name, and DOT reads a backslash before a quote as an
+    // escaped quote.
+    val op = TypeEntry("p./\\", "p", "trait", false, Vector.empty)
+    val c  = TypeEntry("p.C", "p", "class", false, Vector("p./\\"))
+    val v  = TypeHierarchyView.render(Extracted(Vector(op, c), Vector.empty), TypeHierarchyParams("meta")).fold(e => fail(e), identity)
+    val g  = DiagramText.parse(v.text).fold(e => fail(s"$e\n${v.text}"), identity)
+    assertEquals(g.nodes.size, 2, v.text)
+    assertEquals(g.arrows.size, 1, v.text)
+    val result = ScalaGraphviz.renderFormats(v.text, Seq("svg"))
+    assertEquals(result.errors.map(_.message), Vector.empty, v.text)
+    assert(result.output.getOrElse("svg", "").contains(">/\\"), s"the label does not show the name:\n${v.text}")
+
+  test("a type in the default package is drawn outside the package groups"):
+    val top    = TypeEntry("Top", "", "class", false, Vector("a.B"))
+    val b      = TypeEntry("a.B", "a", "trait", false, Vector.empty)
+    val d      = TypeEntry("c.D", "c", "class", false, Vector("a.B"))
+    val v      = TypeHierarchyView.render(Extracted(Vector(top, b, d), Vector.empty), TypeHierarchyParams("meta")).fold(e => fail(e), identity)
+    val g      = graph(v)
+    val labels = g.groups.values.map(_.attributes.get(AttributeId("label")).fold("")(_.toString)).toSet
+    assertEquals(labels, Set("a", "c"), v.text)
+    assert(g.nodeIds.contains(NodeId("Top")), v.text)
+
   test("Graphviz draws the view with no error"):
     val text   = view().text
     val result = ScalaGraphviz.renderFormats(text, Seq("svg"))

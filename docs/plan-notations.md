@@ -4,7 +4,7 @@ Status: in progress, on the branch `worktree-diagram-notations`. Steps 1 to 7 of
 
 ## 1. Goal
 
-Graph Explorer makes four predefined notations: architecture, type hierarchy, call graph, and string diagram. Each kind of each notation has one exact meaning and one look. Extractors make these diagrams from existing code.
+Graph Explorer makes four predefined notations: architecture, type hierarchy, call graph, and string diagram. Each kind of each notation has one exact meaning and one look. Extractors make these diagrams from the code of a project.
 
 ## 2. Decisions for the first version
 
@@ -17,7 +17,7 @@ Graph Explorer makes four predefined notations: architecture, type hierarchy, ca
 | D5. Engine | The `dot` port for all notations. Decide on elkjs later, when string diagrams with many ports show a real problem. |
 | D6. Mermaid | Stay on mermaid 11.12.0. The first version targets DOT only. An upgrade to Mermaid 12 is a separate task. |
 | D7. Legend | The app draws it as an overlay (ADR 0006). |
-| D8. Scala compiler data | SemanticDB (selected 2026-11-29, after the spike in `docs/research/d8-tasty-query-vs-semanticdb.md`). It has no Scala version coupling and needs no classpath. Decide again for the call graph, because tasty-query gives typed method bodies. |
+| D8. Scala compiler data | SemanticDB (selected 2026-11-29, after the spike in `docs/research/d8-tasty-query-vs-semanticdb.md`). It works with each Scala version of a project and needs no classpath. Decide again for the call graph, because tasty-query gives typed method bodies. |
 | D9. Other languages | Finish the Scala path first. Then call `ast-grep outline --json` as a subprocess. |
 | D10. Extracted diagrams | A DOT file that the library marks `locked`. Each run writes it again (ADR 0006). |
 | D11. View limits | None in the first version. Thus the `more` kind of the research proposal is not in the first version. |

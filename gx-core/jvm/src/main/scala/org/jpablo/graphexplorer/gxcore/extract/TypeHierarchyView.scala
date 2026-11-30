@@ -26,15 +26,49 @@ object TypeHierarchyParams:
   val PackageAttr    = "gx_package"
   val FocusAttr      = "gx_focus"
 
-  /** The parameters in the graph attributes of a file. A file with no `gx_extract` is not an extracted diagram. */
+  /** The parameters in the graph attributes of a file. A file with no `gx_extract` is not an extracted diagram. The
+    * view writes each value as an id ([[DotString.id]]), so the read gives the value back with [[DotString.textOfId]].
+    */
   def fromAttributes(attrs: Map[String, String]): Either[String, TypeHierarchyParams] =
-    attrs.get(ExtractAttr) match
+    def value(key: String): Option[String] = attrs.get(key).map(DotString.textOfId)
+    value(ExtractAttr) match
       case None => Left(s"it has no $ExtractAttr attribute, so gx extract did not make it")
       case Some(Notation) =>
-        attrs.get(SemanticdbAttr) match
+        value(SemanticdbAttr) match
           case None             => Left(s"it has no $SemanticdbAttr attribute")
-          case Some(semanticdb) => Right(TypeHierarchyParams(semanticdb, attrs.get(PackageAttr), attrs.get(FocusAttr)))
+          case Some(semanticdb) => Right(TypeHierarchyParams(semanticdb, value(PackageAttr), value(FocusAttr)))
       case Some(other) => Left(s"its notation '$other' is not one that gx extract knows ($Notation)")
+
+/** The DOT strings of the type hierarchy view.
+  *
+  * DOT reads `\"` in a string as a quote, and it has no way to end a string with a backslash. A Scala name can end
+  * with a backslash: `/\` is a legal operator name. Thus a string that ends with a backslash gets a space at the end.
+  * Each other text keeps its characters.
+  */
+private[extract] object DotString:
+
+  /** A backslash, and then zero or more spaces, at the end of the text. */
+  private val BackslashEnd = """(?s).*\\ *""".r
+
+  /** A backslash, and then one or more spaces, at the end of the text. */
+  private val BackslashSpaceEnd = """(?s).*\\ +""".r
+
+  /** The DOT string of an id, or of a value that gx reads again. A text that ends with a backslash and zero or more
+    * spaces gets one more space. Thus two texts never give one id, and [[textOfId]] gives the text back.
+    */
+  def id(text: String): String = quote(if BackslashEnd.matches(text) then text + " " else text)
+
+  /** The text of an id that DOT gave: the inverse of [[id]]. */
+  def textOfId(value: String): String = if BackslashSpaceEnd.matches(value) then value.dropRight(1) else value
+
+  /** The DOT string of a label. Graphviz reads `\\` in a label as one backslash, so each backslash of the text gets a
+    * second backslash. A text that then ends with a backslash gets a space.
+    */
+  def label(text: String): String =
+    val doubled = text.replace("\\", "\\\\")
+    quote(if doubled.endsWith("\\") then doubled + " " else doubled)
+
+  private def quote(s: String): String = "\"" + s.replace("\"", "\\\"") + "\""
 
 /** A DOT view of an extracted type hierarchy, in the type hierarchy notation (ADR 0006).
   *
@@ -43,9 +77,11 @@ object TypeHierarchyParams:
   *   - A parent outside the scope is a node with `external="true"`. It keeps its kind when the project defines it.
   *   - The view drops each parent that every type has or that says nothing about the design ([[Noise]]), and then
   *     each type with no arrow. It counts the types that it drops.
-  *   - A view of more than one package puts each package in a group.
+  *   - A view of more than one package puts each package in a group. The types of the default package stay outside
+  *     the groups, because a group with an empty id is not a group that a person can select, hide or collapse.
   *   - The ids are the full names, so the hidden elements and the layout of the file stay valid after a new run. The
-  *     order of the text is the order of the ids, so the same data gives the same text.
+  *     order of the text is the order of the ids, so the same data gives the same text. A name that ends with a
+  *     backslash gets a space at the end of its id ([[DotString]]).
   */
 object TypeHierarchyView:
 
@@ -150,7 +186,10 @@ object TypeHierarchyView:
 
   // ------------------------------------------------------------ text
 
-  private def q(s: String): String = "\"" + s.replace("\"", "\\\"") + "\""
+  /** The DOT string of an id or of a value. The text of a label uses [[DotString.label]]. */
+  private def q(s: String): String = DotString.id(s)
+
+  private def label(s: String): String = DotString.label(s)
 
   private def text(
       params:   TypeHierarchyParams,
@@ -164,26 +203,29 @@ object TypeHierarchyView:
     val b     = StringBuilder()
     b ++= s"digraph ${q("type-hierarchy")} {\n"
     b ++= s"  notation=${q(TypeHierarchyParams.Notation)}\n"
-    b ++= s"  label=${q(title)}\n"
+    b ++= s"  label=${label(title)}\n"
     b ++= "  labelloc=\"t\"\n"
     for (k, v) <- params.attributes do b ++= s"  $k=${q(v)}\n"
 
     def node(t: TypeEntry, indent: String): Unit =
       val sealedAttr = if t.isSealed then " sealed=\"true\"" else ""
       val focusAttr  = if focus.contains(t) then " focus=\"true\"" else ""
-      b ++= s"$indent${q(t.id)} [label=${q(t.simpleName)} kind=${q(t.kind)}$sealedAttr$focusAttr]\n"
+      b ++= s"$indent${q(t.id)} [label=${label(t.simpleName)} kind=${q(t.kind)}$sealedAttr$focusAttr]\n"
 
+    // The default package has no name, so its types stay outside the groups.
     val packages = drawn.groupBy(_.packageName)
     if packages.sizeIs > 1 then
       for (pkg, types) <- packages.toVector.sortBy(_._1) do
-        b ++= s"  subgraph ${q(s"cluster_$pkg")} {\n    kind=${q(GroupKind)}\n    label=${q(pkg)}\n"
-        types.foreach(node(_, "    "))
-        b ++= "  }\n"
+        if pkg.isEmpty then types.foreach(node(_, "  "))
+        else
+          b ++= s"  subgraph ${q(s"cluster_$pkg")} {\n    kind=${q(GroupKind)}\n    label=${label(pkg)}\n"
+          types.foreach(node(_, "    "))
+          b ++= "  }\n"
     else drawn.foreach(node(_, "  "))
 
     for e <- external do
       val kind = classes.get(e).fold("")(t => s" kind=${q(t.kind)}")
-      b ++= s"  ${q(e)} [label=${q(e.substring(e.lastIndexOf('.') + 1))}$kind external=\"true\"]\n"
+      b ++= s"  ${q(e)} [label=${label(e.substring(e.lastIndexOf('.') + 1))}$kind external=\"true\"]\n"
     for a <- arrows do b ++= s"  ${q(a.tail)} -> ${q(a.head)} [kind=${q(a.kind)}]\n"
     b ++= "}\n"
     b.toString

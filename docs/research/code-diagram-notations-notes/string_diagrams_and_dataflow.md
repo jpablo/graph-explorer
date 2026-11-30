@@ -53,7 +53,11 @@ Direction conventions seen in sources:
 ### Inferences
 - Scala functions with tuples form a cartesian (symmetric monoidal) structure. Selinger's Theorem 3.12 and Theorem 6.1 mean that only the connectivity counts, plus the copy/erase laws. So a drawing from a general graph layout engine (Graphviz `dot`, ELK) is a correct string diagram if it keeps (a) the box-to-port connections and (b) a visible order or label for the ports of each box. Isotopy does not have to be kept.
 - The port order on a box carries meaning (which argument is which). The engine can move boxes freely, but it must keep the port order, or each port must have a label.
-- For a code-oriented diagram kind, the team can use these special nodes, each with one exact meaning: copy (a value is used two or more times, filled dot), discard (a value is not used, dot with no output), merge (control paths join, for example after `if`/`match`, use a different marker such as a white dot, after Selinger's coproduct duality), and feedback (recursion or a fold, a back edge from an output to an input).
+- A notation for code can use four special nodes, each with one exact meaning:
+  - copy: the program uses a value two or more times (a filled dot).
+  - discard: the program does not use a value (a dot with no output).
+  - merge: two control paths join, for example after `if` or `match`. Use a different marker, such as a white dot, after the coproduct duality of Selinger.
+  - feedback: recursion or a fold (a back edge from an output to an input).
 - Cups, caps, and spiders are necessary only for relations, quantum processes, or undirected "open systems" diagrams. Ordinary functional code does not need them.
 - The "runtime wire" of Román gives an exact drawing rule for effects. Each effectful box (a Kleisli arrow `A => F[B]`) connects to one extra thin wire that goes through all effectful boxes in program order. Pure boxes do not connect to it.
 
@@ -84,11 +88,11 @@ Fong and Spivak use wiring diagrams in three ways: for monoidal preorders and co
 ### Inferences
 - The operad view matches Graph Explorer's model well. An outer box with ports is a DOT cluster / Mermaid subgraph with boundary port nodes. An inner box is a node. A wire is an arrow. A junction is a small point node. "Substitute a diagram into a box" is "expand a node into a group".
 - For directed code diagrams, the team can keep Catlab's default: several arrows leave one output port, and there is no explicit copy node. An option can then turn these into explicit copy dots (Catlab's `add_junctions!`).
-- Undirected wiring diagrams (relations, constraints, "open systems") need a different engine (`neato`/`fdp`), because they have no main direction. This is a separate diagram kind from typed function diagrams.
+- Undirected wiring diagrams (relations, constraints, "open systems") need a different engine (`neato`/`fdp`), because they have no main direction. This is a separate notation from typed function diagrams.
 
 ### Gaps
 - I did not read Spivak's "The operad of wiring diagrams" (arXiv:1305.0297) directly. Its definitions are not quoted here.
-- I did not find a precise, current description of the diagram kinds that CatColab supports. The help page did not return content.
+- I did not find a precise, current description of the diagrams that CatColab supports. The help page did not return content.
 
 ## Software tools that draw or edit string diagrams (status as of 2026-11-29)
 
@@ -224,7 +228,7 @@ Special layout algorithms for string diagrams:
   ```
   Use `:w` for input ports and `:e` for output ports in `LR`; use `:n` and `:s` in `TB` (as Catlab does).
 - Do not use `splines=ortho` for port diagrams in Graphviz, because the docs say it ignores ports. Use the default splines or `splines=polyline`.
-- Graphviz keeps port order inside a node because the HTML table fixes it. But `dot` can still put the boxes in an order that makes wires cross. ELK with `portConstraints=FIXED_ORDER` and `port.side=WEST/EAST` considers port order during crossing minimization. ELK is thus the better engine for this diagram kind; Graphviz is acceptable for small diagrams.
+- Graphviz keeps port order inside a node because the HTML table fixes it. But `dot` can still put the boxes in an order that makes wires cross. ELK with `portConstraints=FIXED_ORDER` and `port.side=WEST/EAST` considers port order during crossing minimization. ELK is thus the better engine for this notation; Graphviz is acceptable for small diagrams.
 - Graph Explorer already handles DOT clusters. A functorial box, a closure bubble, or an operad outer box maps to a cluster. ELK `hierarchyHandling=INCLUDE_CHILDREN` lays out wires that cross the boundary of such a box.
 - Boundary inputs and outputs of the whole diagram can follow Catlab: invisible (or small) nodes in `rank=source` and `rank=sink` subgraphs, so that all inputs are at the left edge and all outputs at the right edge.
 

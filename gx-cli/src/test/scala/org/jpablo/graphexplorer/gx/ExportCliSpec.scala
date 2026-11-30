@@ -118,6 +118,22 @@ class ExportCliSpec extends FunSuite:
     assertEquals(r.stdout, "")
   }
 
+  tmp.test("export draws the places of a free layout") { dir =>
+    types(dir)
+    Files.writeString(dir.resolve("types.dot.layout.json"), """{"version":1,"manual":true,"nodes":{"A":{"x":10,"y":20}}}""")
+    val g = parse(exported(dir).stdout)
+    assertEquals(attr(g, "A", "pos"), Some("10,20!"))
+    assertEquals(g.elements.graphAttributes.get(AttributeId("layout")).map(_.toString), Some("neato"))
+  }
+
+  tmp.test("export reads the layout file of an older build, when no other diagram has its base name") { dir =>
+    types(dir)
+    Files.writeString(dir.resolve("types.layout.json"), """{"version":1,"manual":true,"nodes":{"A":{"x":10,"y":20}}}""")
+    assertEquals(attr(parse(exported(dir).stdout), "A", "pos"), Some("10,20!"))
+    Files.writeString(dir.resolve("types.mmd"), "flowchart LR\n  a --> b\n")
+    assertEquals(attr(parse(exported(dir).stdout), "A", "pos"), None)
+  }
+
   tmp.test("Graphviz draws the export with the colors of the looks") { dir =>
     types(dir)
     val result = ScalaGraphviz.renderFormats(exported(dir).stdout, Seq("svg"))
