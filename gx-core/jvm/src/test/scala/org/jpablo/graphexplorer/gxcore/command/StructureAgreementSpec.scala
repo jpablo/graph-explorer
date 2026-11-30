@@ -22,6 +22,11 @@ import scala.jdk.CollectionConverters.*
   */
 class StructureAgreementSpec extends FunSuite:
 
+  // Two tests read each file of the graphviz corpus (more than 300 files) in one test. On a GitHub runner, next to the
+  // other modules, one took 31 s: more than the default limit of munit (30 s). The limit is for a test that hangs, not
+  // for a slow runner.
+  override val munitTimeout = scala.concurrent.duration.Duration(120, "s")
+
   private val corpus: Path =
     val here = Paths.get("").toAbsolutePath.resolve("graphviz/corpus")
     if Files.isDirectory(here) then here
