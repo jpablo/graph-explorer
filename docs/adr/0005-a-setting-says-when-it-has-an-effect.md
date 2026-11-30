@@ -237,6 +237,26 @@ Then, in later batches: arrows and groups; the shape palette by renderer; Mermai
 
 **Done (2026-11-29): arrows and groups.** Each row of the arrow toolbar and of the group toolbar is in the registry, with its probe and its rule. The options of the Style, Head and Tail rows are in the registry too, because Mermaid draws only some of them. The two toolbars read the effects, and a card hides with its rows. The old rules that hid the font and title rows of an arrow or a group with no label are gone. The golden file and both oracles cover the arrows and the groups.
 
+**Done (2026-11-29): the shape palette by renderer.** The options of the Shape row are in the registry, one setting for each shape, and the view shows only the options whose rule applies (law 4 for a selection). The Mermaid part of the rules reads `MermaidShapes`.
+
+| Source | Drawer | The palette offers |
+|---|---|---|
+| DOT | Graphviz (each engine except patchwork, the Manual mode) | each Graphviz shape of the palette |
+| Mermaid flowchart | Mermaid | the Mermaid figures, in a Mermaid Shape row (`mermaid_shape`) that replaces the Shape row |
+| DOT | Mermaid | the Graphviz shapes with an exact Mermaid shape |
+| Mermaid flowchart | Graphviz (the Manual mode, the Graphviz renderer) | the same exact pairs |
+| any | patchwork, the 3D view | no shape: the rows hide (the 3D view draws each node as a card) |
+
+- A pick of a Mermaid figure writes its DOT form and, when the DOT form does not give the name back, its Mermaid name (`MermaidShapes.pick`). Thus the printer writes the figure, for example `a@{ shape: doc, … }`, and a Graphviz engine draws the closest shape. A shape that is set but not offered stays in the source, and the trigger of the row shows it.
+- The menu of a new node in the toolbar follows the same rules (`NewNodeShapes`).
+- The previews of the Mermaid figures are static data from real Mermaid (`MermaidShapePreviews`). A browser test draws each figure with Mermaid and fails when the data differs, so the previews cannot drift from Mermaid. A render when the palette opens would cost a Mermaid render and a wait each time.
+- The exact pairs are box, circle, ellipse, point, hexagon, triangle, diamond, invtriangle, invtrapezium, trapezium, parallelogram, doublecircle, plaintext, cylinder and folder. The palette now offers `hexagon` and `doublecircle`: they were "synonyms", but Graphviz draws them as shapes of their own, and Mermaid has them.
+- Corrections of the table of Mermaid shapes, from real Mermaid 11.12:
+  - `[ ]` (`square`) and `rect` draw the same figure, and `( )` (`round`) and `rounded` draw the same figure. Each pair is one figure of the table now.
+  - The palette does not offer `ellipse` (the form `(- -)`): Mermaid 11.12 fails with "No such shape: ellipse". It does not offer the undocumented shapes `state` (NaN sizes), `icon` (no node), `choice`, `note` and `anchor`.
+  - The DOT form keeps the case of the shape: `cross-circ` has the DOT form `Mcircle`. Before, the form was `mcircle`, and Graphviz drew a box for it.
+- The oracles: the dot port and viz-js (each engine, the Manual mode) draw each offered Graphviz shape as a figure of its own. Only `polygon` draws as `box`, because it has 4 sides until the Sides row changes it. Real Mermaid draws each offered figure as a figure of its own, and in a DOT source it draws each exact pair as its figure and each other Graphviz shape as the default box.
+
 ## Consequences
 
 - Each new attribute row or renderer must declare its rule. The oracle test fails for a rule that does not match the drawing.

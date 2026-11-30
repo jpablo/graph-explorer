@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.attributes.rows
 
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidShapes
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidShape, MermaidShapes}
 import org.jpablo.graphexplorer.viewer.components.attributes.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder.{inputRow, simpleInputVar}
@@ -44,6 +44,23 @@ class RowBuilder(
   /** The effect of the attribute on the selection: the rule of the registry (`Settings`), in each context. */
   def effectOf(attr: DotAttribute[?]): Signal[SelectionEffect] =
     contexts.map(cs => Settings.effect(kind, attr, cs)).distinct
+
+  /** The options `options` of the row `attr`, each with its effect on the selection: an option shows when its rule in
+    * the registry (`Settings.ruleOf`) applies to at least one selected element (law 4).
+    */
+  def offered(attr: DotAttribute[?], options: Seq[RowOption]): Seq[RowOption] =
+    options.map: o =>
+      val rule = Settings.ruleOf(kind, attr, o.value.toOption.map(_.toString))
+      o.copy(shown = contexts.map(cs => SelectionEffect.of(cs.map(rule.effect)).effect.applies).distinct)
+
+  /** The Shape row of a Mermaid flowchart (`MermaidShape`). The row reads and writes the DOT form of a figure and its
+    * kept Mermaid name ([[MermaidShapes.rowValue]], [[MermaidShapes.rowWrite]]), not one attribute.
+    */
+  def mermaidShapeRow(inputType: InputType, options: Seq[RowOption]): AttributeRow.InputAttribute =
+    row(MermaidShape, inputType).copy(
+      inputVar = updates.zoomLazy(MermaidShapes.rowValue)(MermaidShapes.rowWrite),
+      options = offered(MermaidShape, options)
+    )
 
   def row(
       attr:        DotAttribute[?],

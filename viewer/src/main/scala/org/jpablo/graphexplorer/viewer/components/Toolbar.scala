@@ -2,10 +2,10 @@ package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
-import org.jpablo.graphexplorer.viewer.components.attributes.previews.ShapePreview
+import org.jpablo.graphexplorer.viewer.components.attributes.previews.{MermaidShapePreview, ShapePreview}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Shape
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.minimal.defaultNodeTheme
-import org.jpablo.graphexplorer.viewer.models.Attributes
+import org.jpablo.graphexplorer.viewer.settings.NewNodeShapes
 import org.jpablo.graphexplorer.viewer.state.{UndoOps, ViewerState}
 import org.jpablo.graphexplorer.viewer.utils.Platform
 import org.jpablo.graphexplorer.viewer.widgets.*
@@ -93,16 +93,23 @@ def Toolbar(
   val defaultShapePreview: ReactiveSvgElement[SVG] | String =
     shapePreview((defaultNodeTheme.getAs(Shape): Shape))
 
-  // The options do not change with the view. A click reads the view.
-  val shapePreviews: Seq[MenuEntry[ViewAction]] =
-    Seq(Shape.box, Shape.circle, Shape.ellipse, Shape.diamond, Shape.star)
-      .map: shape =>
-        MenuOption(
-          elem = shapePreview(shape),
-          value = (view: DiagramView) => view.state.createNodeMaybePrompt(Attributes.of(Shape -> shape)),
-          description = None,
-          shortcut = None
-        )
+  /** The preview of a shape of the menu of a new node: the Graphviz preview, or the Mermaid preview of a figure. */
+  def entryPreview(e: NewNodeShapes.Entry): ReactiveSvgElement[SVG] | String = e match
+    case NewNodeShapes.Entry.Graphviz(shape) => shapePreview(shape)
+    case NewNodeShapes.Entry.Mermaid(figure) => MermaidShapePreview(figure, 16).map(_()).getOrElse(figure)
+
+  // The shapes that the shape palette of the current view offers (ADR 0005): Graphviz shapes for a DOT source, Mermaid
+  // figures for a Mermaid flowchart that Mermaid draws. A click reads the view.
+  val shapePreviews: Signal[Seq[MenuEntry[ViewAction]]] =
+    views.flatMapSwitch: view =>
+      view.state.settingsDrawing.combineWithFn(view.state.settingsLanguage)(NewNodeShapes.offered).distinct.map: entries =>
+        entries.map: e =>
+          MenuOption(
+            elem = entryPreview(e),
+            value = (view: DiagramView) => view.state.createNodeMaybePrompt(e.attributes),
+            description = None,
+            shortcut = None
+          )
 
   /** The options of a menu for the current view and its selection. The view
     * comes through one `flatMapSwitch`, so the options never mix the commands
@@ -235,7 +242,7 @@ def Toolbar(
         // --- extra options ---
         Dropdown(
           title = emptyMod,
-          options = Signal.fromValue(shapePreviews),
+          options = shapePreviews,
           onClickHandler = onCurrentView,
           icon = i().threeDotsVertical,
           join = true,

@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.settings
 
-import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidLinks
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidLinks, MermaidShape, MermaidShapes}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 
@@ -11,7 +11,9 @@ import org.jpablo.graphexplorer.viewer.models.AttributeId
   * arrow has its label, the `linkStyle` line (`edgeStyleDirectiveCss`) and the link token (`MermaidLinks`). A group has
   * its title and the style line of the subgraph (`groupStyleDirectiveCss`).
   *
-  * A later batch (the shape palette by renderer) reads the shapes of `MermaidShapes` for the options of the Shape row.
+  * The shape palette reads `MermaidShapes` ([[rule]]): a Mermaid flowchart that Mermaid draws offers the Mermaid
+  * figures, and the other pairs of a source language and a drawer offer the Graphviz shapes with an exact Mermaid
+  * shape.
   */
 object MermaidReads:
 
@@ -52,6 +54,46 @@ object MermaidReads:
       case Kind.Group   => group
       case Kind.Cell    => Set.empty[AttributeId]
     kind == Kind.Cell || ids.exists(_.value == id.value)
+
+  /** The rule of Mermaid for the row `attr` of the kind `kind`, or for its option `option` (ADR 0005).
+    *
+    * The Shape rows read the shape table (`MermaidShapes`):
+    *   - The Mermaid Shape row ([[MermaidShape]]) and its figures apply only to a Mermaid flowchart that Mermaid draws.
+    *   - The Graphviz Shape row does not apply there: the Mermaid Shape row replaces it.
+    *   - A Graphviz shape with an exact Mermaid shape applies everywhere else. Another Graphviz shape applies only to a
+    *     DOT source that Graphviz draws: Mermaid draws it as a box, and a Mermaid flowchart cannot keep it as a
+    *     Mermaid shape.
+    *
+    * Each other row and option applies when Mermaid draws it ([[reads]], [[readsOption]]), else not with Mermaid.
+    */
+  def rule(kind: Kind, attr: DotAttribute[?], option: Option[String]): Rule =
+    val id = attr.attrId.value
+    if kind == Kind.Node && id == MermaidShape.attrId.value then mermaidShapes
+    else if kind == Kind.Node && id == Shape.attrId.value then option.filterNot(exact).fold(graphvizShapes)(onlyGraphviz)
+    else
+      val drawn = option.fold(reads(kind, attr.attrId))(o => readsOption(kind, attr, o))
+      if drawn then Rule.always
+      else Rule.drawers(_ != Drawer.Mermaid, option.fold("this setting")(o => s"this value ($o)"))
+
+  /** True when the Graphviz shape `shape` has an exact Mermaid shape: the Mermaid name gives the same DOT form back. */
+  def exact(shape: String): Boolean = MermaidShapes.nameOf(MermaidShapes.formOf(shape)).isDefined
+
+  /** The Mermaid Shape row and its figures: a Mermaid flowchart that Mermaid draws. */
+  private val mermaidShapes: Rule =
+    Rule.inLanguages("A DOT source has no Mermaid shapes.", Language.MermaidFlowchart) &&
+      Rule.drawersWhy(_ == Drawer.Mermaid, d => s"${d.name} draws the closest Graphviz shape of a Mermaid shape.")
+
+  /** The Graphviz Shape row, and a Graphviz shape with an exact Mermaid shape: each pair of a source language and a
+    * drawer except a Mermaid flowchart that Mermaid draws. The reason comes from the first alternative.
+    */
+  private val graphvizShapes: Rule =
+    Rule.drawersWhy(_ != Drawer.Mermaid, _ => "Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.") ||
+      Rule.inLanguages("", Language.Dot)
+
+  /** A Graphviz shape with no exact Mermaid shape: a DOT source that Graphviz draws. */
+  private def onlyGraphviz(shape: String): Rule =
+    Rule.inLanguages(s"A Mermaid flowchart has no Mermaid shape for this shape ($shape).", Language.Dot) &&
+      Rule.drawersWhy(_ != Drawer.Mermaid, _ => s"Mermaid does not draw this shape ($shape).")
 
   /** True when Mermaid draws the option `option` of the row `attr`: Mermaid reads the row, and the option gives another
     * drawing than the default of the row. The ends and the stroke of an arrow come from `MermaidLinks`: for example,

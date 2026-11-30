@@ -731,16 +731,24 @@ object Shape extends DotAttributeEnum[Shape]:
   val allShapes =
     basicShapes ++ polygonShapes ++ invShapes ++ mShapes ++ recordShapes ++ invRecordShapes ++ invRecordMShapes ++ otherShapes
 
+  /** The shapes of the Shape row (ADR 0005): each shape except the synonyms. The registry of the settings
+    * (`settings.Settings.shapes`) has one option for each, and its rules say which ones a drawer and a source language
+    * offer.
+    */
+  def palette: List[Shape] = values.toList.filterNot(synonyms.contains)
+
+  /** The shapes that the Shape row does not offer: a spelling of another shape, or a polygon with a fixed number of
+    * sides (the Sides row gives them). `hexagon` and `doublecircle` are in the row, because Mermaid draws them exactly
+    * (`MermaidShapes`).
+    */
   val synonyms = Map(
     rectangle     -> box,
     rect          -> box,
     none          -> plaintext,
     oval          -> ellipse,
     pentagon      -> polygon,
-    hexagon       -> polygon,
     septagon      -> polygon,
     octagon       -> polygon,
-    doublecircle  -> circle,
     doubleoctagon -> polygon,
     tripleoctagon -> polygon
   )

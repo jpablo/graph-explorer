@@ -235,6 +235,37 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
               )
         check(ms.isEmpty, ms.mkString("\n", "\n", ""))
 
+  // ------------------------------------------------------------------ the shape palette
+
+  /** The shape cases of the palette oracle: each engine that draws the shapes, patchwork, and the Manual mode of a
+    * DOT source and of a Mermaid flowchart (the free layout draws with neato).
+    */
+  private val shapeCases: List[(Drawing, Language)] =
+    List(Layout.dot, Layout.neato, Layout.fdp, Layout.circo, Layout.osage, Layout.patchwork)
+      .map(e => Drawing(Drawer.GraphvizViz(e), Mode.Auto) -> Language.Dot) ++
+      List(manual -> Language.Dot, manual -> Language.MermaidFlowchart)
+
+  shapeCases.foreach: (d, language) =>
+    test(s"each Graphviz shape that the palette offers draws its own figure with viz-js, in $d, $language"):
+      // ADR 0005, the shape palette. Each offered shape gives a drawing of its own: not the drawing of the default
+      // box, and not the drawing of another offered shape. A shape that the palette does not offer draws as the box
+      // when the drawer does not read the shape (patchwork). viz-js `dot` is Graphviz itself (the app draws `dot` with
+      // the port, see SettingsOracleSpec).
+      withGraphviz: graphviz =>
+        val c       = Context(Kind.Node, language, d.mode, d.drawer, shape = Some(Shape.box))
+        val offered = Settings.offered(Kind.Node, Shape, c)
+        val layout  = d.drawer match
+          case Drawer.GraphvizViz(e) => List("layout" -> e.toString)
+          case _                     => Nil
+        val drawn = Shape.palette.map(_.toString).map(s => s -> render(graphviz, ShapeProbe.dotText(s, layout)))
+        val failed = drawn.collect { case (s, None) => s }
+        check(failed.isEmpty, s"viz-js fails on $failed")
+        val same = drawn.filter((s, _) => offered.contains(s)).groupBy(_._2).values.map(_.map(_._1).toSet).filter(_.size > 1).toSet
+        check(same.subsetOf(ShapeProbe.sameDrawing), s"these offered shapes draw the same figure: $same")
+        if d.drawer == Drawer.GraphvizViz(Layout.patchwork) then
+          check(offered.isEmpty, s"patchwork offers $offered")
+          check(drawn.map(_._2).distinct.size == 1, "patchwork draws a shape")
+
   // ------------------------------------------------------------------ the arrows and the groups
 
   /** A drawer of DOT texts: the SVG with no comments and no ids, or None when the render fails. */

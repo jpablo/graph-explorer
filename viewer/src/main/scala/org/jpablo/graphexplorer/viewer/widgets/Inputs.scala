@@ -213,10 +213,14 @@ def PopupCard(row: InputAttribute, options: Seq[AttributeRow.RowOption], cardCla
       ul(
         tabIndex := 0,
         cls      := "p-0 m-0 menu menu-horizontal [&:before]:hidden",
-        for option <- options yield li(popupCardMenuButton(row, option))
+        for option <- options yield optionItem(row, option)
       )
     )
   )
+
+/** One option of a menu of a row. An option with no effect on the selection hides (ADR 0005). */
+private def optionItem(row: InputAttribute, option: RowOption) =
+  li(cls("hidden") <-- option.shown.map(!_), popupCardMenuButton(row, option))
 
 /** A menu with a horizontal layout, with the last item being a dropdown menu.
   */
@@ -227,7 +231,7 @@ def MenuWithExtraDropdown(row: InputAttribute, initial: Int, dir: MenuDirection,
     tabIndex               := 0,
     cls                    := s"menu-with-extra-dropdown menu menu-horizontal bg-base-100 rounded-box p-0",
     cls("justify-between") := extraOptions.nonEmpty,
-    for option <- initialOptions yield li(popupCardMenuButton(row, option)),
+    for option <- initialOptions yield optionItem(row, option),
     li(
       cls := "justify-center",
       // ----- dropdown -----

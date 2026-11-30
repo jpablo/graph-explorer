@@ -3,10 +3,10 @@ package org.jpablo.graphexplorer.viewer.components.attributes
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.color.ColorFormat.{RGB, toHex}
 import org.jpablo.graphexplorer.viewer.color.TailWindColors.ColorName.*
+import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidShapes
 import org.jpablo.graphexplorer.viewer.color.{ColorFormat, TailWindColors}
 import org.jpablo.graphexplorer.viewer.components.attributes.previews.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.RowOption
-import org.jpablo.graphexplorer.viewer.extensions.in
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.AttrStatus
@@ -60,11 +60,15 @@ package object views:
 
   val colorOptions = twColorOptions.values.toSeq
 
+  // The options of the Graphviz Shape row. The rules of the registry say which ones show (`RowBuilder.offered`).
   val shapesOptions =
-    Shape.valuesWithLabel
-      .filterNot((_, s) => s in Shape.synonyms).toSeq
-      .map: (label, shape) =>
-        RowOption(label, Single(AttrValue(shape.toString)), ShapePreview(shape, 20, 20))
+    Shape.palette.map: shape =>
+      RowOption(shape.toString, Single(AttrValue(shape.toString)), ShapePreview(shape, 20, 20))
+
+  // The options of the Mermaid Shape row: one for each figure of Mermaid, with the preview of real Mermaid.
+  val mermaidShapesOptions =
+    MermaidShapes.palette.map: p =>
+      RowOption(p.name, Single(AttrValue(p.name)), MermaidShapePreview(p.name, 20, 20))
 
   val borderStyleOptions =
     BorderStyle.valuesWithLabel

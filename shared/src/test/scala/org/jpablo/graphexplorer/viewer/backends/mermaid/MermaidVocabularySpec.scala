@@ -52,7 +52,7 @@ class MermaidVocabularySpec extends FunSuite:
 
   test("each Mermaid shape name has a DOT form with a shape that Graphviz knows"):
     val dotShapes = Shape.values.map(_.toString).toSet
-    val bad = MermaidShapes.names.filterNot(n => MermaidShapes.dotForm(n).exists(f => dotShapes.exists(_.equalsIgnoreCase(f.shape))))
+    val bad = MermaidShapes.names.filterNot(n => MermaidShapes.dotForm(n).exists(f => dotShapes.contains(f.shape)))
     assertEquals(bad, Vector.empty)
 
   test("each bracket form has a name in the table"):

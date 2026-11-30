@@ -124,8 +124,13 @@ object SettingsTable:
     val reps  = ShapeFamily.values.toList.map(_.representative)
     (reps ++ Shape.values.toList.filter(named.contains)).distinct
 
-  def nodeContext(shape: Shape, drawing: Drawing = Drawing(Drawer.GraphvizPort, Mode.Auto), text: String = "Node label") =
-    Context(Kind.Node, Language.Dot, drawing.mode, drawing.drawer, shape = Some(shape), values = Map(label -> text))
+  def nodeContext(
+      shape:    Shape,
+      drawing:  Drawing = Drawing(Drawer.GraphvizPort, Mode.Auto),
+      text:     String = "Node label",
+      language: Language = Language.Dot
+  ) =
+    Context(Kind.Node, language, drawing.mode, drawing.drawer, shape = Some(shape), values = Map(label -> text))
 
   /** The contexts of the node toolbar: each shape with the dot port, some shapes with the other drawers, and a node
     * with no text.
@@ -139,7 +144,29 @@ object SettingsTable:
       nodeContext(Shape.box, manual),
       nodeContext(Shape.box, auto(Drawer.Mermaid)),
       nodeContext(Shape.box, auto(Drawer.ThreeD)),
-      nodeContext(Shape.box, text = "")
+      nodeContext(Shape.box, text = ""),
+      // A Mermaid flowchart: Mermaid draws it, or Graphviz (the Manual mode, or the Graphviz renderer).
+      nodeContext(Shape.box, auto(Drawer.Mermaid), language = Language.MermaidFlowchart),
+      nodeContext(Shape.box, manual, language = Language.MermaidFlowchart),
+      nodeContext(Shape.box, language = Language.MermaidFlowchart)
+    )
+
+  /** The contexts of the options of the Shape rows: the drawers that the rules name (Graphviz, patchwork, Mermaid and
+    * the 3D view), the Manual mode, and each source language.
+    */
+  val shapeOptionContexts: List[Context] =
+    val auto     = (d: Drawer) => Drawing(d, Mode.Auto)
+    val ofShapes = (d: Drawing, l: Language) => nodeContext(Shape.box, d, language = l)
+    List(
+      ofShapes(auto(Drawer.GraphvizPort), Language.Dot),
+      ofShapes(auto(Drawer.GraphvizViz(Layout.neato)), Language.Dot),
+      ofShapes(auto(Drawer.GraphvizViz(Layout.patchwork)), Language.Dot),
+      ofShapes(manual, Language.Dot),
+      ofShapes(auto(Drawer.Mermaid), Language.Dot),
+      ofShapes(auto(Drawer.ThreeD), Language.Dot),
+      ofShapes(auto(Drawer.Mermaid), Language.MermaidFlowchart),
+      ofShapes(manual, Language.MermaidFlowchart),
+      ofShapes(auto(Drawer.GraphvizPort), Language.MermaidFlowchart)
     )
 
   private val auto = (d: Drawer) => Drawing(d, Mode.Auto)
@@ -213,6 +240,7 @@ object SettingsTable:
         (settings, contexts) <- List(
                                   Settings.diagram -> diagramContexts,
                                   Settings.node    -> nodeContexts,
+                                  Settings.shapes  -> shapeOptionContexts,
                                   Settings.arrow   -> arrowContexts,
                                   Settings.group   -> groupContexts
                                 )

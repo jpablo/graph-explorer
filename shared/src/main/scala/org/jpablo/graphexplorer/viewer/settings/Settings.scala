@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.settings
 
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidShape, MermaidShapes}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.AttributeId
@@ -58,6 +59,23 @@ object Probe:
   def nodeText(shape: String, text: String, node: Seq[(String, String)], graph: Seq[(String, String)] = Nil): String =
     val g = graph.map((k, v) => s"  $k=${quote(v)}\n").mkString
     s"digraph G {\n$g  n [${attrs(("shape" -> shape) +: ("label" -> text) +: node)}]\n}\n"
+
+/** The texts of the probes of the shape palette (ADR 0005, "Verification"). */
+object ShapeProbe:
+  /** The label of the node of a shape probe. */
+  val label = "Node label"
+
+  /** The DOT text of a shape probe: the node `n` with the shape `shape`, and an arrow to `m`. The arrow ends on the
+    * outline of `n`, thus two shapes with no outline (`plaintext` and `plain`) draw differently too.
+    */
+  def dotText(shape: String, graph: Seq[(String, String)] = Nil): String =
+    val g = graph.map((k, v) => s"  $k=\"$v\"\n").mkString
+    s"digraph G {\n$g  n [shape=\"$shape\" label=\"$label\"]\n  n -> m\n}\n"
+
+  /** The pairs of Graphviz shapes of the palette that draw the same figure: a `polygon` has 4 sides until the Sides row
+    * changes it, thus it draws a box.
+    */
+  val sameDrawing: Set[Set[String]] = Set(Set("box", "polygon"))
 
 /** The texts of the probes of the arrows and the groups (ADR 0005, "Verification"). */
 object ElementProbe:
@@ -187,6 +205,8 @@ object Settings:
     List(
       n(Label, Probe("label" -> "Other text")),
       n(Shape, Probe("shape" -> "hexagon", "shape" -> "box")),
+      // The Shape row of a Mermaid flowchart that Mermaid draws. Its options are in `shapes`.
+      n(MermaidShape, Probe("mermaid_shape" -> "doc")),
       n(CornerStyle, Probe("style" -> "rounded", "style" -> "diagonals")),
       n(CornerStyle, Probe("style" -> "rounded"), Some("rounded")),
       n(CornerStyle, Probe("style" -> "diagonals"), Some("diagonals")),
@@ -262,7 +282,15 @@ object Settings:
       g(URL, Probe("URL" -> "https://example.com"))
     )
 
-  val all: List[Setting] = diagram ++ node ++ arrow ++ group
+  /** The options of the two Shape rows (ADR 0005, the shape palette): each Graphviz shape of the palette
+    * (`Shape.palette`), and each Mermaid figure (`MermaidShapes.palette`). The rules say which ones the drawer and the
+    * source language offer ([[MermaidReads.rule]]).
+    */
+  val shapes: List[Setting] =
+    Shape.palette.map(s => setting(Kind.Node, Shape, Probe("shape" -> s.toString), Some(s.toString))) ++
+      MermaidShapes.palette.map(p => setting(Kind.Node, MermaidShape, Probe("mermaid_shape" -> p.name), Some(p.name)))
+
+  val all: List[Setting] = diagram ++ node ++ shapes ++ arrow ++ group
 
   /** The structural rules: the kind of the element, and a diagram with a graph. */
   private def structural(kind: Kind): Rule =
@@ -289,13 +317,11 @@ object Settings:
     else if placed then notManual("The Manual mode places the nodes.")
     else always
 
-  /** The rule of Mermaid: Mermaid draws only the attributes and the options that its printer writes
-    * ([[MermaidReads]]).
+  /** The rule of Mermaid: Mermaid draws only the attributes and the options that its printer writes, and the shapes
+    * of its shape table ([[MermaidReads.rule]]).
     */
   private def mermaid(kind: Kind, attr: DotAttribute[?], option: Option[String]): Rule =
-    val reads = option.fold(MermaidReads.reads(kind, attr.attrId))(o => MermaidReads.readsOption(kind, attr, o))
-    if reads then always
-    else drawers(_ != Drawer.Mermaid, option.fold("this setting")(o => s"this value ($o)"))
+    MermaidReads.rule(kind, attr, option)
 
   /** The facts of Graphviz for each setting of a kind: patchwork draws no arrows. */
   private def kindFacts(kind: Kind): Rule = kind match
@@ -313,6 +339,14 @@ object Settings:
     val facts = kindFacts(kind) && option.fold(attr.appliesWhenOn(kind))(attr.optionAppliesWhenOn(kind, _))
     if !all.exists(s => s.kind == kind && s.id.value == attr.attrId.value) then structural(kind) && facts
     else structural(kind) && manual(kind, attr, facts) && facts && mermaid(kind, attr, option) && threeD(attr)
+
+  /** The options of the row `attr` of the kind `kind` in the registry. */
+  def optionsOf(kind: Kind, attr: DotAttribute[?]): List[Setting] =
+    all.filter(s => s.kind == kind && s.id.value == attr.attrId.value && s.option.isDefined)
+
+  /** The options of the row `attr` that apply in the context `c`, in the order of the registry. */
+  def offered(kind: Kind, attr: DotAttribute[?], c: Context): List[String] =
+    optionsOf(kind, attr).filter(_.rule.effect(c).applies).flatMap(_.option)
 
   /** The effect of a row on the elements of a selection, one context for each element (law 4). */
   def effect(kind: Kind, attr: DotAttribute[?], contexts: Seq[Context]): SelectionEffect =

@@ -133,10 +133,16 @@ object AttributeRow:
           .orElse(row.missingRowOption.map(_(attrValueStr)))
           .getOrElse(span(attrValueStr))
 
+  /** One option of a choice row.
+    *
+    * @param shown false when the option has no effect on the selection (ADR 0005): the menu hides it. The trigger of
+    *              the row still shows a current value that is a hidden option.
+    */
   case class RowOption(
       name:  String,
       value: AttrValueWithStatus,
-      elem:  Option[() => ReactiveElement.Base] = None
+      elem:  Option[() => ReactiveElement.Base] = None,
+      shown: Signal[Boolean] = Signal.fromValue(true)
   ):
     def hasValue(s: String) =
       value.exists(_.toString == s)

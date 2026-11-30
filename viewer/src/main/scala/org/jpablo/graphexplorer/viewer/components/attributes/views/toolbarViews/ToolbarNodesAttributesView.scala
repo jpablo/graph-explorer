@@ -31,8 +31,15 @@ def ToolbarNodesAttributesView(
 
   val labelRow = row(Label, InputType.multiText(), onReset = Some("")).copy(hidden = multiSelection)
 
+  // The shape palette (ADR 0005): the options come from the rules of the registry. A DOT source that Graphviz draws
+  // offers each Graphviz shape. A Mermaid flowchart that Mermaid draws shows the Mermaid Shape row in place of this
+  // row. The other pairs of a source language and a drawer offer only the shapes that Mermaid draws exactly. A shape
+  // that is set but not offered stays in the source, and the trigger shows it.
   val shapeRow = row(Shape, InputType.currentValueWithSelector(cardClass = Some("narrow-card")))
-    .copy(options = shapesOptions)
+    .copy(options = builder.offered(Shape, shapesOptions))
+
+  val mermaidShapeRow =
+    builder.mermaidShapeRow(InputType.currentValueWithSelector(cardClass = Some("narrow-card")), mermaidShapesOptions)
 
   val sidesRow = row(Sides, number(start = Some(3), end = Some(10), step = Some(1)))
 
@@ -43,6 +50,7 @@ def ToolbarNodesAttributesView(
     rows = rows(
       SectionHeader("Shape"),
       shapeRow,
+      mermaidShapeRow,
       row(CornerStyle, InputType.dropdown).copy(options = cornerStyleOptions),
       SectionHeader("Paint"),
       row(FillColor, InputType.currentValueWithSelector())

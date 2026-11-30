@@ -388,6 +388,14 @@ svg {
       stroke: currentColor;
     }
 
+    // A dark area of a Mermaid figure, for example the bar of `fork` (see MermaidShapePreview).
+    &.node-preview-fill {
+      fill: currentColor;
+      vector-effect: non-scaling-stroke;
+      stroke-width: 1px;
+      stroke: currentColor;
+    }
+
     &.arrow-preview {
       vector-effect: non-scaling-stroke;
       stroke-width: 1px;

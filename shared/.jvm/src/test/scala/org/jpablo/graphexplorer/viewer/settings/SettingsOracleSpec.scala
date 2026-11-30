@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.settings
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, NodeSep, Overlap}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, NodeSep, Overlap, Shape}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import upickle.default.read
 
@@ -107,6 +107,16 @@ class SettingsOracleSpec extends FunSuite:
     // A fix of the port makes a known defect go away. Then remove it from the list.
     val fixed = portDefects.filterNot(d => mismatches.exists(_.startsWith(d)))
     assert(fixed.isEmpty, s"the port draws these cases as Graphviz now; remove them from portDefects: $fixed")
+
+  test("each Graphviz shape that the palette offers draws its own figure in the dot port"):
+    // ADR 0005, the shape palette: the palette offers a shape only when the drawer draws it. Each offered shape must
+    // give a drawing of its own: not the drawing of the default box, and not the drawing of another offered shape.
+    val offered  = Settings.offered(Kind.Node, Shape, SettingsTable.nodeContext(Shape.box))
+    val drawings = offered.map(s => s -> render(ShapeProbe.dotText(s)))
+    val failed   = drawings.collect { case (s, None) => s }
+    assert(failed.isEmpty, s"the port fails on $failed")
+    val same = drawings.groupBy(_._2).values.map(_.map(_._1).toSet).filter(_.size > 1).toSet
+    assertEquals(same, ShapeProbe.sameDrawing)
 
   test("the arrow rules agree with the drawings of the dot port, for each text, direction and end"):
     val port = Drawing(Drawer.GraphvizPort, Mode.Auto)

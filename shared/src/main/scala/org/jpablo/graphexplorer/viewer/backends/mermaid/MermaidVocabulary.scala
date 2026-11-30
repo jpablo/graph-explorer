@@ -1,8 +1,9 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidShapeAttr
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, Dir, Shape, Style}
-import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttributeId, AttributeUpdates}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, CornerStyle, Dir, DotAttributeEnum, Shape, Style}
+import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttrValueWithStatus, AttributeId, AttributeUpdates}
 
 /** The node shapes of a Mermaid 11.12 flowchart, and the closest DOT form of each one.
   *
@@ -26,9 +27,12 @@ object MermaidShapes:
     */
   final case class DotForm private[MermaidShapes] (shape: String, rounded: Boolean) derives CanEqual
 
-  /** The DOT form of a node with the DOT shape `shape`. The DOT names of a box (`rect`, `rectangle`) become `box`. */
+  /** The DOT form of a node with the DOT shape `shape`. The DOT names of a box (`rect`, `rectangle`) become `box`.
+    * Graphviz reads a shape name with its case (`Mcircle` is a shape, and `mcircle` is a box), thus the form keeps the
+    * case.
+    */
   def formOf(shape: String, rounded: Boolean = false): DotForm =
-    val s = shape.trim.toLowerCase match
+    val s = shape.trim match
       case "rect" | "rectangle" => "box"
       case other                => other
     DotForm(s, rounded && s == "box")
@@ -36,36 +40,47 @@ object MermaidShapes:
   /** One figure that Mermaid draws: all the names that Mermaid gives it, and its closest DOT form.
     *
     * The first name is the bracket name or the short name. The DOT shape has the spelling of `Shape` (`Mcircle`).
+    *
+    * @param short   the short name of the Mermaid documentation, when it is not the first name. The shape palette shows
+    *                it.
+    * @param offered false when the shape palette does not offer the figure (see [[palette]])
     */
-  private final case class Figure(names: List[String], dotShape: String, rounded: Boolean = false):
+  private final case class Figure(
+      names:    List[String],
+      dotShape: String,
+      rounded:  Boolean = false,
+      short:    Option[String] = None,
+      offered:  Boolean = true
+  ):
     def dot: DotForm = formOf(dotShape, rounded)
+    def name: String = short.getOrElse(names.head)
 
   /** The figures of Mermaid 11.12 (`shapesDefs` and the lowercase undocumented shapes of `generateShapeMap`), and the
     * bracket names of the flowchart grammar. An internal name with `_` or an upper-case letter is not in the list
     * unless a bracket form gives it, because the shape data rejects it.
     */
   private val figures: List[Figure] = List(
-    // The bracket forms that have no name in the shape data.
-    Figure(List("square"), "box"),
-    Figure(List("round"), "box", rounded = true),
-    Figure(List("ellipse"), "ellipse"),
+    // The bracket form `[ ]` (the name `square`) and the shape data `rect` draw the same figure (real Mermaid 11.12,
+    // `MermaidShapePreviewSpec`). The round brackets and `rounded` draw the same figure too.
+    Figure(List("square", "rect", "proc", "process", "rectangle"), "box", short = Some("rect")),
+    Figure(List("round", "rounded", "event"), "box", rounded = true, short = Some("rounded")),
+    // Mermaid 11.12 reads `(- -)` as the shape `ellipse`, and then it fails: "No such shape: ellipse".
+    Figure(List("ellipse"), "ellipse", offered = false),
     // The shapes of `shapesDefs`. A bracket name comes first when the figure has one.
-    Figure(List("rect", "proc", "process", "rectangle"), "box"),
-    Figure(List("rounded", "event"), "box", rounded = true),
     Figure(List("stadium", "terminal", "pill"), "ellipse"),
-    Figure(List("subroutine", "fr-rect", "subprocess", "subproc", "framed-rectangle"), "folder"),
-    Figure(List("cylinder", "cyl", "db", "database"), "cylinder"),
+    Figure(List("subroutine", "fr-rect", "subprocess", "subproc", "framed-rectangle"), "folder", short = Some("fr-rect")),
+    Figure(List("cylinder", "cyl", "db", "database"), "cylinder", short = Some("cyl")),
     Figure(List("circle", "circ"), "circle"),
     Figure(List("bang"), "star"),
     Figure(List("cloud"), "ellipse"),
-    Figure(List("diamond", "diam", "decision", "question"), "diamond"),
-    Figure(List("hexagon", "hex", "prepare"), "hexagon"),
-    Figure(List("lean_right", "lean-r", "lean-right", "in-out"), "parallelogram"),
+    Figure(List("diamond", "diam", "decision", "question"), "diamond", short = Some("diam")),
+    Figure(List("hexagon", "hex", "prepare"), "hexagon", short = Some("hex")),
+    Figure(List("lean_right", "lean-r", "lean-right", "in-out"), "parallelogram", short = Some("lean-r")),
     // Graphviz has no parallelogram that leans to the left.
-    Figure(List("lean_left", "lean-l", "lean-left", "out-in"), "parallelogram"),
-    Figure(List("trapezoid", "trap-b", "priority", "trapezoid-bottom"), "trapezium"),
-    Figure(List("inv_trapezoid", "trap-t", "manual", "trapezoid-top", "inv-trapezoid"), "invtrapezium"),
-    Figure(List("doublecircle", "dbl-circ", "double-circle"), "doublecircle"),
+    Figure(List("lean_left", "lean-l", "lean-left", "out-in"), "parallelogram", short = Some("lean-l")),
+    Figure(List("trapezoid", "trap-b", "priority", "trapezoid-bottom"), "trapezium", short = Some("trap-b")),
+    Figure(List("inv_trapezoid", "trap-t", "manual", "trapezoid-top", "inv-trapezoid"), "invtrapezium", short = Some("trap-t")),
+    Figure(List("doublecircle", "dbl-circ", "double-circle"), "doublecircle", short = Some("dbl-circ")),
     Figure(List("text"), "plaintext"),
     Figure(List("notch-rect", "card", "notched-rectangle"), "note"),
     Figure(List("lin-rect", "lined-rectangle", "lined-process", "lin-proc", "shaded-process"), "box"),
@@ -98,12 +113,14 @@ object MermaidShapes:
     Figure(List("flag", "paper-tape"), "box"),
     Figure(List("odd"), "cds"),
     Figure(List("lin-doc", "lined-document"), "note"),
-    // The lowercase undocumented shapes of `generateShapeMap`. The shape data accepts them.
-    Figure(List("state"), "box", rounded = true),
-    Figure(List("choice"), "diamond"),
-    Figure(List("note"), "note"),
-    Figure(List("icon"), "box"),
-    Figure(List("anchor"), "point")
+    // The lowercase undocumented shapes of `generateShapeMap`. The shape data accepts them, but the palette does not
+    // offer them: Mermaid 11.12 draws `state` with NaN sizes, `icon` with no node, `choice` with no label, and
+    // `anchor` with no figure. `note` is a figure of the state diagrams.
+    Figure(List("state"), "box", rounded = true, offered = false),
+    Figure(List("choice"), "diamond", offered = false),
+    Figure(List("note"), "note", offered = false),
+    Figure(List("icon"), "box", offered = false),
+    Figure(List("anchor"), "point", offered = false)
   )
 
   /** The bracket forms of the flowchart grammar, and the name that each one gives to `vertex.type`, as
@@ -186,6 +203,78 @@ object MermaidShapes:
   def printedName(kept: Option[String], form: DotForm): Option[String] =
     kept.filter(name => dotForm(name).contains(form) && writable(name)).orElse(nameOf(form))
 
+  // ---------------------------------------------------------------- the shape palette
+
+  /** One entry of the shape palette of a Mermaid flowchart: one figure that Mermaid draws.
+    *
+    * @param name    the short name of the Mermaid documentation (`doc`, `lean-r`). The palette shows it.
+    * @param aliases each name of the figure
+    * @param form    the closest DOT form of the figure
+    */
+  final case class PaletteShape(name: String, aliases: List[String], form: DotForm) derives CanEqual:
+    /** The name that a pick writes: the name that the DOT form gives back, when it is a name of the figure (then the
+      * printer writes the brackets, for example `[( )]`), else the short name.
+      */
+    def written: String = nameOf(form).filter(aliases.contains).getOrElse(name)
+
+  /** The shape palette of a Mermaid flowchart: one entry for each figure that Mermaid 11.12 draws, in the order of the
+    * table. Two names that draw the same figure are one entry. The browser oracle (`MermaidShapePreviewSpec`) checks
+    * with real Mermaid that each entry draws its own figure.
+    */
+  val palette: List[PaletteShape] =
+    figures.filter(_.offered).map(f => PaletteShape(f.name, f.names, f.dot))
+
+  /** The palette entry of the figure with the name `name` (any name of the figure). */
+  def paletteShape(name: String): Option[PaletteShape] = palette.find(_.aliases.contains(name))
+
+  /** The palette entry that a node shows: the figure of the name that the printer writes for the node. None when
+    * Mermaid has no figure for the DOT form (Mermaid then draws a box, see `gx-shape-` in `MermaidAttrKeys`).
+    *
+    * @param shape   the DOT shape of the node, if it has one. A node with no shape is a box.
+    * @param rounded the node has `style=rounded`
+    * @param kept    the kept Mermaid name of the node
+    */
+  def shownShape(shape: Option[String], rounded: Boolean, kept: Option[String]): Option[PaletteShape] =
+    printedName(kept, formOf(shape.getOrElse("box"), rounded)).flatMap(paletteShape)
+
+  /** The updates of a pick of the palette entry `name` on a selection with the updates `current`.
+    *
+    * The pick writes the DOT form of the figure (the DOT shape, and the rounded corners of a box) and the Mermaid
+    * name when the DOT form does not give it back. Thus a Graphviz engine draws the closest form, and the printer
+    * writes the figure. A pick of a box with square corners removes `style=rounded`.
+    */
+  def pick(current: AttributeUpdates, name: String): AttributeUpdates =
+    paletteShape(name).fold(current): p =>
+      val single = (v: String) => AttrStatus.Single(AttrValue(v)): AttrValueWithStatus
+      val kept   = if needsName(p.written) then single(p.written) else AttrStatus.Missing
+      val shaped = current + (Shape.attrId -> single(p.form.shape)) + (MermaidShapeAttr -> kept)
+      val corner = current.statuses.get(CornerStyle.attrId)
+      if p.form.rounded then shaped + (CornerStyle.attrId -> single("rounded"))
+      else if p.form.shape == "box" && corner.exists(c => c == AttrStatus.Multiple || c.exists(_.toString == "rounded")) then
+        shaped + (CornerStyle.attrId -> AttrStatus.Missing)
+      else shaped
+
+  /** The value of the Mermaid Shape row for a selection with the updates `u`: the name of the palette entry that the
+    * nodes show. A selection of different shapes gives `Multiple`. A DOT shape with no Mermaid figure (for example
+    * `record`, which Mermaid draws as a box) gives the DOT shape: the row shows the value as text.
+    */
+  def rowValue(u: AttributeUpdates): AttrValueWithStatus =
+    val parts = List(Shape.attrId, CornerStyle.attrId, MermaidShapeAttr).map(id => u.statuses.getOrElse(id, AttrStatus.Missing))
+    if parts.contains(AttrStatus.Multiple) then AttrStatus.Multiple
+    else
+      val List(shape, corner, kept) = parts.map(_.toOption.map(_.toString)): @unchecked
+      shownShape(shape, corner.contains("rounded"), kept) match
+        case Some(p) => AttrStatus.Single(AttrValue(p.name))
+        case None    => shape.fold(AttrStatus.Missing: AttrValueWithStatus)(s => AttrStatus.Single(AttrValue(s)))
+
+  /** The updates after the Mermaid Shape row writes `v`: a pick of a palette entry ([[pick]]), or the reset of the
+    * shape. A reset gives the default box: the DOT shape, the kept name and the rounded corners go away.
+    */
+  def rowWrite(u: AttributeUpdates, v: AttrValueWithStatus): AttributeUpdates = v match
+    case AttrStatus.Single(name) => pick(u, name.toString)
+    case AttrStatus.Missing      => pick(u, "rect") + (Shape.attrId -> AttrStatus.Missing)
+    case AttrStatus.Multiple     => u
+
   /** The updates of a canvas row after it writes the attribute `written`. A row writes all the attributes of the
     * element, thus only the row knows which one the person changed. A write of the DOT shape removes the kept Mermaid
     * name: the person chose a new shape, also when its DOT form is the same (`lin-rect` and `box` are both a box).
@@ -205,6 +294,17 @@ object MermaidShapes:
   private def writable(name: String): Boolean = bracketByName.contains(name) || isShapeDataName(name)
 
 end MermaidShapes
+
+/** The Shape row of a Mermaid flowchart that Mermaid draws: the palette of the Mermaid figures (ADR 0005). The value of
+  * an option is the short name of a figure ([[MermaidShapes.palette]]). The node keeps a figure as its DOT form and
+  * its kept Mermaid name (see [[MermaidShapes.pick]]), thus the row reads and writes these attributes, not
+  * `mermaid_shape` alone.
+  */
+object MermaidShape extends DotAttributeEnum[String]:
+  override def attrId: AttributeId = MermaidShapeAttr
+  val label   = "Shape"
+  val default = "rect"
+  def values: Array[String] = MermaidShapes.palette.map(_.name).toArray
 
 /** The links of a Mermaid 11.12 flowchart, and their DOT form.
   *

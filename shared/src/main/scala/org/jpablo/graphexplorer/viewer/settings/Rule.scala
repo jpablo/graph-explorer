@@ -148,7 +148,7 @@ object SelectionEffect:
   *
   * A rule is a value, not a function: a tree of conditions, and each condition reads one dimension of the context.
   * The observation is [[effect]]. The constructors are [[Rule.always]], the conditions (`kinds`, `languages`,
-  * `notManual`, `drawers`, `engines`, `enginesDraw`, `structure`, `shapes`, `exceptShapes`, `onlyShapes`, `whenValue`,
+  * `inLanguages`, `notManual`, `drawers`, `drawersWhy`, `engines`, `enginesDraw`, `structure`, `shapes`, `exceptShapes`, `onlyShapes`, `whenValue`,
   * `whenValueOption`) and the combinators `&&` and `||`.
   *
   * Laws (tested in `RuleLawsSpec`):
@@ -276,6 +276,19 @@ object Rule:
       case _                          => Fix.RemoveValue
     when(Dimension.OfLanguage, allowed.contains, why, fix, allowed)
 
+  /** The diagram is in one of the languages `ls`, with the reason `why` for another language. The fix is
+    * `RemoveValue`, and a render-only diagram hides the row, as for [[languages]].
+    */
+  def inLanguages(why: String, ls: Language*): Rule =
+    val allowed = ls.toSet
+    def reason(l: Language): String = l match
+      case Language.MermaidRenderOnly => "This kind of diagram has no graph."
+      case _                          => why
+    def fix(l: Language): Fix = l match
+      case Language.MermaidRenderOnly => Fix.Hide
+      case _                          => Fix.RemoveValue
+    when(Dimension.OfLanguage, allowed.contains, reason, fix, allowed)
+
   /** The Manual mode does not draw the diagram. Else the fix is `Arrange`. */
   def notManual(why: String): Rule =
     when(Dimension.OfMode, _ == Mode.Auto, _ => why, _ => Fix.Arrange, Set(Mode.Manual))
@@ -283,12 +296,15 @@ object Rule:
   /** The drawer passes `allowed`. `what` names the setting in the reason: "Mermaid does not read the rank gap." The fix
     * in the 3D view is `Leave3D`, and else a change to one of the drawers that read the setting.
     */
-  def drawers(allowed: Drawer => Boolean, what: String): Rule =
+  def drawers(allowed: Drawer => Boolean, what: String): Rule = drawersWhy(allowed, d => notRead(d.name, what))
+
+  /** The drawer passes `allowed`, with the reason `why` for a drawer that does not. The fix is as for [[drawers]]. */
+  def drawersWhy(allowed: Drawer => Boolean, why: Drawer => String): Rule =
     val inside = Drawer.all.filter(allowed)
     def fix(d: Drawer): Fix = d match
       case Drawer.ThreeD => Fix.Leave3D
       case _             => Fix.ChangeEngine(inside.filter(_ != Drawer.ThreeD))
-    when(Dimension.OfDrawer, allowed, d => notRead(d.name, what), fix, inside.toSet)
+    when(Dimension.OfDrawer, allowed, why, fix, inside.toSet)
 
   /** A fact of Graphviz: the engines that read a setting. Mermaid and the 3D view pass (other rules decide for them).
     * The fix is a change to one of the engines that read the setting.

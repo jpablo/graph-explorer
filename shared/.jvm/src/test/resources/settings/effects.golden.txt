@@ -579,6 +579,9 @@ node label                   | neato manual dot shape=box text          | applie
 node label                   | mermaid auto dot shape=box text          | applies
 node label                   | 3d auto dot shape=box text               | applies
 node label                   | dot auto dot shape=box no-text           | applies
+node label                   | mermaid auto flowchart shape=box text    | applies
+node label                   | neato manual flowchart shape=box text    | applies
+node label                   | dot auto flowchart shape=box text        | applies
 node shape                   | dot auto dot shape=box text              | applies
 node shape                   | dot auto dot shape=hexagon text          | applies
 node shape                   | dot auto dot shape=ellipse text          | applies
@@ -603,6 +606,36 @@ node shape                   | neato manual dot shape=box text          | applie
 node shape                   | mermaid auto dot shape=box text          | applies
 node shape                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node shape                   | dot auto dot shape=box no-text           | applies
+node shape                   | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape                   | neato manual flowchart shape=box text    | applies
+node shape                   | dot auto flowchart shape=box text        | applies
+node mermaid_shape           | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=hexagon text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=ellipse text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=circle text           | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=point text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=plaintext text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=record text           | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=note text             | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=square text           | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=polygon text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=star text             | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=Mdiamond text         | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=Msquare text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=Mcircle text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=plain text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=underline text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=cylinder text         | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | neato auto dot shape=ellipse text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | dot auto dot shape=box no-text           | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape           | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape           | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
 node cornerstyle             | dot auto dot shape=box text              | applies
 node cornerstyle             | dot auto dot shape=hexagon text          | applies
 node cornerstyle             | dot auto dot shape=ellipse text          | applies
@@ -627,6 +660,9 @@ node cornerstyle             | neato manual dot shape=box text          | applie
 node cornerstyle             | mermaid auto dot shape=box text          | applies
 node cornerstyle             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node cornerstyle             | dot auto dot shape=box no-text           | applies
+node cornerstyle             | mermaid auto flowchart shape=box text    | applies
+node cornerstyle             | neato manual flowchart shape=box text    | applies
+node cornerstyle             | dot auto flowchart shape=box text        | applies
 node cornerstyle=rounded     | dot auto dot shape=box text              | applies
 node cornerstyle=rounded     | dot auto dot shape=hexagon text          | applies
 node cornerstyle=rounded     | dot auto dot shape=ellipse text          | inactive [RemoveValue] The ellipse shape does not read rounded corners.
@@ -651,6 +687,9 @@ node cornerstyle=rounded     | neato manual dot shape=box text          | applie
 node cornerstyle=rounded     | mermaid auto dot shape=box text          | applies
 node cornerstyle=rounded     | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node cornerstyle=rounded     | dot auto dot shape=box no-text           | applies
+node cornerstyle=rounded     | mermaid auto flowchart shape=box text    | applies
+node cornerstyle=rounded     | neato manual flowchart shape=box text    | applies
+node cornerstyle=rounded     | dot auto flowchart shape=box text        | applies
 node cornerstyle=diagonals   | dot auto dot shape=box text              | applies
 node cornerstyle=diagonals   | dot auto dot shape=hexagon text          | applies
 node cornerstyle=diagonals   | dot auto dot shape=ellipse text          | applies
@@ -675,6 +714,9 @@ node cornerstyle=diagonals   | neato manual dot shape=box text          | applie
 node cornerstyle=diagonals   | mermaid auto dot shape=box text          | applies
 node cornerstyle=diagonals   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node cornerstyle=diagonals   | dot auto dot shape=box no-text           | applies
+node cornerstyle=diagonals   | mermaid auto flowchart shape=box text    | applies
+node cornerstyle=diagonals   | neato manual flowchart shape=box text    | applies
+node cornerstyle=diagonals   | dot auto flowchart shape=box text        | applies
 node fillcolor               | dot auto dot shape=box text              | applies
 node fillcolor               | dot auto dot shape=hexagon text          | applies
 node fillcolor               | dot auto dot shape=ellipse text          | applies
@@ -699,6 +741,9 @@ node fillcolor               | neato manual dot shape=box text          | applie
 node fillcolor               | mermaid auto dot shape=box text          | applies
 node fillcolor               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node fillcolor               | dot auto dot shape=box no-text           | applies
+node fillcolor               | mermaid auto flowchart shape=box text    | applies
+node fillcolor               | neato manual flowchart shape=box text    | applies
+node fillcolor               | dot auto flowchart shape=box text        | applies
 node color                   | dot auto dot shape=box text              | applies
 node color                   | dot auto dot shape=hexagon text          | applies
 node color                   | dot auto dot shape=ellipse text          | applies
@@ -723,6 +768,9 @@ node color                   | neato manual dot shape=box text          | applie
 node color                   | mermaid auto dot shape=box text          | applies
 node color                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node color                   | dot auto dot shape=box no-text           | applies
+node color                   | mermaid auto flowchart shape=box text    | applies
+node color                   | neato manual flowchart shape=box text    | applies
+node color                   | dot auto flowchart shape=box text        | applies
 node borderstyle             | dot auto dot shape=box text              | applies
 node borderstyle             | dot auto dot shape=hexagon text          | applies
 node borderstyle             | dot auto dot shape=ellipse text          | applies
@@ -747,6 +795,9 @@ node borderstyle             | neato manual dot shape=box text          | applie
 node borderstyle             | mermaid auto dot shape=box text          | applies
 node borderstyle             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node borderstyle             | dot auto dot shape=box no-text           | applies
+node borderstyle             | mermaid auto flowchart shape=box text    | applies
+node borderstyle             | neato manual flowchart shape=box text    | applies
+node borderstyle             | dot auto flowchart shape=box text        | applies
 node penwidth                | dot auto dot shape=box text              | applies
 node penwidth                | dot auto dot shape=hexagon text          | applies
 node penwidth                | dot auto dot shape=ellipse text          | applies
@@ -771,6 +822,9 @@ node penwidth                | neato manual dot shape=box text          | applie
 node penwidth                | mermaid auto dot shape=box text          | applies
 node penwidth                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node penwidth                | dot auto dot shape=box no-text           | applies
+node penwidth                | mermaid auto flowchart shape=box text    | applies
+node penwidth                | neato manual flowchart shape=box text    | applies
+node penwidth                | dot auto flowchart shape=box text        | applies
 node labelloc                | dot auto dot shape=box text              | applies
 node labelloc                | dot auto dot shape=hexagon text          | applies
 node labelloc                | dot auto dot shape=ellipse text          | applies
@@ -795,6 +849,9 @@ node labelloc                | neato manual dot shape=box text          | applie
 node labelloc                | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node labelloc                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node labelloc                | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
+node labelloc                | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node labelloc                | neato manual flowchart shape=box text    | applies
+node labelloc                | dot auto flowchart shape=box text        | applies
 node fontcolor               | dot auto dot shape=box text              | applies
 node fontcolor               | dot auto dot shape=hexagon text          | applies
 node fontcolor               | dot auto dot shape=ellipse text          | applies
@@ -819,6 +876,9 @@ node fontcolor               | neato manual dot shape=box text          | applie
 node fontcolor               | mermaid auto dot shape=box text          | applies
 node fontcolor               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node fontcolor               | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
+node fontcolor               | mermaid auto flowchart shape=box text    | applies
+node fontcolor               | neato manual flowchart shape=box text    | applies
+node fontcolor               | dot auto flowchart shape=box text        | applies
 node fontname                | dot auto dot shape=box text              | applies
 node fontname                | dot auto dot shape=hexagon text          | applies
 node fontname                | dot auto dot shape=ellipse text          | applies
@@ -843,6 +903,9 @@ node fontname                | neato manual dot shape=box text          | applie
 node fontname                | mermaid auto dot shape=box text          | applies
 node fontname                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node fontname                | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
+node fontname                | mermaid auto flowchart shape=box text    | applies
+node fontname                | neato manual flowchart shape=box text    | applies
+node fontname                | dot auto flowchart shape=box text        | applies
 node fontsize                | dot auto dot shape=box text              | applies
 node fontsize                | dot auto dot shape=hexagon text          | applies
 node fontsize                | dot auto dot shape=ellipse text          | applies
@@ -867,6 +930,9 @@ node fontsize                | neato manual dot shape=box text          | applie
 node fontsize                | mermaid auto dot shape=box text          | applies
 node fontsize                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node fontsize                | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
+node fontsize                | mermaid auto flowchart shape=box text    | applies
+node fontsize                | neato manual flowchart shape=box text    | applies
+node fontsize                | dot auto flowchart shape=box text        | applies
 node invisiblestyle          | dot auto dot shape=box text              | applies
 node invisiblestyle          | dot auto dot shape=hexagon text          | applies
 node invisiblestyle          | dot auto dot shape=ellipse text          | applies
@@ -891,6 +957,9 @@ node invisiblestyle          | neato manual dot shape=box text          | applie
 node invisiblestyle          | mermaid auto dot shape=box text          | applies
 node invisiblestyle          | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node invisiblestyle          | dot auto dot shape=box no-text           | applies
+node invisiblestyle          | mermaid auto flowchart shape=box text    | applies
+node invisiblestyle          | neato manual flowchart shape=box text    | applies
+node invisiblestyle          | dot auto flowchart shape=box text        | applies
 node xlabel                  | dot auto dot shape=box text              | applies
 node xlabel                  | dot auto dot shape=hexagon text          | applies
 node xlabel                  | dot auto dot shape=ellipse text          | applies
@@ -915,6 +984,9 @@ node xlabel                  | neato manual dot shape=box text          | applie
 node xlabel                  | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node xlabel                  | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node xlabel                  | dot auto dot shape=box no-text           | applies
+node xlabel                  | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node xlabel                  | neato manual flowchart shape=box text    | applies
+node xlabel                  | dot auto flowchart shape=box text        | applies
 node sides                   | dot auto dot shape=box text              | inactive [RemoveValue] The box shape does not read the sides.
 node sides                   | dot auto dot shape=hexagon text          | inactive [RemoveValue] The hexagon shape does not read the sides.
 node sides                   | dot auto dot shape=ellipse text          | inactive [RemoveValue] The ellipse shape does not read the sides.
@@ -939,6 +1011,9 @@ node sides                   | neato manual dot shape=box text          | inacti
 node sides                   | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node sides                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node sides                   | dot auto dot shape=box no-text           | inactive [RemoveValue] The box shape does not read the sides.
+node sides                   | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node sides                   | neato manual flowchart shape=box text    | inactive [RemoveValue] The box shape does not read the sides.
+node sides                   | dot auto flowchart shape=box text        | inactive [RemoveValue] The box shape does not read the sides.
 node regular                 | dot auto dot shape=box text              | applies
 node regular                 | dot auto dot shape=hexagon text          | applies
 node regular                 | dot auto dot shape=ellipse text          | applies
@@ -963,6 +1038,9 @@ node regular                 | neato manual dot shape=box text          | applie
 node regular                 | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node regular                 | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node regular                 | dot auto dot shape=box no-text           | applies
+node regular                 | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node regular                 | neato manual flowchart shape=box text    | applies
+node regular                 | dot auto flowchart shape=box text        | applies
 node orientation             | dot auto dot shape=box text              | applies
 node orientation             | dot auto dot shape=hexagon text          | applies
 node orientation             | dot auto dot shape=ellipse text          | inactive [RemoveValue] The ellipse shape does not read the orientation.
@@ -987,6 +1065,9 @@ node orientation             | neato manual dot shape=box text          | applie
 node orientation             | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node orientation             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node orientation             | dot auto dot shape=box no-text           | applies
+node orientation             | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node orientation             | neato manual flowchart shape=box text    | applies
+node orientation             | dot auto flowchart shape=box text        | applies
 node peripheries             | dot auto dot shape=box text              | applies
 node peripheries             | dot auto dot shape=hexagon text          | applies
 node peripheries             | dot auto dot shape=ellipse text          | applies
@@ -1011,6 +1092,9 @@ node peripheries             | neato manual dot shape=box text          | applie
 node peripheries             | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node peripheries             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node peripheries             | dot auto dot shape=box no-text           | applies
+node peripheries             | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node peripheries             | neato manual flowchart shape=box text    | applies
+node peripheries             | dot auto flowchart shape=box text        | applies
 node fixedsize               | dot auto dot shape=box text              | applies
 node fixedsize               | dot auto dot shape=hexagon text          | applies
 node fixedsize               | dot auto dot shape=ellipse text          | applies
@@ -1035,6 +1119,9 @@ node fixedsize               | neato manual dot shape=box text          | applie
 node fixedsize               | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node fixedsize               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node fixedsize               | dot auto dot shape=box no-text           | applies
+node fixedsize               | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node fixedsize               | neato manual flowchart shape=box text    | applies
+node fixedsize               | dot auto flowchart shape=box text        | applies
 node width                   | dot auto dot shape=box text              | applies
 node width                   | dot auto dot shape=hexagon text          | applies
 node width                   | dot auto dot shape=ellipse text          | applies
@@ -1059,6 +1146,9 @@ node width                   | neato manual dot shape=box text          | applie
 node width                   | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node width                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node width                   | dot auto dot shape=box no-text           | applies
+node width                   | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node width                   | neato manual flowchart shape=box text    | applies
+node width                   | dot auto flowchart shape=box text        | applies
 node height                  | dot auto dot shape=box text              | applies
 node height                  | dot auto dot shape=hexagon text          | applies
 node height                  | dot auto dot shape=ellipse text          | applies
@@ -1083,6 +1173,9 @@ node height                  | neato manual dot shape=box text          | applie
 node height                  | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node height                  | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node height                  | dot auto dot shape=box no-text           | applies
+node height                  | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node height                  | neato manual flowchart shape=box text    | applies
+node height                  | dot auto flowchart shape=box text        | applies
 node URL                     | dot auto dot shape=box text              | applies
 node URL                     | dot auto dot shape=hexagon text          | applies
 node URL                     | dot auto dot shape=ellipse text          | applies
@@ -1107,6 +1200,900 @@ node URL                     | neato manual dot shape=box text          | applie
 node URL                     | mermaid auto dot shape=box text          | applies
 node URL                     | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node URL                     | dot auto dot shape=box no-text           | applies
+node URL                     | mermaid auto flowchart shape=box text    | applies
+node URL                     | neato manual flowchart shape=box text    | applies
+node URL                     | dot auto flowchart shape=box text        | applies
+node shape=box               | dot auto dot shape=box text              | applies
+node shape=box               | neato auto dot shape=box text            | applies
+node shape=box               | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=box               | neato manual dot shape=box text          | applies
+node shape=box               | mermaid auto dot shape=box text          | applies
+node shape=box               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=box               | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=box               | neato manual flowchart shape=box text    | applies
+node shape=box               | dot auto flowchart shape=box text        | applies
+node shape=square            | dot auto dot shape=box text              | applies
+node shape=square            | neato auto dot shape=box text            | applies
+node shape=square            | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=square            | neato manual dot shape=box text          | applies
+node shape=square            | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (square).
+node shape=square            | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=square            | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (square).
+node shape=square            | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (square).
+node shape=square            | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (square).
+node shape=circle            | dot auto dot shape=box text              | applies
+node shape=circle            | neato auto dot shape=box text            | applies
+node shape=circle            | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=circle            | neato manual dot shape=box text          | applies
+node shape=circle            | mermaid auto dot shape=box text          | applies
+node shape=circle            | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=circle            | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=circle            | neato manual flowchart shape=box text    | applies
+node shape=circle            | dot auto flowchart shape=box text        | applies
+node shape=ellipse           | dot auto dot shape=box text              | applies
+node shape=ellipse           | neato auto dot shape=box text            | applies
+node shape=ellipse           | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=ellipse           | neato manual dot shape=box text          | applies
+node shape=ellipse           | mermaid auto dot shape=box text          | applies
+node shape=ellipse           | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=ellipse           | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=ellipse           | neato manual flowchart shape=box text    | applies
+node shape=ellipse           | dot auto flowchart shape=box text        | applies
+node shape=point             | dot auto dot shape=box text              | applies
+node shape=point             | neato auto dot shape=box text            | applies
+node shape=point             | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=point             | neato manual dot shape=box text          | applies
+node shape=point             | mermaid auto dot shape=box text          | applies
+node shape=point             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=point             | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=point             | neato manual flowchart shape=box text    | applies
+node shape=point             | dot auto flowchart shape=box text        | applies
+node shape=polygon           | dot auto dot shape=box text              | applies
+node shape=polygon           | neato auto dot shape=box text            | applies
+node shape=polygon           | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=polygon           | neato manual dot shape=box text          | applies
+node shape=polygon           | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (polygon).
+node shape=polygon           | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=polygon           | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (polygon).
+node shape=polygon           | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (polygon).
+node shape=polygon           | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (polygon).
+node shape=hexagon           | dot auto dot shape=box text              | applies
+node shape=hexagon           | neato auto dot shape=box text            | applies
+node shape=hexagon           | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=hexagon           | neato manual dot shape=box text          | applies
+node shape=hexagon           | mermaid auto dot shape=box text          | applies
+node shape=hexagon           | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=hexagon           | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=hexagon           | neato manual flowchart shape=box text    | applies
+node shape=hexagon           | dot auto flowchart shape=box text        | applies
+node shape=triangle          | dot auto dot shape=box text              | applies
+node shape=triangle          | neato auto dot shape=box text            | applies
+node shape=triangle          | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=triangle          | neato manual dot shape=box text          | applies
+node shape=triangle          | mermaid auto dot shape=box text          | applies
+node shape=triangle          | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=triangle          | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=triangle          | neato manual flowchart shape=box text    | applies
+node shape=triangle          | dot auto flowchart shape=box text        | applies
+node shape=diamond           | dot auto dot shape=box text              | applies
+node shape=diamond           | neato auto dot shape=box text            | applies
+node shape=diamond           | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=diamond           | neato manual dot shape=box text          | applies
+node shape=diamond           | mermaid auto dot shape=box text          | applies
+node shape=diamond           | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=diamond           | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=diamond           | neato manual flowchart shape=box text    | applies
+node shape=diamond           | dot auto flowchart shape=box text        | applies
+node shape=star              | dot auto dot shape=box text              | applies
+node shape=star              | neato auto dot shape=box text            | applies
+node shape=star              | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=star              | neato manual dot shape=box text          | applies
+node shape=star              | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (star).
+node shape=star              | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=star              | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (star).
+node shape=star              | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (star).
+node shape=star              | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (star).
+node shape=invtriangle       | dot auto dot shape=box text              | applies
+node shape=invtriangle       | neato auto dot shape=box text            | applies
+node shape=invtriangle       | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=invtriangle       | neato manual dot shape=box text          | applies
+node shape=invtriangle       | mermaid auto dot shape=box text          | applies
+node shape=invtriangle       | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=invtriangle       | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=invtriangle       | neato manual flowchart shape=box text    | applies
+node shape=invtriangle       | dot auto flowchart shape=box text        | applies
+node shape=invtrapezium      | dot auto dot shape=box text              | applies
+node shape=invtrapezium      | neato auto dot shape=box text            | applies
+node shape=invtrapezium      | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=invtrapezium      | neato manual dot shape=box text          | applies
+node shape=invtrapezium      | mermaid auto dot shape=box text          | applies
+node shape=invtrapezium      | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=invtrapezium      | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=invtrapezium      | neato manual flowchart shape=box text    | applies
+node shape=invtrapezium      | dot auto flowchart shape=box text        | applies
+node shape=invhouse          | dot auto dot shape=box text              | applies
+node shape=invhouse          | neato auto dot shape=box text            | applies
+node shape=invhouse          | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=invhouse          | neato manual dot shape=box text          | applies
+node shape=invhouse          | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (invhouse).
+node shape=invhouse          | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=invhouse          | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (invhouse).
+node shape=invhouse          | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (invhouse).
+node shape=invhouse          | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (invhouse).
+node shape=trapezium         | dot auto dot shape=box text              | applies
+node shape=trapezium         | neato auto dot shape=box text            | applies
+node shape=trapezium         | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=trapezium         | neato manual dot shape=box text          | applies
+node shape=trapezium         | mermaid auto dot shape=box text          | applies
+node shape=trapezium         | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=trapezium         | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=trapezium         | neato manual flowchart shape=box text    | applies
+node shape=trapezium         | dot auto flowchart shape=box text        | applies
+node shape=parallelogram     | dot auto dot shape=box text              | applies
+node shape=parallelogram     | neato auto dot shape=box text            | applies
+node shape=parallelogram     | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=parallelogram     | neato manual dot shape=box text          | applies
+node shape=parallelogram     | mermaid auto dot shape=box text          | applies
+node shape=parallelogram     | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=parallelogram     | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=parallelogram     | neato manual flowchart shape=box text    | applies
+node shape=parallelogram     | dot auto flowchart shape=box text        | applies
+node shape=house             | dot auto dot shape=box text              | applies
+node shape=house             | neato auto dot shape=box text            | applies
+node shape=house             | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=house             | neato manual dot shape=box text          | applies
+node shape=house             | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (house).
+node shape=house             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=house             | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (house).
+node shape=house             | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (house).
+node shape=house             | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (house).
+node shape=doublecircle      | dot auto dot shape=box text              | applies
+node shape=doublecircle      | neato auto dot shape=box text            | applies
+node shape=doublecircle      | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=doublecircle      | neato manual dot shape=box text          | applies
+node shape=doublecircle      | mermaid auto dot shape=box text          | applies
+node shape=doublecircle      | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=doublecircle      | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=doublecircle      | neato manual flowchart shape=box text    | applies
+node shape=doublecircle      | dot auto flowchart shape=box text        | applies
+node shape=Mdiamond          | dot auto dot shape=box text              | applies
+node shape=Mdiamond          | neato auto dot shape=box text            | applies
+node shape=Mdiamond          | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=Mdiamond          | neato manual dot shape=box text          | applies
+node shape=Mdiamond          | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (Mdiamond).
+node shape=Mdiamond          | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=Mdiamond          | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Mdiamond).
+node shape=Mdiamond          | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Mdiamond).
+node shape=Mdiamond          | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Mdiamond).
+node shape=Msquare           | dot auto dot shape=box text              | applies
+node shape=Msquare           | neato auto dot shape=box text            | applies
+node shape=Msquare           | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=Msquare           | neato manual dot shape=box text          | applies
+node shape=Msquare           | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (Msquare).
+node shape=Msquare           | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=Msquare           | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Msquare).
+node shape=Msquare           | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Msquare).
+node shape=Msquare           | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Msquare).
+node shape=Mcircle           | dot auto dot shape=box text              | applies
+node shape=Mcircle           | neato auto dot shape=box text            | applies
+node shape=Mcircle           | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=Mcircle           | neato manual dot shape=box text          | applies
+node shape=Mcircle           | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (Mcircle).
+node shape=Mcircle           | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=Mcircle           | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Mcircle).
+node shape=Mcircle           | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Mcircle).
+node shape=Mcircle           | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Mcircle).
+node shape=Mrecord           | dot auto dot shape=box text              | applies
+node shape=Mrecord           | neato auto dot shape=box text            | applies
+node shape=Mrecord           | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=Mrecord           | neato manual dot shape=box text          | applies
+node shape=Mrecord           | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (Mrecord).
+node shape=Mrecord           | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=Mrecord           | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Mrecord).
+node shape=Mrecord           | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Mrecord).
+node shape=Mrecord           | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (Mrecord).
+node shape=plaintext         | dot auto dot shape=box text              | applies
+node shape=plaintext         | neato auto dot shape=box text            | applies
+node shape=plaintext         | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=plaintext         | neato manual dot shape=box text          | applies
+node shape=plaintext         | mermaid auto dot shape=box text          | applies
+node shape=plaintext         | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=plaintext         | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=plaintext         | neato manual flowchart shape=box text    | applies
+node shape=plaintext         | dot auto flowchart shape=box text        | applies
+node shape=plain             | dot auto dot shape=box text              | applies
+node shape=plain             | neato auto dot shape=box text            | applies
+node shape=plain             | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=plain             | neato manual dot shape=box text          | applies
+node shape=plain             | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (plain).
+node shape=plain             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=plain             | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (plain).
+node shape=plain             | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (plain).
+node shape=plain             | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (plain).
+node shape=record            | dot auto dot shape=box text              | applies
+node shape=record            | neato auto dot shape=box text            | applies
+node shape=record            | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=record            | neato manual dot shape=box text          | applies
+node shape=record            | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (record).
+node shape=record            | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=record            | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (record).
+node shape=record            | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (record).
+node shape=record            | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (record).
+node shape=underline         | dot auto dot shape=box text              | applies
+node shape=underline         | neato auto dot shape=box text            | applies
+node shape=underline         | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=underline         | neato manual dot shape=box text          | applies
+node shape=underline         | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (underline).
+node shape=underline         | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=underline         | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (underline).
+node shape=underline         | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (underline).
+node shape=underline         | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (underline).
+node shape=box3d             | dot auto dot shape=box text              | applies
+node shape=box3d             | neato auto dot shape=box text            | applies
+node shape=box3d             | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=box3d             | neato manual dot shape=box text          | applies
+node shape=box3d             | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (box3d).
+node shape=box3d             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=box3d             | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (box3d).
+node shape=box3d             | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (box3d).
+node shape=box3d             | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (box3d).
+node shape=cylinder          | dot auto dot shape=box text              | applies
+node shape=cylinder          | neato auto dot shape=box text            | applies
+node shape=cylinder          | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=cylinder          | neato manual dot shape=box text          | applies
+node shape=cylinder          | mermaid auto dot shape=box text          | applies
+node shape=cylinder          | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=cylinder          | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=cylinder          | neato manual flowchart shape=box text    | applies
+node shape=cylinder          | dot auto flowchart shape=box text        | applies
+node shape=note              | dot auto dot shape=box text              | applies
+node shape=note              | neato auto dot shape=box text            | applies
+node shape=note              | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=note              | neato manual dot shape=box text          | applies
+node shape=note              | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (note).
+node shape=note              | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=note              | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (note).
+node shape=note              | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (note).
+node shape=note              | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (note).
+node shape=tab               | dot auto dot shape=box text              | applies
+node shape=tab               | neato auto dot shape=box text            | applies
+node shape=tab               | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=tab               | neato manual dot shape=box text          | applies
+node shape=tab               | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (tab).
+node shape=tab               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=tab               | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (tab).
+node shape=tab               | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (tab).
+node shape=tab               | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (tab).
+node shape=folder            | dot auto dot shape=box text              | applies
+node shape=folder            | neato auto dot shape=box text            | applies
+node shape=folder            | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=folder            | neato manual dot shape=box text          | applies
+node shape=folder            | mermaid auto dot shape=box text          | applies
+node shape=folder            | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=folder            | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
+node shape=folder            | neato manual flowchart shape=box text    | applies
+node shape=folder            | dot auto flowchart shape=box text        | applies
+node shape=rarrow            | dot auto dot shape=box text              | applies
+node shape=rarrow            | neato auto dot shape=box text            | applies
+node shape=rarrow            | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=rarrow            | neato manual dot shape=box text          | applies
+node shape=rarrow            | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (rarrow).
+node shape=rarrow            | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=rarrow            | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (rarrow).
+node shape=rarrow            | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (rarrow).
+node shape=rarrow            | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (rarrow).
+node shape=larrow            | dot auto dot shape=box text              | applies
+node shape=larrow            | neato auto dot shape=box text            | applies
+node shape=larrow            | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=larrow            | neato manual dot shape=box text          | applies
+node shape=larrow            | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (larrow).
+node shape=larrow            | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=larrow            | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (larrow).
+node shape=larrow            | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (larrow).
+node shape=larrow            | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (larrow).
+node shape=component         | dot auto dot shape=box text              | applies
+node shape=component         | neato auto dot shape=box text            | applies
+node shape=component         | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=component         | neato manual dot shape=box text          | applies
+node shape=component         | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (component).
+node shape=component         | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=component         | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (component).
+node shape=component         | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (component).
+node shape=component         | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (component).
+node shape=egg               | dot auto dot shape=box text              | applies
+node shape=egg               | neato auto dot shape=box text            | applies
+node shape=egg               | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=egg               | neato manual dot shape=box text          | applies
+node shape=egg               | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (egg).
+node shape=egg               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=egg               | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (egg).
+node shape=egg               | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (egg).
+node shape=egg               | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (egg).
+node shape=signature         | dot auto dot shape=box text              | applies
+node shape=signature         | neato auto dot shape=box text            | applies
+node shape=signature         | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=signature         | neato manual dot shape=box text          | applies
+node shape=signature         | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (signature).
+node shape=signature         | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=signature         | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (signature).
+node shape=signature         | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (signature).
+node shape=signature         | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (signature).
+node shape=assembly          | dot auto dot shape=box text              | applies
+node shape=assembly          | neato auto dot shape=box text            | applies
+node shape=assembly          | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=assembly          | neato manual dot shape=box text          | applies
+node shape=assembly          | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (assembly).
+node shape=assembly          | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=assembly          | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (assembly).
+node shape=assembly          | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (assembly).
+node shape=assembly          | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (assembly).
+node shape=promoter          | dot auto dot shape=box text              | applies
+node shape=promoter          | neato auto dot shape=box text            | applies
+node shape=promoter          | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=promoter          | neato manual dot shape=box text          | applies
+node shape=promoter          | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (promoter).
+node shape=promoter          | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=promoter          | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (promoter).
+node shape=promoter          | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (promoter).
+node shape=promoter          | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (promoter).
+node shape=lpromoter         | dot auto dot shape=box text              | applies
+node shape=lpromoter         | neato auto dot shape=box text            | applies
+node shape=lpromoter         | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=lpromoter         | neato manual dot shape=box text          | applies
+node shape=lpromoter         | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (lpromoter).
+node shape=lpromoter         | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=lpromoter         | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (lpromoter).
+node shape=lpromoter         | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (lpromoter).
+node shape=lpromoter         | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (lpromoter).
+node shape=rpromoter         | dot auto dot shape=box text              | applies
+node shape=rpromoter         | neato auto dot shape=box text            | applies
+node shape=rpromoter         | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=rpromoter         | neato manual dot shape=box text          | applies
+node shape=rpromoter         | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (rpromoter).
+node shape=rpromoter         | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=rpromoter         | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (rpromoter).
+node shape=rpromoter         | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (rpromoter).
+node shape=rpromoter         | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (rpromoter).
+node shape=cds               | dot auto dot shape=box text              | applies
+node shape=cds               | neato auto dot shape=box text            | applies
+node shape=cds               | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=cds               | neato manual dot shape=box text          | applies
+node shape=cds               | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (cds).
+node shape=cds               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=cds               | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (cds).
+node shape=cds               | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (cds).
+node shape=cds               | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (cds).
+node shape=terminator        | dot auto dot shape=box text              | applies
+node shape=terminator        | neato auto dot shape=box text            | applies
+node shape=terminator        | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=terminator        | neato manual dot shape=box text          | applies
+node shape=terminator        | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (terminator).
+node shape=terminator        | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=terminator        | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (terminator).
+node shape=terminator        | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (terminator).
+node shape=terminator        | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (terminator).
+node shape=utr               | dot auto dot shape=box text              | applies
+node shape=utr               | neato auto dot shape=box text            | applies
+node shape=utr               | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=utr               | neato manual dot shape=box text          | applies
+node shape=utr               | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (utr).
+node shape=utr               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=utr               | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (utr).
+node shape=utr               | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (utr).
+node shape=utr               | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (utr).
+node shape=insulator         | dot auto dot shape=box text              | applies
+node shape=insulator         | neato auto dot shape=box text            | applies
+node shape=insulator         | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=insulator         | neato manual dot shape=box text          | applies
+node shape=insulator         | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (insulator).
+node shape=insulator         | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=insulator         | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (insulator).
+node shape=insulator         | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (insulator).
+node shape=insulator         | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (insulator).
+node shape=ribosite          | dot auto dot shape=box text              | applies
+node shape=ribosite          | neato auto dot shape=box text            | applies
+node shape=ribosite          | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=ribosite          | neato manual dot shape=box text          | applies
+node shape=ribosite          | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (ribosite).
+node shape=ribosite          | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=ribosite          | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (ribosite).
+node shape=ribosite          | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (ribosite).
+node shape=ribosite          | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (ribosite).
+node shape=rnastab           | dot auto dot shape=box text              | applies
+node shape=rnastab           | neato auto dot shape=box text            | applies
+node shape=rnastab           | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=rnastab           | neato manual dot shape=box text          | applies
+node shape=rnastab           | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (rnastab).
+node shape=rnastab           | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=rnastab           | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (rnastab).
+node shape=rnastab           | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (rnastab).
+node shape=rnastab           | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (rnastab).
+node shape=proteasesite      | dot auto dot shape=box text              | applies
+node shape=proteasesite      | neato auto dot shape=box text            | applies
+node shape=proteasesite      | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=proteasesite      | neato manual dot shape=box text          | applies
+node shape=proteasesite      | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (proteasesite).
+node shape=proteasesite      | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=proteasesite      | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (proteasesite).
+node shape=proteasesite      | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (proteasesite).
+node shape=proteasesite      | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (proteasesite).
+node shape=proteinstab       | dot auto dot shape=box text              | applies
+node shape=proteinstab       | neato auto dot shape=box text            | applies
+node shape=proteinstab       | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=proteinstab       | neato manual dot shape=box text          | applies
+node shape=proteinstab       | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (proteinstab).
+node shape=proteinstab       | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=proteinstab       | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (proteinstab).
+node shape=proteinstab       | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (proteinstab).
+node shape=proteinstab       | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (proteinstab).
+node shape=primersite        | dot auto dot shape=box text              | applies
+node shape=primersite        | neato auto dot shape=box text            | applies
+node shape=primersite        | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=primersite        | neato manual dot shape=box text          | applies
+node shape=primersite        | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (primersite).
+node shape=primersite        | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=primersite        | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (primersite).
+node shape=primersite        | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (primersite).
+node shape=primersite        | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (primersite).
+node shape=restrictionsite   | dot auto dot shape=box text              | applies
+node shape=restrictionsite   | neato auto dot shape=box text            | applies
+node shape=restrictionsite   | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=restrictionsite   | neato manual dot shape=box text          | applies
+node shape=restrictionsite   | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (restrictionsite).
+node shape=restrictionsite   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=restrictionsite   | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (restrictionsite).
+node shape=restrictionsite   | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (restrictionsite).
+node shape=restrictionsite   | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (restrictionsite).
+node shape=fivepoverhang     | dot auto dot shape=box text              | applies
+node shape=fivepoverhang     | neato auto dot shape=box text            | applies
+node shape=fivepoverhang     | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=fivepoverhang     | neato manual dot shape=box text          | applies
+node shape=fivepoverhang     | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (fivepoverhang).
+node shape=fivepoverhang     | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=fivepoverhang     | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (fivepoverhang).
+node shape=fivepoverhang     | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (fivepoverhang).
+node shape=fivepoverhang     | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (fivepoverhang).
+node shape=threepoverhang    | dot auto dot shape=box text              | applies
+node shape=threepoverhang    | neato auto dot shape=box text            | applies
+node shape=threepoverhang    | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=threepoverhang    | neato manual dot shape=box text          | applies
+node shape=threepoverhang    | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (threepoverhang).
+node shape=threepoverhang    | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=threepoverhang    | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (threepoverhang).
+node shape=threepoverhang    | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (threepoverhang).
+node shape=threepoverhang    | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (threepoverhang).
+node shape=noverhang         | dot auto dot shape=box text              | applies
+node shape=noverhang         | neato auto dot shape=box text            | applies
+node shape=noverhang         | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
+node shape=noverhang         | neato manual dot shape=box text          | applies
+node shape=noverhang         | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not draw this shape (noverhang).
+node shape=noverhang         | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
+node shape=noverhang         | mermaid auto flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (noverhang).
+node shape=noverhang         | neato manual flowchart shape=box text    | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (noverhang).
+node shape=noverhang         | dot auto flowchart shape=box text        | inactive [RemoveValue] A Mermaid flowchart has no Mermaid shape for this shape (noverhang).
+node mermaid_shape=rect      | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rect      | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rect      | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rect      | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rect      | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rect      | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rect      | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=rect      | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=rect      | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=rounded   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rounded   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rounded   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rounded   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rounded   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rounded   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=rounded   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=rounded   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=rounded   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=stadium   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=stadium   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=stadium   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=stadium   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=stadium   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=stadium   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=stadium   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=stadium   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=stadium   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=fr-rect   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-rect   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-rect   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-rect   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-rect   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-rect   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-rect   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=fr-rect   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=fr-rect   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=cyl       | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cyl       | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cyl       | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cyl       | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cyl       | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cyl       | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cyl       | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=cyl       | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=cyl       | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=circle    | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=circle    | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=circle    | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=circle    | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=circle    | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=circle    | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=circle    | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=circle    | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=circle    | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=bang      | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bang      | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bang      | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bang      | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bang      | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bang      | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bang      | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=bang      | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=bang      | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=cloud     | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cloud     | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cloud     | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cloud     | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cloud     | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cloud     | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cloud     | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=cloud     | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=cloud     | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=diam      | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=diam      | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=diam      | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=diam      | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=diam      | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=diam      | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=diam      | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=diam      | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=diam      | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=hex       | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hex       | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hex       | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hex       | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hex       | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hex       | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hex       | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=hex       | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=hex       | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=lean-r    | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-r    | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-r    | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-r    | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-r    | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-r    | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-r    | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=lean-r    | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=lean-r    | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=lean-l    | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-l    | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-l    | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-l    | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-l    | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-l    | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lean-l    | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=lean-l    | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=lean-l    | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=trap-b    | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-b    | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-b    | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-b    | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-b    | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-b    | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-b    | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=trap-b    | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=trap-b    | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=trap-t    | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-t    | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-t    | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-t    | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-t    | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-t    | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=trap-t    | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=trap-t    | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=trap-t    | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=dbl-circ  | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=dbl-circ  | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=dbl-circ  | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=dbl-circ  | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=dbl-circ  | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=dbl-circ  | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=dbl-circ  | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=dbl-circ  | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=dbl-circ  | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=text      | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=text      | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=text      | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=text      | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=text      | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=text      | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=text      | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=text      | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=text      | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=notch-rect | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-rect | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-rect | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-rect | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-rect | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-rect | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-rect | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=notch-rect | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=notch-rect | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=lin-rect  | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-rect  | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-rect  | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-rect  | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-rect  | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-rect  | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-rect  | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=lin-rect  | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=lin-rect  | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=sm-circ   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sm-circ   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sm-circ   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sm-circ   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sm-circ   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sm-circ   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sm-circ   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=sm-circ   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=sm-circ   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=fr-circ   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-circ   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-circ   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-circ   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-circ   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-circ   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fr-circ   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=fr-circ   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=fr-circ   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=fork      | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fork      | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fork      | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fork      | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fork      | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fork      | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=fork      | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=fork      | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=fork      | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=hourglass | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hourglass | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hourglass | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hourglass | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hourglass | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hourglass | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=hourglass | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=hourglass | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=hourglass | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=brace     | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace     | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace     | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace     | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace     | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace     | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace     | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=brace     | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=brace     | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=brace-r   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace-r   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace-r   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace-r   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace-r   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace-r   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=brace-r   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=brace-r   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=brace-r   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=braces    | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=braces    | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=braces    | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=braces    | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=braces    | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=braces    | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=braces    | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=braces    | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=braces    | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=bolt      | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bolt      | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bolt      | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bolt      | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bolt      | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bolt      | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bolt      | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=bolt      | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=bolt      | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=doc       | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=doc       | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=doc       | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=doc       | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=doc       | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=doc       | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=doc       | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=doc       | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=doc       | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=delay     | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=delay     | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=delay     | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=delay     | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=delay     | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=delay     | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=delay     | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=delay     | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=delay     | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=h-cyl     | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=h-cyl     | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=h-cyl     | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=h-cyl     | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=h-cyl     | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=h-cyl     | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=h-cyl     | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=h-cyl     | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=h-cyl     | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=lin-cyl   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-cyl   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-cyl   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-cyl   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-cyl   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-cyl   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-cyl   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=lin-cyl   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=lin-cyl   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=curv-trap | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=curv-trap | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=curv-trap | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=curv-trap | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=curv-trap | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=curv-trap | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=curv-trap | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=curv-trap | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=curv-trap | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=div-rect  | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=div-rect  | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=div-rect  | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=div-rect  | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=div-rect  | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=div-rect  | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=div-rect  | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=div-rect  | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=div-rect  | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=tri       | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tri       | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tri       | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tri       | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tri       | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tri       | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tri       | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=tri       | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=tri       | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=win-pane  | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=win-pane  | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=win-pane  | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=win-pane  | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=win-pane  | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=win-pane  | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=win-pane  | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=win-pane  | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=win-pane  | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=f-circ    | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=f-circ    | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=f-circ    | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=f-circ    | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=f-circ    | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=f-circ    | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=f-circ    | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=f-circ    | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=f-circ    | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=notch-pent | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-pent | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-pent | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-pent | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-pent | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-pent | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=notch-pent | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=notch-pent | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=notch-pent | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=flip-tri  | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flip-tri  | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flip-tri  | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flip-tri  | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flip-tri  | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flip-tri  | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flip-tri  | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=flip-tri  | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=flip-tri  | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=sl-rect   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sl-rect   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sl-rect   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sl-rect   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sl-rect   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sl-rect   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=sl-rect   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=sl-rect   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=sl-rect   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=docs      | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=docs      | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=docs      | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=docs      | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=docs      | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=docs      | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=docs      | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=docs      | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=docs      | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=st-rect   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=st-rect   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=st-rect   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=st-rect   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=st-rect   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=st-rect   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=st-rect   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=st-rect   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=st-rect   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=bow-rect  | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bow-rect  | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bow-rect  | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bow-rect  | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bow-rect  | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bow-rect  | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=bow-rect  | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=bow-rect  | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=bow-rect  | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=cross-circ | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cross-circ | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cross-circ | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cross-circ | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cross-circ | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cross-circ | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=cross-circ | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=cross-circ | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=cross-circ | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=tag-doc   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-doc   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-doc   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-doc   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-doc   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-doc   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-doc   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=tag-doc   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=tag-doc   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=tag-rect  | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-rect  | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-rect  | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-rect  | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-rect  | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-rect  | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=tag-rect  | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=tag-rect  | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=tag-rect  | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=flag      | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flag      | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flag      | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flag      | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flag      | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flag      | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=flag      | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=flag      | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=flag      | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=odd       | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=odd       | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=odd       | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=odd       | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=odd       | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=odd       | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=odd       | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=odd       | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=odd       | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=lin-doc   | dot auto dot shape=box text              | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-doc   | neato auto dot shape=box text            | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-doc   | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-doc   | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-doc   | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-doc   | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape=lin-doc   | mermaid auto flowchart shape=box text    | applies
+node mermaid_shape=lin-doc   | neato manual flowchart shape=box text    | inactive [ChangeEngine(mermaid)] The Spring model engine draws the closest Graphviz shape of a Mermaid shape.
+node mermaid_shape=lin-doc   | dot auto flowchart shape=box text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine draws the closest Graphviz shape of a Mermaid shape.
 arrow label                  | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow label                  | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow label                  | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
