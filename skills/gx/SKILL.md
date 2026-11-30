@@ -64,7 +64,7 @@ error (see above).
 
 | Kind | Commands | Writes | Needs a desktop |
 |---|---|---|---|
-| Read | `nodes`, `arrows`, `groups`, `attrs` | nothing | no |
+| Read | `nodes`, `arrows`, `groups`, `attrs`, `export` | nothing | no |
 | Change | `set`, `reset`, `group`, `ungroup`, `combine-record`, `split-record`, `transpose-record` | the **file** | no |
 | Metadata | `hide`, `unhide`, `collapse`, `expand`, `tag`, `untag`, `note`, `lock`, `unlock`, `info`, `ls`, `add`, `remove` | the **library**, never the file | no |
 | Extract | `extract` | a **new file** or a file that `gx extract` made, and the lock in the library | no |
@@ -138,6 +138,14 @@ $ gx arrows arch.dot --json
 `attrs` prints the attributes as the DOT writer of gx prints them. It leaves out the
 internal ones (`_gvid`) and the empty ones. `attrs --diagram` takes no element. Its text
 output starts with the line `(diagram)`, and its `--json` item has `"name": null`.
+
+`gx export <file>` prints the DOT text that plain Graphviz draws as the app does: the looks
+of the notation of the diagram, with no hidden element, and with each collapsed group as one
+node. `--all` keeps each element. Use it to make an image with Graphviz:
+
+```bash
+gx export types.dot | dot -Tsvg > types.svg
+```
 
 ## Change a diagram
 

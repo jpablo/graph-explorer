@@ -9,6 +9,7 @@ import org.jpablo.graphexplorer.gxcore.command.{
   LiveViewCommand,
   LiveViewSelection,
   MetadataCommand,
+  MetadataView,
   MetadataCommands,
   SourceCommand,
   SourceCommands
@@ -72,6 +73,7 @@ object Cli:
       |  gx arrows <file> [--json]
       |  gx groups <file> [--json]
       |  gx attrs  <file> (<element>... | --diagram) [--json]
+      |  gx export <file> [--all]           the DOT text that plain Graphviz draws as the app does
       |
       |Change a diagram (gx writes the file)
       |  gx set     <file> <element>... <name>=<value>...    (<name>= removes the attribute)
@@ -137,6 +139,7 @@ object Cli:
     Command("arrows", "gx arrows <file> [--json]", Json, Set.empty, false, readArrows),
     Command("groups", "gx groups <file> [--json]", Json, Set.empty, false, readGroups),
     Command("attrs", "gx attrs <file> (<element>... | --diagram) [--json]", Json + "diagram", Set.empty, false, readAttrs),
+    Command("export", "gx export <file> [--all]", Set("all"), Set.empty, true, exportDiagram),
     Command(
       "set",
       "gx set <file> (<element>... | --diagram) <name>=<value>...",
@@ -1368,6 +1371,35 @@ object Cli:
   private def files(command: Command, args: Args, env: CliEnv): Either[Int, Vector[Path]] =
     if args.positional.isEmpty then Left(usage(command, s"${command.name} needs at least one <file>", env))
     else eachOrStop(args.positional)(checkPolicy(_, env)).map(_.distinct)
+
+  // ------------------------------------------------------------ export
+
+  /** `export` prints the DOT text that plain Graphviz draws as the app draws it (ADR 0006): the looks of the
+    * notation, with no hidden element, and with each collapsed group as one node ([[MetadataView]]). `--all` keeps
+    * each element of the file. It writes nothing, so it works on a locked file.
+    */
+  private def exportDiagram(command: Command, args: Args, env: CliEnv): Int =
+    val result =
+      for
+        _      <- Either.cond(args.positional.sizeIs <= 1, (), usage(command, s"${command.name} takes exactly one <file>", env))
+        loaded <- loadFile(command, args, env)
+        _ <- Either.cond(
+          loaded.format == DiagramFormat.DOT,
+          (),
+          {
+            env.err(s"gx: ${loaded.path} is a Mermaid file. gx export writes DOT for Graphviz, so it reads only a DOT file.")
+            ExitCode.InvalidPathOrPolicy
+          }
+        )
+        metadata <-
+          if args.has("all") then Right(DiagramMetadata.empty)
+          else entryOf(loaded.path, env).map(_.fold(DiagramMetadata.empty)(_.metadata))
+      yield DiagramText.render(MetadataView.drawn(loaded.graph, metadata))
+    result match
+      case Left(code) => code
+      case Right(text) =>
+        env.out(text.stripSuffix("\n"))
+        ExitCode.Ok
 
   // ----------------------------------------------------------- extract
 

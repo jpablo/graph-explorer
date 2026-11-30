@@ -1,8 +1,6 @@
 package org.jpablo.graphexplorer.gx
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.gxcore.fs.{AccessPolicy, Audit}
-import org.jpablo.graphexplorer.gxcore.model.LibraryEntry
 
 import java.io.File
 import java.nio.file.{Files, Path}
@@ -20,7 +18,7 @@ class ExtractCliSpec extends FunSuite:
       val dir = Files.createTempDirectory("gx-extract").toRealPath()
       copyTree(fixtureMeta, dir.resolve("meta"))
       dir,
-    teardown = dir => Files.walk(dir).sorted(java.util.Comparator.reverseOrder()).forEach(Files.deleteIfExists(_))
+    teardown = TestRun.deleteTree
   )
 
   private lazy val fixtureMeta: Path =
@@ -37,28 +35,8 @@ class ExtractCliSpec extends FunSuite:
       val target = to.resolve(from.relativize(p).toString)
       if Files.isDirectory(p) then Files.createDirectories(target) else Files.copy(p, target)
 
-  private final class Run(dir: Path, cwd: Path):
-    val out = StringBuilder()
-    val err = StringBuilder()
-    val env: CliEnv = CliEnv(
-      gxHome = dir.resolve("gx-home"),
-      diagramsDir = dir.resolve("diagrams"),
-      policy = AccessPolicy(Nil, Nil),
-      audit = Audit(dir.resolve("audit.jsonl"), () => 1000L),
-      cwd = cwd,
-      out = s => out.append(s).append('\n'),
-      err = s => err.append(s).append('\n'),
-      stdin = () => "",
-      now = () => 1000L
-    )
-    def apply(args: String*): Int                = Cli.run(args.toVector, env)
-    def stdout: String                           = out.toString
-    def stderr: String                           = err.toString
-    def entry(file: Path): Option[LibraryEntry] = env.library.get(file.toRealPath().toString).toOption
-
-  private object Run:
-    def apply(dir: Path): Run            = new Run(dir, dir)
-    def apply(dir: Path, cwd: Path): Run = new Run(dir, cwd)
+  private type Run = TestRun
+  private val Run   = TestRun
 
   private val First = Vector("--notation", "type-hierarchy", "--semanticdb", "meta", "--package", "fixture.shapes")
 

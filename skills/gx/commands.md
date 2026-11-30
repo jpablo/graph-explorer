@@ -25,6 +25,7 @@ These parse the file and write nothing.
 | `gx groups <file>` | `name  "label"  (in parent)` | `[{name, ref, label, parent}]` |
 | `gx attrs <file> <element>...` | the name, then `  key=value` lines | `[{name, ref, attributes: {key: value}}]` |
 | `gx attrs <file> --diagram` | `(diagram)`, then `  key=value` lines | `[{name: null, ref: null, attributes: {key: value}}]` |
+| `gx export <file> [--all]` | the DOT text that plain Graphviz draws as the app does | (none) |
 
 - The order is the order of the source. Arrows come in the order that Graphviz numbers
   them (by their tail node).
@@ -38,6 +39,11 @@ These parse the file and write nothing.
   other internal attributes, empty values, and group attributes that have their default.
 - `attrs --diagram` gives the diagram (graph) attributes: `rankdir`, `nodesep`, `label`.
   It takes no element: `--diagram` with an element is exit 1.
+- `export` prints the diagram with the looks of its notation (ADR 0006), so plain Graphviz
+  draws what the app draws: `gx export types.dot | dot -Tsvg > types.svg`. It leaves out the
+  hidden elements and draws each collapsed group as one node, as the app does. `--all` keeps
+  each element of the file. An attribute in the source wins over a look. A Mermaid file is
+  exit 4, because the export is DOT. It works on a locked file.
 
 ## Change a diagram
 
