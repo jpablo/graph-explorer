@@ -2,7 +2,10 @@ package org.jpablo.graphexplorer.viewer.settings
 
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
+import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, NodeSep}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import upickle.default.read
 
 /** The oracle of the rules for the dot port (ADR 0005, "Verification").
   *
@@ -28,6 +31,27 @@ class SettingsOracleSpec extends FunSuite:
         s     <- Settings.diagram if s.probe.values.nonEmpty
         title <- if s.rule.valueIds.contains(Label.attrId) then List("Title", "") else List("Title")
         m     <- check(s, diagramContext(port, title), withTitle(s.probe.base, title).map(diagram => (b: Seq[(String, String)]) => Probe.diagramText(diagram ++ b)))
+      yield m
+    assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
+
+  test("the Diagram rules agree with the drawings of the dot port, with and without loops and parallel arrows"):
+    val port = Drawing(Drawer.GraphvizPort, Mode.Auto)
+    val mismatches =
+      for
+        st <- Structure.all
+        s  <- Settings.diagram if s.probe.values.nonEmpty
+        m  <- checkDiagram(s, port, (b: Seq[(String, String)]) => Probe.diagramText(s.probe.base ++ b, Probe.arrowsOf(st)))
+      yield m
+    assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
+
+  test("the node gap rule agrees with the drawings of the dot port, for each routing and Merge parallel"):
+    val port = Drawing(Drawer.GraphvizPort, Mode.Auto)
+    val nodeSep = Settings.diagram.find(_.id.value == NodeSep.attrId.value).get
+    val mismatches =
+      for
+        st    <- Structure.all
+        attrs <- routingCases
+        m     <- checkDiagram(nodeSep, port, (b: Seq[(String, String)]) => Probe.diagramText(attrs ++ b, Probe.arrowsOf(st)))
       yield m
     assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
 
@@ -60,7 +84,26 @@ object SettingsOracle:
   )
 
   def diagramContext(d: Drawing, title: String): Context =
-    Context(Kind.Diagram, Language.Dot, d.mode, d.drawer, None, if title.isEmpty then Map.empty else Map(Label.attrId -> title))
+    Context(Kind.Diagram, Language.Dot, d.mode, d.drawer, values = if title.isEmpty then Map.empty else Map(Label.attrId -> title))
+
+  /** The graph attributes of the routing cases of the node gap: each routing that changes the rule, and Merge
+    * parallel.
+    */
+  val routingCases: List[List[(String, String)]] =
+    List("spline", "polyline", "line", "curved", "ortho", "none").map(v => List("splines" -> v)) ++
+      List(List("concentrate" -> "true"), List("splines" -> "spline", "overlap" -> "false"))
+
+  /** The graph of a DOT text, as the app reads it. */
+  def graphOf(dot: String): ViewerGraph =
+    val json = Graphviz.structureJson(dot).fold(e => sys.error(s"could not read $dot: $e"), identity)
+    toViewerGraph(read[SimpleGraph](json))
+
+  /** A mismatch of the Diagram setting `s` in the drawing `d`. The context comes from the graph of the base text, as
+    * the app makes it (`Contexts.diagram`).
+    */
+  def checkDiagram(s: Setting, d: Drawing, text: Seq[(String, String)] => String): Option[String] =
+    val c = Contexts.diagram(d, Language.Dot, graphOf(text(Nil)))
+    check(s, c, Some(text))
 
   /** The base attributes of a Diagram probe, with the title `title` or with no title. */
   def withTitle(base: List[(String, String)], title: String): Option[List[(String, String)]] =

@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.settings
 
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Layout, Shape}
+import org.jpablo.graphexplorer.viewer.models.AttributeId
 
 import java.io.File
 import java.nio.charset.StandardCharsets
@@ -29,7 +30,13 @@ object SettingsTable:
       case Language.MermaidRenderOnly => "render-only"
     val shape = c.shape.fold("")(s => s" shape=$s")
     val text  = if c.values.get(label).exists(_.nonEmpty) then " text" else " no-text"
-    s"${drawerName(c.drawer)} $mode $lang$shape$text"
+    val parts = List("loop" -> c.structure.loops, "parallel" -> c.structure.parallelArrows).collect { case (n, true) => n }
+    val struct = if parts.isEmpty then "" else parts.mkString(" ", "+", "")
+    val values = shownValues.toList.sortBy(_.value).flatMap(id => c.values.get(id).map(v => s" $id=$v")).mkString
+    s"${drawerName(c.drawer)} $mode $lang$struct$shape$text$values"
+
+  /** The values that the table shows: the values that a rule of the registry reads, except the text. */
+  private lazy val shownValues: Set[AttributeId] = Settings.all.flatMap(_.rule.valueIds).toSet - label
 
   private val manual = Drawing(Drawer.GraphvizViz(FreeLayoutAttributes.engine), Mode.Manual)
 
@@ -37,13 +44,56 @@ object SettingsTable:
     */
   val diagramContexts: List[Context] =
     def ctx(d: Drawing, title: String = "Title", language: Language = Language.Dot) =
-      Context(Kind.Diagram, language, d.mode, d.drawer, None, Map(label -> title))
+      Context(Kind.Diagram, language, d.mode, d.drawer, values = Map(label -> title))
     Drawer.all.map(d => ctx(Drawing(d, Mode.Auto))) ++ List(
       ctx(manual),
       ctx(Drawing(Drawer.GraphvizPort, Mode.Auto), title = ""),
       ctx(Drawing(Drawer.Mermaid, Mode.Auto), language = Language.MermaidFlowchart),
       ctx(manual, language = Language.MermaidFlowchart),
       ctx(Drawing(Drawer.Mermaid, Mode.Auto), language = Language.MermaidRenderOnly)
+    ) ++ structureContexts
+
+  private lazy val loop     = Structure(loops = true, parallelArrows = false)
+  private lazy val parallel = Structure(loops = false, parallelArrows = true)
+  private lazy val both     = Structure(loops = true, parallelArrows = true)
+
+  /** A Diagram context with the structure `s` and the graph attributes `attrs`, with the effective values of the
+    * Manual mode (as `Contexts.diagram` gives them).
+    */
+  def structureContext(d: Drawing, s: Structure, attrs: (String, String)*): Context =
+    val source = (("label" -> "Title") +: attrs).map((k, v) => AttributeId(k) -> v).toMap
+    Context(Kind.Diagram, Language.Dot, d.mode, d.drawer, s, values = Contexts.diagramValues(d.mode, source))
+
+  /** The contexts of the rules that read the structure (the node gap): a loop and parallel arrows, with the routings
+    * and the values that change the effect, and each group of drawers that the rules name.
+    */
+  lazy val structureContexts: List[Context] =
+    val auto  = (e: Layout) => Drawing(Drawer.ofEngine(e), Mode.Auto)
+    val neato = auto(Layout.neato)
+    List(
+      structureContext(auto(Layout.dot), both),
+      structureContext(neato, loop),
+      structureContext(neato, parallel),
+      structureContext(neato, both),
+      structureContext(neato, loop, "splines" -> "spline"),
+      structureContext(neato, loop, "splines" -> "ortho"),
+      structureContext(neato, loop, "splines" -> "none"),
+      structureContext(neato, parallel, "splines" -> "spline"),
+      structureContext(neato, parallel, "splines" -> "polyline"),
+      structureContext(neato, parallel, "splines" -> "curved"),
+      structureContext(neato, parallel, "splines" -> "ortho"),
+      structureContext(neato, parallel, "concentrate" -> "true"),
+      structureContext(neato, both, "splines" -> "spline"),
+      structureContext(auto(Layout.circo), parallel, "splines" -> "spline"),
+      structureContext(auto(Layout.osage), parallel, "splines" -> "spline"),
+      structureContext(auto(Layout.osage), parallel, "splines" -> "ortho"),
+      structureContext(auto(Layout.sfdp), parallel, "splines" -> "spline"),
+      structureContext(auto(Layout.sfdp), loop, "splines" -> "ortho"),
+      structureContext(auto(Layout.sfdp), parallel, "splines" -> "spline", "overlap" -> "false"),
+      structureContext(auto(Layout.patchwork), both),
+      structureContext(manual, loop),
+      // The Manual mode routes with splines=true for each routing of the source.
+      structureContext(manual, parallel, "splines" -> "line")
     )
 
   /** The shapes of the node table: one shape of each family, and each shape that a rule of the registry names. */
@@ -53,7 +103,7 @@ object SettingsTable:
     (reps ++ Shape.values.toList.filter(named.contains)).distinct
 
   def nodeContext(shape: Shape, drawing: Drawing = Drawing(Drawer.GraphvizPort, Mode.Auto), text: String = "Node label") =
-    Context(Kind.Node, Language.Dot, drawing.mode, drawing.drawer, Some(shape), Map(label -> text))
+    Context(Kind.Node, Language.Dot, drawing.mode, drawing.drawer, shape = Some(shape), values = Map(label -> text))
 
   /** The contexts of the node toolbar: each shape with the dot port, some shapes with the other drawers, and a node
     * with no text.

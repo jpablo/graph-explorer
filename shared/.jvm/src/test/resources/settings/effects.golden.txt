@@ -18,6 +18,28 @@ diagram label                | dot auto dot no-text                     | applie
 diagram label                | mermaid auto flowchart text              | applies
 diagram label                | neato manual flowchart text              | applies
 diagram label                | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram label                | dot auto dot loop+parallel text          | applies
+diagram label                | neato auto dot loop text                 | applies
+diagram label                | neato auto dot parallel text             | applies
+diagram label                | neato auto dot loop+parallel text        | applies
+diagram label                | neato auto dot loop text splines=spline  | applies
+diagram label                | neato auto dot loop text splines=ortho   | applies
+diagram label                | neato auto dot loop text splines=none    | applies
+diagram label                | neato auto dot parallel text splines=spline | applies
+diagram label                | neato auto dot parallel text splines=polyline | applies
+diagram label                | neato auto dot parallel text splines=curved | applies
+diagram label                | neato auto dot parallel text splines=ortho | applies
+diagram label                | neato auto dot parallel text concentrate=true | applies
+diagram label                | neato auto dot loop+parallel text splines=spline | applies
+diagram label                | circo auto dot parallel text splines=spline | applies
+diagram label                | osage auto dot parallel text splines=spline | applies
+diagram label                | osage auto dot parallel text splines=ortho | applies
+diagram label                | sfdp auto dot parallel text splines=spline | applies
+diagram label                | sfdp auto dot loop text splines=ortho    | applies
+diagram label                | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram label                | patchwork auto dot loop+parallel text    | applies
+diagram label                | neato manual dot loop text overlap=true splines=true | applies
+diagram label                | neato manual dot parallel text overlap=true splines=true | applies
 diagram labelloc             | dot auto dot text                        | applies
 diagram labelloc             | neato auto dot text                      | applies
 diagram labelloc             | fdp auto dot text                        | applies
@@ -33,6 +55,28 @@ diagram labelloc             | dot auto dot no-text                     | inacti
 diagram labelloc             | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 diagram labelloc             | neato manual flowchart text              | applies
 diagram labelloc             | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram labelloc             | dot auto dot loop+parallel text          | applies
+diagram labelloc             | neato auto dot loop text                 | applies
+diagram labelloc             | neato auto dot parallel text             | applies
+diagram labelloc             | neato auto dot loop+parallel text        | applies
+diagram labelloc             | neato auto dot loop text splines=spline  | applies
+diagram labelloc             | neato auto dot loop text splines=ortho   | applies
+diagram labelloc             | neato auto dot loop text splines=none    | applies
+diagram labelloc             | neato auto dot parallel text splines=spline | applies
+diagram labelloc             | neato auto dot parallel text splines=polyline | applies
+diagram labelloc             | neato auto dot parallel text splines=curved | applies
+diagram labelloc             | neato auto dot parallel text splines=ortho | applies
+diagram labelloc             | neato auto dot parallel text concentrate=true | applies
+diagram labelloc             | neato auto dot loop+parallel text splines=spline | applies
+diagram labelloc             | circo auto dot parallel text splines=spline | applies
+diagram labelloc             | osage auto dot parallel text splines=spline | applies
+diagram labelloc             | osage auto dot parallel text splines=ortho | applies
+diagram labelloc             | sfdp auto dot parallel text splines=spline | applies
+diagram labelloc             | sfdp auto dot loop text splines=ortho    | applies
+diagram labelloc             | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram labelloc             | patchwork auto dot loop+parallel text    | applies
+diagram labelloc             | neato manual dot loop text overlap=true splines=true | applies
+diagram labelloc             | neato manual dot parallel text overlap=true splines=true | applies
 diagram labeljust            | dot auto dot text                        | applies
 diagram labeljust            | neato auto dot text                      | applies
 diagram labeljust            | fdp auto dot text                        | applies
@@ -48,6 +92,28 @@ diagram labeljust            | dot auto dot no-text                     | inacti
 diagram labeljust            | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 diagram labeljust            | neato manual flowchart text              | applies
 diagram labeljust            | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram labeljust            | dot auto dot loop+parallel text          | applies
+diagram labeljust            | neato auto dot loop text                 | applies
+diagram labeljust            | neato auto dot parallel text             | applies
+diagram labeljust            | neato auto dot loop+parallel text        | applies
+diagram labeljust            | neato auto dot loop text splines=spline  | applies
+diagram labeljust            | neato auto dot loop text splines=ortho   | applies
+diagram labeljust            | neato auto dot loop text splines=none    | applies
+diagram labeljust            | neato auto dot parallel text splines=spline | applies
+diagram labeljust            | neato auto dot parallel text splines=polyline | applies
+diagram labeljust            | neato auto dot parallel text splines=curved | applies
+diagram labeljust            | neato auto dot parallel text splines=ortho | applies
+diagram labeljust            | neato auto dot parallel text concentrate=true | applies
+diagram labeljust            | neato auto dot loop+parallel text splines=spline | applies
+diagram labeljust            | circo auto dot parallel text splines=spline | applies
+diagram labeljust            | osage auto dot parallel text splines=spline | applies
+diagram labeljust            | osage auto dot parallel text splines=ortho | applies
+diagram labeljust            | sfdp auto dot parallel text splines=spline | applies
+diagram labeljust            | sfdp auto dot loop text splines=ortho    | applies
+diagram labeljust            | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram labeljust            | patchwork auto dot loop+parallel text    | applies
+diagram labeljust            | neato manual dot loop text overlap=true splines=true | applies
+diagram labeljust            | neato manual dot parallel text overlap=true splines=true | applies
 diagram layout               | dot auto dot text                        | applies
 diagram layout               | neato auto dot text                      | applies
 diagram layout               | fdp auto dot text                        | applies
@@ -63,6 +129,28 @@ diagram layout               | dot auto dot no-text                     | applie
 diagram layout               | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 diagram layout               | neato manual flowchart text              | inactive [Arrange] The Manual mode uses its own engine.
 diagram layout               | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram layout               | dot auto dot loop+parallel text          | applies
+diagram layout               | neato auto dot loop text                 | applies
+diagram layout               | neato auto dot parallel text             | applies
+diagram layout               | neato auto dot loop+parallel text        | applies
+diagram layout               | neato auto dot loop text splines=spline  | applies
+diagram layout               | neato auto dot loop text splines=ortho   | applies
+diagram layout               | neato auto dot loop text splines=none    | applies
+diagram layout               | neato auto dot parallel text splines=spline | applies
+diagram layout               | neato auto dot parallel text splines=polyline | applies
+diagram layout               | neato auto dot parallel text splines=curved | applies
+diagram layout               | neato auto dot parallel text splines=ortho | applies
+diagram layout               | neato auto dot parallel text concentrate=true | applies
+diagram layout               | neato auto dot loop+parallel text splines=spline | applies
+diagram layout               | circo auto dot parallel text splines=spline | applies
+diagram layout               | osage auto dot parallel text splines=spline | applies
+diagram layout               | osage auto dot parallel text splines=ortho | applies
+diagram layout               | sfdp auto dot parallel text splines=spline | applies
+diagram layout               | sfdp auto dot loop text splines=ortho    | applies
+diagram layout               | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram layout               | patchwork auto dot loop+parallel text    | applies
+diagram layout               | neato manual dot loop text overlap=true splines=true | inactive [Arrange] The Manual mode uses its own engine.
+diagram layout               | neato manual dot parallel text overlap=true splines=true | inactive [Arrange] The Manual mode uses its own engine.
 diagram rankdir              | dot auto dot text                        | applies
 diagram rankdir              | neato auto dot text                      | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
 diagram rankdir              | fdp auto dot text                        | inactive [ChangeEngine(dot)] The Force-directed placement engine does not read the direction.
@@ -78,6 +166,28 @@ diagram rankdir              | dot auto dot no-text                     | applie
 diagram rankdir              | mermaid auto flowchart text              | applies
 diagram rankdir              | neato manual flowchart text              | inactive [Arrange] The Manual mode places the nodes.
 diagram rankdir              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram rankdir              | dot auto dot loop+parallel text          | applies
+diagram rankdir              | neato auto dot loop text                 | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot parallel text             | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot loop+parallel text        | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot loop text splines=spline  | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot loop text splines=ortho   | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot loop text splines=none    | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot parallel text splines=spline | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot parallel text splines=polyline | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot parallel text splines=curved | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot parallel text splines=ortho | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot parallel text concentrate=true | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | neato auto dot loop+parallel text splines=spline | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
+diagram rankdir              | circo auto dot parallel text splines=spline | inactive [ChangeEngine(dot)] The Circular engine does not read the direction.
+diagram rankdir              | osage auto dot parallel text splines=spline | inactive [ChangeEngine(dot)] The Clustered engine does not read the direction.
+diagram rankdir              | osage auto dot parallel text splines=ortho | inactive [ChangeEngine(dot)] The Clustered engine does not read the direction.
+diagram rankdir              | sfdp auto dot parallel text splines=spline | inactive [ChangeEngine(dot)] The Multilevel force-directed placement engine does not read the direction.
+diagram rankdir              | sfdp auto dot loop text splines=ortho    | inactive [ChangeEngine(dot)] The Multilevel force-directed placement engine does not read the direction.
+diagram rankdir              | sfdp auto dot parallel text overlap=false splines=spline | inactive [ChangeEngine(dot)] The Multilevel force-directed placement engine does not read the direction.
+diagram rankdir              | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot)] The Squarified treemap engine does not read the direction.
+diagram rankdir              | neato manual dot loop text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
+diagram rankdir              | neato manual dot parallel text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
 diagram ranksep              | dot auto dot text                        | applies
 diagram ranksep              | neato auto dot text                      | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
 diagram ranksep              | fdp auto dot text                        | inactive [ChangeEngine(dot,twopi)] The Force-directed placement engine does not read the rank gap.
@@ -93,21 +203,65 @@ diagram ranksep              | dot auto dot no-text                     | applie
 diagram ranksep              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 diagram ranksep              | neato manual flowchart text              | inactive [Arrange] The Manual mode places the nodes.
 diagram ranksep              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram ranksep              | dot auto dot loop+parallel text          | applies
+diagram ranksep              | neato auto dot loop text                 | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot parallel text             | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot loop+parallel text        | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot loop text splines=spline  | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot loop text splines=ortho   | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot loop text splines=none    | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot parallel text splines=spline | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot parallel text splines=polyline | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot parallel text splines=curved | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot parallel text splines=ortho | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot parallel text concentrate=true | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | neato auto dot loop+parallel text splines=spline | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
+diagram ranksep              | circo auto dot parallel text splines=spline | inactive [ChangeEngine(dot,twopi)] The Circular engine does not read the rank gap.
+diagram ranksep              | osage auto dot parallel text splines=spline | inactive [ChangeEngine(dot,twopi)] The Clustered engine does not read the rank gap.
+diagram ranksep              | osage auto dot parallel text splines=ortho | inactive [ChangeEngine(dot,twopi)] The Clustered engine does not read the rank gap.
+diagram ranksep              | sfdp auto dot parallel text splines=spline | inactive [ChangeEngine(dot,twopi)] The Multilevel force-directed placement engine does not read the rank gap.
+diagram ranksep              | sfdp auto dot loop text splines=ortho    | inactive [ChangeEngine(dot,twopi)] The Multilevel force-directed placement engine does not read the rank gap.
+diagram ranksep              | sfdp auto dot parallel text overlap=false splines=spline | inactive [ChangeEngine(dot,twopi)] The Multilevel force-directed placement engine does not read the rank gap.
+diagram ranksep              | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,twopi)] The Squarified treemap engine does not read the rank gap.
+diagram ranksep              | neato manual dot loop text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
+diagram ranksep              | neato manual dot parallel text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
 diagram nodesep              | dot auto dot text                        | applies
-diagram nodesep              | neato auto dot text                      | applies
-diagram nodesep              | fdp auto dot text                        | applies
-diagram nodesep              | sfdp auto dot text                       | applies
-diagram nodesep              | twopi auto dot text                      | applies
-diagram nodesep              | circo auto dot text                      | applies
-diagram nodesep              | osage auto dot text                      | applies
+diagram nodesep              | neato auto dot text                      | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
+diagram nodesep              | fdp auto dot text                        | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
+diagram nodesep              | sfdp auto dot text                       | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
+diagram nodesep              | twopi auto dot text                      | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
+diagram nodesep              | circo auto dot text                      | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
+diagram nodesep              | osage auto dot text                      | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
 diagram nodesep              | patchwork auto dot text                  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the node gap.
 diagram nodesep              | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 diagram nodesep              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
-diagram nodesep              | neato manual dot text                    | applies
+diagram nodesep              | neato manual dot text                    | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
 diagram nodesep              | dot auto dot no-text                     | applies
 diagram nodesep              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram nodesep              | neato manual flowchart text              | applies
+diagram nodesep              | neato manual flowchart text              | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
 diagram nodesep              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram nodesep              | dot auto dot loop+parallel text          | applies
+diagram nodesep              | neato auto dot loop text                 | applies
+diagram nodesep              | neato auto dot parallel text             | applies
+diagram nodesep              | neato auto dot loop+parallel text        | applies
+diagram nodesep              | neato auto dot loop text splines=spline  | applies
+diagram nodesep              | neato auto dot loop text splines=ortho   | inactive [RemoveValue] The orthogonal routing does not use the node gap.
+diagram nodesep              | neato auto dot loop text splines=none    | inactive [RemoveValue] This routing draws no arrows.
+diagram nodesep              | neato auto dot parallel text splines=spline | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
+diagram nodesep              | neato auto dot parallel text splines=polyline | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
+diagram nodesep              | neato auto dot parallel text splines=curved | applies
+diagram nodesep              | neato auto dot parallel text splines=ortho | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
+diagram nodesep              | neato auto dot parallel text concentrate=true | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
+diagram nodesep              | neato auto dot loop+parallel text splines=spline | applies
+diagram nodesep              | circo auto dot parallel text splines=spline | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
+diagram nodesep              | osage auto dot parallel text splines=spline | applies
+diagram nodesep              | osage auto dot parallel text splines=ortho | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
+diagram nodesep              | sfdp auto dot parallel text splines=spline | applies
+diagram nodesep              | sfdp auto dot loop text splines=ortho    | applies
+diagram nodesep              | sfdp auto dot parallel text overlap=false splines=spline | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
+diagram nodesep              | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the node gap.
+diagram nodesep              | neato manual dot loop text overlap=true splines=true | applies
+diagram nodesep              | neato manual dot parallel text overlap=true splines=true | inactive [RemoveValue] This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither.
 diagram pad                  | dot auto dot text                        | applies
 diagram pad                  | neato auto dot text                      | applies
 diagram pad                  | fdp auto dot text                        | applies
@@ -123,6 +277,28 @@ diagram pad                  | dot auto dot no-text                     | applie
 diagram pad                  | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 diagram pad                  | neato manual flowchart text              | applies
 diagram pad                  | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram pad                  | dot auto dot loop+parallel text          | applies
+diagram pad                  | neato auto dot loop text                 | applies
+diagram pad                  | neato auto dot parallel text             | applies
+diagram pad                  | neato auto dot loop+parallel text        | applies
+diagram pad                  | neato auto dot loop text splines=spline  | applies
+diagram pad                  | neato auto dot loop text splines=ortho   | applies
+diagram pad                  | neato auto dot loop text splines=none    | applies
+diagram pad                  | neato auto dot parallel text splines=spline | applies
+diagram pad                  | neato auto dot parallel text splines=polyline | applies
+diagram pad                  | neato auto dot parallel text splines=curved | applies
+diagram pad                  | neato auto dot parallel text splines=ortho | applies
+diagram pad                  | neato auto dot parallel text concentrate=true | applies
+diagram pad                  | neato auto dot loop+parallel text splines=spline | applies
+diagram pad                  | circo auto dot parallel text splines=spline | applies
+diagram pad                  | osage auto dot parallel text splines=spline | applies
+diagram pad                  | osage auto dot parallel text splines=ortho | applies
+diagram pad                  | sfdp auto dot parallel text splines=spline | applies
+diagram pad                  | sfdp auto dot loop text splines=ortho    | applies
+diagram pad                  | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram pad                  | patchwork auto dot loop+parallel text    | applies
+diagram pad                  | neato manual dot loop text overlap=true splines=true | applies
+diagram pad                  | neato manual dot parallel text overlap=true splines=true | applies
 diagram splines              | dot auto dot text                        | applies
 diagram splines              | neato auto dot text                      | applies
 diagram splines              | fdp auto dot text                        | applies
@@ -138,6 +314,28 @@ diagram splines              | dot auto dot no-text                     | applie
 diagram splines              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 diagram splines              | neato manual flowchart text              | inactive [Arrange] The Manual mode routes each arrow around the nodes.
 diagram splines              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram splines              | dot auto dot loop+parallel text          | applies
+diagram splines              | neato auto dot loop text                 | applies
+diagram splines              | neato auto dot parallel text             | applies
+diagram splines              | neato auto dot loop+parallel text        | applies
+diagram splines              | neato auto dot loop text splines=spline  | applies
+diagram splines              | neato auto dot loop text splines=ortho   | applies
+diagram splines              | neato auto dot loop text splines=none    | applies
+diagram splines              | neato auto dot parallel text splines=spline | applies
+diagram splines              | neato auto dot parallel text splines=polyline | applies
+diagram splines              | neato auto dot parallel text splines=curved | applies
+diagram splines              | neato auto dot parallel text splines=ortho | applies
+diagram splines              | neato auto dot parallel text concentrate=true | applies
+diagram splines              | neato auto dot loop+parallel text splines=spline | applies
+diagram splines              | circo auto dot parallel text splines=spline | applies
+diagram splines              | osage auto dot parallel text splines=spline | applies
+diagram splines              | osage auto dot parallel text splines=ortho | applies
+diagram splines              | sfdp auto dot parallel text splines=spline | applies
+diagram splines              | sfdp auto dot loop text splines=ortho    | applies
+diagram splines              | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram splines              | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the routing.
+diagram splines              | neato manual dot loop text overlap=true splines=true | inactive [Arrange] The Manual mode routes each arrow around the nodes.
+diagram splines              | neato manual dot parallel text overlap=true splines=true | inactive [Arrange] The Manual mode routes each arrow around the nodes.
 diagram concentrate          | dot auto dot text                        | applies
 diagram concentrate          | neato auto dot text                      | applies
 diagram concentrate          | fdp auto dot text                        | applies
@@ -153,6 +351,28 @@ diagram concentrate          | dot auto dot no-text                     | applie
 diagram concentrate          | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 diagram concentrate          | neato manual flowchart text              | applies
 diagram concentrate          | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram concentrate          | dot auto dot loop+parallel text          | applies
+diagram concentrate          | neato auto dot loop text                 | applies
+diagram concentrate          | neato auto dot parallel text             | applies
+diagram concentrate          | neato auto dot loop+parallel text        | applies
+diagram concentrate          | neato auto dot loop text splines=spline  | applies
+diagram concentrate          | neato auto dot loop text splines=ortho   | applies
+diagram concentrate          | neato auto dot loop text splines=none    | applies
+diagram concentrate          | neato auto dot parallel text splines=spline | applies
+diagram concentrate          | neato auto dot parallel text splines=polyline | applies
+diagram concentrate          | neato auto dot parallel text splines=curved | applies
+diagram concentrate          | neato auto dot parallel text splines=ortho | applies
+diagram concentrate          | neato auto dot parallel text concentrate=true | applies
+diagram concentrate          | neato auto dot loop+parallel text splines=spline | applies
+diagram concentrate          | circo auto dot parallel text splines=spline | applies
+diagram concentrate          | osage auto dot parallel text splines=spline | applies
+diagram concentrate          | osage auto dot parallel text splines=ortho | applies
+diagram concentrate          | sfdp auto dot parallel text splines=spline | applies
+diagram concentrate          | sfdp auto dot loop text splines=ortho    | applies
+diagram concentrate          | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram concentrate          | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the merge of parallel arrows.
+diagram concentrate          | neato manual dot loop text overlap=true splines=true | applies
+diagram concentrate          | neato manual dot parallel text overlap=true splines=true | applies
 diagram bgcolor              | dot auto dot text                        | applies
 diagram bgcolor              | neato auto dot text                      | applies
 diagram bgcolor              | fdp auto dot text                        | applies
@@ -168,6 +388,28 @@ diagram bgcolor              | dot auto dot no-text                     | applie
 diagram bgcolor              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 diagram bgcolor              | neato manual flowchart text              | applies
 diagram bgcolor              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram bgcolor              | dot auto dot loop+parallel text          | applies
+diagram bgcolor              | neato auto dot loop text                 | applies
+diagram bgcolor              | neato auto dot parallel text             | applies
+diagram bgcolor              | neato auto dot loop+parallel text        | applies
+diagram bgcolor              | neato auto dot loop text splines=spline  | applies
+diagram bgcolor              | neato auto dot loop text splines=ortho   | applies
+diagram bgcolor              | neato auto dot loop text splines=none    | applies
+diagram bgcolor              | neato auto dot parallel text splines=spline | applies
+diagram bgcolor              | neato auto dot parallel text splines=polyline | applies
+diagram bgcolor              | neato auto dot parallel text splines=curved | applies
+diagram bgcolor              | neato auto dot parallel text splines=ortho | applies
+diagram bgcolor              | neato auto dot parallel text concentrate=true | applies
+diagram bgcolor              | neato auto dot loop+parallel text splines=spline | applies
+diagram bgcolor              | circo auto dot parallel text splines=spline | applies
+diagram bgcolor              | osage auto dot parallel text splines=spline | applies
+diagram bgcolor              | osage auto dot parallel text splines=ortho | applies
+diagram bgcolor              | sfdp auto dot parallel text splines=spline | applies
+diagram bgcolor              | sfdp auto dot loop text splines=ortho    | applies
+diagram bgcolor              | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram bgcolor              | patchwork auto dot loop+parallel text    | applies
+diagram bgcolor              | neato manual dot loop text overlap=true splines=true | applies
+diagram bgcolor              | neato manual dot parallel text overlap=true splines=true | applies
 node label                   | dot auto dot shape=box text              | applies
 node label                   | dot auto dot shape=hexagon text          | applies
 node label                   | dot auto dot shape=ellipse text          | applies

@@ -20,6 +20,13 @@ object Probe:
   val arrows: List[(String, String)] =
     List("a" -> "b", "a" -> "b", "a" -> "c", "b" -> "d", "c" -> "d", "d" -> "e", "a" -> "e", "e" -> "f", "c" -> "f", "f" -> "f", "a" -> "d")
 
+  /** The arrows of a Diagram probe with the structure `s`: [[arrows]] with no loop when `s` has none, and with no
+    * parallel arrows when `s` has none.
+    */
+  def arrowsOf(s: Structure): List[(String, String)] =
+    val withLoop = if s.loops then arrows else arrows.filterNot((a, b) => a == b)
+    if s.parallelArrows then withLoop else withLoop.distinct
+
   /** The places of the nodes of a Diagram probe in the Manual mode, in points. */
   val places: List[(String, (Int, Int))] =
     List("a" -> (0, 300), "b" -> (-100, 200), "c" -> (100, 200), "d" -> (0, 100), "e" -> (150, 50), "f" -> (50, 0))
@@ -28,18 +35,18 @@ object Probe:
 
   private def attrs(as: Seq[(String, String)]): String = as.map((k, v) => s"$k=${quote(v)}").mkString(" ")
 
-  /** The DOT text of a Diagram probe with the graph attributes `graph`. */
-  def diagramText(graph: Seq[(String, String)]): String =
-    val lines = graph.map((k, v) => s"  $k=${quote(v)}") ++ arrows.map((s, t) => s"  $s -> $t")
+  /** The DOT text of a Diagram probe with the graph attributes `graph` and the arrows `as`. */
+  def diagramText(graph: Seq[(String, String)], as: List[(String, String)] = arrows): String =
+    val lines = graph.map((k, v) => s"  $k=${quote(v)}") ++ as.map((s, t) => s"  $s -> $t")
     lines.mkString("digraph G {\n", "\n", "\n}\n")
 
   /** The DOT text that the Manual mode draws for a Diagram probe: the graph attributes of the free layout, and a
     * pinned place for each node (as `FreeLayout.renderGraph` gives).
     */
-  def manualText(graph: Seq[(String, String)]): String =
+  def manualText(graph: Seq[(String, String)], as: List[(String, String)] = arrows): String =
     val pins  = places.map((n, p) => s"  $n [pos=${quote(s"${p._1},${p._2}!")}]")
     val lines = FreeLayoutAttributes.forRender(graph).map((k, v) => s"  $k=${quote(v)}") ++ pins ++
-      arrows.map((s, t) => s"  $s -> $t")
+      as.map((s, t) => s"  $s -> $t")
     lines.mkString("digraph G {\n", "\n", "\n}\n")
 
   /** The DOT text of a node probe: one node with the shape `shape`, the label `text` and the attributes `node`. */

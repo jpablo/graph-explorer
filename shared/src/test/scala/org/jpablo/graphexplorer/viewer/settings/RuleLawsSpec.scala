@@ -127,20 +127,22 @@ object RuleLawsSpec:
       language <- Gen.oneOf(Language.values.toList)
       mode     <- Gen.oneOf(Mode.values.toList)
       drawer   <- genDrawer
+      struct   <- Gen.oneOf(Structure.all)
       shape    <- Gen.option(Gen.oneOf(Shape.values.toList))
       values   <- Gen.sequence[List[Option[(AttributeId, String)]], Option[(AttributeId, String)]](
                     valueIds.map(id => genValue.map(_.map(id -> _)))
                   )
-    yield Context(kind, language, mode, drawer, shape, values.flatten.toMap)
+    yield Context(kind, language, mode, drawer, struct, shape, values.flatten.toMap)
 
   /** The context `c` with the dimension `d` of `other`. */
   def with_(c: Context, other: Context, d: Dim): Context = d match
-    case Dim.Kind     => c.copy(kind = other.kind)
-    case Dim.Language => c.copy(language = other.language)
-    case Dim.Mode     => c.copy(mode = other.mode)
-    case Dim.Drawer   => c.copy(drawer = other.drawer)
-    case Dim.Shape    => c.copy(shape = other.shape)
-    case Dim.Value    => c.copy(values = other.values)
+    case Dim.Kind      => c.copy(kind = other.kind)
+    case Dim.Language  => c.copy(language = other.language)
+    case Dim.Mode      => c.copy(mode = other.mode)
+    case Dim.Drawer    => c.copy(drawer = other.drawer)
+    case Dim.Structure => c.copy(structure = other.structure)
+    case Dim.Shape     => c.copy(shape = other.shape)
+    case Dim.Value     => c.copy(values = other.values)
 
   private val genWhy: Gen[String] = Gen.oneOf("", "  ", "a reason", "another reason")
 
@@ -154,6 +156,10 @@ object RuleLawsSpec:
     genWhy.map(Rule.notManual),
     for ds <- subset(Drawer.all); w <- genWhy yield Rule.drawers(ds.contains, w),
     for es <- subset(Layout.values.toList); w <- genWhy yield Rule.engines(es.contains, w),
+    for
+      p <- Gen.oneOf[Structure => Boolean](_.loops, _.parallelArrows, _.any, s => !s.any)
+      w <- genWhy
+    yield Rule.structure(p, w),
     for fs <- subset(ShapeFamily.values.toList); w <- genWhy yield Rule.shapes(w, fs*),
     for ss <- subset(Shape.values.toList); w <- genWhy yield Rule.exceptShapes(w, ss*),
     for ss <- subset(Shape.values.toList); w <- genWhy yield Rule.onlyShapes(w, ss*),
@@ -161,7 +167,12 @@ object RuleLawsSpec:
       id <- Gen.oneOf(valueIds)
       p  <- Gen.oneOf[String => Boolean](_.nonEmpty, _ == "a")
       w  <- genWhy
-    yield Rule.whenValue(id, p, w)
+    yield Rule.whenValue(id, p, w),
+    for
+      id <- Gen.oneOf(valueIds)
+      p  <- Gen.oneOf[Option[String] => Boolean](_.isEmpty, _.contains(""), _.contains("a"))
+      w  <- genWhy
+    yield Rule.whenValueOption(id, p, w)
   )
 
   def genRuleOf(depth: Int): Gen[Rule] =

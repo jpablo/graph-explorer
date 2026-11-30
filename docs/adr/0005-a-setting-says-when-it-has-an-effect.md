@@ -194,6 +194,7 @@ The oracle test of the first slice rendered each rule with the real engines. It 
   - Border style: – on point. Border color and width stay Y on point.
   - Point draws no label, no font, no fixed size and no line style. `plain` ignores width and height.
   - Patchwork draws every node as a box, so the box rules apply there. It also ignores Regular.
+- **The node gap reads the structure of the graph.** Only the Hierarchical engine places the nodes with the node gap. The other engines use it only for a loop (with each routing except `ortho`), and for parallel arrows that they draw apart (no `splines` value, `line`, `false` or `curved`; osage also with `spline` and `polyline`; sfdp with each routing while it keeps the overlaps of the nodes; never with `concentrate`). Two arrows are parallel when they have the same two ends (a node and its port), in either direction. The context has a new dimension, `Structure` (the graph has a loop, the graph has parallel arrows), from the drawn graph. Thus the order of the reasons is kind, language, mode, drawer, structure, shape, value. In the Manual mode, the values of the Diagram are the values that the free layout draws (`splines=true`), so the node gap applies there only for a loop.
 - **Port defects found by the oracle:** a `point` with `style=dashed` gets a dash in the port, and Graphviz ignores it; the port fails ("Infinite or NaN") on a `cylinder` with `style=diagonals`.
 
 ## Defects found by the study (separate work)

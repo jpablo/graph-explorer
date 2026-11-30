@@ -1,9 +1,11 @@
 package org.jpablo.graphexplorer.viewer.settings
 
 import munit.FunSuite
+import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
+import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Layout, Shape}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Layout, NodeSep, Shape}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.{Attributes, NodeId, ViewerNode}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
@@ -11,6 +13,7 @@ import org.jpablo.graphexplorer.viewer.utils.TestHelpers
 import scala.collection.immutable.VectorMap
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.*
+import upickle.default.read
 
 /** The oracle of the rules for viz-js and the Manual mode (ADR 0005, "Verification").
   *
@@ -50,13 +53,52 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
                  else "the rule says Inactive, and a probe changes the drawing"
       s"${s.name} in $where: $what${if base.isEmpty || probes.exists(_.isEmpty) then " (a render failed)" else ""}"
 
-  private def diagramContext(d: Drawing): Context =
-    Context(Kind.Diagram, Language.Dot, d.mode, d.drawer, None, Map(label -> "Title"))
+  /** The graph of a DOT text, as the app reads it. */
+  private def graphOf(dot: String): ViewerGraph =
+    val json = ScalaGraphviz.structureJson(dot).fold(e => throw AssertionError(s"could not read $dot: $e"), identity)
+    toViewerGraph(read[SimpleGraph](json))
 
-  private def diagramMismatches(graphviz: Graphviz, d: Drawing, text: Seq[(String, String)] => String, where: String): List[String] =
-    Settings.diagram
-      .filter(_.probe.values.nonEmpty)
-      .flatMap(s => mismatch(graphviz, s, diagramContext(d), where, extra => text(s.probe.base ++ extra)))
+  /** The context of a Diagram probe, as the app makes it (`Contexts.diagram`) from the source text: the graph
+    * attributes `attrs` and the arrows `arrows`. In the Manual mode, the app draws another text (`Probe.manualText`).
+    */
+  private def diagramContext(d: Drawing, attrs: Seq[(String, String)], arrows: List[(String, String)]): Context =
+    Contexts.diagram(d, Language.Dot, graphOf(Probe.diagramText(attrs, arrows)))
+
+  /** The text that `d` draws for a Diagram probe. `layout` is the engine in the source (Auto mode only). */
+  private def drawnText(d: Drawing, attrs: Seq[(String, String)], arrows: List[(String, String)]): String =
+    if d.mode == Mode.Manual then Probe.manualText(attrs, arrows) else Probe.diagramText(attrs, arrows)
+
+  /** The mismatches of the Diagram settings `ss` with the graph attributes `attrs` and the arrows `arrows`. */
+  private def diagramMismatches(
+      graphviz: Graphviz,
+      d:        Drawing,
+      ss:       List[Setting],
+      attrs:    Seq[(String, String)],
+      arrows:   List[(String, String)],
+      where:    String
+  ): List[String] =
+    ss.filter(_.probe.values.nonEmpty).flatMap: s =>
+      val base = attrs ++ s.probe.base
+      mismatch(graphviz, s, diagramContext(d, base, arrows), where, extra => drawnText(d, base ++ extra, arrows))
+
+  private val nodeSep = Settings.diagram.filter(_.id.value == NodeSep.attrId.value)
+
+  /** The routing cases of the node gap: each routing that changes the rule, Merge parallel, and the overlaps of sfdp. */
+  private val routingCases: List[List[(String, String)]] =
+    List(Nil) ++ List("spline", "polyline", "line", "curved", "ortho", "none").map(v => List("splines" -> v)) ++
+      List(List("concentrate" -> "true"), List("splines" -> "spline", "overlap" -> "false"))
+
+  /** The mismatches of the node gap with and without loops and parallel arrows, for each routing case. A case with a
+    * new drawing for each render (sfdp, defect 4 of the ADR) is not compared.
+    */
+  private def nodeGapMismatches(graphviz: Graphviz, d: Drawing, layout: Seq[(String, String)], where: String): List[String] =
+    for
+      st    <- Structure.all
+      attrs <- routingCases
+      arrows = Probe.arrowsOf(st)
+      if stable(graphviz, drawnText(d, layout ++ attrs, arrows))
+      m     <- diagramMismatches(graphviz, d, nodeSep, layout ++ attrs, arrows, s"$where, $st, ${attrs.mkString(" ")}")
+    yield m
 
   /** True when two drawings of the same text are the same. sfdp gives a new drawing for each render in one viz-js
     * instance (defect 4 of the ADR), and then the oracle cannot compare.
@@ -66,19 +108,35 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
   private val vizEngines = Layout.values.toList.filter(_ != Layout.dot)
 
   vizEngines.foreach: engine =>
+    val layout = List("layout" -> engine.toString)
+    val d      = Drawing(Drawer.GraphvizViz(engine), Mode.Auto)
+
     test(s"the Diagram rules agree with the drawings of viz-js $engine"):
       withGraphviz: graphviz =>
-        val text = (attrs: Seq[(String, String)]) => Probe.diagramText(("layout" -> engine.toString) +: attrs)
-        if !stable(graphviz, text(Nil)) then
+        if !stable(graphviz, Probe.diagramText(layout)) then
           println(s"[SettingsBrowserOracleSpec] $engine gives a new drawing for each render: the oracle skips it")
         else
-          val ms = diagramMismatches(graphviz, Drawing(Drawer.GraphvizViz(engine), Mode.Auto), text, engine.toString)
+          val ms = diagramMismatches(graphviz, d, Settings.diagram, layout, Probe.arrows, engine.toString)
           check(ms.isEmpty, ms.mkString("\n", "\n", ""))
+
+    test(s"the node gap rule agrees with the drawings of viz-js $engine, with and without loops and parallel arrows"):
+      withGraphviz: graphviz =>
+        if !stable(graphviz, Probe.diagramText(layout)) then
+          println(s"[SettingsBrowserOracleSpec] $engine gives a new drawing for each render: the oracle skips it")
+        else
+          val ms = nodeGapMismatches(graphviz, d, layout, engine.toString)
+          check(ms.isEmpty, ms.mkString("\n", "\n", ""))
+
+  private val manual = Drawing(Drawer.GraphvizViz(FreeLayoutAttributes.engine), Mode.Manual)
 
   test("the Diagram rules agree with the drawings of the Manual mode"):
     withGraphviz: graphviz =>
-      val manual = Drawing(Drawer.GraphvizViz(FreeLayoutAttributes.engine), Mode.Manual)
-      val ms     = diagramMismatches(graphviz, manual, Probe.manualText, "the Manual mode")
+      val ms = diagramMismatches(graphviz, manual, Settings.diagram, Nil, Probe.arrows, "the Manual mode")
+      check(ms.isEmpty, ms.mkString("\n", "\n", ""))
+
+  test("the node gap rule agrees with the drawings of the Manual mode, with and without loops and parallel arrows"):
+    withGraphviz: graphviz =>
+      val ms = nodeGapMismatches(graphviz, manual, Nil, "the Manual mode")
       check(ms.isEmpty, ms.mkString("\n", "\n", ""))
 
   /** The context of a node with the shape `shape`, from a graph, as the app makes it. */

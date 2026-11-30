@@ -762,9 +762,12 @@ case class ViewerState(
   lazy val settingsLanguage: Signal[settings.Language] =
     currentFormat.combineWithFn(sourceHasNoGraph)(settings.Language.of).distinct
 
-  /** The context of the Diagram panel: one context, for the root graph. */
+  /** The context of the Diagram panel: one context, for the root graph. Its structure (the loops and the parallel
+    * arrows) comes from the graph that the canvas draws.
+    */
   lazy val diagramContexts: Signal[Seq[settings.Context]] =
-    settingsDrawing.combineWithFn(settingsLanguage, fullGraph)((d, l, g) => Seq(Contexts.diagram(d, l, g)))
+    settingsDrawing.combineWithFn(settingsLanguage, fullGraph, visibleGraph): (d, l, g, v) =>
+      Seq(Contexts.diagram(d, l, g, drawn = Some(v)))
 
   /** One context for each element of `ids` (law 4). A collapsed group is a node of the visible graph only. */
   def elementContexts(ids: ElementIds): Signal[Seq[settings.Context]] =

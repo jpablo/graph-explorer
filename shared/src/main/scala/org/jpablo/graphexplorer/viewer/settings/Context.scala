@@ -132,21 +132,91 @@ object ShapeFamily:
           `primersite` | `restrictionsite` | `fivepoverhang` | `threepoverhang` | `noverhang` =>
         Special
 
+/** The facts of the drawn graph that a rule can read (ADR 0005). Only the Diagram has them.
+  *
+  * The engines other than the Hierarchical one do not move the nodes with the node gap (`nodesep`). They use it only
+  * for these parts of the graph (viz-js 3.14, Graphviz 13).
+  *
+  * @param loops          the graph has an arrow from a node to the same node
+  * @param parallelArrows the graph has two arrows between the same two ends, in the same or in opposite directions.
+  *                       An end is a node and its port. Graphviz draws these arrows as one group.
+  */
+final case class Structure(loops: Boolean, parallelArrows: Boolean) derives CanEqual:
+  def any: Boolean = loops || parallelArrows
+
+object Structure:
+  /** A graph with no loop and no parallel arrows. The context of an element other than the Diagram has this value. */
+  val none: Structure = Structure(loops = false, parallelArrows = false)
+
+  /** Each value of the dimension. */
+  val all: List[Structure] = for l <- List(false, true); p <- List(false, true) yield Structure(l, p)
+
+  /** The structure of the arrows of `graph`. */
+  def of(graph: ViewerGraph): Structure =
+    val arrows = graph.arrows.values.toList
+    // Graphviz puts two arrows in one group when they have the same two ends, in either direction (`equivEdge`).
+    val ends = arrows.filter(a => a.source != a.target).map: a =>
+      val tail = (a.source.value, a.drawnSourcePort.getOrElse(""))
+      val head = (a.target.value, a.drawnTargetPort.getOrElse(""))
+      if Ordering[(String, String)].lteq(tail, head) then (tail, head) else (head, tail)
+    Structure(loops = arrows.exists(a => a.source == a.target), parallelArrows = ends.distinct.size < ends.size)
+
+/** The routing of the arrows (`splines`), as Graphviz reads the value (`setEdgeType` and `edgeType` in
+  * `lib/common/utils.c`).
+  */
+enum Routing derives CanEqual:
+  /** The attribute has no value: the default of the engine. For each engine except `dot`, the default is `Line`. */
+  case Default
+  case NoArrows, Line, Curved, Polyline, Spline, Ortho, Compound
+
+  /** False when Graphviz draws no arrows. */
+  def drawsArrows: Boolean = this != NoArrows
+
+object Routing:
+  /** The routing of a `splines` value. An unknown name gives the default of the engine, as in Graphviz. */
+  def of(value: Option[String]): Routing = value match
+    case None     => Default
+    case Some("") => NoArrows
+    case Some(s)  =>
+      s.head match
+        case '0'            => Line
+        case c if c.isDigit => Spline
+        case _ =>
+          s.toLowerCase match
+            case "false" | "line" | "no"   => Line
+            case "spline" | "true" | "yes" => Spline
+            case "curved"                  => Curved
+            case "compound"                => Compound
+            case "none"                    => NoArrows
+            case "ortho"                   => Ortho
+            case "polyline"                => Polyline
+            case _                         => Default
+
+/** A boolean value of Graphviz (`mapBool` in `lib/common/utils.c`): `true`, `yes`, or a number that is not 0. Another
+  * text, and no value, give `false`.
+  */
+def graphvizBool(value: Option[String]): Boolean = value.exists: s =>
+  s.toLowerCase match
+    case "true" | "yes" => true
+    case _              => s.takeWhile(_.isDigit).toIntOption.exists(_ != 0)
+
 /** What decides the effect of a setting (ADR 0005, "The context").
   *
   * The fields are in the order of the dimensions ([[Dim]]).
   *
-  * @param shape  the effective shape of a node: its own `shape`, else the `node [...]` defaults, else the theme of the
-  *               app. Another kind of element has no shape.
-  * @param values the effective values of the element, by attribute
+  * @param structure the loops and the parallel arrows of the drawn graph. Only the Diagram has them.
+  * @param shape     the effective shape of a node: its own `shape`, else the `node [...]` defaults, else the theme of
+  *                  the app. Another kind of element has no shape.
+  * @param values    the effective values of the element, by attribute
   */
 final case class Context(
-    kind:     Kind,
-    language: Language,
-    mode:     Mode,
-    drawer:   Drawer,
-    shape:    Option[Shape] = None,
-    values:   Map[AttributeId, String] = Map.empty
+    kind:      Kind,
+    language:  Language,
+    mode:      Mode,
+    drawer:    Drawer,
+    structure: Structure = Structure.none,
+    shape:     Option[Shape] = None,
+    values:    Map[AttributeId, String] = Map.empty
 ):
   def family: Option[ShapeFamily] = shape.map(ShapeFamily.of)
 
@@ -207,9 +277,26 @@ object RendererChoice:
 
 /** The contexts of the elements of a graph. */
 object Contexts:
-  /** The context of the diagram: the root graph and its attributes. */
-  def diagram(drawing: Drawing, language: Language, graph: ViewerGraph): Context =
-    of(drawing, language, Kind.Diagram).copy(values = strings(graph.elements.graphAttributes))
+  /** The context of the diagram: the root graph and its attributes.
+    *
+    * In the Manual mode, the values are the values that the free layout draws ([[FreeLayoutAttributes.forRender]]).
+    * For example, the free layout always routes with `splines=true`.
+    *
+    * @param drawn the graph that the canvas draws (with the hidden elements removed and the groups collapsed). The
+    *              structure comes from it.
+    */
+  def diagram(drawing: Drawing, language: Language, graph: ViewerGraph, drawn: Option[ViewerGraph] = None): Context =
+    of(drawing, language, Kind.Diagram).copy(
+      structure = Structure.of(drawn.getOrElse(graph)),
+      values = diagramValues(drawing.mode, strings(graph.elements.graphAttributes))
+    )
+
+  /** The effective values of the root graph with the graph attributes `source`. The Manual mode draws the values of
+    * [[FreeLayoutAttributes.forRender]].
+    */
+  def diagramValues(mode: Mode, source: Map[AttributeId, String]): Map[AttributeId, String] =
+    if mode != Mode.Manual then source
+    else FreeLayoutAttributes.forRender(source.toSeq.map((k, v) => k.value -> v)).map((k, v) => AttributeId(k) -> v).toMap
 
   /** The context of an element of `graph`. None for an id that the graph does not have.
     *

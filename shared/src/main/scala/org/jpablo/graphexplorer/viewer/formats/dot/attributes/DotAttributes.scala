@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.formats.dot.attributes
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 import org.jpablo.graphexplorer.viewer.settings.Rule
 import org.jpablo.graphexplorer.viewer.settings.Rule.*
-import org.jpablo.graphexplorer.viewer.settings.ShapeFamily
+import org.jpablo.graphexplorer.viewer.settings.{Routing, ShapeFamily, graphvizBool}
 
 import scala.util.Try
 
@@ -316,8 +316,63 @@ object NodeLabelLoc extends DotAttributeEnum[NodeLabelLoc]:
     ("Bottom", b)
   )
 
+/** The node gap (`nodesep`).
+  *
+  * The Hierarchical engine places the nodes of a rank with the node gap. The other engines (and the Manual mode, which
+  * is `neato`) do not move the nodes with it. They use it only for these parts (viz-js 3.14, Graphviz 13):
+  *
+  *   - A loop, with each routing that draws arrows, except `ortho`.
+  *   - Parallel arrows (see [[org.jpablo.graphexplorer.viewer.settings.Structure]]), when the engine draws them apart:
+  *     with no `splines` value, `line`, `false` or `curved`. With `spline`, `true` and `polyline`, Graphviz draws
+  *     them on one path. osage keeps them apart with each routing except `ortho`. Merge parallel (`concentrate`)
+  *     draws them as one arrow.
+  *   - sfdp does not remove the overlaps of the nodes, if `overlap` has no value or is true. Then the spline router
+  *     cannot go around the nodes, and sfdp draws each arrow as a straight line. Thus it uses the node gap for the
+  *     loops and the parallel arrows with each routing.
+  *
+  * These are the usual results. A layout can change them: for example, when two nodes touch, Graphviz draws straight
+  * lines in place of the splines, and `ortho` draws curves for some layouts.
+  */
 object NodeSep extends DotAttributeSimple[Double]:
-  override def appliesWhen: Rule = engines(_ != Layout.patchwork, "the node gap")
+  private val what = "the node gap"
+
+  private def routing(p: Routing => Boolean, why: String): Rule =
+    whenValueOption(Splines.attrId, v => p(Routing.of(v)), why)
+
+  private val notOrtho = routing(_ != Routing.Ortho, "The orthogonal routing does not use the node gap.")
+
+  /** The routings that draw parallel arrows apart in each engine. */
+  private val apart = Set(Routing.Default, Routing.Line, Routing.Curved)
+
+  /** sfdp, when it does not remove the overlaps of the nodes. */
+  private val sfdpOverlaps: Rule =
+    engines(_ == Layout.sfdp, "the node gap with this routing") &&
+      whenValueOption(AttributeId("overlap"), v => v.isEmpty || graphvizBool(v), "sfdp removes the overlaps of the nodes.")
+
+  private val loops: Rule =
+    structure(
+      _.loops,
+      "This engine uses the node gap only for a loop or for parallel arrows that it draws apart, and this diagram has neither."
+    ) && (notOrtho || sfdpOverlaps)
+
+  private val parallelArrows: Rule =
+    structure(_.parallelArrows, "This diagram has no parallel arrows.") &&
+      whenValueOption(Concentrate.attrId, v => !graphvizBool(v), "Merge parallel draws the parallel arrows as one.") &&
+      (routing(apart.contains, "This routing draws the parallel arrows on one path.") ||
+        (engines(_ == Layout.osage, "the node gap for parallel arrows with this routing") && notOrtho) ||
+        sfdpOverlaps)
+
+  /** The use of the node gap in an engine that does not place the nodes with it. The first failure gives the reason:
+    * the alternative `loops` comes first, and its reasons are true for each failure of the two alternatives.
+    */
+  private val arrowsOnly: Rule =
+    structure(_.any, "This engine uses the node gap only for loops and parallel arrows, and this diagram has none.") &&
+      routing(_.drawsArrows, "This routing draws no arrows.") &&
+      (loops || parallelArrows)
+
+  override def appliesWhen: Rule =
+    engines(_ != Layout.patchwork, what) && (arrowsOnly || engines(_ == Layout.dot, what))
+
   val label                    = "Node Separation"
   val default                  = 0.25
   override val placeholderText = "Enter node separation here"

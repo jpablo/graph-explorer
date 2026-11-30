@@ -12,10 +12,12 @@ import org.jpablo.graphexplorer.viewer.models.AttributeId
   *   - `Mode` comes before `Drawer`. The Manual mode always draws with `neato`, so a setting that `neato` does not
   *     read fails on the two dimensions. The reason "The Manual mode places the nodes" (with the fix `Arrange`) is
   *     the useful one.
+  *   - `Structure` comes after `Drawer`. It is a fact of the graph, for example a loop: "This engine uses the node
+  *     gap only for a loop" is more general than a fact of one value.
   *   - `Shape` and `Value` come last. They are facts of one element.
   */
 enum Dim derives CanEqual:
-  case Kind, Language, Mode, Drawer, Shape, Value
+  case Kind, Language, Mode, Drawer, Structure, Shape, Value
 
 /** How a condition reads its dimension from a context. A condition reads only its own dimension. This gives law 3.
   */
@@ -42,6 +44,11 @@ object Dimension:
     val dim                       = Dim.Drawer
     def read(c: Context): Drawer = c.drawer
 
+  /** The loops and the parallel arrows of the drawn graph. */
+  case object OfStructure extends Dimension[Structure]:
+    val dim                          = Dim.Structure
+    def read(c: Context): Structure = c.structure
+
   /** The effective shape of a node. Another kind of element has no shape. */
   case object OfShape extends Dimension[Option[Shape]]:
     val dim                              = Dim.Shape
@@ -62,12 +69,13 @@ object Reason:
     if text.trim.nonEmpty then new Reason(text.trim) else new Reason(fallback(dim))
 
   private def fallback(dim: Dim): String = dim match
-    case Dim.Kind     => "This kind of element does not have this setting."
-    case Dim.Language => "This kind of diagram does not have this setting."
-    case Dim.Mode     => "The Manual mode does not use this setting."
-    case Dim.Drawer   => "This engine does not read this setting."
-    case Dim.Shape    => "This shape does not read this setting."
-    case Dim.Value    => "The other values of the element turn this setting off."
+    case Dim.Kind      => "This kind of element does not have this setting."
+    case Dim.Language  => "This kind of diagram does not have this setting."
+    case Dim.Mode      => "The Manual mode does not use this setting."
+    case Dim.Drawer    => "This engine does not read this setting."
+    case Dim.Structure => "The diagram does not have the parts that this setting changes."
+    case Dim.Shape     => "This shape does not read this setting."
+    case Dim.Value     => "The other values of the element turn this setting off."
 
 /** What the UI offers for an inactive setting (ADR 0005, "What the UI does"). */
 enum Fix derives CanEqual:
@@ -140,8 +148,8 @@ object SelectionEffect:
   *
   * A rule is a value, not a function: a tree of conditions, and each condition reads one dimension of the context.
   * The observation is [[effect]]. The constructors are [[Rule.always]], the conditions (`kinds`, `languages`,
-  * `notManual`, `drawers`, `engines`, `shapes`, `exceptShapes`, `onlyShapes`, `whenValue`) and the combinators `&&`
-  * and `||`.
+  * `notManual`, `drawers`, `engines`, `structure`, `shapes`, `exceptShapes`, `onlyShapes`, `whenValue`,
+  * `whenValueOption`) and the combinators `&&` and `||`.
   *
   * Laws (tested in `RuleLawsSpec`):
   *   1. An `Inactive` effect has a reason that is not empty.
@@ -320,6 +328,17 @@ object Rule:
   def onlyShapes(what: String, ss: Shape*): Rule =
     val named = ss.toSet
     shapeRule(what, named.contains, named)
+
+  /** The structure of the drawn graph passes `allowed`: for example, the graph has a loop. The fix is `RemoveValue`.
+    */
+  def structure(allowed: Structure => Boolean, why: String): Rule =
+    when(Dimension.OfStructure, allowed, _ => why, _ => Fix.RemoveValue, Set.empty)
+
+  /** The effective value of `id` passes `p`. None is a missing value. The fix is `RemoveValue`. Use this condition
+    * when a missing value and the empty text have different effects.
+    */
+  def whenValueOption(id: AttributeId, p: Option[String] => Boolean, why: String): Rule =
+    when[Option[String]](Dimension.OfValue(id), p, _ => why, _ => Fix.RemoveValue, Set.empty)
 
   /** The effective value of `id` passes `p`. A missing value is the empty text. The fix is `RemoveValue`. */
   def whenValue(id: AttributeId, p: String => Boolean, why: String): Rule =

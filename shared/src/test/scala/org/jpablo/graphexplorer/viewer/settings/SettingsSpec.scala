@@ -13,12 +13,12 @@ class SettingsSpec extends FunSuite:
   private val label = AttributeId("label")
 
   private def diagram(drawer: Drawer, mode: Mode = Mode.Auto, title: String = "Title") =
-    Context(Kind.Diagram, Language.Dot, mode, drawer, None, Map(label -> title))
+    Context(Kind.Diagram, Language.Dot, mode, drawer, values = Map(label -> title))
 
   private val manual = diagram(GraphvizViz(Layout.neato), Mode.Manual)
 
   private def node(shape: Shape, drawer: Drawer = GraphvizPort, text: String = "Node label") =
-    Context(Kind.Node, Language.Dot, Mode.Auto, drawer, Some(shape), Map(label -> text))
+    Context(Kind.Node, Language.Dot, Mode.Auto, drawer, shape = Some(shape), values = Map(label -> text))
 
   private def effect(kind: Kind, attr: DotAttribute[?], c: Context): Effect =
     Settings.effect(kind, attr, List(c)).effect
@@ -52,8 +52,15 @@ class SettingsSpec extends FunSuite:
     assertInactive(Kind.Diagram, RankSep, manual, Fix.Arrange)
     assertInactive(Kind.Diagram, Splines, manual, Fix.Arrange)
 
-  test("the Manual mode keeps Background, Margin, Node gap and the title"):
-    List(BgColor, Pad, NodeSep, Label, LabelJust, RootGraphLabelLoc).foreach(a => assertApplies(Kind.Diagram, a, manual))
+  test("the Manual mode keeps Background, Margin and the title"):
+    List(BgColor, Pad, Label, LabelJust, RootGraphLabelLoc).foreach(a => assertApplies(Kind.Diagram, a, manual))
+
+  test("the Manual mode keeps Node gap for a loop, and not for parallel arrows, because it routes with splines=true"):
+    val values = Contexts.diagramValues(Mode.Manual, Map(label -> "Title"))
+    val loop   = manual.copy(structure = Structure(loops = true, parallelArrows = false), values = values)
+    assertApplies(Kind.Diagram, NodeSep, loop)
+    assertInactive(Kind.Diagram, NodeSep, loop.copy(structure = Structure(loops = false, parallelArrows = true)), Fix.RemoveValue)
+    assertInactive(Kind.Diagram, NodeSep, manual, Fix.RemoveValue)
 
   test("Direction applies only with the Hierarchical engine and Mermaid"):
     assertApplies(Kind.Diagram, Rankdir, diagram(GraphvizPort))
