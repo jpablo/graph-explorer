@@ -1,11 +1,12 @@
 package org.jpablo.graphexplorer.viewer.components.attributes.views
 
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputAttribute, InputElement, combineDefaultString}
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputAttribute, combineDefaultString}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Layout
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.Single
-import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState}
+import org.jpablo.graphexplorer.viewer.settings.EngineRow
+import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{SelectBox, SelectVariant}
 
 /** The Engine row of the Diagram panel, with the choice "Manual" (ADR 0004).
@@ -24,8 +25,21 @@ object EngineSelect:
 
   private val manualTitle = "Keep each node at its place. Then a drag moves a node, and a drag on an arrow bends it."
 
-  /** The cell of the Engine row of a DOT diagram. `row` is the row of the `layout` attribute. */
-  def dot(state: ViewerState, row: InputAttribute): HtmlElement =
+  /** The cell of the Engine row. `row` is the row of the `layout` attribute.
+    *
+    * The row offers "Manual", and then the engines of Graphviz or "Automatic". The rule of the registry decides
+    * (`EngineRow.offersEngines`, ADR 0005): the engines show only for a DOT source that Graphviz draws. Mermaid, the 3D
+    * view and a Mermaid flowchart (it does not keep an engine) get "Automatic": the drawer places each node.
+    */
+  def cell(state: ViewerState, row: InputAttribute): HtmlElement =
+    div(
+      cls := "contents",
+      child <-- state.diagramContexts.map(EngineRow.offersEngines).distinct.map: engines =>
+        if engines then graphviz(state, row) else automatic(state)
+    )
+
+  /** The select with "Manual" and the engines of Graphviz. */
+  private def graphviz(state: ViewerState, row: InputAttribute): HtmlElement =
     val shown = state.hasFreeLayout.combineWith(row.combineDefaultString).map: (free, engine) =>
       if free then manual else engine
     SelectBox(
@@ -48,39 +62,21 @@ object EngineSelect:
       )
     )
 
-  /** The Engine row of a Mermaid flowchart: Mermaid lays it out, or the person does. A kind of diagram with no graph,
-    * for example a sequence diagram, has no Engine row.
-    */
-  def mermaidRow(state: ViewerState): InputElement =
-    val renderOnly = state.loadStatus.signal.map:
-      case DiagramLoadStatus.RenderOnly(_) => true
-      case _                               => false
-    InputElement(
-      div(
-        cls := "attr-row gx-engine-row",
-        div(
-          cls := "flex items-center justify-start text-nowrap",
-          div(title := "Engine — the layout of the nodes", "Engine")
-        ),
-        span(
-          cls := "attr-value",
-          SelectBox(
-            SelectVariant.xs,
-            cls   := "gx-engine-select",
-            title := "The layout engine",
-            // The same order as the Engine row of a DOT diagram: Manual, a line, and the automatic layout.
-            option("Manual", value := manual, title := manualTitle),
-            hr(),
-            option("Automatic", value := auto, title := "Mermaid places each node"),
-            controlled(
-              value <-- state.hasFreeLayout.map(free => if free then manual else auto),
-              onChange.mapToValue --> { picked =>
-                if picked == manual then state.freezeLayout()
-                else if state.hasFreeLayoutNow then state.arrangeLayout()
-              }
-            )
-          )
-        )
-      ),
-      hidden = renderOnly
+  /** The select with "Manual" and "Automatic": the drawer places the nodes, or the person does. */
+  private def automatic(state: ViewerState): HtmlElement =
+    SelectBox(
+      SelectVariant.xs,
+      cls   := "gx-engine-select",
+      title := "The layout engine",
+      // The same order as the select of the engines: Manual, a line, and the automatic layout.
+      option("Manual", value := manual, title := manualTitle),
+      hr(),
+      option("Automatic", value := auto, title := "The renderer places each node"),
+      controlled(
+        value <-- state.hasFreeLayout.map(free => if free then manual else auto),
+        onChange.mapToValue --> { picked =>
+          if picked == manual then state.freezeLayout()
+          else if state.hasFreeLayoutNow then state.arrangeLayout()
+        }
+      )
     )

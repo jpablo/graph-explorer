@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.viewer.components.labelEditor.DiagramLabelDrawin
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
-import org.jpablo.graphexplorer.viewer.settings.{Kind, SelectionEffect}
+import org.jpablo.graphexplorer.viewer.settings.{EngineRow, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{IconButtonTitled, InputType, MenuDirection}
 import org.jpablo.graphexplorer.viewer.widgets.InputType.{checkbox, multiText, range}
@@ -14,6 +14,10 @@ import org.jpablo.graphexplorer.viewer.widgets.InputType.{checkbox, multiText, r
 /** Attributes for the root graph.
   *
   * The root graph is itself a group (cluster) but it has some specific attributes.
+  *
+  * The panel follows the drawer, not the source language (ADR 0005): it has the rows of Graphviz and the rows of
+  * Mermaid, for a DOT source and for a Mermaid flowchart. Each row hides when the rule of the registry says that it
+  * has no effect.
   */
 def DiagramAttributesView(state: ViewerState) =
   val builder = RowBuilder(state.diagramAttributesUpdates, state.diagramContexts, Kind.Diagram)
@@ -27,7 +31,7 @@ def DiagramAttributesView(state: ViewerState) =
       inputVar = directedVar,
       default = Signal.fromValue(true.toString),
       label = Some("Directed")
-    )
+    ).copy(effect = builder.effectOf(GraphType))
 
   // The panel is too narrow for the label editor. The row shows the title as the canvas
   // draws it, and a click on it (or on the pencil) opens the title in the Edit Title dialog.
@@ -54,8 +58,8 @@ def DiagramAttributesView(state: ViewerState) =
       .copy(labelAction = Some(editTitle), customCell = Some(shownTitle))
 
   // "Layout" inside a section called LAYOUT says nothing; this row picks the engine.
-  // The row has no effect: it is the control that leaves the Manual mode, so it stays active in each context.
-  val engineRow = row(Layout, InputType.select, label = Some("Engine")).copy(effect = Signal.fromValue(SelectionEffect.applies))
+  // The row also holds Manual, the control of the mode, so it hides only for a diagram with no graph (EngineRow).
+  val engineRow = row(Layout, InputType.select, label = Some("Engine")).copy(effect = state.diagramContexts.map(EngineRow.effect))
   div(
     idAttr := "diagram-attributes-view",
     div(cls := "attributes-title flex-none", h2("Diagram")),
@@ -74,8 +78,8 @@ def DiagramAttributesView(state: ViewerState) =
         row(RootGraphLabelLoc, InputType.menuWithExtra(4), label = Some("Position")).copy(options = clusterVerticalAlignmentOptions),
         row(LabelJust, InputType.menuWithExtra(4), label = Some("Align")).copy(options = horizontalAlignmentOptions),
         SectionHeader("Layout"),
-        // The engines of Graphviz, and "Manual" (ADR 0004).
-        engineRow.copy(customCell = Some(() => EngineSelect.dot(state, engineRow))),
+        // "Manual" (ADR 0004), and the engines of Graphviz or "Automatic" (EngineRow).
+        engineRow.copy(customCell = Some(() => EngineSelect.cell(state, engineRow))),
         row(Rankdir, InputType.menuWithExtra(4), label = Some("Direction")).copy(options = directionOptions),
         // Graphviz measures the two gaps and the margin in inches.
         row(RankSep, range(start = Some(0.02), end = Some(2.0), step = Some(0.05)), label = Some("Rank gap"), unit = Some("in")),
@@ -88,10 +92,12 @@ def DiagramAttributesView(state: ViewerState) =
         // graph theory made you flip it twice to find out what it did.
         graphTypeRow.copy(label = "Arrowheads"),
         row(Splines, InputType.select, label = Some("Routing")),
-        row(Concentrate, checkbox, label = Some("Merge parallel")),
+        row(Concentrate, checkbox, label = Some("Merge parallel"))
+      ) ++ MermaidDiagramRows.text(builder) ++ rows(
         SectionHeader("Canvas"),
         row(BgColor, InputType.menuWithExtra(lightRows8.length, MenuDirection.end), label = Some("Background"))
-          .copy(options = lightRows8 ++ colorOptions)
+          .copy(options = lightRows8 ++ colorOptions),
+        MermaidDiagramRows.background(builder)
       )
     ).amend(cls := "flex-grow"),
     DiagramAboutView(state)

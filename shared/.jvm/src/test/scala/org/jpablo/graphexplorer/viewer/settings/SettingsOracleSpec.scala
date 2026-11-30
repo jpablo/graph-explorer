@@ -50,6 +50,32 @@ class SettingsOracleSpec extends FunSuite:
       yield m
     assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
 
+  test("the Diagram rules agree with the drawings of the dot port, for a Mermaid flowchart (the Graphviz renderer)"):
+    // ADR 0005: the Diagram panel follows the drawer. The flowchart keeps only the graph attributes that its printer
+    // writes (`Probe.keptByFlowchart`), and the Graphviz renderer draws the graph of the flowchart with the port. Thus a
+    // row applies only when the flowchart keeps its value and the port draws it.
+    val port = Drawing(Drawer.GraphvizPort, Mode.Auto)
+    val mismatches =
+      for
+        s     <- Settings.diagram if s.probe.values.nonEmpty
+        title <- if s.rule.valueIds.contains(Label.attrId) then List("Title", "") else List("Title")
+        base  <- withTitle(s.probe.base, title)
+        text   = (b: Seq[(String, String)]) => Probe.diagramText(Probe.keptByFlowchart(base ++ b))
+        m     <- checkDiagram(s, port, text, Language.MermaidFlowchart)
+      yield m
+    assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
+
+  test("a Mermaid flowchart keeps exactly the Diagram rows that Mermaid draws"):
+    // The printer of a flowchart writes the title, the direction and the init directive. A Graphviz row is lost at the
+    // next parse of the text, so the rule of the language hides it.
+    val kept =
+      for
+        s <- Settings.diagram if s.probe.values.nonEmpty
+        v <- s.probe.values
+        if Probe.keptByFlowchart(s.probe.base ++ v).exists(v.contains)
+      yield s.id.value
+    assertEquals(kept.distinct.toSet, MermaidReads.diagram.map(_.value))
+
   test("the node gap rule agrees with the drawings of the dot port, for each routing and Merge parallel"):
     val port = Drawing(Drawer.GraphvizPort, Mode.Auto)
     val nodeSep = Settings.diagram.find(_.id.value == NodeSep.attrId.value).get
@@ -199,8 +225,8 @@ object SettingsOracle:
   /** A mismatch of the Diagram setting `s` in the drawing `d`. The context comes from the graph of the base text, as
     * the app makes it (`Contexts.diagram`).
     */
-  def checkDiagram(s: Setting, d: Drawing, text: Seq[(String, String)] => String): Option[String] =
-    val c = Contexts.diagram(d, Language.Dot, graphOf(text(Nil)))
+  def checkDiagram(s: Setting, d: Drawing, text: Seq[(String, String)] => String, language: Language = Language.Dot): Option[String] =
+    val c = Contexts.diagram(d, language, graphOf(text(Nil)))
     check(s, c, Some(text))
 
   /** The base attributes of a Diagram probe, with the title `title` or with no title. */

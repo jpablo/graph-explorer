@@ -7,7 +7,8 @@ import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.{MermaidBackgroundAttr, MermaidFontFamilyAttr}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidInitDirective
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
-import org.jpablo.graphexplorer.viewer.components.attributes.views.MermaidDiagramAttributesView
+import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.components.attributes.views.DiagramAttributesViews
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.{Missing, Single}
 import org.jpablo.graphexplorer.viewer.models.NodeId
@@ -18,7 +19,7 @@ import org.scalajs.dom
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
-/** The global properties in the Mermaid Diagram panel change the source text.
+/** The global properties in the Diagram panel of a Mermaid flowchart change the source text.
   *
   * The panel has rows for the theme, the font, the font size and the
   * background. A change in a row writes the init directive
@@ -60,7 +61,7 @@ class MermaidDiagramPanelSpec extends FunSuite with TestHelpers with LoggedCheck
           .settle(parsed, timeoutMs = 10000)
           .flatMap: _ =>
             check(parsed, s"precondition: the Mermaid parse did not end. The status is ${state.loadStatus.now()}")
-            val root = render(box, div(MermaidDiagramAttributesView(state)))
+            val root = render(box, div(DiagramAttributesViews.forFormat(DiagramFormat.Mermaid, state)))
             body(Panel(state, box)).transform(outcome => { root.unmount(); outcome })
       .transform: outcome =>
         box.remove()
@@ -90,7 +91,7 @@ class MermaidDiagramPanelSpec extends FunSuite with TestHelpers with LoggedCheck
 
   test("a change of the font size in the panel writes the size in px"):
     withPanel(source): p =>
-      val slider = p.find("input[type=range]").map(_.asInstanceOf[dom.html.Input])
+      val slider = p.find("[data-gx-attr='mermaid_fontSize'] input[type=range]").map(_.asInstanceOf[dom.html.Input])
       check(slider.isDefined, s"the panel has no font-size slider: ${p.box.innerHTML.take(600)}")
       slider.get.value = "22"
       slider.get.dispatchEvent(dom.Event("input", new dom.EventInit { bubbles = true }))

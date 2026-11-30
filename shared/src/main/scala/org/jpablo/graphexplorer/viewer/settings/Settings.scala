@@ -1,9 +1,12 @@
 package org.jpablo.graphexplorer.viewer.settings
 
-import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidShape, MermaidShapes}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidBackground, MermaidFlowchartParser, MermaidFontFamily, MermaidFontSize, MermaidShape, MermaidShapes, MermaidTheme, toViewerGraph, viewerGraphToMermaidText}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.AttributeId
+import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.models.{AttributeId, Attributes, NodeId, ViewerNode}
+
+import scala.collection.immutable.VectorMap
 
 /** The values that show the effect of a setting in a drawing. The oracle test draws the element with `base`, and
   * again with `base` and each of `values`. The setting applies when one of the drawings differs (ADR 0005,
@@ -41,19 +44,47 @@ object Probe:
 
   private def attrs(as: Seq[(String, String)]): String = as.map((k, v) => s"$k=${quote(v)}").mkString(" ")
 
+  /** The pseudo attribute of the Arrowheads row in a probe: `graphtype=graph` gives the text of an undirected graph.
+    * The row changes the type of the graph (`digraph` or `graph`), and Graphviz has no attribute for it.
+    */
+  val graphType: String = GraphType.attrId.value
+
+  /** The graph attributes `graph` with no [[graphType]], and the header and the edge operator of the graph. */
+  private def typed(graph: Seq[(String, String)]): (Seq[(String, String)], String, String) =
+    val directed = !graph.contains(graphType -> GraphType.graph.toString)
+    (graph.filterNot(_._1 == graphType), if directed then "digraph" else "graph", if directed then "->" else "--")
+
   /** The DOT text of a Diagram probe with the graph attributes `graph` and the arrows `as`. */
   def diagramText(graph: Seq[(String, String)], as: List[(String, String)] = arrows): String =
-    val lines = graph.map((k, v) => s"  $k=${quote(v)}") ++ as.map((s, t) => s"  $s -> $t")
-    lines.mkString("digraph G {\n", "\n", "\n}\n")
+    val (attrs, header, op) = typed(graph)
+    val lines = attrs.map((k, v) => s"  $k=${quote(v)}") ++ as.map((s, t) => s"  $s $op $t")
+    lines.mkString(s"$header G {\n", "\n", "\n}\n")
 
   /** The DOT text that the Manual mode draws for a Diagram probe: the graph attributes of the free layout, and a
     * pinned place for each node (as `FreeLayout.renderGraph` gives).
     */
   def manualText(graph: Seq[(String, String)], as: List[(String, String)] = arrows): String =
+    val (attrs, header, op) = typed(graph)
     val pins  = places.map((n, p) => s"  $n [pos=${quote(s"${p._1},${p._2}!")}]")
-    val lines = FreeLayoutAttributes.forRender(graph).map((k, v) => s"  $k=${quote(v)}") ++ pins ++
-      as.map((s, t) => s"  $s -> $t")
-    lines.mkString("digraph G {\n", "\n", "\n}\n")
+    val lines = FreeLayoutAttributes.forRender(attrs).map((k, v) => s"  $k=${quote(v)}") ++ pins ++
+      as.map((s, t) => s"  $s $op $t")
+    lines.mkString(s"$header G {\n", "\n", "\n}\n")
+
+  /** The graph attributes `graph` that a Mermaid flowchart keeps. After an edit, the app writes the graph as the text
+    * of a flowchart (`viewerGraphToMermaidText`), and the next parse reads that text (`MermaidFlowchartParser`). Thus
+    * a value that the text does not keep has no effect, also when Graphviz draws the flowchart. The node `a` gives the
+    * flowchart a body.
+    */
+  def keptByFlowchart(graph: Seq[(String, String)]): List[(String, String)] =
+    val a        = NodeId("a")
+    val elements = ViewerGraphElements(
+      nodes = VectorMap(a -> ViewerNode.nodeNoDefaults(a, Attributes.empty)),
+      graphAttributes = Attributes.fromOrdered(graph.map((k, v) => AttributeId(k) -> AttrValue(v)))
+    )
+    val text = viewerGraphToMermaidText(ViewerGraph(elements))
+    MermaidFlowchartParser.parse(text) match
+      case Left(error)  => sys.error(s"the flowchart of the probe does not parse ($error):\n$text")
+      case Right(graph) => toViewerGraph(graph).elements.graphAttributes.values.toList.map((k, v) => k.value -> v.toString)
 
   /** The DOT text of a node probe: one node with the shape `shape`, the label `text` and the attributes `node`. */
   def nodeText(shape: String, text: String, node: Seq[(String, String)], graph: Seq[(String, String)] = Nil): String =
@@ -196,7 +227,14 @@ object Settings:
       d(Pad, Probe("pad" -> "0.5")),
       d(Splines, Probe("splines" -> "curved", "splines" -> "line", "splines" -> "polyline", "splines" -> "ortho")),
       d(Concentrate, Probe("concentrate" -> "true")),
-      d(BgColor, Probe("bgcolor" -> "#ffff00"))
+      d(BgColor, Probe("bgcolor" -> "#ffff00")),
+      // The Arrowheads row changes the type of the graph, not an attribute (see `Probe.graphType`).
+      d(GraphType, Probe(Probe.graphType -> GraphType.graph.toString)),
+      // The rows that only Mermaid reads: the init directive of the flowchart (`MermaidInitDirective`).
+      d(MermaidTheme, Probe("mermaid_theme" -> "dark", "mermaid_theme" -> "forest")),
+      d(MermaidFontFamily, Probe("mermaid_fontFamily" -> "Courier New")),
+      d(MermaidFontSize, Probe("mermaid_fontSize" -> "24")),
+      d(MermaidBackground, Probe("mermaid_background" -> "#ffff00"))
     )
 
   /** The rows of the node toolbar, and the options of its Corner row. */

@@ -14,7 +14,9 @@ import org.jpablo.graphexplorer.viewer.state.ViewerState
   */
 object DiagramAttributesViews:
 
+  /** The Diagram panel. Each format gets the same panel: the panel follows the drawer, not the source language, and
+    * each row hides when it has no effect (ADR 0005). A render-only diagram hides each row for a structural reason.
+    */
   def forFormat(format: DiagramFormat, state: ViewerState): HtmlElement =
     format match
-      case DiagramFormat.DOT     => DiagramAttributesView(state)
-      case DiagramFormat.Mermaid => MermaidDiagramAttributesView(state)
+      case DiagramFormat.DOT | DiagramFormat.Mermaid => DiagramAttributesView(state)

@@ -5,7 +5,7 @@ import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.{RenderOptions, VizJS}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
-import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidRenderer
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidPrinter, MermaidRenderer}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.RealMermaid.oneByOne
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, Layout, NodeSep, Overlap, Shape}
@@ -418,6 +418,58 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
 
   test("the group rules agree with the drawings of Mermaid"):
     checked(groupMismatches(mermaid, mermaidDrawing, Nil, "Mermaid"))
+
+  // ------------------------------------------------------------------ the Diagram panel follows the drawer
+
+  /** Real Mermaid draws a source text, as the app draws a Mermaid flowchart (`MermaidRenderer.textToSvg`). */
+  private val mermaidSource: Draw = text =>
+    MermaidRenderer()
+      .textToSvg(text)
+      .map(r => Some(normalizeMermaid(normalize(r.svg.ref.outerHTML))))
+      .recover: e =>
+        println(s"[SettingsBrowserOracleSpec] Mermaid fails: ${e.getMessage}")
+        None
+
+  /** The text of the Mermaid flowchart that the app writes after an edit of the graph attributes `attrs`. */
+  private def flowchartText(attrs: Seq[(String, String)]): String =
+    MermaidPrinter.graphToText(graphOf(Probe.diagramText(attrs)), omitInternal = true)
+
+  /** The mismatches of the Diagram rows in the drawing `d` of a source in `language`. `drawn` gives the text that
+    * `draw` draws for the graph attributes of the source. The context comes from the graph of the source, as the app
+    * makes it (`Contexts.diagram`): a Mermaid flowchart has the graph attributes that it keeps.
+    */
+  private def diagramDrawerMismatches(
+      draw:     Draw,
+      d:        Drawing,
+      language: Language,
+      drawn:    Seq[(String, String)] => String,
+      where:    String
+  ): Future[List[String]] =
+    val checks =
+      for
+        s     <- Settings.diagram if s.probe.values.nonEmpty
+        title <- if s.rule.valueIds.contains(label) then List("Title", "") else List("Title")
+      yield (s, if title.isEmpty then s.probe.base.filterNot(_._1 == "label") else s.probe.base)
+    oneByOne(checks): (s, base) =>
+      val source = if language == Language.Dot then base else Probe.keptByFlowchart(base)
+      val c      = Contexts.diagram(d, language, graphOf(Probe.diagramText(source)))
+      mismatchF(draw, s, c, where, extra => drawn(base ++ extra))
+    .map(_.flatten.toList)
+
+  test("the Diagram rules agree with the drawings of Mermaid, for a DOT source"):
+    // The app prints the graph of the DOT source as a flowchart, and Mermaid draws it. Mermaid draws the title, the
+    // direction and the init directive (the Mermaid rows), and no Graphviz layout row.
+    checked(diagramDrawerMismatches(mermaid, mermaidDrawing, Language.Dot, Probe.diagramText(_), "Mermaid, a DOT source"))
+
+  test("the Diagram rules agree with the drawings of Mermaid, for a Mermaid flowchart"):
+    // After an edit, the app writes the text of the flowchart, and Mermaid draws that text.
+    checked(diagramDrawerMismatches(mermaidSource, mermaidDrawing, Language.MermaidFlowchart, flowchartText, "Mermaid, a flowchart"))
+
+  test("the Diagram rules agree with the drawings of the Manual mode, for a Mermaid flowchart"):
+    // Graphviz draws the flowchart with the graph attributes that the text keeps. Graphviz ignores the Mermaid rows.
+    drawOf(Layout.neato).flatMap: draw =>
+      val drawn = (attrs: Seq[(String, String)]) => Probe.manualText(Probe.keptByFlowchart(attrs))
+      checked(diagramDrawerMismatches(draw, manual, Language.MermaidFlowchart, drawn, "the Manual mode, a flowchart"))
 
   // ------------------------------------------------------------------ Overlap
 

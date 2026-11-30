@@ -17,6 +17,8 @@ diagram label                | neato manual dot text                    | applie
 diagram label                | dot auto dot no-text                     | applies
 diagram label                | mermaid auto flowchart text              | applies
 diagram label                | neato manual flowchart text              | applies
+diagram label                | dot auto flowchart text                  | applies
+diagram label                | 3d auto flowchart text                   | applies
 diagram label                | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram label                | dot auto dot loop+parallel text          | applies
 diagram label                | neato auto dot loop text                 | applies
@@ -61,8 +63,10 @@ diagram labelloc             | mermaid auto dot text                    | inacti
 diagram labelloc             | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
 diagram labelloc             | neato manual dot text                    | applies
 diagram labelloc             | dot auto dot no-text                     | inactive [RemoveValue] There is no title to place.
-diagram labelloc             | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram labelloc             | neato manual flowchart text              | applies
+diagram labelloc             | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram labelloc             | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram labelloc             | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram labelloc             | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
 diagram labelloc             | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram labelloc             | dot auto dot loop+parallel text          | applies
 diagram labelloc             | neato auto dot loop text                 | applies
@@ -107,8 +111,10 @@ diagram labeljust            | mermaid auto dot text                    | inacti
 diagram labeljust            | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
 diagram labeljust            | neato manual dot text                    | applies
 diagram labeljust            | dot auto dot no-text                     | inactive [RemoveValue] There is no label to align.
-diagram labeljust            | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram labeljust            | neato manual flowchart text              | applies
+diagram labeljust            | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram labeljust            | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram labeljust            | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram labeljust            | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
 diagram labeljust            | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram labeljust            | dot auto dot loop+parallel text          | applies
 diagram labeljust            | neato auto dot loop text                 | applies
@@ -153,8 +159,10 @@ diagram layout               | mermaid auto dot text                    | inacti
 diagram layout               | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
 diagram layout               | neato manual dot text                    | inactive [Arrange] The Manual mode uses its own engine.
 diagram layout               | dot auto dot no-text                     | applies
-diagram layout               | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram layout               | neato manual flowchart text              | inactive [Arrange] The Manual mode uses its own engine.
+diagram layout               | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram layout               | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram layout               | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram layout               | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
 diagram layout               | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram layout               | dot auto dot loop+parallel text          | applies
 diagram layout               | neato auto dot loop text                 | applies
@@ -201,6 +209,8 @@ diagram rankdir              | neato manual dot text                    | inacti
 diagram rankdir              | dot auto dot no-text                     | applies
 diagram rankdir              | mermaid auto flowchart text              | applies
 diagram rankdir              | neato manual flowchart text              | inactive [Arrange] The Manual mode places the nodes.
+diagram rankdir              | dot auto flowchart text                  | applies
+diagram rankdir              | 3d auto flowchart text                   | inactive [Leave3D] The 3D view does not read this setting.
 diagram rankdir              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram rankdir              | dot auto dot loop+parallel text          | applies
 diagram rankdir              | neato auto dot loop text                 | inactive [ChangeEngine(dot)] The Spring model engine does not read the direction.
@@ -245,8 +255,10 @@ diagram ranksep              | mermaid auto dot text                    | inacti
 diagram ranksep              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
 diagram ranksep              | neato manual dot text                    | inactive [Arrange] The Manual mode places the nodes.
 diagram ranksep              | dot auto dot no-text                     | applies
-diagram ranksep              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram ranksep              | neato manual flowchart text              | inactive [Arrange] The Manual mode places the nodes.
+diagram ranksep              | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram ranksep              | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram ranksep              | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram ranksep              | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
 diagram ranksep              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram ranksep              | dot auto dot loop+parallel text          | applies
 diagram ranksep              | neato auto dot loop text                 | inactive [ChangeEngine(dot,twopi)] The Spring model engine does not read the rank gap.
@@ -291,8 +303,10 @@ diagram nodesep              | mermaid auto dot text                    | inacti
 diagram nodesep              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
 diagram nodesep              | neato manual dot text                    | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
 diagram nodesep              | dot auto dot no-text                     | applies
-diagram nodesep              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram nodesep              | neato manual flowchart text              | inactive [RemoveValue] This engine uses the node gap only for loops and parallel arrows, and this diagram has none.
+diagram nodesep              | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram nodesep              | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram nodesep              | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram nodesep              | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
 diagram nodesep              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram nodesep              | dot auto dot loop+parallel text          | applies
 diagram nodesep              | neato auto dot loop text                 | applies
@@ -337,8 +351,10 @@ diagram overlap              | mermaid auto dot text                    | inacti
 diagram overlap              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
 diagram overlap              | neato manual dot text                    | inactive [Arrange] The Manual mode replaces this setting with its own value.
 diagram overlap              | dot auto dot no-text                     | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Hierarchical engine does not read the Overlap setting.
-diagram overlap              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram overlap              | neato manual flowchart text              | inactive [Arrange] The Manual mode replaces this setting with its own value.
+diagram overlap              | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram overlap              | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram overlap              | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram overlap              | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
 diagram overlap              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram overlap              | dot auto dot loop+parallel text          | inactive [ChangeEngine(neato,fdp,sfdp,twopi,circo)] The Hierarchical engine does not read the Overlap setting.
 diagram overlap              | neato auto dot loop text                 | applies
@@ -383,8 +399,10 @@ diagram pad                  | mermaid auto dot text                    | inacti
 diagram pad                  | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
 diagram pad                  | neato manual dot text                    | applies
 diagram pad                  | dot auto dot no-text                     | applies
-diagram pad                  | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram pad                  | neato manual flowchart text              | applies
+diagram pad                  | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram pad                  | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram pad                  | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram pad                  | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
 diagram pad                  | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram pad                  | dot auto dot loop+parallel text          | applies
 diagram pad                  | neato auto dot loop text                 | applies
@@ -429,8 +447,10 @@ diagram splines              | mermaid auto dot text                    | inacti
 diagram splines              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
 diagram splines              | neato manual dot text                    | inactive [Arrange] The Manual mode routes each arrow around the nodes.
 diagram splines              | dot auto dot no-text                     | applies
-diagram splines              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram splines              | neato manual flowchart text              | inactive [Arrange] The Manual mode routes each arrow around the nodes.
+diagram splines              | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram splines              | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram splines              | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram splines              | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
 diagram splines              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram splines              | dot auto dot loop+parallel text          | applies
 diagram splines              | neato auto dot loop text                 | applies
@@ -475,8 +495,10 @@ diagram concentrate          | mermaid auto dot text                    | inacti
 diagram concentrate          | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
 diagram concentrate          | neato manual dot text                    | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
 diagram concentrate          | dot auto dot no-text                     | inactive [RemoveValue] The Hierarchical engine merges only arrows that share an end, and this diagram has none.
-diagram concentrate          | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram concentrate          | neato manual flowchart text              | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram concentrate          | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram concentrate          | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram concentrate          | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram concentrate          | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
 diagram concentrate          | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram concentrate          | dot auto dot loop+parallel text          | applies
 diagram concentrate          | neato auto dot loop text                 | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
@@ -521,8 +543,10 @@ diagram bgcolor              | mermaid auto dot text                    | inacti
 diagram bgcolor              | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
 diagram bgcolor              | neato manual dot text                    | applies
 diagram bgcolor              | dot auto dot no-text                     | applies
-diagram bgcolor              | mermaid auto flowchart text              | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
-diagram bgcolor              | neato manual flowchart text              | applies
+diagram bgcolor              | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram bgcolor              | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram bgcolor              | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram bgcolor              | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
 diagram bgcolor              | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
 diagram bgcolor              | dot auto dot loop+parallel text          | applies
 diagram bgcolor              | neato auto dot loop text                 | applies
@@ -555,6 +579,246 @@ diagram bgcolor              | neato auto dot shared-ends text          | applie
 diagram bgcolor              | neato auto dot ports text                | applies
 diagram bgcolor              | neato auto dot parallel text splines=none | applies
 diagram bgcolor              | neato manual dot shared-ends text overlap=true splines=true | applies
+diagram graphtype            | dot auto dot text                        | applies
+diagram graphtype            | neato auto dot text                      | applies
+diagram graphtype            | fdp auto dot text                        | applies
+diagram graphtype            | sfdp auto dot text                       | applies
+diagram graphtype            | twopi auto dot text                      | applies
+diagram graphtype            | circo auto dot text                      | applies
+diagram graphtype            | osage auto dot text                      | applies
+diagram graphtype            | patchwork auto dot text                  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+diagram graphtype            | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram graphtype            | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram graphtype            | neato manual dot text                    | applies
+diagram graphtype            | dot auto dot no-text                     | applies
+diagram graphtype            | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram graphtype            | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram graphtype            | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram graphtype            | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram graphtype            | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram graphtype            | dot auto dot loop+parallel text          | applies
+diagram graphtype            | neato auto dot loop text                 | applies
+diagram graphtype            | neato auto dot parallel text             | applies
+diagram graphtype            | neato auto dot loop+parallel text        | applies
+diagram graphtype            | neato auto dot loop text splines=spline  | applies
+diagram graphtype            | neato auto dot loop text splines=ortho   | applies
+diagram graphtype            | neato auto dot loop text splines=none    | applies
+diagram graphtype            | neato auto dot parallel text splines=spline | applies
+diagram graphtype            | neato auto dot parallel text splines=polyline | applies
+diagram graphtype            | neato auto dot parallel text splines=curved | applies
+diagram graphtype            | neato auto dot parallel text splines=ortho | applies
+diagram graphtype            | neato auto dot parallel text concentrate=true | applies
+diagram graphtype            | neato auto dot loop+parallel text splines=spline | applies
+diagram graphtype            | circo auto dot parallel text splines=spline | applies
+diagram graphtype            | osage auto dot parallel text splines=spline | applies
+diagram graphtype            | osage auto dot parallel text splines=ortho | applies
+diagram graphtype            | sfdp auto dot parallel text splines=spline | applies
+diagram graphtype            | sfdp auto dot loop text splines=ortho    | applies
+diagram graphtype            | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram graphtype            | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+diagram graphtype            | neato manual dot loop text overlap=true splines=true | applies
+diagram graphtype            | neato manual dot parallel text overlap=true splines=true | applies
+diagram graphtype            | dot auto dot shared-ends text            | applies
+diagram graphtype            | dot auto dot shared-ends text splines=none | applies
+diagram graphtype            | dot auto dot loop+node-pairs text        | applies
+diagram graphtype            | dot auto dot ports text                  | applies
+diagram graphtype            | neato auto dot loop+node-pairs text      | applies
+diagram graphtype            | neato auto dot shared-ends text          | applies
+diagram graphtype            | neato auto dot ports text                | applies
+diagram graphtype            | neato auto dot parallel text splines=none | applies
+diagram graphtype            | neato manual dot shared-ends text overlap=true splines=true | applies
+diagram mermaid_theme        | dot auto dot text                        | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot text                      | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | fdp auto dot text                        | inactive [ChangeEngine(mermaid)] The Force-directed placement engine does not read the Mermaid theme.
+diagram mermaid_theme        | sfdp auto dot text                       | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid theme.
+diagram mermaid_theme        | twopi auto dot text                      | inactive [ChangeEngine(mermaid)] The Radial engine does not read the Mermaid theme.
+diagram mermaid_theme        | circo auto dot text                      | inactive [ChangeEngine(mermaid)] The Circular engine does not read the Mermaid theme.
+diagram mermaid_theme        | osage auto dot text                      | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid theme.
+diagram mermaid_theme        | patchwork auto dot text                  | inactive [ChangeEngine(mermaid)] The Squarified treemap engine does not read the Mermaid theme.
+diagram mermaid_theme        | mermaid auto dot text                    | applies
+diagram mermaid_theme        | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read the Mermaid theme.
+diagram mermaid_theme        | neato manual dot text                    | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | dot auto dot no-text                     | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid theme.
+diagram mermaid_theme        | mermaid auto flowchart text              | applies
+diagram mermaid_theme        | neato manual flowchart text              | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | dot auto flowchart text                  | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid theme.
+diagram mermaid_theme        | 3d auto flowchart text                   | inactive [Leave3D] The 3D view does not read the Mermaid theme.
+diagram mermaid_theme        | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram mermaid_theme        | dot auto dot loop+parallel text          | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot loop text                 | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot parallel text             | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot loop+parallel text        | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot loop text splines=spline  | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot loop text splines=ortho   | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot loop text splines=none    | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot parallel text splines=polyline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot parallel text splines=curved | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot parallel text splines=ortho | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot parallel text concentrate=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot loop+parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | circo auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Circular engine does not read the Mermaid theme.
+diagram mermaid_theme        | osage auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid theme.
+diagram mermaid_theme        | osage auto dot parallel text splines=ortho | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid theme.
+diagram mermaid_theme        | sfdp auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid theme.
+diagram mermaid_theme        | sfdp auto dot loop text splines=ortho    | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid theme.
+diagram mermaid_theme        | sfdp auto dot parallel text overlap=false splines=spline | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid theme.
+diagram mermaid_theme        | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(mermaid)] The Squarified treemap engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato manual dot loop text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato manual dot parallel text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | dot auto dot shared-ends text            | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid theme.
+diagram mermaid_theme        | dot auto dot shared-ends text splines=none | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid theme.
+diagram mermaid_theme        | dot auto dot loop+node-pairs text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid theme.
+diagram mermaid_theme        | dot auto dot ports text                  | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot loop+node-pairs text      | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot shared-ends text          | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot ports text                | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato auto dot parallel text splines=none | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_theme        | neato manual dot shared-ends text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid theme.
+diagram mermaid_fontFamily   | dot auto dot text                        | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot text                      | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | fdp auto dot text                        | inactive [ChangeEngine(mermaid)] The Force-directed placement engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | sfdp auto dot text                       | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | twopi auto dot text                      | inactive [ChangeEngine(mermaid)] The Radial engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | circo auto dot text                      | inactive [ChangeEngine(mermaid)] The Circular engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | osage auto dot text                      | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | patchwork auto dot text                  | inactive [ChangeEngine(mermaid)] The Squarified treemap engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | mermaid auto dot text                    | applies
+diagram mermaid_fontFamily   | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato manual dot text                    | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | dot auto dot no-text                     | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | mermaid auto flowchart text              | applies
+diagram mermaid_fontFamily   | neato manual flowchart text              | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | dot auto flowchart text                  | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | 3d auto flowchart text                   | inactive [Leave3D] The 3D view does not read the Mermaid font.
+diagram mermaid_fontFamily   | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram mermaid_fontFamily   | dot auto dot loop+parallel text          | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot loop text                 | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot parallel text             | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot loop+parallel text        | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot loop text splines=spline  | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot loop text splines=ortho   | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot loop text splines=none    | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot parallel text splines=polyline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot parallel text splines=curved | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot parallel text splines=ortho | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot parallel text concentrate=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot loop+parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | circo auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Circular engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | osage auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | osage auto dot parallel text splines=ortho | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | sfdp auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | sfdp auto dot loop text splines=ortho    | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | sfdp auto dot parallel text overlap=false splines=spline | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(mermaid)] The Squarified treemap engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato manual dot loop text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato manual dot parallel text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | dot auto dot shared-ends text            | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | dot auto dot shared-ends text splines=none | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | dot auto dot loop+node-pairs text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | dot auto dot ports text                  | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot loop+node-pairs text      | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot shared-ends text          | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot ports text                | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato auto dot parallel text splines=none | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontFamily   | neato manual dot shared-ends text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font.
+diagram mermaid_fontSize     | dot auto dot text                        | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot text                      | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | fdp auto dot text                        | inactive [ChangeEngine(mermaid)] The Force-directed placement engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | sfdp auto dot text                       | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | twopi auto dot text                      | inactive [ChangeEngine(mermaid)] The Radial engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | circo auto dot text                      | inactive [ChangeEngine(mermaid)] The Circular engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | osage auto dot text                      | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | patchwork auto dot text                  | inactive [ChangeEngine(mermaid)] The Squarified treemap engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | mermaid auto dot text                    | applies
+diagram mermaid_fontSize     | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato manual dot text                    | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | dot auto dot no-text                     | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | mermaid auto flowchart text              | applies
+diagram mermaid_fontSize     | neato manual flowchart text              | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | dot auto flowchart text                  | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | 3d auto flowchart text                   | inactive [Leave3D] The 3D view does not read the Mermaid font size.
+diagram mermaid_fontSize     | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram mermaid_fontSize     | dot auto dot loop+parallel text          | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot loop text                 | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot parallel text             | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot loop+parallel text        | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot loop text splines=spline  | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot loop text splines=ortho   | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot loop text splines=none    | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot parallel text splines=polyline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot parallel text splines=curved | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot parallel text splines=ortho | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot parallel text concentrate=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot loop+parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | circo auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Circular engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | osage auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | osage auto dot parallel text splines=ortho | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | sfdp auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | sfdp auto dot loop text splines=ortho    | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | sfdp auto dot parallel text overlap=false splines=spline | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(mermaid)] The Squarified treemap engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato manual dot loop text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato manual dot parallel text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | dot auto dot shared-ends text            | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | dot auto dot shared-ends text splines=none | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | dot auto dot loop+node-pairs text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | dot auto dot ports text                  | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot loop+node-pairs text      | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot shared-ends text          | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot ports text                | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato auto dot parallel text splines=none | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_fontSize     | neato manual dot shared-ends text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid font size.
+diagram mermaid_background   | dot auto dot text                        | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot text                      | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | fdp auto dot text                        | inactive [ChangeEngine(mermaid)] The Force-directed placement engine does not read the Mermaid background.
+diagram mermaid_background   | sfdp auto dot text                       | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid background.
+diagram mermaid_background   | twopi auto dot text                      | inactive [ChangeEngine(mermaid)] The Radial engine does not read the Mermaid background.
+diagram mermaid_background   | circo auto dot text                      | inactive [ChangeEngine(mermaid)] The Circular engine does not read the Mermaid background.
+diagram mermaid_background   | osage auto dot text                      | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid background.
+diagram mermaid_background   | patchwork auto dot text                  | inactive [ChangeEngine(mermaid)] The Squarified treemap engine does not read the Mermaid background.
+diagram mermaid_background   | mermaid auto dot text                    | applies
+diagram mermaid_background   | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read the Mermaid background.
+diagram mermaid_background   | neato manual dot text                    | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | dot auto dot no-text                     | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid background.
+diagram mermaid_background   | mermaid auto flowchart text              | applies
+diagram mermaid_background   | neato manual flowchart text              | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | dot auto flowchart text                  | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid background.
+diagram mermaid_background   | 3d auto flowchart text                   | inactive [Leave3D] The 3D view does not read the Mermaid background.
+diagram mermaid_background   | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram mermaid_background   | dot auto dot loop+parallel text          | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot loop text                 | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot parallel text             | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot loop+parallel text        | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot loop text splines=spline  | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot loop text splines=ortho   | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot loop text splines=none    | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot parallel text splines=polyline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot parallel text splines=curved | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot parallel text splines=ortho | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot parallel text concentrate=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot loop+parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | circo auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Circular engine does not read the Mermaid background.
+diagram mermaid_background   | osage auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid background.
+diagram mermaid_background   | osage auto dot parallel text splines=ortho | inactive [ChangeEngine(mermaid)] The Clustered engine does not read the Mermaid background.
+diagram mermaid_background   | sfdp auto dot parallel text splines=spline | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid background.
+diagram mermaid_background   | sfdp auto dot loop text splines=ortho    | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid background.
+diagram mermaid_background   | sfdp auto dot parallel text overlap=false splines=spline | inactive [ChangeEngine(mermaid)] The Multilevel force-directed placement engine does not read the Mermaid background.
+diagram mermaid_background   | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(mermaid)] The Squarified treemap engine does not read the Mermaid background.
+diagram mermaid_background   | neato manual dot loop text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato manual dot parallel text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | dot auto dot shared-ends text            | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid background.
+diagram mermaid_background   | dot auto dot shared-ends text splines=none | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid background.
+diagram mermaid_background   | dot auto dot loop+node-pairs text        | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid background.
+diagram mermaid_background   | dot auto dot ports text                  | inactive [ChangeEngine(mermaid)] The Hierarchical engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot loop+node-pairs text      | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot shared-ends text          | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot ports text                | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato auto dot parallel text splines=none | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
+diagram mermaid_background   | neato manual dot shared-ends text overlap=true splines=true | inactive [ChangeEngine(mermaid)] The Spring model engine does not read the Mermaid background.
 node label                   | dot auto dot shape=box text              | applies
 node label                   | dot auto dot shape=hexagon text          | applies
 node label                   | dot auto dot shape=ellipse text          | applies

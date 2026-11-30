@@ -257,6 +257,23 @@ Then, in later batches: arrows and groups; the shape palette by renderer; Mermai
   - The DOT form keeps the case of the shape: `cross-circ` has the DOT form `Mcircle`. Before, the form was `mcircle`, and Graphviz drew a box for it.
 - The oracles: the dot port and viz-js (each engine, the Manual mode) draw each offered Graphviz shape as a figure of its own. Only `polygon` draws as `box`, because it has 4 sides until the Sides row changes it. Real Mermaid draws each offered figure as a figure of its own, and in a DOT source it draws each exact pair as its figure and each other Graphviz shape as the default box.
 
+**Done (2026-11-29): the Diagram panel follows the drawer.** One Diagram panel serves a DOT source and a Mermaid flowchart. It has the Graphviz rows and the Mermaid rows (Theme, Font, Font size and the Mermaid Background), and each row hides when its rule says that it has no effect. Only a render-only diagram hides the rows for a structural reason. A row applies when the drawer draws it and the source language keeps it:
+
+| Source | Drawer | The panel shows |
+|---|---|---|
+| Mermaid flowchart | Mermaid | Title, Engine (Manual, Automatic), Direction, Theme, Font, Font size, Background (Mermaid) |
+| Mermaid flowchart | the Hierarchical engine (the Graphviz renderer) | Title, Engine (Manual, Automatic), Direction |
+| Mermaid flowchart | the Manual mode | Title, Engine (Manual, Automatic) |
+| DOT | Mermaid | Title, Engine (Manual, Automatic), Direction, Theme, Font, Font size, Background (Mermaid) |
+| DOT | Graphviz (each engine, the Manual mode) | the Graphviz rows, as before; no Mermaid row |
+| any | the 3D view | Title, Engine (Manual, Automatic) |
+
+- **Mermaid reads the init directive only.** The Mermaid rows are in the registry (`MermaidReads.theme`). Graphviz ignores them, in each engine and in the Manual mode. A DOT source keeps them as graph attributes, and the printer writes them in the directive when Mermaid draws the DOT source. Mermaid draws no Graphviz row of the Diagram panel except the title and the direction (`flowchart LR`). The Arrowheads row (the type of the graph) is in the registry too: Mermaid, the 3D view and patchwork (no arrows) do not read it.
+- **A Mermaid flowchart keeps only what its printer writes**: the title, the direction and the init directive (`MermaidReads.diagram`). After an edit, the app writes the text of the flowchart, and the next parse loses each other graph attribute. Thus the rule of each other Diagram row fails on the language of a flowchart ("A Mermaid flowchart does not keep this setting."), also when Graphviz draws it. This corrects the table of the first slice: in the Manual mode of a flowchart, Position, Align, Margin and Background (`bgcolor`) have no effect, because the flowchart loses them.
+- **The Engine row** offers the engines of Graphviz when the rule of `layout` applies, or when only the Manual mode suspends it (a pick then leaves the Manual mode). Else it offers Manual and Automatic (`EngineRow`).
+- The flowchart has no rows for the other keys of the init directive (for example `flowchart.curve`, `nodeSpacing`, `rankSpacing`). The printer keeps these keys.
+- The oracles: the dot port draws each Diagram row of a flowchart with the graph attributes that the flowchart keeps (`Probe.keptByFlowchart`). viz-js draws each row in each engine and in the Manual mode, also for a flowchart. Real Mermaid draws each row for a DOT source and for the text of a flowchart.
+
 ## Consequences
 
 - Each new attribute row or renderer must declare its rule. The oracle test fails for a rule that does not match the drawing.

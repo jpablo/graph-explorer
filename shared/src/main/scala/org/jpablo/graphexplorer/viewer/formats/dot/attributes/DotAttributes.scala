@@ -236,6 +236,9 @@ object GraphType extends DotAttributeEnum[GraphType]:
   def fromBoolean(isDirected: Boolean): GraphType =
     if isDirected then digraph else graph
 
+  // The Arrowheads row of the Diagram panel: patchwork draws no arrows, so the type of the graph changes nothing.
+  override def appliesWhen: Rule = enginesDraw(_ != Layout.patchwork, "arrows")
+
 enum GroupLabelLoc:
   case t, b
 

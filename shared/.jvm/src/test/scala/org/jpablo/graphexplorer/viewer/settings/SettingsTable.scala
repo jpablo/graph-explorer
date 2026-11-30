@@ -58,6 +58,9 @@ object SettingsTable:
       ctx(Drawing(Drawer.GraphvizPort, Mode.Auto), title = ""),
       ctx(Drawing(Drawer.Mermaid, Mode.Auto), language = Language.MermaidFlowchart),
       ctx(manual, language = Language.MermaidFlowchart),
+      // A Mermaid flowchart with the Graphviz renderer, and in the 3D view.
+      ctx(Drawing(Drawer.GraphvizPort, Mode.Auto), language = Language.MermaidFlowchart),
+      ctx(Drawing(Drawer.ThreeD, Mode.Auto), language = Language.MermaidFlowchart),
       ctx(Drawing(Drawer.Mermaid, Mode.Auto), language = Language.MermaidRenderOnly)
     ) ++ structureContexts
 

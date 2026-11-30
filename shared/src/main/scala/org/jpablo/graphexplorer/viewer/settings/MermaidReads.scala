@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.settings
 
-import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidLinks, MermaidShape, MermaidShapes}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidBackground, MermaidFontFamily, MermaidFontSize, MermaidLinks, MermaidShape, MermaidShapes, MermaidTheme}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 
@@ -17,8 +17,20 @@ import org.jpablo.graphexplorer.viewer.models.AttributeId
   */
 object MermaidReads:
 
-  /** The graph attributes that Mermaid draws: the title and the direction. */
-  val diagram: Set[AttributeId] = Set(Label.attrId, Rankdir.attrId)
+  /** The graph attributes of the init directive (`MermaidInitDirective`): the theme, the font, the font size and the
+    * background. Only Mermaid reads them. Graphviz ignores them, and the 3D view too.
+    */
+  val theme: Map[AttributeId, String] = Map(
+    MermaidTheme.attrId      -> "the Mermaid theme",
+    MermaidFontFamily.attrId -> "the Mermaid font",
+    MermaidFontSize.attrId   -> "the Mermaid font size",
+    MermaidBackground.attrId -> "the Mermaid background"
+  )
+
+  /** The graph attributes that Mermaid draws: the title, the direction and the init directive. These are also the
+    * graph attributes that a Mermaid flowchart keeps: its printer writes these and no other graph attribute.
+    */
+  val diagram: Set[AttributeId] = Set(Label.attrId, Rankdir.attrId) ++ theme.keySet
 
   /** The node attributes that Mermaid draws. */
   val node: Set[AttributeId] = Set(
@@ -64,16 +76,30 @@ object MermaidReads:
     *     DOT source that Graphviz draws: Mermaid draws it as a box, and a Mermaid flowchart cannot keep it as a
     *     Mermaid shape.
     *
+    * The rows of the Diagram panel follow the drawer, not the source language (ADR 0005, "What the UI does"):
+    *   - A row of the init directive ([[theme]]) applies only when Mermaid draws. A DOT source keeps its value as a
+    *     graph attribute, and the printer writes it in the directive when Mermaid draws the DOT source.
+    *   - A Mermaid flowchart keeps only the graph attributes of [[diagram]]. Each other row fails on the language of
+    *     a flowchart, also when Graphviz draws it (the Graphviz renderer, or the Manual mode): the next parse of the
+    *     text loses the value.
+    *
     * Each other row and option applies when Mermaid draws it ([[reads]], [[readsOption]]), else not with Mermaid.
     */
   def rule(kind: Kind, attr: DotAttribute[?], option: Option[String]): Rule =
     val id = attr.attrId.value
     if kind == Kind.Node && id == MermaidShape.attrId.value then mermaidShapes
     else if kind == Kind.Node && id == Shape.attrId.value then option.filterNot(exact).fold(graphvizShapes)(onlyGraphviz)
+    else if kind == Kind.Diagram then
+      theme.collectFirst { case (k, what) if k.value == id => Rule.drawers(_ == Drawer.Mermaid, what) }.getOrElse:
+        if reads(kind, attr.attrId) then Rule.always
+        else Rule.inLanguages(notKept, Language.Dot) && Rule.drawers(_ != Drawer.Mermaid, "this setting")
     else
       val drawn = option.fold(reads(kind, attr.attrId))(o => readsOption(kind, attr, o))
       if drawn then Rule.always
       else Rule.drawers(_ != Drawer.Mermaid, option.fold("this setting")(o => s"this value ($o)"))
+
+  /** The reason of a Diagram row that a Mermaid flowchart does not keep. */
+  val notKept = "A Mermaid flowchart does not keep this setting."
 
   /** True when the Graphviz shape `shape` has an exact Mermaid shape: the Mermaid name gives the same DOT form back. */
   def exact(shape: String): Boolean = MermaidShapes.nameOf(MermaidShapes.formOf(shape)).isDefined

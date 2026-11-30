@@ -53,10 +53,14 @@ class OverlapRuleSpec extends FunSuite:
         case Effect.Applies          => fail(s"overlap applies with $d")
 
   test("the row has no effect in the Manual mode, and the fix is Arrange"):
-    List(Language.Dot, Language.MermaidFlowchart).foreach: l =>
-      effect(diagram(GraphvizViz(Layout.neato), Mode.Manual, l)) match
-        case Effect.Inactive(_, fix) => assertEquals(fix, Fix.Arrange, s"overlap in the Manual mode, $l")
-        case Effect.Applies          => fail(s"overlap applies in the Manual mode, $l")
+    effect(diagram(GraphvizViz(Layout.neato), Mode.Manual)) match
+      case Effect.Inactive(_, fix) => assertEquals(fix, Fix.Arrange, "overlap in the Manual mode")
+      case Effect.Applies          => fail("overlap applies in the Manual mode")
+    // A Mermaid flowchart does not keep the value, so the reason is the language (ADR 0005, the Diagram panel follows
+    // the drawer).
+    effect(diagram(GraphvizViz(Layout.neato), Mode.Manual, Language.MermaidFlowchart)) match
+      case Effect.Inactive(_, fix) => assertEquals(fix, Fix.RemoveValue, "overlap in the Manual mode of a flowchart")
+      case Effect.Applies          => fail("overlap applies in the Manual mode of a flowchart")
 
   test("the row has no effect with Mermaid and in the 3D view"):
     List(diagram(Mermaid), diagram(Mermaid, language = Language.MermaidFlowchart), diagram(ThreeD)).foreach: c =>
