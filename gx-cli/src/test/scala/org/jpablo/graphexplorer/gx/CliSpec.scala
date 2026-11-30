@@ -377,6 +377,115 @@ class CliSpec extends FunSuite:
     assertEquals(Files.readString(f), Arch)
   }
 
+  // ------------------------------------------------ diagram attributes
+
+  /** The value of a graph attribute in a DOT text: `rankdir=LR` or `rankdir="LR"`. */
+  private def graphValue(text: String, name: String): Option[String] =
+    s"""(?m)\\b$name\\s*=\\s*"?([^";\\s\\]]*)"?""".r.findFirstMatchIn(text).map(_.group(1))
+
+  tmp.test("set --diagram writes a diagram attribute") { dir =>
+    val f = arch(dir)
+    val r = Run(dir)
+    assertEquals(r("set", "arch.dot", "--diagram", "rankdir=LR", "nodesep=1"), ExitCode.Ok, r.stderr)
+    val text = Files.readString(f)
+    assertEquals(graphValue(text, "rankdir"), Some("LR"), text)
+    assertEquals(graphValue(text, "nodesep"), Some("1"), text)
+    val hash = Documents.hashOf(f).getOrElse(fail("the file is gone")).hex
+    assertEquals(r.stdout.trim, s"${f.toRealPath()}  $hash")
+    assertEquals(r.stderr, "")
+  }
+
+  tmp.test("set --diagram with an empty value removes the diagram attribute") { dir =>
+    val f = write(dir, "d.dot", "digraph { rankdir=LR; nodesep=1; a -> b }\n")
+    val r = Run(dir)
+    assertEquals(r("set", "d.dot", "--diagram", "rankdir="), ExitCode.Ok, r.stderr)
+    val text = Files.readString(f)
+    assertEquals(graphValue(text, "rankdir"), None, text)
+    assertEquals(graphValue(text, "nodesep"), Some("1"), text)
+  }
+
+  tmp.test("set --diagram with an element, or with no attribute, is a usage error, and the file stays") { dir =>
+    val f = arch(dir)
+    val e = Run(dir)
+    assertEquals(e("set", "arch.dot", "--diagram", "api", "rankdir=LR"), ExitCode.Usage)
+    assert(e.stderr.contains("--diagram"), e.stderr)
+    val n = Run(dir)
+    assertEquals(n("set", "arch.dot", "--diagram"), ExitCode.Usage)
+    assert(n.stderr.contains("<name>=<value>"), n.stderr)
+    assertEquals(Files.readString(f), Arch)
+  }
+
+  tmp.test("set --diagram rankdir changes the direction of a Mermaid flowchart") { dir =>
+    val f = write(dir, "flow.mmd", "flowchart TD\n  A --> B\n")
+    val r = Run(dir)
+    assertEquals(r("set", "flow.mmd", "--diagram", "rankdir=LR"), ExitCode.Ok, r.stderr)
+    val text = Files.readString(f)
+    assert(text.linesIterator.exists(_.trim == "flowchart LR"), text)
+    assert(text.contains("A --> B"), text)
+  }
+
+  tmp.test("set --diagram warns, with no element, when the value has no effect") { dir =>
+    val f = arch(dir)
+    manualLayout(dir, "arch.dot.layout.json")
+    val r = Run(dir)
+    assertEquals(r("set", "arch.dot", "--diagram", "rankdir=LR"), ExitCode.Ok, r.stderr)
+    assertEquals(
+      warnings(r),
+      Vector("warning: rankdir has no effect: the Manual mode places the nodes (Arrange in Graph Explorer makes it active)")
+    )
+    assertEquals(graphValue(Files.readString(f), "rankdir"), Some("LR"))
+
+    val j = Run(dir)
+    assertEquals(j("set", "arch.dot", "--diagram", "rankdir=TB", "--json"), ExitCode.Ok, j.stderr)
+    assertEquals(j.stderr, "")
+    val w = j.json("warnings").arr
+    assertEquals(w.size, 1, j.stdout)
+    assertEquals(w.head("attribute").str, "rankdir")
+    assertEquals(w.head("element"), ujson.Null)
+    assertEquals(w.head("ref"), ujson.Null)
+    assertEquals(w.head("fix").str, "arrange")
+  }
+
+  tmp.test("set --diagram of a value with an effect prints no warning") { dir =>
+    arch(dir)
+    val r = Run(dir)
+    assertEquals(r("set", "arch.dot", "--diagram", "rankdir=LR", "--json"), ExitCode.Ok, r.stderr)
+    assertEquals(r.json("warnings"), ujson.Arr())
+  }
+
+  tmp.test("set --diagram refuses a locked file") { dir =>
+    val f = arch(dir)
+    val l = Run(dir)
+    assertEquals(l("lock", "arch.dot"), ExitCode.Ok, l.stderr)
+    val r = Run(dir)
+    assertEquals(r("set", "arch.dot", "--diagram", "rankdir=LR"), ExitCode.InvalidPathOrPolicy)
+    assertEquals(Files.readString(f), Arch)
+  }
+
+  tmp.test("attrs --diagram gives the diagram attributes") { dir =>
+    write(dir, "d.dot", "digraph { rankdir=LR; nodesep=1; a -> b }\n")
+    val r = Run(dir)
+    assertEquals(r("attrs", "d.dot", "--diagram"), ExitCode.Ok, r.stderr)
+    assert(r.lines.exists(_.trim == "rankdir=LR"), r.stdout)
+    assert(r.lines.exists(_.trim == "nodesep=1"), r.stdout)
+
+    val j = Run(dir)
+    assertEquals(j("attrs", "d.dot", "--diagram", "--json"), ExitCode.Ok, j.stderr)
+    val items = j.json.arr
+    assertEquals(items.size, 1, j.stdout)
+    assertEquals(items.head("name"), ujson.Null)
+    assertEquals(items.head("ref"), ujson.Null)
+    assertEquals(items.head("attributes")("rankdir").str, "LR")
+    assertEquals(items.head("attributes")("nodesep").str, "1")
+  }
+
+  tmp.test("attrs --diagram with an element is a usage error") { dir =>
+    arch(dir)
+    val r = Run(dir)
+    assertEquals(r("attrs", "arch.dot", "--diagram", "api"), ExitCode.Usage)
+    assert(r.stderr.contains("--diagram"), r.stderr)
+  }
+
   tmp.test("reset removes each attribute except the label") { dir =>
     arch(dir)
     assertEquals(Run(dir)("set", "arch.dot", "api", "color=red", "shape=box"), ExitCode.Ok)

@@ -24,6 +24,7 @@ These parse the file and write nothing.
 | `gx arrows <file>` | `name  source -> target  "label"` | `[{name, ref, source, target, label}]` |
 | `gx groups <file>` | `name  "label"  (in parent)` | `[{name, ref, label, parent}]` |
 | `gx attrs <file> <element>...` | the name, then `  key=value` lines | `[{name, ref, attributes: {key: value}}]` |
+| `gx attrs <file> --diagram` | `(diagram)`, then `  key=value` lines | `[{name: null, ref: null, attributes: {key: value}}]` |
 
 - The order is the order of the source. Arrows come in the order that Graphviz numbers
   them (by their tail node).
@@ -32,6 +33,8 @@ These parse the file and write nothing.
 - `ref` is the element in the ref spelling (`node:api`, `arrow:api->db/0`, `group:svc`).
 - `attrs` gives the attributes as the DOT writer prints them. It leaves out `_gvid` and the
   other internal attributes, empty values, and group attributes that have their default.
+- `attrs --diagram` gives the diagram (graph) attributes: `rankdir`, `nodesep`, `label`.
+  It takes no element: `--diagram` with an element is exit 1.
 
 ## Change a diagram
 
@@ -40,6 +43,7 @@ These write the file. Each one takes `--json` and `--reformat`.
 | Command | Takes |
 |---|---|
 | `gx set <file> <element>... <name>=<value>...` | each kind of element. `<name>=` (empty value) removes the attribute |
+| `gx set <file> --diagram <name>=<value>...` | no element. It writes the diagram attributes (`rankdir`, `nodesep`, `label`) |
 | `gx reset <file> <element>...` | each kind. It removes each attribute except the label |
 | `gx group <file> <element>... [--label L]` | nodes and groups. It makes a new group around them |
 | `gx ungroup <file> <group>...` | groups. The members move to the parent of the group, and the group goes |
@@ -51,6 +55,10 @@ These write the file. Each one takes `--json` and `--reformat`.
   other argument is an element. A value can contain `=`. Give each attribute one time. A
   `set` with no element or with no attribute is exit 1. gx refuses an attribute whose name
   starts with `_` (exit 1). The reader uses these names for its own data, for example `_gvid`.
+- `set --diagram` with an element, or with no attribute, is exit 1. On a Mermaid flowchart,
+  `rankdir` writes the direction (`flowchart LR`). The flowchart keeps only the direction
+  and the title: gx writes the file, the value goes, and gx warns with the reason
+  "A Mermaid flowchart does not keep this setting."
 - An element of the wrong kind is exit 4: `gx: ungroup takes groups; 'api' is a node`.
 - **Output:** one line, `<path>  <hash>`. When the change gives the same text, gx writes
   nothing and adds `unchanged`. `gx group` adds `group <name>`.
@@ -74,6 +82,9 @@ These write the file. Each one takes `--json` and `--reformat`.
     value), `it applies with layout=dot or …` (another engine reads it), `it applies with
     Graphviz` (Mermaid does not draw it). A value that the element does not read has no
     hint: remove it, or change the shape.
+  - A diagram attribute (`set --diagram`) has no element. Its line has no `on <element>`:
+    `warning: rankdir has no effect: the Manual mode places the nodes (Arrange in Graph Explorer makes it active)`.
+    In `--json`, its `element` and `ref` are `null`.
   - `--json`: no warning on stderr. Each warning is an object in `warnings`:
     `{"attribute", "value", "element", "ref", "reason", "fix", "hint"}`. `value` is the
     value that the rule reads (one part of `style`). `reason` is a sentence. `fix` is one of

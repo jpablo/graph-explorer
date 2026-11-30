@@ -102,6 +102,7 @@ gx nodes  arch.dot
 gx arrows arch.dot
 gx groups arch.dot
 gx attrs  arch.dot api api..db cluster_svc
+gx attrs  arch.dot --diagram                  # the diagram attributes: rankdir, nodesep, label
 ```
 
 Real output, for a file with a cluster `cluster_svc` and two arrows:
@@ -125,13 +126,15 @@ $ gx arrows arch.dot --json
 ```
 
 `attrs` prints the attributes as the DOT writer of gx prints them. It leaves out the
-internal ones (`_gvid`) and the empty ones.
+internal ones (`_gvid`) and the empty ones. `attrs --diagram` takes no element. Its text
+output starts with the line `(diagram)`, and its `--json` item has `"name": null`.
 
 ## Change a diagram
 
 ```bash
 gx set   arch.dot api db fillcolor=lightblue style=filled
 gx set   arch.dot api..db color=red label=          # label= removes the label
+gx set   arch.dot --diagram rankdir=LR nodesep=1   # the diagram attributes; no element
 gx reset arch.dot api                               # remove each attribute except the label
 gx group arch.dot web db --label "edge tier"        # the output names the new group
 gx ungroup arch.dot cluster_svc                     # the members stay, the group goes
@@ -139,7 +142,9 @@ gx ungroup arch.dot cluster_svc                     # the members stay, the grou
 
 In `gx set`, an argument of the form `<name>=<value>` is an attribute. Each other argument
 is an element. An empty value removes the attribute. One call can set some attributes and
-remove others.
+remove others. With `--diagram`, `gx set` writes the diagram attributes and takes no
+element. On a Mermaid flowchart, `rankdir=LR` writes `flowchart LR`. A flowchart keeps only
+the direction and the title, so gx warns for each other diagram attribute.
 
 On success, a change prints one line with the path and the new content hash. `--json`
 gives `{"path": …, "hash": …, "changed": …}`. `gx group` also gives `"group"`, the name

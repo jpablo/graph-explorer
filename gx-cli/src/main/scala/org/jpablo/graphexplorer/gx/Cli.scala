@@ -18,12 +18,23 @@ import org.jpablo.graphexplorer.gxcore.model.{Board, ContentHash, DiagramLayout,
 import org.jpablo.graphexplorer.gxcore.rpc.ChannelError
 import org.jpablo.graphexplorer.gxcore.store.{MetadataError, MetadataMigrationExecutor, MetadataMigrationResult}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, RoundTripLoss, UnmodeledContent}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, Label, Layout, Name}
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.settings.{Drawer, Drawing, Fix, Language, NoEffect, Written, WrittenEffects}
-import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementId, GroupId, NodeId, ViewerGroup}
+import org.jpablo.graphexplorer.viewer.models.{
+  ArrowId,
+  AttrStatus,
+  AttributeId,
+  AttributeUpdates,
+  ElementId,
+  GroupId,
+  NodeId,
+  ViewerGroup
+}
 
 import java.nio.file.{Files, Path}
+import scala.collection.immutable.VectorMap
 import scala.collection.mutable
 import scala.util.control.NonFatal
 
@@ -58,10 +69,11 @@ object Cli:
       |  gx nodes  <file> [--json]
       |  gx arrows <file> [--json]
       |  gx groups <file> [--json]
-      |  gx attrs  <file> <element>... [--json]
+      |  gx attrs  <file> (<element>... | --diagram) [--json]
       |
       |Change a diagram (gx writes the file)
       |  gx set     <file> <element>... <name>=<value>...    (<name>= removes the attribute)
+      |  gx set     <file> --diagram <name>=<value>...    a diagram attribute: rankdir, nodesep, label
       |  gx reset   <file> <element>...           remove each attribute except the label
       |  gx group   <file> <element>... [--label L]
       |  gx ungroup <file> <group>...
@@ -118,8 +130,15 @@ object Cli:
     Command("nodes", "gx nodes <file> [--json]", Json, Set.empty, false, readNodes),
     Command("arrows", "gx arrows <file> [--json]", Json, Set.empty, false, readArrows),
     Command("groups", "gx groups <file> [--json]", Json, Set.empty, false, readGroups),
-    Command("attrs", "gx attrs <file> <element>... [--json]", Json, Set.empty, false, readAttrs),
-    Command("set", "gx set <file> <element>... <name>=<value>...", Change, Set.empty, false, setAttributes),
+    Command("attrs", "gx attrs <file> (<element>... | --diagram) [--json]", Json + "diagram", Set.empty, false, readAttrs),
+    Command(
+      "set",
+      "gx set <file> (<element>... | --diagram) <name>=<value>...",
+      Change + "diagram",
+      Set.empty,
+      false,
+      setAttributes
+    ),
     Command("reset", "gx reset <file> <element>...", Change, Set.empty, false, reset),
     Command("group", "gx group <file> <element>... [--label L]", Change, Set("label"), false, group),
     Command("ungroup", "gx ungroup <file> <group>...", Change, Set.empty, false, ungroup),
@@ -470,6 +489,37 @@ object Cli:
       ExitCode.Ok
 
   private def readAttrs(command: Command, args: Args, env: CliEnv): Int =
+    if args.has("diagram") then readDiagramAttrs(command, args, env)
+    else readElementAttrs(command, args, env)
+
+  /** `attrs --diagram`: the diagram attributes. The text form has the line
+    * `(diagram)` in the place of the element name. The JSON form has one item
+    * with no name and no ref.
+    */
+  private def readDiagramAttrs(command: Command, args: Args, env: CliEnv): Int =
+    val elements = args.positional.drop(1)
+    if elements.nonEmpty then
+      usage(command, s"attrs --diagram takes no <element>; remove ${elements.map(e => s"'$e'").mkString(", ")}, or remove --diagram", env)
+    else
+      readOnly(command, args, env): loaded =>
+        val attrs = diagramAttributesOf(loaded.graph)
+        if args.json then
+          printJson(
+            Vector(
+              ujson.Obj(
+                "name"       -> ujson.Null,
+                "ref"        -> ujson.Null,
+                "attributes" -> ujson.Obj.from(attrs.map((k, v) => k -> ujson.Str(v)))
+              )
+            ),
+            env
+          )
+        else
+          env.out("(diagram)")
+          attrs.foreach((k, v) => env.out(s"  $k=$v"))
+        ExitCode.Ok
+
+  private def readElementAttrs(command: Command, args: Args, env: CliEnv): Int =
     loadElements(command, args, env, "<element>") match
       case Left(code)           => code
       case Right((loaded, ids)) =>
@@ -534,6 +584,15 @@ object Cli:
         k.startsWith("_") || v.isEmpty || defaults.get(k).contains(v) ||
           (id.isGroupId && k == Name.attrId.value)
 
+  /** The diagram attributes, as the DOT writer prints them (`style=filled`).
+    * The list leaves out the internal `_` keys and an empty value, as
+    * [[attributesOf]] does.
+    */
+  private def diagramAttributesOf(graph: ViewerGraph): Vector[(String, String)] =
+    graph.elements.combineStyleAttributes.graphAttributes.values.toVector
+      .map((k, v) => k.value -> v.toString)
+      .filterNot((k, v) => k.startsWith("_") || v.isEmpty)
+
   /** `\N` is the DOT default label (the node id), so it is no label. */
   private def labelOf(label: Option[String]): Option[String] =
     label.filter(l => l.nonEmpty && l != "\\N")
@@ -561,7 +620,12 @@ object Cli:
     */
   private val AttributeArg = "(?s)([A-Za-z_][A-Za-z0-9_]*)=(.*)".r
 
+  /** `set` writes the attributes of elements. With `--diagram`, it writes the
+    * diagram attributes (`rankdir`, `nodesep`, `label`), and it takes no
+    * element.
+    */
   private def setAttributes(command: Command, args: Args, env: CliEnv): Int =
+    val diagram = args.has("diagram")
     val (attributes, elements) = args.positional.drop(1).partitionMap:
       case AttributeArg(name, value) => Left(name -> value)
       case other                     => Right(other)
@@ -572,13 +636,20 @@ object Cli:
     val dropped = attributes.map(_._1).filter(_.startsWith("_")).distinct
 
     if args.positional.isEmpty then usage(command, "set needs a <file>", env)
-    else if elements.isEmpty then usage(command, "set needs at least one <element> before the attributes", env)
+    else if diagram && elements.nonEmpty then
+      usage(command, s"set --diagram takes no <element>; remove ${elements.map(e => s"'$e'").mkString(", ")}, or remove --diagram", env)
+    else if !diagram && elements.isEmpty then
+      usage(command, "set needs at least one <element> before the attributes, or --diagram", env)
     else if attributes.isEmpty then
       usage(command, "set needs at least one <name>=<value> (an empty value removes the attribute)", env)
     else if repeated.nonEmpty then
       usage(command, s"set gives ${repeated.mkString(", ")} more than once; give each attribute once", env)
     else if dropped.nonEmpty then
       usage(command, s"gx cannot write ${dropped.mkString(", ")}: its DOT writer leaves it out of the file", env)
+    else if diagram then
+      changeWith(command, args, env): loaded =>
+        val written = attributes.map((name, value) => Written(None, name, value))
+        Right(Edited(withDiagramAttributes(loaded.graph, attributes), Vector.empty, Some(written)))
     else
       changeWith(command, args, env): loaded =>
         resolve(elements, loaded.names, env).flatMap: ids =>
@@ -590,6 +661,16 @@ object Cli:
           steps
             .foldLeft[Either[Int, ViewerGraph]](Right(loaded.graph))((graph, step) => graph.flatMap(runSource(_, step, env)))
             .map(Edited(_, Vector.empty, Some(written)))
+
+  /** Write the diagram attributes with the lens of the viewer. An empty value
+    * removes the attribute. The attributes keep the order of the arguments.
+    */
+  private def withDiagramAttributes(graph: ViewerGraph, attributes: Seq[(String, String)]): ViewerGraph =
+    val updates = AttributeUpdates(
+      VectorMap.from(attributes.map: (name, value) =>
+        AttributeId(name) -> (if value.isEmpty then AttrStatus.Missing else AttrStatus.Single(AttrValue(value))))
+    )
+    AttributesOps.diagramAttributesUpdates.update(graph, updates)
 
   private def reset(command: Command, args: Args, env: CliEnv): Int =
     withElements(command, args, env): (loaded, ids) =>
