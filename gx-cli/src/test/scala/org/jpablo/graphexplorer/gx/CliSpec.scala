@@ -188,6 +188,57 @@ class CliSpec extends FunSuite:
     assertEquals(firstColumn(r), Vector("a..b#1", "a..b#2"))
   }
 
+  // Ports (editable ports, the gx part). An arrow end shows the port that Graphviz draws: the port in the arrow
+  // statement, or the tailport / headport attribute, which wins. A name can give a port: `r:f0..x`, `a..b:s`.
+  private def Ported: String =
+    """digraph G {
+      |  r [shape=record label="<f0> A|<f1> B"]
+      |  r:f0 -> x
+      |  r:f1 -> x
+      |  r -> y [tailport="f1:s"]
+      |  a -> b
+      |}
+      |""".stripMargin
+
+  tmp.test("arrows shows the port of each end, and the names tell apart the arrows by their ports") { dir =>
+    write(dir, "ported.dot", Ported)
+    val r = Run(dir)
+    assertEquals(r("arrows", "ported.dot"), ExitCode.Ok, r.stderr)
+    assertEquals(firstColumn(r), Vector("r:f0..x", "r:f1..x", "r..y", "a..b"))
+    assert(r.lines(0).contains("r:f0 -> x"), r.stdout)
+    assert(r.lines(2).contains("r:f1:s -> y"), r.stdout)
+    assert(r.lines(3).contains("a -> b"), r.stdout)
+  }
+
+  tmp.test("arrows --json gives sourcePort and targetPort, with null for an end with no port") { dir =>
+    write(dir, "ported.dot", Ported)
+    val r = Run(dir)
+    assertEquals(r("arrows", "ported.dot", "--json"), ExitCode.Ok, r.stderr)
+    val byName = r.json.arr.map(a => a("name").str -> a).toMap
+    assertEquals(byName("r..y")("sourcePort").str, "f1:s")
+    assertEquals(byName("r..y")("targetPort"), ujson.Null)
+    assertEquals(byName("r:f0..x")("sourcePort").str, "f0")
+    assertEquals(byName("a..b")("sourcePort"), ujson.Null)
+  }
+
+  tmp.test("set with a port name changes only the arrow at that port") { dir =>
+    val f = write(dir, "ported.dot", Ported)
+    val r = Run(dir)
+    assertEquals(r("set", "ported.dot", "r:f1..x", "color=red"), ExitCode.Ok, r.stderr)
+    val text = Files.readString(f)
+    val red  = text.linesIterator.filter(_.contains("red")).toVector
+    assertEquals(red.size, 1, text)
+    assert(red.head.contains("f1"), text)
+  }
+
+  tmp.test("a port name that no arrow end has is refused, and the message lists the ports") { dir =>
+    val f = write(dir, "ported.dot", Ported)
+    val r = Run(dir)
+    assertNotEquals(r("set", "ported.dot", "r:f9..x", "color=red"), ExitCode.Ok)
+    assert(r.stderr.contains("r:f0..x") && r.stderr.contains("r:f1..x"), r.stderr)
+    assertEquals(Files.readString(f), Ported)
+  }
+
   tmp.test("groups prints the name that the source gives each group") { dir =>
     arch(dir)
     val r = Run(dir)

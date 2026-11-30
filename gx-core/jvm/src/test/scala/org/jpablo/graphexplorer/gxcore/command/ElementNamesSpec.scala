@@ -65,7 +65,9 @@ class ElementNamesSpec extends FunSuite:
   test("an arrow with ports is an arrow between its nodes"):
     val n = names("digraph { a:p -> b; a -> b:q }")
     assertEquals(ok(n, "a..b"), Vector(ArrowId("a:p->b/0"), ArrowId("a->b:q/1")))
-    assertEquals(n.render(ArrowId("a:p->b/0")), "a..b#1")
+    // The ports tell the two arrows apart, so the names give the ports (see ElementNamesPortSpec).
+    assertEquals(n.render(ArrowId("a:p->b/0")), "a:p..b")
+    assertEquals(n.render(ArrowId("a->b:q/1")), "a..b:q")
 
   // ------------------------------------------------ arrows, undirected
 

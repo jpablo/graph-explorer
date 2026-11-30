@@ -4,12 +4,37 @@ import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, dotSubgraphIds}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidGraph
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, dotSubgraphNames}
-import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, ElementId, GroupId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, ArrowPort, ElementId, GroupId, NodeId}
 
 import scala.collection.immutable.VectorMap
 
-/** One way to read `src..dst` or `src..dst#n`. `index` counts from 1. */
-final case class ArrowName(source: String, target: String, index: Option[Int]) derives CanEqual
+/** One way to read `src..dst` or `src..dst#n`. `index` counts from 1.
+  *
+  * An end can also give a port, as in DOT: `src:port..dst:port`. The port is a cell, a compass point, or
+  * `cell:compass`. An empty port matches each arrow end.
+  */
+final case class ArrowName(
+    source:     String,
+    target:     String,
+    index:      Option[Int],
+    sourcePort: ArrowPort = ArrowPort.none,
+    targetPort: ArrowPort = ArrowPort.none
+) derives CanEqual:
+
+  def hasPort: Boolean = !sourcePort.isEmpty || !targetPort.isEmpty
+
+  /** The name with its ports and with no `#n`. */
+  def written: String = s"${ArrowName.end(source, sourcePort)}..${ArrowName.end(target, targetPort)}"
+
+  /** The ends that give a port, as `node:port`. */
+  def writtenPorts: Vector[String] =
+    Vector(source -> sourcePort, target -> targetPort).collect:
+      case (node, port) if !port.isEmpty => ArrowName.end(node, port)
+
+object ArrowName:
+
+  /** The text of one end: `node` or `node:port`. */
+  def end(node: String, port: ArrowPort): String = port.render.fold(node)(p => s"$node:$p")
 
 /** A name for an element, as a person or an agent writes it (plan §2.1),
   * before a resolver compares it with a diagram.
@@ -45,8 +70,9 @@ object ElementName:
       case _                                      => Right(Bare(text, arrowReadings(text)))
 
   /** Each reading of `src..dst` and `src..dst#n` in the text. Each `..` can be
-    * the separator, because a node id can contain `..` too. The resolver
-    * keeps the readings whose nodes exist.
+    * the separator, because a node id can contain `..` too. Each `:` in an
+    * end can start a port, because a node id can contain `:` too. The
+    * resolver keeps the readings whose nodes exist.
     */
   def arrowReadings(text: String): Vector[ArrowName] =
     (1 until text.length - 2).toVector
@@ -55,9 +81,27 @@ object ElementName:
         val source = text.substring(0, i)
         val rest   = text.substring(i + 2)
         val indexed = rest match
-          case Indexed(target, n) => Some(ArrowName(source, target, Some(n.toIntOption.getOrElse(Int.MaxValue))))
+          case Indexed(target, n) => Some((target, Some(n.toIntOption.getOrElse(Int.MaxValue))))
           case _                  => None
-        ArrowName(source, rest, None) +: indexed.toVector
+        for
+          (target, index)          <- (rest, None) +: indexed.toVector
+          (sourceNode, sourcePort) <- endReadings(source)
+          (targetNode, targetPort) <- endReadings(target)
+        yield ArrowName(sourceNode, targetNode, index, sourcePort, targetPort)
+
+  /** Each reading of one end: the whole text as a node, then `node:port` at
+    * each `:`. The port has the DOT form: `cell`, `compass` or `cell:compass`.
+    */
+  private def endReadings(text: String): Vector[(String, ArrowPort)] =
+    val ported = (1 until text.length - 1).toVector
+      .filter(text.charAt(_) == ':')
+      .flatMap: i =>
+        val port = text.substring(i + 1)
+        val valid = port.indexOf(':') match
+          case -1 => port.nonEmpty
+          case j  => j > 0 && ArrowPort.isCompass(port.substring(j + 1))
+        Option.when(valid)(text.substring(0, i) -> ArrowPort.parse(port))
+    (text -> ArrowPort.none) +: ported
 
 /** The names of the elements of one diagram: the resolver of the names that
   * a person writes, and the names that `gx nodes`, `gx arrows` and
@@ -160,36 +204,75 @@ final class ElementNames private (
     val groups = groupsByName.getOrElse(text, Vector.empty).map(g => Vector[ElementId](g))
     val arrows = readings.flatMap(arrowsFor)
 
-    val found  = (node.toVector ++ groups ++ arrows.flatMap(_.toOption)).distinctBy(_.toSet)
-    val misses = arrows.flatMap(_.left.toOption).distinct
+    val found = (node.toVector ++ groups ++ arrows.flatMap(_.toOption)).distinctBy(_.toSet)
+    // A miss of a reading whose nodes exist tells more than a missing node.
+    // Example: for `r:f9..x`, "no arrow at r:f9" and not "no node 'r:f9'".
+    val allMisses  = arrows.flatMap(_.left.toOption)
+    val nodesExist = allMisses.filter(_.nodesExist)
+    val misses     = (if nodesExist.nonEmpty then nodesExist else allMisses).map(_.text).distinct
 
     found match
       case Vector(one) => Right(one)
       case Vector()    => Left(notFound(text, misses))
       case several     => Left(ambiguous(text, several.flatten.distinct))
 
-  /** The arrows of one reading. `None` when a node of the reading does not
-    * exist: then the reading is not a meaning of the text.
+  /** Why a reading gives no arrow. `nodesExist` is true when both nodes of
+    * the reading exist.
     */
-  private def arrowsFor(r: ArrowName): Option[Either[String, Vector[ElementId]]] =
+  private final case class Miss(text: String, nodesExist: Boolean)
+
+  /** The arrows of one reading. `None` when a node of the reading does not
+    * exist: then the reading is not a meaning of the text. A reading with a
+    * port is a meaning of the text only when both of its nodes exist.
+    */
+  private def arrowsFor(r: ArrowName): Option[Either[Miss, Vector[ElementId]]] =
     val source = NodeId(r.source)
     val target = NodeId(r.target)
     (graph.nodes.contains(source), graph.nodes.contains(target)) match
       case (true, true) =>
-        val all = between.getOrElse(pair(source, target), Vector.empty)
-        val ids = all.map(a => a.id: ElementId)
+        val all     = between.getOrElse(pair(source, target), Vector.empty)
+        val matched = all.filter(matches(_, r))
+        val ids     = matched.map(a => a.id: ElementId)
+        def miss(text: String) = Left(Miss(text, nodesExist = true))
         Some:
           r.index match
-            case _ if all.isEmpty                   => Left(s"there is no arrow ${relation(r.source, r.target)}")
-            case None                               => Right(ids)
-            case Some(n) if n >= 1 && n <= all.size => Right(Vector(ids(n - 1)))
+            case _ if all.isEmpty => miss(s"there is no arrow ${relation(r.source, r.target)}")
+            case _ if matched.isEmpty =>
+              val names = all.map(shortArrow).mkString(", ")
+              miss(
+                s"there is no arrow ${relation(r.source, r.target)} at ${r.writtenPorts.mkString(" and ")}. " +
+                  s"The arrows ${relation(r.source, r.target)} are: $names"
+              )
+            case None                                   => Right(ids)
+            case Some(n) if n >= 1 && n <= matched.size => Right(Vector(ids(n - 1)))
             case Some(n) =>
-              val count   = if all.size == 1 then "is 1 arrow" else s"are ${all.size} arrows"
-              val choices = (1 to all.size).map(k => s"${r.source}..${r.target}#$k").mkString(", ")
-              Left(s"'${r.source}..${r.target}#$n' is out of range: there $count ${relation(r.source, r.target)} ($choices)")
-      case (true, false) => Some(Left(s"there is no node '${r.target}'"))
-      case (false, true) => Some(Left(s"there is no node '${r.source}'"))
+              val count   = if matched.size == 1 then "is 1 arrow" else s"are ${matched.size} arrows"
+              val choices = (1 to matched.size).map(k => s"${r.written}#$k").mkString(", ")
+              val at      = if r.hasPort then s" at ${r.writtenPorts.mkString(" and ")}" else ""
+              miss(s"'${r.written}#$n' is out of range: there $count ${relation(r.source, r.target)}$at ($choices)")
+      case _ if r.hasPort => None
+      case (true, false)  => Some(Left(Miss(s"there is no node '${r.target}'", nodesExist = false)))
+      case (false, true)  => Some(Left(Miss(s"there is no node '${r.source}'", nodesExist = false)))
       case (false, false) => None
+
+  /** True when the arrow goes between the nodes of the reading and each port
+    * of the reading matches the drawn port of its end. A cell matches an end
+    * at that cell with any compass point. A compass point matches only that
+    * compass point. In an undirected graph, the nodes of the reading can be
+    * in the other order, and each port stays with its node.
+    */
+  private def matches(a: Arrow, r: ArrowName): Boolean =
+    def at(name: ArrowPort, end: ArrowPort): Boolean =
+      name.cell.forall(c => end.cell.contains(c)) && name.compass.forall(c => end.compass.contains(c))
+    val source = NodeId(r.source)
+    val target = NodeId(r.target)
+    val forward =
+      a.source == source && a.target == target &&
+        at(r.sourcePort, a.drawnSourceArrowPort) && at(r.targetPort, a.drawnTargetArrowPort)
+    val backward =
+      !directed && a.source == target && a.target == source &&
+        at(r.sourcePort, a.drawnTargetArrowPort) && at(r.targetPort, a.drawnSourceArrowPort)
+    forward || backward
 
   private def relation(source: String, target: String): String =
     if directed then s"from $source to $target" else s"between $source and $target"
@@ -210,9 +293,10 @@ final class ElementNames private (
   // ------------------------------------------------ render
 
   /** The name that `gx nodes`, `gx arrows` and `gx groups` print: the node id,
-    * `src..dst` (with `#k` only when there are several between the same
-    * nodes), and the source name of a group. It is the form with a prefix
-    * when the short name also names a different element.
+    * `src..dst`, and the source name of a group. When there are several
+    * arrows between the same nodes, an arrow name gives a port (`r:f0..x`)
+    * when the ports tell the arrows apart, else `#k`. It is the form with a
+    * prefix when the short name also names a different element.
     */
   def render(id: ElementId): String =
     val short = id match
@@ -223,10 +307,26 @@ final class ElementNames private (
       case Right(Vector(only)) if only == id => short
       case _                                 => prefixed(id)
 
+  /** `src..dst` for the only arrow between two nodes. For one of several
+    * arrows: the shortest port form that names only this arrow. The order is
+    * the source port, the target port, then both. Else `src..dst#k`.
+    */
   private def shortArrow(a: Arrow): String =
     val all  = between.getOrElse(pair(a.source, a.target), Vector(a))
-    val base = s"${a.source.value}..${a.target.value}"
-    if all.sizeIs <= 1 then base else s"$base#${all.indexWhere(_.id == a.id) + 1}"
+    val base = ArrowName(a.source.value, a.target.value, None)
+    if all.sizeIs <= 1 then base.written
+    else
+      val sourcePort = a.drawnSourceArrowPort
+      val targetPort = a.drawnTargetArrowPort
+      val candidates = Vector(
+        base.copy(sourcePort = sourcePort),
+        base.copy(targetPort = targetPort),
+        base.copy(sourcePort = sourcePort, targetPort = targetPort)
+      )
+      candidates
+        .filter(_.hasPort)
+        .find(c => all.filter(matches(_, c)).map(_.id) == Vector(a.id))
+        .fold(s"${base.written}#${all.indexWhere(_.id == a.id) + 1}")(_.written)
 
   /** The name with a prefix. It always names exactly one element. A group
     * gets its source name when that name is not the id of a different group.

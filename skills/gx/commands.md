@@ -21,13 +21,16 @@ These parse the file and write nothing.
 | Command | Text output | `--json` |
 |---|---|---|
 | `gx nodes <file>` | `name  "label"` | `[{name, ref, label}]` |
-| `gx arrows <file>` | `name  source -> target  "label"` | `[{name, ref, source, target, label}]` |
+| `gx arrows <file>` | `name  source -> target  "label"` | `[{name, ref, source, target, sourcePort, targetPort, label}]` |
 | `gx groups <file>` | `name  "label"  (in parent)` | `[{name, ref, label, parent}]` |
 | `gx attrs <file> <element>...` | the name, then `  key=value` lines | `[{name, ref, attributes: {key: value}}]` |
 | `gx attrs <file> --diagram` | `(diagram)`, then `  key=value` lines | `[{name: null, ref: null, attributes: {key: value}}]` |
 
 - The order is the order of the source. Arrows come in the order that Graphviz numbers
   them (by their tail node).
+- `gx arrows` shows each end with the port that Graphviz draws: `r:f1:s -> y`. The JSON
+  gives the port in `sourcePort` and `targetPort` (`"f1:s"`), or `null` when the end has
+  no port.
 - `label` and `parent` are `null` when there is none. `source`, `target` and `parent` are
   element names.
 - `ref` is the element in the ref spelling (`node:api`, `arrow:api->db/0`, `group:svc`).

@@ -452,20 +452,32 @@ object Cli:
       // A node is the end of many arrows, so gx renders each name one time.
       val nodeNames                    = mutable.HashMap.empty[NodeId, String]
       def nodeName(id: NodeId): String = nodeNames.getOrElseUpdate(id, loaded.names.render(id))
+      // Each end has the port that Graphviz draws: the tailport / headport
+      // attribute, or else the port in the arrow statement.
       val rows = loaded.names.arrows.flatMap: (id, name) =>
         loaded.graph.arrows.get(id).map: arrow =>
           val label = labelOf(arrow.attributes.values.get(Label.attrId).map(_.toString))
-          (name, ElementRef.render(id), nodeName(arrow.source), nodeName(arrow.target), label)
+          val ports = (arrow.drawnSourceArrowPort.render, arrow.drawnTargetArrowPort.render)
+          (name, ElementRef.render(id), nodeName(arrow.source), nodeName(arrow.target), ports, label)
+      def end(node: String, port: Option[String]): String = port.fold(node)(p => s"$node:$p")
       if args.json then
         printJson(
-          rows.map((name, ref, source, target, label) =>
-            ujson.Obj("name" -> name, "ref" -> ref, "source" -> source, "target" -> target, "label" -> optional(label))
+          rows.map((name, ref, source, target, ports, label) =>
+            ujson.Obj(
+              "name"       -> name,
+              "ref"        -> ref,
+              "source"     -> source,
+              "target"     -> target,
+              "sourcePort" -> optional(ports._1),
+              "targetPort" -> optional(ports._2),
+              "label"      -> optional(label)
+            )
           ),
           env
         )
       else
-        columns(rows.map((name, _, source, target, label) =>
-          name -> (s"$source $op $target" + label.map(l => s"  ${quoted(l)}").getOrElse(""))
+        columns(rows.map((name, _, source, target, ports, label) =>
+          name -> (s"${end(source, ports._1)} $op ${end(target, ports._2)}" + label.map(l => s"  ${quoted(l)}").getOrElse(""))
         )).foreach(env.out)
       ExitCode.Ok
 

@@ -82,8 +82,15 @@ them. **Read the names from those commands, and copy them.**
 | `api` | the node `api` |
 | `api..db` | each arrow from `api` to `db` (also in an undirected graph) |
 | `api..db#2` | the second arrow from `api` to `db`, in the order that `gx arrows` prints |
+| `r:f0..x`, `a..b:s` | the arrow from the cell `f0` of `r`, or the arrow that ends at the `s` side of `b` |
 | `cluster_svc` | the group that the source calls `cluster_svc` (a DOT cluster, or a Mermaid subgraph id) |
 | `node:x`, `group:x`, `arrow:…` | the same with a prefix. Use a prefix only when a node and a group have the same name |
+
+An end of an arrow name can give a port, as in DOT: a cell, a compass point (`n`, `ne`,
+`e`, `se`, `s`, `sw`, `w`, `nw`, `c`, `_`), or `cell:compass`. The port is the port that
+Graphviz draws, thus a `tailport` or `headport` attribute counts. A cell matches each
+compass point of that cell. When the ports tell apart several arrows between two nodes,
+`gx arrows` prints the port form (`r:f0..x`, `r:f1..x`), not `#1` and `#2`.
 
 Write an arrow as `api..db`, **never as `api->db`**. A shell reads `>` as a redirect, and
 `gx set f.dot api->db color=red` writes a file named `db`.
@@ -119,6 +126,8 @@ $ gx arrows arch.dot --json
     "ref": "arrow:api->db/0",
     "source": "api",
     "target": "db",
+    "sourcePort": null,
+    "targetPort": null,
     "label": "reads"
   },
   ...
