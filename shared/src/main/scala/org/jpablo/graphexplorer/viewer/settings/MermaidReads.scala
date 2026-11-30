@@ -83,7 +83,8 @@ object MermaidReads:
     *     a flowchart, also when Graphviz draws it (the Graphviz renderer, or the Manual mode): the next parse of the
     *     text loses the value.
     *
-    * Each other row and option applies when Mermaid draws it ([[reads]], [[readsOption]]), else not with Mermaid.
+    * An end or a stroke of an arrow applies only when it is exact ([[linkValue]], [[inexactLink]]). Each other row and
+    * option applies when Mermaid draws it ([[reads]], [[readsOption]]), else not with Mermaid.
     */
   def rule(kind: Kind, attr: DotAttribute[?], option: Option[String]): Rule =
     val id = attr.attrId.value
@@ -94,9 +95,42 @@ object MermaidReads:
         if reads(kind, attr.attrId) then Rule.always
         else Rule.inLanguages(notKept, Language.Dot) && Rule.drawers(_ != Drawer.Mermaid, "this setting")
     else
-      val drawn = option.fold(reads(kind, attr.attrId))(o => readsOption(kind, attr, o))
-      if drawn then Rule.always
-      else Rule.drawers(_ != Drawer.Mermaid, option.fold("this setting")(o => s"this value ($o)"))
+      option.flatMap(o => linkValue(kind, attr, o).filter(_ != o).map(v => (o, v))) match
+        case Some((o, v)) => inexactLink(attr, o, v)
+        case None =>
+          val drawn = option.fold(reads(kind, attr.attrId))(o => readsOption(kind, attr, o))
+          if drawn then Rule.always
+          else Rule.drawers(_ != Drawer.Mermaid, option.fold("this setting")(o => s"this value ($o)"))
+
+  /** The value of the row `attr` that Mermaid draws for the option `option` of an arrow end or stroke: the DOT value
+    * that the Mermaid reader gives for its mark (`MermaidLinks`). The value is `option` when the option is exact. None
+    * for another row.
+    *
+    * A link of Mermaid has four end marks and four strokes. Thus the head offers `vee` (the arrow point, the default),
+    * `none`, `dot` (the circle) and `tee` (the cross). The tail offers `none` (the default), `normal`, `dot` and `tee`.
+    * The stroke offers `solid`, `dashed`, `bold` and `invis`. Example: Mermaid draws `odot` as `dot`, `box` as the
+    * arrow point, and `dotted` as `dashed`.
+    */
+  def linkValue(kind: Kind, attr: DotAttribute[?], option: String): Option[String] =
+    val id = attr.attrId.value
+    if kind != Kind.Arrow then None
+    else if id == ArrowHead.attrId.value then Some(MermaidLinks.headValue(MermaidLinks.endOf(option)))
+    else if id == ArrowTail.attrId.value then Some(MermaidLinks.tailValue(MermaidLinks.endOf(option)))
+    else if id == EdgeStyle.attrId.value then Some(MermaidLinks.strokeValue(MermaidLinks.strokeOf(option)))
+    else None
+
+  /** The rule of an end or a stroke `option` that Mermaid draws as the value `drawnAs` (ADR 0005, the options of an
+    * arrow). Only the exact values show, one for each mark, as in the shape palette:
+    *   - A Mermaid flowchart cannot keep the option: the printer writes the mark, and the reader gives `drawnAs` back.
+    *   - A DOT source keeps it, but Mermaid draws `drawnAs`. When `drawnAs` is the default of the row, the option has no
+    *     effect.
+    */
+  private def inexactLink(attr: DotAttribute[?], option: String, drawnAs: String): Rule =
+    val why =
+      if drawnAs == attr.default.toString then s"Mermaid does not read this value ($option)."
+      else s"Mermaid draws this value ($option) as $drawnAs."
+    Rule.inLanguages(s"A Mermaid flowchart has no link for this value ($option).", Language.Dot) &&
+      Rule.drawersWhy(_ != Drawer.Mermaid, _ => why)
 
   /** The reason of a Diagram row that a Mermaid flowchart does not keep. */
   val notKept = "A Mermaid flowchart does not keep this setting."
@@ -121,15 +155,10 @@ object MermaidReads:
     Rule.inLanguages(s"A Mermaid flowchart has no Mermaid shape for this shape ($shape).", Language.Dot) &&
       Rule.drawersWhy(_ != Drawer.Mermaid, _ => s"Mermaid does not draw this shape ($shape).")
 
-  /** True when Mermaid draws the option `option` of the row `attr`: Mermaid reads the row, and the option gives another
-    * drawing than the default of the row. The ends and the stroke of an arrow come from `MermaidLinks`: for example,
-    * Mermaid draws `arrowhead=box` as the default arrow point, and `style=tapered` as the normal stroke.
+  /** True when Mermaid draws the option `option` of the row `attr`: Mermaid reads the row, and the option is exact. An
+    * end or a stroke of an arrow is exact when Mermaid draws it as itself ([[linkValue]]): for example, Mermaid draws
+    * `arrowhead=box` as the default arrow point, and `style=tapered` as the normal stroke. The default of a row is
+    * exact. Each other option is exact.
     */
   def readsOption(kind: Kind, attr: DotAttribute[?], option: String): Boolean =
-    def differs[A](f: String => A)(using CanEqual[A, A]) = f(option) != f(attr.default.toString)
-    val id = attr.attrId.value
-    reads(kind, attr.attrId) && (kind match
-      case Kind.Arrow if id == ArrowHead.attrId.value || id == ArrowTail.attrId.value => differs(MermaidLinks.endOf)
-      case Kind.Arrow if id == EdgeStyle.attrId.value                                 => differs(MermaidLinks.strokeOf)
-      case _                                                                           => true
-    )
+    reads(kind, attr.attrId) && linkValue(kind, attr, option).forall(_ == option)

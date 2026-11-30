@@ -2737,7 +2737,7 @@ arrow style=dotted           | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow style=dotted           | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow style=dotted           | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow style=dotted           | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow style=dotted           | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dotted           | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (dotted) as dashed.
 arrow style=dotted           | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow style=dotted           | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow style=bold             | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -2814,7 +2814,7 @@ arrow arrowhead=odot         | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowhead=odot         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowhead=odot         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowhead=odot         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowhead=odot         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odot         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (odot) as dot.
 arrow arrowhead=odot         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowhead=odot         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowhead=box          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -2935,7 +2935,7 @@ arrow arrowtail=vee          | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=vee          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=vee          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=vee          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=vee          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=vee          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (vee) as normal.
 arrow arrowtail=vee          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=vee          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=normal       | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -2957,7 +2957,7 @@ arrow arrowtail=onormal      | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=onormal      | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=onormal      | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=onormal      | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=onormal      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=onormal      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (onormal) as normal.
 arrow arrowtail=onormal      | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=onormal      | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=odot         | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -2968,7 +2968,7 @@ arrow arrowtail=odot         | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=odot         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=odot         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=odot         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=odot         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odot         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (odot) as dot.
 arrow arrowtail=odot         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=odot         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=box          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -2979,7 +2979,7 @@ arrow arrowtail=box          | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=box          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=box          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=box          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=box          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=box          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (box) as normal.
 arrow arrowtail=box          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=box          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=crow         | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -2990,7 +2990,7 @@ arrow arrowtail=crow         | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=crow         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=crow         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=crow         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=crow         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=crow         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (crow) as normal.
 arrow arrowtail=crow         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=crow         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=curve        | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -3001,7 +3001,7 @@ arrow arrowtail=curve        | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=curve        | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=curve        | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=curve        | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=curve        | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=curve        | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (curve) as normal.
 arrow arrowtail=curve        | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=curve        | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=diamond      | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -3012,7 +3012,7 @@ arrow arrowtail=diamond      | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=diamond      | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=diamond      | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=diamond      | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=diamond      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=diamond      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (diamond) as normal.
 arrow arrowtail=diamond      | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=diamond      | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=dot          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -3034,7 +3034,7 @@ arrow arrowtail=inv          | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=inv          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=inv          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=inv          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=inv          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=inv          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (inv) as normal.
 arrow arrowtail=inv          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=inv          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=tee          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -3056,7 +3056,7 @@ arrow arrowtail=obox         | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=obox         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=obox         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=obox         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=obox         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=obox         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (obox) as normal.
 arrow arrowtail=obox         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=obox         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=odiamond     | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -3067,7 +3067,7 @@ arrow arrowtail=odiamond     | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=odiamond     | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=odiamond     | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=odiamond     | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=odiamond     | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odiamond     | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (odiamond) as normal.
 arrow arrowtail=odiamond     | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=odiamond     | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=halfvee      | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
@@ -3078,7 +3078,7 @@ arrow arrowtail=halfvee      | twopi auto dot text arrowhead=vee arrowtail=none 
 arrow arrowtail=halfvee      | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=halfvee      | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
 arrow arrowtail=halfvee      | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
-arrow arrowtail=halfvee      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=halfvee      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws this value (halfvee) as normal.
 arrow arrowtail=halfvee      | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
 arrow arrowtail=halfvee      | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
 group label                  | dot auto dot text cluster=true           | applies

@@ -413,8 +413,31 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
   test("the arrow rules agree with the drawings of Mermaid, for each text, direction and end"):
     checked(arrowMismatches(mermaid, mermaidDrawing, Nil, arrowRows, ElementProbe.arrowCases, "Mermaid"))
 
+  /** The options of the ends and the strokes that Mermaid draws as another value of the row, not as the default:
+    * (the option, the value that Mermaid draws). Example: `odot` draws as `dot` (`MermaidReads.linkValue`).
+    */
+  private val drawnAsAnother: List[(Setting, String)] =
+    arrowOptions.flatMap: s =>
+      s.option.flatMap(o => MermaidReads.linkValue(Kind.Arrow, s.attr, o).filter(v => v != o && v != s.attr.default.toString))
+        .map(s -> _)
+
   test("the rules of the ends and the strokes agree with the drawings of Mermaid (MermaidLinks)"):
-    checked(arrowMismatches(mermaid, mermaidDrawing, Nil, arrowOptions, textCases.take(1), "Mermaid"))
+    // An option that Mermaid draws as another value has an effect, but the toolbar offers only the other value. The
+    // next test checks these options.
+    val others = drawnAsAnother.map(_._1).toSet
+    checked(arrowMismatches(mermaid, mermaidDrawing, Nil, arrowOptions.filterNot(others), textCases.take(1), "Mermaid"))
+
+  test("Mermaid draws each inexact end and stroke as the value that the toolbar offers in its place (odot as dot)"):
+    check(drawnAsAnother.nonEmpty, "no option draws as another value")
+    val (base, directed) = textCases.head
+    checked:
+      oneByOne(drawnAsAnother): (s, value) =>
+        val text = (v: String) => ElementProbe.arrowText(base :+ (s.attr.attrId.value -> v), Nil, directed)
+        for
+          drawn <- mermaid(text(s.option.get))
+          as    <- mermaid(text(value))
+        yield Option.when(drawn.isEmpty || drawn != as)(s"${s.name} does not draw as $value in Mermaid")
+      .map(_.flatten.toList)
 
   test("the group rules agree with the drawings of Mermaid"):
     checked(groupMismatches(mermaid, mermaidDrawing, Nil, "Mermaid"))
@@ -540,4 +563,22 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
       oneByOne(cases): (d, layout) =>
         val base = layout ++ overlap.probe.base
         mismatchF(fresh, overlap, diagramContext(d, base, Probe.arrows), s"$d", extra => drawnText(d, base ++ extra, Probe.arrows))
+      .map(_.flatten.toList)
+
+  test("with no Overlap value, each engine draws Overlap.drawnDefault, and fdp draws as none of the values"):
+    // The row shows the effect of no value (`Overlap.noValueLabel`). A graph with overlaps (`sep=+40`), a new viz-js
+    // instance for each drawing.
+    def text(e: Layout, v: Option[String]) =
+      Probe.diagramText(overlap.probe.base ++ List("layout" -> e.toString) ++ v.map("overlap" -> _).toList)
+    checked:
+      oneByOne(overlapEngines): e =>
+        val drawer = Drawer.GraphvizViz(e)
+        for
+          none  <- fresh(text(e, None))
+          drawn <- oneByOne(Overlap.values.toList.map(_.toString))(v => fresh(text(e, Some(v))).map(v -> _))
+        yield
+          val same = drawn.collect { case (v, d) if d.isDefined && d == none => v }.toSet
+          Overlap.drawnDefault(drawer) match
+            case Some(v) => Option.when(none.isEmpty || !same.contains(v.toString))(s"no value in $e does not draw as $v: $same")
+            case None    => Option.when(none.isEmpty || same.nonEmpty)(s"no value in $e draws as $same")
       .map(_.flatten.toList)

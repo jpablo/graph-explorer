@@ -48,16 +48,18 @@ class ShapePaletteSpec extends FunSuite with TestHelpers with LoggedChecks:
     /** The option buttons of the palette of the row `attr`. */
     private def options(attr: String): List[dom.html.Element] =
       rowOf(attr).toList.flatMap: r =>
-        val all = r.querySelectorAll("li > [title]")
+        val all = r.querySelectorAll("li > [data-gx-option]")
         (0 until all.length).map(all(_).asInstanceOf[dom.html.Element]).toList
 
-    /** The names of the options that the palette of `attr` shows. */
-    def offered(attr: String): List[String] =
-      options(attr).filter(_.closest(".hidden") == null).map(_.getAttribute("title"))
+    /** The options that the palette of `attr` shows. */
+    def shownOptions(attr: String): List[dom.html.Element] = options(attr).filter(_.closest(".hidden") == null)
+
+    /** The values of the options that the palette of `attr` shows. */
+    def offered(attr: String): List[String] = shownOptions(attr).map(_.getAttribute("data-gx-option"))
 
     /** Pick the option `name` of the palette of `attr`, as a person does. */
     def pick(attr: String, name: String): Unit =
-      val option = options(attr).find(_.getAttribute("title") == name)
+      val option = options(attr).find(_.getAttribute("data-gx-option") == name)
         .getOrElse(throw AssertionError(s"[$checkPrefix] no option $name in $attr: ${offered(attr)}"))
       state.history.markGesture()
       option.click()
@@ -147,3 +149,30 @@ class ShapePaletteSpec extends FunSuite with TestHelpers with LoggedChecks:
         check(view.source.contains("shape=star"), s"the source lost the shape: ${view.source}")
         val shown = view.trigger("shape").map(_.innerHTML).getOrElse("")
         check(shown.contains("<svg") || shown.contains("star"), s"the Shape row does not show the star: $shown")
+
+  test("a DOT source drawn by Mermaid shows each offered shape as Mermaid draws it, and a pick writes the DOT shape"):
+    withToolbar("palette-dot-mermaid-previews", "digraph G {\n  a -> b\n}"): view =>
+      view.state.metadata.renderer.set(Some("mermaid"))
+      view.select("a")
+      def ellipse = view.shownOptions("shape").find(_.getAttribute("data-gx-option") == "ellipse")
+      settled(ellipse.exists(_.querySelector(".mermaid-preview-stadium") != null)).flatMap: _ =>
+        val title = ellipse.map(_.getAttribute("title")).getOrElse("")
+        check(title.contains("ellipse") && title.contains("stadium"), s"the title of ellipse is '$title'")
+        // Each offered shape has the preview of the Mermaid figure, or its name when the figure has no outline.
+        val graphviz = view.shownOptions("shape").filter(o => o.querySelector("svg") != null && o.querySelector(".mermaid-preview") == null)
+        check(graphviz.isEmpty, s"these options show a Graphviz preview: ${graphviz.map(_.getAttribute("data-gx-option"))}")
+        view.pick("shape", "ellipse")
+        def written = view.source.contains("shape=ellipse") || view.source.contains("shape=\"ellipse\"")
+        settled(written).map: _ =>
+          check(written, s"the source is ${view.source}")
+
+  test("a Mermaid flowchart drawn by Graphviz (the Manual mode) shows the Graphviz previews"):
+    withToolbar("palette-mermaid-manual-previews", flowchart): view =>
+      view.select("a")
+      settled(view.shown("mermaid_shape")).flatMap: _ =>
+        view.state.freezeLayout()
+        settled(view.shown("shape") && view.offered("shape") == exact).map: _ =>
+          val mermaid = view.shownOptions("shape").filter(_.querySelector(".mermaid-preview") != null)
+          check(mermaid.isEmpty, s"these options show a Mermaid preview: ${mermaid.map(_.getAttribute("data-gx-option"))}")
+          val ellipse = view.shownOptions("shape").find(_.getAttribute("data-gx-option") == "ellipse")
+          check(ellipse.exists(_.getAttribute("title") == "ellipse"), s"the title of ellipse is ${ellipse.map(_.getAttribute("title"))}")

@@ -197,7 +197,8 @@ def popupCardMenuButton(row: InputAttribute, rowOption: RowOption) =
   div(
     cls := "p-1",
     cls("bg-base-200") <-- row.isSelected(rowOption),
-    title := rowOption.name,
+    rowOption.title.fold(title := rowOption.name)(t => title <-- t),
+    dataAttr("gx-option") := rowOption.value.toString,
     rowOption.elem.fold(span(rowOption.name))(elem => elem()),
     onClick.mapTo(rowOption.value) --> row.inputVar
   )
@@ -222,6 +223,11 @@ def PopupCard(row: InputAttribute, options: Seq[AttributeRow.RowOption], cardCla
 private def optionItem(row: InputAttribute, option: RowOption) =
   li(cls("hidden") <-- option.shown.map(!_), popupCardMenuButton(row, option))
 
+/** True when the context hides each option of `options` (ADR 0005). */
+private def allHidden(options: Seq[RowOption]): Signal[Boolean] =
+  if options.isEmpty then Signal.fromValue(false)
+  else Signal.combineSeq(options.map(_.shown)).map(!_.exists(identity)).distinct
+
 /** A menu with a horizontal layout, with the last item being a dropdown menu.
   */
 def MenuWithExtraDropdown(row: InputAttribute, initial: Int, dir: MenuDirection, cardClass: Option[String] = None) =
@@ -234,6 +240,8 @@ def MenuWithExtraDropdown(row: InputAttribute, initial: Int, dir: MenuDirection,
     for option <- initialOptions yield optionItem(row, option),
     li(
       cls := "justify-center",
+      // The "more" button hides when the context hides each option behind it (ADR 0005).
+      cls("hidden") <-- allHidden(extraOptions),
       // ----- dropdown -----
       div(
         cls := s"dropdown dropdown-bottom p-0 m-0",
@@ -299,16 +307,19 @@ def DropdownForRow(row: InputAttribute) =
     // wrapper, so a name left out there reaches nothing — the button announces as
     // "button", with the attribute it edits nowhere in its name.
     title = aria.label := row.label,
-    options = Signal.fromValue(
-      row.options.map(o =>
+    // The menu offers only the options with an effect on the selection (ADR 0005).
+    options = Signal
+      .combineSeq(row.options.map(o => o.shown.map(o -> _)))
+      .map(_.collect { case (o, true) => o })
+      .distinct
+      .map(_.map(o =>
         MenuOption(
           elem = o.elem.getOrElse(() => span(o.name))(),
           value = o.value,
           description = Some(o.name),
           shortcut = None
         )
-      )
-    ),
+      )),
     onClickHandler = _ --> (attrValue => row.inputVar.set(attrValue)),
     icon = child <-- row.selectedOption,
     menuCls = "items-center"
@@ -353,13 +364,19 @@ def SelectWithValue(
     mods: Mods*
 ) =
   // TODO: use the SelectionAttrValue.Missing state (perhaps with a placeholder)
+  // With `noValue`, the first option stands for no value: it shows what the drawer does then, and a pick of it
+  // removes the value (ADR 0005).
+  val noValueKey = ""
   select(
     cls := "select select-xs",
     cls := s"cls-${row.attrId}",
+    row.noValue.map(text => option(value := noValueKey, child.text <-- text)),
     row.options.map(o => option(o.name, value := o.value.toString)),
     controlled(
-      value <-- row.combineDefault.map((v, d) => v.getOrElse(d).toString),
-      onChange.mapToValue.map(v => Single(AttrValue(v))) --> row.inputVar
+      value <-- row.combineDefault.map: (v, d) =>
+        if row.noValue.isDefined && v == Missing then noValueKey else v.getOrElse(d).toString,
+      onChange.mapToValue.map(v => if row.noValue.isDefined && v == noValueKey then Missing else Single(AttrValue(v))) -->
+        row.inputVar
     ),
     mods
   )

@@ -60,6 +60,15 @@ def DiagramAttributesView(state: ViewerState) =
   // "Layout" inside a section called LAYOUT says nothing; this row picks the engine.
   // The row also holds Manual, the control of the mode, so it hides only for a diagram with no graph (EngineRow).
   val engineRow = row(Layout, InputType.select, label = Some("Engine")).copy(effect = state.diagramContexts.map(EngineRow.effect))
+  // The default of the Overlap row is not the same in each engine (ADR 0005). A value that gives the drawing of no
+  // value is not a change: thus `true` is a change in fdp only.
+  val drawer = state.diagramContexts.map(_.headOption.map(_.drawer)).distinct
+  val overlapRow =
+    row(Overlap, InputType.select, label = Some("Overlap")).copy(
+      default = drawer.map(_.flatMap(Overlap.drawnDefault).fold("")(_.toString)),
+      noValue = Some(drawer.map(_.fold("")(Overlap.noValueLabel)))
+    )
+
   div(
     idAttr := "diagram-attributes-view",
     div(cls := "attributes-title flex-none", h2("Diagram")),
@@ -85,7 +94,8 @@ def DiagramAttributesView(state: ViewerState) =
         row(RankSep, range(start = Some(0.02), end = Some(2.0), step = Some(0.05)), label = Some("Rank gap"), unit = Some("in")),
         row(NodeSep, range(start = Some(0.02), end = Some(2.0), step = Some(0.05)), label = Some("Node gap"), unit = Some("in")),
         // How neato, fdp, sfdp, twopi and circo move overlapping nodes apart (ADR 0005).
-        row(Overlap, InputType.select, label = Some("Overlap")),
+        // With no value, the row says what the engine does then: fdp removes the overlaps with a step of its own.
+        overlapRow,
         row(Pad, range(start = Some(0.0), end = Some(1.0), step = Some(0.05)), label = Some("Margin"), unit = Some("in")),
         SectionHeader("Arrows"),
         // "Directed" describes the graph; the toggle draws arrowheads. Naming it after the
