@@ -453,8 +453,9 @@ trait RecordCellOps:
         port <- portOfIn(g, cell)
       yield g.arrows.values.iterator
         .filter: a =>
-          (a.source == cell.nodeId && a.sourcePort.contains(port)) ||
-          (a.target == cell.nodeId && a.targetPort.contains(port))
+          // The cell part of the drawn port: `f1:n` is on the cell `f1`.
+          (a.source == cell.nodeId && a.drawnSourceArrowPort.cell.contains(port)) ||
+          (a.target == cell.nodeId && a.drawnTargetArrowPort.cell.contains(port))
         .toVector
 
     /** The selected row's first hop in one direction: the arrows leaving (or

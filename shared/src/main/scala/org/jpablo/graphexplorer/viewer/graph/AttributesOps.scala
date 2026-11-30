@@ -49,9 +49,11 @@ trait AttributesOps:
     // A new DOT shape replaces the kept Mermaid name of the shape (see MermaidShapes).
     val selectionAttrs = MermaidShapes.forWrite(updates)
 
+    // The Tail Port and Head Port rows have their own write (AttributesOps.writePortRows).
+    val arrowAttrs = selectionAttrs - TailPort.attrId - HeadPort.attrId
     val updatedArrows = arrows.view
       .filterKeys(classified.arrows)
-      .mapValues(_.modify(_.attributes).using(selectionAttrs.applyTo))
+      .mapValues(arrow => AttributesOps.writePortRows(arrow.modify(_.attributes).using(arrowAttrs.applyTo), selectionAttrs))
       .toMap
 
     val updatedClusters = groups.view
@@ -94,7 +96,9 @@ trait AttributesOps:
     val mermaidStyleIndex = AttributesOps.MermaidStyleIndex.fromGraphAttributes(elements.graphAttributes)
     AttributeUpdates(
       elementIds.ids.foldLeft(Map.empty[AttributeId, AttrValueWithStatus]): (attrs, elementId) =>
-        val baseAttrs = getAttributesById(elementId)
+        val baseAttrs = elementId match
+          case id: ArrowId => arrows.get(id).fold(Attributes.empty)(AttributesOps.readPortRows)
+          case _           => getAttributesById(elementId)
         val elemAttrs =
           AttributesOps.withMermaidEffectiveAttrs(elementId, baseAttrs, mermaidStyleIndex)
             .values
@@ -146,7 +150,14 @@ trait AttributesOps:
           // Convert keys back to AttributeId for the update
           val updateForThisElement = AttributeUpdates.remove(keysToRemove.map(AttributeId(_)))
           // updateAttributes returns a *new* graph, so use it in the next fold step
-          currentGraph.updateAttributes(ElementIds.from(elementId), updateForThisElement)
+          val updated = currentGraph.updateAttributes(ElementIds.from(elementId), updateForThisElement)
+          // A reset removes the port attributes, thus the arrow draws its structural ports again. The write of the
+          // Tail Port and Head Port rows removes only the compass point, thus the reset does not use it here.
+          elementId match
+            case id: ArrowId =>
+              updated.modify(_.elements.arrows).using: am =>
+                am.get(id).fold(am)(a => am.updated(id, a.modifyAttrs.using(_ - TailPort.attrId - HeadPort.attrId)))
+            case _ => updated
 
 object AttributesOps:
   // Normalization helper available to both the trait and this companion
@@ -160,6 +171,34 @@ object AttributesOps:
       case Some(v) if v.toString == FillColor.none => (attrs - FillColor) + (FillStyle.attrId -> AttrValue(false.toString))
       case Some(_)                                 => attrs + (FillStyle.attrId -> AttrValue(true.toString))
       case None                                    => attrs
+
+  /** The write of the Tail Port and Head Port rows (`tailport`, `headport`) of the toolbar on `arrow`.
+    *
+    * A row value is a compass point. The write keeps the cell of the drawn port and puts the new compass point on it:
+    * `n` on an end at the cell `f1` gives `f1:n`. A value with a cell (`f2:s`) replaces the whole port. The removal of
+    * the value removes only the compass point and keeps the cell. The write changes only the attribute, thus the
+    * arrow keeps its `id` (see `Arrow.withDrawnSourcePort`). A `Multiple` status changes nothing.
+    */
+  private[graph] def writePortRows(arrow: Arrow, updates: AttributeUpdates): Arrow =
+    def newPort(status: AttrValueWithStatus, drawn: ArrowPort): Option[ArrowPort] =
+      status match
+        case Single(v) =>
+          val written = ArrowPort.parse(v.toString)
+          Some(if written.cell.isDefined then written else drawn.copy(compass = written.compass))
+        case AttrStatus.Missing => Some(drawn.copy(compass = None))
+        case Multiple           => None
+    val tail = updates.statuses.get(TailPort.attrId).flatMap(newPort(_, arrow.drawnSourceArrowPort))
+    val withTail = tail.fold(arrow)(arrow.withDrawnSourcePort)
+    val head = updates.statuses.get(HeadPort.attrId).flatMap(newPort(_, withTail.drawnTargetArrowPort))
+    head.fold(withTail)(withTail.withDrawnTargetPort)
+
+  /** The attributes of `arrow` as the toolbar rows read them. The Tail Port and Head Port rows show the compass point
+    * of the drawn port, and no value when the drawn port has no compass point.
+    */
+  private[graph] def readPortRows(arrow: Arrow): Attributes =
+    def withCompass(attrs: Attributes, key: AttributeId, port: ArrowPort): Attributes =
+      port.compass.fold(attrs - key)(c => attrs + (key -> AttrValue(c)))
+    withCompass(withCompass(arrow.attributes, TailPort.attrId, arrow.drawnSourceArrowPort), HeadPort.attrId, arrow.drawnTargetArrowPort)
 
   /** Lens for accessing and updating the main graph attributes */
   def diagramAttributesUpdates: Lens[ViewerGraph, AttributeUpdates] =

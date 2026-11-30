@@ -39,6 +39,13 @@ case class ViewerGraph(
       if id in nodes then nextAvailable() else id
     nextAvailable()
 
+  /** New node ids for one command. Each call starts again at `nodeCounter`, thus one command on one graph gives the
+    * same ids each time. [[nextNodeId]] changes a counter in this graph, thus a second call on the same graph gives
+    * different ids.
+    */
+  private[graph] def newNodeIds(): Iterator[NodeId] =
+    Iterator.from(nodeCounter + 1).map(n => NodeId(numberToLetterId(n))).filterNot(_ in nodes)
+
   private[graph] def nextGroupId(): GroupId =
     @tailrec
     def nextAvailable(): GroupId =
@@ -267,10 +274,18 @@ case class ViewerGraph(
     val arrow = arrows(arrowId)
     // The port names a cell of the NEW endpoint node — the old one must never
     // carry over (it used to: retargeting away from a record left a stale port).
+    // The move works on the drawn port (see `Arrow.drawnSourcePort`): it sets the
+    // structural port and removes the port attribute, else the old attribute wins.
+    // A move to a different cell of the same node keeps the compass point.
+    val dropped = ArrowPort.parse(port)
+    def newPort(sameNode: Boolean, drawn: ArrowPort): ArrowPort =
+      if sameNode then dropped.copy(compass = dropped.compass.orElse(drawn.compass)) else dropped
     val newArrow =
       newEndpoint match
-        case ArrowEndpointId.SourceId(id) => arrow.copy(source = id, sourcePort = port)
-        case ArrowEndpointId.TargetId(id) => arrow.copy(target = id, targetPort = port)
+        case ArrowEndpointId.SourceId(id) =>
+          arrow.copy(source = id).withSourcePort(newPort(id == arrow.source, arrow.drawnSourceArrowPort))
+        case ArrowEndpointId.TargetId(id) =>
+          arrow.copy(target = id).withTargetPort(newPort(id == arrow.target, arrow.drawnTargetArrowPort))
     val updated = modifyArrows.using(_ + (newArrow.id -> newArrow) - arrowId)
       .rekeyArrowMembership(arrowId, newArrow.id)
     (updated, newArrow.id)

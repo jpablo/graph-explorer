@@ -142,6 +142,24 @@ final case class RGraph(
   */
 object AttrResolver:
 
+  /** utils.c `chkPort`: cgraph keeps the port of an edge end as one string
+    * (`tailport`/`headport`). `chkPort` cuts the string at the first `:`.
+    * The part before the `:` is the cell name, and the part after it is the
+    * compass point. A string with no `:` is one token. */
+  def chkPortSplit(v: String): ast.Port =
+    v.split(":", 2) match
+      case Array(nm, cp) => ast.Port(Some(ast.Id(nm)).filter(_.value.nonEmpty), ast.Compass.from(cp))
+      case arr           => ast.Port(Some(ast.Id(arr.headOption.getOrElse(""))), None)
+
+  /** A syntax port in the form `r:"f1:s"` has one quoted token with a `:`.
+    * cgraph stores the same string as for `r:f1:s`, and `chkPort` cuts it at
+    * the first `:`. Thus the two forms give the same port. Other syntax
+    * ports stay as the parser makes them. */
+  def chkPort(p: ast.Port): ast.Port =
+    p match
+      case ast.Port(Some(nm), None) if !nm.html && nm.value.contains(':') => chkPortSplit(nm.value)
+      case _                                                              => p
+
   private final case class Scope(node: Attrs, edge: Attrs, graph: Attrs)
 
   /** One subgraph (or the root) while the resolver reads the AST. It becomes
@@ -327,12 +345,10 @@ object AttrResolver:
               // whether it is a compass (chkPort splits at the first ':').
               val eAttrs = sc.edge ++ ea
               def attrPort(key: String): Option[ast.Port] =
-                eAttrs.get(key).filter(_.nonEmpty).map { v =>
-                  v.split(":", 2) match
-                    case Array(nm, cp) => ast.Port(Some(ast.Id(nm)).filter(_.value.nonEmpty), ast.Compass.from(cp))
-                    case arr           => ast.Port(Some(ast.Id(arr.headOption.getOrElse(""))), None)
-                }
-              edges += REdge(t, h, eAttrs, tp.orElse(attrPort("tailport")), hp.orElse(attrPort("headport")))
+                eAttrs.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
+              edges += REdge(t, h, eAttrs,
+                tp.map(AttrResolver.chkPort).orElse(attrPort("tailport")),
+                hp.map(AttrResolver.chkPort).orElse(attrPort("headport")))
               anonCtr += 1                    // every edge is anonymous ⇒ tick
           }
 

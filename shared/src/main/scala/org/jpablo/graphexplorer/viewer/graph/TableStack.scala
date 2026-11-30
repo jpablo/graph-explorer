@@ -49,16 +49,6 @@ object TableStack:
       id -> (if isSimplePort(id.value) then id.value else s"f$i")
     .toMap
 
-  /** The end of an arrow at a cell: the port of the cell, with the compass point of the old end when it had one. */
-  def cellEnd(cellPort: String, oldPort: Option[String]): String =
-    oldPort.map(_.split(':').last).filter(p => Compass.contains(p.toLowerCase)).fold(cellPort)(c => s"$cellPort:$c")
-
-  /** The port of a cell in the end of an arrow, with no compass point: `eufy` for `eufy:w`. */
-  def cellPort(end: String): String =
-    end.split(':') match
-      case Array(port, compass) if Compass.contains(compass.toLowerCase) => port
-      case _                                                             => end
-
   private def isSimplePort(name: String): Boolean =
     name.nonEmpty && name.forall(c => c.isLetterOrDigit || c == '_') && !Compass.contains(name.toLowerCase)
 

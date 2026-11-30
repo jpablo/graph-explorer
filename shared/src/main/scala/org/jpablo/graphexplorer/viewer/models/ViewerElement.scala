@@ -91,14 +91,43 @@ case class Arrow(
   // uses it. The toolbar edits the `tailport`/`headport` attribute. Only the import makes the
   // structural port, thus the attribute is the newer of the two, and it wins. The DOT writer
   // writes this port, and Graphviz draws the end there.
+  //
+  // The attribute, when it is set, holds the whole drawn port: the cell and the compass point
+  // (see `ArrowPort`). An empty attribute value means "no port". A toolbar edit changes only the
+  // attribute, thus `id` does not change. A command that changes the cell of an end (a move of
+  // the end, a combine, a split, a rename) sets the structural port and removes the attribute.
 
   /** The port that the source end uses: the `tailport` attribute, or else [[sourcePort]]. */
-  def drawnSourcePort: Option[String] =
-    attributes.values.get(TailPort.attrId).map(_.toString).orElse(sourcePort)
+  def drawnSourcePort: Option[String] = Arrow.drawnPort(attributes.values.get(TailPort.attrId), sourcePort)
 
   /** The port that the target end uses: the `headport` attribute, or else [[targetPort]]. */
-  def drawnTargetPort: Option[String] =
-    attributes.values.get(HeadPort.attrId).map(_.toString).orElse(targetPort)
+  def drawnTargetPort: Option[String] = Arrow.drawnPort(attributes.values.get(HeadPort.attrId), targetPort)
+
+  /** The cell and the compass point of [[drawnSourcePort]]. */
+  def drawnSourceArrowPort: ArrowPort = ArrowPort.parse(drawnSourcePort)
+
+  /** The cell and the compass point of [[drawnTargetPort]]. */
+  def drawnTargetArrowPort: ArrowPort = ArrowPort.parse(drawnTargetPort)
+
+  /** The arrow with `port` as the structural source port and with no `tailport` attribute. The `id` can change. */
+  def withSourcePort(port: ArrowPort): Arrow =
+    copy(sourcePort = port.render, attributes = attributes - TailPort.attrId)
+
+  /** The arrow with `port` as the structural target port and with no `headport` attribute. The `id` can change. */
+  def withTargetPort(port: ArrowPort): Arrow =
+    copy(targetPort = port.render, attributes = attributes - HeadPort.attrId)
+
+  /** The arrow that draws its source end at `port`, with the same `id`. When `port` is the structural port, the
+    * arrow has no `tailport` attribute.
+    */
+  def withDrawnSourcePort(port: ArrowPort): Arrow =
+    copy(attributes = Arrow.drawnPortAttr(attributes, TailPort.attrId, port, sourcePort))
+
+  /** The arrow that draws its target end at `port`, with the same `id`. When `port` is the structural port, the
+    * arrow has no `headport` attribute.
+    */
+  def withDrawnTargetPort(port: ArrowPort): Arrow =
+    copy(attributes = Arrow.drawnPortAttr(attributes, HeadPort.attrId, port, targetPort))
 
   /** The endpoint that is not `n` (for a self-loop, `n` itself). */
   def otherEnd(n: NodeId): NodeId = if source == n then target else source
@@ -107,6 +136,15 @@ end Arrow
 object Arrow:
 
   given SequenceGenerator = new DefaultSequenceGenerator()
+
+  private def drawnPort(attr: Option[AttrValue], structural: Option[String]): Option[String] =
+    attr match
+      case Some(v) => Some(v.toString).filter(_.nonEmpty)
+      case None    => structural
+
+  private def drawnPortAttr(attrs: Attributes, key: AttributeId, port: ArrowPort, structural: Option[String]): Attributes =
+    if port.render == structural then attrs - key
+    else attrs + (key -> AttrValue(port.render.getOrElse("")))
 
   val titleIdSeparator  = "->"
   val sequenceSeparator = "/"

@@ -20,6 +20,30 @@ trait CombineNodesOps:
     val rekeyedMemberships = elements.arrowMemberships.flatMap((oldId, g) => idRemap.get(oldId).map(_ -> g))
     (remapped, rekeyedMemberships)
 
+  /** `arrow` with each end at a node of `cells` moved to `newNodeId`, at the cell of that node. The end keeps the
+    * compass point of its drawn port (see `Arrow.drawnSourcePort`), and loses the port attribute.
+    */
+  private def toCells(arrow: Arrow, newNodeId: NodeId, cells: Map[NodeId, String]): Arrow =
+    val withSource = cells.get(arrow.source).fold(arrow): cell =>
+      arrow.copy(source = newNodeId).withSourcePort(ArrowPort(Some(cell), arrow.drawnSourceArrowPort.compass))
+    cells.get(withSource.target).fold(withSource): cell =>
+      withSource.copy(target = newNodeId).withTargetPort(ArrowPort(Some(cell), withSource.drawnTargetArrowPort.compass))
+
+  /** `arrow` with each end at `nodeId` moved to the node of the cell of its drawn port (`nodeOf`, which gets `""` for
+    * an end with no cell). The end keeps the compass point of its drawn port, and loses the port attribute.
+    */
+  private def fromCells(arrow: Arrow, nodeId: NodeId, nodeOf: String => NodeId): Arrow =
+    def end(port: ArrowPort): (NodeId, ArrowPort) = (nodeOf(port.cell.getOrElse("")), ArrowPort(None, port.compass))
+    val withSource =
+      if arrow.source != nodeId then arrow
+      else
+        val (node, port) = end(arrow.drawnSourceArrowPort)
+        arrow.copy(source = node).withSourcePort(port)
+    if withSource.target != nodeId then withSource
+    else
+      val (node, port) = end(withSource.drawnTargetArrowPort)
+      withSource.copy(target = node).withTargetPort(port)
+
   /** Checks if the given nodes can be combined into a record node.
     * Nodes can be combined if they all belong to the same group (or all have no group).
     */
@@ -70,13 +94,10 @@ trait CombineNodesOps:
         }.toMap
 
         // Remap all edges; cluster ownership survives the id change (remapArrows).
+        // An end of a combined node goes to the cell of the node, and keeps the
+        // compass point of its drawn port.
         val (remappedArrows, updatedArrowMemberships) = remapArrows { arrow =>
-          arrow.copy(
-            source = if portMapping.contains(arrow.source) then newNodeId else arrow.source,
-            target = if portMapping.contains(arrow.target) then newNodeId else arrow.target,
-            sourcePort = portMapping.get(arrow.source).orElse(arrow.sourcePort),
-            targetPort = portMapping.get(arrow.target).orElse(arrow.targetPort)
-          )
+          toCells(arrow, newNodeId, portMapping)
         }
 
         // Build the new graph
@@ -113,12 +134,7 @@ trait CombineNodesOps:
 
         // An arrow of a combined node ends at the port of its cell; cluster ownership survives the id change.
         val (remappedArrows, updatedArrowMemberships) = remapArrows: arrow =>
-          arrow.copy(
-            source = if ports.contains(arrow.source) then newNodeId else arrow.source,
-            target = if ports.contains(arrow.target) then newNodeId else arrow.target,
-            sourcePort = ports.get(arrow.source).map(TableStack.cellEnd(_, arrow.sourcePort)).orElse(arrow.sourcePort),
-            targetPort = ports.get(arrow.target).map(TableStack.cellEnd(_, arrow.targetPort)).orElse(arrow.targetPort)
-          )
+          toCells(arrow, newNodeId, ports)
 
         copy(
           elements = elements.copy(
@@ -142,23 +158,18 @@ trait CombineNodesOps:
   def splitTableNode(nodeId: NodeId): ViewerGraph =
     (getNode(nodeId), getNode(nodeId).flatMap(TableStack.cells)) match
       case (Some(_), Some(cells)) if cells.nonEmpty =>
-        val taken = nodes.keySet - nodeId
+        val taken    = nodes.keySet - nodeId
+        val freshIds = newNodeIds()
         val ids = cells.foldLeft(Vector.empty[NodeId]): (done, cell) =>
           val fromPort = cell.port.map(NodeId(_)).filter(id => !taken.contains(id) && !done.contains(id))
-          done :+ fromPort.getOrElse(Iterator.continually(nextNodeId()).find(id => !done.contains(id) && id != nodeId).get)
+          done :+ fromPort.getOrElse(freshIds.find(id => !done.contains(id) && id != nodeId).get)
         val newNodes = ids.zip(cells).map((id, cell) => id -> ViewerNode.nodeNoDefaults(id, cell.attributes))
         val byPort   = cells.zip(ids).flatMap((cell, id) => cell.port.map(_ -> id)).toMap
         val first    = ids.head
         val group    = memberships.get(nodeId)
 
-        def end(node: NodeId, port: Option[String]): (NodeId, Option[String]) =
-          if node == nodeId then (port.flatMap(p => byPort.get(TableStack.cellPort(p))).getOrElse(first), None)
-          else (node, port)
-
         val (remappedArrows, updatedArrowMemberships) = remapArrows: arrow =>
-          val (source, sourcePort) = end(arrow.source, arrow.sourcePort)
-          val (target, targetPort) = end(arrow.target, arrow.targetPort)
-          arrow.copy(source = source, target = target, sourcePort = sourcePort, targetPort = targetPort)
+          fromCells(arrow, nodeId, cell => byPort.get(cell).getOrElse(first))
 
         copy(
           elements = elements.copy(
@@ -223,9 +234,11 @@ trait CombineNodesOps:
             // Get the group membership of the record node
             val groupMembership = memberships.get(nodeId)
 
-            // Create new nodes for each field
+            // Create new nodes for each field. The ids do not depend on an earlier
+            // command on this graph (newNodeIds).
+            val freshIds = newNodeIds()
             val newNodes = recordLeaves.map { leaf =>
-              val newId = nextNodeId()
+              val newId = freshIds.next()
               newId -> nodeWithDefaults(newId, Attributes.of(Label -> RecordTree.unescapeSpecials(leaf.text)))
             }
 
@@ -244,25 +257,10 @@ trait CombineNodesOps:
             val firstNewNodeId = newNodes.head._1
 
             // Remap all edges; cluster ownership survives the id change (remapArrows).
+            // An end goes to the node of the cell of its drawn port, and keeps the
+            // compass point of that port.
             val (remappedArrows, updatedArrowMemberships) = remapArrows { arrow =>
-              val (newSource, newSourcePort) =
-                if arrow.source == nodeId then
-                  (arrow.sourcePort.flatMap(portToNodeMap.get).getOrElse(firstNewNodeId), None)
-                else
-                  (arrow.source, arrow.sourcePort)
-
-              val (newTarget, newTargetPort) =
-                if arrow.target == nodeId then
-                  (arrow.targetPort.flatMap(portToNodeMap.get).getOrElse(firstNewNodeId), None)
-                else
-                  (arrow.target, arrow.targetPort)
-
-              arrow.copy(
-                source = newSource,
-                target = newTarget,
-                sourcePort = newSourcePort,
-                targetPort = newTargetPort
-              )
+              fromCells(arrow, nodeId, cell => portToNodeMap.getOrElse(cell, firstNewNodeId))
             }
 
             // Build the new graph
@@ -301,11 +299,16 @@ trait CombineNodesOps:
   def renamePort(nodeId: NodeId, oldPort: String, newPort: Option[String]): ViewerGraph =
     if oldPort.isEmpty then this
     else
+      // The rename works on the drawn port (see `Arrow.drawnSourcePort`): it changes
+      // the cell, keeps the compass point, and removes the port attribute.
+      def renamed(port: ArrowPort): Option[ArrowPort] =
+        Option.when(port.cell.contains(oldPort))(port.copy(cell = newPort))
       val (remapped, memberships) = remapArrows: arrow =>
-        arrow.copy(
-          sourcePort = if arrow.source == nodeId && arrow.sourcePort.contains(oldPort) then newPort else arrow.sourcePort,
-          targetPort = if arrow.target == nodeId && arrow.targetPort.contains(oldPort) then newPort else arrow.targetPort
-        )
+        val withSource =
+          if arrow.source == nodeId then renamed(arrow.drawnSourceArrowPort).fold(arrow)(arrow.withSourcePort)
+          else arrow
+        if withSource.target == nodeId then renamed(withSource.drawnTargetArrowPort).fold(withSource)(withSource.withTargetPort)
+        else withSource
       copy(elements = elements.copy(arrows = remapped, arrowMemberships = memberships))
 
   /** Replaces a node's HTML-like label (stored with the html flag, serialized

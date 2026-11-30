@@ -91,10 +91,11 @@ trait MoveArrowEndpointOps:
     */
   private def isCurrentEnd(arrow: Arrow, endpoint: ArrowEndpoint, n: NodeId, point: ClientPoint): Boolean =
     val (node, port) =
-      if endpoint.isSource then (arrow.source, arrow.drawnSourcePort)
-      else (arrow.target, arrow.drawnTargetPort)
-    node == n && port.forall: p =>
-      recordCells.cellBoxAtClientPoint(n, point.x, point.y).forall(_.port.contains(p.takeWhile(_ != ':')))
+      if endpoint.isSource then (arrow.source, arrow.drawnSourceArrowPort)
+      else (arrow.target, arrow.drawnTargetArrowPort)
+    // Only the cell part of the port names a cell: `f1:n` is on the cell `f1`, and `n` is on no cell.
+    node == n && port.cell.forall: c =>
+      recordCells.cellBoxAtClientPoint(n, point.x, point.y).forall(_.port.contains(c))
 
   // 2. Draw a dynamic arrow that follows the pointer
   // see: [[org.jpablo.graphexplorer.viewer.components.svgCanvas.ArrowBetweenPointerAndEndpoint]]
