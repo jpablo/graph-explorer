@@ -146,6 +146,9 @@ object SettingsTable:
       nodeContext(Shape.box, auto(Drawer.GraphvizViz(Layout.patchwork))),
       nodeContext(Shape.box, manual),
       nodeContext(Shape.box, auto(Drawer.Mermaid)),
+      // Mermaid draws the rounded corners only on a box. The browser oracle draws these shapes with real Mermaid.
+      nodeContext(Shape.ellipse, auto(Drawer.Mermaid)),
+      nodeContext(Shape.diamond, auto(Drawer.Mermaid)),
       nodeContext(Shape.box, auto(Drawer.ThreeD)),
       nodeContext(Shape.box, text = ""),
       // A Mermaid flowchart: Mermaid draws it, or Graphviz (the Manual mode, or the Graphviz renderer).

@@ -109,6 +109,26 @@ class SettingsSpec extends FunSuite:
     assertInactive(Kind.Node, Orientation, node(Shape.box, Drawer.Mermaid), Fix.ChangeEngine(Drawer.all.filter(d => d != Drawer.Mermaid && d != ThreeD)))
     assertApplies(Kind.Node, FillColor, node(Shape.box, Drawer.Mermaid))
 
+  test("Mermaid draws the Corner only as the rounded corners of a box, and never the diagonals"):
+    // Real Mermaid 11.12 (`SettingsBrowserOracleSpec`, the node rules with Mermaid): the printer writes `( )` for a
+    // rounded box (`MermaidShapes.formOf`), and nothing for the diagonals or for the corners of another shape.
+    def option(o: String, c: Context): Effect =
+      Settings.optionsOf(Kind.Node, CornerStyle).find(_.option.contains(o)).get.rule.effect(c)
+    for language <- List(Language.Dot, Language.MermaidFlowchart) do
+      def mermaid(shape: Shape) = node(shape, Drawer.Mermaid).copy(language = language)
+      assertApplies(Kind.Node, CornerStyle, mermaid(Shape.box))
+      assertEquals(option("rounded", mermaid(Shape.box)), Effect.Applies, s"rounded on a box, $language")
+      for shape <- List(Shape.box, Shape.ellipse, Shape.diamond) do
+        assert(!option("diagonals", mermaid(shape)).applies, s"diagonals on a $shape, $language")
+      for shape <- List(Shape.ellipse, Shape.diamond, Shape.hexagon) do
+        assert(!option("rounded", mermaid(shape)).applies, s"rounded on a $shape, $language")
+        effect(Kind.Node, CornerStyle, mermaid(shape)) match
+          case Effect.Inactive(reason, _) => assert(reason.text.contains("Mermaid"), s"$shape, $language: ${reason.text}")
+          case Effect.Applies             => fail(s"the Corner row applies on a $shape with Mermaid, $language")
+    // Graphviz keeps its own facts: the diagonals on an ellipse, the rounded corners on a diamond.
+    assertEquals(option("diagonals", node(Shape.ellipse)), Effect.Applies)
+    assertEquals(option("rounded", node(Shape.diamond)), Effect.Applies)
+
   test("a selection applies when one element applies, with a note"):
     val s = Settings.effect(Kind.Node, Orientation, List(node(Shape.box), node(Shape.ellipse)))
     assertEquals(s.effect, Effect.Applies)

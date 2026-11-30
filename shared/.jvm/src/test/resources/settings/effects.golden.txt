@@ -841,6 +841,8 @@ node label                   | neato auto dot shape=ellipse text        | applie
 node label                   | patchwork auto dot shape=box text        | applies
 node label                   | neato manual dot shape=box text          | applies
 node label                   | mermaid auto dot shape=box text          | applies
+node label                   | mermaid auto dot shape=ellipse text      | applies
+node label                   | mermaid auto dot shape=diamond text      | applies
 node label                   | 3d auto dot shape=box text               | applies
 node label                   | dot auto dot shape=box no-text           | applies
 node label                   | mermaid auto flowchart shape=box text    | applies
@@ -868,6 +870,8 @@ node shape                   | neato auto dot shape=ellipse text        | applie
 node shape                   | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the shape.
 node shape                   | neato manual dot shape=box text          | applies
 node shape                   | mermaid auto dot shape=box text          | applies
+node shape                   | mermaid auto dot shape=ellipse text      | applies
+node shape                   | mermaid auto dot shape=diamond text      | applies
 node shape                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node shape                   | dot auto dot shape=box no-text           | applies
 node shape                   | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the shapes of a Mermaid flowchart with their Mermaid names.
@@ -895,6 +899,8 @@ node mermaid_shape           | neato auto dot shape=ellipse text        | inacti
 node mermaid_shape           | patchwork auto dot shape=box text        | inactive [RemoveValue] A DOT source has no Mermaid shapes.
 node mermaid_shape           | neato manual dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
 node mermaid_shape           | mermaid auto dot shape=box text          | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | mermaid auto dot shape=ellipse text      | inactive [RemoveValue] A DOT source has no Mermaid shapes.
+node mermaid_shape           | mermaid auto dot shape=diamond text      | inactive [RemoveValue] A DOT source has no Mermaid shapes.
 node mermaid_shape           | 3d auto dot shape=box text               | inactive [RemoveValue] A DOT source has no Mermaid shapes.
 node mermaid_shape           | dot auto dot shape=box no-text           | inactive [RemoveValue] A DOT source has no Mermaid shapes.
 node mermaid_shape           | mermaid auto flowchart shape=box text    | applies
@@ -922,6 +928,8 @@ node cornerstyle             | neato auto dot shape=ellipse text        | applie
 node cornerstyle             | patchwork auto dot shape=box text        | applies
 node cornerstyle             | neato manual dot shape=box text          | applies
 node cornerstyle             | mermaid auto dot shape=box text          | applies
+node cornerstyle             | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the rounded corners only on a box.
+node cornerstyle             | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the rounded corners only on a box.
 node cornerstyle             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node cornerstyle             | dot auto dot shape=box no-text           | applies
 node cornerstyle             | mermaid auto flowchart shape=box text    | applies
@@ -949,6 +957,8 @@ node cornerstyle=rounded     | neato auto dot shape=ellipse text        | inacti
 node cornerstyle=rounded     | patchwork auto dot shape=box text        | applies
 node cornerstyle=rounded     | neato manual dot shape=box text          | applies
 node cornerstyle=rounded     | mermaid auto dot shape=box text          | applies
+node cornerstyle=rounded     | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the rounded corners only on a box.
+node cornerstyle=rounded     | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid draws the rounded corners only on a box.
 node cornerstyle=rounded     | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node cornerstyle=rounded     | dot auto dot shape=box no-text           | applies
 node cornerstyle=rounded     | mermaid auto flowchart shape=box text    | applies
@@ -975,10 +985,12 @@ node cornerstyle=diagonals   | neato auto dot shape=box text            | applie
 node cornerstyle=diagonals   | neato auto dot shape=ellipse text        | applies
 node cornerstyle=diagonals   | patchwork auto dot shape=box text        | applies
 node cornerstyle=diagonals   | neato manual dot shape=box text          | applies
-node cornerstyle=diagonals   | mermaid auto dot shape=box text          | applies
+node cornerstyle=diagonals   | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (diagonals).
+node cornerstyle=diagonals   | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (diagonals).
+node cornerstyle=diagonals   | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (diagonals).
 node cornerstyle=diagonals   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node cornerstyle=diagonals   | dot auto dot shape=box no-text           | applies
-node cornerstyle=diagonals   | mermaid auto flowchart shape=box text    | applies
+node cornerstyle=diagonals   | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (diagonals).
 node cornerstyle=diagonals   | neato manual flowchart shape=box text    | applies
 node cornerstyle=diagonals   | dot auto flowchart shape=box text        | applies
 node fillcolor               | dot auto dot shape=box text              | applies
@@ -1003,6 +1015,8 @@ node fillcolor               | neato auto dot shape=ellipse text        | applie
 node fillcolor               | patchwork auto dot shape=box text        | applies
 node fillcolor               | neato manual dot shape=box text          | applies
 node fillcolor               | mermaid auto dot shape=box text          | applies
+node fillcolor               | mermaid auto dot shape=ellipse text      | applies
+node fillcolor               | mermaid auto dot shape=diamond text      | applies
 node fillcolor               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node fillcolor               | dot auto dot shape=box no-text           | applies
 node fillcolor               | mermaid auto flowchart shape=box text    | applies
@@ -1030,6 +1044,8 @@ node color                   | neato auto dot shape=ellipse text        | applie
 node color                   | patchwork auto dot shape=box text        | applies
 node color                   | neato manual dot shape=box text          | applies
 node color                   | mermaid auto dot shape=box text          | applies
+node color                   | mermaid auto dot shape=ellipse text      | applies
+node color                   | mermaid auto dot shape=diamond text      | applies
 node color                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node color                   | dot auto dot shape=box no-text           | applies
 node color                   | mermaid auto flowchart shape=box text    | applies
@@ -1057,6 +1073,8 @@ node borderstyle             | neato auto dot shape=ellipse text        | applie
 node borderstyle             | patchwork auto dot shape=box text        | applies
 node borderstyle             | neato manual dot shape=box text          | applies
 node borderstyle             | mermaid auto dot shape=box text          | applies
+node borderstyle             | mermaid auto dot shape=ellipse text      | applies
+node borderstyle             | mermaid auto dot shape=diamond text      | applies
 node borderstyle             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node borderstyle             | dot auto dot shape=box no-text           | applies
 node borderstyle             | mermaid auto flowchart shape=box text    | applies
@@ -1084,6 +1102,8 @@ node penwidth                | neato auto dot shape=ellipse text        | applie
 node penwidth                | patchwork auto dot shape=box text        | applies
 node penwidth                | neato manual dot shape=box text          | applies
 node penwidth                | mermaid auto dot shape=box text          | applies
+node penwidth                | mermaid auto dot shape=ellipse text      | applies
+node penwidth                | mermaid auto dot shape=diamond text      | applies
 node penwidth                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node penwidth                | dot auto dot shape=box no-text           | applies
 node penwidth                | mermaid auto flowchart shape=box text    | applies
@@ -1111,6 +1131,8 @@ node labelloc                | neato auto dot shape=ellipse text        | applie
 node labelloc                | patchwork auto dot shape=box text        | applies
 node labelloc                | neato manual dot shape=box text          | applies
 node labelloc                | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node labelloc                | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node labelloc                | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node labelloc                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node labelloc                | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
 node labelloc                | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
@@ -1138,6 +1160,8 @@ node fontcolor               | neato auto dot shape=ellipse text        | applie
 node fontcolor               | patchwork auto dot shape=box text        | applies
 node fontcolor               | neato manual dot shape=box text          | applies
 node fontcolor               | mermaid auto dot shape=box text          | applies
+node fontcolor               | mermaid auto dot shape=ellipse text      | applies
+node fontcolor               | mermaid auto dot shape=diamond text      | applies
 node fontcolor               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node fontcolor               | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
 node fontcolor               | mermaid auto flowchart shape=box text    | applies
@@ -1165,6 +1189,8 @@ node fontname                | neato auto dot shape=ellipse text        | applie
 node fontname                | patchwork auto dot shape=box text        | applies
 node fontname                | neato manual dot shape=box text          | applies
 node fontname                | mermaid auto dot shape=box text          | applies
+node fontname                | mermaid auto dot shape=ellipse text      | applies
+node fontname                | mermaid auto dot shape=diamond text      | applies
 node fontname                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node fontname                | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
 node fontname                | mermaid auto flowchart shape=box text    | applies
@@ -1192,6 +1218,8 @@ node fontsize                | neato auto dot shape=ellipse text        | applie
 node fontsize                | patchwork auto dot shape=box text        | applies
 node fontsize                | neato manual dot shape=box text          | applies
 node fontsize                | mermaid auto dot shape=box text          | applies
+node fontsize                | mermaid auto dot shape=ellipse text      | applies
+node fontsize                | mermaid auto dot shape=diamond text      | applies
 node fontsize                | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node fontsize                | dot auto dot shape=box no-text           | inactive [RemoveValue] There is no text.
 node fontsize                | mermaid auto flowchart shape=box text    | applies
@@ -1219,6 +1247,8 @@ node invisiblestyle          | neato auto dot shape=ellipse text        | applie
 node invisiblestyle          | patchwork auto dot shape=box text        | applies
 node invisiblestyle          | neato manual dot shape=box text          | applies
 node invisiblestyle          | mermaid auto dot shape=box text          | applies
+node invisiblestyle          | mermaid auto dot shape=ellipse text      | applies
+node invisiblestyle          | mermaid auto dot shape=diamond text      | applies
 node invisiblestyle          | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node invisiblestyle          | dot auto dot shape=box no-text           | applies
 node invisiblestyle          | mermaid auto flowchart shape=box text    | applies
@@ -1246,6 +1276,8 @@ node xlabel                  | neato auto dot shape=ellipse text        | applie
 node xlabel                  | patchwork auto dot shape=box text        | applies
 node xlabel                  | neato manual dot shape=box text          | applies
 node xlabel                  | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node xlabel                  | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node xlabel                  | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node xlabel                  | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node xlabel                  | dot auto dot shape=box no-text           | applies
 node xlabel                  | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
@@ -1273,6 +1305,8 @@ node sides                   | neato auto dot shape=ellipse text        | inacti
 node sides                   | patchwork auto dot shape=box text        | inactive [RemoveValue] The box shape does not read the sides.
 node sides                   | neato manual dot shape=box text          | inactive [RemoveValue] The box shape does not read the sides.
 node sides                   | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node sides                   | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node sides                   | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node sides                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node sides                   | dot auto dot shape=box no-text           | inactive [RemoveValue] The box shape does not read the sides.
 node sides                   | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
@@ -1300,6 +1334,8 @@ node regular                 | neato auto dot shape=ellipse text        | applie
 node regular                 | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the Regular setting.
 node regular                 | neato manual dot shape=box text          | applies
 node regular                 | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node regular                 | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node regular                 | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node regular                 | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node regular                 | dot auto dot shape=box no-text           | applies
 node regular                 | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
@@ -1327,6 +1363,8 @@ node orientation             | neato auto dot shape=ellipse text        | inacti
 node orientation             | patchwork auto dot shape=box text        | applies
 node orientation             | neato manual dot shape=box text          | applies
 node orientation             | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node orientation             | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node orientation             | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node orientation             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node orientation             | dot auto dot shape=box no-text           | applies
 node orientation             | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
@@ -1354,6 +1392,8 @@ node peripheries             | neato auto dot shape=ellipse text        | applie
 node peripheries             | patchwork auto dot shape=box text        | applies
 node peripheries             | neato manual dot shape=box text          | applies
 node peripheries             | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node peripheries             | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node peripheries             | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node peripheries             | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node peripheries             | dot auto dot shape=box no-text           | applies
 node peripheries             | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
@@ -1381,6 +1421,8 @@ node fixedsize               | neato auto dot shape=ellipse text        | applie
 node fixedsize               | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the fixed size.
 node fixedsize               | neato manual dot shape=box text          | applies
 node fixedsize               | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node fixedsize               | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node fixedsize               | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node fixedsize               | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node fixedsize               | dot auto dot shape=box no-text           | applies
 node fixedsize               | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
@@ -1408,6 +1450,8 @@ node width                   | neato auto dot shape=ellipse text        | applie
 node width                   | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the width.
 node width                   | neato manual dot shape=box text          | applies
 node width                   | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node width                   | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node width                   | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node width                   | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node width                   | dot auto dot shape=box no-text           | applies
 node width                   | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
@@ -1435,6 +1479,8 @@ node height                  | neato auto dot shape=ellipse text        | applie
 node height                  | patchwork auto dot shape=box text        | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the height.
 node height                  | neato manual dot shape=box text          | applies
 node height                  | mermaid auto dot shape=box text          | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node height                  | mermaid auto dot shape=ellipse text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+node height                  | mermaid auto dot shape=diamond text      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
 node height                  | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node height                  | dot auto dot shape=box no-text           | applies
 node height                  | mermaid auto flowchart shape=box text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
@@ -1462,6 +1508,8 @@ node URL                     | neato auto dot shape=ellipse text        | applie
 node URL                     | patchwork auto dot shape=box text        | applies
 node URL                     | neato manual dot shape=box text          | applies
 node URL                     | mermaid auto dot shape=box text          | applies
+node URL                     | mermaid auto dot shape=ellipse text      | applies
+node URL                     | mermaid auto dot shape=diamond text      | applies
 node URL                     | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node URL                     | dot auto dot shape=box no-text           | applies
 node URL                     | mermaid auto flowchart shape=box text    | applies
