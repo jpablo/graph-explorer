@@ -1,0 +1,165 @@
+package org.jpablo.graphexplorer.gxcore.extract
+
+/** The parameters of an extracted type hierarchy. The DOT file keeps them in graph attributes, so `gx extract
+  * <file>` can make the file again with no other argument.
+  *
+  * @param semanticdb    the folder that holds `META-INF/semanticdb`. In the file it is relative to the folder of the
+  *   file, with `/`.
+  * @param packagePrefix the package of the view. A type is in it when its name starts with the package.
+  * @param focus         the type that the view starts from: the view has it, its ancestors and its descendants.
+  */
+final case class TypeHierarchyParams(
+    semanticdb:    String,
+    packagePrefix: Option[String] = None,
+    focus:         Option[String] = None
+) derives CanEqual:
+
+  def attributes: Vector[(String, String)] =
+    Vector(TypeHierarchyParams.ExtractAttr -> TypeHierarchyParams.Notation, TypeHierarchyParams.SemanticdbAttr -> semanticdb) ++
+      packagePrefix.map(TypeHierarchyParams.PackageAttr -> _) ++
+      focus.map(TypeHierarchyParams.FocusAttr -> _)
+
+object TypeHierarchyParams:
+  val Notation       = "type-hierarchy"
+  val ExtractAttr    = "gx_extract"
+  val SemanticdbAttr = "gx_semanticdb"
+  val PackageAttr    = "gx_package"
+  val FocusAttr      = "gx_focus"
+
+  /** The parameters in the graph attributes of a file. A file with no `gx_extract` is not an extracted diagram. */
+  def fromAttributes(attrs: Map[String, String]): Either[String, TypeHierarchyParams] =
+    attrs.get(ExtractAttr) match
+      case None => Left(s"it has no $ExtractAttr attribute, so gx extract did not make it")
+      case Some(Notation) =>
+        attrs.get(SemanticdbAttr) match
+          case None             => Left(s"it has no $SemanticdbAttr attribute")
+          case Some(semanticdb) => Right(TypeHierarchyParams(semanticdb, attrs.get(PackageAttr), attrs.get(FocusAttr)))
+      case Some(other) => Left(s"its notation '$other' is not one that gx extract knows ($Notation)")
+
+/** A DOT view of an extracted type hierarchy, in the type hierarchy notation (ADR 0006).
+  *
+  *   - The scope is the package of the view, or all the types. A focus keeps the focus, its ancestors and its
+  *     descendants in the scope.
+  *   - A parent outside the scope is a node with `external="true"`. It keeps its kind when the project defines it.
+  *   - The view drops each parent that every type has or that says nothing about the design ([[Noise]]), and then
+  *     each type with no arrow. It counts the types that it drops.
+  *   - A view of more than one package puts each package in a group.
+  *   - The ids are the full names, so the hidden elements and the layout of the file stay valid after a new run. The
+  *     order of the text is the order of the ids, so the same data gives the same text.
+  */
+object TypeHierarchyView:
+
+  val ArrowKinds: Set[String] = Set("extends", "self-type", "alias-of", "instance")
+  val GroupKind               = "package"
+
+  /** The parents and the type classes that say nothing about the design of a program. */
+  val Noise: Set[String] = Set(
+    "java.lang.Object",
+    "java.lang.Enum",
+    "java.lang.Record",
+    "java.io.Serializable",
+    "scala.Any",
+    "scala.AnyRef",
+    "scala.Matchable",
+    "scala.Product",
+    "scala.Equals",
+    "scala.Serializable",
+    "scala.reflect.Enum",
+    "scala.CanEqual"
+  )
+
+  def isNoise(name: String): Boolean = Noise(name) || name.startsWith("scala.deriving.Mirror")
+
+  /** The text of the view, and its counts. `isolated` is the number of types in the scope that have no arrow, and
+    * that the view does not draw.
+    */
+  final case class View(text: String, types: Int, arrows: Int, isolated: Int) derives CanEqual
+
+  private final case class Arrow(tail: String, head: String, kind: String) derives CanEqual
+
+  def render(extracted: Extracted, params: TypeHierarchyParams): Either[String, View] =
+    // A parent, an alias target and a type class are never an object, so their names are the ids of classes.
+    val classes = extracted.types.filterNot(_.kind == TypeEntry.ObjectKind).map(t => t.name -> t).toMap
+    val inScope = params.packagePrefix.fold(extracted.types): p =>
+      extracted.types.filter(t => t.name.startsWith(p + ".") || t.name == p)
+    for
+      _     <- Either.cond(inScope.nonEmpty, (), params.packagePrefix.fold("the SemanticDB data has no type")(p => s"no type is in the package $p"))
+      focus <- params.focus.fold(Right(None))(f => findFocus(extracted.types, f).map(Some(_)))
+    yield
+      val selected = focus.fold(inScope)(f => withRelatives(f, inScope, classes))
+      val selectedNames = selected.map(_.name).toSet
+      val arrows = (selected.flatMap(arrowsOf) ++ extracted.instances.collect {
+        case i if selectedNames(i.of) && classes.contains(i.of) && !isNoise(i.typeClass) => Arrow(i.of, i.typeClass, "instance")
+      }).distinct.sortBy(a => (a.tail, a.kind, a.head))
+      val connected = arrows.flatMap(a => Vector(a.tail, a.head)).toSet
+      val drawn     = selected.filter(t => connected(t.id) || focus.contains(t)).sortBy(_.id)
+      val drawnIds  = drawn.map(_.id).toSet
+      val external  = arrows.map(_.head).filterNot(drawnIds).distinct.sorted
+      View(text(params, focus, drawn, external, arrows, classes), drawn.size + external.size, arrows.size, selected.size - drawn.size)
+
+  /** The type with the full name `name`, or else the one type with the simple name `name`. */
+  private def findFocus(types: Vector[TypeEntry], name: String): Either[String, TypeEntry] =
+    types.filter(_.name == name) match
+      case Vector(one) => Right(one)
+      case _ =>
+        types.filter(_.simpleName == name) match
+          case Vector(one) => Right(one)
+          case Vector()    => Left(s"no type is named $name")
+          case many        => Left(s"more than one type is named $name: ${many.map(_.name).mkString(", ")}. Give the full name.")
+
+  /** The focus, its ancestors and its descendants. The ancestors come from all the types, and the descendants from
+    * the scope.
+    */
+  private def withRelatives(focus: TypeEntry, scope: Vector[TypeEntry], classes: Map[String, TypeEntry]): Vector[TypeEntry] =
+    def ancestors(t: TypeEntry, seen: Set[String]): Set[String] =
+      t.parents.filterNot(seen).foldLeft(seen): (acc, p) =>
+        classes.get(p).fold(acc + p)(parent => ancestors(parent, acc + p))
+    val above      = ancestors(focus, Set.empty)
+    val below      = scope.filter(t => t != focus && ancestors(t, Set.empty).contains(focus.name))
+    val aboveTypes = above.toVector.flatMap(classes.get)
+    (Vector(focus) ++ aboveTypes ++ below).distinctBy(_.id)
+
+  private def arrowsOf(t: TypeEntry): Vector[Arrow] =
+    t.parents.filterNot(isNoise).map(Arrow(t.id, _, "extends")) ++
+      t.selfTypes.filterNot(isNoise).map(Arrow(t.id, _, "self-type")) ++
+      t.aliasOf.filterNot(isNoise).map(Arrow(t.id, _, "alias-of"))
+
+  // ------------------------------------------------------------ text
+
+  private def q(s: String): String = "\"" + s.replace("\"", "\\\"") + "\""
+
+  private def text(
+      params:   TypeHierarchyParams,
+      focus:    Option[TypeEntry],
+      drawn:    Vector[TypeEntry],
+      external: Vector[String],
+      arrows:   Vector[Arrow],
+      classes:  Map[String, TypeEntry]
+  ): String =
+    val title = focus.map(_.name).orElse(params.packagePrefix).fold("Type hierarchy")(s => s"Type hierarchy of $s")
+    val b     = StringBuilder()
+    b ++= s"digraph ${q("type-hierarchy")} {\n"
+    b ++= s"  notation=${q(TypeHierarchyParams.Notation)}\n"
+    b ++= s"  label=${q(title)}\n"
+    b ++= "  labelloc=\"t\"\n"
+    for (k, v) <- params.attributes do b ++= s"  $k=${q(v)}\n"
+
+    def node(t: TypeEntry, indent: String): Unit =
+      val sealedAttr = if t.isSealed then " sealed=\"true\"" else ""
+      val focusAttr  = if focus.contains(t) then " focus=\"true\"" else ""
+      b ++= s"$indent${q(t.id)} [label=${q(t.simpleName)} kind=${q(t.kind)}$sealedAttr$focusAttr]\n"
+
+    val packages = drawn.groupBy(_.packageName)
+    if packages.sizeIs > 1 then
+      for (pkg, types) <- packages.toVector.sortBy(_._1) do
+        b ++= s"  subgraph ${q(s"cluster_$pkg")} {\n    kind=${q(GroupKind)}\n    label=${q(pkg)}\n"
+        types.foreach(node(_, "    "))
+        b ++= "  }\n"
+    else drawn.foreach(node(_, "  "))
+
+    for e <- external do
+      val kind = classes.get(e).fold("")(t => s" kind=${q(t.kind)}")
+      b ++= s"  ${q(e)} [label=${q(e.substring(e.lastIndexOf('.') + 1))}$kind external=\"true\"]\n"
+    for a <- arrows do b ++= s"  ${q(a.tail)} -> ${q(a.head)} [kind=${q(a.kind)}]\n"
+    b ++= "}\n"
+    b.toString

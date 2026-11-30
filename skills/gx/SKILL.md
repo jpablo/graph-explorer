@@ -60,13 +60,14 @@ Do not run a read command only to check the file. For a Mermaid type that is not
 flowchart, that check stops with exit 4, and the exit 4 does not mean that the file has an
 error (see above).
 
-## Four kinds of command
+## Five kinds of command
 
 | Kind | Commands | Writes | Needs a desktop |
 |---|---|---|---|
 | Read | `nodes`, `arrows`, `groups`, `attrs` | nothing | no |
 | Change | `set`, `reset`, `group`, `ungroup`, `combine-record`, `split-record`, `transpose-record` | the **file** | no |
 | Metadata | `hide`, `unhide`, `collapse`, `expand`, `tag`, `untag`, `note`, `lock`, `unlock`, `info`, `ls`, `add`, `remove` | the **library**, never the file | no |
+| Extract | `extract` | a **new file** or a file that `gx extract` made, and the lock in the library | no |
 | Desktop | `open`, `select`, `selection`, `fit` | nothing | **yes** |
 
 Add `--json` to each command that prints a result. Parse the JSON, not the columns. The
@@ -225,6 +226,33 @@ gx: /path/arch.dot is locked, so gx did not write it. To remove the lock, run: g
 **The lock is a decision of the user. Report the refusal, and ask before you run
 `gx unlock`.** Ask also before you change the text of the file yourself. The read commands
 and the metadata commands work on a locked file. `gx info <file> --json` gives `"locked"`.
+
+## Make a diagram from code (extracted diagrams)
+
+`gx extract` writes a diagram from the compiler data of a code base. The first notation is
+the type hierarchy of a Scala project, from its SemanticDB:
+
+```bash
+# The project must write SemanticDB. For sbt, one time:
+sbt --client "set ThisBuild / semanticdbEnabled := true; compile"
+
+gx extract types.dot --notation type-hierarchy \
+  --semanticdb target/out/jvm/scala-3.7.1/shared/meta --package org.example.model
+gx extract types.dot                    # later: run again, with the parameters in the file
+gx extract types.dot --focus Shape      # a flag replaces the parameter in the file
+```
+
+- `--semanticdb` is the folder that holds `META-INF/semanticdb`. sbt 2 writes it next to the
+  classes of each module (`.../<module>/meta`).
+- `--package P` keeps the types of the package `P`. `--focus T` keeps the type `T`, its
+  ancestors and its descendants (a full name, or a simple name that one type has).
+- The file keeps the parameters in graph attributes (`gx_extract`, `gx_semanticdb`,
+  `gx_package`, `gx_focus`), so a run needs only the file.
+- The library locks the file, so each change command refuses it. `gx extract` writes it again,
+  because the lock says that a person must not edit it. **gx extract writes only a new file
+  or a file that it made.** Do not edit an extracted file: hide, tag, or note it instead (the
+  metadata stays after each run).
+- A type with no arrow in the view is not drawn. The output counts it (`isolated`).
 
 ## Remember about a diagram (metadata)
 

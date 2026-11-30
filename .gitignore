@@ -49,6 +49,8 @@ bin/
 #app
 .type-explorer/
 *.semanticdb
+# The tests of the SemanticDB reader (gx-core) need this compiler output.
+!gx-core/jvm/src/test/resources/semanticdb-fixture/meta/**/*.semanticdb
 
 out/
 .aider*

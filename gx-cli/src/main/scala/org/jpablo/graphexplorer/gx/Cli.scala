@@ -13,6 +13,7 @@ import org.jpablo.graphexplorer.gxcore.command.{
   SourceCommand,
   SourceCommands
 }
+import org.jpablo.graphexplorer.gxcore.extract.{SdbDocument, SemanticDb, TypeHierarchyExtractor, TypeHierarchyParams, TypeHierarchyView}
 import org.jpablo.graphexplorer.gxcore.fs.*
 import org.jpablo.graphexplorer.gxcore.model.{Board, ContentHash, DiagramLayout, DiagramMetadata, LibraryEntry}
 import org.jpablo.graphexplorer.gxcore.rpc.ChannelError
@@ -36,6 +37,7 @@ import org.jpablo.graphexplorer.viewer.models.{
 import java.nio.file.{Files, Path}
 import scala.collection.immutable.VectorMap
 import scala.collection.mutable
+import scala.jdk.CollectionConverters.*
 import scala.util.control.NonFatal
 
 /** The `gx` command surface (plan §2).
@@ -101,6 +103,10 @@ object Cli:
       |  gx selection [--json]              what is selected, and in which diagram
       |  gx fit       <file>                show the whole diagram
       |
+      |Make a diagram from code (gx writes the file, and the library locks it)
+      |  gx extract <file> --notation type-hierarchy --semanticdb <dir> [--package P] [--focus T]
+      |  gx extract <file>                  run again, with the parameters in the file
+      |
       |A board file (.gxboard) shows many diagrams. open, fit and the library
       |commands take it. The commands that read elements refuse it.
       |
@@ -158,6 +164,14 @@ object Cli:
     Command("ls", "gx ls [--tag T] [--json]", Json, Set("tag"), true, ls),
     Command("add", "gx add <file>... [--json]", Json, Set.empty, true, add),
     Command("remove", "gx remove <file>... [--json]", Json, Set.empty, true, remove),
+    Command(
+      "extract",
+      "gx extract <file> [--notation type-hierarchy --semanticdb <dir>] [--package P] [--focus T] [--json]",
+      Json,
+      Set("notation", "semanticdb", "package", "focus"),
+      true,
+      extract
+    ),
     Command("open", "gx open <file> [--json]", Json, Set.empty, false, open),
     Command("select", "gx select <file> <element>... [--json]", Json, Set.empty, false, select),
     Command("selection", "gx selection [--json]", Json, Set.empty, false, selection),
@@ -1354,6 +1368,168 @@ object Cli:
   private def files(command: Command, args: Args, env: CliEnv): Either[Int, Vector[Path]] =
     if args.positional.isEmpty then Left(usage(command, s"${command.name} needs at least one <file>", env))
     else eachOrStop(args.positional)(checkPolicy(_, env)).map(_.distinct)
+
+  // ----------------------------------------------------------- extract
+
+  /** `extract` makes a diagram from compiler data (ADR 0006, D10 of `docs/plan-notations.md`): a DOT file that the
+    * library locks. The file keeps the parameters of the run in graph attributes (`gx_extract`, `gx_semanticdb`,
+    * ...), so `gx extract <file>` makes it again. A flag replaces the parameter in the file.
+    *
+    * The lock refuses each change command, but not this one. The lock says that a person must not edit the file, and
+    * each run writes the whole file again. gx writes only a new file or a file that gx extract made, so a run cannot
+    * replace a diagram that a person wrote.
+    */
+  private def extract(command: Command, args: Args, env: CliEnv): Int =
+    val outcome =
+      for
+        path    <- fileArg(command, args, env).flatMap(requireDiagram(command, _, env)).flatMap(notLayoutFile(_, env))
+        _       <- Either.cond(args.positional.sizeIs == 1, (), usage(command, s"${command.name} takes exactly one <file>", env))
+        current <- extractedFile(path, env)
+        params  <- extractParams(command, path, current.map(_._2), args, env)
+        folder  <- semanticdbFolder(path, params, env)
+        docs    <- semanticdbDocuments(folder, env)
+        view <- TypeHierarchyView.render(TypeHierarchyExtractor.extract(docs), params).left.map: why =>
+          env.err(s"gx: $why")
+          ExitCode.Usage
+        written <- writeExtracted(path, current.map(_._1), view.text, env)
+        _       <- updateEntry(path, create = true, env)(MetadataCommands.run(_, MetadataCommand.Lock))
+      yield (path, written, view)
+    outcome match
+      case Left(code) => code
+      case Right((path, (hash, changed), view)) =>
+        val counts = Vector("types" -> view.types, "arrows" -> view.arrows, "isolated" -> view.isolated)
+        if args.json then
+          val fields = Vector[(String, ujson.Value)]("path" -> path.toString, "hash" -> hash.hex, "changed" -> changed) ++
+            counts.map((k, v) => k -> ujson.Num(v))
+          env.out(ujson.Obj.from(fields).render(indent = 2))
+        else
+          val notes = Option.unless(changed)("unchanged").toVector ++ counts.map((k, v) => s"$k $v")
+          env.out((Vector(path.toString, hash.hex) ++ notes).mkString("  "))
+        ExitCode.Ok
+
+  /** The file and its parameters, when the file exists. A file that gx extract did not make is a refusal. */
+  private def extractedFile(path: Path, env: CliEnv): Either[Int, Option[(Document, TypeHierarchyParams)]] =
+    if !Files.exists(path) then Right(None)
+    else
+      Documents.read(path) match
+        case Left(err) =>
+          env.err(s"gx: cannot read $path: ${err.message}")
+          Left(ExitCode.InvalidPathOrPolicy)
+        case Right(doc) =>
+          val attrs = DiagramText
+            .parse(doc.text)
+            .toOption
+            .fold(Map.empty[String, String])(_.elements.graphAttributes.values.map((k, v) => k.value -> v.toString))
+          TypeHierarchyParams.fromAttributes(attrs) match
+            case Right(params) => Right(Some(doc -> params))
+            case Left(why) =>
+              env.err(
+                s"gx: $path exists, and $why. gx extract writes only a new file or a file that it made, " +
+                  "so it did not write it. Give a new file."
+              )
+              Left(ExitCode.InvalidPathOrPolicy)
+
+  /** The parameters of the run: the flags, and else the parameters in the file. A new file needs `--notation` and
+    * `--semanticdb`. The file keeps the SemanticDB folder relative to its own folder.
+    */
+  private def extractParams(
+      command: Command,
+      path:    Path,
+      stored:  Option[TypeHierarchyParams],
+      args:    Args,
+      env:     CliEnv
+  ): Either[Int, TypeHierarchyParams] =
+    val folder = args.value("semanticdb").map(raw => relativePath(path, env.cwd.resolve(raw))).orElse(stored.map(_.semanticdb))
+    args.value("notation") match
+      case Some(n) if n != TypeHierarchyParams.Notation =>
+        Left(usage(command, s"gx extract does not know the notation '$n'; it knows ${TypeHierarchyParams.Notation}", env))
+      case notation =>
+        (folder, stored.isDefined || notation.isDefined) match
+          case (Some(semanticdb), true) =>
+            Right(
+              TypeHierarchyParams(
+                semanticdb,
+                args.value("package").orElse(stored.flatMap(_.packagePrefix)),
+                args.value("focus").orElse(stored.flatMap(_.focus))
+              )
+            )
+          case _ =>
+            Left(usage(command, s"a new file needs --notation ${TypeHierarchyParams.Notation} and --semanticdb <dir>", env))
+
+  /** `target` relative to the folder of `file`, with `/`, when the two share a folder below the root. Else the
+    * absolute path: a relative path through the root breaks when the file moves, and two roots (two Windows drives)
+    * have no relative path.
+    */
+  private[gx] def relativePath(file: Path, target: Path): String =
+    val folder   = file.toAbsolutePath.normalize.getParent
+    val absolute = target.toAbsolutePath.normalize
+    val relative =
+      try
+        val r  = folder.relativize(absolute)
+        val up = r.iterator.asScala.takeWhile(_.toString == "..").size
+        Option.when(folder.getNameCount == 0 || up < folder.getNameCount)(r)
+      catch case _: IllegalArgumentException => None
+    relative.fold(absolute.toString)(r => if r.toString.isEmpty then "." else r.toString).replace('\\', '/')
+
+  private def semanticdbFolder(path: Path, params: TypeHierarchyParams, env: CliEnv): Either[Int, Path] =
+    checkPolicy(path.getParent.resolve(params.semanticdb).normalize.toString, env).flatMap: folder =>
+      if Files.isDirectory(folder) then Right(folder)
+      else
+        env.err(s"gx: the SemanticDB folder $folder does not exist")
+        Left(ExitCode.InvalidPathOrPolicy)
+
+  /** The SemanticDB documents of a folder. A file that is not SemanticDB is a warning. */
+  private def semanticdbDocuments(folder: Path, env: CliEnv): Either[Int, Vector[SdbDocument]] =
+    val read =
+      try Right(SemanticDb.read(folder))
+      catch case NonFatal(e) => Left(e.getMessage)
+    read match
+      case Left(why) =>
+        env.err(s"gx: cannot read the SemanticDB folder $folder: $why")
+        Left(ExitCode.InvalidPathOrPolicy)
+      case Right(result) =>
+        for (file, why) <- result.unreadable do env.err(s"gx: warning: gx does not use $file: $why")
+        if result.documents.nonEmpty then Right(result.documents)
+        else
+          env.err(
+            s"gx: $folder has no .semanticdb file. Compile the project with SemanticDB on, for example: " +
+              "sbt --client \"set ThisBuild / semanticdbEnabled := true; compile\". " +
+              "sbt writes the files to the meta folder next to the classes of each module."
+          )
+          Left(ExitCode.InvalidPathOrPolicy)
+
+  /** Write the file of an extracted diagram: make a new file, or write over the file that gx read. A text that is
+    * the same on disk writes nothing.
+    */
+  private def writeExtracted(
+      path:    Path,
+      current: Option[Document],
+      text:    String,
+      env:     CliEnv
+  ): Either[Int, (ContentHash, Boolean)] =
+    current match
+      case Some(doc) if LineEnding.sameOnDisk(doc.text, text) => Right(doc.hash -> false)
+      case Some(doc) =>
+        env.beforeWrite(path)
+        Documents.write(path, text, doc.hash) match
+          case Left(DocumentError.Conflict(_, expected, actual)) =>
+            env.audit.record(AuditEvent.Conflict(path.toString, expected, actual, "cli"))
+            env.err(s"gx: $path changed after gx read it, so gx did not write it. Run the command again.")
+            Left(ExitCode.Conflict)
+          case Left(err) =>
+            env.err(s"gx: cannot write $path: ${err.message}")
+            Left(ExitCode.InvalidPathOrPolicy)
+          case Right(written) =>
+            env.audit.record(AuditEvent.Written(path.toString, written.hash, "cli"))
+            Right(written.hash -> true)
+      case None =>
+        Documents.create(path, text) match
+          case Left(err) =>
+            env.err(s"gx: cannot write $path: ${err.message}")
+            Left(ExitCode.InvalidPathOrPolicy)
+          case Right(written) =>
+            env.audit.record(AuditEvent.Written(path.toString, written.hash, "cli"))
+            Right(written.hash -> true)
 
   // ----------------------------------------------------------- desktop
 

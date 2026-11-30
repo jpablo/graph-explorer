@@ -34,6 +34,10 @@ _Avoid_: backend, engine, format
 The choice of a person that Graph Explorer must not write to a data source.
 _Avoid_: read-only, pull mode
 
+**Extracted diagram**:
+A diagram whose source an extractor writes from a data source that Graph Explorer does not show, for example the type hierarchy that `gx extract` reads from the SemanticDB of a code base. The library locks it, and each run of the extractor writes the source again.
+_Avoid_: generated diagram
+
 **Board**:
 A file that puts many items on one canvas. A board refers to its diagrams, and does not contain them.
 _Avoid_: document, workspace, page, multi-diagram file

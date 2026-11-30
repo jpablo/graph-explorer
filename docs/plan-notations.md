@@ -1,6 +1,6 @@
 # Plan: notations and their extractors
 
-Status: in progress, on the branch `worktree-diagram-notations`. Steps 1 to 5 of section 3 are done (2026-11-29). The gallery has three type hierarchy examples (`viewer/src/main/resources/examples/notations/`). Decision: `docs/adr/0006-a-notation-gives-each-element-a-kind.md`. Terms: `CONTEXT.md`. Research: `docs/research/code-diagram-notations.md`, with its notes in `docs/research/code-diagram-notations-notes/`.
+Status: in progress, on the branch `worktree-diagram-notations`. Steps 1 to 6 of section 3 are done (2026-11-29). The gallery has three type hierarchy examples (`viewer/src/main/resources/examples/notations/`). Decision: `docs/adr/0006-a-notation-gives-each-element-a-kind.md`. Terms: `CONTEXT.md`. Research: `docs/research/code-diagram-notations.md`, with its notes in `docs/research/code-diagram-notations-notes/`.
 
 ## 1. Goal
 
@@ -32,7 +32,7 @@ The type hierarchy is the first notation, end to end. UML gives its meaning, com
 3. Done: show where each value comes from in the attribute panels (the notation or the source). A row with no source value shows the value of the notation, with a hollow ring and the note "From the <title> notation." A write puts only its own value into the source.
 4. Done: draw the legend overlay (`Legend` in `shared/`, `NotationLegend` in the viewer). It has one row for each kind and each modifier that the view shows, with a sample that the dot engine draws with the look of the notation. A hidden element adds no row. The row shows the look of the notation, also when a source attribute changes the look of an element.
 5. Done: the D8 spike on `shared/` (`docs/research/d8-tasty-query-vs-semanticdb.md`, code in `spike/d8-type-hierarchy/`). Both sources give the same type hierarchy. We selected SemanticDB: tasty-query reads TASTy only up to its own Scala version, and it needs the Scala library jars of the project.
-6. Add the type hierarchy extractor to `gx`. It reads SemanticDB, and it writes a locked DOT file with stable IDs.
+6. Done: `gx extract <file> --notation type-hierarchy --semanticdb <dir> [--package P] [--focus T]` (`gx-core/jvm/.../extract/`). It reads SemanticDB with a small protobuf reader and no new dependency, and it writes a locked DOT file. The ids are the full names of the types. The file keeps the parameters in graph attributes (`gx_extract`, `gx_semanticdb`, `gx_package`, `gx_focus`), so `gx extract <file>` makes it again. gx extract writes only a new file or a file that it made. SemanticDB does not keep the right side of an opaque type, so the extractor writes no `opaque-of` arrow.
 7. Add a `gx` export that writes the full attributes for plain Graphviz.
 
 After the type hierarchy: the call graph, the architecture notation at the module level, and the string diagram.
@@ -40,4 +40,3 @@ After the type hierarchy: the call graph, the architecture notation at the modul
 ## 4. Open questions
 
 - How does a Mermaid source name its notation?
-- Which command of `gx` runs an extractor, and how does the library keep its parameters?
