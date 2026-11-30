@@ -13,7 +13,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.TextUtils
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.logging.{Level, withLog}
-import org.jpablo.graphexplorer.viewer.notation.{LookValues, Notation}
+import org.jpablo.graphexplorer.viewer.notation.{Legend, LookValues, Notation}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ClientSize.Normal
 import org.jpablo.graphexplorer.viewer.state.mouseActions.{AddNewArrowOps, ArrowEndpoint, ExtendSelectionOps, MouseActionVar, MoveArrowEndpointOps}
@@ -216,6 +216,8 @@ case class ViewerState(
     * panels read the source values of `visibleGraph`.
     */
   val drawnGraph      = visibleGraph.map(Notation.drawn).distinct
+  /** The legend of the notation of the view: a row for each kind and each modifier that the view shows (ADR 0006). */
+  lazy val legend: Signal[Option[Legend]] = visibleGraph.map(Legend.of).distinct
   val currentFormat   = phases.currentFormat
   val formatSelection = phases.formatSelection
   val loadStatus      = phases.loadStatus

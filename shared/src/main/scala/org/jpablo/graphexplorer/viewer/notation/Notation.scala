@@ -88,7 +88,11 @@ object Notation:
   /** The element attribute that names the kind of an element. */
   val KindAttribute: AttributeId = AttributeId("kind")
 
-  val all: Seq[Notation] = Seq(TypeHierarchy.notation)
+  /** Lazy, because each notation object calls `Notation(...)`, and thus starts this object. A strict value read
+    * `TypeHierarchy.notation` while `TypeHierarchy` was not ready, and it held `null` when code used `TypeHierarchy`
+    * before `Notation`.
+    */
+  lazy val all: Seq[Notation] = Seq(TypeHierarchy.notation)
 
   def byId(id: String): Option[Notation] = all.find(_.id == id)
 

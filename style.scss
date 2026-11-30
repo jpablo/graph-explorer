@@ -1006,6 +1006,49 @@ svg {
   }
 }
 
+// The legend of the notation of the diagram (NotationLegend.scala), at the
+// bottom-right corner of the canvas area. It sits above the zoom bar, on the
+// line of the link strip at the bottom-left corner.
+.gx-notation-legend {
+  @apply absolute bottom-14 right-2 z-10 flex flex-col print:hidden;
+  @apply rounded-box border border-base-300 bg-base-100 shadow-md text-xs;
+  width: min(18rem, calc(100% - 1rem));
+  max-height: calc(100% - 8rem);
+
+  .gx-legend-head {
+    @apply flex items-center justify-between gap-2 px-2.5 py-1.5 font-semibold cursor-pointer rounded-box;
+
+    &:hover {
+      @apply bg-base-200;
+    }
+  }
+
+  .gx-legend-rows {
+    @apply flex flex-col gap-1.5 px-2.5 pb-2 overflow-y-auto min-h-0;
+  }
+
+  .gx-legend-row {
+    @apply flex items-center gap-2;
+  }
+
+  // One column for the samples, so the names align.
+  .gx-legend-sample {
+    @apply flex-none flex items-center justify-center w-16 min-h-6;
+  }
+
+  .gx-legend-text {
+    @apply flex flex-col min-w-0;
+  }
+
+  .gx-legend-name {
+    @apply font-mono font-semibold;
+  }
+
+  .gx-legend-meaning {
+    @apply leading-snug text-base-content/70;
+  }
+}
+
 #top-level {
   @apply bg-base-100 flex flex-col h-screen;
   position: relative;
