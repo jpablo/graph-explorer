@@ -1,6 +1,6 @@
 # Plan: notations and their extractors
 
-Status: in progress, on the branch `worktree-diagram-notations`. Steps 1 to 4 of section 3 are done (2026-11-29). The gallery has three type hierarchy examples (`viewer/src/main/resources/examples/notations/`). Decision: `docs/adr/0006-a-notation-gives-each-element-a-kind.md`. Terms: `CONTEXT.md`. Research: `docs/research/code-diagram-notations.md`, with its notes in `docs/research/code-diagram-notations-notes/`.
+Status: in progress, on the branch `worktree-diagram-notations`. Steps 1 to 5 of section 3 are done (2026-11-29). The gallery has three type hierarchy examples (`viewer/src/main/resources/examples/notations/`). Decision: `docs/adr/0006-a-notation-gives-each-element-a-kind.md`. Terms: `CONTEXT.md`. Research: `docs/research/code-diagram-notations.md`, with its notes in `docs/research/code-diagram-notations-notes/`.
 
 ## 1. Goal
 
@@ -17,7 +17,7 @@ Graph Explorer makes four predefined notations: architecture, type hierarchy, ca
 | D5. Engine | The `dot` port for all notations. Decide on elkjs later, when string diagrams with many ports show a real problem. |
 | D6. Mermaid | Stay on mermaid 11.12.0. The first version targets DOT only. An upgrade to Mermaid 12 is a separate task. |
 | D7. Legend | The app draws it as an overlay (ADR 0006). |
-| D8. Scala compiler data | Extract the type hierarchy of `shared/` with tasty-query and with SemanticDB. Compare the classpath setup, the time, and the fit in the native-image `gx`. Then select one. |
+| D8. Scala compiler data | SemanticDB (selected 2026-11-29, after the spike in `docs/research/d8-tasty-query-vs-semanticdb.md`). It has no Scala version coupling and needs no classpath. Decide again for the call graph, because tasty-query gives typed method bodies. |
 | D9. Other languages | Finish the Scala path first. Then call `ast-grep outline --json` as a subprocess. |
 | D10. Extracted diagrams | A DOT file that the library marks `locked`. Each run writes it again (ADR 0006). |
 | D11. View limits | None in the first version. Thus the `more` kind of the research proposal is not in the first version. |
@@ -31,8 +31,8 @@ The type hierarchy is the first notation, end to end. UML gives its meaning, com
 2. Done: make the viewer add the look of each kind when it draws a diagram that has a `notation` attribute (`Notation.drawn`). An attribute in the source wins. A `node [...]` default of the source also wins, because the load gives it to each node.
 3. Done: show where each value comes from in the attribute panels (the notation or the source). A row with no source value shows the value of the notation, with a hollow ring and the note "From the <title> notation." A write puts only its own value into the source.
 4. Done: draw the legend overlay (`Legend` in `shared/`, `NotationLegend` in the viewer). It has one row for each kind and each modifier that the view shows, with a sample that the dot engine draws with the look of the notation. A hidden element adds no row. The row shows the look of the notation, also when a source attribute changes the look of an element.
-5. Do the D8 spike on `shared/`, and select tasty-query or SemanticDB.
-6. Add the type hierarchy extractor to `gx`. It writes a locked DOT file with stable IDs.
+5. Done: the D8 spike on `shared/` (`docs/research/d8-tasty-query-vs-semanticdb.md`, code in `spike/d8-type-hierarchy/`). Both sources give the same type hierarchy. We selected SemanticDB: tasty-query reads TASTy only up to its own Scala version, and it needs the Scala library jars of the project.
+6. Add the type hierarchy extractor to `gx`. It reads SemanticDB, and it writes a locked DOT file with stable IDs.
 7. Add a `gx` export that writes the full attributes for plain Graphviz.
 
 After the type hierarchy: the call graph, the architecture notation at the module level, and the string diagram.

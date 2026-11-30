@@ -1,0 +1,3 @@
+# Build output of scala-cli.
+.scala-build/
+.bsp/
