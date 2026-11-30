@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.settings
 
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Layout, Shape}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, GraphType, Label, Layout, Shape}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 
 import java.io.File
@@ -141,6 +142,62 @@ object SettingsTable:
       nodeContext(Shape.box, text = "")
     )
 
+  private val auto = (d: Drawer) => Drawing(d, Mode.Auto)
+  private val port = auto(Drawer.GraphvizPort)
+
+  /** The theme of the app for the arrows of a directed graph: `dir=both`, `arrowhead=vee`, `arrowtail=none`. */
+  private lazy val arrowTheme: Map[AttributeId, String] =
+    ViewerGraph(tpe = GraphType.digraph).defaultEdgeTheme.values.map((k, v) => k -> v.toString)
+
+  /** The context of an arrow with the text `text` and the attributes `attrs`, after the theme of the app. */
+  def arrowContext(d: Drawing, text: String = "Arrow label", language: Language = Language.Dot, attrs: Seq[(String, String)] = Nil): Context =
+    val values = arrowTheme ++ Map(label -> text).filter(_._2.nonEmpty) ++ attrs.map((k, v) => AttributeId(k) -> v)
+    Context(Kind.Arrow, language, d.mode, d.drawer, values = values)
+
+  /** The contexts of the arrow toolbar: each drawer, the Manual mode, an arrow with no text and one with an external
+    * label only (Mermaid does not draw it), each direction, an arrow with no head, and a Mermaid flowchart.
+    */
+  val arrowContexts: List[Context] =
+    Drawer.all.map(d => arrowContext(auto(d))) ++ List(
+      arrowContext(manual),
+      arrowContext(port, text = ""),
+      arrowContext(port, text = "", attrs = List("xlabel" -> "X")),
+      arrowContext(auto(Drawer.Mermaid), text = "", attrs = List("xlabel" -> "X")),
+      arrowContext(port, attrs = List("dir" -> "forward")),
+      arrowContext(port, attrs = List("dir" -> "back")),
+      // An undirected graph: the theme of the app gives dir=none.
+      arrowContext(port, attrs = List("dir" -> "none")),
+      arrowContext(port, attrs = List("arrowhead" -> "none")),
+      arrowContext(auto(Drawer.Mermaid), language = Language.MermaidFlowchart),
+      arrowContext(manual, language = Language.MermaidFlowchart)
+    )
+
+  /** The contexts of an option of a row: each drawer and the Manual mode. Only the drawer changes the effect of an
+    * option from the effect of its row (Mermaid draws some ends and strokes only).
+    */
+  val optionContexts: List[Context] = Drawer.all.map(d => arrowContext(auto(d))) :+ arrowContext(manual)
+
+  /** The context of a group with the title `title`. */
+  def groupContext(d: Drawing, title: String = "Group label", cluster: Boolean = true, language: Language = Language.Dot): Context =
+    val values = Map(label -> title, Cluster.attrId -> cluster.toString)
+    Context(Kind.Group, language, d.mode, d.drawer, values = values)
+
+  /** The contexts of the group toolbar: each drawer, the Manual mode, a group with no title, a group that is not a
+    * cluster, and a Mermaid flowchart.
+    */
+  val groupContexts: List[Context] =
+    Drawer.all.map(d => groupContext(auto(d))) ++ List(
+      groupContext(manual),
+      groupContext(port, title = ""),
+      groupContext(port, cluster = false),
+      groupContext(auto(Drawer.GraphvizViz(Layout.neato)), cluster = false),
+      groupContext(auto(Drawer.GraphvizViz(Layout.patchwork)), title = ""),
+      groupContext(auto(Drawer.Mermaid), title = ""),
+      groupContext(auto(Drawer.Mermaid), cluster = false),
+      groupContext(auto(Drawer.Mermaid), language = Language.MermaidFlowchart),
+      groupContext(manual, language = Language.MermaidFlowchart)
+    )
+
   def describe(e: Effect): String = e match
     case Effect.Applies                => "applies"
     case Effect.Inactive(reason, fix)  =>
@@ -153,9 +210,14 @@ object SettingsTable:
   def render(): String =
     val rows =
       for
-        (settings, contexts) <- List(Settings.diagram -> diagramContexts, Settings.node -> nodeContexts)
+        (settings, contexts) <- List(
+                                  Settings.diagram -> diagramContexts,
+                                  Settings.node    -> nodeContexts,
+                                  Settings.arrow   -> arrowContexts,
+                                  Settings.group   -> groupContexts
+                                )
         s                    <- settings
-        c                    <- contexts
+        c                    <- if s.kind == Kind.Arrow && s.option.isDefined then optionContexts else contexts
       yield f"${s.name}%-28s | ${describe(c)}%-40s | ${describe(s.rule.effect(c))}"
     (header ++ rows).mkString("", "\n", "\n")
 

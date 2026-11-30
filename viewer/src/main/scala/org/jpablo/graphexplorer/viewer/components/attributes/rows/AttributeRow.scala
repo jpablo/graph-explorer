@@ -52,6 +52,13 @@ object AttributeRow:
 
   case class InputElement(element: ReactiveElement.Base, hidden: Signal[Boolean] = Signal.fromValue(false)) extends AttributeRow
 
+  /** True when the view hides each row of `rows`. A card of rows hides with them (ADR 0005): a trigger that opens an
+    * empty card reads as a broken control.
+    */
+  def allConcealed(rows: Seq[AttributeRow]): Signal[Boolean] =
+    if rows.isEmpty then Signal.fromValue(true)
+    else Signal.combineSeq(rows.map(_.concealed)).map(_.forall(identity)).distinct
+
   /** A named break in a list of rows: everything after it belongs to this section, until the
     * next one. Purely presentational — it carries no attribute — but it lives in the row list
     * because that is where the grouping decision belongs: beside the attributes it groups,

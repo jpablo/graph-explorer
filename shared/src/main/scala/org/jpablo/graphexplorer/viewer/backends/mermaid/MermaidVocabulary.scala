@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidShapeAttr
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Shape
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, Dir, Shape, Style}
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttributeId, AttributeUpdates}
 
 /** The node shapes of a Mermaid 11.12 flowchart, and the closest DOT form of each one.
@@ -312,6 +312,13 @@ object MermaidLinks:
 
   /** The DOT attribute that holds the length of a link. The app has no `DotAttribute` for it. */
   val MinLenAttr: AttributeId = AttributeId("minlen")
+
+  /** The DOT attributes of an arrow that give the facts of its link: the ends (`arrowhead`, `arrowtail` and `dir`, see
+    * `effectiveEdgeMarkers`), the stroke (`style`) and the length (`minlen`). The settings rules (`MermaidReads`) read
+    * this list.
+    */
+  val dotAttributes: Set[AttributeId] =
+    Set(ArrowHead.attrId, ArrowTail.attrId, Dir.attrId, Style.attrId, MinLenAttr)
 
   /** The DOT arrow type of an end, or `None` for the default arrow (`normal`). */
   def dotArrow(end: End): Option[String] = end match

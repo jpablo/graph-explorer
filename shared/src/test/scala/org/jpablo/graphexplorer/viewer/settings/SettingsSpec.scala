@@ -118,10 +118,11 @@ class SettingsSpec extends FunSuite:
     val s = Settings.effect(Kind.Node, Orientation, List(node(Shape.box), node(Shape.hexagon)))
     assertEquals(s, SelectionEffect(Effect.Applies, 0, 2))
 
-  test("an attribute with no entry in the registry gets its own facts: the constraint of an arrow"):
-    val arrow = Context(Kind.Arrow, Language.Dot, Mode.Auto, GraphvizViz(Layout.neato))
-    assert(!Settings.effect(Kind.Arrow, Constraint, List(arrow)).effect.applies)
-    assert(Settings.effect(Kind.Arrow, Constraint, List(arrow.copy(drawer = GraphvizPort))).effect.applies)
+  test("an attribute with no entry in the registry gets the facts of its kind: patchwork draws no arrows"):
+    val arrow = Context(Kind.Arrow, Language.Dot, Mode.Auto, GraphvizViz(Layout.patchwork))
+    assert(!Settings.all.exists(_.id.value == SameHead.attrId.value), "samehead is in the registry")
+    assert(!Settings.effect(Kind.Arrow, SameHead, List(arrow)).effect.applies)
+    assert(Settings.effect(Kind.Arrow, SameHead, List(arrow.copy(drawer = GraphvizPort))).effect.applies)
 
   test("the reasons name the drawer and the setting"):
     assertEquals(

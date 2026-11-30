@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.settings
 
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 
 /** The values that show the effect of a setting in a drawing. The oracle test draws the element with `base`, and
@@ -57,6 +58,78 @@ object Probe:
   def nodeText(shape: String, text: String, node: Seq[(String, String)], graph: Seq[(String, String)] = Nil): String =
     val g = graph.map((k, v) => s"  $k=${quote(v)}\n").mkString
     s"digraph G {\n$g  n [${attrs(("shape" -> shape) +: ("label" -> text) +: node)}]\n}\n"
+
+/** The texts of the probes of the arrows and the groups (ADR 0005, "Verification"). */
+object ElementProbe:
+  private def quote(v: String): String = "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+  private def attrs(as: Seq[(String, String)]): String = as.map((k, v) => s"$k=${quote(v)}").mkString(" ")
+
+  /** The nodes of a probe. */
+  private val nodes = List("a", "b", "c", "d")
+
+  /** The theme of the app for the arrows (`AttributesOps.defaultEdgeTheme`): a directed arrow has `dir=both`. */
+  def edgeTheme(directed: Boolean): List[(String, String)] =
+    ViewerGraph(tpe = GraphType.fromBoolean(directed)).defaultEdgeTheme.values.toList.map((k, v) => k.value -> v.toString)
+
+  /** The DOT text of a probe with the graph attributes `graph` and the lines `body`. In the Manual mode, the text has
+    * the graph attributes of the free layout and a pinned place for each node, as `FreeLayout.renderGraph` gives.
+    */
+  private def text(graph: Seq[(String, String)], body: Seq[String], directed: Boolean, manual: Boolean): String =
+    val graphAttrs = if manual then FreeLayoutAttributes.forRender(graph) else graph
+    val pins =
+      if !manual then Nil
+      else Probe.places.filter((n, _) => nodes.contains(n)).map((n, p) => s"$n [pos=${quote(s"${p._1},${p._2}!")}]")
+    val lines = graphAttrs.map((k, v) => s"$k=${quote(v)}") ++ pins ++ body
+    lines.mkString(if directed then "digraph G {\n  " else "graph G {\n  ", "\n  ", "\n}\n")
+
+  /** The DOT text of an arrow probe: the arrow `a -> b` with the attributes `arrow`, and three other arrows. The
+    * arrows have the theme of the app.
+    */
+  def arrowText(arrow: Seq[(String, String)], graph: Seq[(String, String)] = Nil, directed: Boolean = true, manual: Boolean = false): String =
+    val op    = if directed then "->" else "--"
+    val theme = s"edge [${attrs(edgeTheme(directed))}]"
+    val probe = if arrow.isEmpty then s"a $op b" else s"a $op b [${attrs(arrow)}]"
+    text(graph, List(theme, probe, s"a $op c", s"b $op d", s"c $op d", s"a $op d"), directed, manual)
+
+  /** The arrow attributes of the cases of an arrow probe, and whether the graph is directed: a label, no text, an
+    * external label only, each direction, an undirected graph, and the ends with no arrowhead.
+    */
+  val arrowCases: List[(List[(String, String)], Boolean)] =
+    val label = "label" -> "Arrow label"
+    List(
+      List(label)                                              -> true,
+      Nil                                                      -> true,
+      List("xlabel" -> "X")                                    -> true,
+      List(label, "dir" -> "forward")                          -> true,
+      List(label, "dir" -> "back")                             -> true,
+      List(label)                                              -> false,
+      List(label, "arrowhead" -> "none")                       -> true,
+      List(label, "arrowhead" -> "none", "arrowtail" -> "dot") -> true
+    )
+
+  /** The group attributes of the cases of a group probe: a cluster and a group that is not a cluster, with and without
+    * a title.
+    */
+  val groupCases: List[List[(String, String)]] =
+    for
+      cluster <- List("true", "false")
+      title   <- List(List("label" -> "Group label"), Nil)
+    yield ("cluster" -> cluster) :: title
+
+  /** `s` with only the probe values that the attributes `base` do not have already. None when no value is left: then
+    * a drawing cannot show the setting (for example the option `arrowhead=none` on an arrow with `arrowhead=none`).
+    */
+  def newValues(s: Setting, base: Seq[(String, String)]): Option[Setting] =
+    val values = s.probe.values.filterNot(_.forall(base.contains))
+    Option.when(values.nonEmpty)(s.copy(probe = s.probe.copy(values = values)))
+
+  /** The DOT text of a group probe: the group `k` of the nodes `a` and `b`, with the attributes `group`. The name `k`
+    * is not a cluster name, so the `cluster` value of `group` decides.
+    */
+  def groupText(group: Seq[(String, String)], graph: Seq[(String, String)] = Nil, manual: Boolean = false): String =
+    val g = group.map((k, v) => s"$k=${quote(v)}; ").mkString
+    text(graph, List(s"subgraph k { ${g}a; b }", "a -> b", "a -> c", "b -> d", "c -> d"), directed = true, manual)
 
 /** One setting that the UI offers: an attribute row of an element kind, or one option of the row.
   *
@@ -134,32 +207,97 @@ object Settings:
       n(URL, Probe("URL" -> "https://example.com"))
     )
 
-  val all: List[Setting] = diagram ++ node
+  /** The rows of the arrow toolbar, and the options of its Style, Head and Tail rows. Mermaid draws only some
+    * options of these rows (see [[MermaidReads.readsOption]]).
+    */
+  val arrow: List[Setting] =
+    def a(attr: DotAttribute[?], probe: Probe, option: Option[String] = None) = setting(Kind.Arrow, attr, probe, option)
+    def options[A](attr: DotAttributeEnum[A], values: Seq[A]) =
+      values.filter(_.toString != attr.default.toString).map(v => a(attr, Probe(attr.attrId.value -> v.toString), Some(v.toString)))
+    List(
+      a(Label, Probe("label" -> "Other text")),
+      a(Color, Probe("color" -> "red")),
+      a(EdgeStyle, Probe("style" -> "dashed", "style" -> "bold")),
+      a(PenWidth, Probe("penwidth" -> "3")),
+      a(Dir, Probe("dir" -> "forward", "dir" -> "back", "dir" -> "none")),
+      a(ArrowTail, Probe("arrowtail" -> "dot", "arrowtail" -> "box")),
+      a(ArrowHead, Probe("arrowhead" -> "dot")),
+      a(FontColor, Probe("fontcolor" -> "red")),
+      a(FontName, Probe("fontname" -> "Courier")),
+      a(FontSize, Probe("fontsize" -> "20")),
+      a(Decorate, Probe("decorate" -> "true")),
+      a(Constraint, Probe("constraint" -> "false")),
+      // twopi reads only weight=0: the arrow then does not count for the radial tree.
+      a(Weight, Probe("weight" -> "10", "weight" -> "0")),
+      a(ArrowSize, Probe("arrowsize" -> "2")),
+      a(XLabel, Probe("xlabel" -> "X", "xlabel" -> "Other text")),
+      a(URL, Probe("URL" -> "https://example.com")),
+      a(TailPort, Probe("tailport" -> "s", "tailport" -> "e")),
+      a(HeadPort, Probe("headport" -> "n", "headport" -> "w"))
+    ) ++ options(EdgeStyle, EdgeStyle.valuesWithLabel.map(_._2).toSeq) ++ options(ArrowHead, ArrowType.values.toSeq) ++
+      options(ArrowTail, ArrowType.values.toSeq)
+
+  /** The rows of the group toolbar. */
+  val group: List[Setting] =
+    def g(attr: DotAttribute[?], probe: Probe) = setting(Kind.Group, attr, probe)
+    List(
+      g(Label, Probe("label" -> "Other text")),
+      g(CornerStyle, Probe("style" -> "rounded")),
+      g(FillColor, Probe(Nil, List(List("style" -> "filled", "fillcolor" -> "red")))),
+      g(PenColor, Probe("pencolor" -> "red")),
+      g(BorderStyle, Probe("style" -> "dashed", "style" -> "dotted")),
+      g(PenWidth, Probe("penwidth" -> "3")),
+      g(ClusterLabelLoc, Probe("labelloc" -> "b")),
+      g(LabelJust, Probe("labeljust" -> "l", "labeljust" -> "r")),
+      g(FontColor, Probe("fontcolor" -> "red")),
+      g(FontName, Probe("fontname" -> "Courier")),
+      g(FontSize, Probe("fontsize" -> "20")),
+      g(InvisibleStyle, Probe("style" -> "invis")),
+      // One of the two values is the value of the group, and the other changes it.
+      g(Cluster, Probe("cluster" -> "true", "cluster" -> "false")),
+      g(Rank, Probe("rank" -> "same", "rank" -> "min")),
+      g(URL, Probe("URL" -> "https://example.com"))
+    )
+
+  val all: List[Setting] = diagram ++ node ++ arrow ++ group
 
   /** The structural rules: the kind of the element, and a diagram with a graph. */
   private def structural(kind: Kind): Rule =
     languages(Language.Dot, Language.MermaidFlowchart) && kinds(kind)
 
-  /** The rules of the Manual mode for a graph attribute (ADR 0004).
+  /** The rules of the Manual mode (ADR 0004).
     *
+    * For a graph attribute:
     *   - The free layout replaces or drops the attribute ([[FreeLayoutAttributes]]).
     *   - Else the engine of the free layout does not read it: the Manual mode places the nodes, and Arrange gives the
     *     engine of the source back. The facts of the attribute decide this, with the drawer of the Manual mode.
+    *
+    * For an attribute of an element, the free layout pins each node. Thus an attribute that the engine of the free
+    * layout does not read (for example the constraint of an arrow, or the rank of a group) is suspended in the same
+    * way: it only places the nodes in the other engines.
     */
   private def manual(kind: Kind, attr: DotAttribute[?], facts: Rule): Rule =
-    val id = attr.attrId.value
-    if kind != Kind.Diagram then always
-    else if FreeLayoutAttributes.replaced.exists(_._1 == id) then notManual(FreeLayoutAttributes.replacedReason(id))
-    else if FreeLayoutAttributes.dropped.contains(id) then notManual(FreeLayoutAttributes.droppedReason)
-    else
-      val inManual = Context(kind, Language.Dot, Mode.Auto, Drawer.ofEngine(FreeLayoutAttributes.engine))
-      if facts.check(inManual).exists(_.dim == Dim.Drawer) then notManual("The Manual mode places the nodes.")
-      else always
+    val id       = attr.attrId.value
+    val inManual = Context(kind, Language.Dot, Mode.Auto, Drawer.ofEngine(FreeLayoutAttributes.engine))
+    val placed   = facts.check(inManual).exists(_.dim == Dim.Drawer)
+    if kind == Kind.Diagram && FreeLayoutAttributes.replaced.exists(_._1 == id) then
+      notManual(FreeLayoutAttributes.replacedReason(id))
+    else if kind == Kind.Diagram && FreeLayoutAttributes.dropped.contains(id) then notManual(FreeLayoutAttributes.droppedReason)
+    else if placed then notManual("The Manual mode places the nodes.")
+    else always
 
-  /** The rule of Mermaid: Mermaid draws only the attributes that its printer writes ([[MermaidReads]]). */
-  private def mermaid(kind: Kind, attr: DotAttribute[?]): Rule =
-    if MermaidReads.reads(kind, attr.attrId) then always
-    else drawers(_ != Drawer.Mermaid, "this setting")
+  /** The rule of Mermaid: Mermaid draws only the attributes and the options that its printer writes
+    * ([[MermaidReads]]).
+    */
+  private def mermaid(kind: Kind, attr: DotAttribute[?], option: Option[String]): Rule =
+    val reads = option.fold(MermaidReads.reads(kind, attr.attrId))(o => MermaidReads.readsOption(kind, attr, o))
+    if reads then always
+    else drawers(_ != Drawer.Mermaid, option.fold("this setting")(o => s"this value ($o)"))
+
+  /** The facts of Graphviz for each setting of a kind: patchwork draws no arrows. */
+  private def kindFacts(kind: Kind): Rule = kind match
+    case Kind.Arrow => Rule.enginesDraw(_ != Layout.patchwork, "arrows")
+    case _          => always
 
   /** The rule of the 3D view: it draws the nodes, the arrows and their labels, and no other attribute. */
   private def threeD(attr: DotAttribute[?]): Rule =
@@ -169,9 +307,9 @@ object Settings:
     * the structural rules and its own facts (`DotAttribute.appliesWhen`).
     */
   def ruleOf(kind: Kind, attr: DotAttribute[?], option: Option[String] = None): Rule =
-    val facts = option.fold(attr.appliesWhen)(attr.optionAppliesWhen)
+    val facts = kindFacts(kind) && option.fold(attr.appliesWhenOn(kind))(attr.optionAppliesWhenOn(kind, _))
     if !all.exists(s => s.kind == kind && s.id.value == attr.attrId.value) then structural(kind) && facts
-    else structural(kind) && manual(kind, attr, facts) && facts && mermaid(kind, attr) && threeD(attr)
+    else structural(kind) && manual(kind, attr, facts) && facts && mermaid(kind, attr, option) && threeD(attr)
 
   /** The effect of a row on the elements of a selection, one context for each element (law 4). */
   def effect(kind: Kind, attr: DotAttribute[?], contexts: Seq[Context]): SelectionEffect =

@@ -94,7 +94,48 @@ class SettingsOracleSpec extends FunSuite:
     val fixed = portDefects.filterNot(d => mismatches.exists(_.startsWith(d)))
     assert(fixed.isEmpty, s"the port draws these cases as Graphviz now; remove them from portDefects: $fixed")
 
+  test("the arrow rules agree with the drawings of the dot port, for each text, direction and end"):
+    val port = Drawing(Drawer.GraphvizPort, Mode.Auto)
+    val mismatches =
+      for
+        s                <- Settings.arrow if s.probe.values.nonEmpty
+        (base, directed) <- ElementProbe.arrowCases
+        m                <- checkArrow(s, port, s.probe.base ++ base, directed)
+      yield m
+    assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
+
+  test("the group rules agree with the drawings of the dot port, for a cluster and a group, with and without a title"):
+    val port = Drawing(Drawer.GraphvizPort, Mode.Auto)
+    val mismatches =
+      for
+        s    <- Settings.group if s.probe.values.nonEmpty
+        base <- ElementProbe.groupCases
+        m    <- checkGroup(s, port, s.probe.base ++ base)
+      yield m
+    assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
+
 object SettingsOracle:
+
+  /** A mismatch of the arrow setting `s` in the drawing `d`, for the arrow `a -> b` with the attributes `base`. The
+    * context comes from the graph of the base text, as the app makes it (`Contexts.element`).
+    */
+  def checkArrow(s: Setting, d: Drawing, base: Seq[(String, String)], directed: Boolean): Option[String] =
+    ElementProbe.newValues(s, base).flatMap(checkArrowWith(_, d, base, directed))
+
+  private def checkArrowWith(s: Setting, d: Drawing, base: Seq[(String, String)], directed: Boolean): Option[String] =
+    val text  = (b: Seq[(String, String)]) => ElementProbe.arrowText(base ++ b, directed = directed)
+    val graph = graphOf(text(Nil))
+    val id    = graph.arrows.values.find(a => a.source.value == "a" && a.target.value == "b").map(_.id)
+    val c     = id.flatMap(Contexts.element(d, Language.Dot, graph, _)).getOrElse(sys.error(s"no arrow a -> b in ${text(Nil)}"))
+    check(s, c, Some(text))
+
+  /** A mismatch of the group setting `s` in the drawing `d`, for the group `k` with the attributes `base`. */
+  def checkGroup(s: Setting, d: Drawing, base: Seq[(String, String)]): Option[String] =
+    val text  = (b: Seq[(String, String)]) => ElementProbe.groupText(base ++ b)
+    val graph = graphOf(text(Nil))
+    val id    = graph.groups.keys.find(_.value == "k")
+    val c     = id.flatMap(Contexts.element(d, Language.Dot, graph, _)).getOrElse(sys.error(s"no group k in ${text(Nil)}"))
+    check(s, c, Some(text))
 
   /** The cases where the port draws differently from Graphviz (viz-js 3.14, Graphviz 13.0.1). The rules hold the facts
     * of Graphviz, so the port disagrees with them here. Each one is a defect of the port.

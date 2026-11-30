@@ -5,10 +5,12 @@ import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.{RenderOptions, VizJS}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidRenderer
+import org.jpablo.graphexplorer.viewer.backends.mermaid.RealMermaid.oneByOne
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Concentrate, Label, Layout, NodeSep, Shape}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
-import org.jpablo.graphexplorer.viewer.models.{Attributes, NodeId, ViewerNode}
+import org.jpablo.graphexplorer.viewer.models.{ArrowId, Attributes, GroupId, NodeId, ViewerNode}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
 
 import scala.collection.immutable.VectorMap
@@ -16,6 +18,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 import scala.concurrent.duration.*
 import scala.util.Try
+import scala.util.matching.Regex
 import upickle.default.read
 
 /** The oracle of the rules for viz-js and the Manual mode (ADR 0005, "Verification").
@@ -29,7 +32,11 @@ import upickle.default.read
   * JVM test covers each shape family with the dot port. Thus the nodes need one engine inside (`neato`) and one outside
   * (`patchwork`), with a few shapes.
   *
-  * Mermaid is not in this test (later batch).
+  * The arrows and the groups have the same test, also with real Mermaid: the app prints the graph of a DOT source as a
+  * Mermaid flowchart (`MermaidRenderer.graphToSvg`), and Mermaid draws it. The arrow rules name the drawer only for
+  * patchwork, the constraint, the weight, Mermaid and the 3D view (law 3). Thus each engine draws the rows of the arrow
+  * toolbar with and without text, and `neato`, the Manual mode and Mermaid also draw each direction and end, and the
+  * options of the rows.
   */
 class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
   override val munitTimeout = 180.seconds
@@ -227,3 +234,156 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
                 extra => Probe.nodeText(shape.toString, "Node label", s.probe.base ++ extra, graph = List("layout" -> engine.toString))
               )
         check(ms.isEmpty, ms.mkString("\n", "\n", ""))
+
+  // ------------------------------------------------------------------ the arrows and the groups
+
+  /** A drawer of DOT texts: the SVG with no comments and no ids, or None when the render fails. */
+  private type Draw = String => Future[Option[String]]
+
+  private def shared(graphviz: Graphviz): Draw = dot => Future.successful(render(graphviz, dot))
+
+  /** A new viz-js instance for each drawing: sfdp gives a new drawing for each render in one instance, and fdp keeps
+    * some state from the first render of a group.
+    */
+  private val fresh: Draw = freshSvg
+
+  /** Real Mermaid: the app prints the visible graph of the DOT text as a Mermaid flowchart, and Mermaid draws it.
+    *
+    * The comparison removes three things that do not change the drawing: the id of the render (it changes with each
+    * drawing), the ids that the app stamps on the elements (`data-arrow-id` has the ports), and the text declarations
+    * (`color`, `font-*`) on the style of a path. A path draws no text, so `linkStyle` with a color and no label draws
+    * nothing new. The style of a path also loses `fill:none`, see `noEffect`. An empty label (a box of size 0) loses its
+    * content.
+    */
+  private val mermaid: Draw = dot =>
+    MermaidRenderer()
+      .graphToSvg(graphOf(dot).toVisibleGraph())
+      .map(r => Some(normalizeMermaid(normalize(r.svg.ref.outerHTML))))
+      .recover: e =>
+        println(s"[SettingsBrowserOracleSpec] Mermaid fails: ${e.getMessage}")
+        None
+
+  private def normalizeMermaid(svg: String): String =
+    val textProperties = Set("color", "font-family", "font-size", "font-weight", "font-style")
+    // Mermaid adds `fill:none` to the style of each link with a `linkStyle` line. The CSS of a link has it already.
+    def noEffect(declaration: String): Boolean =
+      val (property, value) = declaration.span(_ != ':')
+      textProperties.contains(property.trim.toLowerCase) ||
+        (property.trim.toLowerCase == "fill" && value.drop(1).replace("!important", "").trim == "none") ||
+        declaration.trim.isEmpty
+    def withoutText(style: String): String = style.split(';').filterNot(noEffect).mkString(";")
+    // An empty label has a box of size 0, and its style draws nothing.
+    val ids = svg
+      .replaceAll("mermaid-render-[A-Za-z0-9]+-[0-9]+", "R")
+      .replaceAll("""\sdata-(arrow|node|group)-id="[^"]*"""", "")
+      .replaceAll("""(?s)<foreignObject width="0" height="0">.*?</foreignObject>""", """<foreignObject width="0" height="0"/>""")
+    val pathStyle = """(<path\b[^>]*\sstyle=")([^"]*)(")""".r
+    pathStyle.replaceAllIn(ids, m => Regex.quoteReplacement(m.group(1) + withoutText(m.group(2)) + m.group(3)))
+
+  /** The mismatch of `s` in `c`, or None. `text` gives the DOT text that `draw` draws for the extra attributes. */
+  private def mismatchF(draw: Draw, s: Setting, c: Context, where: String, text: Seq[(String, String)] => String): Future[Option[String]] =
+    for
+      base   <- draw(text(Nil))
+      probes <- oneByOne(s.probe.values)(v => draw(text(v)))
+    yield
+      val differs = probes.exists(p => p.isDefined && p != base)
+      val applies = s.rule.effect(c).applies
+      Option.when(applies != differs):
+        val what = if applies then "the rule says Applies, and no probe changes the drawing"
+                   else "the rule says Inactive, and a probe changes the drawing"
+        s"${s.name} in $where: $what${if base.isEmpty || probes.exists(_.isEmpty) then " (a render failed)" else ""}"
+
+  /** The values of a context, for a message. */
+  private def describe(c: Context): String =
+    c.values.toList.filterNot(_._1.value == "_gvid").sortBy(_._1.value).map((k, v) => s"$k=$v").mkString(" ")
+
+  private def arrowId(g: ViewerGraph): ArrowId =
+    g.arrows.values.find(a => a.source.value == "a" && a.target.value == "b").map(_.id)
+      .getOrElse(throw AssertionError("[SettingsBrowserOracleSpec] no arrow a -> b"))
+
+  /** The mismatches of the arrow settings `ss` in the drawing `d`, for each case of `cases`. The context comes from the
+    * source text, as the app makes it (`Contexts.element`). In the Manual mode the app draws another text.
+    */
+  private def arrowMismatches(
+      draw:   Draw,
+      d:      Drawing,
+      layout: Seq[(String, String)],
+      ss:     List[Setting],
+      cases:  List[(List[(String, String)], Boolean)],
+      where:  String
+  ): Future[List[String]] =
+    val checks =
+      for
+        (caseAttrs, directed) <- cases
+        s0                    <- ss
+        s                     <- ElementProbe.newValues(s0, s0.probe.base ++ caseAttrs).toList
+      yield (s, s0.probe.base ++ caseAttrs, directed)
+    oneByOne(checks): (s, base, directed) =>
+      val source = ElementProbe.arrowText(base, layout, directed)
+      val g      = graphOf(source)
+      val c      = Contexts.element(d, Language.Dot, g, arrowId(g)).get
+      val text   = (extra: Seq[(String, String)]) =>
+        ElementProbe.arrowText(base ++ extra, layout, directed, manual = d.mode == Mode.Manual)
+      mismatchF(draw, s, c, s"$where, ${describe(c)}", text)
+    .map(_.flatten.toList)
+
+  /** The mismatches of the group settings in the drawing `d`, for each case of [[ElementProbe.groupCases]]. */
+  private def groupMismatches(draw: Draw, d: Drawing, layout: Seq[(String, String)], where: String): Future[List[String]] =
+    val checks = for base <- ElementProbe.groupCases; s <- Settings.group yield (s, s.probe.base ++ base)
+    oneByOne(checks): (s, base) =>
+      val g    = graphOf(ElementProbe.groupText(base, layout))
+      val c    = Contexts.element(d, Language.Dot, g, GroupId("k")).get
+      val text = (extra: Seq[(String, String)]) => ElementProbe.groupText(base ++ extra, layout, manual = d.mode == Mode.Manual)
+      mismatchF(draw, s, c, s"$where, ${describe(c)}", text)
+    .map(_.flatten.toList)
+
+  private def checked(ms: Future[List[String]]): Future[Unit] = ms.map(m => check(m.isEmpty, m.mkString("\n", "\n", "")))
+
+  private val arrowRows    = Settings.arrow.filter(_.option.isEmpty)
+  private val arrowOptions = Settings.arrow.filter(_.option.isDefined)
+  private val textCases    = ElementProbe.arrowCases.take(2)
+
+  /** The drawers of the arrow and group oracles: each viz-js engine, and viz-js `dot` for the Hierarchical engine (the
+    * JVM oracle draws the port). sfdp and fdp draw with a new instance for each drawing.
+    */
+  private val engineCases: List[(Layout, Drawing)] =
+    Layout.values.toList.map(e => e -> Drawing(Drawer.ofEngine(e), Mode.Auto))
+
+  private def drawOf(engine: Layout): Future[Draw] =
+    if engine == Layout.sfdp || engine == Layout.fdp then Future.successful(fresh)
+    else TestHelpers.sharedGraphviz.map(shared)
+
+  engineCases.foreach: (engine, d) =>
+    val layout = List("layout" -> engine.toString)
+    test(s"the arrow rules agree with the drawings of viz-js $engine, with and without text"):
+      drawOf(engine).flatMap(draw => checked(arrowMismatches(draw, d, layout, arrowRows, textCases, s"viz-js $engine")))
+
+    test(s"the group rules agree with the drawings of viz-js $engine"):
+      drawOf(engine).flatMap(draw => checked(groupMismatches(draw, d, layout, s"viz-js $engine")))
+
+  test("the arrow rules agree with the drawings of viz-js neato, for each text, direction and end, and each option"):
+    val d      = Drawing(Drawer.GraphvizViz(Layout.neato), Mode.Auto)
+    val layout = List("layout" -> "neato")
+    drawOf(Layout.neato).flatMap: draw =>
+      checked:
+        for
+          rows    <- arrowMismatches(draw, d, layout, arrowRows, ElementProbe.arrowCases, "viz-js neato")
+          options <- arrowMismatches(draw, d, layout, arrowOptions, textCases.take(1), "viz-js neato")
+        yield rows ++ options
+
+  test("the arrow rules agree with the drawings of the Manual mode, for each text, direction and end"):
+    drawOf(Layout.neato).flatMap(draw => checked(arrowMismatches(draw, manual, Nil, arrowRows, ElementProbe.arrowCases, "the Manual mode")))
+
+  test("the group rules agree with the drawings of the Manual mode"):
+    drawOf(Layout.neato).flatMap(draw => checked(groupMismatches(draw, manual, Nil, "the Manual mode")))
+
+  private val mermaidDrawing = Drawing(Drawer.Mermaid, Mode.Auto)
+
+  test("the arrow rules agree with the drawings of Mermaid, for each text, direction and end"):
+    checked(arrowMismatches(mermaid, mermaidDrawing, Nil, arrowRows, ElementProbe.arrowCases, "Mermaid"))
+
+  test("the rules of the ends and the strokes agree with the drawings of Mermaid (MermaidLinks)"):
+    checked(arrowMismatches(mermaid, mermaidDrawing, Nil, arrowOptions, textCases.take(1), "Mermaid"))
+
+  test("the group rules agree with the drawings of Mermaid"):
+    checked(groupMismatches(mermaid, mermaidDrawing, Nil, "Mermaid"))

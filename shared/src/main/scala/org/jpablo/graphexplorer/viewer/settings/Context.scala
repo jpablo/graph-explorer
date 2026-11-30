@@ -332,6 +332,9 @@ object Contexts:
     * A node gets its effective attributes: the theme of the app, then the `node [...]` defaults, then its own
     * attributes (as the canvas draws it, see `AttributesOps.withDefaultTheme`). A node with no `label` shows its name
     * (`\N` in DOT). An unknown shape name counts as `box`, as Graphviz draws it. Patchwork draws each node as a box.
+    *
+    * An arrow gets its effective attributes in the same order: the theme of the app (`AttributesOps.defaultEdgeTheme`:
+    * the app draws a directed arrow with `dir=both`), then the `edge [...]` defaults, then its own attributes.
     */
   def element(drawing: Drawing, language: Language, graph: ViewerGraph, id: ElementId): Option[Context] =
     id match
@@ -345,7 +348,10 @@ object Contexts:
             shape = Some(shape),
             values = attrs.updatedWith(Label.attrId)(_.orElse(Some(n.value)))
           )
-      case a: ArrowId => graph.arrows.get(a).map(arrow => of(drawing, language, Kind.Arrow).copy(values = strings(arrow.attributes)))
+      case a: ArrowId =>
+        graph.arrows.get(a).map: arrow =>
+          val attrs = graph.defaultEdgeTheme ++ graph.elements.defaultArrowAttributes ++ arrow.attributes
+          of(drawing, language, Kind.Arrow).copy(values = strings(attrs))
       case g: GroupId => graph.groups.get(g).map(group => of(drawing, language, Kind.Group).copy(values = strings(group.attributes)))
 
   private def strings(attrs: Attributes): Map[AttributeId, String] = attrs.values.map((k, v) => k -> v.toString)

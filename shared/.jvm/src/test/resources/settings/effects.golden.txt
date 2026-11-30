@@ -1061,3 +1061,1011 @@ node URL                     | neato manual dot shape=box text          | applie
 node URL                     | mermaid auto dot shape=box text          | applies
 node URL                     | 3d auto dot shape=box text               | inactive [Leave3D] The 3D view does not read this setting.
 node URL                     | dot auto dot shape=box no-text           | applies
+arrow label                  | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow label                  | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | 3d auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow label                  | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow label                  | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow label                  | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow label                  | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow label                  | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow label                  | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow label                  | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow color                  | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow color                  | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow color                  | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow color                  | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow color                  | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow color                  | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow color                  | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow color                  | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow color                  | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow style                  | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow style                  | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow style                  | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow style                  | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow style                  | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow style                  | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow style                  | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow style                  | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow style                  | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow penwidth               | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow penwidth               | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow penwidth               | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow penwidth               | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow penwidth               | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow penwidth               | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow penwidth               | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow penwidth               | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow penwidth               | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow dir                    | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow dir                    | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow dir                    | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow dir                    | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow dir                    | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow dir                    | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow dir                    | dot auto dot text arrowhead=none arrowtail=none dir=both | inactive [RemoveValue] The arrow has no arrowheads.
+arrow dir                    | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow dir                    | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail              | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail              | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow arrowtail              | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow arrowtail              | dot auto dot text arrowhead=vee arrowtail=none dir=forward | inactive [RemoveValue] The direction of the arrow draws no tail.
+arrow arrowtail              | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow arrowtail              | dot auto dot text arrowhead=vee arrowtail=none dir=none | inactive [RemoveValue] The direction of the arrow draws no tail.
+arrow arrowtail              | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow arrowtail              | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail              | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead              | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead              | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow arrowhead              | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow arrowhead              | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow arrowhead              | dot auto dot text arrowhead=vee arrowtail=none dir=back | inactive [RemoveValue] The direction of the arrow draws no head.
+arrow arrowhead              | dot auto dot text arrowhead=vee arrowtail=none dir=none | inactive [RemoveValue] The direction of the arrow draws no head.
+arrow arrowhead              | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow arrowhead              | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead              | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow fontcolor              | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow fontcolor              | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | inactive [RemoveValue] The arrow has no text.
+arrow fontcolor              | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow fontcolor              | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [RemoveValue] The arrow has no text.
+arrow fontcolor              | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow fontcolor              | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow fontcolor              | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow fontcolor              | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow fontcolor              | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontcolor              | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow fontname               | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow fontname               | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | inactive [RemoveValue] The arrow has no text.
+arrow fontname               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow fontname               | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [RemoveValue] The arrow has no text.
+arrow fontname               | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow fontname               | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow fontname               | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow fontname               | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow fontname               | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontname               | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow fontsize               | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow fontsize               | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | inactive [RemoveValue] The arrow has no text.
+arrow fontsize               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow fontsize               | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [RemoveValue] The arrow has no text.
+arrow fontsize               | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow fontsize               | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow fontsize               | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow fontsize               | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow fontsize               | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow fontsize               | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow decorate               | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow decorate               | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow decorate               | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow decorate               | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow decorate               | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow decorate               | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow decorate               | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow decorate               | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow decorate               | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow decorate               | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow decorate               | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow decorate               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | inactive [RemoveValue] The arrow has no label.
+arrow decorate               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow decorate               | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow decorate               | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow decorate               | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow decorate               | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow decorate               | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow decorate               | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow decorate               | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow constraint             | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow constraint             | neato auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot)] The Spring model engine does not read the constraint.
+arrow constraint             | fdp auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot)] The Force-directed placement engine does not read the constraint.
+arrow constraint             | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot)] The Multilevel force-directed placement engine does not read the constraint.
+arrow constraint             | twopi auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot)] The Radial engine does not read the constraint.
+arrow constraint             | circo auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot)] The Circular engine does not read the constraint.
+arrow constraint             | osage auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot)] The Clustered engine does not read the constraint.
+arrow constraint             | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow constraint             | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow constraint             | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow constraint             | neato manual dot text arrowhead=vee arrowtail=none dir=both | inactive [Arrange] The Manual mode places the nodes.
+arrow constraint             | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow constraint             | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow constraint             | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow constraint             | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow constraint             | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow constraint             | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow constraint             | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow constraint             | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow constraint             | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | inactive [Arrange] The Manual mode places the nodes.
+arrow weight                 | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow weight                 | neato auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,fdp,twopi)] The Spring model engine does not read the weight.
+arrow weight                 | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow weight                 | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,fdp,twopi)] The Multilevel force-directed placement engine does not read the weight.
+arrow weight                 | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow weight                 | circo auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,fdp,twopi)] The Circular engine does not read the weight.
+arrow weight                 | osage auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,fdp,twopi)] The Clustered engine does not read the weight.
+arrow weight                 | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow weight                 | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow weight                 | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow weight                 | neato manual dot text arrowhead=vee arrowtail=none dir=both | inactive [Arrange] The Manual mode places the nodes.
+arrow weight                 | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow weight                 | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow weight                 | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow weight                 | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow weight                 | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow weight                 | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow weight                 | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow weight                 | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow weight                 | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | inactive [Arrange] The Manual mode places the nodes.
+arrow arrowsize              | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowsize              | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowsize              | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowsize              | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowsize              | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowsize              | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowsize              | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowsize              | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowsize              | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow arrowsize              | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowsize              | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowsize              | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowsize              | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow arrowsize              | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow arrowsize              | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow arrowsize              | dot auto dot text arrowhead=vee arrowtail=none dir=back | inactive [RemoveValue] The arrow draws no arrowhead.
+arrow arrowsize              | dot auto dot text arrowhead=vee arrowtail=none dir=none | inactive [RemoveValue] The arrow draws no arrowhead.
+arrow arrowsize              | dot auto dot text arrowhead=none arrowtail=none dir=both | inactive [RemoveValue] The arrow draws no arrowhead.
+arrow arrowsize              | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow arrowsize              | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow xlabel                 | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow xlabel                 | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow xlabel                 | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow xlabel                 | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow xlabel                 | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow xlabel                 | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow xlabel                 | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow xlabel                 | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow xlabel                 | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow xlabel                 | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow xlabel                 | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow xlabel                 | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow xlabel                 | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow xlabel                 | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow xlabel                 | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow xlabel                 | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow xlabel                 | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow xlabel                 | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow xlabel                 | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow xlabel                 | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow URL                    | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow URL                    | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow URL                    | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow URL                    | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow URL                    | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow URL                    | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow URL                    | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow URL                    | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow URL                    | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow URL                    | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow URL                    | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow URL                    | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow URL                    | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow URL                    | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow URL                    | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow URL                    | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow URL                    | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow URL                    | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow URL                    | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow URL                    | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow tailport               | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow tailport               | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow tailport               | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow tailport               | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow tailport               | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow tailport               | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow tailport               | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow tailport               | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow tailport               | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow tailport               | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow tailport               | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow tailport               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow tailport               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow tailport               | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow tailport               | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow tailport               | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow tailport               | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow tailport               | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow tailport               | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow tailport               | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow headport               | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow headport               | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow headport               | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow headport               | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow headport               | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow headport               | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow headport               | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow headport               | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow headport               | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow headport               | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow headport               | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow headport               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both | applies
+arrow headport               | dot auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | applies
+arrow headport               | mermaid auto dot no-text arrowhead=vee arrowtail=none dir=both xlabel=X | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow headport               | dot auto dot text arrowhead=vee arrowtail=none dir=forward | applies
+arrow headport               | dot auto dot text arrowhead=vee arrowtail=none dir=back | applies
+arrow headport               | dot auto dot text arrowhead=vee arrowtail=none dir=none | applies
+arrow headport               | dot auto dot text arrowhead=none arrowtail=none dir=both | applies
+arrow headport               | mermaid auto flowchart text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+arrow headport               | neato manual flowchart text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dashed           | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dashed           | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dashed           | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dashed           | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dashed           | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dashed           | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dashed           | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dashed           | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow style=dashed           | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dashed           | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow style=dashed           | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dotted           | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dotted           | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dotted           | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dotted           | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dotted           | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dotted           | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dotted           | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dotted           | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow style=dotted           | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=dotted           | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow style=dotted           | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=bold             | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=bold             | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=bold             | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=bold             | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=bold             | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=bold             | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=bold             | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=bold             | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow style=bold             | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=bold             | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow style=bold             | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=tapered          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=tapered          | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=tapered          | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=tapered          | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=tapered          | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=tapered          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=tapered          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=tapered          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow style=tapered          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (tapered).
+arrow style=tapered          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow style=tapered          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=invis            | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=invis            | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=invis            | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=invis            | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=invis            | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=invis            | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=invis            | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=invis            | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow style=invis            | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow style=invis            | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow style=invis            | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=none         | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=none         | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=none         | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=none         | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=none         | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=none         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=none         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=none         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=none         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=none         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=none         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=normal       | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=normal       | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=normal       | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=normal       | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=normal       | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=normal       | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=normal       | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=normal       | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=normal       | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (normal).
+arrow arrowhead=normal       | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=normal       | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=onormal      | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=onormal      | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=onormal      | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=onormal      | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=onormal      | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=onormal      | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=onormal      | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=onormal      | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=onormal      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (onormal).
+arrow arrowhead=onormal      | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=onormal      | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odot         | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odot         | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odot         | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odot         | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odot         | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odot         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odot         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odot         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=odot         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odot         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=odot         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=box          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=box          | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=box          | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=box          | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=box          | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=box          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=box          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=box          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=box          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (box).
+arrow arrowhead=box          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=box          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=crow         | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=crow         | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=crow         | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=crow         | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=crow         | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=crow         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=crow         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=crow         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=crow         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (crow).
+arrow arrowhead=crow         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=crow         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=curve        | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=curve        | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=curve        | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=curve        | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=curve        | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=curve        | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=curve        | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=curve        | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=curve        | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (curve).
+arrow arrowhead=curve        | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=curve        | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=diamond      | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=diamond      | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=diamond      | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=diamond      | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=diamond      | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=diamond      | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=diamond      | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=diamond      | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=diamond      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (diamond).
+arrow arrowhead=diamond      | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=diamond      | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=dot          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=dot          | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=dot          | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=dot          | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=dot          | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=dot          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=dot          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=dot          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=dot          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=dot          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=dot          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=inv          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=inv          | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=inv          | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=inv          | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=inv          | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=inv          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=inv          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=inv          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=inv          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (inv).
+arrow arrowhead=inv          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=inv          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=tee          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=tee          | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=tee          | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=tee          | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=tee          | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=tee          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=tee          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=tee          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=tee          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=tee          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=tee          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=obox         | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=obox         | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=obox         | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=obox         | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=obox         | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=obox         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=obox         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=obox         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=obox         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (obox).
+arrow arrowhead=obox         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=obox         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odiamond     | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odiamond     | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odiamond     | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odiamond     | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odiamond     | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odiamond     | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odiamond     | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=odiamond     | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=odiamond     | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (odiamond).
+arrow arrowhead=odiamond     | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=odiamond     | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=halfvee      | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=halfvee      | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=halfvee      | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=halfvee      | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=halfvee      | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=halfvee      | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=halfvee      | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowhead=halfvee      | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowhead=halfvee      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this value (halfvee).
+arrow arrowhead=halfvee      | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowhead=halfvee      | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=vee          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=vee          | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=vee          | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=vee          | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=vee          | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=vee          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=vee          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=vee          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=vee          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=vee          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=vee          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=normal       | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=normal       | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=normal       | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=normal       | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=normal       | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=normal       | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=normal       | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=normal       | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=normal       | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=normal       | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=normal       | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=onormal      | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=onormal      | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=onormal      | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=onormal      | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=onormal      | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=onormal      | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=onormal      | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=onormal      | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=onormal      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=onormal      | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=onormal      | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odot         | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odot         | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odot         | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odot         | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odot         | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odot         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odot         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odot         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=odot         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odot         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=odot         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=box          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=box          | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=box          | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=box          | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=box          | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=box          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=box          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=box          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=box          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=box          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=box          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=crow         | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=crow         | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=crow         | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=crow         | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=crow         | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=crow         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=crow         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=crow         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=crow         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=crow         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=crow         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=curve        | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=curve        | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=curve        | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=curve        | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=curve        | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=curve        | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=curve        | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=curve        | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=curve        | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=curve        | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=curve        | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=diamond      | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=diamond      | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=diamond      | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=diamond      | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=diamond      | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=diamond      | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=diamond      | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=diamond      | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=diamond      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=diamond      | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=diamond      | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=dot          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=dot          | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=dot          | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=dot          | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=dot          | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=dot          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=dot          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=dot          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=dot          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=dot          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=dot          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=inv          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=inv          | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=inv          | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=inv          | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=inv          | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=inv          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=inv          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=inv          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=inv          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=inv          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=inv          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=tee          | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=tee          | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=tee          | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=tee          | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=tee          | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=tee          | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=tee          | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=tee          | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=tee          | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=tee          | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=tee          | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=obox         | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=obox         | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=obox         | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=obox         | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=obox         | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=obox         | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=obox         | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=obox         | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=obox         | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=obox         | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=obox         | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odiamond     | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odiamond     | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odiamond     | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odiamond     | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odiamond     | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odiamond     | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odiamond     | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odiamond     | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=odiamond     | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=odiamond     | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=odiamond     | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=halfvee      | dot auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=halfvee      | neato auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=halfvee      | fdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=halfvee      | sfdp auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=halfvee      | twopi auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=halfvee      | circo auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=halfvee      | osage auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=halfvee      | patchwork auto dot text arrowhead=vee arrowtail=none dir=both | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no arrows.
+arrow arrowtail=halfvee      | mermaid auto dot text arrowhead=vee arrowtail=none dir=both | applies
+arrow arrowtail=halfvee      | 3d auto dot text arrowhead=vee arrowtail=none dir=both | inactive [Leave3D] The 3D view does not read this setting.
+arrow arrowtail=halfvee      | neato manual dot text arrowhead=vee arrowtail=none dir=both | applies
+group label                  | dot auto dot text cluster=true           | applies
+group label                  | neato auto dot text cluster=true         | applies
+group label                  | fdp auto dot text cluster=true           | applies
+group label                  | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group label                  | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group label                  | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group label                  | osage auto dot text cluster=true         | applies
+group label                  | patchwork auto dot text cluster=true     | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group label                  | mermaid auto dot text cluster=true       | applies
+group label                  | 3d auto dot text cluster=true            | applies
+group label                  | neato manual dot text cluster=true       | applies
+group label                  | dot auto dot no-text cluster=true        | applies
+group label                  | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group label                  | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group label                  | patchwork auto dot no-text cluster=true  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group label                  | mermaid auto dot no-text cluster=true    | applies
+group label                  | mermaid auto dot text cluster=false      | applies
+group label                  | mermaid auto flowchart text cluster=true | applies
+group label                  | neato manual flowchart text cluster=true | applies
+group cornerstyle            | dot auto dot text cluster=true           | applies
+group cornerstyle            | neato auto dot text cluster=true         | applies
+group cornerstyle            | fdp auto dot text cluster=true           | applies
+group cornerstyle            | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group cornerstyle            | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group cornerstyle            | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group cornerstyle            | osage auto dot text cluster=true         | applies
+group cornerstyle            | patchwork auto dot text cluster=true     | applies
+group cornerstyle            | mermaid auto dot text cluster=true       | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group cornerstyle            | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group cornerstyle            | neato manual dot text cluster=true       | applies
+group cornerstyle            | dot auto dot no-text cluster=true        | applies
+group cornerstyle            | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group cornerstyle            | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group cornerstyle            | patchwork auto dot no-text cluster=true  | applies
+group cornerstyle            | mermaid auto dot no-text cluster=true    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group cornerstyle            | mermaid auto dot text cluster=false      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group cornerstyle            | mermaid auto flowchart text cluster=true | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group cornerstyle            | neato manual flowchart text cluster=true | applies
+group fillcolor              | dot auto dot text cluster=true           | applies
+group fillcolor              | neato auto dot text cluster=true         | applies
+group fillcolor              | fdp auto dot text cluster=true           | applies
+group fillcolor              | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group fillcolor              | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group fillcolor              | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group fillcolor              | osage auto dot text cluster=true         | applies
+group fillcolor              | patchwork auto dot text cluster=true     | applies
+group fillcolor              | mermaid auto dot text cluster=true       | applies
+group fillcolor              | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group fillcolor              | neato manual dot text cluster=true       | applies
+group fillcolor              | dot auto dot no-text cluster=true        | applies
+group fillcolor              | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group fillcolor              | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group fillcolor              | patchwork auto dot no-text cluster=true  | applies
+group fillcolor              | mermaid auto dot no-text cluster=true    | applies
+group fillcolor              | mermaid auto dot text cluster=false      | applies
+group fillcolor              | mermaid auto flowchart text cluster=true | applies
+group fillcolor              | neato manual flowchart text cluster=true | applies
+group pencolor               | dot auto dot text cluster=true           | applies
+group pencolor               | neato auto dot text cluster=true         | applies
+group pencolor               | fdp auto dot text cluster=true           | applies
+group pencolor               | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group pencolor               | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group pencolor               | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group pencolor               | osage auto dot text cluster=true         | applies
+group pencolor               | patchwork auto dot text cluster=true     | applies
+group pencolor               | mermaid auto dot text cluster=true       | applies
+group pencolor               | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group pencolor               | neato manual dot text cluster=true       | applies
+group pencolor               | dot auto dot no-text cluster=true        | applies
+group pencolor               | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group pencolor               | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group pencolor               | patchwork auto dot no-text cluster=true  | applies
+group pencolor               | mermaid auto dot no-text cluster=true    | applies
+group pencolor               | mermaid auto dot text cluster=false      | applies
+group pencolor               | mermaid auto flowchart text cluster=true | applies
+group pencolor               | neato manual flowchart text cluster=true | applies
+group borderstyle            | dot auto dot text cluster=true           | applies
+group borderstyle            | neato auto dot text cluster=true         | applies
+group borderstyle            | fdp auto dot text cluster=true           | applies
+group borderstyle            | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group borderstyle            | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group borderstyle            | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group borderstyle            | osage auto dot text cluster=true         | applies
+group borderstyle            | patchwork auto dot text cluster=true     | applies
+group borderstyle            | mermaid auto dot text cluster=true       | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group borderstyle            | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group borderstyle            | neato manual dot text cluster=true       | applies
+group borderstyle            | dot auto dot no-text cluster=true        | applies
+group borderstyle            | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group borderstyle            | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group borderstyle            | patchwork auto dot no-text cluster=true  | applies
+group borderstyle            | mermaid auto dot no-text cluster=true    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group borderstyle            | mermaid auto dot text cluster=false      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group borderstyle            | mermaid auto flowchart text cluster=true | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group borderstyle            | neato manual flowchart text cluster=true | applies
+group penwidth               | dot auto dot text cluster=true           | applies
+group penwidth               | neato auto dot text cluster=true         | applies
+group penwidth               | fdp auto dot text cluster=true           | applies
+group penwidth               | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group penwidth               | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group penwidth               | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group penwidth               | osage auto dot text cluster=true         | applies
+group penwidth               | patchwork auto dot text cluster=true     | applies
+group penwidth               | mermaid auto dot text cluster=true       | applies
+group penwidth               | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group penwidth               | neato manual dot text cluster=true       | applies
+group penwidth               | dot auto dot no-text cluster=true        | applies
+group penwidth               | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group penwidth               | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group penwidth               | patchwork auto dot no-text cluster=true  | applies
+group penwidth               | mermaid auto dot no-text cluster=true    | applies
+group penwidth               | mermaid auto dot text cluster=false      | applies
+group penwidth               | mermaid auto flowchart text cluster=true | applies
+group penwidth               | neato manual flowchart text cluster=true | applies
+group labelloc               | dot auto dot text cluster=true           | applies
+group labelloc               | neato auto dot text cluster=true         | applies
+group labelloc               | fdp auto dot text cluster=true           | applies
+group labelloc               | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group labelloc               | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group labelloc               | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group labelloc               | osage auto dot text cluster=true         | applies
+group labelloc               | patchwork auto dot text cluster=true     | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group labelloc               | mermaid auto dot text cluster=true       | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group labelloc               | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group labelloc               | neato manual dot text cluster=true       | applies
+group labelloc               | dot auto dot no-text cluster=true        | inactive [RemoveValue] The group has no title.
+group labelloc               | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group labelloc               | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group labelloc               | patchwork auto dot no-text cluster=true  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group labelloc               | mermaid auto dot no-text cluster=true    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group labelloc               | mermaid auto dot text cluster=false      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group labelloc               | mermaid auto flowchart text cluster=true | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group labelloc               | neato manual flowchart text cluster=true | applies
+group labeljust              | dot auto dot text cluster=true           | applies
+group labeljust              | neato auto dot text cluster=true         | applies
+group labeljust              | fdp auto dot text cluster=true           | applies
+group labeljust              | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group labeljust              | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group labeljust              | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group labeljust              | osage auto dot text cluster=true         | applies
+group labeljust              | patchwork auto dot text cluster=true     | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group labeljust              | mermaid auto dot text cluster=true       | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group labeljust              | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group labeljust              | neato manual dot text cluster=true       | applies
+group labeljust              | dot auto dot no-text cluster=true        | inactive [RemoveValue] The group has no title.
+group labeljust              | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group labeljust              | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group labeljust              | patchwork auto dot no-text cluster=true  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group labeljust              | mermaid auto dot no-text cluster=true    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group labeljust              | mermaid auto dot text cluster=false      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group labeljust              | mermaid auto flowchart text cluster=true | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group labeljust              | neato manual flowchart text cluster=true | applies
+group fontcolor              | dot auto dot text cluster=true           | applies
+group fontcolor              | neato auto dot text cluster=true         | applies
+group fontcolor              | fdp auto dot text cluster=true           | applies
+group fontcolor              | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group fontcolor              | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group fontcolor              | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group fontcolor              | osage auto dot text cluster=true         | applies
+group fontcolor              | patchwork auto dot text cluster=true     | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group fontcolor              | mermaid auto dot text cluster=true       | applies
+group fontcolor              | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group fontcolor              | neato manual dot text cluster=true       | applies
+group fontcolor              | dot auto dot no-text cluster=true        | inactive [RemoveValue] The group has no title.
+group fontcolor              | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group fontcolor              | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group fontcolor              | patchwork auto dot no-text cluster=true  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group fontcolor              | mermaid auto dot no-text cluster=true    | applies
+group fontcolor              | mermaid auto dot text cluster=false      | applies
+group fontcolor              | mermaid auto flowchart text cluster=true | applies
+group fontcolor              | neato manual flowchart text cluster=true | applies
+group fontname               | dot auto dot text cluster=true           | applies
+group fontname               | neato auto dot text cluster=true         | applies
+group fontname               | fdp auto dot text cluster=true           | applies
+group fontname               | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group fontname               | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group fontname               | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group fontname               | osage auto dot text cluster=true         | applies
+group fontname               | patchwork auto dot text cluster=true     | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group fontname               | mermaid auto dot text cluster=true       | applies
+group fontname               | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group fontname               | neato manual dot text cluster=true       | applies
+group fontname               | dot auto dot no-text cluster=true        | inactive [RemoveValue] The group has no title.
+group fontname               | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group fontname               | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group fontname               | patchwork auto dot no-text cluster=true  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group fontname               | mermaid auto dot no-text cluster=true    | applies
+group fontname               | mermaid auto dot text cluster=false      | applies
+group fontname               | mermaid auto flowchart text cluster=true | applies
+group fontname               | neato manual flowchart text cluster=true | applies
+group fontsize               | dot auto dot text cluster=true           | applies
+group fontsize               | neato auto dot text cluster=true         | applies
+group fontsize               | fdp auto dot text cluster=true           | applies
+group fontsize               | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group fontsize               | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group fontsize               | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group fontsize               | osage auto dot text cluster=true         | applies
+group fontsize               | patchwork auto dot text cluster=true     | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group fontsize               | mermaid auto dot text cluster=true       | applies
+group fontsize               | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group fontsize               | neato manual dot text cluster=true       | applies
+group fontsize               | dot auto dot no-text cluster=true        | inactive [RemoveValue] The group has no title.
+group fontsize               | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group fontsize               | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group fontsize               | patchwork auto dot no-text cluster=true  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine draws no group titles.
+group fontsize               | mermaid auto dot no-text cluster=true    | applies
+group fontsize               | mermaid auto dot text cluster=false      | applies
+group fontsize               | mermaid auto flowchart text cluster=true | applies
+group fontsize               | neato manual flowchart text cluster=true | applies
+group invisiblestyle         | dot auto dot text cluster=true           | applies
+group invisiblestyle         | neato auto dot text cluster=true         | applies
+group invisiblestyle         | fdp auto dot text cluster=true           | applies
+group invisiblestyle         | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group invisiblestyle         | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group invisiblestyle         | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group invisiblestyle         | osage auto dot text cluster=true         | applies
+group invisiblestyle         | patchwork auto dot text cluster=true     | applies
+group invisiblestyle         | mermaid auto dot text cluster=true       | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group invisiblestyle         | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group invisiblestyle         | neato manual dot text cluster=true       | applies
+group invisiblestyle         | dot auto dot no-text cluster=true        | applies
+group invisiblestyle         | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group invisiblestyle         | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group invisiblestyle         | patchwork auto dot no-text cluster=true  | applies
+group invisiblestyle         | mermaid auto dot no-text cluster=true    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group invisiblestyle         | mermaid auto dot text cluster=false      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group invisiblestyle         | mermaid auto flowchart text cluster=true | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group invisiblestyle         | neato manual flowchart text cluster=true | applies
+group cluster                | dot auto dot text cluster=true           | applies
+group cluster                | neato auto dot text cluster=true         | applies
+group cluster                | fdp auto dot text cluster=true           | applies
+group cluster                | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group cluster                | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group cluster                | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group cluster                | osage auto dot text cluster=true         | applies
+group cluster                | patchwork auto dot text cluster=true     | applies
+group cluster                | mermaid auto dot text cluster=true       | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group cluster                | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group cluster                | neato manual dot text cluster=true       | applies
+group cluster                | dot auto dot no-text cluster=true        | applies
+group cluster                | dot auto dot text cluster=false          | applies
+group cluster                | neato auto dot text cluster=false        | applies
+group cluster                | patchwork auto dot no-text cluster=true  | applies
+group cluster                | mermaid auto dot no-text cluster=true    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group cluster                | mermaid auto dot text cluster=false      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group cluster                | mermaid auto flowchart text cluster=true | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group cluster                | neato manual flowchart text cluster=true | applies
+group rank                   | dot auto dot text cluster=true           | inactive [RemoveValue] The Hierarchical engine ignores the rank of a cluster.
+group rank                   | neato auto dot text cluster=true         | inactive [ChangeEngine(dot)] The Spring model engine does not read the rank.
+group rank                   | fdp auto dot text cluster=true           | inactive [ChangeEngine(dot)] The Force-directed placement engine does not read the rank.
+group rank                   | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot)] The Multilevel force-directed placement engine does not read the rank.
+group rank                   | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot)] The Radial engine does not read the rank.
+group rank                   | circo auto dot text cluster=true         | inactive [ChangeEngine(dot)] The Circular engine does not read the rank.
+group rank                   | osage auto dot text cluster=true         | inactive [ChangeEngine(dot)] The Clustered engine does not read the rank.
+group rank                   | patchwork auto dot text cluster=true     | inactive [ChangeEngine(dot)] The Squarified treemap engine does not read the rank.
+group rank                   | mermaid auto dot text cluster=true       | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group rank                   | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group rank                   | neato manual dot text cluster=true       | inactive [Arrange] The Manual mode places the nodes.
+group rank                   | dot auto dot no-text cluster=true        | inactive [RemoveValue] The Hierarchical engine ignores the rank of a cluster.
+group rank                   | dot auto dot text cluster=false          | applies
+group rank                   | neato auto dot text cluster=false        | inactive [ChangeEngine(dot)] The Spring model engine does not read the rank.
+group rank                   | patchwork auto dot no-text cluster=true  | inactive [ChangeEngine(dot)] The Squarified treemap engine does not read the rank.
+group rank                   | mermaid auto dot no-text cluster=true    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group rank                   | mermaid auto dot text cluster=false      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group rank                   | mermaid auto flowchart text cluster=true | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group rank                   | neato manual flowchart text cluster=true | inactive [Arrange] The Manual mode places the nodes.
+group URL                    | dot auto dot text cluster=true           | applies
+group URL                    | neato auto dot text cluster=true         | applies
+group URL                    | fdp auto dot text cluster=true           | applies
+group URL                    | sfdp auto dot text cluster=true          | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Multilevel force-directed placement engine draws no group boxes.
+group URL                    | twopi auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Radial engine draws no group boxes.
+group URL                    | circo auto dot text cluster=true         | inactive [ChangeEngine(dot,neato,fdp,osage,patchwork)] The Circular engine draws no group boxes.
+group URL                    | osage auto dot text cluster=true         | applies
+group URL                    | patchwork auto dot text cluster=true     | applies
+group URL                    | mermaid auto dot text cluster=true       | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group URL                    | 3d auto dot text cluster=true            | inactive [Leave3D] The 3D view does not read this setting.
+group URL                    | neato manual dot text cluster=true       | applies
+group URL                    | dot auto dot no-text cluster=true        | applies
+group URL                    | dot auto dot text cluster=false          | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group URL                    | neato auto dot text cluster=false        | inactive [RemoveValue] The group is not a cluster, so it has no box.
+group URL                    | patchwork auto dot no-text cluster=true  | applies
+group URL                    | mermaid auto dot no-text cluster=true    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group URL                    | mermaid auto dot text cluster=false      | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group URL                    | mermaid auto flowchart text cluster=true | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+group URL                    | neato manual flowchart text cluster=true | applies

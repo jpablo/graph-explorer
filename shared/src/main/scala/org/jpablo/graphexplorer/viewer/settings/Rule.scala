@@ -148,7 +148,7 @@ object SelectionEffect:
   *
   * A rule is a value, not a function: a tree of conditions, and each condition reads one dimension of the context.
   * The observation is [[effect]]. The constructors are [[Rule.always]], the conditions (`kinds`, `languages`,
-  * `notManual`, `drawers`, `engines`, `structure`, `shapes`, `exceptShapes`, `onlyShapes`, `whenValue`,
+  * `notManual`, `drawers`, `engines`, `enginesDraw`, `structure`, `shapes`, `exceptShapes`, `onlyShapes`, `whenValue`,
   * `whenValueOption`) and the combinators `&&` and `||`.
   *
   * Laws (tested in `RuleLawsSpec`):
@@ -294,6 +294,15 @@ object Rule:
     * The fix is a change to one of the engines that read the setting.
     */
   def engines(allowed: Layout => Boolean, what: String): Rule =
+    engineRule(allowed, d => notRead(d.name, what))
+
+  /** A fact of Graphviz about a part of the diagram: the engines that draw `part`, for example the arrows. The reason
+    * is "`engine` draws no `part`." Mermaid and the 3D view pass, as for [[engines]].
+    */
+  def enginesDraw(allowed: Layout => Boolean, part: String): Rule =
+    engineRule(allowed, d => s"${d.name} draws no ${part.trim}.")
+
+  private def engineRule(allowed: Layout => Boolean, why: Drawer => String): Rule =
     def reads(d: Drawer): Boolean = d match
       case Drawer.GraphvizPort        => allowed(Layout.dot)
       case Drawer.GraphvizViz(engine) => allowed(engine)
@@ -303,7 +312,7 @@ object Rule:
       case Drawer.GraphvizPort | Drawer.GraphvizViz(_) => true
       case _                                           => false
     val inside = Drawer.all.filter(d => graphviz(d) && reads(d))
-    when(Dimension.OfDrawer, reads, d => notRead(d.name, what), _ => Fix.ChangeEngine(inside), inside.toSet)
+    when(Dimension.OfDrawer, reads, why, _ => Fix.ChangeEngine(inside), inside.toSet)
 
   private def shapeRule(what: String, allowed: Shape => Boolean, mentions: Set[Shape]): Rule =
     when[Option[Shape]](

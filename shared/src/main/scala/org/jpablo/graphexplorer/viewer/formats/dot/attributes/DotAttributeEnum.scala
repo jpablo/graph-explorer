@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.formats.dot.attributes
 
 import org.jpablo.graphexplorer.viewer.models.AttributeId
-import org.jpablo.graphexplorer.viewer.settings.Rule
+import org.jpablo.graphexplorer.viewer.settings.{Kind, Rule}
 //import scala.deriving.Mirror
 
 import scala.reflect.ClassTag
@@ -21,6 +21,18 @@ sealed trait DotAttribute[A]:
 
   /** When one option of a choice row has an effect, for example `rounded` of the Corner row. */
   def optionAppliesWhen(option: String): Rule = appliesWhen
+
+  /** When the setting has an effect on an element of the kind `kind`, as a fact of Graphviz. The default is
+    * [[appliesWhen]]. An attribute that some kinds share (for example the label of a node, an arrow and a group)
+    * overrides it for a kind with other facts.
+    */
+  def appliesWhenOn(kind: Kind): Rule = appliesWhen
+
+  /** When one option of a choice row has an effect on an element of the kind `kind`. The option needs the facts of
+    * the row on that kind. The facts of the option come first, so that a failure of both gives the reason of the
+    * option.
+    */
+  def optionAppliesWhenOn(kind: Kind, option: String): Rule = optionAppliesWhen(option) && appliesWhenOn(kind)
   // poor's man valueOf
   def fromString(s: String): Option[A] = values.find(_.toString == s)
 

@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.formats.dot.attributes
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 import org.jpablo.graphexplorer.viewer.settings.Rule
 import org.jpablo.graphexplorer.viewer.settings.Rule.*
-import org.jpablo.graphexplorer.viewer.settings.{Routing, ShapeFamily, graphvizBool}
+import org.jpablo.graphexplorer.viewer.settings.{Drawer, Kind, Routing, ShapeFamily, graphvizBool}
 
 import scala.util.Try
 
@@ -30,16 +30,19 @@ object ArrowType:
     )
 
 object ArrowHead extends DotAttributeEnum[ArrowType]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Arrow then ElementFacts.head else appliesWhen
   val default                  = ArrowType.vee
   val label                    = "Head"
   def values: Array[ArrowType] = ArrowType.values
 
 object ArrowSize extends DotAttributeSimple[Double]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Arrow then ElementFacts.drawnEnd else appliesWhen
   val label                    = "Arrow Size"
   val default                  = 1.0
   override val placeholderText = "Enter arrow size here"
 
 object ArrowTail extends DotAttributeEnum[ArrowType]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Arrow then ElementFacts.tail else appliesWhen
   val default                  = ArrowType.none // default for dir=forward
   val label                    = "Tail"
   def values: Array[ArrowType] = ArrowType.values
@@ -50,11 +53,13 @@ object BgColor extends DotAttributeSimple[String]:
   override val placeholderText = "Enter background color here"
 
 object Cluster extends DotAttributeEnum[Boolean]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Group then ElementFacts.boxEngines else appliesWhen
   def label: String          = "Cluster"
   def default: Boolean       = false
   def values: Array[Boolean] = Array(true, false)
 
 object ClusterLabelLoc extends GroupLabelLocT:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Group then ElementFacts.groupTitle else appliesWhen
   import GroupLabelLoc.*
   def default = t
 
@@ -69,6 +74,9 @@ object ClusterStyle extends DotAttributeEnum[ClusterStyle]:
 /** Border color
   */
 object Color extends DotAttributeSimple[String]:
+  override def appliesWhenOn(kind: Kind): Rule = kind match
+    case Kind.Arrow => always
+    case _          => appliesWhen
   // ADR 0005: a shape with no outline draws no border.
   override def appliesWhen: Rule = shapes("the border color", ShapeFamily.values.filter(_ != ShapeFamily.Plain).toSeq*)
   val label                    = "Border"
@@ -120,10 +128,12 @@ object Constraint extends DotAttributeSimple[Boolean]:
   val default               = true
 
 object Decorate extends DotAttributeSimple[Boolean]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Arrow then ElementFacts.arrowLabel else appliesWhen
   val label   = "Decorate"
   val default = false
 
 object Dir extends DotAttributeEnum[DirType]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Arrow then ElementFacts.someEnd else appliesWhen
   val default                = DirType.forward
   val label                  = "Direction"
   val values: Array[DirType] = DirType.values
@@ -164,6 +174,7 @@ enum EdgeStyle derives CanEqual:
   case dashed, dotted, solid, bold, invis, tapered
 
 object FillColor extends DotAttributeSimple[String]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Group then ElementFacts.groupBox else appliesWhen
   val label                    = "Fill"
   val none                     = "none"
   val default                  = none        // default for nodes
@@ -177,12 +188,20 @@ object FixedSize extends DotAttributeSimple[Boolean]:
   def label   = "Fixed size"
 
 object FontColor extends DotAttributeSimple[String]:
+  override def appliesWhenOn(kind: Kind): Rule = kind match
+    case Kind.Arrow => ElementFacts.arrowText
+    case Kind.Group => ElementFacts.groupTitle
+    case _          => appliesWhen
   override def appliesWhen: Rule = shapes("the font color", ShapeFamily.values.filter(_ != ShapeFamily.Point).toSeq*) && hasText
   val label                    = "Font Color"
   val default                  = "#000000"
   override val placeholderText = "Enter font color here"
 
 object FontName extends DotAttributeSimple[String]:
+  override def appliesWhenOn(kind: Kind): Rule = kind match
+    case Kind.Arrow => ElementFacts.arrowText
+    case Kind.Group => ElementFacts.groupTitle
+    case _          => appliesWhen
   override def appliesWhen: Rule = shapes("the font", ShapeFamily.values.filter(_ != ShapeFamily.Point).toSeq*) && hasText
   val label                    = "Font Family"
   val default                  = "Times New Roman"
@@ -191,6 +210,10 @@ object FontName extends DotAttributeSimple[String]:
     Array("Arial", "Courier New", "Georgia", "Lucida Console", "Times New Roman", "Verdana")
 
 object FontSize extends DotAttributeSimple[Double]:
+  override def appliesWhenOn(kind: Kind): Rule = kind match
+    case Kind.Arrow => ElementFacts.arrowText
+    case Kind.Group => ElementFacts.groupTitle
+    case _          => appliesWhen
   override def appliesWhen: Rule = shapes("the font size", ShapeFamily.values.filter(_ != ShapeFamily.Point).toSeq*) && hasText
   val label                    = "Font Size"
   override val placeholderText = "Enter font size here"
@@ -277,6 +300,10 @@ object ImageScale extends DotAttributeEnum[ImageScale]:
   val label   = "Image Scale"
 
 object Label extends DotAttributeSimple[String]:
+  override def appliesWhenOn(kind: Kind): Rule = kind match
+    case Kind.Arrow => always
+    case Kind.Group => ElementFacts.groupLabel
+    case _          => appliesWhen
   // A point draws no label.
   override def appliesWhen: Rule = shapes("the label", ShapeFamily.values.filter(_ != ShapeFamily.Point).toSeq*)
   val label                    = "Label"
@@ -284,6 +311,7 @@ object Label extends DotAttributeSimple[String]:
   override val placeholderText = "Enter label here"
 
 object LabelJust extends DotAttributeEnum[LabelJust]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Group then ElementFacts.groupTitle else appliesWhen
   override def appliesWhen: Rule = whenValue(Label.attrId, _.nonEmpty, "There is no label to align.")
   val default = c
   val label   = "Horizontal alignment"
@@ -463,11 +491,16 @@ object Pad extends DotAttributeSimple[Double]:
   val default = 0.0555
 
 object PenColor extends DotAttributeSimple[String]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Group then ElementFacts.groupBox else appliesWhen
   val label                    = "Border"
   val default                  = "#000000" // default for nodes
   override val placeholderText = "Enter border color here"
 
 object PenWidth extends DotAttributeSimple[Double]:
+  override def appliesWhenOn(kind: Kind): Rule = kind match
+    case Kind.Arrow => always
+    case Kind.Group => ElementFacts.groupBox
+    case _          => appliesWhen
   override def appliesWhen: Rule = shapes("the border width", ShapeFamily.values.filter(_ != ShapeFamily.Plain).toSeq*)
   val label                    = "Width"
   val default                  = 1.0
@@ -510,6 +543,7 @@ enum RankType derives CanEqual:
   case none, same, min, source, max, sink
 
 object Rank extends DotAttributeEnum[RankType]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Group then ElementFacts.groupRank else appliesWhen
   def label: String           = "Rank"
   def default: RankType       = RankType.none
   def values: Array[RankType] = RankType.values
@@ -717,12 +751,16 @@ object Style extends DotAttributeEnum[Style]:
   val label   = "Style"
 
 object URL extends DotAttributeSimple[String]:
+  override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Group then ElementFacts.groupBox else appliesWhen
   override val attrId          = AttributeId("URL")
   val label                    = "URL"
   val default                  = ""
   override val placeholderText = "Enter URL here"
 
 object Weight extends DotAttributeSimple[Double]:
+  // twopi reads only `weight=0`: the arrow then does not count for the radial tree.
+  override def appliesWhen: Rule =
+    engines(e => e == Layout.dot || e == Layout.fdp || e == Layout.twopi, "the weight")
   val label                    = "Weight"
   val default                  = 1.0
   override val placeholderText = "Enter weight here"
@@ -944,3 +982,76 @@ object Tail extends DotAttributeSimple[Int]:
   */
 private val hasText: Rule =
   whenValue(Label.attrId, _.nonEmpty, "There is no text.") || shapes("the font", ShapeFamily.Record)
+
+/** The facts of Graphviz for the arrows and the groups (ADR 0005, "Arrows" and "Groups").
+  *
+  * They come from the drawings of viz-js 3.14 (Graphviz 13) and of the dot port. See `SettingsOracleSpec` and
+  * `SettingsBrowserOracleSpec`. Patchwork draws no arrows: the registry adds this fact to each arrow setting
+  * (`Settings.kindFacts`).
+  */
+private[attributes] object ElementFacts:
+
+  private def nonEmpty(id: AttributeId, why: String): Rule = whenValue(id, _.trim.nonEmpty, why)
+
+  /** An arrow has text: a label, an external label, or a label at one end. The font draws all of them. The Mermaid
+    * printer writes only the label of an arrow, so Mermaid draws no other text.
+    */
+  val arrowText: Rule =
+    val otherText =
+      nonEmpty(XLabel.attrId, "") || nonEmpty(AttributeId("headlabel"), "") || nonEmpty(AttributeId("taillabel"), "")
+    nonEmpty(Label.attrId, "The arrow has no text.") || (otherText && drawers(_ != Drawer.Mermaid, ""))
+
+  /** Decorate joins the label (or the external label) to the arrow with a line. */
+  val arrowLabel: Rule = nonEmpty(Label.attrId, "The arrow has no label.") || nonEmpty(XLabel.attrId, "")
+
+  /** The direction of an arrow is one of `ds`. With no value, Graphviz draws a directed arrow `forward`. The app draws
+    * a directed arrow with `dir=both`, and an undirected one with `dir=none` (`AttributesOps.defaultEdgeTheme`).
+    */
+  private def dirIn(ds: Set[String], why: String): Rule =
+    whenValueOption(Dir.attrId, v => ds.contains(v.fold("forward")(_.trim)), why)
+
+  private def notNone(id: AttributeId, why: String): Rule =
+    whenValueOption(id, v => !v.exists(_.trim == "none"), why)
+
+  /** The direction draws the head of the arrow. */
+  val head: Rule = dirIn(Set("forward", "both"), "The direction of the arrow draws no head.")
+
+  /** The direction draws the tail of the arrow. */
+  val tail: Rule = dirIn(Set("back", "both"), "The direction of the arrow draws no tail.")
+
+  /** An end of the arrow draws an arrowhead: the direction draws the end, and its arrow type is not `none`. */
+  val drawnEnd: Rule =
+    val why = "The arrow draws no arrowhead."
+    (dirIn(Set("forward", "both"), why) && notNone(ArrowHead.attrId, why)) ||
+      (dirIn(Set("back", "both"), why) && notNone(ArrowTail.attrId, why))
+
+  /** The direction changes the drawing only when an end has an arrow type that is not `none`. */
+  val someEnd: Rule =
+    notNone(ArrowHead.attrId, "The arrow has no arrowheads.") || notNone(ArrowTail.attrId, "")
+
+  /** The engines that draw a group box: each engine except sfdp, twopi and circo. */
+  val boxEngines: Rule =
+    enginesDraw(e => e != Layout.sfdp && e != Layout.twopi && e != Layout.circo, "group boxes")
+
+  private def isCluster(v: String): Boolean = graphvizBool(Some(v))
+
+  /** A group box: a cluster, in an engine that draws group boxes. The Mermaid printer writes each group as a subgraph,
+    * and Mermaid draws a box for each one.
+    */
+  val groupBox: Rule =
+    boxEngines &&
+      (whenValue(Cluster.attrId, isCluster, "The group is not a cluster, so it has no box.") || drawers(_ == Drawer.Mermaid, ""))
+
+  /** The title of a group box. Patchwork draws the box with no title. Mermaid shows the id of a group with no title.
+    */
+  val groupTitle: Rule =
+    groupBox && enginesDraw(_ != Layout.patchwork, "group titles") &&
+      (nonEmpty(Label.attrId, "The group has no title.") || drawers(_ == Drawer.Mermaid, ""))
+
+  /** The label of a group: a group box, in an engine that draws titles. */
+  val groupLabel: Rule = groupBox && enginesDraw(_ != Layout.patchwork, "group titles")
+
+  /** The rank of a group: only the Hierarchical engine reads it, and it ignores the rank of a cluster. */
+  val groupRank: Rule =
+    engines(_ == Layout.dot, "the rank") &&
+      whenValue(Cluster.attrId, v => !isCluster(v), "The Hierarchical engine ignores the rank of a cluster.")
