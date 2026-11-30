@@ -13,6 +13,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.TextUtils
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.logging.{Level, withLog}
+import org.jpablo.graphexplorer.viewer.notation.{LookValues, Notation}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ClientSize.Normal
 import org.jpablo.graphexplorer.viewer.state.mouseActions.{AddNewArrowOps, ArrowEndpoint, ExtendSelectionOps, MouseActionVar, MoveArrowEndpointOps}
@@ -211,6 +212,10 @@ case class ViewerState(
   val fullGraph       = phases.fullGraph
   val visibleText     = phases.visibleText
   val visibleGraph    = phases.visibleGraph
+  /** The visible graph with the look of its notation (ADR 0006). Only the renderers get it: the selection and the
+    * panels read the source values of `visibleGraph`.
+    */
+  val drawnGraph      = visibleGraph.map(Notation.drawn).distinct
   val currentFormat   = phases.currentFormat
   val formatSelection = phases.formatSelection
   val loadStatus      = phases.loadStatus
@@ -452,7 +457,7 @@ case class ViewerState(
     */
   private def renderInputsFor(sourceInItsLanguage: Boolean) =
     DiagramRenderInputs(
-      visibleGraph = visibleGraph,
+      visibleGraph = drawnGraph,
       sourceText = pacedSourceText,
       // A renderer cannot draw a source in a different language. Then it must
       // always draw the text of the visible graph.
@@ -951,6 +956,17 @@ case class ViewerState(
 
   def elementAttributesUpdates(elementIds: ElementIds): Var[AttributeUpdates] =
     phases.fullGraphV.zoomLens(AttributesOps.elementAttributesUpdates(editTargets(elementIds)))
+
+  /** The values that the notation of the diagram gives to the elements `elementIds` (ADR 0006). The panels show them
+    * where the source has no value. They read the same elements as [[elementAttributesUpdates]].
+    */
+  def notationLook(elementIds: ElementIds): Signal[LookValues] =
+    val targets = editTargets(elementIds)
+    fullGraph.map(Notation.lookValues(_, targets)).distinct
+
+  /** The graph attributes that the notation of the diagram gives, for the Diagram panel. */
+  lazy val diagramNotationLook: Signal[LookValues] =
+    fullGraph.map(Notation.graphLookValues).distinct
 
   // Theme management
   // The value starts with the stored theme. A view that the app makes inside a

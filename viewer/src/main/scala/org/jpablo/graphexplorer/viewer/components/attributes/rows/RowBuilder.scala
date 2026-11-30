@@ -10,6 +10,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{DotAttribute, DotAttributeEnum, DotAttributeSimple}
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.*
 import org.jpablo.graphexplorer.viewer.models.{AttributeId, AttributeUpdates, AttrValueWithStatus}
+import org.jpablo.graphexplorer.viewer.notation.LookValues
 import org.jpablo.graphexplorer.viewer.settings.{Context, Kind, SelectionEffect, Settings}
 import org.jpablo.graphexplorer.viewer.widgets.InputType
 
@@ -17,11 +18,14 @@ import org.jpablo.graphexplorer.viewer.widgets.InputType
   *
   * @param contexts one context for each selected element (ADR 0005). Each row gets the effect of its setting on them.
   * @param kind     the kind of the elements
+  * @param look     the values that the notation of the diagram gives to the selection (ADR 0006). A row with no source
+  *   value shows the value of the notation, with a note. The row writes only to the source.
   */
 class RowBuilder(
     updates:  Var[AttributeUpdates],
     contexts: Signal[Seq[Context]],
-    kind:     Kind
+    kind:     Kind,
+    look:     Signal[LookValues] = Signal.fromValue(LookValues.none)
 ):
   private type BuildRowsInput = DotAttribute[?]
     | AttributeRow
@@ -71,17 +75,36 @@ class RowBuilder(
       hidden:      Option[Signal[Boolean]] = None,
       unit:        Option[String] = None
   ): AttributeRow.InputAttribute =
+    val inputVar = simpleInputVar(attr.attrId, updates, onReset)
+    // The default is only for display, and no write uses it. Thus a value of the notation never goes into the source.
+    val fromLook = look.map(_.single(attr.attrId)).distinct
     inputRow(
       attr = attr -> inputType,
-      inputVar = simpleInputVar(attr.attrId, updates, onReset),
-      default = Signal.fromValue(attr.default.toString),
+      inputVar = inputVar,
+      default = fromLook.map(_.getOrElse(attr.default.toString)),
       label = label,
       placeholder = placeholder,
       hidden = hidden,
       unit = unit
-    ).copy(effect = effectOf(attr))
+    ).copy(effect = effectOf(attr), notationNote = RowBuilder.notationNote(inputVar.signal, attr.attrId, look))
 
 object RowBuilder:
+
+  /** The note of a row that shows a value of the notation: the source has no value for the selection, and the
+    * notation gives one value to the whole selection.
+    */
+  def notationNote(
+      source: Signal[AttrValueWithStatus],
+      attrId: AttributeId,
+      look:   Signal[LookValues]
+  ): Signal[Option[String]] =
+    source
+      .combineWithFn(look): (value, l) =>
+        val sourceHasNone = value match
+          case Missing => true
+          case _       => false
+        Option.when(sourceHasNone && l.single(attrId).isDefined)(s"From the ${l.notation} notation.")
+      .distinct
 
   def simpleInputVar(
       attrId:  AttributeId,

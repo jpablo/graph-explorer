@@ -1,6 +1,6 @@
 # Plan: notations and their extractors
 
-Status: decided (2026-11-29), on the branch `worktree-diagram-notations`. No code yet. Decision: `docs/adr/0006-a-notation-gives-each-element-a-kind.md`. Terms: `CONTEXT.md`. Research: `docs/research/code-diagram-notations.md`, with its notes in `docs/research/code-diagram-notations-notes/`.
+Status: in progress, on the branch `worktree-diagram-notations`. Steps 1 to 3 of section 3 are done (2026-11-29). The gallery has three type hierarchy examples (`viewer/src/main/resources/examples/notations/`). Decision: `docs/adr/0006-a-notation-gives-each-element-a-kind.md`. Terms: `CONTEXT.md`. Research: `docs/research/code-diagram-notations.md`, with its notes in `docs/research/code-diagram-notations-notes/`.
 
 ## 1. Goal
 
@@ -27,9 +27,9 @@ Graph Explorer makes four predefined notations: architecture, type hierarchy, ca
 
 The type hierarchy is the first notation, end to end. UML gives its meaning, compiler data gives it exactly, and it has a small set of kinds.
 
-1. Write the type hierarchy notation: its kinds, modifiers, and looks. Start from the proposal in section 9 of the research report.
-2. Make the viewer add the look of each kind when it draws a diagram that has a `notation` attribute. An attribute in the source wins.
-3. Show where each value comes from in the attribute panels (the notation or the source).
+1. Done: write the type hierarchy notation: its kinds, modifiers, and looks (`shared/.../notation/TypeHierarchy.scala`).
+2. Done: make the viewer add the look of each kind when it draws a diagram that has a `notation` attribute (`Notation.drawn`). An attribute in the source wins. A `node [...]` default of the source also wins, because the load gives it to each node.
+3. Done: show where each value comes from in the attribute panels (the notation or the source). A row with no source value shows the value of the notation, with a hollow ring and the note "From the <title> notation." A write puts only its own value into the source.
 4. Draw the legend overlay.
 5. Do the D8 spike on `shared/`, and select tasty-query or SemanticDB.
 6. Add the type hierarchy extractor to `gx`. It writes a locked DOT file with stable IDs.

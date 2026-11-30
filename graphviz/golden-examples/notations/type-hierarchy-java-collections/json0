@@ -1,0 +1,375 @@
+{
+  "name": "java_collections",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,875.97,420.8",
+  "fontname": "Helvetica",
+  "label": "Type hierarchy: Java collections (java.util)",
+  "labelloc": "t",
+  "lheight": "0.23",
+  "lp": "437.98,408.4",
+  "lwidth": "3.61",
+  "notation": "type-hierarchy",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "Iterable",
+      "external": "true",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "java.lang.Iterable",
+      "pos": "429.48,18",
+      "width": "2.3496"
+    },
+    {
+      "_gvid": 1,
+      "name": "Collection",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "429.48,90",
+      "width": "1.4845"
+    },
+    {
+      "_gvid": 2,
+      "name": "List",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "592.48,162",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "Set",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "213.48,162",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "SortedSet",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "88.478,234",
+      "width": "1.4995"
+    },
+    {
+      "_gvid": 5,
+      "name": "NavigableSet",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "68.478,306",
+      "width": "1.9022"
+    },
+    {
+      "_gvid": 6,
+      "name": "Queue",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "503.48,162",
+      "width": "1.112"
+    },
+    {
+      "_gvid": 7,
+      "name": "Deque",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "458.48,234",
+      "width": "1.097"
+    },
+    {
+      "_gvid": 8,
+      "name": "RandomAccess",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "773.48,234",
+      "width": "2.1851"
+    },
+    {
+      "_gvid": 9,
+      "name": "AbstractCollection",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "abstract",
+      "label": "\\N",
+      "pos": "356.48,162",
+      "width": "2.4684"
+    },
+    {
+      "_gvid": 10,
+      "name": "AbstractList",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "abstract",
+      "label": "\\N",
+      "pos": "577.48,234",
+      "width": "1.7079"
+    },
+    {
+      "_gvid": 11,
+      "name": "AbstractSequentialList",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "abstract",
+      "label": "\\N",
+      "pos": "596.48,306",
+      "width": "2.9757"
+    },
+    {
+      "_gvid": 12,
+      "name": "AbstractSet",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "abstract",
+      "label": "\\N",
+      "pos": "279.48,234",
+      "width": "1.6931"
+    },
+    {
+      "_gvid": 13,
+      "name": "ArrayList",
+      "focus": "true",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "class",
+      "label": "\\N",
+      "pos": "770.48,306",
+      "width": "1.3649"
+    },
+    {
+      "_gvid": 14,
+      "name": "LinkedList",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "class",
+      "label": "\\N",
+      "pos": "596.48,378",
+      "width": "1.5145"
+    },
+    {
+      "_gvid": 15,
+      "name": "HashSet",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "class",
+      "label": "\\N",
+      "pos": "203.48,306",
+      "width": "1.3354"
+    },
+    {
+      "_gvid": 16,
+      "name": "TreeSet",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "class",
+      "label": "\\N",
+      "pos": "174.48,378",
+      "width": "1.2608"
+    },
+    {
+      "_gvid": 17,
+      "name": "ArrayDeque",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "class",
+      "label": "\\N",
+      "pos": "370.48,306",
+      "width": "1.7379"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 0,
+      "kind": "extends",
+      "pos": "e,429.48,36.104 429.48,71.697 429.48,64.407 429.48,55.726 429.48,47.536"
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 1,
+      "kind": "extends",
+      "pos": "e,461.62,104.8 570.16,151.41 544.93,140.58 503.3,122.7 471.85,109.2"
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 1,
+      "kind": "extends",
+      "pos": "e,389.87,102.54 236.27,152.08 243.36,149.39 251.21,146.5 258.48,144 298.8,130.15 345,115.93 379.2,105.71"
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 3,
+      "kind": "extends",
+      "pos": "e,193.28,174.31 115.29,217.98 135.3,206.78 162.64,191.47 183.39,179.85"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 4,
+      "kind": "extends",
+      "pos": "e,83.591,252.1 73.422,287.7 75.553,280.24 78.101,271.32 80.488,262.97"
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 1,
+      "kind": "extends",
+      "pos": "e,446.89,107.47 487.06,145.46 477.65,136.57 465.64,125.21 455.02,115.16"
+    },
+    {
+      "_gvid": 6,
+      "tail": 7,
+      "head": 6,
+      "kind": "extends",
+      "pos": "e,492.89,179.47 469.14,216.41 474.41,208.22 480.89,198.14 486.79,188.95"
+    },
+    {
+      "_gvid": 7,
+      "tail": 9,
+      "head": 1,
+      "kind": "implements",
+      "pos": "e,412.47,107.31 374.15,144.05 383.16,135.42 394.27,124.76 404.17,115.27"
+    },
+    {
+      "_gvid": 9,
+      "tail": 10,
+      "head": 9,
+      "kind": "extends",
+      "pos": "e,402.77,177.66 536.69,220.08 502.03,209.1 451.91,193.23 413.32,181"
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 2,
+      "kind": "implements",
+      "pos": "e,588.81,180.1 581.19,215.7 582.77,208.32 584.65,199.52 586.42,191.25"
+    },
+    {
+      "_gvid": 10,
+      "tail": 11,
+      "head": 10,
+      "kind": "extends",
+      "pos": "e,582.12,252.1 591.78,287.7 589.76,280.24 587.34,271.32 585.07,262.97"
+    },
+    {
+      "_gvid": 12,
+      "tail": 12,
+      "head": 9,
+      "kind": "extends",
+      "pos": "e,337.83,179.96 297.73,216.41 307.18,207.82 318.9,197.16 329.39,187.63"
+    },
+    {
+      "_gvid": 11,
+      "tail": 12,
+      "head": 3,
+      "kind": "implements",
+      "pos": "e,227.22,177.57 263.84,216.41 255.23,207.28 244.42,195.81 235.02,185.85"
+    },
+    {
+      "_gvid": 15,
+      "tail": 13,
+      "head": 10,
+      "kind": "extends",
+      "pos": "e,615.16,248.67 736.42,292.65 705.76,281.53 660.36,265.06 625.92,252.57"
+    },
+    {
+      "_gvid": 13,
+      "tail": 13,
+      "head": 2,
+      "kind": "implements",
+      "pos": "e,607.42,177.37 744.27,290.55 726.98,280.56 704.16,266.51 685.48,252 683.59,250.53 642.52,211.11 615.59,185.23"
+    },
+    {
+      "_gvid": 14,
+      "tail": 13,
+      "head": 8,
+      "kind": "implements",
+      "pos": "e,772.75,252.1 771.22,287.7 771.53,280.41 771.9,271.73 772.26,263.54"
+    },
+    {
+      "_gvid": 18,
+      "tail": 14,
+      "head": 11,
+      "kind": "extends",
+      "pos": "e,596.48,324.1 596.48,359.7 596.48,352.41 596.48,343.73 596.48,335.54"
+    },
+    {
+      "_gvid": 16,
+      "tail": 14,
+      "head": 2,
+      "kind": "implements",
+      "pos": "e,619.72,164.15 646.9,370.76 706.49,362.5 801.03,346.32 828.48,324 867.42,292.33 893.35,254.77 861.48,216 832.75,181.06 698.37,168.78 631.08,164.78"
+    },
+    {
+      "_gvid": 17,
+      "tail": 14,
+      "head": 7,
+      "kind": "implements",
+      "pos": "e,458.45,252.37 552.62,367.04 528.02,359.27 498.71,345.99 480.48,324 466.49,307.14 461.19,282.68 459.27,263.67"
+    },
+    {
+      "_gvid": 20,
+      "tail": 15,
+      "head": 12,
+      "kind": "extends",
+      "pos": "e,261.42,251.63 221.11,288.76 230.66,279.97 242.64,268.93 253.26,259.14"
+    },
+    {
+      "_gvid": 19,
+      "tail": 15,
+      "head": 3,
+      "kind": "implements",
+      "pos": "e,212.15,180.18 204.61,287.6 205.79,269.66 207.7,240.87 209.48,216 210.05,208.05 210.69,199.44 211.28,191.51"
+    },
+    {
+      "_gvid": 22,
+      "tail": 16,
+      "head": 12,
+      "kind": "extends",
+      "pos": "e,279.69,252.32 206.49,364.86 225.02,356.21 247.23,342.77 260.48,324 272.88,306.42 277.47,282.36 279.04,263.69"
+    },
+    {
+      "_gvid": 21,
+      "tail": 16,
+      "head": 5,
+      "kind": "implements",
+      "pos": "e,93.028,323.21 151.74,361.98 137.43,352.54 118.7,340.17 102.63,329.55"
+    },
+    {
+      "_gvid": 24,
+      "tail": 17,
+      "head": 9,
+      "kind": "extends",
+      "pos": "e,358.17,180.11 368.76,287.59 366.4,263.61 362.11,220.14 359.28,191.42"
+    },
+    {
+      "_gvid": 23,
+      "tail": 17,
+      "head": 7,
+      "kind": "implements",
+      "pos": "e,439.38,250.19 390.89,288.76 402.66,279.4 417.62,267.5 430.47,257.28"
+    }
+  ]
+}

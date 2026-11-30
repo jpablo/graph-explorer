@@ -2,7 +2,7 @@
   "graphvizVersion": "13.0.1",
   "vizJsPackage": "3.14.0",
   "engine": "dot",
-  "generatedAt": "2026-11-29T20:21:31.185Z",
+  "generatedAt": "2026-11-30T02:44:01.253Z",
   "examples": {
     "data-structures": {
       "input": "data-structures.dot",
@@ -397,6 +397,60 @@
         "svg": {
           "status": "success",
           "sha256": "540b36ddb0bcfe64888f12d221576df53b243a7540bdb117e009530559a541a6"
+        }
+      }
+    },
+    "notations/type-hierarchy-cats-type-classes": {
+      "input": "notations/type-hierarchy-cats-type-classes.dot",
+      "sha256": "a79ab6eb8b564144df8581a5aee12331fe8473eaa11facddcd2e3f18a54d1423",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "d4d7403840a05215b27232ba771766d0efa7b78bfbde9cf708ae8f9928077087"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "d65f1b6c0039b0475e8669e643f506f52399d3ebc9bc93f2ab277a975248b8ea"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "0fe46e82d6f850bdab7eca860f9ae6ba0c3df540b62c6824786a8f809a6270e7"
+        }
+      }
+    },
+    "notations/type-hierarchy-java-collections": {
+      "input": "notations/type-hierarchy-java-collections.dot",
+      "sha256": "a9762f14a5b4e456ad210be3053e5e54db3a89c0dbc2805de339a27caa1a1155",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "6140d47ffa0140a82c33e66a8557ed6bf54f752f42d280e455c00c3de0b48642"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "2eedb237e9e5506d49ca9d49336090f9b4e792273d112f562701dfebe97724f8"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "9ad2b3d3582230885be0d2689e6c9c1d6672ffbbeb967545d4600b15cf6457c8"
+        }
+      }
+    },
+    "notations/type-hierarchy-scala-adts": {
+      "input": "notations/type-hierarchy-scala-adts.dot",
+      "sha256": "5f41d0ed8cc9ab42e822f2b54ee8e79c663e2ba10a4098f0003ab55cf85f7a60",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "e7b48adee7495c0e450be926129f35088fcb007c1066a026b90626381084416c"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "36876e63adf9eb2269f32bde0958859a90efcfac9ae5c529a89b18134c2a3e35"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "b179b030b35e4ba49bb7d9af3fde61486a8326e03ce70179a85c138113fca612"
         }
       }
     },

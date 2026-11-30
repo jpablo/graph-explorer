@@ -1,0 +1,375 @@
+{
+  "name": "cats_type_classes",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,697.97,589.4",
+  "fontname": "Helvetica",
+  "label": "Type hierarchy: Cats type classes and instances",
+  "labelloc": "t",
+  "lheight": "0.23",
+  "lp": "348.98,577",
+  "lwidth": "4.17",
+  "notation": "type-hierarchy",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "cluster_cats",
+      "bb": "126.25,8,492.25,449.8",
+      "fontname": "Helvetica",
+      "kind": "package",
+      "label": "cats",
+      "labelloc": "t",
+      "lheight": "0.23",
+      "lp": "309.25,437.4",
+      "lwidth": "0.36",
+      "notation": "type-hierarchy",
+      "_gvid": 0,
+      "nodes": [
+        2,3,4,5,6,7,8,9,10,11,12
+      ],
+      "edges": [
+        0,1,2,3,4,6,5,7,8,9,10,11
+      ]
+    },
+    {
+      "name": "cluster_scala",
+      "bb": "258.25,479.8,515.25,556.6",
+      "fontname": "Helvetica",
+      "kind": "package",
+      "label": "scala",
+      "labelloc": "t",
+      "lheight": "0.23",
+      "lp": "386.75,544.2",
+      "lwidth": "0.45",
+      "notation": "type-hierarchy",
+      "_gvid": 1,
+      "nodes": [
+        13,14,15
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "Invariant",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "326.25,34",
+      "width": "1.3354"
+    },
+    {
+      "_gvid": 3,
+      "name": "Functor",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "326.25,107",
+      "width": "1.216"
+    },
+    {
+      "_gvid": 4,
+      "name": "Semigroupal",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "199.25,107",
+      "width": "1.8126"
+    },
+    {
+      "_gvid": 5,
+      "name": "Apply",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "253.25,180",
+      "width": "0.97758"
+    },
+    {
+      "_gvid": 6,
+      "name": "Applicative",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "302.25,253",
+      "width": "1.6038"
+    },
+    {
+      "_gvid": 7,
+      "name": "FlatMap",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "180.25,253",
+      "width": "1.2756"
+    },
+    {
+      "_gvid": 8,
+      "name": "Monad",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "180.25,326",
+      "width": "1.1268"
+    },
+    {
+      "_gvid": 9,
+      "name": "ApplicativeError",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "319.25,326",
+      "width": "2.1999"
+    },
+    {
+      "_gvid": 10,
+      "name": "MonadError",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "344.25,399",
+      "width": "1.7229"
+    },
+    {
+      "_gvid": 11,
+      "name": "Foldable",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "436.25,107",
+      "width": "1.3356"
+    },
+    {
+      "_gvid": 12,
+      "name": "Traverse",
+      "focus": "true",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "434.25,180",
+      "width": "1.3649"
+    },
+    {
+      "_gvid": 13,
+      "name": "Option",
+      "external": "true",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "abstract",
+      "label": "\\N",
+      "pos": "396.25,505.8",
+      "sealed": "true",
+      "width": "1.0969"
+    },
+    {
+      "_gvid": 14,
+      "name": "List",
+      "external": "true",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "abstract",
+      "label": "\\N",
+      "pos": "480.25,505.8",
+      "sealed": "true",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 15,
+      "name": "Either",
+      "external": "true",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "abstract",
+      "label": "\\N",
+      "pos": "302.25,505.8",
+      "sealed": "true",
+      "width": "1.0073"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 3,
+      "head": 2,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,326.25,52.029 326.25,88.813 326.25,81.226 326.25,72.101 326.25,63.539"
+    },
+    {
+      "_gvid": 1,
+      "tail": 5,
+      "head": 3,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,309.68,124.12 269.09,163.59 278.56,154.39 290.78,142.5 301.5,132.08"
+    },
+    {
+      "_gvid": 2,
+      "tail": 5,
+      "head": 4,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,212.21,125.04 241,162.89 234.49,154.33 226.33,143.61 218.96,133.91"
+    },
+    {
+      "_gvid": 3,
+      "tail": 6,
+      "head": 5,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,264.44,197.22 290.64,235.17 284.76,226.65 277.49,216.12 270.93,206.62"
+    },
+    {
+      "_gvid": 4,
+      "tail": 7,
+      "head": 5,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,237.75,196.08 196.82,235.89 206.51,226.46 218.91,214.4 229.61,203.99"
+    },
+    {
+      "_gvid": 6,
+      "tail": 8,
+      "head": 7,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,180.25,271.03 180.25,307.81 180.25,300.23 180.25,291.1 180.25,282.54"
+    },
+    {
+      "_gvid": 5,
+      "tail": 8,
+      "head": 6,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,275.96,269.3 204.06,311.14 221.74,300.85 246.16,286.64 266.22,274.97"
+    },
+    {
+      "_gvid": 7,
+      "tail": 9,
+      "head": 6,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,306.33,271.03 315.14,307.81 313.28,300.05 311.04,290.68 308.94,281.95"
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 8,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,208.6,339.27 310.67,383.46 284.11,371.96 247,355.9 219.15,343.84"
+    },
+    {
+      "_gvid": 9,
+      "tail": 10,
+      "head": 9,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,325.25,344.03 338.2,380.81 335.44,372.96 332.09,363.47 328.99,354.66"
+    },
+    {
+      "_gvid": 10,
+      "tail": 12,
+      "head": 3,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,348.64,122.72 411.08,163.77 395.64,153.62 375.15,140.14 358.17,128.98"
+    },
+    {
+      "_gvid": 11,
+      "tail": 12,
+      "head": 11,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": "",
+      "pos": "e,435.77,125.03 434.74,161.81 434.95,154.14 435.21,144.89 435.46,136.24"
+    },
+    {
+      "_gvid": 12,
+      "tail": 13,
+      "head": 8,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "instance",
+      "label": "catsStdInstancesForOption",
+      "lp": "74.945,399",
+      "pos": "e,139.47,327.59 373.57,490.95 365.53,486.67 356.24,482.39 347.25,479.8 275.95,459.23 64.702,504.58 14.637,449.8 -5.9905,427.23 -3.3232,405.75 14.637,381 40.314,345.62 89.795,332.98 128.01,328.68"
+    },
+    {
+      "_gvid": 13,
+      "tail": 13,
+      "head": 12,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "instance",
+      "label": "catsStdInstancesForOption",
+      "lp": "494.56,326",
+      "pos": "e,434.25,198.22 409.43,488.51 413.44,482.87 417.5,476.32 420.25,469.8 432.56,440.65 434.25,431.64 434.25,400 434.25,400 434.25,400 434.25,252 434.25,238.08 434.25,222.63 434.25,209.7"
+    },
+    {
+      "_gvid": 14,
+      "tail": 14,
+      "head": 8,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "instance",
+      "label": "catsStdInstancesForList",
+      "lp": "219.9,399",
+      "pos": "e,171.09,343.95 467.71,489.88 457.35,478.77 441.57,464.41 424.25,457.8 410.87,452.69 176.51,460.08 166.54,449.8 142.28,424.78 154.33,382.07 166.38,354.19"
+    },
+    {
+      "_gvid": 15,
+      "tail": 14,
+      "head": 12,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "instance",
+      "label": "catsStdInstancesForList",
+      "lp": "644.61,326",
+      "pos": "e,483.07,183.18 502.98,495.56 535.46,480.68 591.25,448.1 591.25,400 591.25,400 591.25,400 591.25,252 591.25,207.69 538.7,190.89 494.41,184.59"
+    },
+    {
+      "_gvid": 16,
+      "tail": 15,
+      "head": 10,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "instance",
+      "label": "catsStdInstancesForEither",
+      "lp": "361.61,463.8",
+      "pos": "e,328.16,416.66 300.08,487.42 299.56,478.38 299.87,467.26 302.98,457.8 306.79,446.2 313.83,434.93 321.02,425.47"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow,
 import org.jpablo.graphexplorer.viewer.components.attributes.views.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
 import org.jpablo.graphexplorer.viewer.models.AttributeUpdates
+import org.jpablo.graphexplorer.viewer.notation.LookValues
 import org.jpablo.graphexplorer.viewer.settings.{Context, Drawer, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.InputType.{checkbox, number, range}
@@ -17,14 +18,16 @@ def ToolbarNodesAttributesView(
     state:           ViewerState,
     resetAttributes: Command[Nothing],
     updates:         Var[AttributeUpdates],
-    contexts:        Signal[Seq[Context]]
+    contexts:        Signal[Seq[Context]],
+    // The values of the notation of the diagram for the selection (ADR 0006).
+    look:            Signal[LookValues] = Signal.fromValue(LookValues.none)
 ) =
   val multiSelection = state.selection.signal.map(_.size != 1)
 
   // Each row gets the effect of its setting on the selected nodes (ADR 0005): the shape family of each node, its
   // text, the engine and the mode. A row with no effect hides. A node with no label attribute still draws its name,
   // so it has text; only a label set to "" has none.
-  val builder = RowBuilder(updates, contexts, Kind.Node)
+  val builder = RowBuilder(updates, contexts, Kind.Node, look)
   import builder.{row, rows}
 
   val labelRow = row(Label, InputType.multiText(), onReset = Some("")).copy(hidden = multiSelection)

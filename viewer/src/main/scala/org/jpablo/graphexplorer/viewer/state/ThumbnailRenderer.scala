@@ -13,6 +13,7 @@ import org.jpablo.graphexplorer.viewer.desktop.{DesktopFiles, DesktopIpc}
 import org.jpablo.graphexplorer.viewer.domUtils.parseSVG
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.notation.Notation
 import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
 import org.scalajs.dom
 import org.scalajs.dom.svg.SVG
@@ -334,7 +335,9 @@ object ThumbnailRenderer:
       parsed match
         case Failure(_) => renderSource(startedAt, images)
         case Success(graph) =>
-          val visible = graph.toVisibleGraph(MetadataOps.hiddenIn(view.metadata), MetadataOps.collapsedIn(view.metadata))
+          // As the view: the thumbnail draws the look of the notation (ADR 0006).
+          val visible =
+            Notation.drawn(graph.toVisibleGraph(MetadataOps.hiddenIn(view.metadata), MetadataOps.collapsedIn(view.metadata)))
           drawingOf(languages, format, view, noGraph = false) match
             case Drawing.Source => renderSource(startedAt, images)
             case Drawing.GraphvizGraph =>

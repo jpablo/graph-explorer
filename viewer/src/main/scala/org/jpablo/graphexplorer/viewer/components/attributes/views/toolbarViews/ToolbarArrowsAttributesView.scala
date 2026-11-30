@@ -8,6 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow,
 import org.jpablo.graphexplorer.viewer.components.attributes.views.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttributeUpdates}
+import org.jpablo.graphexplorer.viewer.notation.LookValues
 import org.jpablo.graphexplorer.viewer.settings.{Context, Drawer, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.state.mouseActions.ArrowEndpoint
@@ -19,12 +20,14 @@ def ToolbarArrowsAttributesView(
     arrowIds:        Set[ArrowId],
     resetAttributes: Command[Nothing],
     updates:         Var[AttributeUpdates],
-    contexts:        Signal[Seq[Context]]
+    contexts:        Signal[Seq[Context]],
+    // The values of the notation of the diagram for the selection (ADR 0006).
+    look:            Signal[LookValues] = Signal.fromValue(LookValues.none)
 ) =
   // Each row gets the effect of its setting on the selected arrows (ADR 0005): the engine, the mode, the text and the
   // ends of each arrow. A row with no effect hides, and a card hides with its rows. Patchwork draws no arrows, so the
   // bar then shows no rows.
-  val builder = RowBuilder(updates, contexts, Kind.Arrow)
+  val builder = RowBuilder(updates, contexts, Kind.Arrow, look)
   import builder.{row, rows}
 
   // When Mermaid draws the diagram, the Style, Tail and Head options show what Mermaid draws (ADR 0005).

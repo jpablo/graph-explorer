@@ -87,7 +87,8 @@ private def AttributesViewRow(row: InputAttribute) =
           // A control with no effect hides (ADR 0005). The title has the note of a selection.
           title <-- row.effect.map(RowEffect.titleText(row, _)),
           buildInputCell(row),
-          changedMarker(row)
+          changedMarker(row),
+          NotationMarker(row)
         )
       )
 

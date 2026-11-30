@@ -208,7 +208,8 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
           arrowIds,
           all.resetSelectionAttributes,
           updates = state.elementAttributesUpdates(ElementIds(arrowIds)),
-          contexts = state.elementContexts(ElementIds(arrowIds))
+          contexts = state.elementContexts(ElementIds(arrowIds)),
+          look = state.notationLook(ElementIds(arrowIds))
         ),
         child.maybe <-- bent.map: show =>
           Option.when(show):
@@ -228,7 +229,8 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
         state,
         all.resetSelectionAttributes,
         updates = state.elementAttributesUpdates(ElementIds(nodeIds)),
-        contexts = state.elementContexts(ElementIds(nodeIds))
+        contexts = state.elementContexts(ElementIds(nodeIds)),
+        look = state.notationLook(ElementIds(nodeIds))
       )
 
     case (false, false, true) =>
@@ -236,7 +238,8 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
         state,
         all.resetSelectionAttributes,
         updates = state.elementAttributesUpdates(ElementIds(clusterIds)),
-        contexts = state.elementContexts(ElementIds(clusterIds))
+        contexts = state.elementContexts(ElementIds(clusterIds)),
+        look = state.notationLook(ElementIds(clusterIds))
       )
 
     case (false, false, false) =>

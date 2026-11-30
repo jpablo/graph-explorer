@@ -93,7 +93,7 @@ object VizViewerGraphElements:
     * @return
     *   a new set of attributes where the "style" attribute, if present, is replaced with its sub-attributes
     */
-  private def expandElementStyleAttributes(attrs: Attributes): Attributes =
+  private[viewer] def expandElementStyleAttributes(attrs: Attributes): Attributes =
     // Sub-attributes are synthetic: they exist inside a ViewerGraph and nowhere
     // in the DOT language, so text arriving here should carry none.
     //

@@ -48,7 +48,11 @@ object AttributeRow:
       customCell: Option[() => ReactiveElement.Base] = None,
       // The text of a select row when the element has no value: what the drawer does then (ADR 0005). The select
       // offers it as its first option, and a pick of it removes the value. Example: the Overlap row of fdp.
-      noValue: Option[Signal[String]] = None
+      noValue: Option[Signal[String]] = None,
+      // The note of a value that comes from the notation of the diagram (ADR 0006), for example
+      // "From the Type hierarchy notation." It is defined while the source has no value for the
+      // selection and the notation gives one. The row then shows that value as its `default`.
+      notationNote: Signal[Option[String]] = Signal.fromValue(None)
   ) extends AttributeRow:
     override def concealed: Signal[Boolean] =
       hidden.combineWithFn(effect)((h, e) => h || !e.effect.applies).distinct

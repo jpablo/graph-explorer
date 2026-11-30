@@ -1,0 +1,53 @@
+// The type hierarchy notation (ADR 0006): each node and arrow names its kind, and the app draws the look of the kind.
+digraph scala_adts {
+  notation="type-hierarchy";
+  label="Type hierarchy: Scala algebraic data types";
+  labelloc=t;
+  fontname="Helvetica";
+  node [fontname="Helvetica"];
+
+  // sealed trait Shape extends Drawable
+  Drawable [kind="trait"];
+  Shape [kind="trait" sealed="true"];
+  Circle [kind="class" label="Circle(r: Double)"];
+  Rect [kind="class" label="Rect(w: Double, h: Double)"];
+  Empty [kind="object"];
+  Shape -> Drawable [kind="extends"];
+  Circle -> Shape [kind="extends"];
+  Rect -> Shape [kind="extends"];
+  Empty -> Shape [kind="extends"];
+
+  // abstract class Widget extends Drawable { self: Logging => }
+  Widget [kind="abstract"];
+  Button [kind="class"];
+  Logging [kind="trait"];
+  Widget -> Drawable [kind="extends"];
+  Button -> Widget [kind="extends"];
+  Widget -> Logging [kind="self-type"];
+
+  // enum Color: case Red, Green, Blue
+  Color [kind="enum"];
+  Red [kind="enum-value"];
+  Green [kind="enum-value"];
+  Blue [kind="enum-value"];
+  Red -> Color [kind="extends"];
+  Green -> Color [kind="extends"];
+  Blue -> Color [kind="extends"];
+
+  // enum Expr: case Num(n: Int); case Add(l: Expr, r: Expr); case Neg(e: Expr)
+  Expr [kind="enum"];
+  Num [kind="enum-case" label="Num(n: Int)"];
+  Add [kind="enum-case" label="Add(l: Expr, r: Expr)"];
+  Neg [kind="enum-case" label="Neg(e: Expr)"];
+  Num -> Expr [kind="extends"];
+  Add -> Expr [kind="extends"];
+  Neg -> Expr [kind="extends"];
+
+  // opaque type UserId = String; type Point = (Double, Double)
+  UserId [kind="alias" label="opaque type UserId"];
+  Point [kind="alias" label="type Point"];
+  String [kind="class" external="true"];
+  Tuple2 [kind="class" external="true" label="(Double, Double)"];
+  UserId -> String [kind="opaque-of"];
+  Point -> Tuple2 [kind="alias-of"];
+}
