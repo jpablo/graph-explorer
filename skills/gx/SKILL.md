@@ -145,6 +145,19 @@ On success, a change prints one line with the path and the new content hash. `--
 gives `{"path": …, "hash": …, "changed": …}`. `gx group` also gives `"group"`, the name
 of the new group (for example `cluster_g1`).
 
+`gx set` (and `gx group --label`) writes each value, also a value that has no effect in the
+app. For such a value, gx prints one warning on stderr, and the exit code stays 0:
+
+```
+warning: sides has no effect on a: the ellipse shape does not read the sides
+warning: constraint has no effect on a..b: the Manual mode places the nodes (Arrange in Graph Explorer makes it active)
+```
+
+The app hides the row of such a value. Read the warning before you report the change as
+done: change the shape or the engine, or remove the value (`sides=`). With `--json`, the
+warnings are in the `warnings` list, and stderr has none. See
+[commands.md](commands.md#change-a-diagram).
+
 ### ⚠️ A change writes the whole file again
 
 gx does not patch the text. It parses the file and **prints the whole graph again** in its

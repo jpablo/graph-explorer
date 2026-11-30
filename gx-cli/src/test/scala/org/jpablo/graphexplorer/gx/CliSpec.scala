@@ -558,6 +558,174 @@ class CliSpec extends FunSuite:
     assertEquals(n.json.arr.head("label").str, "Start")
   }
 
+  // ------------------------------------------- values with no effect (ADR 0005)
+
+  /** The layout side file of a diagram in the Manual mode (ADR 0004). */
+  private def manualLayout(dir: Path, name: String): Path =
+    write(dir, name, "{\"version\": 1, \"manual\": true, \"nodes\": {}}\n")
+
+  /** The lines of stderr that start with `warning:`. */
+  private def warnings(r: Run): Vector[String] = r.stderr.linesIterator.filter(_.startsWith("warning:")).toVector
+
+  tmp.test("set of a value that the Manual mode suspends prints one warning, writes the value and exits 0") { dir =>
+    val f = arch(dir)
+    manualLayout(dir, "arch.dot.layout.json")
+    val r = Run(dir)
+    assertEquals(r("set", "arch.dot", "web..api", "constraint=false"), ExitCode.Ok, r.stderr)
+    assertEquals(
+      warnings(r),
+      Vector(
+        "warning: constraint has no effect on web..api: the Manual mode places the nodes (Arrange in Graph Explorer makes it active)"
+      )
+    )
+    assert(Files.readString(f).contains("constraint=\"false\""), Files.readString(f))
+    assert(r.stdout.startsWith(f.toRealPath().toString), r.stdout)
+  }
+
+  tmp.test("set --json puts the warnings in a list, and prints nothing on stderr for them") { dir =>
+    arch(dir)
+    manualLayout(dir, "arch.dot.layout.json")
+    val r = Run(dir)
+    assertEquals(r("set", "arch.dot", "web..api", "constraint=false", "--json"), ExitCode.Ok, r.stderr)
+    assertEquals(r.stderr, "")
+    assertEquals(
+      r.json("warnings"),
+      ujson.Arr(
+        ujson.Obj(
+          "attribute" -> "constraint",
+          "value"     -> "false",
+          "element"   -> "web..api",
+          "ref"       -> "arrow:web->api/1",
+          "reason"    -> "The Manual mode places the nodes.",
+          "fix"       -> "arrange",
+          "hint"      -> "Arrange in Graph Explorer makes it active"
+        )
+      )
+    )
+  }
+
+  tmp.test("set of a value with an effect prints no warning, and --json gives an empty list") { dir =>
+    arch(dir)
+    manualLayout(dir, "arch.dot.layout.json")
+    val r = Run(dir)
+    assertEquals(r("set", "arch.dot", "api", "color=red"), ExitCode.Ok, r.stderr)
+    assertEquals(r.stderr, "")
+    val j = Run(dir)
+    assertEquals(j("set", "arch.dot", "api", "db", "fillcolor=yellow", "--json"), ExitCode.Ok, j.stderr)
+    assertEquals(j.json("warnings"), ujson.Arr())
+  }
+
+  tmp.test("set of a value with no rule in the registry prints no warning") { dir =>
+    write(dir, "e.dot", "digraph { a [shape=ellipse] }\n")
+    val r = Run(dir)
+    assertEquals(r("set", "e.dot", "a", "tooltip=hello", "gradientangle=90"), ExitCode.Ok, r.stderr)
+    assertEquals(r.stderr, "")
+  }
+
+  tmp.test("set of a node value that its shape does not read warns, once for each element") { dir =>
+    write(dir, "e.dot", "digraph { a [shape=ellipse]; b [shape=polygon]; c [shape=plaintext] }\n")
+    val r = Run(dir)
+    assertEquals(r("set", "e.dot", "a", "b", "c", "sides=7"), ExitCode.Ok, r.stderr)
+    assertEquals(
+      warnings(r),
+      Vector(
+        "warning: sides has no effect on a: the ellipse shape does not read the sides",
+        "warning: sides has no effect on c: the plaintext shape does not read the sides"
+      )
+    )
+  }
+
+  tmp.test("set of style reads each part of the value") { dir =>
+    write(dir, "e.dot", "digraph { a [shape=plaintext] }\n")
+    val r = Run(dir)
+    assertEquals(r("set", "e.dot", "a", "style=rounded,dashed", "--json"), ExitCode.Ok, r.stderr)
+    val got = r.json("warnings").arr.map(w => (w("attribute").str, w("value").str, w("fix").str)).toVector
+    assertEquals(got, Vector(("style", "rounded", "remove-value"), ("style", "dashed", "remove-value")))
+  }
+
+  tmp.test("set of a value that the engine of the file does not read names the engines that read it") { dir =>
+    write(dir, "n.dot", "digraph { layout=neato; a -> b }\n")
+    val r = Run(dir)
+    assertEquals(r("set", "n.dot", "a..b", "constraint=false"), ExitCode.Ok, r.stderr)
+    assertEquals(
+      warnings(r),
+      Vector("warning: constraint has no effect on a..b: the Spring model engine does not read the constraint (it applies with layout=dot)")
+    )
+  }
+
+  tmp.test("set of a group value under twopi warns: twopi draws no group box") { dir =>
+    write(dir, "t.dot", "digraph { layout=twopi; subgraph cluster_g { a; b } a -> b }\n")
+    val r = Run(dir)
+    assertEquals(r("set", "t.dot", "cluster_g", "pencolor=red", "--json"), ExitCode.Ok, r.stderr)
+    val w = r.json("warnings").arr.toVector
+    assertEquals(w.map(_("attribute").str), Vector("pencolor"))
+    assertEquals(w.map(_("element").str), Vector("cluster_g"))
+    assertEquals(w.map(_("fix").str), Vector("change-engine"))
+    assert(w.head("reason").str.contains("Radial"), w.head("reason").str)
+  }
+
+  tmp.test("set of a shape that a Mermaid flowchart does not keep warns, and an exact shape does not") { dir =>
+    write(dir, "flow.mmd", "flowchart LR\n  A --> B\n")
+    val r = Run(dir)
+    assertEquals(r("set", "flow.mmd", "A", "shape=star"), ExitCode.Ok, r.stderr)
+    assertEquals(
+      warnings(r),
+      Vector("warning: shape has no effect on A: a Mermaid flowchart has no Mermaid shape for this shape (star)")
+    )
+    val c = Run(dir)
+    assertEquals(c("set", "flow.mmd", "B", "shape=circle"), ExitCode.Ok, c.stderr)
+    assertEquals(c.stderr, "")
+  }
+
+  tmp.test("set of a value that Mermaid does not draw warns when the library entry selects the Mermaid renderer") { dir =>
+    val f = write(dir, "m.dot", "digraph { a -> b }\n")
+    val a = Run(dir)
+    assertEquals(a("add", "m.dot"), ExitCode.Ok, a.stderr)
+    val entry = a.entry(f).getOrElse(fail("add did not make an entry"))
+    a.library.put(entry.copy(metadata = entry.metadata.copy(renderer = Some("mermaid")))).fold(err => fail(s"$err"), identity)
+
+    val r = Run(dir)
+    assertEquals(r("set", "m.dot", "a", "peripheries=2"), ExitCode.Ok, r.stderr)
+    assertEquals(
+      warnings(r),
+      Vector("warning: peripheries has no effect on a: Mermaid does not read this setting (it applies with Graphviz)")
+    )
+  }
+
+  tmp.test("the layout file of an older build (<stem>.layout.json) also gives the Manual mode") { dir =>
+    arch(dir)
+    manualLayout(dir, "arch.layout.json")
+    val r = Run(dir)
+    assertEquals(r("set", "arch.dot", "web..api", "weight=5"), ExitCode.Ok, r.stderr)
+    assertEquals(warnings(r).size, 1, r.stderr)
+    assert(warnings(r).head.contains("the Manual mode places the nodes"), r.stderr)
+  }
+
+  tmp.test("a layout file with no manual flag and no position gives no Manual-mode warning") { dir =>
+    arch(dir)
+    write(dir, "arch.dot.layout.json", "{\"version\": 1, \"nodes\": {}}\n")
+    val r = Run(dir)
+    assertEquals(r("set", "arch.dot", "web..api", "constraint=false"), ExitCode.Ok, r.stderr)
+    assertEquals(r.stderr, "")
+  }
+
+  tmp.test("an empty value removes the attribute and gives no warning") { dir =>
+    write(dir, "e.dot", "digraph { a [shape=ellipse sides=7] }\n")
+    val r = Run(dir)
+    assertEquals(r("set", "e.dot", "a", "sides="), ExitCode.Ok, r.stderr)
+    assertEquals(r.stderr, "")
+  }
+
+  tmp.test("group --label warns when the engine draws no group title") { dir =>
+    write(dir, "t.dot", "digraph { layout=twopi; a -> b }\n")
+    val r = Run(dir)
+    assertEquals(r("group", "t.dot", "a", "b", "--label", "Pair", "--json"), ExitCode.Ok, r.stderr)
+    assertEquals(r.stderr, "")
+    val w = r.json("warnings").arr.toVector
+    assertEquals(w.map(_("attribute").str), Vector("label"))
+    assertEquals(w.map(_("element").str), Vector(r.json("group").str))
+  }
+
   // --------------------------------------------------- content and safety
 
   tmp.test("a change to a file with comments is refused, and the message names what it removes") { dir =>

@@ -302,6 +302,14 @@ Then, in later batches: arrows and groups; the shape palette by renderer; Mermai
 - The New node button of the toolbar is disabled when New node has no effect.
 - The tests: `CommandEffectsSpec` (the rules and the laws, on the JVM) and `CommandMenusSpec` (the menus, the palette and the keys, in the browser).
 
+**Done (2026-11-30): the CLI warnings.** The CLI warns for the attributes that `gx set` can write: the attributes of nodes, arrows and groups. `gx set` cannot write a Diagram attribute yet, so the example of `rankdir` above needs a later change of the CLI. `gx group --label` warns for the label of the new group.
+
+- One shared function gives the effects of the written values (`WrittenEffects`). It reads the registry, the rules and `Contexts.element` of the UI. Its context comes from the file: the graph as the app reads the new text, the language, and the drawer from `Drawing.of` (the `layout` value, the Manual mode from the layout side file, the renderer of the library entry). The CLI reads the side file as the desktop does (`LayoutSideFile`). `gx-cli` already depends on `shared` through `gx-core`, so no module changed.
+- A value of an option row (`shape=star`, `arrowhead=box`) gets the rule of the row and of the option. Each part of `style` gets the rule of its row (Corner, Border style, Invisible). A Graphviz shape with an exact Mermaid figure also applies where the Mermaid Shape row applies. A value with no setting in the registry, and an empty value, give no warning.
+- The line is `warning: <attribute> has no effect on <element>: <reason> (<hint>)` on stderr, and the exit code stays 0. `gx` has no `arrange` command, so the hint of `Arrange` names the app: "Arrange in Graph Explorer makes it active". The hint of `ChangeEngine` names the engines (`it applies with layout=dot`), or "Graphviz" for all of them. With `--json`, the output has a `warnings` list (`attribute`, `value`, `element`, `ref`, `reason`, `fix`, `hint`), and stderr has no warning.
+- `dpi`, `landscape` and `rotate` are not in the registry yet. The canvas replaces the root transform of the Graphviz SVG, so the app draws no change for them. But the oracle tests compare the Graphviz drawings, and these drawings differ. A correct rule needs an oracle at the level of the canvas (the SVG with the root transform and the frame that the canvas replaces), and this batch does not add it.
+- The tests: `WrittenEffectsSpec` (the function agrees with the registry in each context) and the warning tests of `CliSpec`.
+
 ## Consequences
 
 - Each new attribute row or renderer must declare its rule. The oracle test fails for a rule that does not match the drawing.

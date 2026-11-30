@@ -18,8 +18,9 @@ import org.jpablo.graphexplorer.gxcore.model.{Board, ContentHash, DiagramLayout,
 import org.jpablo.graphexplorer.gxcore.rpc.ChannelError
 import org.jpablo.graphexplorer.gxcore.store.{MetadataError, MetadataMigrationExecutor, MetadataMigrationResult}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, RoundTripLoss, UnmodeledContent}
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, Label, Name}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, Label, Layout, Name}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.settings.{Drawer, Drawing, Fix, Language, NoEffect, Written, WrittenEffects}
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementId, GroupId, NodeId, ViewerGroup}
 
 import java.nio.file.{Files, Path}
@@ -67,6 +68,8 @@ object Cli:
       |  gx combine-record   <file> <node>...
       |  gx split-record     <file> <node>
       |  gx transpose-record <file> <node>
+      |  set prints a warning on stderr for each value that has no effect in the
+      |  app, and the exit code stays 0. --json puts the warnings in "warnings".
       |
       |Remember about a diagram (gx writes the metadata, never the file)
       |  gx hide     <file> <element>...    gx unhide <file> (<element>... | --all)
@@ -577,22 +580,26 @@ object Cli:
     else if dropped.nonEmpty then
       usage(command, s"gx cannot write ${dropped.mkString(", ")}: its DOT writer leaves it out of the file", env)
     else
-      change(command, args, env): loaded =>
+      changeWith(command, args, env): loaded =>
         resolve(elements, loaded.names, env).flatMap: ids =>
           val targets = ids.toSet
           val steps = attributes.map: (name, value) =>
             if value.isEmpty then SourceCommand.RemoveAttribute(targets, name)
             else SourceCommand.SetAttribute(targets, name, value)
+          val written = for id <- ids; (name, value) <- attributes yield Written(Some(id), name, value)
           steps
             .foldLeft[Either[Int, ViewerGraph]](Right(loaded.graph))((graph, step) => graph.flatMap(runSource(_, step, env)))
-            .map(_ -> Vector.empty)
+            .map(Edited(_, Vector.empty, Some(written)))
 
   private def reset(command: Command, args: Args, env: CliEnv): Int =
     withElements(command, args, env): (loaded, ids) =>
       runSource(loaded.graph, SourceCommand.ResetAttributes(ids.toSet), env).map(_ -> Vector.empty)
 
+  /** `group` writes the label of the new group, so it warns as `set` does
+    * when the label has no effect (ADR 0005).
+    */
   private def group(command: Command, args: Args, env: CliEnv): Int =
-    withElements(command, args, env): (loaded, ids) =>
+    withElementsWith(command, args, env): (loaded, ids) =>
       onlyKinds(command, ids, loaded.names.render, "nodes and groups", env) {
         case n: NodeId  => n: ElementId
         case g: GroupId => g: ElementId
@@ -601,8 +608,9 @@ object Cli:
         runSource(loaded.graph, SourceCommand.Group(members.toSet, label), env).map: next =>
           // The output names the new group, because the next command needs the
           // name. It is the name that the writer prints.
-          val made = (next.groupIds -- loaded.graph.groupIds).headOption
-          next -> made.map(id => "group" -> ElementNames(next, loaded.format).render(id)).toVector
+          val made    = (next.groupIds -- loaded.graph.groupIds).headOption
+          val written = made.toVector.map(id => Written(Some(id), Label.attrId.value, label))
+          Edited(next, made.map(id => "group" -> ElementNames(next, loaded.format).render(id)).toVector, Some(written))
 
   /** `ungroup` takes groups. The members of each group move out to the parent
     * of the group, and the empty group goes away.
@@ -645,9 +653,15 @@ object Cli:
   private def withElements(command: Command, args: Args, env: CliEnv)(
       edit: (Loaded, Vector[ElementId]) => Either[Int, (ViewerGraph, Vector[(String, String)])]
   ): Int =
+    withElementsWith(command, args, env)((loaded, ids) => edit(loaded, ids).map((graph, extra) => Edited(graph, extra)))
+
+  /** [[withElements]] for a command that writes attribute values. */
+  private def withElementsWith(command: Command, args: Args, env: CliEnv)(
+      edit: (Loaded, Vector[ElementId]) => Either[Int, Edited]
+  ): Int =
     if args.positional.sizeIs == 1 then usage(command, s"${command.name} needs at least one element", env)
     else
-      change(command, args, env): loaded =>
+      changeWith(command, args, env): loaded =>
         resolve(args.positional.drop(1), loaded.names, env).flatMap(ids => edit(loaded, ids))
 
   private def runSource(graph: ViewerGraph, command: SourceCommand, env: CliEnv): Either[Int, ViewerGraph] =
@@ -683,6 +697,12 @@ object Cli:
   private def change(command: Command, args: Args, env: CliEnv)(
       edit: Loaded => Either[Int, (ViewerGraph, Vector[(String, String)])]
   ): Int =
+    changeWith(command, args, env)(loaded => edit(loaded).map((graph, extra) => Edited(graph, extra)))
+
+  /** [[change]] with the values that the change writes. After the write, gx
+    * reports each written value that has no effect (`warnings`).
+    */
+  private def changeWith(command: Command, args: Args, env: CliEnv)(edit: Loaded => Either[Int, Edited]): Int =
     val edited =
       for
         loaded <- loadFile(command, args, env)
@@ -691,11 +711,14 @@ object Cli:
       yield loaded -> result
     edited match
       case Left(code) => code
-      case Right((loaded, (graph, extra))) =>
+      case Right((loaded, Edited(graph, extra, written))) =>
         val text      = DiagramText.render(graph, loaded.format)
         lazy val lost = RoundTripLoss.scan(loaded.doc.text, loaded.format)
+        // The warnings are known before the write, but gx reports them only
+        // after a write (or a change that gives the same text).
+        lazy val report = Report(extra, written.map(warningsOf(loaded, graph, text, _, env)))
         if LineEnding.sameOnDisk(loaded.doc.text, text) then
-          reportWrite(loaded.path, loaded.doc.hash, changed = false, extra, args, env)
+          reportWrite(loaded.path, loaded.doc.hash, changed = false, report, args, env)
         else if lost.nonEmpty && !args.has("reformat") then
           env.err(
             s"gx: gx writes the whole file again, and that removes ${UnmodeledContent.listed(lost)} from ${loaded.path}. " +
@@ -717,22 +740,120 @@ object Cli:
               ExitCode.InvalidPathOrPolicy
             case Right(doc) =>
               env.audit.record(AuditEvent.Written(loaded.path.toString, doc.hash, "cli"))
-              reportWrite(loaded.path, doc.hash, changed = true, extra, args, env)
+              reportWrite(loaded.path, doc.hash, changed = true, report, args, env)
+
+  /** The output of a change: the extra fields, and the warnings of a command
+    * that writes attribute values (None for each other command).
+    */
+  private final case class Report(extra: Vector[(String, String)], warnings: Option[Vector[Warning]])
+
+  /** The result of the edit of a change command: the new graph, the extra
+    * fields for the output, and the attribute values that the edit wrote.
+    * `written` is None for a command that writes no attribute value: its
+    * output has no `warnings` list.
+    */
+  private final case class Edited(
+      graph:   ViewerGraph,
+      extra:   Vector[(String, String)],
+      written: Option[Vector[Written]] = None
+  )
+
+  /** A written value with no effect, and the name of its element. */
+  private final case class Warning(effect: NoEffect, element: Option[(String, String)]):
+    /** One line for stderr (ADR 0005, "The CLI"):
+      * `warning: <attribute> has no effect on <element>: <reason> (<hint>)`.
+      */
+    def line: String =
+      val on = element.fold("")((name, _) => s" on $name")
+      s"warning: ${effect.attribute} has no effect$on: ${sentence(effect.reason.text)}" +
+        hint(effect.fix).fold("")(h => s" ($h)")
+
+    def json: ujson.Obj = ujson.Obj(
+      "attribute" -> effect.attribute,
+      "value"     -> effect.value,
+      "element"   -> optional(element.map(_._1)),
+      "ref"       -> optional(element.map(_._2)),
+      "reason"    -> effect.reason.text,
+      "fix"       -> fixCode(effect.fix),
+      "hint"      -> optional(hint(effect.fix))
+    )
+
+  /** The reason as a part of the warning line: no full stop at the end, and a
+    * small first letter, except on a name (`Mermaid`).
+    */
+  private def sentence(reason: String): String =
+    val text  = reason.stripSuffix(".")
+    val first = text.takeWhile(_ != ' ')
+    if Set("Mermaid", "Graphviz").contains(first) || first.drop(1).exists(_.isUpper) then text
+    else text.take(1).toLowerCase + text.drop(1)
+
+  /** The code of a fix in the JSON output. */
+  private def fixCode(fix: Fix): String = fix match
+    case Fix.RemoveValue     => "remove-value"
+    case Fix.Arrange         => "arrange"
+    case Fix.Leave3D         => "leave-3d"
+    case Fix.ChangeEngine(_) => "change-engine"
+    case Fix.Hide            => "hide"
+
+  /** What makes the value active, when gx can say it. gx has no `arrange`
+    * command, so the hint of `Arrange` names the command of the app.
+    */
+  private def hint(fix: Fix): Option[String] = fix match
+    case Fix.Arrange         => Some("Arrange in Graph Explorer makes it active")
+    case Fix.Leave3D         => Some("it applies outside the 3D view")
+    case Fix.ChangeEngine(to) =>
+      val graphviz = Drawer.all.filter:
+        case Drawer.GraphvizPort | Drawer.GraphvizViz(_) => true
+        case _                                           => false
+      val engines =
+        if graphviz.forall(to.contains) then Vector("Graphviz")
+        else
+          to.toVector.collect:
+            case Drawer.GraphvizPort        => s"layout=${Layout.dot}"
+            case Drawer.GraphvizViz(engine) => s"layout=$engine"
+      val names = engines ++ Option.when(to.contains(Drawer.Mermaid))("the Mermaid renderer")
+      Option.when(names.nonEmpty)(s"it applies with ${names.mkString(" or ")}")
+    case Fix.RemoveValue | Fix.Hide => None
+
+  /** The written values with no effect in the context of the file (ADR 0005):
+    *
+    *   - the graph as the app reads the new text,
+    *   - the drawer from `Drawing.of` (law 5): the language, the renderer of
+    *     the library entry, the Manual mode of the layout side file, and the
+    *     `layout` value of the source. gx has no 3D view.
+    */
+  private def warningsOf(loaded: Loaded, edited: ViewerGraph, text: String, written: Vector[Written], env: CliEnv): Vector[Warning] =
+    val read     = DiagramText.parseNamed(text).toOption.filter(_.format == loaded.format)
+    val graph    = read.fold(edited)(_.graph)
+    val names    = read.fold(ElementNames(edited, loaded.format))(_.names)
+    val selected = env.library.get(loaded.path.toString).toOption.flatMap(_.metadata.renderer)
+    val manual = LayoutSideFile
+      .read(loaded.path, p => env.policy.evaluate(p, env.cwd).isRight)
+      .flatMap(_.toOption)
+      .exists(_.isManual)
+    val layout  = graph.elements.graphAttributes.values.get(Layout.attrId).map(_.toString)
+    val drawing = Drawing.of(loaded.format, selected, noGraph = false, manual = manual, threeD = false, layout = layout)
+    WrittenEffects
+      .noEffect(drawing, Language.of(loaded.format, noGraph = false), graph, written)
+      .map(e => Warning(e, e.written.element.map(id => names.render(id) -> ElementRef.render(id))))
 
   private def reportWrite(
       path:    Path,
       hash:    ContentHash,
       changed: Boolean,
-      extra:   Vector[(String, String)],
+      report:  Report,
       args:    Args,
       env:     CliEnv
   ): Int =
+    val extra = report.extra
     if args.json then
-      val fields = Vector[(String, ujson.Value)]("path" -> path.toString, "hash" -> hash.hex, "changed" -> changed)
-      env.out(ujson.Obj.from(fields ++ extra.map((k, v) => k -> ujson.Str(v))).render(indent = 2))
+      val fields   = Vector[(String, ujson.Value)]("path" -> path.toString, "hash" -> hash.hex, "changed" -> changed)
+      val warnings = report.warnings.map(ws => "warnings" -> ujson.Arr.from(ws.map(_.json))).toVector
+      env.out(ujson.Obj.from(fields ++ extra.map((k, v) => k -> ujson.Str(v)) ++ warnings).render(indent = 2))
     else
       val notes = Option.unless(changed)("unchanged").toVector ++ extra.map((k, v) => s"$k $v")
       env.out((Vector(path.toString, hash.hex) ++ notes).mkString("  "))
+      report.warnings.getOrElse(Vector.empty).foreach(w => env.err(w.line))
     ExitCode.Ok
 
   /** Refuse a change of a locked file (CONTEXT.md, "Locked"). The lock is in

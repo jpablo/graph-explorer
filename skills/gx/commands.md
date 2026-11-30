@@ -55,6 +55,30 @@ These write the file. Each one takes `--json` and `--reformat`.
 - **Output:** one line, `<path>  <hash>`. When the change gives the same text, gx writes
   nothing and adds `unchanged`. `gx group` adds `group <name>`.
   `--json`: `{"path": …, "hash": …, "changed": true|false}`, and `"group": …` for `gx group`.
+  `gx set` and `gx group` also give `"warnings": […]` (see below).
+- **Warnings (ADR 0005):** after `gx set`, gx finds each written value that has no effect in
+  the app, and prints one line on stderr for it. The exit code stays 0, and the file keeps
+  the value. `gx group --label` does the same for the label of the new group.
+  `warning: <attribute> has no effect on <element>: <reason> (<hint>)`. Examples:
+  `warning: sides has no effect on a: the ellipse shape does not read the sides`,
+  `warning: constraint has no effect on a..b: the Spring model engine does not read the constraint (it applies with layout=dot)`.
+  - The context is the context of the app: the language of the file, the engine
+    (`layout`), the Manual mode (the layout side file `<file>.layout.json`), the renderer
+    that the library entry selects (`gx info`), the kind of the element, its shape, and its
+    other values. The rules are the rules of the panels of the app: a value with a warning
+    is a value whose row the app hides.
+  - A value with no rule in the app gives no warning (for example `tooltip`). An empty value
+    (a removal) gives no warning. Each part of `style` (`rounded`, `dashed`, `invis`) has
+    its own warning.
+  - The hint: `Arrange in Graph Explorer makes it active` (the Manual mode suspends the
+    value), `it applies with layout=dot or …` (another engine reads it), `it applies with
+    Graphviz` (Mermaid does not draw it). A value that the element does not read has no
+    hint: remove it, or change the shape.
+  - `--json`: no warning on stderr. Each warning is an object in `warnings`:
+    `{"attribute", "value", "element", "ref", "reason", "fix", "hint"}`. `value` is the
+    value that the rule reads (one part of `style`). `reason` is a sentence. `fix` is one of
+    `remove-value`, `arrange`, `change-engine`, `leave-3d`, `hide`. `hint` is `null` when
+    there is none. The list is empty when each value has an effect.
 - **Refusal:** a change to a file with content that the graph does not keep is exit 4. The
   message names the content: the comments, the `strict` keyword, and for Mermaid the
   `%%{…}%%` directives and the front matter, the `click` lines, `accTitle`/`accDescr`, and
