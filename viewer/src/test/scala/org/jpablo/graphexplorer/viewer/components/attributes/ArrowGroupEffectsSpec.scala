@@ -40,7 +40,8 @@ class ArrowGroupEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
     "color", "style", "penwidth", "dir", "arrowtail", "arrowhead", "fontcolor", "fontname", "fontsize", "decorate",
     "constraint", "weight", "arrowsize", "xlabel", "URL", "tailport", "headport"
   )
-  private val arrowCards = List("arrow-border-attributes", "arrow-font-attributes", "extra-arrow-attributes")
+  private val arrowCards =
+    List("arrow-border-attributes", "arrow-port-attributes", "arrow-font-attributes", "extra-arrow-attributes")
 
   private val groupRows = List(
     "cornerstyle", "fillcolor", "pencolor", "borderstyle", "penwidth", "labelloc", "labeljust", "fontcolor", "fontname",

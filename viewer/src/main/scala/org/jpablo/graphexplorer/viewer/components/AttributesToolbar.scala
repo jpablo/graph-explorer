@@ -154,6 +154,7 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
         cls := "flex flex-row items-center gap-1",
         ToolbarArrowsAttributesView(
           state,
+          arrowIds,
           all.resetSelectionAttributes,
           updates = state.elementAttributesUpdates(ElementIds(arrowIds)),
           contexts = state.elementContexts(ElementIds(arrowIds))

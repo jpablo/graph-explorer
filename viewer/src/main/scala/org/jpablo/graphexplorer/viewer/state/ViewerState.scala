@@ -15,7 +15,7 @@ import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph, Viewer
 import org.jpablo.graphexplorer.viewer.logging.{Level, withLog}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ClientSize.Normal
-import org.jpablo.graphexplorer.viewer.state.mouseActions.{AddNewArrowOps, ExtendSelectionOps, MouseActionVar, MoveArrowEndpointOps}
+import org.jpablo.graphexplorer.viewer.state.mouseActions.{AddNewArrowOps, ArrowEndpoint, ExtendSelectionOps, MouseActionVar, MoveArrowEndpointOps}
 import org.jpablo.graphexplorer.gxcore.command.SourceCommand
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint, LibraryEntry}
 import org.jpablo.graphexplorer.viewer.settings
@@ -718,6 +718,26 @@ case class ViewerState(
             // The bends of the arrow go to its new key (ADR 0004): a moved end keeps the bends.
             rekeyLayoutAfter(g, g2, Map(arrowId -> newArrowId), reversedArrows = false)
           g2
+
+  /** Attach the end `end` of each arrow of `arrowIds` to the cell at `path` of its end node, or to the whole node when
+    * `path` is `None`. The end keeps its compass point. A cell with no port gets a new port in the label. The arrow
+    * keeps its id: the edit changes only the `tailport` or `headport` attribute (`Arrow.withDrawnSourcePort`). The mint
+    * of the ports and the edit of the arrows are one update, thus one undo step. An arrow that the diagram does not
+    * have, or a path with no cell, gives no change.
+    */
+  def setArrowEndCell(arrowIds: Set[ArrowId], end: ArrowEndpoint, path: Option[List[Int]]): Unit =
+    phases.fullGraphV.update: g =>
+      arrowIds.toSeq.sortBy(_.value).foldLeft(g): (acc, id) =>
+        acc.arrows.get(id).fold(acc): arrow =>
+          val node              = if end.isSource then arrow.source else arrow.target
+          val (withPort, cell)  = recordCells.resolvePortIn(acc, node, path)
+          if path.isDefined && cell.isEmpty then acc
+          else
+            val current = withPort.arrows.getOrElse(id, arrow)
+            val drawn   = if end.isSource then current.drawnSourceArrowPort else current.drawnTargetArrowPort
+            val port    = ArrowPort(cell, drawn.compass)
+            val moved   = if end.isSource then current.withDrawnSourcePort(port) else current.withDrawnTargetPort(port)
+            withPort.modifyElements.using(e => e.copy(arrows = e.arrows + (id -> moved)))
 
   /** Why the node `id` cannot be one end of a new arrow or of a moved arrow
     * end, or `None` when it can.

@@ -50,6 +50,16 @@ final case class RecordCellBox(
 final case class DropSpot(cell: Option[RecordCellBox], compass: Option[String]) derives CanEqual:
   def cellPath: Option[RecordTree.Path] = cell.map(_.path)
 
+/** One cell of a node, as the Arrow ends card offers it.
+  *
+  * @param port the port of the cell, or `None` when the cell has no port
+  * @param text the text of the cell
+  */
+final case class CellChoice(path: RecordTree.Path, port: Option[String], text: String) derives CanEqual:
+
+  /** The value of the option of the cell: the parts of the path, with `.` between them. */
+  def key: String = path.mkString(".")
+
 object DropSpot:
   val none: DropSpot = DropSpot(None, None)
 
@@ -100,8 +110,9 @@ trait RecordCellOps:
     /** The node's cell family, when it has one. HTML-in-record labels (a
       * record label whose fields hold html) match neither and stay raw-edited.
       */
-    private def kindOf(nodeId: NodeId): Option[CellKind] =
-      val g = fullGraphNow()
+    private def kindOf(nodeId: NodeId): Option[CellKind] = kindIn(fullGraphNow(), nodeId)
+
+    private def kindIn(g: ViewerGraph, nodeId: NodeId): Option[CellKind] =
       g.getNode(nodeId).flatMap: node =>
         if labelIsHtml(node) then
           Option.when(HtmlLabelOps.parseTable(node.label.toString).isDefined)(CellKind.Html)
@@ -128,6 +139,23 @@ trait RecordCellOps:
       if kindOf(nodeId).contains(CellKind.Html) then
         getNodeNow(nodeId).flatMap(node => HtmlLabelOps.parseTable(node.label.toString))
       else None
+
+    /** The cells of the node `nodeId` in `g`, in the order of the label: a record field or a cell of an HTML table,
+      * with its port and its text. A node with no cells gives no cells. The Arrow ends card offers these cells.
+      */
+    def cellChoicesIn(g: ViewerGraph, nodeId: NodeId): Vector[CellChoice] =
+      (kindIn(g, nodeId), g.getNode(nodeId)) match
+        case (Some(CellKind.Record), Some(node)) =>
+          val root = RecordTree.parse(node.label.toString)
+          RecordTree.leafPaths(root).flatMap: p =>
+            RecordTree.at(root, p).collect:
+              case l: RecordTree.Leaf => CellChoice(p, l.port.map(_.trim).filter(_.nonEmpty), RecordTree.displayText(l.text).trim)
+        case (Some(CellKind.Html), Some(node)) =>
+          HtmlLabelOps.parseTable(node.label.toString).fold(Vector.empty): tbl =>
+            HtmlLabelOps.declaredPaths(tbl).flatMap: p =>
+              HtmlLabelOps.cellAt(tbl, p).map: c =>
+                CellChoice(p, c.attrs.get("port").filter(_.nonEmpty), HtmlLabelOps.cellDisplayText(c).trim)
+        case _ => Vector.empty
 
     /** Node-local cell boxes, from the SAME layout the engine used. */
     def cellBoxes(nodeId: NodeId): Vector[RecordCellBox] =

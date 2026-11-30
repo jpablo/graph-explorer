@@ -161,9 +161,15 @@ def IconRadioGroup[A](
       )
   )
 
+/** A menu of options.
+  *
+  * @param optionKey the text of the `data-gx-option` attribute of each option, from its value. The popup cards of the
+  *                  rows put the same attribute on their options. Without it, the options have no such attribute.
+  */
 def Menu[A](
     options:        Signal[Seq[MenuEntry[A]]],
-    onClickHandler: EventProcessor[MouseEvent, A] => Modifier[Anchor]
+    onClickHandler: EventProcessor[MouseEvent, A] => Modifier[Anchor],
+    optionKey:      Option[A => String] = None
 ) =
   ul(
     tabIndex := 0,
@@ -184,6 +190,7 @@ def Menu[A](
                 cls := "rounded-field",
                 cls := "flex justify-between",
                 title.maybe(description),
+                optionKey.map(key => dataAttr("gx-option") := key(value)),
                 nameMod,
                 shortcut.map(_.map(s => kbd(cls := "kbd kbd-sm opacity-60", s)).intersperse(span(" + "))),
                 onClickHandler(onClick.mapTo(value))
@@ -322,7 +329,8 @@ def DropdownForRow(row: InputAttribute) =
       )),
     onClickHandler = _ --> (attrValue => row.inputVar.set(attrValue)),
     icon = child <-- row.selectedOption,
-    menuCls = "items-center"
+    menuCls = "items-center",
+    optionKey = Some(_.toString)
   ).amend(cls := "dropdown-center")
 
 def Dropdown[A](
@@ -331,9 +339,10 @@ def Dropdown[A](
     onClickHandler: EventProcessor[MouseEvent, A] => Modifier[Anchor],
     icon:           Modifier.Base = i(cls := "bi bi-chevron-down"),
     join:           Boolean = false,
-    menuCls:        String = "w-48"
+    menuCls:        String = "w-48",
+    optionKey:      Option[A => String] = None
 ) =
-  DropdownHeader(title, icon, join, Menu(options, onClickHandler).amend(cls := menuCls))
+  DropdownHeader(title, icon, join, Menu(options, onClickHandler, optionKey).amend(cls := menuCls))
 
 def DropdownHeader(
     title: Modifier.Base,

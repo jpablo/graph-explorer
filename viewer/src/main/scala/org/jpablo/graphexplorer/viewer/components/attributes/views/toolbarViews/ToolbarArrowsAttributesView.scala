@@ -7,14 +7,16 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow, RowBuilder}
 import org.jpablo.graphexplorer.viewer.components.attributes.views.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
-import org.jpablo.graphexplorer.viewer.models.AttributeUpdates
+import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttributeUpdates}
 import org.jpablo.graphexplorer.viewer.settings.{Context, Drawer, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
+import org.jpablo.graphexplorer.viewer.state.mouseActions.ArrowEndpoint
 import org.jpablo.graphexplorer.viewer.widgets.InputType.{checkbox, range}
 import org.jpablo.graphexplorer.viewer.widgets.*
 
 def ToolbarArrowsAttributesView(
     state:           ViewerState,
+    arrowIds:        Set[ArrowId],
     resetAttributes: Command[Nothing],
     updates:         Var[AttributeUpdates],
     contexts:        Signal[Seq[Context]]
@@ -57,11 +59,17 @@ def ToolbarArrowsAttributesView(
     Weight    -> InputType.number(start = Some(0), end = Some(100), step = Some(1)),
     ArrowSize -> InputType.number(start = Some(0), end = Some(5), step = Some(0.1)),
     xlabelRow(state, row(XLabel, InputType.text)),
-    row(URL, InputType.text),
-    // Menus, not native selects: these live in a card, and a select's picker takes
-    // focus out of it. See ToolbarNodesAttributesView.
-    TailPort -> InputType.dropdown,
-    HeadPort -> InputType.dropdown
+    row(URL, InputType.text)
+  )
+
+  // Where each end attaches: the cell of a record or of an HTML table, and the side (the compass point). A cell row
+  // has the effect of the side row of its end (ADR 0005). Menus, not native selects: these live in a card, and a
+  // select's picker takes focus out of it. See ToolbarNodesAttributesView.
+  val endRows = Seq(
+    arrowEndCellRow(state, arrowIds, ArrowEndpoint.source, builder.effectOf(TailPort)),
+    row(TailPort, InputType.dropdown, label = Some("Tail side")),
+    arrowEndCellRow(state, arrowIds, ArrowEndpoint.target, builder.effectOf(HeadPort)),
+    row(HeadPort, InputType.dropdown, label = Some("Head side"))
   )
 
   // Same clustering as the node bar: paint, then the ends, then text.
@@ -88,6 +96,10 @@ def ToolbarArrowsAttributesView(
         .copy(options = builder.offered(ArrowTail, arrowTypeOptionsDrawnBy(drawnByMermaid, atStart = true))),
       row(ArrowHead, InputType.currentValueWithSelector(cardClass = Some("narrow-card")))
         .copy(options = builder.offered(ArrowHead, arrowTypeOptionsDrawnBy(drawnByMermaid, atStart = false))),
+      InputElement(
+        VerticalCardWithButton(id = "arrow-port-attributes", i(cls := "bi-bounding-box-circles", title := "Arrow ends"), endRows),
+        hidden = AttributeRow.allConcealed(endRows)
+      ),
       // ---------- label stuff ------------
       // The Label row is not in the bar: labels are edited where they live (double-click, Edit label). The font rows
       // apply when the arrow has text (ADR 0005).
