@@ -1,0 +1,9 @@
+digraph G {
+  splines=curved
+  node [shape=box]
+  a; b; c; d
+  a -> c:s
+  b -> d
+  c:n -> b:s
+  a -> b
+}

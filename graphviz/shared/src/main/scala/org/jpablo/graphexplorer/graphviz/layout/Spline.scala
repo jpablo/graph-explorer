@@ -1232,7 +1232,7 @@ object Spline:
       g.edges.indices.filter(i => g.edges(i).tail == g.edges(i).head)
         .groupBy(g.edges(_).tail).values.toVector.sortBy(_.min)
         .foreach(ixs => groups += ixs.sorted.toVector)
-      routeCurved(g, groups.toVector, byId, centerOf, rankOf, orderOf, out)
+      routeCurved(g, groups.toVector, byId, centerOf, rankOf, orderOf, rawPort, out)
       // place_vnlabel (dotsplines.c:437) for the label vnodes of regular
       // edges, and the copy of a flat-label vnode position (dotsplines.c:296).
       labelW.foreach { (vn, w) =>
@@ -2763,6 +2763,7 @@ object Spline:
       g: RGraph, groups: Vector[Vector[Int]],
       byId: Map[String, org.jpablo.graphexplorer.graphviz.model.RNode],
       centerOf: String => XY, rankOf: String => Int, orderOf: String => Int,
+      rawPort: (String, Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]) => Option[PortAnchor.GvPort],
       out: mutable.LinkedHashMap[Int, ESpline]): Unit =
     val nodeSeq: Map[String, Int] = g.nodes.iterator.map(_.id).zipWithIndex.toMap
     // agfstout order (cgraph): the out-edges of a node by (head seq, edge seq).
@@ -2819,16 +2820,29 @@ object Spline:
     def portP(id: String, port: Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]): XY =
       val (px, py, _) = port.flatMap(pp => byId.get(id).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128))
       XY(px, py)
-    // clip_and_install (routespl.c): a flat edge from right to left swaps tn
+    // clip_and_install (splines.c): a flat edge from right to left swaps tn
     // and hn, so the start clips at the orig head. arrow_clip swaps the arrow
     // flags when swap_ends_p holds, and edge_normalize reverses the spline.
+    // clip_and_install reads clipTail, clipHead, tbox and hbox from the
+    // ports of the orig edge. A compass port has clip=false, so that end
+    // stays at the port point. A defined record or cell port clips against
+    // its field box (bp). When tn is not agtail(orig) (the flat edge from
+    // right to left), the head port gives the flag and the box of the start.
+    // A rank-reversed curved edge keeps tn = agtail(orig): no swap.
     val selfRw: Map[String, Double] = selfLoopSpace(g)
     def install(ctrl: Vector[XY], e: REdge): ESpline =
       val (rt, rh) = (rankOf(e.tail), rankOf(e.head))
       val swapEnds = rh < rt || (rh == rt && orderOf(e.head) < orderOf(e.tail))
+      val tp = rawPort(e.tail, e.tailPort)
+      val hp = rawPort(e.head, e.headPort)
+      def bpOf(p: Option[PortAnchor.GvPort]) = p.filter(_.defined).flatMap(_.bp)
       if rt == rh && orderOf(e.tail) > orderOf(e.head) then
-        clipInstall(g, ctrl, e, byId, centerOf, reversedWork = true, selfRw = selfRw)
-      else clipInstall(g, ctrl, e, byId, centerOf, curvedSwap = swapEnds, selfRw = selfRw)
+        clipInstall(g, ctrl, e, byId, centerOf, reversedWork = true, selfRw = selfRw,
+          tailClip = hp.forall(_.clip), headClip = tp.forall(_.clip),
+          tailBp = bpOf(hp), headBp = bpOf(tp))
+      else clipInstall(g, ctrl, e, byId, centerOf, curvedSwap = swapEnds, selfRw = selfRw,
+          tailClip = tp.forall(_.clip), headClip = hp.forall(_.clip),
+          tailBp = bpOf(tp), headBp = bpOf(hp))
     val concentrate = NodeSize.mapBool(g.rootAttrs.get("concentrate"))
     val xstep       = Coord.nodeSepPt(g).toInt // GD_nodesep (int)
     def straight(group: Vector[Int]): Unit =

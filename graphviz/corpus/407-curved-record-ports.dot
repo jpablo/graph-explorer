@@ -1,0 +1,9 @@
+digraph G {
+  splines=curved
+  r [shape=record label="<f0> A|<f1> B|<f2> C"]
+  x; y
+  r:f0:s -> x
+  y -> r:f2:n
+  x -> r:f1
+  r:f2 -> y:w
+}
