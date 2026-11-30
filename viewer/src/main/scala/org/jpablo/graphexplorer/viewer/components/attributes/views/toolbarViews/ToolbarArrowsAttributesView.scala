@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow,
 import org.jpablo.graphexplorer.viewer.components.attributes.views.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.AttributeUpdates
-import org.jpablo.graphexplorer.viewer.settings.{Context, Kind}
+import org.jpablo.graphexplorer.viewer.settings.{Context, Drawer, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.InputType.{checkbox, range}
 import org.jpablo.graphexplorer.viewer.widgets.*
@@ -25,12 +25,15 @@ def ToolbarArrowsAttributesView(
   val builder = RowBuilder(updates, contexts, Kind.Arrow)
   import builder.{row, rows}
 
+  // When Mermaid draws the diagram, the Style, Tail and Head options show what Mermaid draws (ADR 0005).
+  val drawnByMermaid = contexts.map(_.exists(_.drawer == Drawer.Mermaid)).distinct
+
   // Three inline, the rest behind the overflow — the same shape as the node bar's
   // Style row. Showing all six inline pushed the row over the palette threshold, so
   // the identical attribute stacked full-width for an edge and sat on one line for a
   // node. See EdgeStyle.valuesWithLabel for which three come first.
   val borderRows = List(
-    row(EdgeStyle, InputType.menuWithExtra(3)).copy(options = builder.offered(EdgeStyle, arrowStyleOptions)),
+    row(EdgeStyle, InputType.menuWithExtra(3)).copy(options = builder.offered(EdgeStyle, arrowStyleOptionsDrawnBy(drawnByMermaid))),
     row(PenWidth, range(start = Some(0.0), end = Some(10.0), step = Some(0.1)))
   )
 
@@ -82,9 +85,9 @@ def ToolbarArrowsAttributesView(
       // The options of the Style, Tail and Head rows have rules of their own (ADR 0005): Mermaid draws one end for each
       // mark of a link (`MermaidLinks`), and one stroke for each of its strokes.
       row(ArrowTail, InputType.currentValueWithSelector(cardClass = Some("narrow-card")))
-        .copy(options = builder.offered(ArrowTail, arrowTypeOptions(angle = 180))),
+        .copy(options = builder.offered(ArrowTail, arrowTypeOptionsDrawnBy(drawnByMermaid, atStart = true))),
       row(ArrowHead, InputType.currentValueWithSelector(cardClass = Some("narrow-card")))
-        .copy(options = builder.offered(ArrowHead, arrowTypeOptions(angle = 0))),
+        .copy(options = builder.offered(ArrowHead, arrowTypeOptionsDrawnBy(drawnByMermaid, atStart = false))),
       // ---------- label stuff ------------
       // The Label row is not in the bar: labels are edited where they live (double-click, Edit label). The font rows
       // apply when the arrow has text (ADR 0005).

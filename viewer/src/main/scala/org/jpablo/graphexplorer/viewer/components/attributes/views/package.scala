@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.color.ColorFormat.{RGB, toHex}
 import org.jpablo.graphexplorer.viewer.color.TailWindColors.ColorName.*
 import com.raquo.laminar.nodes.ReactiveElement
-import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidShapes
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidLinks, MermaidShapes}
 import org.jpablo.graphexplorer.viewer.settings.MermaidReads
 import org.jpablo.graphexplorer.viewer.color.{ColorFormat, TailWindColors}
 import org.jpablo.graphexplorer.viewer.components.attributes.previews.*
@@ -145,6 +145,58 @@ package object views:
   def arrowTypeOptions(angle: Double = 0) =
     ArrowType.values.toSeq.map: arrowType =>
       RowOption(arrowType.toString, Single(AttrValue(arrowType.toString)), ArrowPreview(arrowType, 20, angle = angle))
+
+  /** The options of the Style row of an arrow, as the drawer draws them (ADR 0005). When `mermaid` is true, Mermaid
+    * draws the diagram: each option shows the stroke that Mermaid draws for it (`MermaidLinks.strokeOf`), and its
+    * tooltip names the Mermaid stroke. The value stays the DOT style.
+    */
+  def arrowStyleOptionsDrawnBy(mermaid: Signal[Boolean]): Seq[RowOption] =
+    arrowStyleOptions.map: o =>
+      val value  = rawValue(o)
+      val stroke = MermaidLinks.strokeOf(value)
+      MermaidArrowPreview.stroke(stroke, 18, 18) match
+        case None => o
+        case Some(drawn) =>
+          val graphviz = o.elem
+          def preview(m: Boolean): ReactiveElement.Base =
+            (if m then Some(drawn) else graphviz).fold(span(o.name))(_())
+          o.copy(
+            elem = Some(() => span(cls := "gx-drawn-option", child <-- mermaid.map(preview))),
+            title = Some(mermaid.map(m => if m then s"${o.name} (Mermaid draws ${strokeName(stroke)})" else o.name))
+          )
+
+  /** The options of the Head row (`atStart = false`) or the Tail row (`atStart = true`) of an arrow, as the drawer draws
+    * them (ADR 0005). When `mermaid` is true, each option shows the end that Mermaid draws for it
+    * (`MermaidLinks.endOf`), and its tooltip names that end. The value stays the DOT arrow type.
+    */
+  def arrowTypeOptionsDrawnBy(mermaid: Signal[Boolean], atStart: Boolean): Seq[RowOption] =
+    arrowTypeOptions(angle = if atStart then 180 else 0).map: o =>
+      val end      = MermaidLinks.endOf(rawValue(o))
+      val drawn    = MermaidArrowPreview.end(end, atStart, 20, 20)
+      val graphviz = o.elem
+      def preview(m: Boolean): ReactiveElement.Base =
+        (if m then Some(drawn) else graphviz).fold(span(o.name))(_())
+      o.copy(
+        elem = Some(() => span(cls := "gx-drawn-option", child <-- mermaid.map(preview))),
+        title = Some(mermaid.map(m => if m then s"${o.name} (Mermaid draws ${endName(end)})" else o.name))
+      )
+
+  /** The DOT value of an option, for example `vee`. */
+  private def rawValue(o: RowOption): String = o.value match
+    case Single(v) => v.toString
+    case _         => ""
+
+  private def strokeName(stroke: MermaidLinks.Stroke): String = stroke match
+    case MermaidLinks.Stroke.normal    => "a solid line"
+    case MermaidLinks.Stroke.thick     => "a thick line"
+    case MermaidLinks.Stroke.dotted    => "a dotted line"
+    case MermaidLinks.Stroke.invisible => "no line"
+
+  private def endName(end: MermaidLinks.End): String = end match
+    case MermaidLinks.End.NoEnd  => "no end"
+    case MermaidLinks.End.Point  => "a point"
+    case MermaidLinks.End.Circle => "a circle"
+    case MermaidLinks.End.Cross  => "a cross"
 
   val validCornerStyle = Set(CornerStyle.normal, CornerStyle.rounded)
 
