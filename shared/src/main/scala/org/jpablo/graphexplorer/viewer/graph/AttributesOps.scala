@@ -3,7 +3,6 @@ package org.jpablo.graphexplorer.viewer.graph
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
 import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidShapes, MermaidStyleDeclarations}
-import org.jpablo.graphexplorer.viewer.extensions.in
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
@@ -43,9 +42,14 @@ trait AttributesOps:
     *   1. Separates the input IDs into arrow IDs, node IDs and group IDs 2. Updates attributes for matching arrows 3. Updates attributes
     *      for matching nodes and groups
     *
+    * A new `style` attribute replaces the whole style of the element, as in Graphviz. The Style row of an arrow writes
+    * it. The update removes the old style parts of the element, because the printer writes the parts in place of the
+    * `style` attribute. The update also does not apply the style parts that it carries over: a panel write carries
+    * over all the values of the selection. The decision is for each element (see [[AttributesOps.replacesStyle]]).
+    *
     * Under a notation (ADR 0006), a style in the source replaces the whole style of the look. So when the update gives
     * the first style to an element, the element first gets the style parts of its look. Thus it keeps the parts of its
-    * drawn style that the update does not change. A `style` attribute on an arrow replaces the whole style, so it does
+    * drawn style that the update does not change. A new `style` attribute replaces the whole style, so the element does
     * not get these parts.
     *
     * @return
@@ -60,14 +64,24 @@ trait AttributesOps:
     val arrowAttrs = selectionAttrs - TailPort.attrId - HeadPort.attrId
 
     def updated(id: ElementId, attrs: Attributes): Attributes =
+      val forElement = id match
+        case _: ArrowId => arrowAttrs
+        case _          => selectionAttrs
+      val newStyle = AttributesOps.replacesStyle(forElement, attrs)
+      // A new style replaces the old parts. The parts that the update carries over are old parts too.
+      val elementUpdates =
+        if newStyle then AttributeUpdates(forElement.statuses -- StyleSubAttributes.subAttributeIds)
+        else forElement
       val write: Attributes => Attributes = id match
-        case _: ArrowId => arrowAttrs.applyTo
-        case _          => a => AttributesOps.normalizeFill(selectionAttrs.applyTo(a))
-      val result = write(attrs)
-      notation match
-        case Some(n) if !Notation.hasStyle(attrs) && AttributesOps.startsStyle(id, result) =>
-          write(attrs ++ n.lookStyleOf(id, attrs))
-        case _ => result
+        case _: ArrowId => elementUpdates.applyTo
+        case _          => a => AttributesOps.normalizeFill(elementUpdates.applyTo(a))
+      if newStyle then AttributesOps.withoutUnusedFillColor(write(attrs -- StyleSubAttributes.subAttributeIds))
+      else
+        val result = write(attrs)
+        notation match
+          case Some(n) if !Notation.hasStyle(attrs) && AttributesOps.startsStyle(id, result) =>
+            write(attrs ++ n.lookStyleOf(id, attrs))
+          case _ => result
 
     val updatedArrows = arrows.view
       .filterKeys(classified.arrows)
@@ -96,31 +110,34 @@ trait AttributesOps:
       case id: GroupId => groups.get(id).fold(Attributes.empty)(_.attributes)
       case id: NodeId  => nodes.get(id).fold(Attributes.empty)(_.attributes)
 
-  /** Computes the attribute updates for a set of element IDs.
+  /** The values of the elements `elementIds`, as the panels read them (see [[AttributesOps.elementAttributesUpdates]]).
     *
-    * This method aggregates the attributes from the provided element IDs, identifying conflicts where multiple elements have different
-    * values for the same attribute. The resulting `AttributeUpdates` object can indicate whether an attribute has a single value or
-    * multiple conflicting values.
+    * Each key that an element has gets one status:
+    *   - `Single` when each element has the key with the same value.
+    *   - `Multiple` when two elements have different values, or when some elements do not have the key.
     *
-    * @param elementIds
-    *   the set of element IDs for which to compute attribute updates
-    * @return
-    *   an `AttributeUpdates` instance encapsulating the aggregated attribute updates for the specified element IDs
+    * A panel write gives all these values back to `updateAttributes`. A `Single` value goes to each element, and a
+    * `Multiple` value keeps the value of each element. Thus a value that only some elements have does not go to the
+    * other elements. The values of an element include the Mermaid values of its classes and its inline style. The
+    * values of an arrow include the compass points of its drawn ports (see [[AttributesOps.readPortRows]]).
     */
   def getAttributesUpdatesById(elementIds: ElementIds): AttributeUpdates =
     val mermaidStyleIndex = AttributesOps.MermaidStyleIndex.fromGraphAttributes(elements.graphAttributes)
+    val selected = elementIds.ids.toSeq.map: elementId =>
+      val baseAttrs = elementId match
+        case id: ArrowId => arrows.get(id).fold(Attributes.empty)(AttributesOps.readPortRows)
+        case _           => getAttributesById(elementId)
+      AttributesOps.withMermaidEffectiveAttrs(elementId, baseAttrs, mermaidStyleIndex)
     AttributeUpdates(
-      elementIds.ids.foldLeft(Map.empty[AttributeId, AttrValueWithStatus]): (attrs, elementId) =>
-        val baseAttrs = elementId match
-          case id: ArrowId => arrows.get(id).fold(Attributes.empty)(AttributesOps.readPortRows)
-          case _           => getAttributesById(elementId)
-        val elemAttrs =
-          AttributesOps.withMermaidEffectiveAttrs(elementId, baseAttrs, mermaidStyleIndex)
-            .values
-            .transform: (attrId, v) =>
-              if (attrId in attrs) && !attrs(attrId).is(v) then Multiple else Single(v)
-
-        attrs ++ elemAttrs
+      selected
+        .flatMap(_.values.keys)
+        .distinct
+        .map: attrId =>
+          val status: AttrValueWithStatus = selected.map(_.get(attrId)).distinct match
+            case Seq(Some(v)) => Single(v)
+            case _            => Multiple
+          attrId -> status
+        .toMap
     )
 
   val defaultNodeTheme =
@@ -217,6 +234,38 @@ object AttributesOps:
     def withCompass(attrs: Attributes, key: AttributeId, port: ArrowPort): Attributes =
       port.compass.fold(attrs - key)(c => attrs + (key -> AttrValue(c)))
     withCompass(withCompass(arrow.attributes, TailPort.attrId, arrow.drawnSourceArrowPort), HeadPort.attrId, arrow.drawnTargetArrowPort)
+
+  /** True when `updates` change the `style` attribute of an element with the attributes `attrs` to a DOT style, and
+    * change no style part of the element. The new style then replaces the whole style of the element. So the update
+    * removes the old parts, and it does not apply the parts that it carries over. The printer writes the parts in place
+    * of the `style` attribute. Thus an old part hides the new style in a save, and the canvas and the saved text do not
+    * agree.
+    *
+    * A panel write carries over all the values of the selection (see [[elementAttributesUpdates]]). So a `Single` value
+    * that is equal to the value of the element is not a change. A `Multiple` value keeps the value of each element, and
+    * it is not a change either. A load gives the parts of a style and no `style` attribute, so a `style` value on a
+    * loaded element is a change. A change of a part (for example the Fill row of a node) keeps the parts.
+    *
+    * A style with a token that has no part (for example `tapered`) stays as written, and the printer writes it. A
+    * Mermaid `style` holds CSS declarations (`fill:#f9f`), not a DOT style. It does not replace the parts, because a
+    * Mermaid node keeps its rounded shape in the corner part.
+    */
+  private def replacesStyle(updates: AttributeUpdates, attrs: Attributes): Boolean =
+    def changes(attrId: AttributeId): Boolean =
+      updates.statuses.get(attrId).exists:
+        case Single(v) => !attrs.get(attrId).contains(v)
+        case _         => false
+    val setsDotStyle = updates.statuses.get(Style.attrId).exists:
+      case Single(v) => !v.toString.contains(":")
+      case _         => false
+    setsDotStyle && changes(Style.attrId) && !StyleSubAttributes.subAttributeIds.exists(changes)
+
+  /** `attrs` with no fill color when the element has no fill. The new style of an arrow can remove the `filled` part.
+    * Graphviz then ignores the color, the load removes it (see [[StyleSubAttributes.removeIncorrectCombos]]), and the
+    * printer requires this. A node or a group keeps its fill, because [[normalizeFill]] gives it back.
+    */
+  private def withoutUnusedFillColor(attrs: Attributes): Attributes =
+    StyleSubAttributes.removeIncorrectCombos(attrs, StyleSubAttributes.fromExpandedAttributes(attrs))
 
   /** True when the attributes `result` of the element `id` have a style. A `style` attribute on an arrow does not
     * count: the Style row of an arrow writes it, and it replaces the whole style.
