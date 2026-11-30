@@ -48,6 +48,15 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
       check(found.isDefined, s"the toolbar has no menu $title")
       labelsIn(found.get.querySelector("ul.menu"))
 
+    /** The group of the New node button ("+") and its menu of shapes, in the center of the toolbar. */
+    def newNodeGroup: dom.html.Element =
+      val plus = box.querySelector("#toolbar .navbar-center i.bi-plus")
+      check(plus != null, "the toolbar has no New node button")
+      plus.closest(".flex-nowrap").asInstanceOf[dom.html.Element]
+
+    /** True when the toolbar shows the New node button. */
+    def newNodeShows: Boolean = newNodeGroup.style.display != "none"
+
     /** The labels of the rows of the ⌘K palette, with no search term. */
     def palette: Seq[String] =
       val input = box.querySelector("input[type=search]")
@@ -139,6 +148,52 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
         check(p.menu("Select").isEmpty, s"the Select menu of a render-only diagram: ${p.menu("Select")}")
         val actions = p.menu("Actions")
         check(!actions.contains(freeze) && !actions.contains("Delete selection"), s"Actions: $actions")
+
+  /** The editing commands that a diagram with no graph must not offer. */
+  private val editing = List("New node", "Freeze layout", "Arrange", "Select all", "Delete selection",
+    "Hide selection", "Duplicate selection", "Group", "Collapse all groups", "Show roots only", "Hide all", "as DOT",
+    "as JSON")
+
+  test("the New node button hides, and does not only disable, in a render-only diagram"):
+    def renderOnly(s: ViewerState) = s.loadStatus.now() match
+      case DiagramLoadStatus.RenderOnly(_) => true
+      case _                               => false
+    withPage("sequenceDiagram\n  Alice->>Bob: Hi\n", renderOnly): p =>
+      Future:
+        check(!p.newNodeShows, "the toolbar shows the New node button in a render-only diagram")
+        // Undo and Redo show the state of the history in a fixed place: they stay, disabled.
+        for id <- List("toolbar-undo", "toolbar-redo") do
+          val b = p.box.querySelector(s"#$id")
+          check(b != null, s"the toolbar has no #$id")
+          check(b.asInstanceOf[dom.html.Button].disabled, s"#$id is not disabled with no history")
+          check(b.asInstanceOf[dom.html.Button].style.display != "none", s"#$id hides")
+
+  test("the New node button shows in a DOT diagram"):
+    withPage("digraph { a -> b }", hasNode("a")): p =>
+      Future(check(p.newNodeShows, "the toolbar hides the New node button in a DOT diagram"))
+
+  test("a source that does not parse offers no editing commands, and a fixed source brings them back"):
+    def failed(s: ViewerState) = s.loadStatus.now() match
+      case DiagramLoadStatus.Failed(_) => true
+      case _                           => false
+    withPage("digraph { a -> ", failed): p =>
+      // A selection that the last good parse left behind does not bring the commands back.
+      p.state.selection.set(ElementIds(Set(NodeId("a"))))
+      Future
+        .apply:
+          check(!p.state.commandContextNow().sourceParses, s"the context says that the source parses: ${p.state.commandContextNow()}")
+          val palette = p.palette
+          for label <- editing do check(!palette.contains(label), s"the palette of a source with an error has $label: $palette")
+          check(palette.contains("Fit"), s"the palette has no Fit: $palette")
+          check(p.menu("Add").isEmpty, s"the Add menu of a source with an error: ${p.menu("Add")}")
+          check(!p.newNodeShows, "the toolbar shows the New node button for a source with an error")
+          p.state.selection.set(ElementIds(Set.empty))
+          p.state.sourceText.set("digraph { a -> b }")
+        .flatMap(_ => Waits.settle(hasNode("a")(p.state) && p.palette.contains("New node"), timeoutMs = 10000))
+        .map: _ =>
+          check(p.state.commandContextNow().sourceParses, s"after the fix: ${p.state.commandContextNow()}")
+          check(p.palette.contains("New node"), s"after the fix, the palette has no New node: ${p.palette}")
+          check(p.newNodeShows, "after the fix, the toolbar hides the New node button")
 
   test("a command that needs a node does not show with no node selected"):
     withPage("digraph { a -> b }", hasNode("a")): p =>
