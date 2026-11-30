@@ -13,6 +13,7 @@ import org.jpablo.graphexplorer.viewer.models.{ElementIds, IdsByKind}
 import org.jpablo.graphexplorer.viewer.selection.{ElementKind, SelectByKind}
 import org.jpablo.graphexplorer.viewer.state.{SelectedCell, ViewerState}
 import org.jpablo.graphexplorer.viewer.widgets.*
+import org.scalajs.dom
 
 /** The CONTEXT STRIP: a second row that exists only while it has something to
   * say — attribute controls for the current selection, and a "N hidden" chip
@@ -102,22 +103,14 @@ private def recordCellView(state: ViewerState, commands: Commands, cell: Selecte
       }
     ).tiny.ghost.toTooltip(command.labelWithShortcut)
 
-  val chip =
-    span(
-      cls := "gx-selection-count",
-      "cell",
-      // Only the chip tracks the graph: the strip itself must NOT rebuild on
-      // graph changes (it would destroy the control being used), but a renamed
-      // port has to show its new name.
-      child.maybe <-- state.recordCells.selectedCellPortSignal.map(
-        _.map(p => span(cls := "ml-1 font-mono text-xs opacity-60", s"<$p>"))
-      )
-    )
+  // The port name field next to the chip shows the port, thus the chip shows only the word "cell".
+  val chip = span(cls := "gx-selection-count", "cell")
 
   if state.recordCells.selectedCellIsHtml then
     div(
       cls := "flex flex-row items-center gap-1 min-w-0",
       chip,
+      cellPortNameField(state),
       cmdButton(all.editLabel, "bi-pencil", "Edit"),
       cmdButton(all.insertRowAbove, "bi-arrow-bar-up", "Row"),
       cmdButton(all.insertRowBelow, "bi-arrow-bar-down", "Row"),
@@ -135,12 +128,70 @@ private def recordCellView(state: ViewerState, commands: Commands, cell: Selecte
     div(
       cls := "flex flex-row items-center gap-1",
       chip,
+      cellPortNameField(state),
       cmdButton(all.editLabel, "bi-pencil", "Edit"),
       cmdButton(all.insertCellBefore, beforeLbl, "Insert"),
       cmdButton(all.insertCellAfter, afterLbl, "Insert"),
       cmdButton(all.splitCell, if lr then "bi-hr" else "bi-vr", "Split"),
       cmdButton(all.removeCell, "bi-x-lg", "Remove")
     )
+
+/** The tooltip of the port name field while the last commit was accepted. */
+private val portNameTip = "Port name: arrows attach to the cell by this name"
+
+/** The port name of the selected cell, as a field.
+  *
+  * The field writes only on a commit: Enter, or the end of the focus (the `change` event). Thus a name that is empty
+  * for a moment, while the person types, does not remove the port. Escape puts the current name back.
+  *
+  * The strip does not rebuild on graph changes, thus the field stays mounted. Its value follows
+  * `selectedCellPortSignal`, which tracks the graph. A refused name puts the current name back in the field, and the
+  * field gets `aria-invalid="true"` and the reason in its `title`. The next accepted commit removes the two.
+  *
+  * The canvas does not get the keys of the field, because `routesToCanvas` ignores a key from an editable element.
+  */
+private def cellPortNameField(state: ViewerState) =
+  val refusal  = Var(Option.empty[String])
+  val portName = state.recordCells.selectedCellPortSignal.map(_.getOrElse("")).distinct
+  def currentName: String = state.recordCells.selectedCellPort.getOrElse("")
+  InputField(
+    InputVariant.xs,
+    idAttr      := "cell-port-name",
+    typ         := "text",
+    cls         := "w-20 font-mono",
+    placeholder := "port",
+    aria.label  := "Port name",
+    value <-- portName,
+    title <-- refusal.signal.map(_.getOrElse(portNameTip)),
+    // A red border shows the refusal. The reason is in the tooltip.
+    cls("input-error") <-- refusal.signal.map(_.isDefined),
+    inContext: el =>
+      // `InputField` gives an `<input>`, but its static type is a general element.
+      val box = el.ref.asInstanceOf[dom.html.Input]
+      Seq(
+        refusal.signal --> {
+          case Some(_) => box.setAttribute("aria-invalid", "true")
+          case None    => box.removeAttribute("aria-invalid")
+        },
+        onChange --> { _ =>
+          refusal.set(state.recordCells.renameSelectedCellPort(box.value).left.toOption)
+          // Show the name that the graph has now: the old name after a refusal, or the trimmed new name.
+          box.value = currentName
+        },
+        // Enter ends the focus. The end of the focus sends `change`, and that commits the name.
+        onKeyDown.filter(_.key == "Enter") --> { ev =>
+          ev.preventDefault()
+          box.blur()
+          state.canvasContainerFocus.emit(true)
+        },
+        onKeyDown.filter(_.key == "Escape") --> { ev =>
+          ev.preventDefault()
+          box.value = currentName
+          box.blur()
+          state.canvasContainerFocus.emit(true)
+        }
+      )
+  )
 
 private def selectionView(state: ViewerState, commands: Commands, selectedNodes: ElementIds) =
   import commands.all

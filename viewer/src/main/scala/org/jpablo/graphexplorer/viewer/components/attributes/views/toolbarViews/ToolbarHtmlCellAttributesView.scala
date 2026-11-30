@@ -70,11 +70,9 @@ def ToolbarHtmlCellAttributesView(state: ViewerState, updates: Var[AttributeUpda
             row(CellColSpan, number(start = Some(1), end = Some(20), step = Some(1))),
             row(CellRowSpan, number(start = Some(1), end = Some(20), step = Some(1))),
             row(CellBorder, number(start = Some(0), end = Some(10), step = Some(1))),
-            row(CellPadding, number(start = Some(0), end = Some(20), step = Some(1))),
-            // Renaming a port follows the edges that reference it (see
-            // ViewerGraph.renamePort) — they would otherwise fall back to the
-            // whole node when the cell they name disappears.
-            row(CellPort, InputType.text)
+            // The port name has its own field in the cell strip (see `cellPortNameField`). The field writes
+            // only on a commit. A row here wrote on each key stroke, and an empty name for a moment removed the port.
+            row(CellPadding, number(start = Some(0), end = Some(20), step = Some(1)))
           )
         )
       )

@@ -557,6 +557,65 @@ trait RecordCellOps:
             .flatMap(_.port)
         else None
 
+    // ── port name ─────────────────────────────────────────────────────────
+
+    /** The characters that a port name must not contain. They break the port syntax: `:` separates the compass
+      * point, `\` is the escape character of record syntax, and the others are record syntax or quotes.
+      */
+    private val badPortChars = ":<>{}|\"\\"
+
+    /** Give the selected cell the port name `newName`, and move the arrows that use the old name to the new name.
+      *
+      * The method removes the spaces at the two ends of the name first. An empty name removes the port, and its
+      * arrows attach to the whole node. The arrows keep their compass point. The method writes the graph one time,
+      * thus the edit is one undo step. A name that is the same as the current name changes nothing.
+      *
+      * @return Left with the reason when the method refuses the name. A refused name changes nothing.
+      */
+    def renameSelectedCellPort(newName: String): Either[String, Unit] =
+      val name = newName.trim
+      selectedCellV.now().map(clamped) match
+        case None => Left("Select a cell first.")
+        case Some(cell) =>
+          val g       = fullGraphNow()
+          val current = portOfIn(g, cell)
+          val newPort = Option(name).filter(_.nonEmpty)
+          name.find(badPortChars.contains(_)) match
+            case Some(c) => Left(s"A port name must not contain the character $c.")
+            case None if newPort == current => Right(())
+            case None =>
+              val others = usedPortsIn(g, cell.nodeId) -- current
+              if newPort.exists(others) then Left(s"Another cell of this node uses the port name $name.")
+              else if !phases.graphEditApplies then
+                // The setter shows its own message for a refused edit.
+                phases.fullGraphV.update(withPortIn(_, cell, current, newPort))
+                Left("The diagram does not accept edits now.")
+              else
+                phases.fullGraphV.update(withPortIn(_, cell, current, newPort))
+                Right(())
+
+    /** All the port names of the cells of the node `nodeId`. */
+    private def usedPortsIn(g: ViewerGraph, nodeId: NodeId): Set[String] =
+      (kindIn(g, nodeId), g.getNode(nodeId)) match
+        case (Some(CellKind.Record), Some(node)) => RecordTree.ports(RecordTree.parse(node.label.toString))
+        case (Some(CellKind.Html), Some(node)) =>
+          HtmlLabelOps.parseTable(node.label.toString).fold(Set.empty[String])(HtmlLabelOps.ports)
+        case _ => Set.empty
+
+    /** The graph `g`, with the port `newPort` on the cell `cell`. The arrows on the port `current` follow. */
+    private def withPortIn(g: ViewerGraph, cell: SelectedCell, current: Option[String], newPort: Option[String]): ViewerGraph =
+      val relabelled =
+        (kindIn(g, cell.nodeId), g.getNode(cell.nodeId)) match
+          case (Some(CellKind.Record), Some(node)) =>
+            val root = RecordTree.setPort(RecordTree.parse(node.label.toString), cell.path, newPort)
+            g.withRecordLabel(cell.nodeId, RecordTree.serialize(root))
+          case (Some(CellKind.Html), Some(node)) =>
+            HtmlLabelOps.parseTable(node.label.toString).fold(g): tbl =>
+              val newTbl = HtmlLabelOps.setCellAttr(tbl, cell.path, "port", newPort)
+              g.withHtmlLabel(cell.nodeId, HtmlLabelOps.printTable(newTbl))
+          case _ => g
+      current.fold(relabelled)(old => relabelled.renamePort(cell.nodeId, old, newPort))
+
     // ── cell attributes (html cells) ──────────────────────────────────────
 
     /** The selected html cell's markup attributes, as the same
