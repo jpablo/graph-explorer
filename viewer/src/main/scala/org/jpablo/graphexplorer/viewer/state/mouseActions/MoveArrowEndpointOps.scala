@@ -2,7 +2,9 @@ package org.jpablo.graphexplorer.viewer.state.mouseActions
 
 import org.jpablo.graphexplorer.viewer.components.selection.{EdgeElement, SelectableElement}
 import org.jpablo.graphexplorer.viewer.models.ElementIds
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.{ArrowBetweenPointerAndEndpoint, ArrowEndpointControl, clientCoords}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{ArrowBetweenPointerAndEndpoint, ArrowEndpointControl, RecordCellOverlay, clientCoords}
+import org.jpablo.graphexplorer.viewer.formats.svg.SnapTarget
+import org.jpablo.graphexplorer.viewer.state.DropSpot
 import org.jpablo.graphexplorer.viewer.domUtils.elementsFromPoint
 import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowEndpointId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.findDropNodeId
@@ -166,5 +168,19 @@ trait MoveArrowEndpointOps:
           spot.compass
         )
 
-  def addArrowBetweenPointerAndEndpoint(rootGroup: dom.svg.G, action: MoveArrowEndpointAction): Unit =
-    rootGroup.appendChild(ArrowBetweenPointerAndEndpoint(action, rootGroup).ref)
+  /** Draws the preview line of the drag `action`. When the pointer is on a drop target (`dropSpot`), the line snaps to
+    * the attach point of the target (see [[EndDragPreview]]).
+    */
+  def addArrowBetweenPointerAndEndpoint(
+      rootGroup: dom.svg.G,
+      action:    MoveArrowEndpointAction,
+      dropSpot:  Option[(NodeId, DropSpot)]
+  ): Unit =
+    val fixedNode = visibleArrowOf(action.originator).map: arrow =>
+      if action.endpoint.isSource then arrow.target else arrow.source
+    val snap =
+      for
+        (nodeId, spot) <- dropSpot
+        box            <- RecordCellOverlay.dropBox(rootGroup, selectionStrategyNow(), nodeId, spot)
+      yield SnapTarget(box, spot.compass, onFixedNode = fixedNode.contains(nodeId))
+    rootGroup.appendChild(ArrowBetweenPointerAndEndpoint(action, rootGroup, snap).ref)

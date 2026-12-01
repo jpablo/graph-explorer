@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
+import org.jpablo.graphexplorer.viewer.formats.svg.PreviewBox
 import org.jpablo.graphexplorer.viewer.models.{CompassZone, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{DropSpot, RecordCellBox, SelectedCell}
 
@@ -126,17 +127,10 @@ object RecordCellOverlay:
     for
       (nodeId, spot) <- spotOpt
       compass        <- spot.compass
-      elem           <- SelectableElement.query(mainGroup, ElementIds(Set(nodeId)), strategy).headOption
+      box            <- dropBox(mainGroup, strategy, nodeId, spot)
     do
-      val bbox     = ownGeometryBBox(elem.ref)
-      val (cx, cy) = (bbox.x + bbox.width / 2, bbox.y + bbox.height / 2)
-      // The box in the gv frame (centre origin, y up): the cell, else the node.
-      val (llx, lly, urx, ury) =
-        spot.cell.fold((-bbox.width / 2, -bbox.height / 2, bbox.width / 2, bbox.height / 2)): b =>
-          (b.llx, b.lly, b.urx, b.ury)
-      // The same box in the svg frame: the svg frame negates y.
-      val (left, right, top, bottom) = (cx + llx, cx + urx, cy - ury, cy - lly)
-      val (bx, by)                   = (CompassZone.band(urx - llx), CompassZone.band(ury - lly))
+      val (left, right, top, bottom) = (box.left, box.right, box.top, box.bottom)
+      val (bx, by)                   = (CompassZone.band(right - left), CompassZone.band(bottom - top))
       val (midX, midY)             = ((left + right) / 2, (top + bottom) / 2)
       // The segment (or the bracket), and the compass point itself.
       val (d, (px, py)) = compass match
@@ -169,6 +163,23 @@ object RecordCellOverlay:
       dot.asInstanceOf[js.Dynamic].style.strokeWidth = s"${ScreenConstant.strokeWidthFor(CompassDotRingPx)}px"
       g.appendChild(dot)
       insertBelowRaised(mainGroup, g)
+
+  /** The box of a drop spot in the svg frame of the node: the cell of the spot, else the node. */
+  def dropBox(
+      mainGroup: dom.Element,
+      strategy:  SelectableElementStrategy,
+      nodeId:    NodeId,
+      spot:      DropSpot
+  ): Option[PreviewBox] =
+    SelectableElement.query(mainGroup, ElementIds(Set(nodeId)), strategy).headOption.map: elem =>
+      val bbox     = ownGeometryBBox(elem.ref)
+      val (cx, cy) = (bbox.x + bbox.width / 2, bbox.y + bbox.height / 2)
+      // The box in the gv frame (centre origin, y up): the cell, else the node.
+      val (llx, lly, urx, ury) =
+        spot.cell.fold((-bbox.width / 2, -bbox.height / 2, bbox.width / 2, bbox.height / 2)): b =>
+          (b.llx, b.lly, b.urx, b.ury)
+      // The same box in the svg frame: the svg frame negates y.
+      PreviewBox(left = cx + llx, top = cy - ury, right = cx + urx, bottom = cy - lly)
 
   /** The area between `outer` and the cell rect, as ONE even-odd subpath pair. */
   private def ringPath(outer: dom.SVGRect, x: Double, y: Double, w: Double, h: Double): String =

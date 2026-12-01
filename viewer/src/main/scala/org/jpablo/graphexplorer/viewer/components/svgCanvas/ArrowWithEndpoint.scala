@@ -6,12 +6,27 @@ import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.arrowHeadMarker
 import org.jpablo.graphexplorer.viewer.components.toSvgPoint
 import org.jpablo.graphexplorer.viewer.domUtils.SvgUtils
-import org.jpablo.graphexplorer.viewer.formats.svg.{PathCommand, SVGPathParser}
+import org.jpablo.graphexplorer.viewer.formats.svg.{EndDragPreview, PathCommand, SVGPathParser, SnapTarget}
 import org.jpablo.graphexplorer.viewer.state.mouseActions.MouseAction.MoveArrowEndpointAction
 
+/** The class of the preview line while it snaps to a drop target. */
+val SnappedPreviewClass = "snapped"
+
+/** The class of the arrow while the user drags one of its ends: the arrow fades. */
+val EndDragOriginClass = "end-drag-origin"
+
+/** The minimum length of a control arm of the preview curve, in client px. */
+private val PreviewMinReachPx = 24.0
+
+/** The preview line while the user drags one end of an arrow (see [[EndDragPreview]]).
+  *
+  * The preview is one curve from the fixed end to the moved end. In free space, the moved end is the pointer. On a
+  * drop target (`snap`), the moved end is the attach point, and the line is solid.
+  */
 def ArrowBetweenPointerAndEndpoint(
     action:    MoveArrowEndpointAction,
-    rootGroup: dom.svg.G
+    rootGroup: dom.svg.G,
+    snap:      Option[SnapTarget]
 ): ReactiveSvgElement[dom.svg.G] =
   val basePath =
     action.originator.ref match
@@ -24,13 +39,17 @@ def ArrowBetweenPointerAndEndpoint(
   // stroke-width attribute set below, leaving the preview mis-colored or invisible.
   clonedPath.removeAttribute("style")
   val pathData = clonedPath.getAttribute("d")
-  val point      = action.rect.end.toSvgPoint(rootGroup.getScreenCTM())
+  val point    = action.rect.end.toSvgPoint(rootGroup.getScreenCTM())
+  val minReach = ScreenConstant.userPerPx(rootGroup).getOrElse(1.0) * PreviewMinReachPx
 
   val updatedPathData = SVGPathParser.parse(pathData)
-    .map { commands =>
-      if action.endpoint.isSource then PathCommand.moveOrigin(commands, point.toTuple)
-      else PathCommand.moveTarget(commands, point.toTuple)
-    }
+    .map: commands =>
+      EndDragPreview
+        .path(commands, action.endpoint.isSource, point.toTuple, snap, minReach)
+        // A route with a command that the preview does not read keeps the old preview: the route with its end moved.
+        .getOrElse:
+          if action.endpoint.isSource then PathCommand.moveOrigin(commands, point.toTuple)
+          else PathCommand.moveTarget(commands, point.toTuple)
     .map(PathCommand.toData)
     .getOrElse(pathData)
 
@@ -42,6 +61,7 @@ def ArrowBetweenPointerAndEndpoint(
   clonedPath.setAttribute("id", "dragging-arrow-line")
   clonedPath.setAttribute("d", updatedPathData)
   clonedPath.setAttribute("stroke-width", scale.toString)
+  if snap.isDefined then clonedPath.classList.add(SnappedPreviewClass)
   if action.endpoint.isTarget then
     clonedPath.setAttribute("marker-end", s"url(#$arrowhead)")
   else

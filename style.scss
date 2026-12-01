@@ -1428,7 +1428,17 @@ svg {
         #dragging-arrow-line {
           stroke-dasharray: 2, 2;
           stroke: var(--gx-select);
+
+          // On a drop target, the line is solid: it shows the arrow that the drop makes.
+          &.snapped {
+            stroke-dasharray: none;
+          }
         }
+      }
+
+      // The arrow while the user drags one of its ends: the preview line shows the new arrow.
+      .end-drag-origin {
+        opacity: 0.3;
       }
 
       // IMPORTANT: fill and stroke use !important to override Mermaid's embedded

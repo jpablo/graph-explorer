@@ -716,10 +716,7 @@ def SvgCanvas(
         mouseAction.signal --> { action =>
           // TODO: update the coordinates instead of recreating the arrow
           mainGroup.querySelectorAll("g#dragging-arrow-group").foreach(_.remove())
-          action match
-            case a: AddNewArrowAction if !a.rect.isEmpty       => viewerOps.addArrowFromSourceToPointer(mainGroup, a)
-            case a: MoveArrowEndpointAction if !a.rect.isEmpty => viewerOps.addArrowBetweenPointerAndEndpoint(mainGroup, a)
-            case _                                             =>
+          mainGroup.querySelectorAll(s".$EndDragOriginClass").foreach(_.classList.remove(EndDragOriginClass))
           // While the drag hovers a record, outline the CELL under the pointer —
           // the exact attach target (its port, minted on drop). Near a side of
           // the cell (or of a node with no cells), also mark that side.
@@ -730,6 +727,13 @@ def SvgCanvas(
             case a: MoveArrowEndpointAction if !a.rect.isEmpty =>
               dropSpotAt(a.rect.end).filterNot((n, _) => viewerOps.isNearPressOnEndNode(a, n))
             case _ => None
+          action match
+            case a: AddNewArrowAction if !a.rect.isEmpty => viewerOps.addArrowFromSourceToPointer(mainGroup, a)
+            case a: MoveArrowEndpointAction if !a.rect.isEmpty =>
+              // The arrow fades while its end moves: the preview line shows the new arrow.
+              a.originator.ref.classList.add(EndDragOriginClass)
+              viewerOps.addArrowBetweenPointerAndEndpoint(mainGroup, a, dropSpot)
+            case _ =>
           val dropCell = dropSpot.flatMap((nodeId, spot) => spot.cellPath.map(nodeId -> _))
           RecordCellOverlay.refreshDropHighlight(mainGroup, strategy, dropCell, viewerOps.recordCells.cellBoxes)
           RecordCellOverlay.refreshDropCompass(mainGroup, strategy, dropSpot)
