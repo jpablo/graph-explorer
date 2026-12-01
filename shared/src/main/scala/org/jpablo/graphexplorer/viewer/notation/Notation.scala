@@ -140,6 +140,8 @@ object Notation:
     *     when one arrow has a label.
     *   - An element with no fill has no fill color. Graphviz ignores the color, and the printer requires this. A fill
     *     that `color=none` or `fillcolor=none` turns off becomes `false`, so it stays off without the color.
+    *   - An element with `radial`, `striped` or `wedged` in its `style` attribute has a fill, also with no fill part.
+    *     Graphviz fills it with the fill color (see [[StyleSubAttributes.hasFillTokenWithoutPart]]).
     *
     * @param defaults
     *   the style parts of the graph defaults for this type of element. The printer adds them to the element.
@@ -148,7 +150,8 @@ object Notation:
     val lookPart  = if hasStyle(source) then look -- StyleSubAttributes.subAttributeIds else look
     val emptyText = source.get(Label).exists(_.toString.isEmpty) && lookPart.contains(Label.attrId)
     val merged    = lookPart ++ withStyleParts(if emptyText then source - Label else source)
-    val filled    = StyleSubAttributes.fromExpandedAttributes(merged).combine(defaults).fill.is(true)
+    val filled    = StyleSubAttributes.fromExpandedAttributes(merged).combine(defaults).fill.is(true) ||
+      StyleSubAttributes.hasFillTokenWithoutPart(merged)
     if filled then merged
     else if merged.contains(FillStyle.attrId) then merged - FillColor + (FillStyle.attrId -> AttrValue(false.toString))
     else merged - FillColor

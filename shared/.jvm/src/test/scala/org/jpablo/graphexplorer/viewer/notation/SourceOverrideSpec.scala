@@ -76,6 +76,18 @@ class SourceOverrideSpec extends FunSuite:
     assertEquals(attr(drawnNode(again, "T"), "fillcolor"), Some("pink"), save(g))
     assertEquals(styleTokens(drawnNode(again, "T")), Set("filled", "rounded"))
 
+  test("a radial style in the source keeps the fill color of the source, with no filled"):
+    // Graphviz fills a radial node with the fill color, also with no `filled` token. Before the fix, the drawn node
+    // lost its fill color, because only the fill part gave a fill.
+    val g = typeGraph("""A [kind="class" style=radial fillcolor="red:blue"];""")
+    save(Notation.drawn(g)) // the printer must not assert
+    assertEquals(attr(drawnNode(g, "A"), "fillcolor"), Some("red:blue"))
+    assertEquals(attr(drawnNode(g, "A"), "style"), Some("radial"))
+    assert(!styleTokens(drawnNode(g, "A")).contains("filled"), styleTokens(drawnNode(g, "A")))
+    val again = reload(g)
+    assertEquals(attr(drawnNode(again, "A"), "fillcolor"), Some("red:blue"), save(g))
+    assertEquals(attr(drawnNode(again, "A"), "style"), Some("radial"), save(g))
+
   // ------------------------------------------------------------ the style rule
 
   test("a style in the source replaces the whole style of the look"):

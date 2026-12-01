@@ -195,10 +195,20 @@ trait AttributesOps:
             case _ => updated
 
 object AttributesOps:
-  // Normalization helper available to both the trait and this companion
+  /** `attrs` with the fill part that agrees with `fillcolor`. A panel write carries over all the values of the selection
+    * (see [[elementAttributesUpdates]]), so each write of an element with a `fillcolor` comes here with it.
+    *
+    *   - `fillcolor="none"` removes the color and sets the fill part to false.
+    *   - An other `fillcolor` sets the fill part to true.
+    *   - An element with `radial`, `striped` or `wedged` in its `style` attribute does not change (see
+    *     [[StyleSubAttributes.hasFillTokenWithoutPart]]). Graphviz fills it with the `fillcolor` and with no `filled`
+    *     token, so the style text stays as the user wrote it. `fillcolor="none"` also stays: with it, Graphviz draws no
+    *     fill. With no `fillcolor`, Graphviz fills the element with a default color.
+    */
   private[graph] def normalizeFill(attrs: Attributes): Attributes =
     val fc = attrs.get(FillColor)
-    fc match
+    if StyleSubAttributes.hasFillTokenWithoutPart(attrs) then attrs
+    else fc match
       // fillcolor="none" means "no fill": drop the color as well as marking the fill
       // style false. Leaving fillcolor="none" behind would be a fillcolor-without-filled
       // combo, which the DOT export invariant (ViewerGraphElements.combineAttributes)

@@ -144,6 +144,26 @@ object StyleSubAttributes:
   def withTokensWithoutPart(partsStyle: String, style: Option[String]): String =
     (tokensOf(partsStyle) ++ style.toSeq.flatMap(tokensWithoutPart)).distinct.mkString(",")
 
+  /** The style tokens with no part that fill an element with the colors of `fillcolor`: `radial` (a node, a cluster or
+    * a graph), `striped` (a cluster or a box node) and `wedged` (an ellipse node). Graphviz needs no `filled` token
+    * with them. Thus the fill part alone does not tell if an element uses its `fillcolor` (see
+    * [[hasFillTokenWithoutPart]]).
+    *
+    * Graphviz ignores `striped` and `wedged` on the other shapes. The app does not read the shape here, so the element
+    * keeps its `fillcolor` as the source gives it.
+    */
+  val fillTokensWithoutPart: Set[String] = Set("radial", "striped", "wedged")
+
+  /** True when the `style` attribute of `attrs` has a token that fills the element with no `filled` token (see
+    * [[fillTokensWithoutPart]]). The load keeps these tokens in the `style` attribute (see [[expandStyle]]).
+    *
+    * An element with such a token uses its `fillcolor`, as an element with the fill part does. So the load, the panel
+    * and the printer keep its `fillcolor`, and they do not add `filled` to its style. Thus the source text stays the
+    * same after a load and a save.
+    */
+  def hasFillTokenWithoutPart(attrs: Attributes): Boolean =
+    attrs.get(Style.attrId).exists(style => tokensWithoutPart(style.toString).exists(fillTokensWithoutPart))
+
   /** Extracts a `StyleSubAttributes` instance from the given `Attributes` by mapping relevant sub-attributes of the "style" attribute to
     * their corresponding properties.
     *
@@ -219,7 +239,11 @@ object StyleSubAttributes:
     // because Graphviz will just ignore it. Let's remove it here to avoid confusion.
     // An element with a `kind` keeps it: the notation fills the element, and the
     // source color wins over the color of the look (ADR 0006).
-    if fillColor.isDefined && !subAttrs.fill.is(true) && !attrs.contains(Notation.KindAttribute) then
+    // An element with `radial`, `striped` or `wedged` keeps it too: Graphviz fills
+    // the element with these colors and with no `filled` token (see hasFillTokenWithoutPart).
+    if fillColor.isDefined && !subAttrs.fill.is(true) && !hasFillTokenWithoutPart(attrs) &&
+      !attrs.contains(Notation.KindAttribute)
+    then
       attrs - FillColor
     else
       attrs
