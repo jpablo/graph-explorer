@@ -323,8 +323,19 @@ object BendRender:
     * its anchor: the middle of the path for the main label and the external label, and the tip for the head label
     * and the tail label. A label keeps its side and its distance from the path at its anchor, and it moves off the
     * path when the new path goes through it.
+    *
+    * An end at a port has its tip at the point `tailAt` or `headAt` of the SVG, and not on the border of its node
+    * (see [[BendPath.route]]).
     */
-  def reroute(edge: dom.Element, current: ArrowPosition, source: NodeShape, target: NodeShape, bends: Vector[Vec]): Option[ArrowPosition] =
+  def reroute(
+      edge:    dom.Element,
+      current: ArrowPosition,
+      source:  NodeShape,
+      target:  NodeShape,
+      bends:   Vector[Vec],
+      tailAt:  Option[Vec] = None,
+      headAt:  Option[Vec] = None
+  ): Option[ArrowPosition] =
     partsOf(edge, current).flatMap: parts =>
       val old = BendPath.parsePath(parts.splines.head.getAttribute("d"))
       Option.when(old.nonEmpty):
@@ -365,7 +376,7 @@ object BendRender:
                 edge.setAttribute(labelAttr(i), a.text)
                 i -> a
         val labelAnchors = anchors.collect { case (i, Some(a)) => i -> a } ++ firstAnchors.flatten
-        val route = BendPath.route(source, target, bends, headLength, tailLength)
+        val route = BendPath.route(source, target, bends, headLength, tailLength, tailAt, headAt)
         val d     = BendPath.pathData(route.segments)
         (parts.splines ++ parts.halos).foreach(_.setAttribute("d", d))
         // The decorations turn and move with their end.

@@ -1058,4 +1058,56 @@ class NodeDragSpec extends FunSuite with TestHelpers with LoggedChecks with Canv
       check(problems.isEmpty, problems.mkString("\n"))
       Future.unit
 
+  // Found on 2026-12-01: with the two arrows `a -> d` and `a -> d:w`, a drag of d showed one stand-in only, and the
+  // other arrow seemed to go away until the release. The two stand-ins had the same route from border to border: the
+  // stand-in of `a -> d:w` did not go to the west side of d, and it covered the other one.
+  test("during a drag, the stand-in of an arrow to a port of the moved node ends at that port"):
+    val ports =
+      """digraph "G" {
+        |  graph [splines="spline", layout="sfdp", overlap="portho", pad="0.2", bgcolor="#fff085"];
+        |  "a" [label="a", style="rounded"];
+        |  "b" [label="b"];
+        |  "c" [label="c"];
+        |  "d" [label="d"];
+        |  "a" -> "d";
+        |  "a" -> "d":"w";
+        |  "c":"e" -> "b":"w";
+        |  "a" -> "c";
+        |}""".stripMargin
+    withFreeCanvas(ports, a): canvas =>
+      var count  = 0
+      var hidden = Seq.empty[String]
+      val wrong  = mutable.ArrayBuffer.empty[String]
+      drag(canvas, d, 60, 30):
+        val links = canvas.svg.querySelectorAll(s".${NodeDrag.LinkClass}").toSeq.collect { case e: dom.Element => e }
+        count = links.length
+        // The node a is rounded: Graphviz draws it as a path. The client box of the shape is the box of the node.
+        val rect = (id: NodeId) =>
+          val g = canvas.nodeGroup(id).get
+          Option(g.querySelector("ellipse, polygon, path")).getOrElse(g).getBoundingClientRect()
+        // Each stand-in goes from the border of a to the border of the moved node d.
+        val tips = links.map(standIn).flatMap:
+          case (start, Some(tip)) if toBorder(start, rect(a)) <= 2.5 && toBorder(tip, rect(d)) <= 2.5 => Some(tip)
+          case found =>
+            wrong += s"a stand-in is not an arrow from a to d: start and tip $found"
+            None
+        // The port `w` of d is the middle of its west side.
+        val r    = rect(d)
+        val west = (r.left, (r.top + r.bottom) / 2)
+        def far(p: Pt, q: Pt) = math.hypot(p._1 - q._1, p._2 - q._2)
+        if !tips.exists(far(_, west) <= 3.0) then
+          wrong += f"no stand-in ends at the port w of d (${west._1}%.1f,${west._2}%.1f): the tips are ${tips.mkString(", ")}"
+        if tips.size == 2 && far(tips(0), tips(1)) <= 3.0 then
+          wrong += s"the two stand-ins end at the same point ${tips(0)}: one covers the other"
+        // The arrow that the drag hides: its group, or an element in it.
+        hidden = canvas.svg.querySelectorAll("g.edge").toSeq
+          .filter(g => (g +: g.querySelectorAll("*").toSeq).exists(_.getAttribute("style") match
+            case null  => false
+            case style => style.contains("visibility: hidden")))
+          .map(e => Option(e.querySelector("title")).fold("?")(_.textContent))
+      check(hidden.size == 2, s"the drag hides the arrows [${hidden.mkString(", ")}] and shows $count stand-ins, not the 2 arrows into d")
+      check(count == 2, s"the drag shows $count stand-ins for the hidden arrows ${hidden.mkString(", ")}, not 2")
+      check(wrong.isEmpty, wrong.mkString("\n"))
+      Future.unit
+
 end NodeDragSpec

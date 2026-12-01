@@ -177,7 +177,7 @@ def SvgCanvas(
     * svg cannot show it.
     */
   def beginNodeLook(plan: ManualLayoutOps.NodeDragPlan, pressAt: ClientPoint): Option[NodeDrag] =
-    val visible = viewerOps.drawnArrowEndsNow()
+    val visible = viewerOps.drawnArrowsNow()
     val shapes  = BendRender.nodeShapes(mainGroup, nodePositions, nodeSizes)
     NodeDrag.begin(rawSvg.ref, mainGroup, strategy, plan, pressAt, visible, edgePositions, shapes, viewerOps.bendsNow)
 

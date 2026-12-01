@@ -167,6 +167,31 @@ class BendPathSpec extends FunSuite:
     nearValue(math.hypot(route.tail.tip.x - route.segments.head.p0.x, route.tail.tip.y - route.segments.head.p0.y), 8, "the tail length")
     assert(parallel(route.tail.direction, source.center - bends.head), s"the tail does not point into the source: ${route.tail}")
 
+  test("an end at a port has its tip at the port, and the other end goes toward the port"):
+    // The port `w` of the target: the middle of the west side of its box.
+    val boxTarget = NodeShape.box(Vec(300, 0), 54, 36)
+    val west      = Vec(273, 0)
+    val north     = Vec(300, -18)
+    val toBorder  = BendPath.route(source, boxTarget, Vector.empty, headLength = 10, tailLength = 0)
+    val toPort    = BendPath.route(source, boxTarget, Vector.empty, headLength = 10, tailLength = 0, headAt = Some(north))
+    near(toPort.head.tip, north, "the head tip at the port")
+    assert((toPort.head.tip - toBorder.head.tip).length >= 10, s"the port gives the route of the border: ${toPort.head}")
+    // With no bends, the tail leaves the source toward the port, and the head points along the path.
+    near(toPort.tail.tip, BendPath.exit(source, north), "the tail toward the port")
+    assert(parallel(toPort.head.direction, north - source.center), s"the head direction: ${toPort.head}")
+    nearValue((toPort.head.tip - toPort.segments.last.p1).length, 10, "the arrowhead length")
+    // A port at the tail, and bends: the tail tip is at the port, and the path goes through the bends.
+    val fromPort = BendPath.route(source, boxTarget, bends, headLength = 10, tailLength = 8, tailAt = Some(Vec(0, 18)))
+    near(fromPort.tail.tip, Vec(0, 18), "the tail tip at the port")
+    assert(parallel(fromPort.tail.direction, Vec(0, 18) - bends.head), s"the tail direction: ${fromPort.tail}")
+    near(fromPort.segments(0).p1, bends(0), "the first bend")
+    near(fromPort.head.tip, BendPath.exit(boxTarget, bends.last), "the head on the border, with no port")
+    // A port at each end: a straight line from port to port.
+    val both = BendPath.route(source, boxTarget, Vector.empty, 0, 0, tailAt = Some(Vec(27, 0)), headAt = Some(west))
+    near(both.tail.tip, Vec(27, 0), "the tail at its port")
+    near(both.head.tip, west, "the head at its port")
+    assert(parallel(both.head.direction, west - Vec(27, 0)), s"the head direction: ${both.head}")
+
   test("the arrowhead angle is the angle of its direction"):
     nearValue(BendPath.angleDegrees(Vec(1, 0)), 0, "to the right")
     nearValue(BendPath.angleDegrees(Vec(0, 1)), 90, "along y")

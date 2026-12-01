@@ -131,10 +131,24 @@ object BendPath:
 
   /** The route of an arrow from `source` to `target` through `bends`.
     *
+    * An end at a port of its node (for example `d:w`, or a field of a record) does not go to the border of the node
+    * on the ray from its center. Its tip is the point of the port: `tailAt` for the tail, `headAt` for the head. The
+    * other end then goes toward that point. The direction of the decoration is the direction of the path at the tip.
+    *
     * @param headLength the length of the arrowhead: the path ends this far before the tip. 0 for no arrowhead.
     * @param tailLength the length of the tail decoration: the path starts this far after the tail tip.
+    * @param tailAt     the tip of the tail at a port of the source, or None for the border of the source
+    * @param headAt     the tip of the head at a port of the target, or None for the border of the target
     */
-  def route(source: NodeShape, target: NodeShape, bends: Vector[Vec], headLength: Double, tailLength: Double): Route =
+  def route(
+      source:     NodeShape,
+      target:     NodeShape,
+      bends:      Vector[Vec],
+      headLength: Double,
+      tailLength: Double,
+      tailAt:     Option[Vec] = None,
+      headAt:     Option[Vec] = None
+  ): Route =
     // A self loop with one bend: the tail and the head use the same ray, and the curve goes out to the bend and back
     // on itself. Thus the tail leaves on a ray that turns by `LoopAngle` to one side of the bend, and the head comes
     // back on a ray that turns by the same angle to the other side. The curve still goes through the bend.
@@ -144,10 +158,10 @@ object BendPath:
       val r = bends.head - c
       val (cos, sin) = (math.cos(angle), math.sin(angle))
       c + Vec(r.x * cos - r.y * sin, r.x * sin + r.y * cos)
-    val firstToward = if loop then turned(LoopAngle) else bends.headOption.getOrElse(target.center)
-    val lastToward  = if loop then turned(-LoopAngle) else bends.lastOption.getOrElse(source.center)
-    val tail        = end(exit(source, firstToward), firstToward, source.center)
-    val head        = end(exit(target, lastToward), lastToward, target.center)
+    val firstToward = if loop then turned(LoopAngle) else bends.headOption.orElse(headAt).getOrElse(target.center)
+    val lastToward  = if loop then turned(-LoopAngle) else bends.lastOption.orElse(tailAt).getOrElse(source.center)
+    val tail        = end(tailAt.getOrElse(exit(source, firstToward)), firstToward, source.center)
+    val head        = end(headAt.getOrElse(exit(target, lastToward)), lastToward, target.center)
     // The path stops at the base of a decoration. A bend nearer than the decoration length keeps a short part.
     def base(e: ArrowEnd, from: Vec, length: Double): Vec =
       val room = (e.tip - from).length
