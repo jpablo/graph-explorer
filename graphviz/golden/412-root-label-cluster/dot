@@ -1,0 +1,27 @@
+digraph G {
+	graph [bb="0,0,89,225.6",
+		label="Root label",
+		lheight=0.23,
+		lp="44.5,12.4",
+		lwidth=0.80
+	];
+	node [label="\N"];
+	subgraph cluster_a {
+		graph [bb="8,32.8,81,181.6",
+			lheight=0.23,
+			lp="44.5,169.2",
+			lwidth=0.80
+		];
+		b	[height=0.5,
+			pos="44,130.8",
+			width=0.75];
+		c	[height=0.5,
+			pos="44,58.8",
+			width=0.75];
+		b -> c	[pos="e,44,76.904 44,112.5 44,105.21 44,96.526 44,88.336"];
+	}
+	a	[height=0.5,
+		pos="44,207.6",
+		width=0.75];
+	a -> b	[pos="e,44,149.05 44,189.25 44,180.66 44,170.07 44,160.32"];
+}

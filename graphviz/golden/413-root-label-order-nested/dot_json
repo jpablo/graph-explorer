@@ -1,0 +1,129 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 102 536",
+  "fontcolor": "blue",
+  "label": "Root",
+  "labelloc": "b",
+  "_subgraph_cnt": 6,
+  "objects": [
+    {
+      "name": "cluster_before",
+      "label": "",
+      "_gvid": 0,
+      "nodes": [
+        6
+      ]
+    },
+    {
+      "name": "cluster_outer",
+      "fontcolor": "blue",
+      "label": "Root",
+      "_gvid": 1,
+      "subgraphs": [
+        2
+      ],
+      "nodes": [
+        7,8
+      ],
+      "edges": [
+        1
+      ]
+    },
+    {
+      "name": "cluster_inner",
+      "fontcolor": "blue",
+      "label": "Root",
+      "_gvid": 2,
+      "nodes": [
+        7
+      ]
+    },
+    {
+      "name": "cluster_own",
+      "fontcolor": "blue",
+      "label": "Own",
+      "_gvid": 3,
+      "nodes": [
+        9
+      ]
+    },
+    {
+      "name": "cluster_empty",
+      "fontcolor": "blue",
+      "label": "",
+      "_gvid": 4,
+      "nodes": [
+        10
+      ]
+    },
+    {
+      "name": "cluster_late",
+      "fontcolor": "blue",
+      "label": "Root",
+      "labelloc": "b",
+      "_gvid": 5,
+      "nodes": [
+        11
+      ]
+    },
+    {
+      "_gvid": 6,
+      "name": "x",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "y",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "z",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "w",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "v",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "u",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 6,
+      "head": 7
+    },
+    {
+      "_gvid": 1,
+      "tail": 7,
+      "head": 8
+    },
+    {
+      "_gvid": 2,
+      "tail": 8,
+      "head": 9
+    },
+    {
+      "_gvid": 3,
+      "tail": 9,
+      "head": 10
+    },
+    {
+      "_gvid": 4,
+      "tail": 10,
+      "head": 11
+    }
+  ]
+}

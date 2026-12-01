@@ -70,12 +70,15 @@ final case class REdge(
   *
   * @param id       resolved cgraph name — the verbatim id for named subgraphs
   *                 (`cluster_0`), or the synthesized anonymous name `%<n>`.
-  * @param label    the subgraph's graph-`label` attr, `""` if none.
+  * @param label    the subgraph's graph-`label` attr, `""` if none. It is the
+  *                 value in [[attrs]]: the subgraph's own value, or the value
+  *                 that it got from its parent (cgraph `agmakeattrs`).
   * @param labelHtml true when [[label]] came from an HTML-like `<...>` string
   *                 (Graphviz `LT_HTML`). Then [[label]] is the raw markup.
   * @param isCluster whether `id` starts with `cluster` (drives layout + emit).
   * @param rank     `rank=same|min|max|source|sink`, if set (a rank-constraint
   *                 subgraph — evicts its nodes from any cluster membership).
+  *                 It is the value in [[attrs]], as for [[label]].
   * @param nodeIds  nodes referenced *directly* in this subgraph (first-mention
   *                 order): by a node statement, or as an end of an edge
   *                 statement. A subgraph end of an edge statement gives each
@@ -184,9 +187,6 @@ object AttrResolver:
     val edgeIdxs  = mutable.ListBuffer.empty[Int]
     val children  = mutable.ListBuffer.empty[Builder]   // first-body order
     val named     = mutable.HashMap.empty[String, Builder] // named children, by name
-    var label     = ""
-    var labelHtml = false
-    var rank      = Option.empty[String]
     var localNode = Attrs.empty
     var localEdge = Attrs.empty
 
@@ -260,21 +260,20 @@ object AttrResolver:
         case "false" | "no" => false
         case other          => other.toIntOption.exists(_ > 0)
       val isClu = b.id.toLowerCase.startsWith("cluster") || sgAttrs.get("cluster").exists(mapBool)
-      RSubgraph(b.id, b.label, isClu, b.rank,
+      // The label and the rank are graph attributes like the others. Thus a
+      // subgraph gets them from its parent when cgraph makes it
+      // (`agmakeattrs` copies the parent values), and its own value wins.
+      // A value that the parent declares later does not go to the subgraph
+      // (`unviewsubgraphsattr`).
+      RSubgraph(b.id, b.graph.getOrElse("label", ""), isClu, b.graph.get("rank"),
         b.nodeIds.toVector, b.edgeIdxs.toVector, b.children.iterator.map(build).toVector, sgAttrs,
-        b.seq, b.labelHtml)
+        b.seq, b.graph.isHtml("label"))
 
     /** Read one body into `level`. A statement changes the data of `level`,
       * and a default statement also changes the scope of the next statements
       * in the body. */
     def walk(stmts: List[ast.Stmt], sc0: Scope, level: Builder, isRoot: Boolean): Unit =
       var sc = sc0
-
-      def captureGraphAttr(k: String, v: ast.Id): Unit =
-        if k == "label" then
-          level.label = v.value
-          level.labelHtml = v.html
-        if k == "rank" then level.rank = Some(v.value)
 
       def setGraph(a: Attrs): Unit =
         if isRoot then rootAttrs = rootAttrs ++ a
@@ -292,12 +291,11 @@ object AttrResolver:
               sc = sc.copy(edge = sc.edge ++ a)
               level.localEdge = level.localEdge ++ a
             case ast.AttrTarget.Graph =>
-              as.foreach { case (k, v) => graphAttrKeys += k.value; captureGraphAttr(k.value, v) }
+              as.foreach { case (k, _) => graphAttrKeys += k.value }
               setGraph(a)
 
         case ast.Stmt.Assign(k, v) =>
           graphAttrKeys += k.value
-          captureGraphAttr(k.value, v)
           setGraph(Attrs(Map(k.value -> v.value), if v.html then Set(k.value) else Set.empty))
 
         case ast.Stmt.NodeStmt(nid, as) =>

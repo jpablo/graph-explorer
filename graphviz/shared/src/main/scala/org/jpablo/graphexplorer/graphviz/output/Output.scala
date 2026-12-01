@@ -253,31 +253,19 @@ object Output:
     "    {\n" + fields.result().mkString(",\n") + "\n    }"
 
   /** A subgraph's attribute stream (gv `write_attrs`): every declared
-    * graph-attr key, with the subgraph's own value where it has one (label
-    * in our model) else the root declaration's default (cgraph: setting
-    * a graph attr on the root re-declares its default, so subgraphs echo the
-    * root's value — 03b's `newrank` appears in every cluster object). The
-    * `rank` key has no root fallback: it is always the subgraph's value
-    * from [[RSubgraph.attrs]]. Empty values are skipped except an
-    * (always-printed) declared `label`. */
+    * graph-attr key, with the value `agxget` gives for the subgraph.
+    *
+    * That value is in [[RSubgraph.attrs]]. A subgraph gets the values of its
+    * parent when cgraph makes it (`agmakeattrs`), and its own values win.
+    * Thus 03b's root `newrank` appears in every cluster object. A key that
+    * the root declares after the subgraph does not go to the subgraph: the
+    * new symbol gives the subgraph "" (`addattr`), and
+    * `unviewsubgraphsattr` keeps that value (413). Thus there is no root
+    * fallback. Empty values are skipped except an (always-printed) declared
+    * `label`. */
   private def sgAttrs(g: RGraph, sg: Doc.SG): Vector[(String, String)] =
-    g.graphAttrKeys.iterator.map { k =>
-      // A LOCALLY DECLARED value shadows the root default even when empty
-      // (cgraph agxget: `label=""` on the subgraph echoes "", not the root's).
-      val (own, declared) = k match
-        // agxget: a subgraph's label = its LOCAL value if set, else the
-        // root declaration's default — git's anonymous subgraphs echo the
-        // root's "Basic git concepts…". The merged attrs carry the
-        // inherited value; a locally-declared empty label still prints "".
-        case "label" => (sg.attrs.getOrElse("label", sg.label), sg.emitLabel)
-        // agxget: a subgraph's rank is the value that it got when cgraph
-        // made it (inherited, or its own). A root `rank` that comes after
-        // the subgraph does not go to it (cgraph `unviewsubgraphsattr`), so
-        // the rank has no root fallback (269).
-        case "rank"  => (sg.attrs.getOrElse("rank", ""), true)
-        case _       => (sg.attrs.getOrElse(k, ""), sg.attrs.contains(k))
-      k -> (if declared || own.nonEmpty then own else g.rootAttrs.getOrElse(k, ""))
-    }.toVector
+    g.graphAttrKeys.iterator.map(k => k -> sg.attrs.getOrElse(k, ""))
+      .toVector
       .filter { case (k, v) => v.nonEmpty || (k == "label" && sg.emitLabel) }
       .sortBy(_._1)
 

@@ -1,0 +1,14 @@
+digraph G {
+  subgraph cluster_before { x }
+  label="Root";
+  fontcolor="blue";
+  subgraph cluster_outer {
+    subgraph cluster_inner { y }
+    z;
+  }
+  subgraph cluster_own { label="Own"; w }
+  subgraph cluster_empty { label=""; v }
+  graph [labelloc=b];
+  subgraph cluster_late { u }
+  x -> y -> z -> w -> v -> u;
+}
