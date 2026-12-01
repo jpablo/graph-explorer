@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.viewer.backends.graphviz.{BendRender, Graphviz}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{ArrowPosition, Point}
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.components.toSvgPoint
-import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, ArrowPort, ElementIds, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.ManualLayoutOps
 import org.jpablo.graphexplorer.viewer.state.ManualLayoutOps.NodeDragPlan
 import org.jpablo.graphexplorer.viewer.utils.ClientPoint
@@ -180,11 +180,6 @@ object NodeDrag:
       case NodeShape.Ellipse(c, rx, ry) => NodeShape.Ellipse(c + d, rx, ry)
       case NodeShape.Polygon(ps)        => NodeShape.Polygon(ps.map(_ + d))
 
-  /** True when an arrow end at `port` has its tip at the port, and not on the border of the node on the ray from its
-    * center. A bare `c` is the center: Graphviz then cuts the arrow at the border, as with no port.
-    */
-  private def atPort(port: ArrowPort): Boolean = !port.isEmpty && port != ArrowPort(None, Some("c"))
-
   /** A copy of the arrow `edge` for a stand-in: with no ids, no hit area, no labels and no tooltip, so that the
     * selection and the hit tests do not see it. The copy goes after the arrow.
     */
@@ -245,8 +240,8 @@ object NodeDrag:
                   moving,
                   sourceMoves,
                   bends(id).map(BendRender.toSvg(_, plan.offset)),
-                  atPort(arrow.drawnSourceArrowPort),
-                  atPort(arrow.drawnTargetArrowPort)
+                  arrow.drawnSourceArrowPort.holdsTip,
+                  arrow.drawnTargetArrowPort.holdsTip
                 )
             // A copy with no Graphviz path cannot follow the node: it goes away.
             val routed = standIn.filter: s =>

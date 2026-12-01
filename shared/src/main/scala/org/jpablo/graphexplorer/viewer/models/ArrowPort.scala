@@ -21,6 +21,11 @@ final case class ArrowPort(cell: Option[String], compass: Option[String]) derive
 
   def isEmpty: Boolean = cell.isEmpty && compass.isEmpty
 
+  /** True when an arrow end at this port has its tip at the port, and not on the border of its node. A bare `c` is
+    * the center: Graphviz then cuts the arrow at the border, as with no port.
+    */
+  def holdsTip: Boolean = !isEmpty && this != ArrowPort(None, Some("c"))
+
 object ArrowPort:
 
   val none: ArrowPort = ArrowPort(None, None)

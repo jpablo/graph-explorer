@@ -591,9 +591,9 @@ trait ManualLayoutOps:
   def drawsFreeLayoutNow: Boolean =
     !renderOnlyNow && hasFreeLayoutNow && rendererObs.now().id == languages.freeLayoutRenderer.id
 
-  /** The source and the target of the drawn arrow `id`: an arrow of the visible graph. */
-  def drawnArrowEndsOf(id: ArrowId): Option[(NodeId, NodeId)] =
-    visibleGraphNow().arrows.get(id).map(a => (a.source, a.target))
+  /** The drawn arrow `id`: an arrow of the visible graph, with its two ends and its ports. */
+  def drawnArrowOf(id: ArrowId): Option[Arrow] =
+    visibleGraphNow().arrows.get(id)
 
   /** The key of the arrow `id` in the layout, from the full graph. */
   def arrowKeyNow(id: ArrowId): Option[String] = FreeLayout.arrowKeys(fullGraphNow()).get(id)

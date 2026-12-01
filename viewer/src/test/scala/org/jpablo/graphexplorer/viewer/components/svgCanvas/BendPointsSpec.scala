@@ -637,6 +637,64 @@ class BendPointsSpec extends FunSuite with TestHelpers with LoggedChecks with Ca
             check(canvas.state.layout.now().hasPositions, "precondition: Freeze stored no position")
             same(canvas.state.layout.now().arrows, Map.empty, "Freeze wrote bends")
 
+  // ------------------------------------------------------------ an end at a port
+
+  /** The diagram of [[dot]] with the head of `a -> b` at the north port of `b`. */
+  private val dotWithPort =
+    """digraph G {
+      |  a -> b:n
+      |  b -> c
+      |  a -> c
+      |}""".stripMargin
+
+  /** The north port of the node `id`: the middle of the top of its shape, in the frame of the drawing. */
+  private def northOf(canvas: TestCanvas, id: NodeId): (Double, Double) =
+    val r = shapeOf(canvas, id).asInstanceOf[dom.SVGLocatable].getBBox()
+    (r.x + r.width / 2, r.y)
+
+  /** The distance from the arrowhead of `edge` to the point `p`: the distance of its nearest corner. */
+  private def headDistance(edge: dom.Element, p: (Double, Double)): Double =
+    val head = edge.querySelector("polygon")
+    check(head != null, s"the arrow ${edge.id} has no arrowhead")
+    val corners = head.getAttribute("points").trim.split("\\s+").toVector.map(_.split(',')).map(v => (v(0).toDouble, v(1).toDouble))
+    corners.map((x, y) => math.hypot(x - p._1, y - p._2)).min
+
+  /** A bend below the middle of `a -> b`: the border of `b` toward it is far from the north port of `b`. */
+  private val lowBend = LayoutPoint(135, -90)
+
+  test("a bent arrow to a port of its target ends at the port, and not on the border toward the last bend"):
+    withCanvas(dotWithPort, a): canvas =>
+      sizeLikeApp(canvas)
+      canvas.state.animateLayoutChanges.set(false)
+      relayout(canvas, a)(canvas.state.placeNodes(places)).flatMap: _ =>
+        val ab = arrowOf(canvas, a, b)
+        val before = headDistance(edgeGroup(canvas, ab.id).get, northOf(canvas, b))
+        check(before <= 3, s"precondition: with no bend, the arrowhead is $before points from the north port of b")
+        relayout(canvas, a)(canvas.state.setArrowBends(ab.id, Vector(lowBend))).map: _ =>
+          val edge = edgeGroup(canvas, ab.id).get
+          check(distanceToPath(canvas, edge, lowBend) <= 1.0, "the drawn arrow does not go through the bend")
+          val miss = headDistance(edge, northOf(canvas, b))
+          check(miss <= 3, s"with a bend, the arrowhead is $miss points from the north port of b")
+
+  test("during a drag of a bend of an arrow to a port, the arrow still ends at the port"):
+    withCanvas(dotWithPort, a): canvas =>
+      sizeLikeApp(canvas)
+      canvas.state.animateLayoutChanges.set(false)
+      relayout(canvas, a)(canvas.state.placeNodes(places)).flatMap: _ =>
+        val ab = arrowOf(canvas, a, b)
+        val before = headDistance(edgeGroup(canvas, ab.id).get, northOf(canvas, b))
+        check(before <= 3, s"precondition: with no bend, the arrowhead is $before points from the north port of b")
+        relayout(canvas, a)(canvas.state.setArrowBends(ab.id, Vector(LayoutPoint(135, 90)))).flatMap: _ =>
+          selectArrow(canvas, ab.id, 1).map: _ =>
+            val handle   = handles(canvas).head
+            val (x0, y0) = centerOf(handle)
+            val scale    = pxPerPoint(canvas)
+            var during   = Option.empty[Double]
+            // The bend moves down to the place of lowBend.
+            dragFrom(canvas, handle, x0, y0, 0, 180 * scale, alt = true):
+              during = Some(headDistance(edgeGroup(canvas, ab.id).get, northOf(canvas, b)))
+            check(during.exists(_ <= 3), s"during the drag, the arrowhead is ${during.getOrElse(-1.0)} points from the north port of b")
+
   // ------------------------------------------------------------ Mermaid
 
   test("a Mermaid flowchart in a free layout gets a bend from a drag on its selected arrow"):

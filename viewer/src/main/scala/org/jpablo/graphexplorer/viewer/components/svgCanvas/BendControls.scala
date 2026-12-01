@@ -67,6 +67,9 @@ object BendControls:
 
   /** The look of a drag of one bend: the path follows the pointer with no new render.
     *
+    * An end at a port keeps its tip at the port during the drag, as in the render ([[BendRender.applyTo]]). The nodes
+    * do not move during the drag, thus these tips stay.
+    *
     * @param edge    the arrow in the SVG
     * @param start   the position of the arrow in the SVG now
     * @param base    the stored bends of the arrow
@@ -74,6 +77,8 @@ object BendControls:
     * @param insert  true when the drag adds a new bend at `index`
     * @param origin  the place of the moving bend at the start, in layout points
     * @param pressAt the layout point under the pointer at the start
+    * @param tailAt  the tip of the tail in the SVG when the tail is at a port ([[BendRender.portTips]] of `start`)
+    * @param headAt  the tip of the head in the SVG when the head is at a port ([[BendRender.portTips]] of `start`)
     */
   final class BendDrag(
       mainGroup: dom.svg.G,
@@ -88,7 +93,9 @@ object BendControls:
       origin:    LayoutPoint,
       pressAt:   LayoutPoint,
       toLayout:  ClientPoint => LayoutPoint,
-      toSvg:     LayoutPoint => Vec
+      toSvg:     LayoutPoint => Vec,
+      tailAt:    Option[Vec],
+      headAt:    Option[Vec]
   ):
     // The attributes that a reroute changes, so that a cancel can put them back.
     private val saved =
@@ -111,7 +118,7 @@ object BendControls:
       val raw = LayoutPoint(origin.x + now.x - pressAt.x, origin.y + now.y - pressAt.y)
       val p   = if alt then raw.rounded else ManualLayoutOps.snapped(raw)
       moving = Some(p)
-      BendRender.reroute(edge, position, source, target, points.map(toSvg)).foreach(position = _)
+      BendRender.reroute(edge, position, source, target, points.map(toSvg), tailAt, headAt).foreach(position = _)
       mainGroup.ownerSVGElement.classList.add(DraggingClass)
       val upp = ScreenConstant.userPerPx(mainGroup).getOrElse(1.0)
       val v   = toSvg(p)
