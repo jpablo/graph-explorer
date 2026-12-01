@@ -36,6 +36,19 @@ enum LayoutNode derives CanEqual:
     * dedge index (`g.edges` minus self-loops). */
   case FlatLabel(dedgeIdx: Int)
 
+  // The layout keeps these nodes in hash maps and looks them up very often.
+  // Scala.js does not cache the hash of a String, so a `Real` with a long id
+  // hashed the whole id on each lookup. This field keeps the hash after the
+  // first call. The value is the same as the synthesized case-class hash,
+  // so the order of each hash map stays the same. A case does not get a
+  // synthesized hashCode when its parent defines one. The value 0 means
+  // "not computed yet" (a real hash of 0 is computed again each time, which
+  // is correct). One Int field is safe when two threads race on it.
+  private var cachedHash: Int = 0
+  override def hashCode: Int =
+    if cachedHash == 0 then cachedHash = scala.runtime.ScalaRunTime._hashCode(this)
+    cachedHash
+
   /** The historical String name used as a key in maps shared with
     * [[NetworkSimplex]] and the rest of the layout pipeline. Byte-identical
     * to the prior `s"__v${idx}_${r}"` / `s"__s${i}"` formats. */

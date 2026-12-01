@@ -25,15 +25,19 @@ class StructureReadSpec extends FunSuite:
 
   /** A diagram that is big enough for a layout of some seconds: groups, and arrows that cross the groups. */
   private val big: String =
+    // The layout became faster, so the diagram grew to keep the layout well above 50 ms: 12 groups of 10 nodes
+    // took about 35 ms.
+    val nGroups = 24
+    val nNodes  = 12
     val groups =
-      (0 until 12).map: g =>
-        val nodes = (0 until 10).map(i => s"""    "n${g}_$i" [label="node $g $i"];""").mkString("\n")
+      (0 until nGroups).map: g =>
+        val nodes = (0 until nNodes).map(i => s"""    "n${g}_$i" [label="node $g $i"];""").mkString("\n")
         s"""  subgraph cluster_$g {\n    label="group $g";\n$nodes\n  }"""
     val arrows =
       for
-        g <- 0 until 12
-        i <- 0 until 10
-      yield s"""  "n${g}_$i" -> "n${(g * 7 + i) % 12}_${(i * 3 + g) % 10}";"""
+        g <- 0 until nGroups
+        i <- 0 until nNodes
+      yield s"""  "n${g}_$i" -> "n${(g * 7 + i) % nGroups}_${(i * 3 + g) % nNodes}";"""
     s"digraph G {\n  rankdir=LR;\n${groups.mkString("\n")}\n${arrows.mkString("\n")}\n}"
 
   private def ms[A](body: => A): (A, Double) =
