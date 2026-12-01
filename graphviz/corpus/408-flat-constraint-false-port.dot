@@ -1,0 +1,14 @@
+digraph "G" {
+  graph [
+    nodesep="0.72",
+    ranksep="0.77",
+    splines="spline",
+    concentrate="false"
+  ];
+  node [shape=box];
+  "a" [label="abc"];
+  "b" [label="b"];
+  "c" [label="c"];
+  "a" -> "b" [label="fa"];
+  "a" -> "c":"s" [constraint="false"];
+}

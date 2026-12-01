@@ -687,11 +687,19 @@ enforce the deferral halves of it):
   10. **An adjacent pair with a record end.** `make_flat_adj_edges` routes
       nothing for the group and gives a warning. The port routes each edge
       alone.
-  11. **An adjacent pair with ports.** gv lays out an auxiliary graph with
-      dot (`make_flat_adj_edges`). That is not ported: the port routes each
-      edge alone, and a merged member copies the spline of its rep. A
-      non-adjacent group that mixes ported and unported edges also keeps
-      the old one-edge behaviour.
+  11. ~~**An adjacent pair with ports.**~~ CLOSED (408, 409):
+      `Spline.makeFlatAdjPorts` lays out the auxiliary graph of
+      `make_flat_adj_edges` with the port's own pipeline, does the
+      reposition step, routes it, and copies the splines back. Thirteen
+      more probes (labels, LR/RL/BT, a turned edge, HTML ports, line and
+      polyline) are byte-exact in the three formats. Under `GD_flip` gv's
+      spline goes from the head to the tail (`ESpline.swapped`). Two
+      approximations stay: a new heavy edge gets only `weight=10000` (gv
+      gives it the root edge defaults too), and the Offset of the auxiliary
+      `translate_drawing` comes from the box without the splines (it
+      cancels, but the last bit of a double can change). A non-adjacent
+      group that mixes ported and unported edges keeps the old one-edge
+      behaviour.
   12. **A labelled member under an unlabelled rep.** When class2 merges a
       labelled non-adjacent flat edge into an unlabelled one,
       `make_flat_labeled_edge` follows `ED_to_virt` to the rep, finds no

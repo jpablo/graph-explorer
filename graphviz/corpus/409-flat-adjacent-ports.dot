@@ -1,0 +1,6 @@
+digraph G {
+  node [shape=box]
+  a -> b
+  a -> c:n [constraint=false]
+  a:e -> c:w [constraint=false]
+}

@@ -1,0 +1,20 @@
+digraph G {
+	graph [bb="0,0,126,120"];
+	node [label="\N",
+		shape=box
+	];
+	a	[height=0.5,
+		pos="27,90",
+		width=0.75];
+	b	[height=0.5,
+		pos="27,18",
+		width=0.75];
+	a -> b	[pos="e,27,36.104 27,71.697 27,64.407 27,55.726 27,47.536"];
+	c	[height=0.5,
+		pos="99,90",
+		width=0.75];
+	a -> c:n	[constraint=false,
+		pos="e,99,109 54.438,106.92 68.789,115.03 85.258,122.33 93.58,119"];
+	a:e -> c:w	[constraint=false,
+		pos="e,72,90 54,90 56.75,90 58.791,90 60.61,90"];
+}

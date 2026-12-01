@@ -157,6 +157,16 @@ object GraphBB:
             minY = math.min(minY, p.y - hl / 2.0); maxY = math.max(maxY, p.y + hl / 2.0)
           }
         }
+        // make_flat_adj_edges (dotsplines.c:1332) calls updateBB for each
+        // flat label that it copies from its auxiliary graph.
+        Spline.bbFlatLabels(g).foreach { idx =>
+          lps.get(idx).foreach { p =>
+            val (w0, h0) = Coord.edgeLabelDim(g.edges(idx), g)
+            val (wl, hl) = if Rank.flip(g) then (h0, w0) else (w0, h0)
+            minX = math.min(minX, p.x - wl / 2.0); maxX = math.max(maxX, p.x + wl / 2.0)
+            minY = math.min(minY, p.y - hl / 2.0); maxY = math.max(maxY, p.y + hl / 2.0)
+          }
+        }
     }
     // Grow by each edge spline's tight curve extent (dot's per-spline
     // update_bb_bz). A no-op for node-contained regular edges; a non-adjacent

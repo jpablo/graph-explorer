@@ -1727,7 +1727,11 @@ object Svg:
                   val body = a.tail.map(pt).mkString(" ")
                   sb ++= s"""<path fill="none" stroke="$aPen"$aPenOp d="M${pt(a(0))}C$body"/>\n"""
               }
-          val (sFlag, eFlag) = org.jpablo.graphexplorer.graphviz.layout.Concentrate.arrowFlags(g, ix)
+          val (sFlag0, eFlag0) = org.jpablo.graphexplorer.graphviz.layout.Concentrate.arrowFlags(g, ix)
+          // emit_edge_graphics draws bz.sflag at sp and bz.eflag at ep. A
+          // swapped spline (Spline.ESpline.swapped) has the two flags in
+          // the other places.
+          val (sFlag, eFlag) = if es.swapped then (eFlag0, sFlag0) else (sFlag0, eFlag0)
           if sFlag != Arrow.TypeNone then es.sp.foreach(spR => drawArrow(spR, pts.head, sFlag, tailArrowCol))
           if eFlag != Arrow.TypeNone then es.ep.foreach(epR => drawArrow(epR, pts.last, eFlag, headArrowCol))
           // emit_edge_graphics (emit.c:2352): the plain branch draws each

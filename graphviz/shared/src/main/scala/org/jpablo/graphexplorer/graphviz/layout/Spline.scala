@@ -44,9 +44,14 @@ object Spline:
   /** Installed edge spline: piecewise-cubic control points plus the arrow
     * attach points Graphviz records on the `bezier` struct — `ep` (head, set
     * iff a head arrow is drawn) / `sp` (tail). These drive json0's
-    * `e,EX,EY`/`s,SX,SY` `pos` prefixes. All coordinates are in points. */
+    * `e,EX,EY`/`s,SX,SY` `pos` prefixes. All coordinates are in points.
+    *
+    * `swapped` is true when swap_bezier turned the bezier after the arrow
+    * clip, so `sp` is the head arrow and `ep` is the tail arrow (bz.sflag and
+    * bz.eflag change places, dotsplines.c:154). Only make_flat_adj_edges
+    * under GD_flip makes such a spline. */
   final case class ESpline(pts: Vector[XY], ep: Option[XY], sp: Option[XY],
-                           rest: Vector[ESpline] = Vector.empty):
+                           rest: Vector[ESpline] = Vector.empty, swapped: Boolean = false):
     /** All the beziers of `ED_spl(e)->list`, in list order. With
       * `concentrate=true`, an edge that shares a merged virtual chain gets
       * one bezier for each piece that it routes, and `rest` holds the
@@ -67,7 +72,7 @@ object Spline:
     * map is the edge-label positions (`lp`), produced by the same pass because
     * gv's `place_vnlabel` reads the label vnode's *post-routing* x — after
     * `recover_slack` snaps it to its channel box (dotsplines.c:498/2126). */
-  private val splinesMemo = GraphMemo[(Map[Int, ESpline], Map[Int, XY])]()
+  private val splinesMemo = GraphMemo[(Map[Int, ESpline], Map[Int, XY], Set[Int])]()
   private val compoundMemo = GraphMemo[Map[Int, ESpline]]()
   def splinesEx(g: RGraph): Map[Int, ESpline] = compoundMemo(g)(Compound(g, splinesRouted(g)))
 
@@ -80,6 +85,11 @@ object Spline:
     * `lp = routedLabelVnode.x + labelWidth/2` (place_vnlabel), where the vnode x
     * is the RIGHT edge of the box the labelled edge threads (recover_slack). */
   def labelPositions(g: RGraph): Map[Int, XY] = splinesMemo(g)(splinesExImpl(g))._2
+
+  /** The g.edges indices of the flat edge labels that grow GD_bb when they
+    * get their position: make_flat_adj_edges calls updateBB for each label
+    * that it copies from the auxiliary graph (dotsplines.c:1332). */
+  private[graphviz] def bbFlatLabels(g: RGraph): Set[Int] = splinesMemo(g)(splinesExImpl(g))._3
 
   /** setEdgeType (utils.c): `splines=""` or `splines=none` (no case) give
     * EDGETYPE_NONE. */
@@ -113,15 +123,27 @@ object Spline:
   private[graphviz] def keptWidthIn(w: Double, sw: Double): Double = (w / 2.0 + (w / 2.0 + sw)) / 72.0
   private[graphviz] def keptXsize(w: Double, sw: Double): Double = (w / 2.0 + (w / 2.0 + sw)) / w
 
-  private def splinesExImpl(g: RGraph): (Map[Int, ESpline], Map[Int, XY]) =
+  private def splinesExImpl(g: RGraph): (Map[Int, ESpline], Map[Int, XY], Set[Int]) =
     // dot_splines_ (dotsplines.c:249): EDGETYPE_NONE returns at once. No edge
     // gets a spline, and no edge label gets a position.
-    if edgeTypeNone(g) then (Map.empty, Map.empty) else splinesExRoute(g)
+    if edgeTypeNone(g) then (Map.empty, Map.empty, Set.empty) else splinesExRoute(g)
 
-  private def splinesExRoute(g: RGraph): (Map[Int, ESpline], Map[Int, XY]) =
+  /** The "reposition" step of make_flat_adj_edges (dotsplines.c:1265). After
+    * dot_position of the auxiliary graph, gv moves its two real nodes and
+    * gives each rank one y value. Then dot_splines_ routes the edges on these
+    * coordinates. `x` holds the new x of the real nodes (by node name), and
+    * `rankY` holds the y of each rank. */
+  private final case class Reposition(x: Map[String, Double], rankY: Map[Int, Double])
+
+  private def splinesExRoute(g: RGraph, repos: Option[Reposition] = None)
+      : (Map[Int, ESpline], Map[Int, XY], Set[Int]) =
     val res          = Concentrate.result(g)
-    val (_, allXNode) = XCoord.solveAll(g)
-    val (_, yOf)     = Coord.rankY(g)
+    val (_, allXNode0) = XCoord.solveAll(g)
+    val (_, yOf0)    = Coord.rankY(g)
+    // Only the auxiliary graph of make_flat_adj_edges has a Reposition.
+    val allXNode = repos.fold(allXNode0)(rp =>
+      allXNode0.map((k, v) => k -> rp.x.get(k.name).fold(v)(Pt(_))))
+    val yOf: Map[Int, Pt] = repos.fold(yOf0)(rp => yOf0.map((r, v) => r -> rp.rankY.get(r).fold(v)(Pt(_))))
     val byId         = g.nodes.iterator.map(n => n.id -> n).toMap
     // GD_nodesep (attr-driven), the spline channel separation (nodesep/4),
     // and a plain virtual node's half width (1 + nodesep/2). Default 18/4.5/10.
@@ -155,6 +177,7 @@ object Spline:
     val lwOv = mutable.HashMap.empty[String, Double]
     val rwOv = mutable.HashMap.empty[String, Double]
     val labelPos = mutable.HashMap.empty[Int, XY] // origIdx → lp (place_vnlabel)
+    val bbLabels = mutable.HashSet.empty[Int]     // origIdx: see bbFlatLabels
     def cx(id: String): Double   = cxOv.getOrElse(id, allX(id).value)
     def cy(id: String): Double   = yOf(rankOf(id)).value
     val labelW = Coord.labelVnodeWidths(g) // class2 label_vnode: lw=nodesep, rw=labelWidth
@@ -684,7 +707,7 @@ object Spline:
         val ln = LayoutNode.FlatLabel(d).name
         if rankOf.contains(ln) && allX.contains(ln) then labelPos(origOf(d)) = XY(cx(ln), cy(ln))
       }
-      return (orthoSplines(g, byId, centerOf, rawPort), labelPos.toMap)
+      return (orthoSplines(g, byId, centerOf, rawPort), labelPos.toMap, bbLabels.toSet)
 
     /** record_path (shapes.c:3817), canonical: the top-level field whose
       * canonical-x slice holds the port x, as a full-node-height corridor
@@ -1121,6 +1144,156 @@ object Spline:
             install(k, ps)
         i += 1
 
+    /** make_flat_adj_edges (dotsplines.c:1184): the group `pair` of flat
+      * edges between the adjacent nodes ln (left) and rn (right), when one
+      * edge or more has a port. gv lays out an auxiliary graph with dot:
+      * rankdir=LR, the two nodes, the edges and one heavy edge. It routes the
+      * edges there and moves the splines back into this graph. The record
+      * ends do not come here (the caller routes them, see PORT.md §0). */
+    def makeFlatAdjPorts(ln: String, rn: String, pair: Vector[Int]): Unit =
+      import org.jpablo.graphexplorer.graphviz.model.{Attrs, RSubgraph}
+      type Port = org.jpablo.graphexplorer.graphviz.dotlang.Port
+      def gvPort(n: String, p: Option[Port]): PortAnchor.GvPort =
+        rawPort(n, p).filter(_.defined).getOrElse(PortAnchor.GvPort.center)
+      // `ED_tail_port(e).defined || ED_head_port(e).defined`
+      def portsDefined(e: REdge): Boolean =
+        gvPort(e.tail, e.tailPort).defined || gvPort(e.head, e.headPort).defined
+      // edgecmp (dotsplines.c:551) gives the order of the edges in the
+      // group. The edges have one main edge, so the order comes from the
+      // ports (portcmp of the forward copy, dotsplines.c:132), then from the
+      // label pointer (no label first), then from AGSEQ. An edge without
+      // ports compares the ports of the main edge (getmainedge).
+      val mainK =
+        pair.find(k => flatKept(flatDedges(k)) || !flatSameClust(ln, rn)).getOrElse(pair.head)
+      def fwdPorts(k: Int): (PortAnchor.GvPort, PortAnchor.GvPort) =
+        val ek = flatDedges(k)
+        val ea = if portsDefined(ek) then ek else flatDedges(mainK)
+        if ea.tail == ln then (gvPort(ln, ea.tailPort), gvPort(rn, ea.headPort))
+        else (gvPort(ln, ea.headPort), gvPort(rn, ea.tailPort))
+      def portcmp(p0: PortAnchor.GvPort, p1: PortAnchor.GvPort): Int =
+        if !p1.defined then (if p0.defined then 1 else 0)
+        else if !p0.defined then -1
+        else if p0.px != p1.px then (if p0.px < p1.px then -1 else 1)
+        else if p0.py != p1.py then (if p0.py < p1.py then -1 else 1)
+        else 0
+      def edgecmp(a: Int, b: Int): Int =
+        val (ta, ha) = fwdPorts(a); val (tb, hb) = fwdPorts(b)
+        val ct = portcmp(ta, tb)
+        if ct != 0 then ct
+        else
+          val ch = portcmp(ha, hb)
+          if ch != 0 then ch
+          else
+            val la = hasLabel(flatDedges(a)); val lb = hasLabel(flatDedges(b))
+            if la != lb then (if la then 1 else -1) else a.compare(b)
+      val group  = pair.sortWith((a, b) => edgecmp(a, b) < 0)
+      val gEdges = group.map(flatDedges)
+      if !gEdges.exists(portsDefined) then
+        // No port is defined: the simple flat edges, as in the caller.
+        if gEdges.exists(hasLabel) then makeSimpleFlatLabels(ln, rn, pair)
+        else makeSimpleFlat(ln, rn, pair)
+      else
+        // cloneGraph: the auxiliary graph "auxg". It has rankdir=LR (TB when
+        // this graph is flipped), and the int GD_nodesep and GD_ranksep of
+        // this graph. GD_ranksep is the value after edgelabel_ranks halved
+        // it. The global settings `splines` (setEdgeType), `concentrate` and
+        // the charset also stay.
+        val rightx = cx(rn)
+        val leftx  = cx(ln)
+        val (tn, hn) = if flip then (rn, ln) else (ln, rn) // SWAP under GD_flip
+        val rootA = Attrs(
+          Map("rankdir" -> (if flip then "TB" else "LR"),
+              "nodesep" -> (NodeSep / 72.0).toString,
+              "ranksep" -> (Coord.gdRanksep(g) / 72.0).toString) ++
+            Seq("splines", "concentrate", "charset").flatMap(k => g.rootAttrs.get(k).map(k -> _)))
+        // setState sets these attribute symbols to NULL, so the auxiliary
+        // graph does not read them.
+        val dropN = Set("style", "fontcolor", "xlabel", "showboxes", "nojustify", "group")
+        val dropE = Set("constraint", "minlen", "fontcolor", "headlabel", "taillabel", "xlabel",
+                        "labelfontcolor")
+        def drop(a: Attrs, ks: Set[String]): Attrs = Attrs(a.toMap -- ks, a.htmlKeys -- ks)
+        // cloneNode: auxt (the clone of tn) is in the subgraph "xxx" with
+        // rank=source. The clones keep the names, so a cloned edge keeps
+        // its tail and head (cloneEdge).
+        val auxNodes = Vector(tn, hn).map(id => byId(id).copy(attrs = drop(byId(id).attrs, dropN)))
+        val clones   = gEdges.map(e => e.copy(attrs = drop(e.attrs, dropE)))
+        // hvye: the first edge without ports, or a new edge auxt -> auxh. It
+        // gets weight=10000.
+        val heavy  = Attrs(Map("weight" -> "10000"))
+        val hvyeIx = gEdges.indexWhere(e => !portsDefined(e))
+        val auxEdges =
+          if hvyeIx >= 0 then clones.updated(hvyeIx, clones(hvyeIx).copy(attrs = clones(hvyeIx).attrs ++ heavy))
+          else clones :+ REdge(tn, hn, heavy)
+        val sub = RSubgraph("xxx", "", isCluster = false, rank = Some("source"),
+          nodeIds = Vector(tn), edgeIdxs = Vector.empty, children = Vector.empty,
+          attrs = Map("rank" -> "source"), seq = 1)
+        val aux = RGraph(strict = false, directed = g.directed, name = Some("auxg"),
+          rootAttrs = rootA, nodes = auxNodes, edges = auxEdges, subgraphs = Vector(sub),
+          graphAttrKeys = Vector("rank"), images = g.images)
+        // dot_rank, dot_mincross, dot_position of the auxiliary graph.
+        val (_, auxX)          = XCoord.solveAll(aux)
+        val (auxRanks, auxYOf) = Coord.rankY(aux)
+        def auxCx(id: String): Double =
+          auxX.iterator.collectFirst { case (k, v) if k.name == id => v.value }.getOrElse(0.0)
+        // reposition: auxt goes to y = rightx and auxh to y = leftx, both at
+        // the middle x of the two. All other nodes go to y = midx, the middle
+        // of the gap between tn and hn in this graph.
+        val midx = (cx(tn) - rw(tn) + cx(hn) + lw(hn)) / 2
+        val midy = (auxCx(tn) + auxCx(hn)) / 2
+        val rAuxt = auxRanks(tn); val rAuxh = auxRanks(hn)
+        val rankY = auxYOf.keys.map(r =>
+          r -> (if r == rAuxt then rightx else if r == rAuxh then leftx else midx)).toMap
+        // dot_sameports and dot_splines_(auxg, 0): no edge_normalize.
+        val (auxSpl, auxLp, _) =
+          splinesExRoute(aux, Some(Reposition(Map(tn -> midy, hn -> midy), rankY)))
+        // dotneato_postprocess (postproc.c translate_drawing): map_point
+        // turns the auxiliary drawing by rankdir and subtracts Offset. gv
+        // takes Offset from GD_bb(auxg), which is the dot_compute_bb box
+        // before the reposition, grown by the splines. The port uses the
+        // box without the splines. The transform below removes Offset again,
+        // so only the last bit of a double can change.
+        val (bllx, blly, _, bury) = GraphBB.computeBB(aux)
+        def mapPoint(p: XY): XY =
+          if flip then XY(p.x - bllx, p.y - blly)    // TB: Offset = bb.LL
+          else XY(-p.y - (-bury), p.x - bllx)        // LR: ccwrotate 90°, Offset = (-UR.y, LL.x)
+        // copy splines: transformf (dotsplines.c:918) with del, the offset
+        // from auxt to tn.
+        val auxtF = mapPoint(XY(midy, rightx))
+        val del =
+          if flip then XY(cx(tn) - auxtF.y, cy(tn) + auxtF.x)
+          else XY(cx(tn) - auxtF.x, cy(tn) - auxtF.y)
+        def transformf(p0: XY): XY =
+          val p = mapPoint(p0)
+          if flip then XY(p.y + del.x, -p.x + del.y) else XY(p.x + del.x, p.y + del.y)
+        def mapSpline(s: ESpline): ESpline =
+          ESpline(s.pts.map(transformf), s.ep.map(transformf), s.sp.map(transformf),
+                  s.rest.map(mapSpline), s.swapped)
+        // swap_spline (dotsplines.c:158).
+        def swapSpline(s: ESpline): ESpline =
+          val bz = s.beziers.reverse.map(b =>
+            ESpline(b.pts.reverse, ep = b.sp, sp = b.ep, swapped = !b.swapped))
+          bz.head.copy(rest = bz.tail)
+        // The direction of the spline. dot_splines_(auxg, 0) does not call
+        // edge_normalize, so in gv each auxiliary spline goes from auxt to
+        // auxh (a turned edge keeps its working direction). Then the
+        // edge_normalize of this graph turns the spline when swap_ends_p
+        // is true (the head is to the left of the tail). The port installs
+        // each auxiliary spline from the tail to the head. That is the gv
+        // result when auxt is the left node. Under GD_flip, auxt is the
+        // right node, and gv's result goes from the head to the tail.
+        // The new edge hvye has the last index, so the loop skips it.
+        group.indices.foreach { j =>
+          val oi = dedgeOrigIdx(group(j))
+          auxSpl.get(j).foreach { s =>
+            val m = mapSpline(s)
+            out(oi) = if flip then swapSpline(m) else m
+          }
+          auxLp.get(j).foreach { p =>
+            labelPos(oi) = transformf(p)
+            bbLabels += oi // updateBB(g, ED_label(e)) (dotsplines.c:1332)
+          }
+        }
+
     /** make_flat_edge (dotsplines.c:1567), the box loop: `cnt` unlabelled
       * edges without ports between the non-adjacent nodes tn (left) and hn
       * (right). Each edge arches over the nodes between them. Edge i gets
@@ -1246,7 +1419,7 @@ object Spline:
         if isLabelledFlat(flatDedges(d)) && rankOf.contains(ln) && allX.contains(ln) then
           labelPos(dedgeOrigIdx(d)) = XY(cx(ln), cy(ln))
       }
-      return (out.toMap, labelPos.toMap)
+      return (out.toMap, labelPos.toMap, bbLabels.toSet)
 
     // ── concentrate=true: the pieces of the merged chains ─────────────────
     // dot_splines_ collects the ND_out edges of every real node and of every
@@ -1625,8 +1798,9 @@ object Spline:
         // make_flat_edge gets a group of edges of one pair. Adjacent nodes
         // without ports: makeSimpleFlat (no labels) or makeSimpleFlatLabels.
         // Non-adjacent nodes: an arch per unlabelled edge, or
-        // make_flat_labeled_edge for a labelled edge. The port has no
-        // auxiliary graph (adjacent with ports) and no make_flat_bottom_edges.
+        // make_flat_labeled_edge for a labelled edge. Adjacent nodes with
+        // ports: the auxiliary graph (makeFlatAdjPorts). The port has no
+        // make_flat_bottom_edges.
         val row      = orderByRank.getOrElse(rt, Vector.empty)
         // checkFlatAdjacent (flat.c:209): the endpoints count as ADJACENT
         // when every node strictly between them in the rank order is a
@@ -1657,6 +1831,12 @@ object Spline:
           flatDone ++= pair
           if pair.exists(k => hasLabel(flatDedges(k))) then makeSimpleFlatLabels(ln, rn, pair)
           else makeSimpleFlat(ln, rn, pair)
+        else if adjacent && !isRecordShape(ln) && !isRecordShape(rn) then
+          // make_flat_adj_edges with ports: gv routes the group in an
+          // auxiliary graph. This test comes before all other flat tests
+          // (make_flat_edge), also before the bottom-port test.
+          flatDone ++= pair
+          makeFlatAdjPorts(ln, rn, pair)
         else if lineMode && !adjacent && !labelled then
           // make_flat_edge (dotsplines.c:1599): EDGETYPE_LINE makes a
           // straight spindle (makeSimpleFlat), not an arch. This test comes
@@ -1688,9 +1868,8 @@ object Spline:
         else if member && !labelled then
           () // the post-pass gives it the spline of its rep (no corpus)
         else if adjacent && !ports then
-          // A record end (gv routes nothing for the group) or a sibling
-          // with ports (gv lays out an auxiliary graph): neither is ported,
-          // so the edge routes alone.
+          // A record end with a ported sibling. gv routes nothing for the
+          // group. The port does not copy this, so the edge routes alone.
           if labelled then makeSimpleFlatLabels(ln, rn, Vector(i))
           else makeSimpleFlat(ln, rn, Vector(i))
         else if !ports && !labelled then
@@ -1769,7 +1948,8 @@ object Spline:
               tailClip = tGp.side == 0 && tGp.clip,
               headClip = hGp.side == 0 && hGp.clip,
               reversedWork = e.tail != tn)
-        // else: unlabelled ported flat edges stay deferred (no corpus).
+        // else: an unlabelled ported flat edge between non-adjacent nodes,
+        // or with a record end, stays deferred (no corpus).
     }
 
     // edge_normalize (dotsplines.c:177): swap_spline reverses the bezier
@@ -1935,7 +2115,7 @@ object Spline:
           if !labelPos.contains(orig) then labelPos(orig) = XY(cx(vn) + w / 2.0, cy(vn))
         case _ => ()
     }
-    (out.toMap, labelPos.toMap)
+    (out.toMap, labelPos.toMap, bbLabels.toSet)
 
   /** The C-frame y minus the port-frame y: Coord.yInfo bakes the
     * translate_drawing shift and a bottom root label pad into its rank y. */

@@ -1,0 +1,49 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 126 120",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "label": "\\N",
+      "shape": "box"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 2,
+      "constraint": "false",
+      "headport": "n"
+    },
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 2,
+      "constraint": "false",
+      "headport": "w",
+      "tailport": "e"
+    }
+  ]
+}
