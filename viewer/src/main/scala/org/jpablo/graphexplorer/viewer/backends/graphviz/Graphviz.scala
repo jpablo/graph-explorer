@@ -151,6 +151,7 @@ class Graphviz(viz: Viz):
         val graph        = read[SimpleGraph](result_json0)
         val edgePos      = simplegraph.getEdgePos(graph)
         val svg          = parseSVG(result_svg)
+        Graphviz.hideGraphName(svg.ref)
         Graphviz.addEdgeHitAreas(svg.ref)
         Graphviz.markLabelCenters(svg.ref, graph)
         val nodePos      = Graphviz.preciseNodePositions(svg.ref, simplegraph.getNodePos(graph))
@@ -221,6 +222,43 @@ object Graphviz:
         text.split(',').map(_.trim.toDoubleOption) match
           case Array(Some(x), Some(y)) => g.setAttribute(s"data-gx-$name", s"$x,${-y}")
           case _                       => ()
+
+  /** The attribute of the root group that keeps the name of the graph (see [[hideGraphName]]). */
+  val graphNameAttr = "data-gx-graph-name"
+
+  /** Remove the `<title>` of the root group of the drawing, and keep its text in [[graphNameAttr]].
+    *
+    * Graphviz writes the name of the graph as a `<title>` in the root group, and the sheet is in that group. A browser
+    * shows a `<title>` as a native tooltip for all the elements in its group. Thus the name showed with the pointer on
+    * an empty part of the drawing, above all the other elements, also above an open menu. The titles of the nodes, the
+    * arrows and the groups stay, because the app reads the ids from them. An export puts the title back (see
+    * [[restoreGraphName]]).
+    */
+  private[graphviz] def hideGraphName(svg: dom.svg.SVG): Unit =
+    for
+      root  <- Option(svg.querySelector(":scope > g.graph"))
+      title <- Option(root.querySelector(":scope > title"))
+    do
+      root.setAttribute(graphNameAttr, title.textContent)
+      // The line break after the title goes too. [[restoreGraphName]] puts it back.
+      Option(title.nextSibling).filter(n => n.nodeType == dom.Node.TEXT_NODE && n.textContent.trim.isEmpty).foreach(root.removeChild)
+      title.remove()
+
+  /** Put back the `<title>` that [[hideGraphName]] removed, in `svg`: a copy of the drawing for an export. The text
+    * of the export then has the title of Graphviz at the same place. A drawing with no [[graphNameAttr]] (a Mermaid
+    * drawing) does not change.
+    */
+  def restoreGraphName(svg: dom.Element): Unit =
+    for
+      root <- Option(svg.querySelector(":scope > g.graph"))
+      name <- Option(root.getAttribute(graphNameAttr))
+    do
+      root.removeAttribute(graphNameAttr)
+      val title = dom.document.createElementNS(svg.namespaceURI, "title")
+      title.textContent = name
+      val first = Option(root.firstElementChild).orNull
+      root.insertBefore(title, first)
+      if first != null then root.insertBefore(dom.document.createTextNode("\n"), first)
 
   /** Graphviz edges are thin splines — a hard click target, same as Mermaid's
     * (see MermaidBackend.addEdgeHitAreas). Clone each edge group's spline as an

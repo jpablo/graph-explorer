@@ -272,12 +272,14 @@ def Toolbar(
       Dropdown(
         title = span("Add"),
         options = filteredMenu(_.sections.add),
-        onClickHandler = onCurrentView
+        onClickHandler = onCurrentView,
+        menuCls = MenuSize.menu
       ),
       Dropdown(
         title = span("Select"),
         options = filteredMenu(_.sections.select),
-        onClickHandler = onCurrentView
+        onClickHandler = onCurrentView,
+        menuCls = MenuSize.menu
       ),
       // Actions absorbs the old "Copy as" menu: exporting IS an action, and two
       // top-level menus for it was one of the junk-drawer symptoms. Import sits
@@ -295,7 +297,8 @@ def Toolbar(
           val exportGroup: List[Command[?] | Sep.type] = Sep :: sections.exportAs
           List.concat(sections.actions, importGroup, exportGroup)
         ,
-        onClickHandler = onCurrentView
+        onClickHandler = onCurrentView,
+        menuCls = MenuSize.menu
       )
     ),
     // -------- Search · history · panels · settings --------

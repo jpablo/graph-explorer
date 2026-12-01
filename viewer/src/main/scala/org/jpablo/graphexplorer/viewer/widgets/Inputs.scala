@@ -191,11 +191,14 @@ def Menu[A](
                 // Menu rows take the theme's control radius, like every other
                 // interactive row in the chrome.
                 cls := "rounded-field",
-                cls := "flex justify-between",
+                cls := "flex justify-between gap-2",
                 title.maybe(description),
                 optionKey.map(key => dataAttr("gx-option") := key(value)),
                 nameMod,
-                shortcut.map(_.map(s => kbd(cls := "kbd kbd-sm opacity-60", s)).intersperse(span(" + "))),
+                // The keys keep their size, so they stay inside the right edge. A long label uses a second line.
+                shortcut.map(keys =>
+                  span(cls := "shrink-0", keys.map(s => kbd(cls := "kbd kbd-sm opacity-60", s)).intersperse(span(" + ")))
+                ),
                 onClickHandler(onClick.mapTo(value))
               )
             )

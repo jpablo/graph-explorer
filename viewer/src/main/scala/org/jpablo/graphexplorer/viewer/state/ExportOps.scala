@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.state
 
+import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.SvgElementOps
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
@@ -19,10 +20,13 @@ trait ExportOps:
     * the sheet behind a Mermaid drawing: with the setting off, the text has no
     * sheet. A selection export has no sheet, because the sheet is not a
     * selectable element. The text has the original colors, also on a dark
-    * theme.
+    * theme. A Graphviz drawing gets back the title with the name of the graph,
+    * which the screen does not show (see `Graphviz.hideGraphName`).
     */
   private def fullDiagramSVGText(svg: dom.svg.SVG): String =
-    MermaidBackend.exportText(DiagramColors.lightCopy(svg), keepSheet = mermaidSheet.now())
+    val copy = DiagramColors.lightCopy(svg)
+    Graphviz.restoreGraphName(copy)
+    MermaidBackend.exportText(copy, keepSheet = mermaidSheet.now())
 
   def copySelectionAsSVG(): Unit =
     finalSVGNow().foreach: s =>

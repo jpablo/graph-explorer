@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.widgets.{InputBox, InputVariant}
+import org.jpablo.graphexplorer.viewer.widgets.{InputBox, InputVariant, MenuSize}
 import com.raquo.laminar.api.features.unitArrows
 import org.jpablo.graphexplorer.viewer.settings.CommandContext
 import org.jpablo.graphexplorer.viewer.state.{Selection, ViewerState}
@@ -83,7 +83,9 @@ def CommandsPanel(views: Signal[DiagramView], isMac: Boolean): Div =
           }
         },
         span(cmd.shortLabel),
+        // The keys keep their size. A long label uses a second line.
         div(
+          cls := "shrink-0",
           cmd.shortcut.map(_.toList.map(s => kbd(cls := "kbd kbd-sm opacity-60", s)).intersperse(span(" + ")))
         ),
         onMouseDown.stopPropagation.preventDefault --> { _ =>
@@ -180,8 +182,8 @@ def CommandsPanel(views: Signal[DiagramView], isMac: Boolean): Div =
 
     // Dropdown content
     div(
-      cls := "dropdown-content bg-base-100 rounded-box z-1 w-52 shadow-lg border-4 border-base-100",
-      cls := "max-h-80 overflow-y-auto",
+      cls := "dropdown-content bg-base-100 rounded-box z-1 shadow-lg border-4 border-base-100",
+      cls := MenuSize.panel,
       ul(
         tabIndex := 0,
         cls      := "menu menu-xs p-1",
