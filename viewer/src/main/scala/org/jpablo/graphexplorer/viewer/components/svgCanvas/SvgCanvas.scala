@@ -716,7 +716,7 @@ def SvgCanvas(
         mouseAction.signal --> { action =>
           // TODO: update the coordinates instead of recreating the arrow
           mainGroup.querySelectorAll("g#dragging-arrow-group").foreach(_.remove())
-          mainGroup.querySelectorAll(s".$EndDragOriginClass").foreach(_.classList.remove(EndDragOriginClass))
+          EndDragFade.clear(mainGroup)
           // While the drag hovers a record, outline the CELL under the pointer —
           // the exact attach target (its port, minted on drop). Near a side of
           // the cell (or of a node with no cells), also mark that side.
@@ -731,7 +731,7 @@ def SvgCanvas(
             case a: AddNewArrowAction if !a.rect.isEmpty => viewerOps.addArrowFromSourceToPointer(mainGroup, a)
             case a: MoveArrowEndpointAction if !a.rect.isEmpty =>
               // The arrow fades while its end moves: the preview line shows the new arrow.
-              a.originator.ref.classList.add(EndDragOriginClass)
+              EndDragFade.mark(a.originator)
               viewerOps.addArrowBetweenPointerAndEndpoint(mainGroup, a, dropSpot)
             case _ =>
           val dropCell = dropSpot.flatMap((nodeId, spot) => spot.cellPath.map(nodeId -> _))

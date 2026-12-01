@@ -1634,6 +1634,14 @@ svg {
         opacity: 1;
       }
 
+      // The casing of a Mermaid arrow while the user drags one of its ends: it fades with the arrow. The exemption
+      // above has a higher specificity than `.end-drag-origin`, thus this rule names the same classes and one more.
+      // A DOT halo needs no rule: it is inside `g.edge`, and the fade of the group covers it.
+      path.flowchart-link.edge-hit-area.gx-casing-on.end-drag-origin,
+      path.transition.edge-hit-area.gx-casing-on.end-drag-origin {
+        opacity: 0.3;
+      }
+
       // Make Mermaid edge label backgrounds semi-transparent so arrows remain visible
       .edgeLabel span.edgeLabel {
         background-color: var(--gx-label-scrim) !important;

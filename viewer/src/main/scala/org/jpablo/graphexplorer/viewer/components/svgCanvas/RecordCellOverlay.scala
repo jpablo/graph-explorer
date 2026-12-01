@@ -164,7 +164,11 @@ object RecordCellOverlay:
       g.appendChild(dot)
       insertBelowRaised(mainGroup, g)
 
-  /** The box of a drop spot in the svg frame of the node: the cell of the spot, else the node. */
+  /** The box of a drop spot in the svg frame of `mainGroup`: the cell of the spot, else the node.
+    *
+    * The box is first built in the frame of the node group. A Mermaid node group has a `translate`, so the box then
+    * goes into the frame of `mainGroup`. A Graphviz node group has no transform, so this step changes nothing.
+    */
   def dropBox(
       mainGroup: dom.Element,
       strategy:  SelectableElementStrategy,
@@ -178,8 +182,14 @@ object RecordCellOverlay:
       val (llx, lly, urx, ury) =
         spot.cell.fold((-bbox.width / 2, -bbox.height / 2, bbox.width / 2, bbox.height / 2)): b =>
           (b.llx, b.lly, b.urx, b.ury)
-      // The same box in the svg frame: the svg frame negates y.
-      PreviewBox(left = cx + llx, top = cy - ury, right = cx + urx, bottom = cy - lly)
+      // The same box in the svg frame of the node: the svg frame negates y.
+      val (left, top, right, bottom) = (cx + llx, cy - ury, cx + urx, cy - lly)
+      // The four corners in the frame of mainGroup. The min and max keep the box axis-aligned.
+      val corners =
+        Seq((left, top), (right, top), (right, bottom), (left, bottom)).map: (x, y) =>
+          CountBadges.toLayer(elem.ref, mainGroup, x, y)
+      val (xs, ys) = (corners.map(_._1), corners.map(_._2))
+      PreviewBox(left = xs.min, top = ys.min, right = xs.max, bottom = ys.max)
 
   /** The area between `outer` and the cell rect, as ONE even-odd subpath pair. */
   private def ringPath(outer: dom.SVGRect, x: Double, y: Double, w: Double, h: Double): String =
