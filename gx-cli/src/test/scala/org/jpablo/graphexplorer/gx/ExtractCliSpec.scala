@@ -141,10 +141,10 @@ class ExtractCliSpec extends FunSuite:
     assert(!Files.exists(dir.resolve("new.dot")))
   }
 
-  tmp.test("an unknown notation is a usage error that names the known notation") { dir =>
+  tmp.test("an unknown notation is a usage error that names the known notations") { dir =>
     val r = Run(dir)
-    assertEquals(r("extract", "new.dot", "--notation", "call-graph", "--semanticdb", "meta"), ExitCode.Usage)
-    assert(r.stderr.contains("type-hierarchy"), r.stderr)
+    assertEquals(r("extract", "new.dot", "--notation", "string-diagram", "--semanticdb", "meta"), ExitCode.Usage)
+    assert(r.stderr.contains("type-hierarchy") && r.stderr.contains("call-graph"), r.stderr)
   }
 
   tmp.test("a folder with no SemanticDB file gives the way to make the data") { dir =>
