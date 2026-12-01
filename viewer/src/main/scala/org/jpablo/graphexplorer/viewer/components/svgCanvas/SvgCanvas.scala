@@ -544,8 +544,18 @@ def SvgCanvas(
           // whole canvas for a pan to stay visible. The canvas owns the size.
           rawSvg.ref.style.setProperty("max-width", "none")
           rawSvg.ref.style.setProperty("max-height", "none")
-          CountBadges.decorate(mainGroup, strategy, concealedCounts, onToggleConcealed, collapsedCounts, onToggleCollapsed, onCollapseGroup)
-          LinkBadges.decorate(mainGroup, strategy, openLink)
+          // ONE batch of reads for the whole mount, before the writes of the badges, the link icons, the fit, the
+          // controls and the selection marks (see `MountMeasure`). A read after each of these writes made the browser
+          // compute the layout of the new drawing again: about 8 times for one edit of a big diagram.
+          val (badges, links) =
+            MountMeasure.take(rawSvg.ref, mainGroup, scale, queryElements(selection.now()).map(_.ref)):
+              (
+                CountBadges.measure(mainGroup, strategy, concealedCounts, onToggleConcealed, collapsedCounts, onToggleCollapsed, onCollapseGroup),
+                LinkBadges.measure(mainGroup, strategy)
+              )
+          val layerUpp = scale.userPerPx(CountBadges.layerOf(mainGroup)).getOrElse(1.0)
+          CountBadges.write(mainGroup, badges, layerUpp)
+          LinkBadges.write(mainGroup, strategy, links, layerUpp, openLink)
           onRendered(rawSvg.ref)
           // After the transform and the anchor of the new layout: the drag measures the screen.
           resumeDrag()

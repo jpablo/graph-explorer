@@ -9,6 +9,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Rankdir
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Rankdir.*
 import org.jpablo.graphexplorer.viewer.models.ArrowDirection
 import org.jpablo.graphexplorer.viewer.models.ClientSize
+import org.jpablo.graphexplorer.viewer.utils.BBox
 import scala.scalajs.js
 
 def NewArrowControl(
@@ -24,33 +25,37 @@ def NewArrowControl(
       * badge rather than sitting on top of it.
       */
     occupiedSides: (left: Boolean, right: Boolean) = (left = false, right = false),
-    svgMods:       SvgMods*
+    /** The box of the node in the frame of the parent, and the user units per client px of the parent, when a caller
+      * measured them before (see `MountMeasure`). Then the control reads no geometry. */
+    measured: Option[(BBox, Double)] = None,
+    svgMods:  SvgMods*
 ): ReactiveSvgElement[dom.svg.G] =
   val radius  = 8
   val centerX = 8
   val centerY = 8
 
-  val fallbackBBox = elem.ref.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]
-  val elemCtm      = Option(elem.ref.asInstanceOf[js.Dynamic].getScreenCTM().asInstanceOf[dom.SVGMatrix])
-  val rootCtm      = screenCtm.orElse(elemCtm)
+  lazy val fallbackBBox = elem.ref.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]
+  lazy val elemCtm      = Option(elem.ref.asInstanceOf[js.Dynamic].getScreenCTM().asInstanceOf[dom.SVGMatrix])
+  lazy val rootCtm      = screenCtm.orElse(elemCtm)
   val (bboxX, bboxY, bboxWidth, bboxHeight) =
-    (rootCtm, elemCtm) match
-      case (Some(rootMatrix), Some(elemMatrix)) =>
-        val inv = rootMatrix.inverse()
-        def toParent(x: Double, y: Double): DOMPoint =
-          new DOMPoint(x, y).matrixTransform(elemMatrix).matrixTransform(inv)
+    measured.map((b, _) => (b.x, b.y, b.width, b.height)).getOrElse:
+      (rootCtm, elemCtm) match
+        case (Some(rootMatrix), Some(elemMatrix)) =>
+          val inv = rootMatrix.inverse()
+          def toParent(x: Double, y: Double): DOMPoint =
+            new DOMPoint(x, y).matrixTransform(elemMatrix).matrixTransform(inv)
 
-        val p1   = toParent(fallbackBBox.x, fallbackBBox.y)
-        val p2   = toParent(fallbackBBox.x + fallbackBBox.width, fallbackBBox.y)
-        val p3   = toParent(fallbackBBox.x, fallbackBBox.y + fallbackBBox.height)
-        val p4   = toParent(fallbackBBox.x + fallbackBBox.width, fallbackBBox.y + fallbackBBox.height)
-        val minX = List(p1.x, p2.x, p3.x, p4.x).min
-        val minY = List(p1.y, p2.y, p3.y, p4.y).min
-        val maxX = List(p1.x, p2.x, p3.x, p4.x).max
-        val maxY = List(p1.y, p2.y, p3.y, p4.y).max
-        (minX, minY, maxX - minX, maxY - minY)
-      case _ =>
-        (fallbackBBox.x, fallbackBBox.y, fallbackBBox.width, fallbackBBox.height)
+          val p1   = toParent(fallbackBBox.x, fallbackBBox.y)
+          val p2   = toParent(fallbackBBox.x + fallbackBBox.width, fallbackBBox.y)
+          val p3   = toParent(fallbackBBox.x, fallbackBBox.y + fallbackBBox.height)
+          val p4   = toParent(fallbackBBox.x + fallbackBBox.width, fallbackBBox.y + fallbackBBox.height)
+          val minX = List(p1.x, p2.x, p3.x, p4.x).min
+          val minY = List(p1.y, p2.y, p3.y, p4.y).min
+          val maxX = List(p1.x, p2.x, p3.x, p4.x).max
+          val maxY = List(p1.y, p2.y, p3.y, p4.y).max
+          (minX, minY, maxX - minX, maxY - minY)
+        case _ =>
+          (fallbackBBox.x, fallbackBBox.y, fallbackBBox.width, fallbackBBox.height)
   // Original width and height of the icon
   val w = radius * 2
   val h = radius * 2
@@ -63,7 +68,7 @@ def NewArrowControl(
   // User units per CLIENT pixel, taken from the frame the control is APPENDED
   // to — the same frame ScreenConstant.refit reads when the zoom moves.
   val userPerPx =
-    rootCtm.map(m => 1.0 / math.abs(m.a)).filter(_.isFinite).getOrElse(1.0)
+    measured.map(_._2).getOrElse(rootCtm.map(m => 1.0 / math.abs(m.a)).filter(_.isFinite).getOrElse(1.0))
 
   // Air between the node's edge and the control, proportional to the control
   // itself (a bigger touch target on a small screen wants more room).

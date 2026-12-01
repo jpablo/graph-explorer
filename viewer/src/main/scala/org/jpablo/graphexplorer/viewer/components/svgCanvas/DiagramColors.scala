@@ -93,6 +93,34 @@ object DiagramColors:
     * keeps the original colors.
     */
   def themeRemap(): Option[DarkRemap] =
+    val key = themeKey()
+    remapCache match
+      case Some((k, remap)) if k == key => remap
+      case _ =>
+        val remap = themeRemapNow()
+        remapCache = Some(key -> remap)
+        remap
+
+  /** The remap of the last theme, with the key of that theme (see [[themeKey]]).
+    *
+    * The colors of the theme do not change from one render to the next. A read of the computed style after a change
+    * of the DOM makes the browser compute the style of the page. Each render of a big diagram did this one time more.
+    */
+  private var remapCache: Option[(String, Option[DarkRemap])] = None
+
+  private lazy val darkScheme: dom.MediaQueryList = dom.window.matchMedia("(prefers-color-scheme: dark)")
+
+  /** What selects the theme: the attributes of the root element (`data-theme`, the classes, the inline variables of
+    * the style), the color scheme of the system, and the number of style sheets (a sheet that loads late can define
+    * the variables). Its read needs no style of the page.
+    */
+  private def themeKey(): String =
+    val root = dom.document.documentElement
+    Seq("data-theme", "class", "style").map(a => Option(root.getAttribute(a)).getOrElse("")).mkString("|") +
+      s"|${darkScheme.matches}|${dom.document.styleSheets.length}"
+
+  /** The remap from the computed style of now. */
+  private def themeRemapNow(): Option[DarkRemap] =
     val style = dom.window.getComputedStyle(dom.document.documentElement)
     def color(name: String) = resolve(style.getPropertyValue(name)).map(Oklab.fromSrgb)
     for

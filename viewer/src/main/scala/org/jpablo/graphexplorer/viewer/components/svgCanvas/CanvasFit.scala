@@ -80,7 +80,7 @@ object CanvasFit:
     finally transform.foreach(group.setAttribute("transform", _))
 
   /** The bounds of the drawing of `svg` with the transform of now of `group` (see [[drawingBounds]]). */
-  private def drawingBoundsNow(svg: dom.svg.SVG, group: dom.svg.G): Option[BBox] =
+  private[svgCanvas] def drawingBoundsNow(svg: dom.svg.SVG, group: dom.svg.G): Option[BBox] =
     val backgrounds = backgroundsOf(group)
     var left        = Double.PositiveInfinity
     var top         = Double.PositiveInfinity
@@ -115,11 +115,14 @@ object CanvasFit:
     * It is empty when the svg has no size on the screen: it is not in the document, or the canvas is hidden.
     */
   def transform(svg: dom.svg.SVG, mode: FitMode, maxZoom: Double = Double.PositiveInfinity): Option[CanvasTransform] =
-    val box = svg.getBoundingClientRect()
-    val vb  = svg.viewBox.baseVal
+    // A new svg has its box and its bounds in the batch of its mount (see `MountMeasure`). A read here, after the
+    // writes of the mount, made the browser compute the layout of the new drawing again.
+    val measured = MountMeasure.of(svg)
+    val box      = measured.fold(svg.getBoundingClientRect())(_.svgBox)
+    val vb       = svg.viewBox.baseVal
     Option
       .when(box.width > 0 && box.height > 0 && vb != null && vb.width > 0 && vb.height > 0):
         BBox(vb.x, vb.y, vb.width, vb.height)
       .map: viewBox =>
-        val drawing = drawingBounds(svg).getOrElse(viewBox)
+        val drawing = measured.fold(drawingBounds(svg))(_.drawing).getOrElse(viewBox)
         CanvasTransform.fit(mode, box.width, box.height, viewBox, drawing, maxZoom = maxZoom)

@@ -459,7 +459,8 @@ case class ViewerState(
       viewDiffersFromSource = if sourceInItsLanguage then viewDiffersFromSource else Val(true),
       localImages = localImages.signal,
       layout = drawnLayout,
-      bends = activeBends
+      bends = activeBends,
+      beforeDraw = measureBeforeDraw
     )
 
   // The images next to the file of the diagram (desktop).

@@ -271,6 +271,16 @@ object ScreenConstant:
       base = None
       ratios = new ElementWeakMap[Double]()
 
+    /** Keep measures that a caller took with NO canvas transform on `main`: then the zoom is 1. `mainUpp` is the
+      * user units per client px of `main`, and `others` gives the same value for elements below `main`. The class
+      * then reads no layout for these elements at any zoom (see `MountMeasure`).
+      */
+    def measuredWithoutTransform(mainUpp: Double, others: Iterable[(dom.Element, Double)]): Unit =
+      if mainUpp > 0 && mainUpp.isFinite then
+        base = Some((upp = mainUpp, zoom = 1.0, dpr = dom.window.devicePixelRatio))
+        others.foreach: (el, upp) =>
+          if upp > 0 && upp.isFinite then ratios.set(el, upp / mainUpp)
+
     /** True when the class must measure each value: while a layout
       * transition tweens the nodes of the svg, and before the first write of
       * the canvas transform. */

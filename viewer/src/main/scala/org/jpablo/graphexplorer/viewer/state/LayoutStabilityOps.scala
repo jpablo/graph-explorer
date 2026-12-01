@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.state
 
 import com.raquo.airstream.core.Transaction
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.{CanvasFit, CanvasRoot, LayoutTransition}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{CanvasFit, CanvasRoot, LayoutTransition, MountMeasure}
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.utils.ClientPoint
 import org.scalajs.dom
@@ -61,51 +61,116 @@ trait LayoutStabilityOps:
     if r.width == 0 && r.height == 0 then None
     else Some((r.left + r.width / 2, r.top + r.height / 2))
 
-  /** While the OLD svg is still mounted: choose the focal node and remember its
-    * screen position.
+  /** The measures of an OLD drawing for a swap: the screen matrix of its drawing group (a free layout only), the
+    * snapshot of the transition, the client center of each node, the screen scale of each node that can be the
+    * focal, and true when the drawing has no node.
     */
-  def beforeLayoutSwap(strategy: SelectableElementStrategy): Unit =
+  private final case class OldMeasure(
+      svg:          dom.svg.SVG,
+      strategy:     SelectableElementStrategy,
+      groupCtm:     Option[dom.SVGMatrix],
+      transition:   Option[LayoutTransition.Snapshot],
+      nodes:        Seq[(NodeId, (Double, Double))],
+      scales:       Map[NodeId, Double],
+      emptyDrawing: Boolean
+  )
+
+  /** The measures that [[measureBeforeDraw]] took in this task. */
+  private var early: Option[OldMeasure] = None
+
+  /** Just before a renderer builds a new drawing: measure the OLD drawing, for the swap that comes in this task.
+    *
+    * At this point no change of the DOM comes before the reads in the task, so the browser has the layout of the page
+    * already. At the swap, the new drawing is built and the selection marks of the old drawing changed: there the
+    * reads made the browser compute the layout of the page again. The measures are valid in this task only.
+    */
+  def measureBeforeDraw(strategy: SelectableElementStrategy): Unit =
+    lastRenderedSvg.filter(_.isConnected).foreach: old =>
+      val measured = measureOld(old, strategy, wantsTransitionNow)
+      early = Some(measured)
+      // A microtask runs after the task, before the next event or frame. A renderer that draws later (Mermaid draws
+      // in a promise) does not call this method, and its swap measures at the swap.
+      js.Dynamic.global.queueMicrotask((() => if early.exists(_ eq measured) then early = None): js.Function0[Unit])
+
+  /** True when a swap can get a transition now: the setting is on, the system does not reduce motion, and the
+    * document shows. A hidden document gets no animation frames, so it gets no transition (see
+    * LayoutTransition.animate).
+    */
+  private def transitionsOnNow: Boolean =
+    animateLayoutChanges.now() && !LayoutTransition.reducedMotion && !LayoutTransition.documentHidden
+
+  /** True when the swap of now gets a transition: [[transitionsOnNow]], and the swap is not from a free layout to a
+    * free layout. In the manual mode the person puts each node, and the new drawing shows at once.
+    */
+  private def wantsTransitionNow: Boolean =
     // The old drawing was a free layout, and the state now gives a free layout for the new drawing.
     val freeToFree = drawnFreeOffset.isDefined && drawsFreeLayoutNow
+    transitionsOnNow && !freeToFree
+
+  /** Measure the OLD drawing `old`. It only reads the DOM. */
+  private def measureOld(old: dom.svg.SVG, strategy: SelectableElementStrategy, wantsTransition: Boolean): OldMeasure =
+    // Snapshot for the transition FIRST, mid-flight if one is running — the
+    // measurements are visual (client space), so an interrupted animation
+    // continues from wherever it was instead of snapping.
+    val transition = Option.when(wantsTransition)(LayoutTransition.capture(old, strategy))
+    val all        = SelectableElement.findAll(old, strategy)
+    val nodes      = all.flatMap(se => se.nodeId.flatMap(id => clientCenter(se.ref).map(c => (id, c))))
+    // The focal is the first selected node, else the node nearest to the center of the window (see
+    // [[beforeLayoutSwap]]). Only these two can be the focal, thus only they get a scale. A scale for each selected
+    // node made a "select all" cost one search of the drawing for each node.
+    val selected = selection.now().nodeIds
+    val focal    = nodes.find((id, _) => selected.contains(id)).map(_._1).toSeq ++ nearestToCenter(nodes).map(_._1)
+    // The element of each focal comes from `all`: a query by id searches the whole drawing in Mermaid.
+    val refOf = all.iterator.flatMap(se => se.nodeId.filter(focal.contains).map(_ -> se.ref)).toMap
+    OldMeasure(
+      svg = old,
+      strategy = strategy,
+      groupCtm = if drawnFreeOffset.isDefined then Option(CanvasRoot.mainGroup(old).getScreenCTM()) else None,
+      transition = transition,
+      nodes = nodes,
+      scales = focal.distinct.map(id => id -> refOf.get(id).fold(screenScaleOf(old, id, strategy))(ctmScale)).toMap,
+      emptyDrawing = all.forall(_.nodeId.isEmpty)
+    )
+
+  /** The node whose client center is nearest to the center of the window. */
+  private def nearestToCenter(nodes: Seq[(NodeId, (Double, Double))]): Option[(NodeId, (Double, Double))] =
+    val cx = dom.window.innerWidth / 2.0
+    val cy = dom.window.innerHeight / 2.0
+    nodes.minByOption { (_, c) =>
+      val dx = c._1 - cx
+      val dy = c._2 - cy
+      dx * dx + dy * dy
+    }
+
+  /** While the OLD svg is still mounted: choose the focal node and remember its
+    * screen position.
+    *
+    * The measures come from [[measureBeforeDraw]] when it measured this svg in this task. Else this method measures
+    * the old svg now.
+    */
+  def beforeLayoutSwap(strategy: SelectableElementStrategy): Unit =
+    val wantsTransition = wantsTransitionNow
     pendingAnchor = None
     pendingTransition = None
+    val measured =
+      lastRenderedSvg.filter(_.isConnected).map: old =>
+        early
+          .filter(m => (m.svg eq old) && (m.strategy eq strategy) && (m.transition.isDefined || !wantsTransition))
+          .getOrElse(measureOld(old, strategy, wantsTransition))
+    early = None
     pendingFreeMap =
       for
-        old    <- lastRenderedSvg.filter(_.isConnected)
+        m      <- measured
         offset <- drawnFreeOffset
-        ctm    <- Option(CanvasRoot.mainGroup(old).getScreenCTM()).filter(_.a > 0)
+        ctm    <- m.groupCtm.filter(_.a > 0)
       yield (ctm, offset)
-    pendingEmptyDrawing =
-      lastRenderedSvg.filter(_.isConnected).exists(old => SelectableElement.findAll(old, strategy).forall(_.nodeId.isEmpty))
-    lastRenderedSvg.filter(_.isConnected).foreach { old =>
-      // Snapshot for the transition FIRST, mid-flight if one is running — the
-      // measurements are visual (client space), so an interrupted animation
-      // continues from wherever it was instead of snapping.
-      // A hidden document gets no animation frames, so it gets no transition (see LayoutTransition.animate).
-      // A swap from a free layout to a free layout gets no transition: in the manual mode the person puts each node,
-      // and the new drawing shows at once.
-      if animateLayoutChanges.now() && !LayoutTransition.reducedMotion && !LayoutTransition.documentHidden &&
-        !freeToFree
-      then
-        pendingTransition = Some(LayoutTransition.capture(old, strategy))
-      val nodes =
-        SelectableElement
-          .findAll(old, strategy)
-          .flatMap(se => se.nodeId.flatMap(id => clientCenter(se.ref).map(c => (id, c))))
-      if nodes.nonEmpty then
+    pendingEmptyDrawing = measured.exists(_.emptyDrawing)
+    measured.foreach { m =>
+      if wantsTransition then pendingTransition = m.transition
+      if m.nodes.nonEmpty then
         val selected = selection.now().nodeIds
-        val focal = nodes
-          .find((id, _) => selected.contains(id))
-          .orElse {
-            val cx = dom.window.innerWidth / 2.0
-            val cy = dom.window.innerHeight / 2.0
-            nodes.minByOption { (_, c) =>
-              val dx = c._1 - cx
-              val dy = c._2 - cy
-              dx * dx + dy * dy
-            }
-          }
-        pendingAnchor = focal.map((id, c) => (id, c._1, c._2, screenScaleOf(old, id, strategy)))
+        val focal    = m.nodes.find((id, _) => selected.contains(id)).orElse(nearestToCenter(m.nodes))
+        pendingAnchor = focal.map((id, c) => (id, c._1, c._2, m.scales.getOrElse(id, screenScaleOf(m.svg, id, strategy))))
     }
     // All measurements are done — a still-running previous animation can stop.
     cancelTransition.foreach(_())
@@ -192,7 +257,13 @@ trait LayoutStabilityOps:
     * [[ManualLayoutOps.NaturalPxPerPoint]].
     */
   private def naturalZoom(scaleNow: Double): Double =
-    zoomNow * rendererNow.naturalPxPerUnit / scaleNow
+    naturalZoomAt(zoomNow, scaleNow)
+
+  /** The same as [[naturalZoom]], for a drawing group that shows `scale` client px for one user unit at the zoom
+    * `zoom`.
+    */
+  private def naturalZoomAt(zoom: Double, scale: Double): Double =
+    zoom * rendererNow.naturalPxPerUnit / scale
 
   /** The fit of the Fit button for the drawing `svg`, with a zoom of `natural` or less (see `CanvasTransform.fit`).
     * A drawing that fits goes to the center of the space inside the margins. A drawing that is larger than the canvas
@@ -206,9 +277,13 @@ trait LayoutStabilityOps:
     * automatic or manual. The Fit buttons have no limit.
     */
   private def autoFitOf(svg: dom.svg.SVG): Option[CanvasTransform] =
-    Option(CanvasRoot.mainGroup(svg).getScreenCTM()).filter(_.a > 0) match
-      case Some(ctm) => naturalFit(svg, naturalZoom(ctm.a))
-      case None      => CanvasFit.transform(svg, FitMode.Page)
+    // A new svg measured its drawing group with no canvas transform, at zoom 1, when it mounted (see `MountMeasure`).
+    // A read here, after the writes of the mount, made the browser compute the layout of the new drawing again.
+    val measured = MountMeasure.of(svg).map(_.plainGroupCtm.filter(_.a > 0).map(m => naturalZoomAt(1.0, m.a)))
+    val natural  = measured.getOrElse(Option(CanvasRoot.mainGroup(svg).getScreenCTM()).filter(_.a > 0).map(m => naturalZoom(m.a)))
+    natural match
+      case Some(zoom) => naturalFit(svg, zoom)
+      case None       => CanvasFit.transform(svg, FitMode.Page)
 
   /** When the NEW svg has just mounted: pan so the focal node keeps its screen
     * position. A focal that vanished in the new layout (hidden, collapsed

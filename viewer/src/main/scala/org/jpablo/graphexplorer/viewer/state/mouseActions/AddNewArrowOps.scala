@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.state.mouseActions
 
 import org.jpablo.graphexplorer.viewer.components.selection.{NodeElement, SelectableElement}
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.{ArrowFromSourceToPointer, NewArrowControl}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{ArrowFromSourceToPointer, MountMeasure, NewArrowControl}
 import org.jpablo.graphexplorer.viewer.domUtils.{DomEvent, elementsFromPoint}
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, NodeId}
 import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.findDropNodeId
@@ -118,7 +118,12 @@ trait AddNewArrowOps:
 
     selectedElem match
       case elem: NodeElement if showControl && !isBox =>
-        val parentCtm = Option(parent.asInstanceOf[js.Dynamic].getScreenCTM().asInstanceOf[dom.SVGMatrix])
+        // A new svg measured the selected node when it mounted, with its other reads (see `MountMeasure`). A read
+        // here, after the writes of the mount, made the browser compute the layout of the new drawing again.
+        val measured  = MountMeasure.boxInGroup(elem.ref, parent)
+        val parentCtm =
+          if measured.isDefined then None
+          else Option(parent.asInstanceOf[js.Dynamic].getScreenCTM().asInstanceOf[dom.SVGMatrix])
         // (successors, predecessors): the successor count badges the RIGHT
         // edge and the predecessor count the LEFT, whatever the rankdir —
         // those are the edges a control has to step around.
@@ -130,6 +135,7 @@ trait AddNewArrowOps:
             direction,
             clientSize,
             screenCtm = parentCtm,
+            measured = measured,
             occupiedSides = (left = pred > 0, right = succ > 0)
           ).ref
 

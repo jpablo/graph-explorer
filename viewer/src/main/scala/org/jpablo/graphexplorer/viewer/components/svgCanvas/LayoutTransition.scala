@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
+import org.jpablo.graphexplorer.viewer.formats.svg.PathSampling
 import org.scalajs.dom
 
 import scala.scalajs.js
@@ -154,7 +155,23 @@ object LayoutTransition:
         .toSeq
     else ref.querySelectorAll(s"path.${SelectableElement.hitAreaClass}").toSeq.collect { case e: dom.Element => e }
 
+  /** `Samples + 1` points along the path, equally spaced by length, in the user space of the path. None for a path
+    * with no length.
+    *
+    * The points come from the `d` text (see `PathSampling`). The DOM methods `getTotalLength` and `getPointAtLength`
+    * make the browser compute the layout after a change of the DOM. A transition sampled each arrow with them, for the
+    * old and the new drawing: about 210 ms on a diagram of 238 nodes. A path with a command that `PathSampling` does
+    * not know (an arc) still asks the browser.
+    */
   private def samplePath(path: dom.Element): Option[Vector[(Double, Double)]] =
+    Option(path.getAttribute("d")).fold(None): d =>
+      PathSampling.samples(d, Samples) match
+        case PathSampling.Result.Points(points) => Some(points)
+        case PathSampling.Result.NoLength       => None
+        case PathSampling.Result.Unknown        => sampleWithDom(path)
+
+  /** The samples of [[samplePath]] from the browser. */
+  private def sampleWithDom(path: dom.Element): Option[Vector[(Double, Double)]] =
     val p   = path.asInstanceOf[js.Dynamic]
     val len = p.getTotalLength().asInstanceOf[Double]
     if !(len > 0) then None
@@ -365,6 +382,8 @@ object LayoutTransition:
       newKeys: Set[String],
       snap:    Snapshot
   ): () => Unit =
+    // The tween moves the elements, so the measures of the mount are not valid after this point.
+    MountMeasure.clear()
     val boxTweens  = Vector.newBuilder[BoxTween]
     val edgeTweens = Vector.newBuilder[EdgeTween]
     val enters     = Vector.newBuilder[dom.Element]
@@ -413,6 +432,20 @@ object LayoutTransition:
             case Some(old) => rectTween(se.ref, old)
             case None      => enters += se.ref
     }
+
+    // The background sheet (the graph's white bounding-box polygon) resizes
+    // instantly at swap otherwise — a full-canvas pop. It is measured with the
+    // other elements, before the first write below: a read after a write makes
+    // the browser compute the layout of the whole drawing again.
+    val sheetTween: Option[SheetTween] =
+      for
+        oldR  <- snap.sheet
+        el    <- sheetOf(newSvg)
+        inv   <- ctmOf(el)
+      yield
+        val r          = el.getBoundingClientRect()
+        val (flx, fly) = inv.toLocal(r.left, r.top)
+        SheetTween(el, inv, flx, fly, oldR, (r.left, r.top, r.width, r.height))
 
     // Exit ghosts: everything that had a place in the old layout and none in
     // the new. Adopted (not cloned) — the old svg is on its way out anyway.
@@ -465,18 +498,6 @@ object LayoutTransition:
     val edges   = edgeTweens.result()
     val entered = enters.result()
     entered.foreach(_.asInstanceOf[dom.html.Element].style.opacity = "0")
-
-    // The background sheet (the graph's white bounding-box polygon) resizes
-    // instantly at swap otherwise — a full-canvas pop.
-    val sheetTween: Option[SheetTween] =
-      for
-        oldR  <- snap.sheet
-        el    <- sheetOf(newSvg)
-        inv   <- ctmOf(el)
-      yield
-        val r          = el.getBoundingClientRect()
-        val (flx, fly) = inv.toLocal(r.left, r.top)
-        SheetTween(el, inv, flx, fly, oldR, (r.left, r.top, r.width, r.height))
 
     def ease(t: Double): Double =
       if t < 0.5 then 4 * t * t * t else 1 - math.pow(-2 * t + 2, 3) / 2

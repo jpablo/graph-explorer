@@ -35,6 +35,10 @@ import scala.concurrent.Future
   *   The bend points of each arrow with bend points in a free layout, by the id of the arrow (ADR 0004, part 4). The
   *   keys of the layout file come from the full graph, so the state gives the bends by arrow id. A renderer that can
   *   pin a node draws each such arrow through its bend points.
+  * @param beforeDraw
+  *   A renderer that draws in the same task as the change of its inputs calls it just before it builds a new drawing,
+  *   with its selection strategy. The canvas measures the OLD drawing there: no change of the DOM comes before it in
+  *   the task, so the browser has the layout of the page already (see `LayoutStabilityOps.measureBeforeDraw`).
   */
 final case class DiagramRenderInputs(
     visibleGraph: Signal[ViewerGraph],
@@ -47,7 +51,8 @@ final case class DiagramRenderInputs(
       */
     localImages: Signal[LocalImages] = Signal.fromValue(LocalImages.empty),
     layout: Signal[DiagramLayout] = Signal.fromValue(DiagramLayout.empty),
-    bends: Signal[Map[ArrowId, Vector[LayoutPoint]]] = Signal.fromValue(Map.empty)
+    bends: Signal[Map[ArrowId, Vector[LayoutPoint]]] = Signal.fromValue(Map.empty),
+    beforeDraw: SelectableElementStrategy => Unit = _ => ()
 )
 
 /** The state of the drawing that a renderer gives for its inputs.

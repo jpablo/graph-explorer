@@ -113,19 +113,22 @@ object SelectionCasing:
   // widths that [[ownStrokePx]] keeps, so that a new selection reads them again.
   def refit(root: dom.Element, scale: ScreenConstant.CanvasScale, force: Boolean = false): Unit =
     if force then strokes = new ElementWeakMap[(Double, Boolean)]()
-    scale.userPerPx(root).foreach: upp =>
-      // The correction belongs in the key as much as the zoom does: dragging
-      // the window to a monitor with a different devicePixelRatio changes what
-      // a given stroke-width renders as while the zoom stays put, and a
-      // zoom-only key would hold the stale widths until the next pan.
-      val key = s"$upp/${ScreenConstant.nonScalingStrokeFactor}"
-      if force || root.getAttribute(scaleAttr) != key then
-        root.setAttribute(scaleAttr, key)
-        root.querySelectorAllT[dom.Element](".selected").foreach(size(_, scale))
+    // With no selected element there is nothing to size. Then the scale is not read: on a new svg that read made the
+    // browser compute the layout of the new drawing one time more.
+    if root.querySelector(".selected") != null then
+      scale.userPerPx(root).foreach: upp =>
+        // The correction belongs in the key as much as the zoom does: dragging
+        // the window to a monitor with a different devicePixelRatio changes what
+        // a given stroke-width renders as while the zoom stays put, and a
+        // zoom-only key would hold the stale widths until the next pan.
+        val key = s"$upp/${ScreenConstant.nonScalingStrokeFactor}"
+        if force || root.getAttribute(scaleAttr) != key then
+          root.setAttribute(scaleAttr, key)
+          root.querySelectorAllT[dom.Element](".selected").foreach(size(_, scale))
 
   def size(el: dom.Element, scale: ScreenConstant.CanvasScale): Unit =
     scale.userPerPx(el).foreach: upp =>
-      val ownPx    = ownStrokePx(subjectOf(el), upp)
+      val ownPx    = ownStrokePx(el, upp)
       val overhang = math.max(CasingDeltaPx, ownPx * CasingRatio)
       val casingPx = math.max(MinCasingPx, ownPx + overhang)
       // Every var below is consumed by the stylesheet as a stroke-width on an
@@ -208,7 +211,9 @@ object SelectionCasing:
     * never one of our decorations. Falls back to a hairline, which the floors
     * above absorb.
     */
-  private def ownStrokePx(el: dom.Element, upp: Double): Double =
+  /** The shape whose stroke [[size]] reads for the selected element `el`, if any. */
+  private[svgCanvas] def strokeShapeOf(selected: dom.Element): Option[dom.Element] =
+    val el = subjectOf(selected)
     // Both selection rects are excluded. The casing rect gets its stroke width
     // from the width that this object computes. A node whose own shape this
     // selector did not match (a Mermaid circle is a `circle`) measured the
@@ -220,9 +225,10 @@ object SelectionCasing:
         "line, polyline"
     // The selected element may BE the shape (a Mermaid link is a bare path) or
     // contain it (a graphviz `g.edge`/`g.node`).
-    val shape =
-      if el.matches(shapeSelector) then Some(el) else Option(el.querySelector(shapeSelector))
-    shape.fold(1.0): s =>
+    if el.matches(shapeSelector) then Some(el) else Option(el.querySelector(shapeSelector))
+
+  private def ownStrokePx(el: dom.Element, upp: Double): Double =
+    strokeShapeOf(el).fold(1.0): s =>
       val (w, nonScaling) = specifiedStroke(s)
       // Computed stroke-width reads in USER units (with a px suffix) — unless
       // the shape opted out of the canvas scale, where it is already screen px.
@@ -240,11 +246,16 @@ object SelectionCasing:
 
   private def specifiedStroke(shape: dom.Element): (Double, Boolean) =
     strokes.get(shape).toOption.getOrElse:
-      val cs    = dom.window.getComputedStyle(shape)
-      val w     = cs.strokeWidth.replace("px", "").toDoubleOption.getOrElse(1.0)
-      val value = (w, cs.getPropertyValue("vector-effect") == "non-scaling-stroke")
+      // A new svg measures the stroke of each selected shape when it mounts, with its other reads (see `MountMeasure`).
+      val value = MountMeasure.strokeOf(shape).getOrElse(readStroke(shape))
       strokes.set(shape, value)
       value
+
+  /** The computed stroke width of `shape`, and true when it has `vector-effect: non-scaling-stroke`. */
+  private[svgCanvas] def readStroke(shape: dom.Element): (Double, Boolean) =
+    val cs = dom.window.getComputedStyle(shape)
+    val w  = cs.strokeWidth.replace("px", "").toDoubleOption.getOrElse(1.0)
+    (w, cs.getPropertyValue("vector-effect") == "non-scaling-stroke")
 
   /** SVGElement carries `style` at runtime; scala-js-dom does not type it. */
   private def setStyle(el: dom.Element, prop: String, value: String): Unit =

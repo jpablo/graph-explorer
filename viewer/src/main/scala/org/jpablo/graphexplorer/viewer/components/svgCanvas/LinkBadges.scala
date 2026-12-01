@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.desktop.ExternalLink
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
+import org.jpablo.graphexplorer.viewer.formats.svg.PathSampling
 import org.scalajs.dom
 
 import scala.scalajs.js
@@ -65,6 +66,12 @@ object LinkBadges:
     val around = Option(el.parentNode).collect { case p: dom.Element if p.namespaceURI == SvgNS && p.tagName == "a" => p }
     inside.orElse(around).flatMap(linkUrl).filter(ExternalLink.isOpenableHere)
 
+  /** The selectable elements of the drawing, with no exit ghost, in document order. */
+  private def elementsOf(mainGroup: dom.Element, strategy: SelectableElementStrategy): Seq[dom.Element] =
+    mainGroup
+      .querySelectorAllT[dom.Element](strategy.allSelector)
+      .filterNot(_.closest(s".${LayoutTransition.ghostClass}") != null)
+
   private def bbox(el: dom.Element): dom.SVGRect = el.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]
 
   /** The point of the icon, in the user space of `el`. */
@@ -75,16 +82,32 @@ object LinkBadges:
       else
         Option(el.querySelector("path")) match
           case Some(path) =>
-            val p      = path.asInstanceOf[js.Dynamic]
-            val length = p.getTotalLength().asInstanceOf[Double]
-            val point  = p.getPointAtLength(length / 2).asInstanceOf[dom.SVGPoint]
-            (point.x, point.y)
+            // The middle of the line, from its `d` text. A path that the text does not give asks the browser.
+            Option(path.getAttribute("d")).map(PathSampling.samples(_, 2)) match
+              case Some(PathSampling.Result.Points(points)) => points(1)
+              case _ =>
+                val p      = path.asInstanceOf[js.Dynamic]
+                val length = p.getTotalLength().asInstanceOf[Double]
+                val point  = p.getPointAtLength(length / 2).asInstanceOf[dom.SVGPoint]
+                (point.x, point.y)
           case None =>
             val b = bbox(el)
             (b.x + b.width / 2, b.y + b.height / 2)
     else
       val b = bbox(el)
       (b.x, b.y)
+
+  /** The icon of one linked element, measured and not yet drawn: the key, the URL, the place in the frame of the
+    * layer, and the offset in screen px.
+    */
+  final class Link private[LinkBadges] (
+      private[LinkBadges] val el:  dom.Element,
+      private[LinkBadges] val key: String,
+      private[LinkBadges] val url: String,
+      private[LinkBadges] val lx:  Double,
+      private[LinkBadges] val ly:  Double,
+      private[LinkBadges] val ox:  Double
+  )
 
   /** Add the link icons for the current drawing. Call it after each mount, as [[CountBadges.decorate]]. A click on an
     * icon gives its URL to `open`.
@@ -94,26 +117,36 @@ object LinkBadges:
       strategy:  SelectableElementStrategy,
       open:      String => Unit = url => ExternalLink.open(url)
   ): Unit =
-    def isGhost(el: dom.Element): Boolean = el.closest(s".${LayoutTransition.ghostClass}") != null
+    val layer = CountBadges.layerOf(mainGroup)
+    val links = measure(mainGroup, strategy)
+    write(mainGroup, strategy, links, CountBadges.userPerPxOf(layer), open)
+
+  /** The elements with a link, and the places of their icons. It reads the geometry and changes nothing in the DOM.
+    * The places are in the frame of the layer, so a caller can measure with no canvas transform (see `MountMeasure`).
+    * With no layer yet, the frame is the main group: the layer has no transform of its own.
+    */
+  def measure(mainGroup: dom.Element, strategy: SelectableElementStrategy): Seq[Link] =
+    val frame    = Option(mainGroup.querySelector(s"g.${CountBadges.layerClass}")).getOrElse(mainGroup)
+    lazy val inv = CountBadges.layerInverse(frame)
+    elementsOf(mainGroup, strategy).zipWithIndex.flatMap: (el, index) =>
+      urlOf(el).map: url =>
+        val (x, y)   = anchor(el, strategy)
+        val (lx, ly) = CountBadges.toLayerWith(el, inv, x, y)
+        // The label of an arrow has no border, so the icon goes next to it and not on it.
+        val ox = if strategy.isEdge(el) && el.querySelector("text") != null then CountBadges.clientDiameter / 2 else 0.0
+        Link(el, index.toString, url, lx, ly, ox)
+
+  /** Draw the icons of `links`, with `upp` user units per client pixel of the layer. It reads no geometry. */
+  def write(mainGroup: dom.Element, strategy: SelectableElementStrategy, links: Seq[Link], upp: Double, open: String => Unit): Unit =
     val layer = CountBadges.layerOf(mainGroup)
     layer.querySelectorAllT[dom.Element](s"g.$badgeClass").foreach(_.remove())
-    mainGroup
-      .querySelectorAllT[dom.Element](strategy.allSelector)
-      .filterNot(isGhost)
-      .zipWithIndex
-      .foreach: (el, index) =>
-        el.removeAttribute(keyAttr)
-        urlOf(el).foreach: url =>
-          val key      = index.toString
-          val (x, y)   = anchor(el, strategy)
-          val (lx, ly) = CountBadges.toLayer(el, layer, x, y)
-          val b        = badge(url, open)
-          el.setAttribute(keyAttr, key)
-          b.setAttribute(keyAttr, key)
-          layer.appendChild(b)
-          // The label of an arrow has no border, so the icon goes next to it and not on it.
-          val ox = if strategy.isEdge(el) && el.querySelector("text") != null then CountBadges.clientDiameter / 2 else 0.0
-          CountBadges.place(b, lx, ly, layer, ox)
+    elementsOf(mainGroup, strategy).filter(_.hasAttribute(keyAttr)).foreach(_.removeAttribute(keyAttr))
+    links.foreach: link =>
+      val b = badge(link.url, open)
+      link.el.setAttribute(keyAttr, link.key)
+      b.setAttribute(keyAttr, link.key)
+      layer.appendChild(b)
+      CountBadges.placeWith(b, link.lx, link.ly, upp, link.ox)
     // The pointer can rest on a linked element while the drawing renders again.
     Option(mainGroup.closest("svg")).foreach: root =>
       Option(root.getAttribute(hoveredAttr)).filter(_.nonEmpty).foreach(applyHovered(root, _))

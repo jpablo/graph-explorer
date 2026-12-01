@@ -52,6 +52,8 @@ class GraphvizRenderer(graphviz: Graphviz) extends Renderer:
     inputs.visibleGraph
       .combineWith(inputs.localImages.distinct, inputs.layout.distinct, inputs.bends.distinct)
       .map: (graph, images, layout, bends) =>
+        // The old drawing is still in the page, and the new svg does not exist yet.
+        inputs.beforeDraw(selectionStrategy)
         GraphvizRenderer.drawGraph(graphviz, graph, layout, bends, images) match
           case Success(drawn) => RenderState.Drawn(drawn)
           case Failure(error) => RenderState.NoDrawing(Option(error.getMessage))

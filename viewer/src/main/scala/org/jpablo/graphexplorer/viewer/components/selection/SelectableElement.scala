@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.selection
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
 import com.raquo.laminar.nodes.ReactiveSvgElement
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.ScreenConstant
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{MountMeasure, ScreenConstant}
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
 import org.jpablo.graphexplorer.viewer.models
 import org.jpablo.graphexplorer.viewer.models.*
@@ -90,6 +90,10 @@ sealed trait SelectableElement(val ref: dom.svg.Element, val strategy: Selectabl
     * the measurement; no frame is produced in between, so nothing flashes.
     */
   private def ownGeometryBBox(): dom.SVGRect =
+    // A new svg measured the selected elements when it mounted, with its other reads (see `MountMeasure`).
+    MountMeasure.ownBoxOf(ref).getOrElse(measureOwnGeometryBBox())
+
+  private def measureOwnGeometryBBox(): dom.SVGRect =
     val decorations = ref.querySelectorAllT[dom.Element](s".${SelectableElement.decorationClass}")
     decorations.foreach(_.setAttribute("display", "none"))
     val bbox = ref.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]

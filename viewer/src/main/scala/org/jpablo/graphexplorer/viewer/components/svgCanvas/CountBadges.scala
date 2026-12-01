@@ -79,6 +79,9 @@ object CountBadges:
   private def uppOf(reference: dom.Element): Double =
     ScreenConstant.userPerPx(reference).getOrElse(1.0)
 
+  /** The user units per client pixel of `reference`, for [[placeWith]] (see [[uppOf]]). */
+  private[svgCanvas] def userPerPxOf(reference: dom.Element): Double = uppOf(reference)
+
   /** The overlay layer, created on first use as the LAST child of the main
     * group — its position in document order is the whole point. */
   private[svgCanvas] def layerOf(mainGroup: dom.Element): dom.Element =
@@ -125,6 +128,9 @@ object CountBadges:
       gid:      Option[GroupId]
   )
 
+  /** The badges that [[measure]] gives and [[write]] draws. */
+  final class Measured private[CountBadges] (private[CountBadges] val pending: Seq[Pending])
+
   /** Draw the badges of the concealed neighbors, of the collapsed groups, and the fold badge of each cluster.
     *
     * The method works in two phases. First it reads all the geometry (each `getBBox`, each element CTM, and the CTM
@@ -140,20 +146,34 @@ object CountBadges:
       onToggleCollapsed: NodeId => Unit,
       onCollapseGroup:   GroupId => Unit
   ): Unit =
+    val layer = layerOf(mainGroup)
+    layer.querySelectorAllT[dom.Element](s"g.$badgeClass").foreach(_.remove()) // one decoration per layout, never two
+    val measured = measure(mainGroup, strategy, concealed, onToggleConcealed, collapsed, onToggleCollapsed, onCollapseGroup)
+    write(mainGroup, measured, uppOf(layer))
+
+  /** Phase 1 of [[decorate]]: READ all the geometry, and change nothing in the DOM.
+    *
+    * A read of the geometry after a change of the DOM makes the browser compute the style and the layout again. One
+    * read after each badge cost about 1.4 s on a diagram with 74 groups. The layer matrix is the same for each badge,
+    * so we read it one time. The places are in the frame of the layer, so they do not change with the zoom or the pan:
+    * a caller can measure with no canvas transform (see `MountMeasure`). With no layer yet, the frame is the main group:
+    * the layer has no transform of its own.
+    */
+  def measure(
+      mainGroup:         dom.Element,
+      strategy:          SelectableElementStrategy,
+      concealed:         Map[NodeId, (Int, Int)],
+      onToggleConcealed: (NodeId, Boolean) => Unit, // (node, successorSide)
+      collapsed:         Map[NodeId, Int],
+      onToggleCollapsed: NodeId => Unit,
+      onCollapseGroup:   GroupId => Unit
+  ): Measured =
     // Adopted exit ghosts keep their node/cluster classes (styling) — a badge on
     // one would decorate scenery from the previous layout.
     def isGhost(el: dom.Element): Boolean =
       el.closest(s".${LayoutTransition.ghostClass}") != null
-    val layer = layerOf(mainGroup)
-    layer.querySelectorAllT[dom.Element](s"g.$badgeClass").foreach(_.remove()) // one decoration per layout, never two
-
-    // Phase 1: READ all the geometry, and change nothing in the DOM. A read of
-    // the geometry after a change of the DOM makes the browser compute the
-    // style and the layout again. One read after each badge cost about 1.4 s
-    // on a diagram with 74 groups. The layer matrix and its scale are the same
-    // for each badge, so we read them one time.
-    val layerInv = layerInverse(layer)
-    val upp      = uppOf(layer)
+    val frame    = Option(mainGroup.querySelector(s"g.$layerClass")).getOrElse(mainGroup)
+    val layerInv = layerInverse(frame)
     val pending  = Seq.newBuilder[Pending]
     def addBadge(
         el:       dom.Element,
@@ -190,9 +210,15 @@ object CountBadges:
       val bb  = el.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]
       addBadge(el, bb.x + bb.width, bb.y, "−", s"$badgeClass $foldClass", "Collapse group into one box", () => onCollapseGroup(gid), Some(gid))
     }
+    Measured(pending.result())
 
-    // Phase 2: WRITE all the badges. Nothing here reads the geometry.
-    pending.result().foreach { p =>
+  /** Phase 2 of [[decorate]]: WRITE all the badges of `measured`, with `upp` user units per client pixel of the
+    * layer. Nothing here reads the geometry. The old badges go away first: one decoration per layout, never two.
+    */
+  def write(mainGroup: dom.Element, measured: Measured, upp: Double): Unit =
+    val layer = layerOf(mainGroup)
+    layer.querySelectorAllT[dom.Element](s"g.$badgeClass").foreach(_.remove())
+    measured.pending.foreach { p =>
       val b = badge(p.label, p.cls, p.tooltip, p.onToggle)
       // The badge no longer sits inside the cluster it folds, so it carries the
       // group's id and [[installHover]] does what descendant CSS did.
