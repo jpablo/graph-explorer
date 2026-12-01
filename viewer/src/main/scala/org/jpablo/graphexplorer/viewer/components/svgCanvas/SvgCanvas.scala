@@ -702,16 +702,16 @@ def SvgCanvas(
         // --------------------------------------------------------
         // The overlay draws from model geometry; it re-renders on every cell
         // change (the signal also fires once on bind, covering mount).
-        viewerOps.selectedCellV.signal.distinct --> { cellOpt =>
-          RecordCellOverlay.refresh(mainGroup, strategy, cellOpt, viewerOps.recordCells.cellBoxes)
+        viewerOps.cellSelectionV.signal.map(_.cells).distinct --> { cells =>
+          RecordCellOverlay.refresh(mainGroup, strategy, cells, viewerOps.recordCells.cellBoxes)
         },
         // ...and once more when a layout transition settles (frame-0 geometry
         // may be the OLD layout, same as the badges).
-        layoutSettled.events.sample(viewerOps.selectedCellV.signal) --> { cellOpt =>
-          RecordCellOverlay.refresh(mainGroup, strategy, cellOpt, viewerOps.recordCells.cellBoxes)
+        layoutSettled.events.sample(viewerOps.cellSelectionV.signal) --> { cells =>
+          RecordCellOverlay.refresh(mainGroup, strategy, cells.cells, viewerOps.recordCells.cellBoxes)
         },
-        // The cell selection exists only while its record stays the single
-        // selected element. (The fold badges used to follow the selection from
+        // The cells exist only while the element selection is their owner (see
+        // CellSelection). (The fold badges used to follow the selection from
         // here; they follow the pointer now — see CountBadges.installHover.)
         selection.signal --> { sel =>
           viewerOps.recordCells.pruneAgainstSelection(sel)

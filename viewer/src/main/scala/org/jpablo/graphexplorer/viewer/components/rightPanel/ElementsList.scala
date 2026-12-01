@@ -234,14 +234,15 @@ def ElementsList(state: ViewerState): Div =
       )
 
   /** One row of a record/table. Selecting it has to claim the NODE as well: a
-    * cell selection only survives while its node is the whole selection
+    * clicked cell only survives while its node is the whole selection
     * (RecordCellOps.pruneAgainstSelection), so setting the cell alone would be
-    * undone the moment the selection signal fired.
+    * undone the moment the selection signal fired. Each selected cell shows as
+    * selected, also when several cells are selected.
     */
   def cellRow(nodeId: NodeId, box: RecordCellBox): Div =
     val text = state.recordCells.cellDisplayText(SelectedCell(nodeId, box.path))
     val isSelected =
-      state.selectedCellV.signal.map(_.exists(c => c.nodeId == nodeId && c.path == box.path))
+      state.cellSelectionV.signal.map(_.cells.exists(c => c.nodeId == nodeId && c.path == box.path))
     div(
       cls := "el-row el-nested el-cell-row",
       cls("el-selected") <-- isSelected,

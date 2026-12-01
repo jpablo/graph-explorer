@@ -146,7 +146,7 @@ trait AddNewArrowOps:
             val pos = ClientPoint(ev.clientX, ev.clientY)
             // Capture the selected CELL now: the drag's live selection updates
             // will prune it (two elements selected ≠ single record).
-            val sourceCell = selectedCellV.now().filter(_.nodeId == elem.elementId).map(_.path)
+            val sourceCell = cellSelectionV.now().cells.find(_.nodeId == elem.elementId).map(_.path)
             mouseAction.start(AddNewArrowAction(MouseActionRect(pos, pos, shift = false), selectedElem, direction, sourceCell))
           }
         )

@@ -38,42 +38,60 @@ object RecordCellOverlay:
   private val CompassDotRadiusPx = 5.0
   private val CompassDotRingPx   = 1.5
 
+  /** Draw the selected cells: an outline and a port label for each cell, and a veil on each node with selected
+    * cells. One cell looks as before. No cell removes the overlay.
+    */
   def refresh(
       mainGroup: dom.Element,
       strategy:  SelectableElementStrategy,
-      cellOpt:   Option[SelectedCell],
+      cells:     Seq[SelectedCell],
       boxesFor:  NodeId => Vector[RecordCellBox]
   ): Unit =
     Option(mainGroup.querySelector(s"#$overlayId")).foreach(_.remove())
-    withCellGeometry(mainGroup, strategy, cellOpt.map(c => (c.nodeId, c.path)), boxesFor): (box, cx, cy, nodeBBox) =>
+    // The nodes in the order of their first cell, and the cells of each node.
+    val byNode = cells.distinct.groupBy(_.nodeId)
+    val parts =
+      for
+        nodeId <- cells.map(_.nodeId).distinct
+        elem   <- SelectableElement.query(mainGroup, ElementIds(Set(nodeId)), strategy).headOption
+        boxes   = boxesFor(nodeId)
+        drawn   = byNode(nodeId).flatMap(c => boxes.find(_.path == c.path))
+        if drawn.nonEmpty
+      yield
+        val bbox = ownGeometryBBox(elem.ref)
+        (bbox, bbox.x + bbox.width / 2, bbox.y + bbox.height / 2, drawn)
+    if parts.nonEmpty then
       val g = dom.document.createElementNS(SvgNS, "g")
       g.setAttribute("id", overlayId)
       g.setAttribute("pointer-events", "none")
 
-      // A cell selection lives INSIDE a node, and the node still read as the
-      // subject at a glance. Veil the record's own box with the selected cell
-      // punched out, so the row is the only part left at full strength. Drawn,
-      // not styled: the engine SVG has no per-field markup to dim individually
-      // (same reason the cell box is reconstructed from model geometry above).
-      // One even-odd path rather than four bands around the cell — bands meet at
-      // seams, and two translucent fills overlapping at a corner paint darker.
-      val veil = dom.document.createElementNS(SvgNS, "path")
-      veil.setAttribute("class", "record-cell-veil")
-      veil.setAttribute("fill-rule", "evenodd")
-      veil.setAttribute("d", ringPath(nodeBBox, cx + box.llx, cy - box.ury, box.width, box.height))
-      g.appendChild(veil)
+      parts.foreach: (nodeBBox, cx, cy, boxes) =>
+        // A cell selection lives INSIDE a node, and the node still read as the
+        // subject at a glance. Veil the record's own box with the selected cells
+        // punched out, so the rows are the only parts left at full strength. Drawn,
+        // not styled: the engine SVG has no per-field markup to dim individually
+        // (same reason the cell box is reconstructed from model geometry above).
+        // One even-odd path rather than bands around the cells — bands meet at
+        // seams, and two translucent fills overlapping at a corner paint darker.
+        val veil = dom.document.createElementNS(SvgNS, "path")
+        veil.setAttribute("class", "record-cell-veil")
+        veil.setAttribute("fill-rule", "evenodd")
+        veil.setAttribute("d", ringPath(nodeBBox, boxes.map(b => (cx + b.llx, cy - b.ury, b.width, b.height))))
+        g.appendChild(veil)
 
-      val rect = cellRect(box, cx, cy, "record-cell-selected")
-      rect.asInstanceOf[js.Dynamic].style.strokeWidth = s"${ScreenConstant.strokeWidthFor(SelectedStrokePx)}px"
-      g.appendChild(rect)
+      parts.foreach: (_, cx, cy, boxes) =>
+        boxes.foreach: box =>
+          val rect = cellRect(box, cx, cy, "record-cell-selected")
+          rect.asInstanceOf[js.Dynamic].style.strokeWidth = s"${ScreenConstant.strokeWidthFor(SelectedStrokePx)}px"
+          g.appendChild(rect)
 
-      box.port.foreach: p =>
-        val label = dom.document.createElementNS(SvgNS, "text")
-        label.setAttribute("class", "record-cell-port")
-        label.setAttribute("x", (cx + box.llx + 2).toString)
-        label.setAttribute("y", (cy - box.ury - 3).toString)
-        label.textContent = s"<$p>"
-        g.appendChild(label)
+          box.port.foreach: p =>
+            val label = dom.document.createElementNS(SvgNS, "text")
+            label.setAttribute("class", "record-cell-port")
+            label.setAttribute("x", (cx + box.llx + 2).toString)
+            label.setAttribute("y", (cy - box.ury - 3).toString)
+            label.textContent = s"<$p>"
+            g.appendChild(label)
 
       insertBelowRaised(mainGroup, g)
 
@@ -191,10 +209,12 @@ object RecordCellOverlay:
       val (xs, ys) = (corners.map(_._1), corners.map(_._2))
       PreviewBox(left = xs.min, top = ys.min, right = xs.max, bottom = ys.max)
 
-  /** The area between `outer` and the cell rect, as ONE even-odd subpath pair. */
-  private def ringPath(outer: dom.SVGRect, x: Double, y: Double, w: Double, h: Double): String =
-    s"M${outer.x},${outer.y} h${outer.width} v${outer.height} h${-outer.width} Z " +
-      s"M$x,$y h$w v$h h${-w} Z"
+  /** The area between `outer` and the cell rects `(x, y, w, h)`, as ONE even-odd path. The cells of a node do not
+    * overlap, thus each cell is a hole.
+    */
+  private def ringPath(outer: dom.SVGRect, holes: Seq[(Double, Double, Double, Double)]): String =
+    (s"M${outer.x},${outer.y} h${outer.width} v${outer.height} h${-outer.width} Z" +:
+      holes.map((x, y, w, h) => s"M$x,$y h$w v$h h${-w} Z")).mkString(" ")
 
   private def withCellGeometry(
       mainGroup: dom.Element,

@@ -42,10 +42,15 @@ trait DiagramSelectionOps:
         .distinct
         .changes
 
-    /** `outgoing` and `transitive` describe the same operation the selector
-      * already performs; they exist because the ROW-scoped path has to take the
-      * first hop itself (only that hop is constrained by the port) and therefore
-      * needs to know which way it points and whether to keep going.
+    /** Select the successors or the predecessors of the selection.
+      *
+      * With no selected cell (or only cells with no port), the walk goes from the selected nodes, as before.
+      *
+      * With selected cells, the walk goes "cells all the way" (see `recordCells.walk`): from a cell, only the arrows
+      * at its port count, and an arrow end at a port gives that cell, not its whole node. The selected whole nodes
+      * are also seeds. The result is several cells (see [[CellSelection]]): the element selection gets the arrows and
+      * the whole nodes, and it loses the nodes of the cells, because a node with a selected cell is not a selected
+      * node.
       */
     private def selectRelated(outgoing: Boolean, transitive: Boolean): Unit =
       def selector(graph: ViewerGraph, nodes: Selection): ViewerGraph =
@@ -56,31 +61,25 @@ trait DiagramSelectionOps:
           case (false, false) => graph.directPredecessorsGraph(nodes.nodeIds)
 
       val visibleSubGraph: ViewerGraph = fullGraphNow().removeElements(hiddenElements.now())
-      recordCells.selectedCellHop(visibleSubGraph, outgoing) match
-        // A row of a record/table is the subject: only the arrows attached at
-        // its port count, so take that hop by hand. A PORT constrains the first
-        // hop and nothing after it — once past the row, "all successors" is the
-        // ordinary question about the nodes it reached, so the transitive
-        // variants hand off to the usual traversal from there.
-        case Some((arrowIds, farNodes)) =>
-          val keptCell = recordCells.selectedCell
-          // The record is ALREADY expanded — through this row. Re-expanding it
-          // would drag in every OTHER row's edges, which is exactly what the row
-          // scope exists to prevent, and is what made a second press select the
-          // whole table. So the seed is everything else that is selected, minus
-          // the record, plus (when transitive) wherever the row's hop landed.
-          val rest = selection.now().nodeIds -- recordCells.selectedCellNode.toSet
-          val seed = rest ++ (if transitive then farNodes else Set.empty)
-          val g    = selector(visibleSubGraph, ElementIds(seed.map(x => x: ElementId)))
-          selection.add(ElementIds(arrowIds.map(x => x: ElementId) ++ farNodes) ++ g.nodeIds ++ g.arrowIds)
-          // The write above always grows the selection past the record alone, so
-          // pruneAgainstSelection has just cleared the row. Put it back, or the
-          // NEXT press loses the scope and falls back to the whole table.
-          keptCell.foreach(recordCells.restoreCell)
-        case None =>
-          val relatedSubGraph: ViewerGraph = selector(visibleSubGraph, selection.now())
-          // Corrected: relatedSubGraph.allArrowIds selects the correct arrowIds
-          selection.add(relatedSubGraph.nodeIds ++ relatedSubGraph.arrowIds)
+      val cells                        = cellSelectionV.now()
+      val (withPort, portless) =
+        cells.cells.partitionMap(c => recordCells.portIn(visibleSubGraph, c).map(WalkEnd.Cell(c, _)).toLeft(c.nodeId))
+      if withPort.isEmpty then
+        val relatedSubGraph: ViewerGraph = selector(visibleSubGraph, selection.now())
+        selection.add(relatedSubGraph.nodeIds ++ relatedSubGraph.arrowIds)
+      else
+        val current = selection.now()
+        val hosts   = cells.hosts
+        // A cell with no port has no arrows of its own: its node is the subject.
+        val wholeSeeds = ((current.nodeIds -- hosts) ++ portless).toVector.map(WalkEnd.Whole(_))
+        val reached    = recordCells.walk(visibleSubGraph, withPort ++ wholeSeeds, outgoing, transitive)
+        val newCells   = (cells.cells ++ reached.cells).distinct
+        val newSel     = (current -- hosts) ++ reached.arrows ++ reached.nodes
+        if reached.arrows.nonEmpty then
+          // The cells first, with their new owner: the selection write prunes the cells
+          // that the new selection does not own (RecordCellOps.pruneAgainstSelection).
+          cellSelectionV.set(CellSelection(newCells, newSel))
+          set(newSel)
 
     def editSelectedLabel(): Unit =
       val current = now()

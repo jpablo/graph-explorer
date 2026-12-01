@@ -16,10 +16,43 @@ import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
 
 /** One selected CELL of a record or html-table node — a selection level below
-  * the element selection: it exists only while its node is the single
-  * selected element.
+  * the element selection. See [[CellSelection]] for when it exists.
   */
 final case class SelectedCell(nodeId: NodeId, path: RecordTree.Path) derives CanEqual
+
+/** The selected cells, and the element selection that they go with.
+  *
+  * The cells exist only while the element selection is equal to `owner`. A click on a cell gives one cell, and its
+  * node is the owner: the node is the single selected element, as before. "Select successors" (and the other three
+  * related commands) from a cell can give several cells. Then the owner holds the arrows and the whole nodes that the
+  * command reached, and NOT the nodes of the cells: a node with a selected cell is not a selected node.
+  *
+  * The first cell is the primary cell. The cell features (the cell strip, Enter, Escape, the port name, the keyboard
+  * navigation) act on the primary cell.
+  */
+final case class CellSelection(cells: Vector[SelectedCell], owner: ElementIds):
+  def isEmpty: Boolean                = cells.isEmpty
+  def nonEmpty: Boolean               = cells.nonEmpty
+  def primary: Option[SelectedCell]   = cells.headOption
+  def hosts: Set[NodeId]              = cells.iterator.map(_.nodeId).toSet
+
+  /** True when the element selection `sel` is the owner of the cells. */
+  def ownedBy(sel: ElementIds): Boolean =
+    sel.size == owner.size && sel.ids.forall(owner.contains)
+
+object CellSelection:
+  val empty: CellSelection = CellSelection(Vector.empty, ElementIds())
+
+  /** One cell, owned by its node alone: the state after a click on the cell. */
+  def single(cell: SelectedCell): CellSelection = CellSelection(Vector(cell), ElementIds.from(cell.nodeId))
+
+/** One end of a walk over arrows: a whole node, or a cell with a port. */
+enum WalkEnd derives CanEqual:
+  case Whole(node: NodeId)
+  case Cell(cell: SelectedCell, port: String)
+
+/** What a walk over cells and nodes reached: the arrows, the whole nodes, and the cells. */
+final case class CellWalk(arrows: Set[ArrowId], nodes: Set[NodeId], cells: Vector[SelectedCell])
 
 /** Node-local box of one cell (gv frame: centre origin, y-up, points). */
 final case class RecordCellBox(
@@ -80,7 +113,13 @@ object DropSpot:
 trait RecordCellOps:
   this: ViewerState =>
 
-  val selectedCellV = Var[Option[SelectedCell]](None)
+  /** The selected cells. See [[CellSelection]]. */
+  val cellSelectionV = Var(CellSelection.empty)
+
+  /** The primary selected cell, read-only. The cell features read this. */
+  object selectedCellV:
+    def now(): Option[SelectedCell] = cellSelectionV.now().primary
+    lazy val signal: Signal[Option[SelectedCell]] = cellSelectionV.signal.map(_.primary).distinct
 
   /** The cell open in the Edit Cell dialog. */
   val editingCellV = Var[Option[SelectedCell]](None)
@@ -328,10 +367,11 @@ trait RecordCellOps:
     // ── selection ─────────────────────────────────────────────────────────
 
     def selectCell(nodeId: NodeId, path: RecordTree.Path): Unit =
-      selectedCellV.set(Some(SelectedCell(nodeId, path)))
+      cellSelectionV.set(CellSelection.single(SelectedCell(nodeId, path)))
 
+    /** Clear all the selected cells. */
     def clearCell(): Unit =
-      if selectedCellV.now().isDefined then selectedCellV.set(None)
+      if cellSelectionV.now().nonEmpty then cellSelectionV.set(CellSelection.empty)
 
     /** Escape pops one level: cell → node. @return true when consumed.
       *
@@ -341,6 +381,8 @@ trait RecordCellOps:
       * its own results and the only way back to it was the mouse. Now Escape
       * lands you on the record with the keyboard still in charge, and a second
       * Escape clears the selection (Commands.clearSelection).
+      *
+      * With several cells, Escape also lands on the node of the primary cell.
       */
     def escapeCell(): Boolean =
       selectedCellV.now() match
@@ -350,11 +392,13 @@ trait RecordCellOps:
           true
         case None => false
 
-    /** The cell selection exists only while its node is the single selected
-      * element — called on every element-selection change. */
+    /** The cells exist only while the element selection is their owner (see
+      * [[CellSelection]]) — called on every element-selection change. For one
+      * clicked cell, the owner is its node alone, as before.
+      */
     def pruneAgainstSelection(sel: ElementIds): Unit =
-      selectedCellV.now().foreach: cell =>
-        if !(sel.size == 1 && sel.contains(cell.nodeId)) then clearCell()
+      val cells = cellSelectionV.now()
+      if cells.nonEmpty && !cells.ownedBy(sel) then clearCell()
 
     private def clamped(cell: SelectedCell): SelectedCell =
       kindOf(cell.nodeId) match
@@ -470,28 +514,26 @@ trait RecordCellOps:
         case Some(CellKind.Record) =>
           cellTreeOf(cell.nodeId).foreach: root =>
             if commitRecord(cell.nodeId, RecordTree.setText(root, cell.path, display)) then
-              selectCell(cell.nodeId, cell.path)
+              reselectCell(cell)
         case Some(CellKind.Html) =>
           htmlTableOf(cell.nodeId).foreach: tbl =>
             if commitHtml(cell.nodeId, HtmlLabelOps.setCellText(tbl, cell.path, display)) then
-              selectCell(cell.nodeId, cell.path)
+              reselectCell(cell)
         case None => ()
 
     /** The node whose row is currently selected, if any. */
     def selectedCellNode: Option[NodeId] = selectedCellV.now().map(_.nodeId)
 
-    /** The selected row itself, for callers that must put it back. */
+    /** The primary selected row. */
     def selectedCell: Option[SelectedCell] = selectedCellV.now()
 
-    /** Re-assert a row after an operation that necessarily grew the selection.
-      *
-      * [[pruneAgainstSelection]] drops a cell the moment its node stops being
-      * the WHOLE selection. That is right when the user selects other things,
-      * and wrong when a row-scoped operation is the very thing that grew the
-      * selection: "select this row's successors" would destroy the row context
-      * it just used, so a second press would silently act on the whole record.
+    /** Select `cell` again after an edit. A cell that is still selected, with
+      * its owner still the element selection, stays as it is: an edit of the
+      * primary cell keeps the other selected cells.
       */
-    def restoreCell(cell: SelectedCell): Unit = selectedCellV.set(Some(cell))
+    private def reselectCell(cell: SelectedCell): Unit =
+      val current = cellSelectionV.now()
+      if !(current.cells.contains(cell) && current.ownedBy(selection.now())) then selectCell(cell.nodeId, cell.path)
 
     def selectedCellPort: Option[String] =
       selectedCellV.now().flatMap(cell => portOfIn(fullGraphNow(), cell))
@@ -524,13 +566,64 @@ trait RecordCellOps:
           (a.target == cell.nodeId && a.drawnTargetArrowPort.cell.contains(port))
         .toVector
 
-    /** The selected row's first hop in one direction: the arrows leaving (or
-      * arriving at) the row, and the nodes on their far side. */
-    def selectedCellHop(g: ViewerGraph, outgoing: Boolean): Option[(Set[ArrowId], Set[NodeId])] =
-      selectedCellV.now().flatMap: cell =>
-        selectedCellArrows(g).map: arrows =>
-          val scoped = arrows.filter(a => if outgoing then a.source == cell.nodeId else a.target == cell.nodeId)
-          (scoped.map(_.id).toSet, scoped.map(a => if outgoing then a.target else a.source).toSet)
+    /** The port of `cell` in `g`, or `None` when the cell has no port. */
+    def portIn(g: ViewerGraph, cell: SelectedCell): Option[String] = portOfIn(g, cell)
+
+    /** A walk over the arrows of `g`, from cells and whole nodes ("cells all the way").
+      *
+      * From a cell, the walk follows only the arrows attached at the port of the cell. From a whole node, it follows
+      * all the arrows of the node. The far end of an arrow is the cell of its port, when the far node has a cell with
+      * that port. Else it is the whole far node. Thus a record from Combine into Record behaves as the nodes that it
+      * holds: each cell is a node of its own.
+      *
+      * @param outgoing   true to walk along the arrows (successors), false to walk against them (predecessors)
+      * @param transitive false for one step, true for all the steps
+      * @return the arrows and the ends that the walk reached. A seed is in the result only when the walk reaches it
+      *         again.
+      */
+    def walk(g: ViewerGraph, seeds: Vector[WalkEnd], outgoing: Boolean, transitive: Boolean): CellWalk =
+      def near(a: Arrow): (NodeId, ArrowPort) =
+        if outgoing then (a.source, a.drawnSourceArrowPort) else (a.target, a.drawnTargetArrowPort)
+      def far(a: Arrow): (NodeId, ArrowPort) =
+        if outgoing then (a.target, a.drawnTargetArrowPort) else (a.source, a.drawnSourceArrowPort)
+      val byNear: Map[NodeId, Vector[Arrow]] = g.arrows.values.toVector.groupBy(near(_)._1)
+      val cellsOf = scala.collection.mutable.Map.empty[NodeId, Vector[CellChoice]]
+      def endAt(a: Arrow): WalkEnd =
+        val (nodeId, port) = far(a)
+        port.cell
+          .flatMap: p =>
+            cellsOf
+              .getOrElseUpdate(nodeId, cellChoicesIn(g, nodeId))
+              .find(_.port.contains(p))
+              .map(c => WalkEnd.Cell(SelectedCell(nodeId, c.path), p))
+          .getOrElse(WalkEnd.Whole(nodeId))
+      def arrowsFrom(from: WalkEnd): Vector[Arrow] =
+        from match
+          case WalkEnd.Whole(n)   => byNear.getOrElse(n, Vector.empty)
+          case WalkEnd.Cell(c, p) => byNear.getOrElse(c.nodeId, Vector.empty).filter(a => near(a)._2.cell.contains(p))
+
+      val arrows  = Set.newBuilder[ArrowId]
+      val reached = scala.collection.mutable.LinkedHashSet.empty[WalkEnd]
+      var visited = seeds.toSet
+      var front   = seeds
+      while front.nonEmpty do
+        val next = Vector.newBuilder[WalkEnd]
+        for
+          from <- front
+          a    <- arrowsFrom(from)
+        do
+          arrows += a.id
+          val e = endAt(a)
+          reached += e
+          if !visited.contains(e) then
+            visited += e
+            next += e
+        front = if transitive then next.result() else Vector.empty
+      CellWalk(
+        arrows.result(),
+        reached.iterator.collect { case WalkEnd.Whole(n) => n }.toSet,
+        reached.iterator.collect { case WalkEnd.Cell(c, _) => c }.toVector
+      )
 
     /** The selected cell's port, tracking BOTH the selection and the graph:
       * renaming a port must update the chip showing it, and the context strip
