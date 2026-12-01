@@ -405,10 +405,15 @@ object Svg:
             case other     => crnl += other
         i += 2
       else { crnl += c; i += 1 }
-    // strdup_and_subst_obj
-    val t  = crnl.toString
+    substObj(crnl.toString, ctx)
+
+  /** strdup_and_subst_obj (labels.c, `escBackslash = 1`): puts the names
+    * for `\N` and `\G` and makes `\\` one backslash. initMapData sends the
+    * `href`/`URL` of an object through it, with no other change. */
+  private def substObj(t: String, ctx: NodeSize.LabelCtx): String =
+    if t.indexOf('\\') < 0 then return t
     val sb = new StringBuilder
-    i = 0
+    var i = 0
     while i < t.length do
       val c = t(i)
       if c == '\\' && i + 1 < t.length then
@@ -529,8 +534,38 @@ object Svg:
     // svg_begin_page: scale is job->zoom via plain `%g` (not gvprintdouble —
     // "2 digits precision insufficient"); translate stays in graph units.
     val zs = g6(zoom)
-    sb ++= s"""<g id="graph0" class="graph" transform="scale($zs $zs) rotate(0) translate(${d2(trX)} ${d2(trY)})">\n"""
+    // The label context of the root graph, of each edge and of each end
+    // label: `\G` is the root name, and `\N` stays (make_label).
+    val labelCtx = NodeSize.LabelCtx.of(g)
+    // getObjId: the `id` of the root graph (GD_drawing(g)->id, graph_init)
+    // replaces `graph0`. It also comes before the default id of each other
+    // object, as `<id>_node1`. An explicit `id` of an object has no prefix.
+    val rootId    = g.rootAttrs.get("id").filter(_.nonEmpty).map(substObj(_, labelCtx))
+    val rootObjId = rootId.getOrElse("graph0")
+    val idPrefix  = rootId.fold("")(_ + "_")
+    sb ++= s"""<g id="${xml(rootObjId)}" class="graph" transform="scale($zs $zs) rotate(0) translate(${d2(trX)} ${d2(trY)})">\n"""
     gname.foreach(nm => sb ++= s"<title>${xml(nm)}</title>\n")
+    // emit_page: `href` (else `URL`) or an explicit `tooltip` on the root
+    // graph opens an anchor around the background and the graph label
+    // (initObjMapData from emit_begin_graph). The default tooltip is the
+    // text of the graph label (initMapData), and the anchor id is the id of
+    // the root object. The href goes through strdup_and_subst_obj.
+    val rootHref = g.rootAttrs.get("href").filter(_.nonEmpty)
+      .orElse(g.rootAttrs.get("URL").filter(_.nonEmpty)).map(substObj(_, labelCtx))
+    val rootExplTip = g.rootAttrs.get("tooltip").filter(_.nonEmpty).map(tooltipText(_, labelCtx))
+    val rootAnchor = rootHref.isDefined || rootExplTip.isDefined
+    if rootAnchor then
+      val rootLbl = g.rootAttrs.get("label").filter(_.nonEmpty)
+      val tip = rootExplTip.orElse(rootLbl.flatMap { l =>
+        if g.rootAttrs.isHtml("label") then Some(l)
+        else Some(NodeSize.plainLabelText(l, labelCtx)).filter(_.nonEmpty)
+      })
+      val an = new StringBuilder(s"""<g id="a_${xml(rootObjId)}"><a""")
+      rootHref.foreach(h => an ++= s""" xlink:href="${xmlHref(h)}"""")
+      tip.foreach(t => an ++= s""" xlink:title="${xmlTooltip(t)}"""")
+      g.rootAttrs.get("target").filter(_.nonEmpty).foreach(t => an ++= s""" target="${xml(t)}"""")
+      an ++= ">\n"
+      sb ++= an.toString
     // background canvas
     val bx0 = lx - padX; val bx1 = ux + padX
     val by0 = padY; val by1 = -(uy + padY)
@@ -546,10 +581,6 @@ object Svg:
     // svg_gradstyle shares the `l_N` counter above with the HTML labels;
     // svg_rgradstyle has its own static counter (`r_N`).
     var rGradId = 0
-
-    // The label context of the root graph, of each edge and of each end
-    // label: `\G` is the root name, and `\N` stays (make_label).
-    val labelCtx = NodeSize.LabelCtx.of(g)
 
     // nodes (declaration order)
     def textAt(cx: Double, cyc: Double, s: String, fill: String = "",
@@ -621,6 +652,8 @@ object Svg:
         else None
       sb ++= html.getOrElse(textLines(glx, ly2, lbl, gfc, labelCtx, gfn, gfs))
     }
+    // emit_page: the anchor of the root graph closes after the graph label.
+    if rootAnchor then sb ++= "</a>\n</g>\n"
 
     // clusters (emit_clusters): each cluster draws a `<g class="cluster">`
     // with border polygon (LL→UL→UR→LR→LL) + its label, in GD_clust preorder,
@@ -659,7 +692,7 @@ object Svg:
           // too (202: `cluster_q` is `clust6`).
           val seq = clusterSubs.lift(i).map(_.seq).filter(_ > 0).getOrElse(i + 1)
           val clustObjId = sgByName.get(c.name).flatMap(_.attrs.get("id"))
-            .filter(_.nonEmpty).getOrElse(s"clust$seq")
+            .filter(_.nonEmpty).getOrElse(s"${idPrefix}clust$seq")
           sb ++= s"""<g id="${xml(clustObjId)}" class="cluster">\n"""
           sb ++= s"<title>${xml(c.name)}</title>\n"
           // emit_clusters (emit.c): `style=filled` ⇒ FILL; `color` sets BOTH
@@ -671,6 +704,7 @@ object Svg:
           // (doAnchor). The default tooltip is the text of the label.
           val cCtx    = labelCtx.copy(graphName = c.name)
           val cHref   = a.get("href").filter(_.nonEmpty).orElse(a.get("URL").filter(_.nonEmpty))
+            .map(substObj(_, cCtx))
           val cExplTip = a.get("tooltip").filter(_.nonEmpty).map(tooltipText(_, cCtx))
           val cAnchor = cHref.isDefined || cExplTip.isDefined
           if cAnchor then
@@ -1192,7 +1226,7 @@ object Svg:
         val (x, cy) = tf(xPt.value, yOf(ranks(n.id)).value)
         // getObjId (emit.c): explicit `id` attr, else `node{seq}` (== our
         // 1-based decl index — byte-exact across the corpus).
-        val objId = n.attrs.get("id").filter(_.nonEmpty).getOrElse(s"node${i + 1}")
+        val objId = n.attrs.get("id").filter(_.nonEmpty).getOrElse(s"${idPrefix}node${i + 1}")
         sb ++= s"<!-- ${xml(n.id)} -->\n"
         // the <g id> IS getObjId's result — an explicit `id` attr replaces
         // the node{seq} default (svg_print_id_class; the viewer relies on
@@ -1203,7 +1237,8 @@ object Svg:
         // wraps its shape+label in `<g id="a_{objId}"><a …>…</a></g>`
         // (svg_begin_anchor / svg_end_anchor). href aliases URL; the tooltip
         // uses the raw/dash/nbsp escape set.
-        val href    = n.attrs.get("href").orElse(n.attrs.get("URL")).filter(_.nonEmpty)
+        val href    = n.attrs.get("href").filter(_.nonEmpty).orElse(n.attrs.get("URL").filter(_.nonEmpty))
+          .map(substObj(_, NodeSize.LabelCtx.of(g, Some(n.id))))
         val explicitTooltip = n.attrs.get("tooltip").filter(_.nonEmpty)
           .map(tooltipText(_, NodeSize.LabelCtx.of(g, Some(n.id))))
         // an href'd anchor with no explicit tooltip titles with the node
@@ -1563,7 +1598,7 @@ object Svg:
         val hp = e.headPortName.fold("")(":" + _)
         sb ++= s"<!-- ${xml(s"${e.tail}$op${e.head}")} -->\n"
         if !e.attrs.get("style").exists(_.split(",").iterator.map(_.trim).contains("invis")) then
-          val edgeObjId = e.attrs.get("id").filter(_.nonEmpty).getOrElse(s"edge$ei")
+          val edgeObjId = e.attrs.get("id").filter(_.nonEmpty).getOrElse(s"${idPrefix}edge$ei")
           sb ++= s"""<g id="${xml(edgeObjId)}" class="edge">\n"""
           sb ++= s"<title>${xml(s"${e.tail}$tp$op${e.head}$hp")}</title>\n"
           sb ++= "</g>\n"
@@ -1585,7 +1620,7 @@ object Svg:
             scala.util.boundary.break()
           // getObjId (emit.c): an explicit `id` attr overrides `edge{seq}`
           // (ds declares `id = 0..16` on every edge).
-          val edgeObjId = e.attrs.get("id").filter(_.nonEmpty).getOrElse(s"edge$ei")
+          val edgeObjId = e.attrs.get("id").filter(_.nonEmpty).getOrElse(s"${idPrefix}edge$ei")
           sb ++= s"""<g id="${xml(edgeObjId)}" class="edge">\n"""
           sb ++= s"<title>${xml(label)}</title>\n"
           // emit_begin_edge anchors: href/URL is the shared default; the

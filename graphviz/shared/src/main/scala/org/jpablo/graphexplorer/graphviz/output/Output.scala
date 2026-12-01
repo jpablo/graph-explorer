@@ -328,8 +328,10 @@ object Output:
     sb ++= s"""  "name": "${jesc(d.name)}",\n"""
     sb ++= s"""  "directed": ${d.directed},\n"""
     sb ++= s"""  "strict": ${d.strict},\n"""
-    sb ++= s"""  "bb": "$bb",\n"""
-    d.rootAttrs.foreach { case (k, v) => sb ++= s"""  "${jesc(k)}": "${jesc(v)}",\n""" }
+    // write_attrs walks the attribute dict in strcmp order, and `bb` is one
+    // more key in it: an upper-case key such as `URL` comes before `bb`.
+    (d.rootAttrs.filterNot(_._1 == "bb") :+ ("bb" -> bb)).sortBy(_._1).foreach { case (k, v) =>
+      sb ++= s"""  "${jesc(k)}": "${jesc(v)}",\n""" }
     sb ++= s"""  "_subgraph_cnt": ${d.sgCnt}""" // comma deferred: gv omits "objects" when empty
     val byId = g.nodes.iterator.map(n => n.id -> n).toMap
     // gv auto-declares node `label` (default \N) always, edge `label` (default
@@ -396,11 +398,11 @@ object Output:
     sb ++= s"""  "name": "${jesc(d.name)}",\n"""
     sb ++= s"""  "directed": ${d.directed},\n"""
     sb ++= s"""  "strict": ${d.strict},\n"""
-    sb ++= s"""  "bb": "${g5(lx + dx)},${g5(ly + dy)},${g5(ux + dx)},${g5(uy + dy)}",\n"""
-    // root graph attrs + the label geometry (lp/lwidth/lheight), merged
-    // alphabetically into the write_attrs stream (do_graph_label).
+    // root graph attrs + `bb` + the label geometry (lp/lwidth/lheight),
+    // merged in strcmp order into the write_attrs stream (do_graph_label).
     val rootKv = scala.collection.mutable.LinkedHashMap.empty[String, String]
     d.rootAttrs.foreach { case (k, v) => rootKv(k) = s""""${jesc(v)}"""" }
+    rootKv("bb") = s""""${g5(lx + dx)},${g5(ly + dy)},${g5(ux + dx)},${g5(uy + dy)}""""
     rootLabelText(g).foreach { _ =>
       val lhPt = labelHtPt(g)
       val lwIn = Coord.graphLabelDim(g).fold(0.0)(_._1) / 72.0
