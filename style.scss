@@ -390,7 +390,8 @@ label[for ^= show-ns-kind-] {
 }
 
 .regular-color-icon {
-  @apply rounded-full border border-solid border-neutral/50;
+  // `base-content` is the text color of the theme. The edge shows in light and dark themes.
+  @apply rounded-full border border-solid border-base-content/30;
 }
 
 .none-color-icon {

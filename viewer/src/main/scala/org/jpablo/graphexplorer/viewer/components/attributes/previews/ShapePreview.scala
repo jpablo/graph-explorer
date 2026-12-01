@@ -918,17 +918,13 @@ def ShapePreview(shape: Shape, w: Int = 100, h: Int = 20): Option[() => Reactive
           svg.height  := h.toString,
           svg.viewBox := "497 -142 24 14",
           svg.g(
-            svg.polygon(
-              svg.cls    := "node-preview",
-              svg.points := "521.38,-142.44 497.38,-142.44 497.38,-128.04 521.38,-128.04 521.38,-142.44",
-              svg.style  := "stroke:none;fill:lightgrey"
-            ),
             svg.text(
               svg.cls    := "node-preview",
               svg.x          := "509.38",
               svg.y          := "-131",
               svg.fontFamily := "Times,serif",
               svg.fontSize   := "13.00",
+              svg.fill       := "currentColor",
               svg.textAnchor := "middle",
               "abc"
             )
@@ -943,17 +939,13 @@ def ShapePreview(shape: Shape, w: Int = 100, h: Int = 20): Option[() => Reactive
           svg.height  := h.toString,
           svg.viewBox := "0 0 24 14",
           svg.g(
-            svg.polygon(
-              svg.cls    := "node-preview",
-              svg.points := "24,0 0,0 0,15 24,15 24,0",
-              svg.style  := "stroke:none;fill:lightgrey"
-            ),
             svg.text(
               svg.cls    := "node-preview",
               svg.x          := "12",
               svg.y          := "10",
               svg.fontFamily := "Times,serif",
               svg.fontSize   := "7",
+              svg.fill       := "currentColor",
               svg.textAnchor := "middle",
               "abc"
             )
@@ -968,11 +960,6 @@ def ShapePreview(shape: Shape, w: Int = 100, h: Int = 20): Option[() => Reactive
           svg.height  := h.toString,
           svg.viewBox := "338 -586 55 37",
           svg.g(
-            svg.polygon(
-              svg.cls    := "node-preview",
-              svg.points := "392.38,-585.24 338.38,-585.24 338.38,-549.24 392.38,-549.24 392.38,-585.24",
-              svg.style  := "stroke:none;fill:lightgrey"
-            ),
             svg.polyline(
               svg.cls    := "node-preview",
               svg.points := "338.38,-549.24 392.38,-549.24"
@@ -983,6 +970,7 @@ def ShapePreview(shape: Shape, w: Int = 100, h: Int = 20): Option[() => Reactive
               svg.y          := "-560.64",
               svg.fontFamily := "Times,serif",
               svg.fontSize   := "18.00",
+              svg.fill       := "currentColor",
               svg.textAnchor := "middle",
               "abc"
             )
