@@ -62,7 +62,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: '18'
+          node-version-file: '.nvmrc'
 
       # JDK 17 everywhere: release-binaries.yml, the smoke workflow and the
       # Netlify script all pin 17, and CI that builds on a different JDK than
@@ -165,7 +165,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: '18'
+          node-version-file: '.nvmrc'
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
