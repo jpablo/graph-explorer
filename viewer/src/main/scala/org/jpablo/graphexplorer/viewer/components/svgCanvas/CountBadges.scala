@@ -63,11 +63,21 @@ object CountBadges:
   /** A badge is anchored ON the point it marks. `oxPx` moves it to the right, in screen pixels: the link icon of an
     * arrow uses it, so that it does not cover the end of the label. */
   private[svgCanvas] def place(g: dom.Element, cx: Double, cy: Double, reference: dom.Element, oxPx: Double = 0): Unit =
+    placeWith(g, cx, cy, uppOf(reference), oxPx)
+
+  /** The same as [[place]], with the user units per client pixel of the layer read before. It reads no geometry, so
+    * a loop of these writes does not make the browser compute the layout again.
+    */
+  private[svgCanvas] def placeWith(g: dom.Element, cx: Double, cy: Double, upp: Double, oxPx: Double = 0): Unit =
     val anchored =
       ScreenConstant.Anchored(cx, cy, oxPx = oxPx, oyPx = 0, sizePx = clientDiameter, designBox = designRadius * 2)
-    // A missing CTM (hidden/pre-layout svg) leaves the badge at scale 1 for
-    // now; the next refit corrects it rather than freezing it diagram-sized.
-    ScreenConstant.place(g, anchored, ScreenConstant.userPerPx(reference).getOrElse(1.0))
+    ScreenConstant.place(g, anchored, upp)
+
+  /** The user units per client pixel of `reference`, for [[placeWith]]. A missing CTM (hidden/pre-layout svg) gives
+    * 1: the badge stays at scale 1 for now, and the next refit corrects it rather than freezing it diagram-sized.
+    */
+  private def uppOf(reference: dom.Element): Double =
+    ScreenConstant.userPerPx(reference).getOrElse(1.0)
 
   /** The overlay layer, created on first use as the LAST child of the main
     * group — its position in document order is the whole point. */
@@ -83,14 +93,44 @@ object CountBadges:
     * node groups do — without it every Mermaid badge would pile up at the
     * diagram's origin. */
   private[svgCanvas] def toLayer(el: dom.Element, layer: dom.Element, x: Double, y: Double): (Double, Double) =
-    val elemCtm  = Option(el.asInstanceOf[js.Dynamic].getScreenCTM().asInstanceOf[dom.SVGMatrix])
-    val layerCtm = Option(layer.asInstanceOf[js.Dynamic].getScreenCTM().asInstanceOf[dom.SVGMatrix])
-    (elemCtm, layerCtm) match
-      case (Some(e), Some(l)) =>
-        val p = new DOMPoint(x, y).matrixTransform(e).matrixTransform(l.inverse())
+    toLayerWith(el, layerInverse(layer), x, y)
+
+  /** The inverse of the screen CTM of `layer`. None when the layer has no CTM (a hidden or pre-layout svg). Read it
+    * one time, and give it to [[toLayerWith]] for each point.
+    */
+  private[svgCanvas] def layerInverse(layer: dom.Element): Option[dom.SVGMatrix] =
+    Option(layer.asInstanceOf[js.Dynamic].getScreenCTM().asInstanceOf[dom.SVGMatrix]).map(_.inverse())
+
+  /** The same as [[toLayer]], with the inverse layer matrix read before ([[layerInverse]]). It reads only the CTM of
+    * `el`. With no CTM on either side, the point stays as it is.
+    */
+  private[svgCanvas] def toLayerWith(el: dom.Element, layerInv: Option[dom.SVGMatrix], x: Double, y: Double): (Double, Double) =
+    val elemCtm = Option(el.asInstanceOf[js.Dynamic].getScreenCTM().asInstanceOf[dom.SVGMatrix])
+    (elemCtm, layerInv) match
+      case (Some(e), Some(inv)) =>
+        val p = new DOMPoint(x, y).matrixTransform(e).matrixTransform(inv)
         (p.x, p.y)
       case _ => (x, y)
 
+  /** A badge that [[decorate]] measured and did not yet write: its anchor in the frame of the layer, and what the
+    * badge shows and does. `gid` is the group of a fold badge.
+    */
+  private case class Pending(
+      lx:       Double,
+      ly:       Double,
+      label:    String,
+      cls:      String,
+      tooltip:  String,
+      onToggle: () => Unit,
+      gid:      Option[GroupId]
+  )
+
+  /** Draw the badges of the concealed neighbors, of the collapsed groups, and the fold badge of each cluster.
+    *
+    * The method works in two phases. First it reads all the geometry (each `getBBox`, each element CTM, and the CTM
+    * and the scale of the layer one time). Then it writes all the badges. A read after a write makes the browser
+    * compute the layout again, so the two phases make the browser do that work at most one time.
+    */
   def decorate(
       mainGroup:         dom.Element,
       strategy:          SelectableElementStrategy,
@@ -106,12 +146,27 @@ object CountBadges:
       el.closest(s".${LayoutTransition.ghostClass}") != null
     val layer = layerOf(mainGroup)
     layer.querySelectorAllT[dom.Element](s"g.$badgeClass").foreach(_.remove()) // one decoration per layout, never two
-    def addBadge(el: dom.Element, cx: Double, cy: Double, label: String, cls: String, tooltip: String, onToggle: () => Unit): dom.Element =
-      val b        = badge(label, cls, tooltip, onToggle)
-      val (lx, ly) = toLayer(el, layer, cx, cy)
-      layer.appendChild(b)
-      place(b, lx, ly, layer)
-      b
+
+    // Phase 1: READ all the geometry, and change nothing in the DOM. A read of
+    // the geometry after a change of the DOM makes the browser compute the
+    // style and the layout again. One read after each badge cost about 1.4 s
+    // on a diagram with 74 groups. The layer matrix and its scale are the same
+    // for each badge, so we read them one time.
+    val layerInv = layerInverse(layer)
+    val upp      = uppOf(layer)
+    val pending  = Seq.newBuilder[Pending]
+    def addBadge(
+        el:       dom.Element,
+        cx:       Double,
+        cy:       Double,
+        label:    String,
+        cls:      String,
+        tooltip:  String,
+        onToggle: () => Unit,
+        gid:      Option[GroupId] = None
+    ): Unit =
+      val (lx, ly) = toLayerWith(el, layerInv, cx, cy)
+      pending += Pending(lx, ly, label, cls, tooltip, onToggle, gid)
     if concealed.nonEmpty || collapsed.nonEmpty then
       mainGroup.querySelectorAllT[dom.Element](strategy.nodeSelector).filterNot(isGhost).foreach { el =>
         val id = strategy.extractNodeId(el)
@@ -133,10 +188,17 @@ object CountBadges:
     mainGroup.querySelectorAllT[dom.Element](strategy.clusterSelector).filterNot(isGhost).foreach { el =>
       val gid = strategy.extractGroupId(el)
       val bb  = el.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]
-      val b = addBadge(el, bb.x + bb.width, bb.y, "−", s"$badgeClass $foldClass", "Collapse group into one box", () => onCollapseGroup(gid))
+      addBadge(el, bb.x + bb.width, bb.y, "−", s"$badgeClass $foldClass", "Collapse group into one box", () => onCollapseGroup(gid), Some(gid))
+    }
+
+    // Phase 2: WRITE all the badges. Nothing here reads the geometry.
+    pending.result().foreach { p =>
+      val b = badge(p.label, p.cls, p.tooltip, p.onToggle)
       // The badge no longer sits inside the cluster it folds, so it carries the
       // group's id and [[installHover]] does what descendant CSS did.
-      b.setAttribute(gidAttr, gid.value)
+      p.gid.foreach(gid => b.setAttribute(gidAttr, gid.value))
+      layer.appendChild(b)
+      placeWith(b, p.lx, p.ly, upp)
     }
     // These are BRAND NEW badges, with no active class on any of them. If the
     // pointer is resting inside a group while the layout re-renders (folding a

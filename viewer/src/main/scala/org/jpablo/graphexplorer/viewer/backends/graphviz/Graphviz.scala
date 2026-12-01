@@ -93,17 +93,31 @@ class Graphviz(viz: Viz):
   /** Used to parse the DOT text in CodeMirror and render it to a graph.
     *
     * This is the first step in the rendering process.
+    *
+    * For the `dot` engine, the graph comes from `ScalaGraphviz.structureJson`, which reads the text and makes no
+    * layout. A `dot_json` render makes a full layout only for the `bb` field, and [[SimpleGraph]] does not read that
+    * field. On a big diagram the layout took about 2.4 s on each load and on each edit. `StructureAgreementSpec`
+    * (gx-core) shows on the whole corpus that both reads give the same graph. The other engines go to viz-js, which
+    * has no read without a layout, so they keep the `dot_json` render.
     */
   def textToSimpleGraph(dotText: String): Try[SimpleGraph] =
     Try {
-      val result = renderOutputs(sanitizeText(dotText), Seq("dot_json"))
-      // Status FIRST, like textToSvg and textToSvgOnly. Reading `output` straight
-      // off a failed render threw `key not found: dot_json` — a NoSuchElementException
-      // from the outputs Map, shown to the user as if it were a diagnosis, while
-      // the actual syntax errors sat unread in `result.errors`.
-      if result.status != "success" then
-        throw new Exception(s"Graphviz parsing failed: ${result.errors}")
-      read[SimpleGraph](result.output("dot_json"))
+      val text = sanitizeText(dotText)
+      val json =
+        if Graphviz.usesDotEngine(text) then
+          ScalaGraphviz.structureJson(text) match
+            case Right(structure) => structure
+            case Left(err)        => throw new Exception(s"Graphviz parsing failed: $err")
+        else
+          val result = renderOutputs(text, Seq("dot_json"))
+          // Status FIRST, like textToSvg and textToSvgOnly. Reading `output` straight
+          // off a failed render threw `key not found: dot_json` — a NoSuchElementException
+          // from the outputs Map, shown to the user as if it were a diagnosis, while
+          // the actual syntax errors sat unread in `result.errors`.
+          if result.status != "success" then
+            throw new Exception(s"Graphviz parsing failed: ${result.errors}")
+          result.output("dot_json")
+      read[SimpleGraph](json)
     }
 
   // TODO: investigate why is this needed
