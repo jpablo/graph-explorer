@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.selection
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
 import com.raquo.laminar.nodes.ReactiveSvgElement
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.{MountMeasure, ScreenConstant}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{MountMeasure, ScreenConstant, SelectionCasing}
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
 import org.jpablo.graphexplorer.viewer.models
 import org.jpablo.graphexplorer.viewer.models.*
@@ -287,14 +287,14 @@ case class EdgeElement(ref0: dom.svg.Element, strat: SelectableElementStrategy)
 
   override def select(): Unit =
     ref.classList.add(selectedClass)
-    // For Mermaid paths with marker-end, create a selected-state marker
-    styleMarkerForSelection(selected = true)
+    // A Mermaid arrowhead is a marker: point the link to the selected marker (of its level, if it has one).
+    EdgeElement.syncMarker(ref)
     toggleEdgeLabelSelection(add = true)
 
   override def unselect(): Unit =
     ref.classList.remove(selectedClass)
-    // Restore original marker
-    styleMarkerForSelection(selected = false)
+    // Point the link to its original marker again.
+    EdgeElement.syncMarker(ref)
     toggleEdgeLabelSelection(add = false)
 
   /** Mirror the edge's selected class onto its LABEL group.
@@ -317,62 +317,67 @@ case class EdgeElement(ref0: dom.svg.Element, strat: SelectableElementStrategy)
             else labelGroup.classList.remove(selectedClass)
       }
 
-  /** Style the arrow marker (arrowhead) for selection state.
-    * Mermaid uses SVG markers which can't be styled via CSS cascade.
-    * We create a cloned marker with selection styling and swap the marker-end reference.
-    * Note: Mermaid may place markers in a <g> element rather than <defs>.
+end EdgeElement
+
+object EdgeElement:
+
+  private val levelAttr = SelectionCasing.levelAttr
+
+  /** The suffix of a marker clone: `-selected`, or `-selected-L<level>` for a level. */
+  private val cloneSuffix = "-selected(-L[0-9]+)?$".r
+
+  /** The color of a selected arrowhead. The stylesheet gives a level marker the color of its level. */
+  private val selectedColor = "#2c70ff"
+
+  /** Point the `marker-end` of a Mermaid link to the arrowhead of its state, and make the clone if it is missing.
+    *
+    * Mermaid draws an arrowhead as an svg marker. A marker does not inherit styles from the path that uses it, so each
+    * state has a marker of its own, next to the original:
+    *   - an unselected link uses the original marker `<id>`;
+    *   - a selected link uses `<id>-selected`;
+    *   - a selected link with the level mark N uses `<id>-selected-LN`, which carries `data-gx-level="N"`.
+    *
+    * The state comes from the DOM only (the `selected` class and the level mark on the link). Thus the result does not
+    * change with the order of the selection and level updates, and a second call does nothing. A graphviz edge, a halo,
+    * or a link with no `marker-end` is not changed.
     */
-  private def styleMarkerForSelection(selected: Boolean): Unit =
-    ref match
-      case path: dom.svg.Path =>
-        val markerEnd = Option(path.getAttribute("marker-end")).filter(_.nonEmpty)
-        markerEnd.foreach { url =>
-          // Extract marker ID from url(#markerId)
+  def syncMarker(el: dom.Element): Unit =
+    el match
+      case path: dom.svg.Path if !path.classList.contains(SelectableElement.hitAreaClass) =>
+        Option(path.getAttribute("marker-end")).filter(_.nonEmpty).foreach: url =>
           val markerId = url.stripPrefix("url(#").stripSuffix(")")
-
-          if selected then {
-            // Skip if already using a selected marker
-            if !markerId.endsWith("-selected") then {
-              val selectedMarkerId = s"$markerId-selected"
-
-              // Find the SVG root and the original marker
-              val svgRoot = path.ownerSVGElement
-              if svgRoot != null then {
-                val originalMarker = svgRoot.querySelector(SelectableElement.idSelector(markerId))
-
-                if originalMarker != null then {
-                  // Use the marker's parent (could be <defs> or <g> in Mermaid)
-                  val markerParent = originalMarker.parentNode
-                  if markerParent != null then {
-                    // Check if selected marker already exists in the SVG
-                    val existingSelected = svgRoot.querySelector(SelectableElement.idSelector(selectedMarkerId))
-                    if existingSelected == null then {
-                      // Clone marker and style for selection
-                      val clonedMarker = originalMarker.cloneNode(true).asInstanceOf[dom.Element]
-                      clonedMarker.setAttribute("id", selectedMarkerId)
-                      // Style the path inside the marker with selection color
-                      val markerPath = clonedMarker.querySelector("path")
-                      if markerPath != null then {
-                        markerPath.setAttribute("fill", "#2c70ff")
-                        markerPath.setAttribute("stroke", "#2c70ff")
-                      }
-                      markerParent.appendChild(clonedMarker)
-                    }
-                    // Point to selected marker
-                    path.setAttribute("marker-end", s"url(#$selectedMarkerId)")
-                  }
-                }
-              }
-            }
-          } else {
-            // Restore original marker by removing "-selected" suffix if present
-            if markerId.endsWith("-selected") then {
-              val originalMarkerId = markerId.stripSuffix("-selected")
-              path.setAttribute("marker-end", s"url(#$originalMarkerId)")
-            }
-          }
-        }
+          val baseId   = cloneSuffix.replaceFirstIn(markerId, "")
+          val level    = Option(path.getAttribute(levelAttr)).filter(_.nonEmpty)
+          val targetId =
+            if !path.classList.contains("selected") then baseId
+            else level.fold(s"$baseId-selected")(l => s"$baseId-selected-L$l")
+          if targetId != markerId then
+            val svgRoot = path.ownerSVGElement
+            if targetId == baseId then path.setAttribute("marker-end", s"url(#$baseId)")
+            else if svgRoot != null && ensureClone(svgRoot, baseId, targetId, level) then
+              path.setAttribute("marker-end", s"url(#$targetId)")
       case _ => ()
+
+  /** Make the clone `cloneId` of the marker `baseId` if it is missing. Mermaid can put a marker in a `<g>` and not in
+    * `<defs>`, so the clone goes into the parent of the original.
+    *
+    * @return true when the clone exists
+    */
+  private def ensureClone(svgRoot: dom.Element, baseId: String, cloneId: String, level: Option[String]): Boolean =
+    svgRoot.querySelector(SelectableElement.idSelector(cloneId)) != null || {
+      val original = svgRoot.querySelector(SelectableElement.idSelector(baseId))
+      if original == null || original.parentNode == null then false
+      else
+        val clone = original.cloneNode(true).asInstanceOf[dom.Element]
+        clone.setAttribute("id", cloneId)
+        clone.removeAttribute(levelAttr)
+        level.foreach(clone.setAttribute(levelAttr, _))
+        clone.querySelectorAllT[dom.Element]("path").foreach: p =>
+          p.setAttribute("fill", selectedColor)
+          p.setAttribute("stroke", selectedColor)
+        original.parentNode.appendChild(clone)
+        true
+    }
 
 end EdgeElement
 

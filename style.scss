@@ -2249,6 +2249,13 @@ svg:not([data-gx-dark]) rect.gx-sheet {
     --gx-select-casing: var(--gx-level-#{$level});
     --gx-select: var(--gx-level-ring-#{$level});
   }
+
+  // A Mermaid arrowhead is a marker, and a marker inherits nothing from the arrow that uses it. Each level has a
+  // marker clone with the mark (EdgeElement.syncMarker); this color wins over the fill and stroke of the clone.
+  marker[data-gx-level="#{$level}"] path {
+    fill: var(--gx-level-ring-#{$level}) !important;
+    stroke: var(--gx-level-ring-#{$level}) !important;
+  }
 }
 
 // --- ADR 0005: a setting says when it has an effect ---

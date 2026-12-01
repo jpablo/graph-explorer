@@ -157,3 +157,40 @@ class SuccessorLevelsSpec extends FunSuite with TestHelpers with LoggedChecks wi
         check(levels == Set(Some(0), Some(1)), s"the casings of the arrows have the levels $levels, not 0 and 1")
         val nodeLevels = Seq("A", "B", "C").map(id => id -> node(canvas, id).flatMap(levelIn))
         check(nodeLevels == Seq("A" -> Some(0), "B" -> Some(1), "C" -> Some(2)), s"the nodes have the levels $nodeLevels")
+
+  // Found on 2026-12-01: in Mermaid, every selected arrow pointed to ONE shared selected marker with a fixed blue fill,
+  // so the arrowheads kept the blue of level 0 at each level. A marker does not inherit from the arrow that uses it:
+  // each level needs a marker of its own, which carries `data-gx-level` for the CSS.
+  test("a Mermaid arrow with a level points to an arrowhead marker of its level"):
+    val mermaid =
+      """flowchart LR
+        |  A --> B
+        |  A --> D
+        |  B --> C
+        |""".stripMargin
+    def node(cv: TestCanvas, id: String) =
+      cv.svg.querySelectorAll(MermaidSelectionStrategy.nodeSelector).toSeq.find(e => MermaidSelectionStrategy.extractNodeId(e) == NodeId(id))
+    def markerLevels(cv: TestCanvas): Seq[Option[String]] =
+      cv.svg.querySelectorAll("path.flowchart-link:not(.edge-hit-area)").toSeq.map: link =>
+        val id     = Option(link.getAttribute("marker-end")).getOrElse("").stripPrefix("url(#").stripSuffix(")")
+        val marker = cv.svg.querySelectorAll("marker").toSeq.find(_.id == id)
+        check(marker.isDefined, s"the arrow ${link.id} points to no marker: '$id'")
+        marker.flatMap(m => Option(m.getAttribute("data-gx-level")))
+    withCanvasWhen(mermaid, "the Mermaid drawing shows the node C")(cv => node(cv, "C").isDefined): canvas =>
+      canvas.state.selection.set2(NodeId("A"))
+      canvas.state.selection.selectDirectSuccessors()
+      canvas.state.selection.selectDirectSuccessors()
+      Waits.after(50).flatMap: _ =>
+        val levels = markerLevels(canvas)
+        check(levels.sorted == Seq(Some("0"), Some("0"), Some("1")), s"the arrowhead markers have the levels $levels, not 0, 0 and 1")
+        // A different selection clears the levels: the selected arrow B->C shows the plain selected marker again.
+        val bc = canvas.state.fullGraphNow().arrows.values
+          .find(a => a.source == NodeId("B") && a.target == NodeId("C"))
+          .getOrElse(throw AssertionError(s"[$checkPrefix] no arrow B->C"))
+        canvas.state.selection.set2(NodeId("B"), NodeId("C"), bc.id)
+        Waits.after(50).map: _ =>
+          val after = markerLevels(canvas)
+          check(after.forall(_.isEmpty), s"the arrowhead markers keep the levels $after after a new selection")
+          val selected = canvas.svg.querySelectorAll("path.flowchart-link.selected:not(.edge-hit-area)").toSeq
+          check(selected.size == 1, s"${selected.size} arrows are selected, not B->C only")
+          check(selected.forall(_.getAttribute("marker-end").contains("-selected")), "the selected arrow B->C lost its selected marker")

@@ -194,13 +194,19 @@ object SelectionCasing:
     * @param query the svg elements of some ids (see `SelectableElement.query`)
     */
   def markLevels(root: dom.Element, levels: Map[ElementId, Int], query: ElementIds => Seq[SelectableElement]): Unit =
-    root.querySelectorAllT[dom.Element](s"[$levelAttr]").foreach(_.removeAttribute(levelAttr))
-    levels.groupMap((_, level) => SelectionLevels.mark(level))(_._1).foreach: (mark, ids) =>
-      query(ElementIds(ids.toSet)).foreach: e =>
+    // The marker clones carry the mark too, but only for the CSS: they keep it.
+    val unmarked = root.querySelectorAllT[dom.Element](s"[$levelAttr]:not(marker)")
+    unmarked.foreach(_.removeAttribute(levelAttr))
+    val marked = levels.groupMap((_, level) => SelectionLevels.mark(level))(_._1).toSeq.flatMap: (mark, ids) =>
+      query(ElementIds(ids.toSet)).map: e =>
         e.ref.setAttribute(levelAttr, mark.toString)
         e match
           case _: EdgeElement => casingsOf(e.ref).foreach(_.setAttribute(levelAttr, mark.toString))
           case _              => ()
+        e.ref
+    // A Mermaid arrowhead is a marker, which does not inherit the mark: point each link whose mark changed to the
+    // marker of its level (see `EdgeElement.syncMarker`).
+    (unmarked ++ marked).foreach(EdgeElement.syncMarker)
 
   /** A client-px length, written for an element that carries
     * `vector-effect: non-scaling-stroke`. */
