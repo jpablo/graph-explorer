@@ -775,6 +775,9 @@ def SvgCanvas(
           // disks and its recoloured arrowhead, both driven by signals that
           // re-fire on subscribe, while its casing silently went missing.
           SelectionCasing.refit(mainGroup, scale, force = true),
+        // The level of each element after presses of `s` and `p`: the color of its casing. A signal, so a new svg
+        // gets the marks when it mounts, as it gets `.selected` above.
+        selection.levels --> { levels => SelectionCasing.markLevels(rawSvg.ref, levels, queryElements) },
         // subsequent selection changes don't trigger onMountCallback, so we can be more
         // precise and only select/unselect the elements that actually changed
         selectionElementChanges --> { groups =>

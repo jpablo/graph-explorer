@@ -17,6 +17,23 @@
   // Still translucent, so the edge's own colour stays the thing you see — but
   // opaque enough that the band is one.
   --gx-select-casing: rgba(44, 112, 255, 0.55);
+  // The casing for each level of `s` / `p` presses (SelectionLevels): blue,
+  // teal, green, amber, orange, red. Same alpha as the casing. Level 0 is the
+  // casing blue. Level 5 and up have the last color.
+  --gx-level-0: rgba(44, 112, 255, 0.55);
+  --gx-level-1: rgba(0, 166, 166, 0.55);
+  --gx-level-2: rgba(34, 168, 64, 0.55);
+  --gx-level-3: rgba(232, 168, 0, 0.55);
+  --gx-level-4: rgba(245, 110, 20, 0.55);
+  --gx-level-5: rgba(225, 40, 40, 0.55);
+  // The solid ring of an element with a level: the opaque level color. A blue
+  // ring in a band of another hue mixes into a muddy third color.
+  --gx-level-ring-0: rgb(44, 112, 255);
+  --gx-level-ring-1: rgb(0, 166, 166);
+  --gx-level-ring-2: rgb(34, 168, 64);
+  --gx-level-ring-3: rgb(232, 168, 0);
+  --gx-level-ring-4: rgb(245, 110, 20);
+  --gx-level-ring-5: rgb(225, 40, 40);
   --gx-select-fill: rgba(255, 165, 0, 0.15); // wash inside a selected node's border
   --gx-mark: rgb(251 191 36); // hover / marked rows
   --gx-mark-soft: rgba(251, 191, 36, 0.1);
@@ -2219,6 +2236,18 @@ svg:not([data-gx-dark]) rect.gx-sheet {
 
   #right-panel.visible {
     box-shadow: -6px 0 0 -2px #111111;
+  }
+}
+
+// The level of an element after presses of `s` / `p` (SelectionCasing.markLevels
+// writes data-gx-level on the element, and on the halo of an arrow). Only the
+// casing band and the solid ring change: every casing rule (the node band, the
+// arrow halo, the arrowhead stroke) reads --gx-select-casing, the ring reads
+// --gx-select, and an element inherits both from its group.
+@for $level from 0 through 5 {
+  [data-gx-level="#{$level}"] {
+    --gx-select-casing: var(--gx-level-#{$level});
+    --gx-select: var(--gx-level-ring-#{$level});
   }
 }
 

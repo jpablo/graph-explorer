@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.state
 
-import com.raquo.airstream.core.EventStream
+import com.raquo.airstream.core.{EventStream, Signal}
 import com.raquo.airstream.state.Var
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.backends.mermaid.effectiveEdgeMarkers
@@ -25,6 +25,11 @@ trait DiagramSelectionOps:
 
   private val selectionV: Var[Selection] = Var(ElementIds())
 
+  /** The levels of the presses of `s` and `p` (see [[SelectionLevels]]). Only `selectRelated` writes levels. Any
+    * other write of the selection clears them.
+    */
+  private val levelsV: Var[SelectionLevels] = Var(SelectionLevels.empty)
+
   val editingElementV = Var[Option[ElementId]](None)
 
   object selection:
@@ -41,6 +46,30 @@ trait DiagramSelectionOps:
           )
         .distinct
         .changes
+
+    /** The level of each element of the selection that has one (see [[SelectionLevels]]). The levels show only while
+      * the selection is the one that they belong to.
+      */
+    val levels: Signal[Map[ElementId, Int]] =
+      selectionV.signal
+        .combineWith(levelsV.signal)
+        .map((sel, lv) => if lv.ownedBy(sel) then lv.elements else Map.empty[ElementId, Int])
+        .distinct
+
+    /** The levels of the selection `sel`: the levels of the last press, or level 0 for each element when a
+      * different change of the selection came after the press.
+      */
+    private def levelsOf(sel: Selection, cells: CellSelection): SelectionLevels =
+      val lv = levelsV.now()
+      if lv.ownedBy(sel) then lv
+      else SelectionLevels(sel, sel.ids.iterator.map(id => (id: ElementId) -> 0).toMap, cells.cells.map(_ -> 0).toMap)
+
+    /** Write the selection and its levels in one transaction. */
+    private def setWithLevels(sel: Selection, levels: Map[ElementId, Int], cellLevels: Map[SelectedCell, Int]): Unit =
+      Var.set(
+        selectionV -> sel,
+        levelsV    -> SelectionLevels(sel, levels.filter((id, _) => sel.contains(id)), cellLevels)
+      )
 
     /** Select the successors or the predecessors of the selection.
       *
@@ -62,24 +91,52 @@ trait DiagramSelectionOps:
 
       val visibleSubGraph: ViewerGraph = fullGraphNow().removeElements(hiddenElements.now())
       val cells                        = cellSelectionV.now()
+      val current                      = selection.now()
+      val base                         = levelsOf(current, cells)
       val (withPort, portless) =
         cells.cells.partitionMap(c => recordCells.portIn(visibleSubGraph, c).map(WalkEnd.Cell(c, _)).toLeft(c.nodeId))
       if withPort.isEmpty then
-        val relatedSubGraph: ViewerGraph = selector(visibleSubGraph, selection.now())
-        selection.add(relatedSubGraph.nodeIds ++ relatedSubGraph.arrowIds)
+        val relatedSubGraph: ViewerGraph = selector(visibleSubGraph, current)
+        val newSel                       = current ++ relatedSubGraph.nodeIds ++ relatedSubGraph.arrowIds
+        if newSel.size > current.size then
+          // The levels of the nodes come from rounds of the direct step: a press is one round, and Shift+S is all
+          // the rounds. `allSuccessorsGraph` has no depth.
+          val start = current.nodeIds.iterator.map(n => n -> base.elements.getOrElse(n, 0)).toMap
+          val nodes = SelectionLevels.nodeLevels(visibleSubGraph, start, outgoing, transitive)
+          val added = (newSel -- current).ids.iterator.flatMap: id =>
+            val level = id match
+              case n: NodeId  => nodes.get(n)
+              case a: ArrowId => SelectionLevels.arrowLevel(visibleSubGraph, a, nodes, outgoing)
+              case _          => None
+            level.map((id: ElementId) -> _)
+          setWithLevels(newSel, added.toMap ++ base.elements, base.cells)
       else
-        val current = selection.now()
-        val hosts   = cells.hosts
+        val hosts = cells.hosts
         // A cell with no port has no arrows of its own: its node is the subject.
         val wholeSeeds = ((current.nodeIds -- hosts) ++ portless).toVector.map(WalkEnd.Whole(_))
-        val reached    = recordCells.walk(visibleSubGraph, withPort ++ wholeSeeds, outgoing, transitive)
-        val newCells   = (cells.cells ++ reached.cells).distinct
-        val newSel     = (current -- hosts) ++ reached.arrows ++ reached.nodes
+        def seedLevel(e: WalkEnd): Int =
+          e match
+            case WalkEnd.Whole(n) =>
+              base.elements.get(n)
+                .orElse(cells.cells.filter(_.nodeId == n).flatMap(base.cells.get).minOption)
+                .getOrElse(0)
+            case WalkEnd.Cell(c, _) => base.cells.getOrElse(c, 0)
+        val reached  = recordCells.walk(visibleSubGraph, withPort ++ wholeSeeds, outgoing, transitive, seedLevel)
+        val newCells = (cells.cells ++ reached.cells).distinct
+        val newSel   = (current -- hosts) ++ reached.arrows ++ reached.nodes
         if reached.arrows.nonEmpty then
+          // An element keeps the level that it got first: the levels of the selection win.
+          val levels: Map[ElementId, Int] =
+            reached.arrowLevels.map((a, l) => (a: ElementId) -> l) ++
+              reached.levels.collect { case (WalkEnd.Whole(n), l) => (n: ElementId) -> l } ++
+              base.elements
+          val cellLevels =
+            (reached.levels.collect { case (WalkEnd.Cell(c, _), l) => c -> l } ++ base.cells)
+              .filter((c, _) => newCells.contains(c))
           // The cells first, with their new owner: the selection write prunes the cells
           // that the new selection does not own (RecordCellOps.pruneAgainstSelection).
           cellSelectionV.set(CellSelection(newCells, newSel))
-          set(newSel)
+          setWithLevels(newSel, levels, cellLevels)
 
     def editSelectedLabel(): Unit =
       val current = now()
@@ -101,10 +158,17 @@ trait DiagramSelectionOps:
 
     def size(): Int = now().size
 
-    def toggle(ss: ElementId*): Unit = selectionV.update(ss.foldLeft(_)(_.toggle(_)))
+    def toggle(ss: ElementId*): Unit =
+      clearLevels()
+      selectionV.update(ss.foldLeft(_)(_.toggle(_)))
 
+    /** Any write of the selection but `selectRelated` clears the levels. A write of the same selection keeps them. */
     def set(ss: Selection): Unit =
+      if !levelsV.now().ownedBy(ss) then clearLevels()
       selectionV.set(ss)
+
+    private def clearLevels(): Unit =
+      if !levelsV.now().isEmpty then levelsV.set(SelectionLevels.empty)
 
     @targetName("setElementIds")
     def set1(ss: Set[? <: ElementId]): Unit =

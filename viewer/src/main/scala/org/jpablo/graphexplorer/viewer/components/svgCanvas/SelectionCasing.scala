@@ -1,6 +1,8 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
-import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
+import org.jpablo.graphexplorer.viewer.components.selection.{EdgeElement, SelectableElement}
+import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds}
+import org.jpablo.graphexplorer.viewer.state.SelectionLevels
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
 import org.scalajs.dom
 
@@ -180,6 +182,25 @@ object SelectionCasing:
     casingsOf(el).foreach: c =>
       setStyle(c, "stroke-width", px(HitHaloPx))
       c.classList.remove(SelectableElement.casingOnClass)
+
+  /** The attribute that gives the casing of an element the color of its level (see `SelectionLevels`). The
+    * stylesheet sets `--gx-select-casing` for each value, so every casing rule follows.
+    */
+  val levelAttr = "data-gx-level"
+
+  /** Mark the svg element of each element in `levels` with its level, and remove the marks of the other elements.
+    * The halo of an edge is marked too: in Mermaid it is a SIBLING of the link, and it inherits nothing from it.
+    *
+    * @param query the svg elements of some ids (see `SelectableElement.query`)
+    */
+  def markLevels(root: dom.Element, levels: Map[ElementId, Int], query: ElementIds => Seq[SelectableElement]): Unit =
+    root.querySelectorAllT[dom.Element](s"[$levelAttr]").foreach(_.removeAttribute(levelAttr))
+    levels.groupMap((_, level) => SelectionLevels.mark(level))(_._1).foreach: (mark, ids) =>
+      query(ElementIds(ids.toSet)).foreach: e =>
+        e.ref.setAttribute(levelAttr, mark.toString)
+        e match
+          case _: EdgeElement => casingsOf(e.ref).foreach(_.setAttribute(levelAttr, mark.toString))
+          case _              => ()
 
   /** A client-px length, written for an element that carries
     * `vector-effect: non-scaling-stroke`. */

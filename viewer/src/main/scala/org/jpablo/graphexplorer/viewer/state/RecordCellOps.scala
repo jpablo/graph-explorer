@@ -51,8 +51,18 @@ enum WalkEnd derives CanEqual:
   case Whole(node: NodeId)
   case Cell(cell: SelectedCell, port: String)
 
-/** What a walk over cells and nodes reached: the arrows, the whole nodes, and the cells. */
-final case class CellWalk(arrows: Set[ArrowId], nodes: Set[NodeId], cells: Vector[SelectedCell])
+/** What a walk over cells and nodes reached: the arrows, the whole nodes, and the cells.
+  *
+  * @param levels      the level of each end that the walk saw, the seeds included (see [[SelectionLevels]])
+  * @param arrowLevels the level of each arrow of `arrows`: the level of the end that the walk went from
+  */
+final case class CellWalk(
+    arrows:      Set[ArrowId],
+    nodes:       Set[NodeId],
+    cells:       Vector[SelectedCell],
+    levels:      Map[WalkEnd, Int] = Map.empty,
+    arrowLevels: Map[ArrowId, Int] = Map.empty
+)
 
 /** Node-local box of one cell (gv frame: centre origin, y-up, points). */
 final case class RecordCellBox(
@@ -578,10 +588,18 @@ trait RecordCellOps:
       *
       * @param outgoing   true to walk along the arrows (successors), false to walk against them (predecessors)
       * @param transitive false for one step, true for all the steps
+      * @param seedLevel  the level of each seed. Each step is one round: an end that the round reaches first gets the
+      *                   smallest level plus 1 of the ends that the round went from (see [[SelectionLevels]]).
       * @return the arrows and the ends that the walk reached. A seed is in the result only when the walk reaches it
       *         again.
       */
-    def walk(g: ViewerGraph, seeds: Vector[WalkEnd], outgoing: Boolean, transitive: Boolean): CellWalk =
+    def walk(
+        g:          ViewerGraph,
+        seeds:      Vector[WalkEnd],
+        outgoing:   Boolean,
+        transitive: Boolean,
+        seedLevel:  WalkEnd => Int = _ => 0
+    ): CellWalk =
       def near(a: Arrow): (NodeId, ArrowPort) =
         if outgoing then (a.source, a.drawnSourceArrowPort) else (a.target, a.drawnTargetArrowPort)
       def far(a: Arrow): (NodeId, ArrowPort) =
@@ -606,23 +624,32 @@ trait RecordCellOps:
       val reached = scala.collection.mutable.LinkedHashSet.empty[WalkEnd]
       var visited = seeds.toSet
       var front   = seeds
+      var levels  = seeds.map(s => s -> seedLevel(s)).toMap
+      val arrowLevels = scala.collection.mutable.Map.empty[ArrowId, Int]
       while front.nonEmpty do
-        val next = Vector.newBuilder[WalkEnd]
+        val next  = Vector.newBuilder[WalkEnd]
+        val round = scala.collection.mutable.Map.empty[WalkEnd, Int]
         for
           from <- front
           a    <- arrowsFrom(from)
         do
           arrows += a.id
+          val level = levels(from)
+          arrowLevels.updateWith(a.id)(l => Some(l.fold(level)(math.min(_, level))))
           val e = endAt(a)
           reached += e
+          if !levels.contains(e) then round.updateWith(e)(l => Some(l.fold(level + 1)(math.min(_, level + 1))))
           if !visited.contains(e) then
             visited += e
             next += e
+        levels = levels ++ round
         front = if transitive then next.result() else Vector.empty
       CellWalk(
         arrows.result(),
         reached.iterator.collect { case WalkEnd.Whole(n) => n }.toSet,
-        reached.iterator.collect { case WalkEnd.Cell(c, _) => c }.toVector
+        reached.iterator.collect { case WalkEnd.Cell(c, _) => c }.toVector,
+        levels,
+        arrowLevels.toMap
       )
 
     /** The selected cell's port, tracking BOTH the selection and the graph:
