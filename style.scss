@@ -377,7 +377,8 @@ label[for ^= show-ns-kind-] {
 }
 
 .none-color-icon {
-  @apply rounded-full text-center text-neutral/75;
+  // `base-content` is the text color of the theme. It is light in a dark theme and dark in a light theme.
+  @apply rounded-full text-center text-base-content/60;
 
   &::before {
     font-size: 1.25rem;
