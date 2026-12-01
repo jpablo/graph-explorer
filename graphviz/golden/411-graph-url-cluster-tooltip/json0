@@ -1,0 +1,74 @@
+{
+  "name": "links & tips",
+  "directed": true,
+  "strict": false,
+  "URL": "https:\/\/example.com\/graph?a=1&b=2",
+  "bb": "0,0,91.031,245.6",
+  "label": "Linked graph",
+  "lheight": "0.23",
+  "lp": "45.516,12.4",
+  "lwidth": "1.04",
+  "target": "_blank",
+  "tooltip": "Graph <tip> & \"quotes\"",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_g",
+      "URL": "https:\/\/example.com\/group",
+      "bb": "10.516,88.8,80.516,237.6",
+      "label": "Group",
+      "lheight": "0.23",
+      "lp": "45.516,225.2",
+      "lwidth": "0.50",
+      "target": "_blank",
+      "tooltip": "About the group",
+      "_gvid": 0,
+      "nodes": [
+        1,2
+      ],
+      "edges": [
+        0
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "45.516,186.8",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "45.516,114.8",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "c",
+      "URL": "https:\/\/example.com\/c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "45.516,42.8",
+      "tooltip": "node c",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 2,
+      "pos": "e,45.516,132.9 45.516,168.5 45.516,161.21 45.516,152.53 45.516,144.34"
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 3,
+      "pos": "e,45.516,60.904 45.516,96.497 45.516,89.207 45.516,80.526 45.516,72.336"
+    }
+  ]
+}

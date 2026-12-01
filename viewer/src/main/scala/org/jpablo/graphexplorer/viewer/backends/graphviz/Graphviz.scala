@@ -223,6 +223,32 @@ object Graphviz:
           case Array(Some(x), Some(y)) => g.setAttribute(s"data-gx-$name", s"$x,${-y}")
           case _                       => ()
 
+  /** The selector of the sheet of a Graphviz drawing, from the root group `g.graph`.
+    *
+    * Graphviz draws the sheet (the polygon of the background) first in the root group. A graph with a `URL`, an
+    * `href` or a `tooltip` puts the sheet and the graph label in a link: `<g id="a_graph0"><a …><polygon …/>…</a></g>`
+    * (`emit_page` in `lib/common/emit.c`). The link of a group or of a node is one level lower, in its own group.
+    */
+  val sheetSelector = ":scope > polygon, :scope > g > a > polygon"
+
+  /** The sheet of the drawing with the root group `graph`, if any (see [[sheetSelector]]). */
+  def sheetOf(graph: dom.Element): Option[dom.Element] =
+    Option(graph.querySelector(sheetSelector))
+
+  /** The child of the root group `graph` that holds the sheet: the sheet, or the group of the link of the graph. */
+  def sheetBlockOf(graph: dom.Element): Option[dom.Element] =
+    sheetOf(graph).flatMap: sheet =>
+      if sheet.parentNode eq graph then Some(sheet)
+      else Option(sheet.parentNode).flatMap(a => Option(a.parentNode)).collect { case g: dom.Element => g }
+
+  /** True when `link` is the link of the graph, around the sheet and the graph label (see [[sheetSelector]]). A
+    * click there is a click on the background of the drawing.
+    */
+  def isGraphLink(link: dom.Element): Boolean =
+    Option(link.parentNode).flatMap(g => Option(g.parentNode)).exists:
+      case root: dom.Element => root.classList.contains("graph") && sheetBlockOf(root).exists(_ eq link.parentNode)
+      case _                 => false
+
   /** The attribute of the root group that keeps the name of the graph (see [[hideGraphName]]). */
   val graphNameAttr = "data-gx-graph-name"
 

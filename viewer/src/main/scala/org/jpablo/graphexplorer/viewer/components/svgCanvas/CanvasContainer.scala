@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
 import com.raquo.laminar.nodes.ChildNode
+import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.{Commands, toSvgPoint}
 import org.jpablo.graphexplorer.viewer.components.selection.GraphvizSelectionStrategy
@@ -121,11 +122,13 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
     // canvas cancels the link, so that the window stays on the diagram. The
     // event continues to bubble, and the selection does not change.
     // A click with the command key (⌘ on a Mac, Ctrl on other platforms)
-    // opens the link in the browser of the system.
+    // opens the link in the browser of the system. The link of the graph
+    // holds the sheet (see `Graphviz.sheetSelector`): a click there is a click
+    // on the background, also with the command key.
     onClick --> { ev =>
       LinkBadges.svgLinkOf(ev.target).foreach: link =>
         ev.preventDefault()
-        if Platform.commandKey(ev.metaKey, ev.ctrlKey, Platform.isMac) then
+        if Platform.commandKey(ev.metaKey, ev.ctrlKey, Platform.isMac) && !Graphviz.isGraphLink(link) then
           LinkBadges.linkUrl(link).foreach(state.openLink)
     },
     // The URL of the linked element under the pointer, as a browser shows it.

@@ -166,6 +166,25 @@ class CanvasLinkSpec extends FunSuite with TestHelpers with LoggedChecks with Ca
         check(opened.isEmpty && external.isEmpty, s"a plain click opened the link: window.open=$opened shell=$external")
 
   // ---------------------------------------------------------------------------
+  // The link of the graph. A graph with a URL or a tooltip puts its sheet and its label in a link (emit_page in
+  // Graphviz). A click on the sheet is a click on the background of the drawing.
+  // ---------------------------------------------------------------------------
+
+  test("a click on the sheet of a graph with a URL does not follow the link, and a command-click opens nothing"):
+    val a = NodeId("a")
+    withCanvas(s"""digraph { tooltip="About"; URL="$link"; a -> b }""", a): canvas =>
+      afterMicrotasks:
+        val sheet = Option(canvas.svg.querySelector("g.graph > g > a > polygon"))
+        check(sheet.isDefined, s"precondition: the sheet is not in the link of the graph: ${canvas.svg.outerHTML.take(600)}")
+        check(clickPrevented(sheet.get), "a click on the sheet followed the link of the graph")
+        var prevented = false
+        var external  = Vector.empty[String]
+        val opened = recordWindowOpen:
+          external = recordOpenExternal { prevented = clickPrevented(sheet.get, command = true) }
+        check(prevented, "a command-click on the sheet followed the link of the graph in the app window")
+        check(opened.isEmpty && external.isEmpty, s"a command-click on the sheet opened a link: window.open=$opened shell=$external")
+
+  // ---------------------------------------------------------------------------
   // The focus after a click on a linked element.
   // ---------------------------------------------------------------------------
 

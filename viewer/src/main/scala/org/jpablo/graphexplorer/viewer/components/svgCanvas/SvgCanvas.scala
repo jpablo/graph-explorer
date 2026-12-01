@@ -7,7 +7,7 @@ import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, 
 import org.jpablo.graphexplorer.viewer.domUtils.SvgUtils.getTranslate
 import org.jpablo.graphexplorer.gxcore.layout.BendPath
 import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
-import org.jpablo.graphexplorer.viewer.backends.graphviz.BendRender
+import org.jpablo.graphexplorer.viewer.backends.graphviz.{BendRender, Graphviz}
 import org.jpablo.graphexplorer.viewer.components.toSvgPoint
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementId, ElementIds, GroupId, GroupMemberId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.mouseActions.*
@@ -221,10 +221,12 @@ def SvgCanvas(
       case _ => None
 
   /** True when `el` is the background of the drawing: the svg, or a shape of the root group of the drawing (the sheet
-    * of Graphviz). A control on the canvas is not.
+    * of Graphviz and the graph label). A control on the canvas is not. A graph with a `URL`, an `href` or a `tooltip`
+    * has its sheet and its label in a link (see `Graphviz.sheetSelector`): a shape in that link is the background too.
     */
   def onBackground(el: dom.Element): Boolean =
-    (el eq rawSvg.ref) || ((el.parentNode eq mainGroup) && !el.tagName.equalsIgnoreCase("g"))
+    (el eq rawSvg.ref) || ((el.parentNode eq mainGroup) && !el.tagName.equalsIgnoreCase("g")) ||
+      Graphviz.sheetBlockOf(mainGroup).exists(b => !(b eq el) && b.contains(el))
 
   /** A click on the node or the group `id`: the selection rule of a click (Shift adds or removes the element). */
   def clickOn(id: GroupMemberId, shift: Boolean): Unit =

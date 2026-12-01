@@ -80,7 +80,8 @@ object NestedGroupBoxes:
             Option(e.querySelector("title")).flatMap(t => result.groupLabels.get(t.textContent)).exists(_.empty)
           val boxes = result.svg.ref.querySelectorAll("g.graph > g.cluster").toSeq.collect { case e: dom.Element => e }
             .filterNot(e => have.contains(e.id) || isEmpty(e))
-          val anchor = main.querySelectorAll(":scope > g.cluster").toSeq.lastOption.orElse(Option(main.querySelector(":scope > polygon")))
+          // The copies go after the last box, or else after the sheet (also in the link of the graph).
+          val anchor = main.querySelectorAll(":scope > g.cluster").toSeq.lastOption.orElse(Graphviz.sheetBlockOf(main))
           var after  = anchor.orNull
           boxes.foreach: box =>
             val copy = main.ownerDocument.importNode(box, true).asInstanceOf[dom.Element]

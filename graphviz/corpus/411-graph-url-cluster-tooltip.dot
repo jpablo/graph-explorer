@@ -1,0 +1,14 @@
+digraph "links & tips" {
+  URL="https://example.com/graph?a=1&b=2";
+  target="_blank";
+  tooltip="Graph <tip> & \"quotes\"";
+  label="Linked graph";
+  subgraph cluster_g {
+    label="Group";
+    tooltip="About the group";
+    URL="https://example.com/group";
+    a; b;
+  }
+  c [URL="https://example.com/c", tooltip="node c"];
+  a -> b -> c;
+}

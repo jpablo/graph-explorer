@@ -1650,7 +1650,9 @@ svg {
 
       // The canvas code sets the scale origin of the drawing group inline
       // (`CanvasRoot.centerScaleOrigin`), for DOT and for Mermaid.
-      g#graph0 {
+      // Graphviz names the root group by the `id` of the graph, and `graph0` only when the graph has no `id`. The
+      // class `graph` matches the root group in both cases. `:is()` keeps the specificity of `g#graph0`.
+      g:is(#graph0, .graph) {
         .node {
           ellipse, polygon, path {
             pointer-events: all;

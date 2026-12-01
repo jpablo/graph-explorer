@@ -91,9 +91,11 @@ class ClusterLabelSpec extends FunSuite with TestHelpers with LoggedChecks with 
     * of Graphviz, and the svg must show all of it.
     */
   private def sheetFaults(canvas: TestCanvas): Seq[String] =
-    Option(canvas.svg.querySelector("g.graph > polygon")).map(boxOf).fold(Seq("the drawing has no sheet")): sheet =>
-      val parts = canvas.box.querySelectorAll("g.cluster polygon, g.cluster path, g.cluster text").toSeq.collect { case e: dom.Element => e }
-      parts.map(boxOf).filterNot(inside(_, sheet)).map(b => s"the part ${fmt(b)} is not on the sheet ${fmt(sheet)}")
+    // A graph with a URL or a tooltip has its sheet in a link (emit_page in Graphviz).
+    Option(canvas.svg.querySelector("g.graph > polygon, g.graph > g > a > polygon")).map(boxOf)
+      .fold(Seq("the drawing has no sheet")): sheet =>
+        val parts = canvas.box.querySelectorAll("g.cluster polygon, g.cluster path, g.cluster text").toSeq.collect { case e: dom.Element => e }
+        parts.map(boxOf).filterNot(inside(_, sheet)).map(b => s"the part ${fmt(b)} is not on the sheet ${fmt(sheet)}")
 
   /** Freeze the diagram, and wait for the drawing of the free layout. */
   private def freeze(canvas: TestCanvas, first: NodeId): Future[Unit] =
@@ -116,6 +118,21 @@ class ClusterLabelSpec extends FunSuite with TestHelpers with LoggedChecks with 
           check(auto.isEmpty, s"precondition: the automatic layout already has a fault: ${auto.mkString("; ")}")
           freeze(canvas, NodeId("a0"))
         .map: _ =>
+          val faults = labelFaults(canvas) ++ sheetFaults(canvas)
+          check(faults.isEmpty, s"in the free layout: ${faults.mkString("; ")}")
+
+  test("in a free layout of a graph with a URL and a tooltip, the sheet holds each group box and each label"):
+    val linked = groups.replaceFirst("""digraph (\w+) \{""", """digraph $1 { tooltip="About"; URL="https://example.com";""")
+    withCanvas(linked, NodeId("a0")): canvas =>
+      canvas.state.animateLayoutChanges.set(false)
+      Waits
+        .after(300)
+        .flatMap(_ => freeze(canvas, NodeId("a0")))
+        .map: _ =>
+          check(
+            canvas.svg.querySelector("g.graph > g > a > polygon") != null,
+            s"precondition: the sheet is not in the link of the graph: ${canvas.svg.outerHTML.take(600)}"
+          )
           val faults = labelFaults(canvas) ++ sheetFaults(canvas)
           check(faults.isEmpty, s"in the free layout: ${faults.mkString("; ")}")
 

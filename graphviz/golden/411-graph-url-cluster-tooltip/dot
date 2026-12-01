@@ -1,0 +1,35 @@
+digraph "links & tips" {
+	graph [URL="https://example.com/graph?a=1&b=2",
+		bb="0,0,91.031,245.6",
+		label="Linked graph",
+		lheight=0.23,
+		lp="45.516,12.4",
+		lwidth=1.04,
+		target=_blank,
+		tooltip="Graph <tip> & \"quotes\""
+	];
+	node [label="\N"];
+	subgraph cluster_g {
+		graph [URL="https://example.com/group",
+			bb="10.516,88.8,80.516,237.6",
+			label=Group,
+			lheight=0.23,
+			lp="45.516,225.2",
+			lwidth=0.50,
+			tooltip="About the group"
+		];
+		a	[height=0.5,
+			pos="45.516,186.8",
+			width=0.75];
+		b	[height=0.5,
+			pos="45.516,114.8",
+			width=0.75];
+		a -> b	[pos="e,45.516,132.9 45.516,168.5 45.516,161.21 45.516,152.53 45.516,144.34"];
+	}
+	c	[URL="https://example.com/c",
+		height=0.5,
+		pos="45.516,42.8",
+		tooltip="node c",
+		width=0.75];
+	b -> c	[pos="e,45.516,60.904 45.516,96.497 45.516,89.207 45.516,80.526 45.516,72.336"];
+}

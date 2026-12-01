@@ -194,7 +194,8 @@ object LayoutTransition:
     * references are kept: they become the exit ghosts.
     */
   /** The background sheet: graphviz emits the graph's bounding box as a
-    * polygon directly under the root group. A Mermaid drawing has a `rect`
+    * polygon directly under the root group, or in the link of the graph
+    * (`Graphviz.sheetSelector`). A Mermaid drawing has a `rect`
     * sheet (MermaidBackend.addSheet), which the canvas puts directly under the
     * root group too.
     *
@@ -203,7 +204,8 @@ object LayoutTransition:
     * tween.
     */
   private def sheetOf(svg: dom.svg.SVG): Option[dom.Element] =
-    Option(svg.querySelector(s":scope > g > polygon, :scope > g > rect.${MermaidBackend.sheetClass}"))
+    Option(svg.querySelector(
+      s":scope > g > polygon, :scope > g.graph > g > a > polygon, :scope > g > rect.${MermaidBackend.sheetClass}"))
       .filter: sheet =>
         val r = sheet.getBoundingClientRect()
         r.width > 0 && r.height > 0

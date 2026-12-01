@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
+import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
@@ -49,12 +50,13 @@ object CanvasFit:
     *
     *   - Mermaid: the sheet that the app adds (`MermaidBackend.addSheet`). It covers the viewBox, with the padding of
     *     Mermaid.
-    *   - Graphviz: the first polygon of the root graph group. It covers the graph and its `pad`.
+    *   - Graphviz: the first polygon of the root graph group, also in the link of the graph (see
+    *     `Graphviz.sheetOf`). It covers the graph and its `pad`.
     */
   private def backgroundsOf(group: dom.svg.G): Set[dom.Element] =
     val sheets = group.querySelectorAllT[dom.Element](s"rect.${MermaidBackend.sheetClass}").toSet
     val polygon =
-      if group.classList.contains("graph") then Option(group.querySelector(":scope > polygon")) else None
+      if group.classList.contains("graph") then Graphviz.sheetOf(group) else None
     sheets ++ polygon
 
   /** The bounds of the drawing of `svg`, in the user space inside the drawing group (`CanvasRoot.mainGroup`).

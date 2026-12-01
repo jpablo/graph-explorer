@@ -312,7 +312,7 @@ object ClusterLabelRoom:
           root.setAttribute("viewBox", s"${BendRender.fmt(vx)} ${BendRender.fmt(vy)} ${BendRender.fmt(nextW)} ${BendRender.fmt(nextH)}")
           scaleLength(root, "width", nextW / w)
           scaleLength(root, "height", nextH / h)
-          Option(graph.querySelector(":scope > polygon")).foreach: polygon =>
+          Graphviz.sheetOf(graph).foreach: polygon =>
             val corners = Vector(Vec(next.x0, next.y1), Vec(next.x0, next.y0), Vec(next.x1, next.y0), Vec(next.x1, next.y1), Vec(next.x0, next.y1))
             polygon.setAttribute("points", corners.map(p => s"${BendRender.fmt(p.x)},${BendRender.fmt(p.y)}").mkString(" "))
 

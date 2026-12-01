@@ -1,0 +1,4 @@
+digraph G {
+  tooltip="About this graph";
+  a -> b;
+}

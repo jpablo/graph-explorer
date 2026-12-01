@@ -1,0 +1,56 @@
+{
+  "name": "links & tips",
+  "directed": true,
+  "strict": false,
+  "URL": "https:\/\/example.com\/graph?a=1&b=2",
+  "bb": "0 0 91 246",
+  "label": "Linked graph",
+  "target": "_blank",
+  "tooltip": "Graph <tip> & \"quotes\"",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_g",
+      "URL": "https:\/\/example.com\/group",
+      "label": "Group",
+      "target": "_blank",
+      "tooltip": "About the group",
+      "_gvid": 0,
+      "nodes": [
+        1,2
+      ],
+      "edges": [
+        0
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 2,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "c",
+      "URL": "https:\/\/example.com\/c",
+      "label": "\\N",
+      "tooltip": "node c"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 2
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 3
+    }
+  ]
+}

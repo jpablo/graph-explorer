@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import org.jpablo.graphexplorer.gxcore.layout.BendPath.{NodeShape, Vec}
 import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
-import org.jpablo.graphexplorer.viewer.backends.graphviz.BendRender
+import org.jpablo.graphexplorer.viewer.backends.graphviz.{BendRender, Graphviz}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.ArrowPosition
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.components.toSvgPoint
@@ -233,7 +233,8 @@ object NodeDrag:
     *
     * A place `(x, y)` of the layout is the point `(x - ox, oy - y)` of the SVG, for the offset `(ox, oy)` of the
     * layout. The layer goes after the background of the graph and before the first element, so that the background
-    * does not hide it.
+    * does not hide it. The group of the link of the graph holds the background (see `Graphviz.sheetSelector`), so the
+    * layer goes after that group.
     */
   private def gridLayer(mainGroup: dom.svg.G, offset: (Double, Double), pxPerUnit: Double): dom.Element =
     val g       = ManualLayoutOps.GridPt
@@ -268,7 +269,9 @@ object NodeDrag:
     rect.setAttribute("height", (box.height + 2 * margin).toString)
     rect.setAttribute("fill", s"url(#$patternId)")
     layer.appendChild(rect)
-    val firstElement = (0 until mainGroup.children.length).map(mainGroup.children.item).find(_.tagName.equalsIgnoreCase("g"))
+    val sheetBlock   = Graphviz.sheetBlockOf(mainGroup)
+    val firstElement = (0 until mainGroup.children.length).map(mainGroup.children.item)
+      .find(c => c.tagName.equalsIgnoreCase("g") && !sheetBlock.exists(_ eq c))
     mainGroup.insertBefore(layer, firstElement.orNull)
     layer
 

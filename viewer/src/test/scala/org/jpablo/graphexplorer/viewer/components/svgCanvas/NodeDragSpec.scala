@@ -400,6 +400,34 @@ class NodeDragSpec extends FunSuite with TestHelpers with LoggedChecks with Canv
       same(canvas.state.selection.now(), ElementIds.from(group.get), "the drag of the group box did not select the group")
       Future.unit
 
+  // A graph with a URL or a tooltip puts its sheet in a link (emit_page in Graphviz). A press on the sheet is still a
+  // press on the background, and the snap grid goes above the sheet.
+  test("a drag of the background of a group box moves the group also when the graph has a URL and a tooltip"):
+    val linked = dot.replace("digraph G {", """digraph G { tooltip="About"; URL="https://example.com";""")
+    withFreeCanvas(linked, a): canvas =>
+      val sheetLink = Option(canvas.box.querySelector("g.graph > g > a > polygon")).map(_.parentNode.parentNode)
+      check(sheetLink.isDefined, s"precondition: the sheet is not in the link of the graph: ${canvas.svg.outerHTML.take(600)}")
+      val (a0, b0) = (point(canvas, a), point(canvas, b))
+      dragGroup(canvas, onGroupBackground(canvas), -30, 20)()
+      val (a1, b1) = (point(canvas, a), point(canvas, b))
+      check(a1 != a0, "a drag of the background of the group box did not move the member a")
+      near(b1.x - b0.x, a1.x - a0.x, "the x move of the member b")
+      near(b1.y - b0.y, a1.y - a0.y, "the y move of the member b")
+      Future.unit
+
+  test("the snap grid of a drag is above the sheet also when the graph has a URL and a tooltip"):
+    val linked = dot.replace("digraph G {", """digraph G { tooltip="About"; URL="https://example.com";""")
+    withFreeCanvas(linked, a): canvas =>
+      val sheetLink = Option(canvas.box.querySelector("g.graph > g > a > polygon")).map(_.parentNode.parentNode)
+      check(sheetLink.isDefined, s"precondition: the sheet is not in the link of the graph: ${canvas.svg.outerHTML.take(600)}")
+      var gridAfterSheet = Option.empty[Boolean]
+      drag(canvas, c, 30, 20):
+        val grid = Option(canvas.box.querySelector(s"g.${NodeDrag.GridClass}"))
+        check(grid.isDefined, "precondition: the drag shows no snap grid")
+        gridAfterSheet = Some(grid.get.previousElementSibling eq sheetLink.get)
+      check(gridAfterSheet.contains(true), "the snap grid is not just after the link of the sheet: the sheet hides it")
+      Future.unit
+
   test("a drag of the label of a group box in a free layout moves all the nodes of the group"):
     withFreeCanvas(dot, a): canvas =>
       val label = Option(groupBox(canvas).querySelector("text"))
@@ -713,6 +741,22 @@ class NodeDragSpec extends FunSuite with TestHelpers with LoggedChecks with Canv
       check(!layoutOf(canvas).hasPositions, s"a drag of an automatic diagram stored positions: ${layoutOf(canvas)}")
       Waits.settle(freezeOffer(canvas).isDefined, timeoutMs = 1000).map: _ =>
         check(freezeOffer(canvas).isDefined, "a drag from the border of a group box did not offer Freeze")
+
+  // A graph with a URL or a tooltip puts its sheet in a link (emit_page in Graphviz). The box of a nested group, that
+  // the app adds to the free layout, must go after that link: before it, the sheet hides the box.
+  test("in a free layout of a graph with a URL and a tooltip, each group box is above the sheet"):
+    val linked = nested.replace("digraph G {", """digraph G { tooltip="About"; URL="https://example.com";""")
+    withFreeCanvas(linked, NodeId("x")): canvas =>
+      val main      = canvas.svg.querySelector("g.graph")
+      val sheetLink = Option(main.querySelector(":scope > g > a > polygon")).map(_.parentNode.parentNode)
+      check(sheetLink.isDefined, s"precondition: the sheet is not in the link of the graph: ${main.outerHTML.take(600)}")
+      val children = main.children.toSeq
+      val sheetAt  = children.indexWhere(_ eq sheetLink.get)
+      val boxes    = children.zipWithIndex.filter((e, _) => e.classList.contains("cluster"))
+      check(boxes.size == 2, s"precondition: the free layout has not 2 group boxes: ${boxes.map(_._1.id)}")
+      boxes.foreach: (box, at) =>
+        check(at > sheetAt, s"the group box ${box.id} is before the link of the sheet: the sheet hides it")
+      Future.unit
 
   // Found on 2026-11-28. `neato` draws the free layout, and it draws only the top-level group boxes. After Freeze, a
   // group in a group had no box. Each group box shows in a free layout, and the box of a parent holds the box of
