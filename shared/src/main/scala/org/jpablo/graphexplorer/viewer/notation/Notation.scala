@@ -113,7 +113,7 @@ object Notation:
     * `TypeHierarchy.notation` while `TypeHierarchy` was not ready, and it held `null` when code used `TypeHierarchy`
     * before `Notation`.
     */
-  lazy val all: Seq[Notation] = Seq(TypeHierarchy.notation)
+  lazy val all: Seq[Notation] = Seq(TypeHierarchy.notation, CallGraph.notation)
 
   def byId(id: String): Option[Notation] = all.find(_.id == id)
 

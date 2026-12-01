@@ -1,6 +1,6 @@
 # Plan: notations and their extractors
 
-Status: in progress, on the branch `worktree-diagram-notations`. Steps 1 to 7 of section 3 are done (2026-11-29). The gallery has three type hierarchy examples (`viewer/src/main/resources/examples/notations/`). Decision: `docs/adr/0006-a-notation-gives-each-element-a-kind.md`. Terms: `CONTEXT.md`. Research: `docs/research/code-diagram-notations.md`, with its notes in `docs/research/code-diagram-notations-notes/`.
+Status: in progress. The type hierarchy (steps 1 to 7 of section 3) merged with PR 82. The call graph (section 4) is on the branch `call-graph-notation` (2026-12-01). The gallery has three type hierarchy examples and one call graph example (`viewer/src/main/resources/examples/notations/`). Decision: `docs/adr/0006-a-notation-gives-each-element-a-kind.md`. Terms: `CONTEXT.md`. Research: `docs/research/code-diagram-notations.md`, with its notes in `docs/research/code-diagram-notations-notes/`.
 
 ## 1. Goal
 
@@ -17,7 +17,7 @@ Graph Explorer makes four predefined notations: architecture, type hierarchy, ca
 | D5. Engine | The `dot` port for all notations. Decide on elkjs later, when string diagrams with many ports show a real problem. |
 | D6. Mermaid | Stay on mermaid 11.12.0. The first version targets DOT only. An upgrade to Mermaid 12 is a separate task. |
 | D7. Legend | The app draws it as an overlay (ADR 0006). |
-| D8. Scala compiler data | SemanticDB (selected 2026-11-29, after the spike in `docs/research/d8-tasty-query-vs-semanticdb.md`). It works with each Scala version of a project and needs no classpath. Decide again for the call graph, because tasty-query gives typed method bodies. |
+| D8. Scala compiler data | Type hierarchy: SemanticDB (selected 2026-11-29, after the spike in `docs/research/d8-tasty-query-vs-semanticdb.md`). It works with each Scala version of a project and needs no classpath. Call graph: TASTy, read by a TASTy inspector that gx runs with scala-cli (selected 2026-12-01). SemanticDB gives no caller of a reference. tasty-query reads only the TASTy of its own Scala version or older. scala-cli gets the `scala3-tasty-inspector` of the version of the TASTy files, so each Scala 3 version works. The cost: scala-cli and the class path of the project at the time of the extract, and some seconds for each run. The inspector comes from `scripts/callgraph/` of dspy4s. |
 | D9. Other languages | Finish the Scala path first. Then call `ast-grep outline --json` as a subprocess. |
 | D10. Extracted diagrams | A DOT file that the library marks `locked`. Each run writes it again (ADR 0006). |
 | D11. View limits | None in the first version. Thus the `more` kind of the research proposal is not in the first version. |
@@ -37,6 +37,22 @@ The type hierarchy is the first notation, end to end. UML gives its meaning, com
 
 After the type hierarchy: the call graph, the architecture notation at the module level, and the string diagram.
 
-## 4. Open questions
+## 4. The call graph
+
+1. Done: the call graph notation (`shared/.../notation/CallGraph.scala`), from the proposal of the research with three changes:
+   - The node kind `value` (a val, a lazy val or a var) is new, because the TASTy facts tell a def from a val, and a read of a val is a reference.
+   - The arrow kind `dispatch` (from a base to an override, dashed with a hollow head) is new. The extractor draws one arrow from a base to each override, as the dspy4s tool does, and not one dynamic arrow from each caller to each override. Thus the view stays small, and it shows why a caller can run an override. The modifier `certainty="dynamic"` stays for other extractors.
+   - The group kinds are `package`, `type` and `file`. The kinds `more` (D11) and the `external` group are not in the first version. The modifiers `count` and `synthetic` are not in the first version, because the look of a modifier is fixed, and these looks need the value. The tooltip of an arrow gives the number of references.
+2. Done: `gx extract <file> --notation call-graph --tasty <dirs> --classpath <file> [--package P] [--focus M] [--callers N|all] [--callees N|all]` (`gx-core/jvm/.../extract/`). gx reads the Scala version in the headers of the TASTy files, runs the inspector (`CallGraphInspectorScript`) with scala-cli, and makes the view (`CallGraphView`). The default view is the focus, all its callers, and its direct callees. The ids are the names that a person writes.
+3. Done: a gallery example, from the TASTy files of `shared` and `gx-core` (`call-graph-graph-explorer.dot`).
+
+Not in the first version:
+
+- The overloads of a member are one node, because they have one full name. A call from one overload to an other looks like a recursion.
+- The inspector does not tell a call from a use as a function value, so it writes no `certainty="reference"`.
+- A statement in the body of a class or an object (not in a member) has no caller, so the view does not show it.
+- sbt 2 prints its class path as file references. A user of sbt 2 writes the paths with a task (`nativeImageClasspath` in `build.sbt` is an example).
+
+## 5. Open questions
 
 - How does a Mermaid source name its notation?

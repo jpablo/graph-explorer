@@ -50,6 +50,9 @@ object GxHome:
   /** `$GX_HOME/runtime`: the control file, the socket, the audit log. */
   def runtimeDir(gxHome: Path): Path = gxHome.resolve("runtime")
 
+  /** `$GX_HOME/cache`: files that gx can make again, for example the TASTy inspector of `gx extract`. */
+  def cacheDir(gxHome: Path): Path = gxHome.resolve("cache")
+
   /** `$GX_HOME/library/metadata`: one JSON file for each diagram (plan §3).
     *
     * It is beside `diagrams/`, the old records. The migration makes it, and

@@ -1,0 +1,117 @@
+// The call graph notation (ADR 0006): gx extract --notation call-graph made this file from the TASTy files of the
+// shared and gx-core modules of Graph Explorer, with --focus ElementFacts.arrowText. The gx_ parameters of the run are
+// not in this copy. Each node and arrow names its kind, and the app draws the look of the kind.
+digraph "call-graph" {
+  notation="call-graph"
+  label="Calls of org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText"
+  labelloc="t"
+  subgraph "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes" {
+    kind="package"
+    label="org.jpablo.graphexplorer.viewer.formats.dot.attributes"
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute" {
+      kind="type"
+      label="trait DotAttribute"
+      "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.appliesWhenOn" [label="appliesWhenOn" kind="function" tooltip="org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.appliesWhenOn at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributeEnum.scala:29"]
+      "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.attrId" [label="attrId" kind="function" truncated="true" tooltip="org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.attrId at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributeEnum.scala:10"]
+      "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.optionAppliesWhenOn" [label="optionAppliesWhenOn" kind="function" tooltip="org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.optionAppliesWhenOn at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributeEnum.scala:35"]
+    }
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts" {
+      kind="type"
+      label="object ElementFacts"
+      "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText" [label="arrowText" kind="value" focus="true" tooltip="org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:1061"]
+      "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.nonEmpty" [label="nonEmpty" kind="function" truncated="true" tooltip="org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.nonEmpty at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:1056"]
+    }
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontColor" {
+      kind="type"
+      label="object FontColor"
+      "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontColor.appliesWhenOn" [label="appliesWhenOn" kind="function" tooltip="org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontColor.appliesWhenOn at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:191"]
+    }
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontName" {
+      kind="type"
+      label="object FontName"
+      "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontName.appliesWhenOn" [label="appliesWhenOn" kind="function" tooltip="org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontName.appliesWhenOn at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:201"]
+    }
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontSize" {
+      kind="type"
+      label="object FontSize"
+      "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontSize.appliesWhenOn" [label="appliesWhenOn" kind="function" tooltip="org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontSize.appliesWhenOn at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:213"]
+    }
+  }
+  subgraph "cluster_org.jpablo.graphexplorer.viewer.settings" {
+    kind="package"
+    label="org.jpablo.graphexplorer.viewer.settings"
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.settings.EngineRow" {
+      kind="type"
+      label="object EngineRow"
+      "org.jpablo.graphexplorer.viewer.settings.EngineRow.effect" [label="effect" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.EngineRow.effect at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/EngineRow.scala:30"]
+      "org.jpablo.graphexplorer.viewer.settings.EngineRow.offersEngines" [label="offersEngines" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.EngineRow.offersEngines at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/EngineRow.scala:19"]
+      "org.jpablo.graphexplorer.viewer.settings.EngineRow.shows" [label="shows" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.EngineRow.shows at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/EngineRow.scala:26"]
+    }
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.settings.NewNodeShapes" {
+      kind="type"
+      label="object NewNodeShapes"
+      "org.jpablo.graphexplorer.viewer.settings.NewNodeShapes.offered" [label="offered" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.NewNodeShapes.offered at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/NewNodeShapes.scala:38"]
+    }
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.settings.Rule" {
+      kind="type"
+      label="trait Rule"
+      "org.jpablo.graphexplorer.viewer.settings.Rule.&&" [label="&&" kind="function" truncated="true" tooltip="org.jpablo.graphexplorer.viewer.settings.Rule.&& at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Rule.scala:163"]
+      "org.jpablo.graphexplorer.viewer.settings.Rule.||" [label="||" kind="function" truncated="true" tooltip="org.jpablo.graphexplorer.viewer.settings.Rule.|| at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Rule.scala:164"]
+    }
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.settings.Rule$" {
+      kind="type"
+      label="object Rule"
+      "org.jpablo.graphexplorer.viewer.settings.Rule.drawers" [label="drawers" kind="function" truncated="true" tooltip="org.jpablo.graphexplorer.viewer.settings.Rule.drawers at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Rule.scala:299"]
+    }
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.settings.Setting" {
+      kind="type"
+      label="class Setting"
+      "org.jpablo.graphexplorer.viewer.settings.Setting.rule" [label="rule" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.Setting.rule at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:194"]
+    }
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.settings.Settings" {
+      kind="type"
+      label="object Settings"
+      "org.jpablo.graphexplorer.viewer.settings.Settings.effect" [label="effect" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.Settings.effect at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:390"]
+      "org.jpablo.graphexplorer.viewer.settings.Settings.offered" [label="offered" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.Settings.offered at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:386"]
+      "org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf" [label="ruleOf" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:376"]
+    }
+    subgraph "cluster_org.jpablo.graphexplorer.viewer.settings.WrittenEffects" {
+      kind="type"
+      label="object WrittenEffects"
+      "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.noEffect" [label="noEffect" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.WrittenEffects.noEffect at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/WrittenEffects.scala:35"]
+      "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rowAndOption" [label="rowAndOption" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rowAndOption at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/WrittenEffects.scala:90"]
+      "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rules" [label="rules" kind="function" tooltip="org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rules at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/WrittenEffects.scala:65"]
+    }
+  }
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.appliesWhenOn" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontColor.appliesWhenOn" [kind="dispatch" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:191"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.appliesWhenOn" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontName.appliesWhenOn" [kind="dispatch" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:201"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.appliesWhenOn" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontSize.appliesWhenOn" [kind="dispatch" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:213"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.optionAppliesWhenOn" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.appliesWhenOn" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributeEnum.scala:35"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.optionAppliesWhenOn" -> "org.jpablo.graphexplorer.viewer.settings.Rule.&&" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributeEnum.scala:35"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.attrId" [kind="call" tooltip="2 references. The first is at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:1063"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.nonEmpty" [kind="call" tooltip="4 references. The first is at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:1063"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText" -> "org.jpablo.graphexplorer.viewer.settings.Rule.&&" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:1064"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText" -> "org.jpablo.graphexplorer.viewer.settings.Rule.drawers" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:1064"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText" -> "org.jpablo.graphexplorer.viewer.settings.Rule.||" [kind="call" tooltip="3 references. The first is at shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:1063"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontColor.appliesWhenOn" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:192"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontName.appliesWhenOn" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:202"]
+  "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontSize.appliesWhenOn" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/formats/dot/attributes/DotAttributes.scala:214"]
+  "org.jpablo.graphexplorer.viewer.settings.EngineRow.effect" -> "org.jpablo.graphexplorer.viewer.settings.EngineRow.shows" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/EngineRow.scala:31"]
+  "org.jpablo.graphexplorer.viewer.settings.EngineRow.effect" -> "org.jpablo.graphexplorer.viewer.settings.Settings.effect" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/EngineRow.scala:31"]
+  "org.jpablo.graphexplorer.viewer.settings.EngineRow.offersEngines" -> "org.jpablo.graphexplorer.viewer.settings.Settings.effect" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/EngineRow.scala:20"]
+  "org.jpablo.graphexplorer.viewer.settings.EngineRow.shows" -> "org.jpablo.graphexplorer.viewer.settings.Settings.effect" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/EngineRow.scala:27"]
+  "org.jpablo.graphexplorer.viewer.settings.NewNodeShapes.offered" -> "org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf" [kind="call" tooltip="2 references. The first is at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/NewNodeShapes.scala:41"]
+  "org.jpablo.graphexplorer.viewer.settings.Setting.rule" -> "org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:194"]
+  "org.jpablo.graphexplorer.viewer.settings.Settings.effect" -> "org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:391"]
+  "org.jpablo.graphexplorer.viewer.settings.Settings.offered" -> "org.jpablo.graphexplorer.viewer.settings.Setting.rule" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:387"]
+  "org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.appliesWhenOn" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:377"]
+  "org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.attrId" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:378"]
+  "org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.optionAppliesWhenOn" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:377"]
+  "org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf" -> "org.jpablo.graphexplorer.viewer.settings.Rule.&&" [kind="call" tooltip="6 references. The first is at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/Settings.scala:377"]
+  "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.noEffect" -> "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rules" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/WrittenEffects.scala:43"]
+  "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rowAndOption" -> "org.jpablo.graphexplorer.viewer.settings.Rule.&&" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/WrittenEffects.scala:94"]
+  "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rowAndOption" -> "org.jpablo.graphexplorer.viewer.settings.Setting.rule" [kind="call" tooltip="2 references. The first is at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/WrittenEffects.scala:92"]
+  "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rules" -> "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.attrId" [kind="call" tooltip="5 references. The first is at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/WrittenEffects.scala:66"]
+  "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rules" -> "org.jpablo.graphexplorer.viewer.settings.Rule.||" [kind="call" tooltip="shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/WrittenEffects.scala:85"]
+  "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rules" -> "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rowAndOption" [kind="call" tooltip="3 references. The first is at shared/src/main/scala/org/jpablo/graphexplorer/viewer/settings/WrittenEffects.scala:74"]
+}

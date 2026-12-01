@@ -230,6 +230,53 @@ a code base. The library locks the file. Each run writes the whole file again.
 - **Output:** `<path>  <hash>  [unchanged]  types N  arrows N  isolated N`. `--json`:
   `{"path", "hash", "changed", "types", "arrows", "isolated"}`.
 
+### Call graph
+
+| Command | Notes |
+|---|---|
+| `gx extract <file> --notation call-graph --tasty <dirs> --classpath <file> [--package P] [--focus M] [--callers N\|all] [--callees N\|all]` | a new file. `<dirs>` are class folders, with the path separator between them |
+| `gx extract <file> [--tasty <dirs>] [--classpath <file>] [--package P] [--focus M] [--callers N\|all] [--callees N\|all]` | a file that gx extract made. Each flag replaces the parameter in the file. An empty `--callers ""` or `--callees ""` gives the default |
+
+- **Data:** gx finds the `.tasty` files under the folders and reads the Scala version in their
+  headers. Then it runs a TASTy inspector with `scala-cli`, with the `scala3-tasty-inspector` of
+  the newest version, because an inspector reads only the TASTy of its own version or of an
+  older one. The first run downloads the inspector. gx keeps its source and the scala-cli
+  workspace in `$GX_HOME/cache/call-graph`.
+- **The class path file:** the class path of the project, one entry on each line or with the
+  path separator between them. The inspector needs the dependencies to read the TASTy files.
+  With sbt 1: `sbt -batch "export <project>/Compile/fullClasspath" | tail -1 > classpath.txt`.
+  sbt 2 prints file references (`${OUT}`, `${CSR_CACHE}`) in place of paths: write the paths
+  with a task that uses `fileConverter`, as `nativeImageClasspath` in `build.sbt` does.
+- **Parameters:** the graph attributes `gx_extract`, `gx_tasty`, `gx_classpath` (relative to
+  the folder of the file when they share a folder below the root), `gx_package`, `gx_focus`,
+  `gx_callers` and `gx_callees`.
+- **The facts:** a member is a def, a val, a lazy val or a var of a class, a trait, an object or
+  a file. A reference from a lambda or a local def counts for the member that holds it. A
+  reference is a call, a use as a function value, or a read of a val. The members that the
+  compiler makes (a name with `$`) and the constructor parameters are not members. The
+  overloads of a member are one member.
+- **The view:** the focus, all its callers, and the members that it refers to directly
+  (`--callers all --callees 1`). The walk to the callers goes back through the overrides: a
+  caller of a base can run each override. A member at the end of a depth with more callers or
+  callees has `truncated="true"`. With no focus, the view has each member of the scope that has
+  an arrow. Each member is in a group of its class, trait, object (`kind="type"`) or file
+  (`kind="file"`), and a view of more packages has a group for each package. The arrows are
+  `kind="call"` (with the number of references in the tooltip) and `kind="dispatch"` (from a
+  base to an override).
+- **The ids:** the names that a person writes: `p.Api.handle` for a member of `object Api`, and
+  `p.helper` for a top-level definition. Two members with one such name keep the full names of
+  the compiler, for example `p.Box.size` and `p.Box$.size`.
+- **The focus:** an id, a full name, or the end of a name (`Service.run`, `run`). gx looks up
+  the end of a name in the package of the view first. When two members have it, the error
+  lists them.
+- **Errors:** a new file with no `--tasty` or `--classpath`, a flag of the other notation
+  (`--semanticdb` with `call-graph`), a depth that is not a number or `all`, or a focus that no
+  member has is exit 1. A folder with no `.tasty` file, or a class path file that does not exist,
+  is exit 4. A failure of scala-cli or of the inspector is exit 6, and gx writes nothing. A file
+  that is not TASTy, or a file that the inspector skips, is a warning.
+- **Output:** `<path>  <hash>  [unchanged]  members N  arrows N  isolated N`. `--json`:
+  `{"path", "hash", "changed", "members", "arrows", "isolated"}`.
+
 ## The desktop app
 
 | Command | Sends | `--json` |
