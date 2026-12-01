@@ -10,9 +10,10 @@ import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.graphviz.html.ImageDim
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
+import org.jpablo.graphexplorer.layoutworker.{LayoutEngine, LayoutOutputs, LayoutRequest, VizLayout}
 import upickle.default.*
 
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 import scala.util.Try
 
@@ -53,42 +54,35 @@ case class SvgWithPositions(
     bandCover: Option[(String, String)] = None
 )
 
-/** Backend-neutral render result (the slice both engines expose). */
-private case class RenderOutputs(status: String, output: Map[String, String], errors: String)
+/** The layouts of a Graphviz: the inline form, or a service that `makeLayouts` makes from the inline form (the
+  * worker of the app, see [[Graphviz.build]]).
+  */
+class Graphviz(viz: Viz, makeLayouts: LayoutService => LayoutService = identity):
 
-class Graphviz(viz: Viz):
-
-  /** Engine-aware dispatch. The pure-Scala backend implements **only** the
-    * `dot` layout engine (byte-exact vs viz-js — see graphviz PORT.md;
-    * `CorpusByteExactSpec`/`DifferentialSpec`/`ShapeCatalogSpec` are the guard),
-    * so it renders every `dot`/unset graph. The other Graphviz engines
-    * (`neato`/`fdp`/`sfdp`/`twopi`/`circo`/`osage`/`patchwork`) are **not**
-    * ported and are delegated to viz-js, which reads the `layout` attribute
-    * itself. The engine is decided from the graph `layout` attribute
-    * ([[Graphviz.usesDotEngine]]).
-    *
-    * The `dot` path has no viz-js fallback on purpose: a hard failure there is a
-    * port bug we want visible (it surfaces to the `Try`-wrapped callers), not
-    * silently masked. Downstream consumption (`read[SimpleGraph]` /
-    * `getEdgePos` / `parseSVG`) is identical for both engines. */
-  private def renderScala(dot: String, formats: Seq[String], images: ImageDim.Table): RenderOutputs =
-    val r = ScalaGraphviz.renderFormats(dot, formats, images)
-    RenderOutputs(r.status, r.output, r.errors.map(_.message).mkString("; "))
-
-  private def renderViz(dot: String, formats: Seq[String], images: ImageDim.Table): RenderOutputs =
+  /** The layout of viz-js on the page, for the engines other than `dot`. */
+  private def vizLayout: VizLayout = (dot: String, formats: Seq[String], images: ImageDim.Table) =>
     // viz-js reads a size with a unit. The table has points.
     val sizes = images.toSeq.map((name, dim) => ImageSize(name, s"${dim.w}pt", s"${dim.h}pt"))
     val options = if sizes.isEmpty then js.undefined else RenderOptions(images = js.Array(sizes*))
     val r = viz.renderFormats(dot, js.Array(formats*), options)
-    RenderOutputs(r.status, r.output.toMap, r.errors.toSeq.map(_.message).mkString("; "))
+    LayoutOutputs(r.status, r.output.toMap, r.errors.toSeq.map(_.message).mkString("; "))
 
-  /** Graphviz draws an image only when it has the size of the image. The size of an embedded image (a `data:` URI)
-    * comes from the text itself (see [[DotImages]]).
+  /** The layouts on the page, in the call (see [[LayoutService.Inline]]). */
+  lazy val inlineLayouts: LayoutService = LayoutService.Inline(request => LayoutEngine.render(request, vizLayout))
+
+  /** The layouts of the canvas and of the library: the worker in the app, else [[inlineLayouts]]. */
+  lazy val layouts: LayoutService = makeLayouts(inlineLayouts)
+
+  /** The layout request of `dot`. Graphviz draws an image only when it has the size of the image. The size of an
+    * embedded image (a `data:` URI) comes from the text itself (see [[DotImages]]).
+    *
+    * [[LayoutEngine]] gives the engine of each request: the page and the worker use this one rule.
     */
-  private def renderOutputs(dot: String, formats: Seq[String], extra: ImageDim.Table = ImageDim.empty): RenderOutputs =
-    val images = DotImages.table(dot) ++ extra
-    if Graphviz.usesDotEngine(dot) then renderScala(dot, formats, images)
-    else renderViz(dot, formats, images) // non-dot layout engine → viz-js (not ported)
+  private def layoutRequest(dot: String, formats: Seq[String], extra: ImageDim.Table = ImageDim.empty): LayoutRequest =
+    LayoutRequest.of(dot, formats, DotImages.table(dot) ++ extra)
+
+  private def renderOutputs(dot: String, formats: Seq[String], extra: ImageDim.Table = ImageDim.empty): LayoutOutputs =
+    LayoutEngine.render(layoutRequest(dot, formats, extra), vizLayout)
 
   /** Used to parse the DOT text in CodeMirror and render it to a graph.
     *
@@ -132,37 +126,47 @@ class Graphviz(viz: Viz):
     * edge-position extraction — none of which a static thumbnail reads.
     */
   def textToSvgOnly(dot: DotText): Try[dom.svg.SVG] =
-    Try {
-      val result = renderOutputs(sanitizeText(dot.value), Seq("svg"))
-      if result.status == "success" then parseSVG(result.output("svg")).ref
-      else throw new Exception(s"Graphviz rendering failed: ${result.status} - ${result.errors}")
-    }
+    Try(svgOnlyOf(renderOutputs(sanitizeText(dot.value), Seq("svg"))))
+
+  /** [[textToSvgOnly]] with the layout from [[layouts]]. The library draws its thumbnails with it. */
+  def textToSvgOnlyAsync(dot: DotText): Future[dom.svg.SVG] =
+    layouts.render(layoutRequest(sanitizeText(dot.value), Seq("svg")), None).map(svgOnlyOf)(using Graphviz.sameTask)
+
+  private def svgOnlyOf(result: LayoutOutputs): dom.svg.SVG =
+    if result.status == "success" then parseSVG(result.output("svg")).ref
+    else throw new Exception(s"Graphviz rendering failed: ${result.status} - ${result.errors}")
 
   /** The last step in the rendering process. `images` gives the size of each image that the text does not hold
     * (an image file next to the diagram, see `LocalImages`).
     */
   def textToSvg(dot: DotText, images: ImageDim.Table = ImageDim.empty): Try[SvgWithPositions] =
-    Try {
-      // all formats js.Array("canon", "dot", "xdot", "json0", "json", "svg", "dot_json")
-      val result = renderOutputs(dot.value, Seq("svg", "json0"), images)
-      if result.status == "success" then
-        val result_svg   = result.output("svg")
-        val result_json0 = result.output("json0")
-        val graph        = read[SimpleGraph](result_json0)
-        val edgePos      = simplegraph.getEdgePos(graph)
-        val svg          = parseSVG(result_svg)
-        Graphviz.hideGraphName(svg.ref)
-        Graphviz.addEdgeHitAreas(svg.ref)
-        Graphviz.markLabelCenters(svg.ref, graph)
-        val nodePos      = Graphviz.preciseNodePositions(svg.ref, simplegraph.getNodePos(graph))
-        SvgWithPositions(svg, edgePos, nodePos, Graphviz.nodeSizes(graph), ClusterLabelRoom.labels(graph), result.errors)
-      else
-        dom.console.group("Graphviz.renderToSvg")
-        dom.console.error(dot.value)
-        dom.console.error(result.errors)
-        dom.console.groupEnd()
-        throw new Exception(s"Graphviz rendering failed: ${result.status} - ${result.errors}")
-    }
+    Try(svgOf(dot, renderOutputs(dot.value, Graphviz.drawingFormats, images)))
+
+  /** [[textToSvg]] with the layout from [[layouts]]. With a turn, a newer render of the same consumer drops this
+    * layout (see [[LayoutConsumer]]). The parse of the SVG runs on the page when the layout is complete.
+    */
+  def textToSvgAsync(dot: DotText, images: ImageDim.Table = ImageDim.empty, turn: Option[LayoutTurn] = None): Future[SvgWithPositions] =
+    layouts.render(layoutRequest(dot.value, Graphviz.drawingFormats, images), turn).map(svgOf(dot, _))(using Graphviz.sameTask)
+
+  /** The drawing of a layout: the SVG and the positions. This part needs the DOM, so it runs on the page. */
+  private def svgOf(dot: DotText, result: LayoutOutputs): SvgWithPositions =
+    if result.status == "success" then
+      val result_svg   = result.output("svg")
+      val result_json0 = result.output("json0")
+      val graph        = read[SimpleGraph](result_json0)
+      val edgePos      = simplegraph.getEdgePos(graph)
+      val svg          = parseSVG(result_svg)
+      Graphviz.hideGraphName(svg.ref)
+      Graphviz.addEdgeHitAreas(svg.ref)
+      Graphviz.markLabelCenters(svg.ref, graph)
+      val nodePos      = Graphviz.preciseNodePositions(svg.ref, simplegraph.getNodePos(graph))
+      SvgWithPositions(svg, edgePos, nodePos, Graphviz.nodeSizes(graph), ClusterLabelRoom.labels(graph), result.errors)
+    else
+      dom.console.group("Graphviz.renderToSvg")
+      dom.console.error(dot.value)
+      dom.console.error(result.errors)
+      dom.console.groupEnd()
+      throw new Exception(s"Graphviz rendering failed: ${result.status} - ${result.errors}")
 
 object Graphviz:
 
@@ -314,9 +318,21 @@ object Graphviz:
   def usesDotEngine(dot: String): Boolean =
     org.jpablo.graphexplorer.graphviz.EngineRouting.usesDotEngine(dot)
 
+  /** The formats of a drawing: the SVG, and `json0` for the positions. */
+  private val drawingFormats = Seq("svg", "json0")
+
+  /** The context of the steps after a layout. A step runs in the call that completes the layout. Thus a layout of
+    * the inline form gives a complete drawing in the call, as before the worker.
+    */
+  private[graphviz] val sameTask: ExecutionContext = ExecutionContext.parasitic
+
   /** Loads viz-js (needed for the non-`dot` layout engines); the pure-Scala
-    * `dot` engine needs no async init but shares this instance's lifecycle. */
-  def build(): Future[Graphviz] =
+    * `dot` engine needs no async init but shares this instance's lifecycle.
+    *
+    * @param useWorker true to lay out in the layout worker (the app). With no worker, or with false (the tests), the
+    *   layouts run on the page.
+    */
+  def build(useWorker: Boolean = false): Future[Graphviz] =
     VizJS.instance()
-      .`then`(viz => Graphviz(viz))
+      .`then`(viz => Graphviz(viz, onPage => if useWorker then WorkerLayoutService.start(onPage).getOrElse(onPage) else onPage))
       .toFuture

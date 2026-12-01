@@ -1418,6 +1418,17 @@ svg {
       display: none;
     }
 
+    // The sign of a layout that runs (BusySign). It takes no pointer events, so it does not hide the drawing.
+    #gx-layout-busy {
+      @apply absolute top-2 right-2 z-10 flex items-center p-1 rounded-full bg-base-100/80 text-base-content/60;
+      pointer-events: none;
+
+      // The id wins over the `hidden` class of Tailwind, so the rule is here too.
+      &.hidden {
+        display: none;
+      }
+    }
+
     // While the command key is down (CanvasContainer), each linked element
     // shows its link icon and takes the hand pointer: a ⌘-click opens it.
     &.gx-links-revealed {

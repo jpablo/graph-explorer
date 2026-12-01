@@ -299,14 +299,15 @@ object ThumbnailRenderer:
     // a card revealed mid-scroll does not spend the scroll's own frames
     // laying itself out. A failure propagates, reaching the signal's error
     // channel exactly as Signal.fromTry did.
+    // The layout runs in the layout worker of the app (see LayoutService).
     def renderDot(startedAt: Double): Future[String] =
       onIdle { () =>
         val svgStartedAt = Telemetry.nowMs()
-        val resultTry    = graphviz.textToSvgOnly(dot)
-        log("thumb.dot.textToSvg", "dtMs" -> (Telemetry.nowMs() - svgStartedAt), "ok" -> resultTry.isSuccess)
-        log("thumb.dot.total", "dtMs" -> (Telemetry.nowMs() - startedAt), "ok" -> resultTry.isSuccess)
-        resultTry.get.outerHTML
-      }
+        graphviz.textToSvgOnlyAsync(dot).transform: resultTry =>
+          log("thumb.dot.textToSvg", "dtMs" -> (Telemetry.nowMs() - svgStartedAt), "ok" -> resultTry.isSuccess)
+          log("thumb.dot.total", "dtMs" -> (Telemetry.nowMs() - startedAt), "ok" -> resultTry.isSuccess)
+          resultTry.map(_.outerHTML)
+      }.flatMap(identity)
 
     // Started on idle for the same reason as the DOT path, and with more at
     // stake: Mermaid measures every label through the DOM, and a getBBox
@@ -347,17 +348,21 @@ object ThumbnailRenderer:
               onIdle { () =>
                 // As the view: the layout keeps the nodes of the full graph, and the bends come from the full graph. The
                 // box of a collapsed group gets the place of the view (`ManualLayoutOps.drawnLayout`).
+                // The layouts run in the layout worker of the app (see LayoutService). A card has no turn: two cards
+                // do not supersede each other.
                 val active = view.layout.restrictedTo(graph.nodeIds.map(_.value))
-                val drawn = GraphvizRenderer.drawGraph(
-                  graphviz,
-                  visible,
-                  ManualLayoutOps.withCollapsedBoxes(active, view.layout, graph, visible),
-                  FreeLayout.bendsByArrow(graph, active),
-                  images
-                )
-                log("thumb.graphviz.total", "dtMs" -> (Telemetry.nowMs() - startedAt), "ok" -> drawn.isSuccess)
-                withoutHitAreas(drawn.get.svg.ref).outerHTML
-              }
+                GraphvizRenderer
+                  .drawGraphAsync(
+                    graphviz,
+                    visible,
+                    ManualLayoutOps.withCollapsedBoxes(active, view.layout, graph, visible),
+                    FreeLayout.bendsByArrow(graph, active),
+                    images
+                  )
+                  .transform: drawn =>
+                    log("thumb.graphviz.total", "dtMs" -> (Telemetry.nowMs() - startedAt), "ok" -> drawn.isSuccess)
+                    drawn.map(d => withoutHitAreas(d.svg.ref).outerHTML)
+              }.flatMap(identity)
             case Drawing.MermaidGraph =>
               onIdle(() => MermaidRenderer().graphToSvg(visible, images))
                 .flatMap(identity)

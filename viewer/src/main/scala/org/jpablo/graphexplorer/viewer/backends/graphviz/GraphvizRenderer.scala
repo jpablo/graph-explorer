@@ -1,6 +1,8 @@
 package org.jpablo.graphexplorer.viewer.backends.graphviz
 
 import com.raquo.airstream.core.Signal
+import com.raquo.airstream.state.Var
+import org.jpablo.graphexplorer.graphviz.html.ImageDim
 import org.jpablo.graphexplorer.gxcore.layout.{FreeLayout, FreePlacement}
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramRenderInputs, LocalImages, RenderState, Renderer}
@@ -10,13 +12,14 @@ import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.ArrowId
 import org.jpablo.graphexplorer.viewer.state.ManualLayoutOps
 
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
+import scala.scalajs.concurrent.JSExecutionContext
 import scala.util.{Failure, Success, Try}
 
 /** The renderer that draws DOT text with Graphviz.
   *
-  * This wraps the existing Graphviz class to provide the Renderer interface.
-  * Since Graphviz operations are synchronous, results are wrapped in Future.fromTry.
+  * The layout runs in the layout service of `graphviz` (see [[LayoutService]]): in the app, a Web Worker. The parse
+  * of the SVG runs on the page.
   */
 class GraphvizRenderer(graphviz: Graphviz) extends Renderer:
 
@@ -30,15 +33,13 @@ class GraphvizRenderer(graphviz: Graphviz) extends Renderer:
   override def naturalPxPerUnit: Double = ManualLayoutOps.NaturalPxPerPoint
 
   override def textToSvg(text: String): Future[SvgWithPositions] =
-    Future.fromTry(graphviz.textToSvg(DotText(text)))
+    graphviz.textToSvgAsync(DotText(text))
 
   override def selectionStrategy: SelectableElementStrategy = GraphvizSelectionStrategy
 
   override def render(inputs: DiagramRenderInputs): Signal[RenderState] =
-    // Graphviz is synchronous, so render the visible graph's DOT directly (via map) rather than through
-    // a Future. This keeps downstream reads synchronous with the graph edit that triggered them.
     // The DOT text keeps each id of the graph, so the SVG has the ids of the graph.
-    // A render is never pending. A failed render gives no drawing, and the message of the error is the cause.
+    // A failed render gives no drawing, and the message of the error is the cause.
     // An image with a path relative to the diagram is drawn from its URL, with the size from its header (see
     // LocalImages). The DOT text for Graphviz has the URL, and the source keeps the path.
     // In the manual mode, a stored position pins its node, and neato places each other node (the free layout,
@@ -49,14 +50,42 @@ class GraphvizRenderer(graphviz: Graphviz) extends Renderer:
     // of neato (see BendRender).
     // neato draws each group as a tight box around its nodes, with no room for the label. In a free layout, each box
     // gets the room for its label, as in dot (see ClusterLabelRoom). The nodes do not move.
-    inputs.visibleGraph
-      .combineWith(inputs.localImages.distinct, inputs.layout.distinct, inputs.bends.distinct)
-      .map: (graph, images, layout, bends) =>
-        // The old drawing is still in the page, and the new svg does not exist yet.
-        inputs.beforeDraw(selectionStrategy)
-        GraphvizRenderer.drawGraph(graphviz, graph, layout, bends, images) match
-          case Success(drawn) => RenderState.Drawn(drawn)
-          case Failure(error) => RenderState.NoDrawing(Option(error.getMessage))
+    //
+    // A layout of the inline form is complete in the call. Then the drawing comes in the same transaction as the
+    // change of the inputs, as before the worker: this keeps downstream reads synchronous with the graph edit that
+    // triggered them. A layout of the worker completes later. Then the state is Pending with the old drawing, and the
+    // drawing comes when the layout is complete, as for Mermaid. Each render takes a new turn of `consumer`, so the
+    // service drops the layouts of an older render, and an old result never replaces a newer drawing.
+    val consumer = LayoutConsumer()
+    val settled  = Var(Option.empty[(LayoutTurn, RenderState)])
+    val requests: Signal[Either[RenderState, LayoutTurn]] =
+      inputs.visibleGraph
+        .combineWith(inputs.localImages.distinct, inputs.layout.distinct, inputs.bends.distinct)
+        .map: (graph, images, layout, bends) =>
+          val turn = consumer.next()
+          // The old drawing is still in the page, and the new svg does not exist yet. Only a render that builds its
+          // drawing in this task calls the hook (see DiagramRenderInputs.beforeDraw).
+          if graphviz.layouts.synchronous then inputs.beforeDraw(selectionStrategy)
+          val drawn = GraphvizRenderer.drawGraphAsync(graphviz, graph, layout, bends, images, Some(turn))
+          drawn.value match
+            case Some(result) => Left(GraphvizRenderer.stateOf(result))
+            case None =>
+              // A result for an older render is dropped: it never replaces a newer drawing.
+              val keep: scala.util.Try[SvgWithPositions] => Unit = result =>
+                if turn.isCurrent then settled.set(Some(turn -> GraphvizRenderer.stateOf(result)))
+              drawn.onComplete(keep)(using JSExecutionContext.queue)
+              Right(turn)
+    def next(last: Option[RenderState], request: Either[RenderState, LayoutTurn], done: Option[(LayoutTurn, RenderState)]) =
+      request match
+        case Left(state) => state
+        case Right(turn) =>
+          done match
+            case Some((t, state)) if t eq turn => state
+            case _                             => RenderState.Pending(last.flatMap(_.drawing))
+    requests
+      .combineWith(settled.signal)
+      .scanLeft((request, done) => next(None, request, done)):
+        case (last, (request, done)) => next(Some(last), request, done)
 
 object GraphvizRenderer:
 
@@ -89,26 +118,67 @@ object GraphvizRenderer:
       bends:    Map[ArrowId, Vector[LayoutPoint]],
       images:   LocalImages = LocalImages.empty
   ): Try[SvgWithPositions] =
-    drawOnce(graphviz, graph, layout, bends, images).flatMap: first =>
-      if !layout.isManual then Success(first)
-      else
-        val places = FreePlaces.computed(graph, layout, first)
-        val drawn =
-          if places.isEmpty then Success(first)
-          else drawOnce(graphviz, graph, layout.placed(places), bends, images).map(_.copy(placed = places))
-        drawn.map(withTouching)
+    drawWith(inlineDraw(graphviz), graph, layout, bends, images).value
+      .getOrElse(Failure(IllegalStateException("The inline layout did not complete in the call")))
 
-  /** One render: Graphviz, and in a free layout the bends, the nested group boxes and the room of the labels. */
-  private def drawOnce(
+  /** [[drawGraph]] with the layouts of `graphviz` (the worker in the app). Each layout of the drawing has `turn` (see
+    * [[LayoutConsumer]]). With the inline form, the future is complete when the call returns.
+    */
+  def drawGraphAsync(
       graphviz: Graphviz,
       graph:    ViewerGraph,
       layout:   DiagramLayout,
       bends:    Map[ArrowId, Vector[LayoutPoint]],
-      images:   LocalImages
-  ): Try[SvgWithPositions] =
+      images:   LocalImages = LocalImages.empty,
+      turn:     Option[LayoutTurn] = None
+  ): Future[SvgWithPositions] =
+    val draw: DrawText =
+      if graphviz.layouts.synchronous then inlineDraw(graphviz)
+      else (dot, table) => graphviz.textToSvgAsync(dot, table, turn)
+    drawWith(draw, graph, layout, bends, images)
+
+  /** The state of the render for the result of a drawing. */
+  private[graphviz] def stateOf(result: Try[SvgWithPositions]): RenderState =
+    result match
+      case Success(drawn) => RenderState.Drawn(drawn)
+      case Failure(error) => RenderState.NoDrawing(Option(error.getMessage))
+
+  /** One layout and its drawing: the DOT text and the size of each image that the text does not hold. */
+  private[graphviz] type DrawText = (DotText, ImageDim.Table) => Future[SvgWithPositions]
+
+  /** The layout on the page, in the call. */
+  private def inlineDraw(graphviz: Graphviz): DrawText =
+    (dot, table) => Future.fromTry(graphviz.textToSvg(dot, table))
+
+  private def drawWith(
+      draw:   DrawText,
+      graph:  ViewerGraph,
+      layout: DiagramLayout,
+      bends:  Map[ArrowId, Vector[LayoutPoint]],
+      images: LocalImages
+  ): Future[SvgWithPositions] =
+    given ExecutionContext = Graphviz.sameTask
+    drawOnce(draw, graph, layout, bends, images).flatMap: first =>
+      if !layout.isManual then Future.successful(first)
+      else
+        val places = FreePlaces.computed(graph, layout, first)
+        val drawn =
+          if places.isEmpty then Future.successful(first)
+          else drawOnce(draw, graph, layout.placed(places), bends, images).map(_.copy(placed = places))
+        drawn.map(withTouching)
+
+  /** One render: Graphviz, and in a free layout the bends, the nested group boxes and the room of the labels. */
+  private def drawOnce(
+      draw:   DrawText,
+      graph:  ViewerGraph,
+      layout: DiagramLayout,
+      bends:  Map[ArrowId, Vector[LayoutPoint]],
+      images: LocalImages
+  ): Future[SvgWithPositions] =
+    given ExecutionContext = Graphviz.sameTask
     val drawn = FreeLayout.renderGraph(images.graph(graph), layout)
     val dot   = DotText(DotPrinter.graphToText(drawn, omitInternal = false))
-    graphviz.textToSvg(dot, images.table).map: drawnSvg =>
+    draw(dot, images.table).flatMap: drawnSvg =>
       val svg      = drawnSvg.copy(layout = Some(layout))
       val rerouted = BendRender.applyTo(svg, graph, layout, bends)
       // neato draws only the top group boxes. In a free layout, more passes draw the nested boxes (see
@@ -116,8 +186,9 @@ object GraphvizRenderer:
       // neato ignores `lhead` and `ltail`. In a free layout, such an arrow ends at the border of the drawn group box,
       // as in dot (see BendRender.clipAtGroupBoxes).
       if layout.isManual then
-        BendRender.clipAtGroupBoxes(ClusterLabelRoom.applyTo(NestedGroupBoxes.addTo(graphviz, drawn, rerouted, images)), graph)
-      else rerouted
+        NestedGroupBoxes.addTo(draw, drawn, rerouted, images).map: boxes =>
+          BendRender.clipAtGroupBoxes(ClusterLabelRoom.applyTo(boxes), graph)
+      else Future.successful(rerouted)
 
   /** The drawing with the ids of two nodes that touch, when neato drew each arrow straight because nodes touch. */
   private def withTouching(drawn: SvgWithPositions): SvgWithPositions =

@@ -83,14 +83,24 @@ function sbtOutputDir(task, outputFile, cwd) {
  * — the same class of failure as a desktop binary embedding a stale `dist/`,
  * and just as silent.
  */
+/**
+ * Options: `projectID` (the sbt project), `uriPrefix` (the import prefix, `scalajs` by default), and
+ * `outputDirFiles`: the files under `target/` where the two tasks of the project write the output directory, as
+ * `{ dev, prod }`. Each project writes its own files (see build.sbt).
+ */
 export default function scalaJSPlugin(options = {}) {
-  const { cwd, projectID, uriPrefix } = options;
+  const {
+    cwd,
+    projectID,
+    uriPrefix,
+    outputDirFiles = { dev: "scalajs-fast-output-dir.txt", prod: "scalajs-output-dir.txt" },
+  } = options;
   const fullURIPrefix = uriPrefix ? uriPrefix + ":" : "scalajs:";
   let isDev = undefined;
   let scalaJSOutputDir = undefined;
 
   return {
-    name: "scalajs:local-sbt-resolver",
+    name: `${fullURIPrefix}local-sbt-resolver`,
 
     configResolved(resolvedConfig) {
       isDev = resolvedConfig.mode === "development";
@@ -99,11 +109,7 @@ export default function scalaJSPlugin(options = {}) {
     async buildStart() {
       if (isDev === undefined) throw new Error("configResolved must run before buildStart");
       const task = isDev ? "scalaJSFastOutputDirFile" : "scalaJSOutputDirFile";
-      const outputFile = resolve(
-        cwd ?? process.cwd(),
-        "target",
-        isDev ? "scalajs-fast-output-dir.txt" : "scalajs-output-dir.txt"
-      );
+      const outputFile = resolve(cwd ?? process.cwd(), "target", isDev ? outputDirFiles.dev : outputDirFiles.prod);
       scalaJSOutputDir = await sbtOutputDir(
         projectID ? `${projectID}/${task}` : task,
         outputFile,

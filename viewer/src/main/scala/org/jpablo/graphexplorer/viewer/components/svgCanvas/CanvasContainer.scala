@@ -12,7 +12,7 @@ import org.jpablo.graphexplorer.viewer.desktop.DesktopDrop
 import org.jpablo.graphexplorer.viewer.models.GroupId
 import org.jpablo.graphexplorer.viewer.state.{CanvasTransform, EditorNotice, FitMode, ManualLayoutOps, UndoOps, ViewerState}
 import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, DistanceUtils, Platform, TransferItems}
-import org.jpablo.graphexplorer.viewer.widgets.{Button, IconButtonTitled, Tooltip, TooltipPos, primary, tiny}
+import org.jpablo.graphexplorer.viewer.widgets.{BusySign, Button, IconButtonTitled, Tooltip, TooltipPos, primary, tiny}
 
 import scala.scalajs.js
 
@@ -133,6 +133,9 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
     },
     // The URL of the linked element under the pointer, as a browser shows it.
     child.maybe <-- state.hoveredLink.signal.map(_.map(LinkStatus)),
+    // A small sign while a layout runs for more than a moment. The layout runs in the layout worker, and the canvas
+    // shows the old drawing until the new drawing comes (RenderState.Pending).
+    BusySign(state.renderState.map(_.isPending), "Layout in progress", idAttr := "gx-layout-busy"),
     cls("gx-links-revealed") <-- linksRevealed.signal.distinct,
     documentEvents(_.onKeyDown) --> { e => if isCommandKeyName(e.key) then linksRevealed.set(true) },
     // The keys of the canvas when the focus is not on the canvas. After a diagram opens, the focus is on the body.

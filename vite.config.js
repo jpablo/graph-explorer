@@ -18,6 +18,18 @@ const xr = !!process.env.GX_XR;
 // Not `import.meta.dirname`: CI builds the frontend on Node 18, which lacks it.
 const root = dirname(fileURLToPath(import.meta.url));
 
+// The layout worker (sbt project `layoutWorker`): `layout-worker.js` imports `scalajs-layout:main.js`. The dev
+// server resolves the worker with the plugins of the page. A build bundles the worker apart, with `worker.plugins`.
+const layoutWorkerScalaJS = () =>
+    scalaJSPlugin({
+        projectID: 'layoutWorker',
+        uriPrefix: 'scalajs-layout',
+        outputDirFiles: {
+            dev: 'layout-worker-scalajs-fast-output-dir.txt',
+            prod: 'layout-worker-scalajs-output-dir.txt',
+        },
+    });
+
 export default defineConfig({
     // base: "/abc",
     server: {
@@ -46,9 +58,16 @@ export default defineConfig({
         // outDir: "backend/src/universal/static"
         // (default == "./dist")
     },
+    // A module worker: the Scala.js output is an ES module.
+    worker: {
+        format: 'es',
+        plugins: () => [layoutWorkerScalaJS()],
+    },
     plugins: [
         ...(xr ? [basicSsl()] : []),
         tailwindcss(),
         scalaJSPlugin({projectID: 'viewer'}),
+        // Only for the dev server: a build uses the instance of `worker.plugins`.
+        {...layoutWorkerScalaJS(), apply: 'serve'},
     ]
 });

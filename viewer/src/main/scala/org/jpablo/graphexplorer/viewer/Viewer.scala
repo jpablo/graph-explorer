@@ -115,7 +115,8 @@ object Viewer:
       // had simply not loaded yet.
       DesktopOpenRequests.install(router)
 
-      Graphviz.build().foreach: (graphviz: Graphviz) =>
+      // The layouts of the canvas and of the library run in the layout worker (see WorkerLayoutService).
+      Graphviz.build(useWorker = true).foreach: (graphviz: Graphviz) =>
         dom.console.log("Graphviz initialized (Scala port for dot, viz-js for other engines):", graphviz)
         printBanner()
         // Start the app after Graphviz is initialized

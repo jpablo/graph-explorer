@@ -187,6 +187,33 @@ lazy val gxCli =
       }
     )
 
+// The layout worker (a Web Worker): the Scala port of `dot`, and viz-js for the other engines. The viewer sends each
+// layout of the canvas and of the library to it, so a big layout does not block the page. It depends only on the
+// port: its bundle is small, and the worker does not load the viewer. `layout-worker.js` is the entry of the bundle,
+// and vite-scalajs.js finds the linker output with the two tasks below, as for the viewer.
+lazy val layoutWorker =
+  project
+    .in(file("layout-worker"))
+    .enablePlugins(ScalaJSPlugin)
+    .dependsOn(graphviz.js)
+    .settings(
+      name                            := "layout-worker",
+      scalaJSUseMainModuleInitializer := true,
+      Compile / mainClass             := Some("org.jpablo.graphexplorer.layoutworker.LayoutWorkerMain"),
+      scalaJSLinkerConfig ~= { _.withModuleKind(ModuleKind.ESModule).withSourceMap(true) },
+      // Def.uncached: see the same tasks of `viewer`.
+      scalaJSOutputDirFile := Def.uncached {
+        val out = (ThisBuild / baseDirectory).value / "target" / "layout-worker-scalajs-output-dir.txt"
+        IO.write(out, (Compile / fullLinkJSOutput).value.getAbsolutePath)
+        streams.value.log.info(s"wrote the Scala.js output directory to $out")
+      },
+      scalaJSFastOutputDirFile := Def.uncached {
+        val out = (ThisBuild / baseDirectory).value / "target" / "layout-worker-scalajs-fast-output-dir.txt"
+        IO.write(out, (Compile / fastLinkJSOutput).value.getAbsolutePath)
+        streams.value.log.info(s"wrote the Scala.js output directory to $out")
+      }
+    )
+
 lazy val viewer =
   project
     .in(file("viewer"))
@@ -196,7 +223,9 @@ lazy val viewer =
     // become two implementations that drift. Only the shared half exists on JS —
     // gx-core has no JS sources of its own — so this links the pure model and
     // the commands, not the filesystem layer, which D3 keeps out of the webview.
-    .dependsOn(shared.js, graphviz.js, gxCore.js) // M8: pure-Scala graphviz backend (flagged)
+    .dependsOn(shared.js, graphviz.js, gxCore.js, layoutWorker) // M8: pure-Scala graphviz backend (flagged)
+    // layoutWorker: the protocol and the engine dispatch of the layout worker. The viewer runs the same dispatch
+    // inline when it has no worker.
     .settings(
       name                            := "viewer",
       scalaJSUseMainModuleInitializer := true,
@@ -341,7 +370,7 @@ lazy val viewer =
 lazy val root =
   project
     .in(file("."))
-    .aggregate(viewer, shared.js, shared.jvm, graphviz.js, graphviz.jvm, gxCore.js, gxCore.jvm, gxCli)
+    .aggregate(viewer, layoutWorker, shared.js, shared.jvm, graphviz.js, graphviz.jvm, gxCore.js, gxCore.jvm, gxCli)
     .settings(
       name := "graph-explorer",
       welcomeMessage

@@ -74,6 +74,11 @@ enum RenderState:
     */
   case NoDrawing(cause: Option[String])
 
+  /** True while a render is not complete. */
+  def isPending: Boolean = this match
+    case Pending(_) => true
+    case _          => false
+
   /** The drawing to show now: the new drawing, or during a render, the drawing of an earlier render. */
   def drawing: Option[SvgWithPositions] = this match
     case Pending(last) => last
@@ -87,8 +92,8 @@ enum RenderState:
   * in that language directly. A renderer does not parse a source into a graph, and it does not
   * write a source: those are the work of an [[Extractor]] and of a [[Printer]].
   *
-  * The methods return Futures or Signals, because one renderer is synchronous (Graphviz) and
-  * one is asynchronous (Mermaid, which uses Promises).
+  * The methods return Futures or Signals, because a render can complete later: Graphviz lays out
+  * in a Web Worker in the app (inline in the tests), and Mermaid uses Promises.
   */
 trait Renderer:
   /** The name of this renderer in the metadata of a diagram (`DiagramMetadata.renderer`). It
