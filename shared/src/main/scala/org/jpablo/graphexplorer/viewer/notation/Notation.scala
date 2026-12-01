@@ -154,13 +154,14 @@ object Notation:
     else merged - FillColor
 
   /** `attrs` with a `style` attribute changed into its parts, as the load changes it. A style with no known part
-    * stays, for example `tapered`, and the printer writes it.
+    * stays, for example `tapered`, and the printer writes it. The tokens with no part of a style with parts also stay
+    * in the `style` attribute, for example `tapered` of `tapered,dotted`.
     */
   private def withStyleParts(attrs: Attributes): Attributes =
     attrs.get(Style.attrId).fold(attrs): style =>
       val parts = StyleSubAttributes.fromStyleString(Some(style.toString))
       if parts == StyleSubAttributes.missing then attrs
-      else attrs -- StyleSubAttributes.subAttributeIds - Style.attrId ++ parts.toAttributes
+      else StyleSubAttributes.expandStyle(attrs -- StyleSubAttributes.subAttributeIds, style.toString)
 
   /** The look that the notation of `graph` gives to the elements `ids`, as the panels read the values of a selection.
     * An attribute that two elements give different values is `Multiple`. An attribute that the look of one element

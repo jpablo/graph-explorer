@@ -243,8 +243,9 @@ object AttributesOps:
     *
     * A panel write carries over all the values of the selection (see [[elementAttributesUpdates]]). So a `Single` value
     * that is equal to the value of the element is not a change. A `Multiple` value keeps the value of each element, and
-    * it is not a change either. A load gives the parts of a style and no `style` attribute, so a `style` value on a
-    * loaded element is a change. A change of a part (for example the Fill row of a node) keeps the parts.
+    * it is not a change either. A load gives the parts of a style, and the `style` attribute keeps only the tokens with
+    * no part (for example `tapered`). So a write that carries over these tokens keeps the parts and the tokens, and a
+    * different `style` value is a change. A change of a part (for example the Fill row of a node) keeps the parts.
     *
     * A style with a token that has no part (for example `tapered`) stays as written, and the printer writes it. A
     * Mermaid `style` holds CSS declarations (`fill:#f9f`), not a DOT style. It does not replace the parts, because a

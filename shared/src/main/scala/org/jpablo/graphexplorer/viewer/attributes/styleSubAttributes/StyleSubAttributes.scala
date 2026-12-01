@@ -107,6 +107,43 @@ object StyleSubAttributes:
 
   val missing = StyleSubAttributes()
 
+  /** The style tokens that have a part: `filled`, `bold`, `invis`, each border and each corner. */
+  val partTokens: Set[String] =
+    Set(FillStyle.filled, BoldStyle.bold, InvisibleStyle.invis) ++
+      BorderStyle.values.map(_.toString) ++ CornerStyle.values.map(_.toString)
+
+  /** The tokens of the style text `style`, in the order of the text. */
+  private def tokensOf(style: String): Seq[String] =
+    style.split(",").toSeq.map(_.trim).filter(_.nonEmpty)
+
+  /** The tokens of the DOT style `style` that have no part, in the order of the text, each one time. Examples are
+    * `tapered` on an arrow, `radial`, `striped` and `wedged` on a node, and `setlinewidth(2)`. A load keeps these
+    * tokens in the `style` attribute (see [[expandStyle]]), and the printer writes them after the tokens of the parts
+    * (see [[withTokensWithoutPart]]).
+    *
+    * A Mermaid style holds CSS declarations (`fill:#f9f`), not DOT tokens. It gives no token.
+    */
+  def tokensWithoutPart(style: String): Seq[String] =
+    if style.contains(":") then Seq.empty
+    else tokensOf(style).filterNot(partTokens).distinct
+
+  /** `attrs` with the parts of the style text `style` (see [[fromStyleString]]). The `style` attribute keeps only the
+    * tokens of `style` that have no part (see [[tokensWithoutPart]]). With no such token, `attrs` has no `style`
+    * attribute.
+    */
+  def expandStyle(attrs: Attributes, style: String): Attributes =
+    val withoutPart = tokensWithoutPart(style)
+    val expanded    = attrs ++ fromStyleString(Some(style)).toAttributes
+    if withoutPart.isEmpty then expanded - Style.attrId
+    else expanded + (Style.attrId -> AttrValue(withoutPart.mkString(",")))
+
+  /** The style text `partsStyle` of the parts of an element, then each token of its `style` attribute `style` that has
+    * no part. Each token is in the text one time. A token of `style` that has a part is not in the text, because the
+    * parts win.
+    */
+  def withTokensWithoutPart(partsStyle: String, style: Option[String]): String =
+    (tokensOf(partsStyle) ++ style.toSeq.flatMap(tokensWithoutPart)).distinct.mkString(",")
+
   /** Extracts a `StyleSubAttributes` instance from the given `Attributes` by mapping relevant sub-attributes of the "style" attribute to
     * their corresponding properties.
     *

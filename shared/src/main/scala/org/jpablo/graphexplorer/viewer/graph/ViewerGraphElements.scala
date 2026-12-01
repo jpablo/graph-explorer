@@ -11,7 +11,8 @@ import upickle.default.*
 import scala.collection.immutable.VectorMap
 
 /** Internal representation of a graph in the viewer.
-  *   - style attribute: not supported
+  *   - style attribute: only for the tokens with no sub-attribute (for example `tapered`), or for a style that the
+  *     arrow Style row writes
   *   - sub-attributes: supported
   *   - style inheritance (with sub-attributes): supported
   *   - default attributes: supported
@@ -135,7 +136,16 @@ object ViewerGraphElements:
     // Emit default style (including filled) when present, so node [style="filled"] can be output.
     addStyle(expandedAttrs, subAttrs.toStyleStringNoDefaults)
 
+  /** `expandedAttrs` with no style parts.
+    *
+    *   - With the style `styleOpt` of the parts, the `style` attribute gets that style and then each token of the old
+    *     `style` attribute that has no part, for example `tapered` (see [[StyleSubAttributes.withTokensWithoutPart]]).
+    *     The load keeps these tokens in the `style` attribute.
+    *   - With no style of the parts, the `style` attribute stays as it is.
+    */
   private def addStyle(expandedAttrs: Attributes, styleOpt: Option[String]): Attributes =
     styleOpt match
       case None        => expandedAttrs -- subAttributeIds
-      case Some(style) => expandedAttrs -- subAttributeIds + (Style.attrId -> AttrValue(style))
+      case Some(style) =>
+        val written = StyleSubAttributes.withTokensWithoutPart(style, expandedAttrs.get(Style.attrId).map(_.toString))
+        expandedAttrs -- subAttributeIds + (Style.attrId -> AttrValue(written))
