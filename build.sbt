@@ -274,7 +274,12 @@ lazy val viewer =
           // Only the folders that DotExamples uses. The other folders hold
           // large test inputs (glitches, slow), which the app does not show.
           // A layout file of an example is in the bundle too.
-          val dirs  = Seq(root / "examples", root / "examples" / "neato", root / "examples" / "layouts")
+          val dirs  = Seq(
+            root / "examples",
+            root / "examples" / "neato",
+            root / "examples" / "layouts",
+            root / "examples" / "notations"
+          )
           val files = dirs.flatMap(d => (d * ("*.dot" || "*.mmd" || "*.layout.json")).get()).sortBy(_.getPath)
           def literal(text: String): String =
             text.flatMap {

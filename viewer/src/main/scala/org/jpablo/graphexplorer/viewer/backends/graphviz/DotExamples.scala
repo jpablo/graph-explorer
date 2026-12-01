@@ -40,10 +40,22 @@ object DotExamples:
     "Squarified treemap: Cloud bill"                       -> layoutExample("squarified-treemap-cloud-bill")
   )
 
+  private def notationExample(name: String): ExampleSource =
+    ExampleSource(s"/examples/notations/$name.dot", DiagramFormat.DOT)
+
+  /** One example for each use of a notation (ADR 0006). The source names the kind of each element, and the app draws
+    * the look of the kind.
+    */
+  val notationExamples: VectorMap[String, ExampleSource] = VectorMap(
+    "Type hierarchy: Scala ADTs"        -> notationExample("type-hierarchy-scala-adts"),
+    "Type hierarchy: Java collections"  -> notationExample("type-hierarchy-java-collections"),
+    "Type hierarchy: Cats type classes" -> notationExample("type-hierarchy-cats-type-classes")
+  )
+
   val examples: VectorMap[String, ExampleSource] = VectorMap(
     "Empty Graph (Graphviz)"      -> emptyGraph,
     "Empty Graph (MermaidJS)"     -> emptyMermaidGraph
-  ) ++ layoutExamples ++ VectorMap(
+  ) ++ layoutExamples ++ notationExamples ++ VectorMap(
     "Finite State Machine"        -> ExampleSource("/examples/finite-state-machine.dot", DiagramFormat.DOT),
     "Groups"                      -> ExampleSource("/examples/groups.dot", DiagramFormat.DOT),
     // Fixme:

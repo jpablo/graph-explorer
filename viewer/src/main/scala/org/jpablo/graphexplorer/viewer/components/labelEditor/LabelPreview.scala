@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.components.labelEditor
 
+import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, FillStyle, FontColor, FontName, FontSize, Label, Pad, Shape}
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, TextUtils}
@@ -87,9 +88,10 @@ object LabelPreview:
     )
 
   /** The fill color of `element` on the canvas, or None when the canvas does
-    * not fill it. Only a node with the style `filled` has a fill. The color is
-    * `fillcolor`, else `color`, else light grey, as in Graphviz. For a
-    * gradient (`red:blue`), the color is the first color.
+    * not fill it. Only a node with the style `filled`, `radial`, `striped` or
+    * `wedged` has a fill. The color is `fillcolor`, else `color`, else light
+    * grey, as in Graphviz. For a gradient (`red:blue`), the color is the first
+    * color.
     */
   def elementFill(graph: ViewerGraph, element: ElementId): Option[String] =
     element match
@@ -97,9 +99,11 @@ object LabelPreview:
         val attributes = defaults(graph, element) ++ nodeAttributes(graph, id).values
         def value(name: String) = attributes.get(AttributeId(name)).map(_.toString.trim).filter(_.nonEmpty)
         // The model keeps `filled` of `style` in the synthetic attribute `FillStyle`.
+        // `radial`, `striped` and `wedged` stay in `style`, and they fill with no `filled`.
         val filled =
           value(FillStyle.attrId.value).contains("true") ||
-            value("style").exists(_.split(",").map(_.trim.toLowerCase).contains(FillStyle.filled))
+            value("style").exists(_.split(",").map(_.trim.toLowerCase).contains(FillStyle.filled)) ||
+            StyleSubAttributes.hasFillTokenWithoutPart(attributes)
         Option.when(filled):
           value("fillcolor").orElse(value("color")).getOrElse("lightgrey").takeWhile(_ != ':').takeWhile(_ != ';').trim
       case _ => None

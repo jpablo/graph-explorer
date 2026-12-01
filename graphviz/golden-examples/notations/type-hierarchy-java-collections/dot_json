@@ -1,0 +1,293 @@
+{
+  "name": "java_collections",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 876 421",
+  "fontname": "Helvetica",
+  "label": "Type hierarchy: Java collections (java.util)",
+  "labelloc": "t",
+  "notation": "type-hierarchy",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "Iterable",
+      "external": "true",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "java.lang.Iterable"
+    },
+    {
+      "_gvid": 1,
+      "name": "Collection",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 2,
+      "name": "List",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "Set",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "SortedSet",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "NavigableSet",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "Queue",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "Deque",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "RandomAccess",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "AbstractCollection",
+      "fontname": "Helvetica",
+      "kind": "abstract",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "AbstractList",
+      "fontname": "Helvetica",
+      "kind": "abstract",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "AbstractSequentialList",
+      "fontname": "Helvetica",
+      "kind": "abstract",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "AbstractSet",
+      "fontname": "Helvetica",
+      "kind": "abstract",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 13,
+      "name": "ArrayList",
+      "focus": "true",
+      "fontname": "Helvetica",
+      "kind": "class",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 14,
+      "name": "LinkedList",
+      "fontname": "Helvetica",
+      "kind": "class",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 15,
+      "name": "HashSet",
+      "fontname": "Helvetica",
+      "kind": "class",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 16,
+      "name": "TreeSet",
+      "fontname": "Helvetica",
+      "kind": "class",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 17,
+      "name": "ArrayDeque",
+      "fontname": "Helvetica",
+      "kind": "class",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 0,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 1,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 1,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 3,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 4,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 1,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 6,
+      "tail": 7,
+      "head": 6,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 7,
+      "tail": 9,
+      "head": 1,
+      "kind": "implements"
+    },
+    {
+      "_gvid": 9,
+      "tail": 10,
+      "head": 9,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 2,
+      "kind": "implements"
+    },
+    {
+      "_gvid": 10,
+      "tail": 11,
+      "head": 10,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 12,
+      "tail": 12,
+      "head": 9,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 11,
+      "tail": 12,
+      "head": 3,
+      "kind": "implements"
+    },
+    {
+      "_gvid": 15,
+      "tail": 13,
+      "head": 10,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 13,
+      "tail": 13,
+      "head": 2,
+      "kind": "implements"
+    },
+    {
+      "_gvid": 14,
+      "tail": 13,
+      "head": 8,
+      "kind": "implements"
+    },
+    {
+      "_gvid": 18,
+      "tail": 14,
+      "head": 11,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 16,
+      "tail": 14,
+      "head": 2,
+      "kind": "implements"
+    },
+    {
+      "_gvid": 17,
+      "tail": 14,
+      "head": 7,
+      "kind": "implements"
+    },
+    {
+      "_gvid": 20,
+      "tail": 15,
+      "head": 12,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 19,
+      "tail": 15,
+      "head": 3,
+      "kind": "implements"
+    },
+    {
+      "_gvid": 22,
+      "tail": 16,
+      "head": 12,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 21,
+      "tail": 16,
+      "head": 5,
+      "kind": "implements"
+    },
+    {
+      "_gvid": 24,
+      "tail": 17,
+      "head": 9,
+      "kind": "extends"
+    },
+    {
+      "_gvid": 23,
+      "tail": 17,
+      "head": 7,
+      "kind": "implements"
+    }
+  ]
+}

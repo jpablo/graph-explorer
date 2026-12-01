@@ -25,6 +25,7 @@ These parse the file and write nothing.
 | `gx groups <file>` | `name  "label"  (in parent)` | `[{name, ref, label, parent}]` |
 | `gx attrs <file> <element>...` | the name, then `  key=value` lines | `[{name, ref, attributes: {key: value}}]` |
 | `gx attrs <file> --diagram` | `(diagram)`, then `  key=value` lines | `[{name: null, ref: null, attributes: {key: value}}]` |
+| `gx export <file> [--all]` | the DOT text that plain Graphviz draws as the app does | (none) |
 
 - The order is the order of the source. Arrows come in the order that Graphviz numbers
   them (by their tail node).
@@ -38,6 +39,19 @@ These parse the file and write nothing.
   other internal attributes, empty values, and group attributes that have their default.
 - `attrs --diagram` gives the diagram (graph) attributes: `rankdir`, `nodesep`, `label`.
   It takes no element: `--diagram` with an element is exit 1.
+- `export` prints the diagram with the looks of its notation (ADR 0006), so plain Graphviz
+  draws what the app draws: `gx export types.dot | dot -Tsvg > types.svg`. It leaves out the
+  hidden elements and draws each collapsed group as one node, as the app does. `--all` keeps
+  each element of the file. An attribute in the source wins over a look. A Mermaid file is
+  exit 4, because the export is DOT. It works on a locked file.
+- A diagram with a free layout (ADR 0004) keeps the places of its nodes in the export: each
+  node with a place gets `pos="x,y!"`, and the graph gets `layout=neato`. gx reads the side
+  file `<file name>.layout.json` (`arch.dot.layout.json`). An older build wrote
+  `<base name>.layout.json` (`arch.layout.json`). gx reads that file only when the new file
+  does not exist and no other diagram file of the folder has the same base name. A side file
+  that gx cannot read is a warning on stderr, and the export then has no layout. The export
+  does not have the bend points of the arrows or the nested group boxes, because only the
+  app draws them.
 
 ## Change a diagram
 
@@ -183,6 +197,38 @@ metadata store, when `metadata/` does not exist. It reports each step to stderr.
 writes over a file, and the old records stay unchanged. A record with no file gets a new
 file in `$GX_DIAGRAMS_DIR` (default `~/Documents/Graph Explorer/`). A read or change
 command does not run it.
+
+## Extract
+
+`gx extract` writes an extracted diagram: a DOT file in a notation, from the compiler data of
+a code base. The library locks the file. Each run writes the whole file again.
+
+| Command | Notes |
+|---|---|
+| `gx extract <file> --notation type-hierarchy --semanticdb <dir> [--package P] [--focus T]` | a new file. `<dir>` holds `META-INF/semanticdb` |
+| `gx extract <file> [--semanticdb <dir>] [--package P] [--focus T]` | a file that gx extract made. Each flag replaces the parameter in the file. An empty `--package ""` or `--focus ""` removes the parameter |
+
+- **Parameters:** the graph attributes `gx_extract` (the notation), `gx_semanticdb` (the
+  folder, relative to the folder of the file when the two share a folder below the root),
+  `gx_package` and `gx_focus`. A file with no `gx_package` shows all the packages, and a file
+  with no `gx_focus` has no focus.
+- **The focus:** a full name, or a simple name. gx looks up a simple name in the package of the
+  view first, and then in all the types. When two types in that place have the name, it is
+  an error. A class and its companion object have one name: the name gives the class, and
+  the id `<name>.type` gives the object.
+- **A file that gx extract did not make** (it has no `gx_extract`) is exit 4, and gx writes
+  nothing.
+- **The view:** the ids are the full names of the types (an object adds `.type`). A parent
+  outside the scope has `external="true"`. The view drops the parents that say nothing about
+  the design (`java.lang.Object`, `scala.Product`, `java.io.Serializable`, `scala.CanEqual`,
+  ...), and then each type with no arrow. A view of more than one package has one group for
+  each package.
+- **Errors:** a new file with no `--notation` or `--semanticdb`, an unknown notation, a focus
+  that no type has, or a package with no type is exit 1. A folder with no `.semanticdb` file is
+  exit 4, and the message tells how to make the files. A `.semanticdb` file that gx cannot
+  read is a warning, and gx uses the other files.
+- **Output:** `<path>  <hash>  [unchanged]  types N  arrows N  isolated N`. `--json`:
+  `{"path", "hash", "changed", "types", "arrows", "isolated"}`.
 
 ## The desktop app
 

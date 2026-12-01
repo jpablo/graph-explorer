@@ -105,7 +105,8 @@ object DiagramParts:
         cls := "relative flex flex-1 min-w-0",
         canvasArea,
         AttributesToolbar(state.displayTitle, commands, state),
-        CanvasContainer(state, commands)
+        CanvasContainer(state, commands),
+        NotationLegend(state.legend, state.diagramDarkColors.signal)
       ),
       rest = Seq(
         RightPanel(state),

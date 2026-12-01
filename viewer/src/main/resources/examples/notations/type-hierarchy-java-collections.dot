@@ -1,0 +1,59 @@
+// The type hierarchy notation (ADR 0006): an interface that extends an interface uses `extends`, and a class that
+// implements an interface uses `implements`. A type can have many parents, so the hierarchy is not a tree.
+digraph java_collections {
+  notation="type-hierarchy";
+  label="Type hierarchy: Java collections (java.util)";
+  labelloc=t;
+  fontname="Helvetica";
+  node [fontname="Helvetica"];
+
+  Iterable [kind="trait" external="true" label="java.lang.Iterable"];
+
+  // Interfaces
+  Collection [kind="trait"];
+  List [kind="trait"];
+  Set [kind="trait"];
+  SortedSet [kind="trait"];
+  NavigableSet [kind="trait"];
+  Queue [kind="trait"];
+  Deque [kind="trait"];
+  RandomAccess [kind="trait"];
+  Collection -> Iterable [kind="extends"];
+  List -> Collection [kind="extends"];
+  Set -> Collection [kind="extends"];
+  SortedSet -> Set [kind="extends"];
+  NavigableSet -> SortedSet [kind="extends"];
+  Queue -> Collection [kind="extends"];
+  Deque -> Queue [kind="extends"];
+
+  // Abstract classes
+  AbstractCollection [kind="abstract"];
+  AbstractList [kind="abstract"];
+  AbstractSequentialList [kind="abstract"];
+  AbstractSet [kind="abstract"];
+  AbstractCollection -> Collection [kind="implements"];
+  AbstractList -> AbstractCollection [kind="extends"];
+  AbstractList -> List [kind="implements"];
+  AbstractSequentialList -> AbstractList [kind="extends"];
+  AbstractSet -> AbstractCollection [kind="extends"];
+  AbstractSet -> Set [kind="implements"];
+
+  // Concrete classes
+  ArrayList [kind="class" focus="true"];
+  LinkedList [kind="class"];
+  HashSet [kind="class"];
+  TreeSet [kind="class"];
+  ArrayDeque [kind="class"];
+  ArrayList -> AbstractList [kind="extends"];
+  ArrayList -> List [kind="implements"];
+  ArrayList -> RandomAccess [kind="implements"];
+  LinkedList -> AbstractSequentialList [kind="extends"];
+  LinkedList -> List [kind="implements"];
+  LinkedList -> Deque [kind="implements"];
+  HashSet -> AbstractSet [kind="extends"];
+  HashSet -> Set [kind="implements"];
+  TreeSet -> AbstractSet [kind="extends"];
+  TreeSet -> NavigableSet [kind="implements"];
+  ArrayDeque -> AbstractCollection [kind="extends"];
+  ArrayDeque -> Deque [kind="implements"];
+}

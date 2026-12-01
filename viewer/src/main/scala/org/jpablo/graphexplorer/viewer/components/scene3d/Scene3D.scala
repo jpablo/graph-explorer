@@ -39,7 +39,9 @@ def Scene3D(state: ViewerState, scene: GraphScene3D): Div =
       ctx => scene.start(ctx.thisNode.ref),
       _ => scene.dispose()
     ),
-    state.visibleGraph --> scene.setGraph,
+    // As the 2D canvas: the visible graph with the look of its notation (ADR 0006). It has the ids of the visible
+    // graph, so the selection still applies.
+    state.drawnGraph --> scene.setGraph,
     state.selection.signal --> scene.setSelection,
     state.layout3D.signal --> scene.setAlgorithm,
     state.nav3DTrackpad.signal --> scene.setNavMode,

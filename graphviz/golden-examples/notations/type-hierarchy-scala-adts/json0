@@ -1,0 +1,326 @@
+{
+  "name": "scala_adts",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,1733.4,204.8",
+  "fontname": "Helvetica",
+  "label": "Type hierarchy: Scala algebraic data types",
+  "labelloc": "t",
+  "lheight": "0.23",
+  "lp": "866.69,192.4",
+  "lwidth": "3.67",
+  "notation": "type-hierarchy",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "Drawable",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "409.33,18",
+      "width": "1.4397"
+    },
+    {
+      "_gvid": 1,
+      "name": "Shape",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "388.33,90",
+      "sealed": "true",
+      "width": "1.0822"
+    },
+    {
+      "_gvid": 2,
+      "name": "Circle",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "class",
+      "label": "Circle(r: Double)",
+      "pos": "81.332,162",
+      "width": "2.2592"
+    },
+    {
+      "_gvid": 3,
+      "name": "Rect",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "class",
+      "label": "Rect(w: Double, h: Double)",
+      "pos": "307.33,162",
+      "width": "3.527"
+    },
+    {
+      "_gvid": 4,
+      "name": "Empty",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "object",
+      "label": "\\N",
+      "pos": "490.33,162",
+      "width": "1.0668"
+    },
+    {
+      "_gvid": 5,
+      "name": "Widget",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "abstract",
+      "label": "\\N",
+      "pos": "565.33,90",
+      "width": "1.1414"
+    },
+    {
+      "_gvid": 6,
+      "name": "Button",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "class",
+      "label": "\\N",
+      "pos": "585.33,162",
+      "width": "1.0821"
+    },
+    {
+      "_gvid": 7,
+      "name": "Logging",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "trait",
+      "label": "\\N",
+      "pos": "565.33,18",
+      "width": "1.2613"
+    },
+    {
+      "_gvid": 8,
+      "name": "Color",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "enum",
+      "label": "\\N",
+      "pos": "756.33,90",
+      "width": "0.94759"
+    },
+    {
+      "_gvid": 9,
+      "name": "Red",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "enum-value",
+      "label": "\\N",
+      "pos": "671.33,162",
+      "width": "0.79866"
+    },
+    {
+      "_gvid": 10,
+      "name": "Green",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "enum-value",
+      "label": "\\N",
+      "pos": "756.33,162",
+      "width": "1.0521"
+    },
+    {
+      "_gvid": 11,
+      "name": "Blue",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "enum-value",
+      "label": "\\N",
+      "pos": "842.33,162",
+      "width": "0.84346"
+    },
+    {
+      "_gvid": 12,
+      "name": "Expr",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "enum",
+      "label": "\\N",
+      "pos": "1123.3,90",
+      "width": "0.85813"
+    },
+    {
+      "_gvid": 13,
+      "name": "Num",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "enum-case",
+      "label": "Num(n: Int)",
+      "pos": "950.33,162",
+      "width": "1.6481"
+    },
+    {
+      "_gvid": 14,
+      "name": "Add",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "enum-case",
+      "label": "Add(l: Expr, r: Expr)",
+      "pos": "1123.3,162",
+      "width": "2.6617"
+    },
+    {
+      "_gvid": 15,
+      "name": "Neg",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "enum-case",
+      "label": "Neg(e: Expr)",
+      "pos": "1303.3,162",
+      "width": "1.8271"
+    },
+    {
+      "_gvid": 16,
+      "name": "UserId",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "alias",
+      "label": "opaque type UserId",
+      "pos": "1482.3,162",
+      "width": "2.6478"
+    },
+    {
+      "_gvid": 17,
+      "name": "Point",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "alias",
+      "label": "type Point",
+      "pos": "1649.3,162",
+      "width": "1.4995"
+    },
+    {
+      "_gvid": 18,
+      "name": "String",
+      "external": "true",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "class",
+      "label": "\\N",
+      "pos": "1482.3,90",
+      "width": "1.0073"
+    },
+    {
+      "_gvid": 19,
+      "name": "Tuple2",
+      "external": "true",
+      "fontname": "Helvetica",
+      "height": "0.5",
+      "kind": "class",
+      "label": "(Double, Double)",
+      "pos": "1649.3,90",
+      "width": "2.3344"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 0,
+      "kind": "extends",
+      "pos": "e,404.2,36.104 393.52,71.697 395.76,64.237 398.44,55.322 400.94,46.965"
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 1,
+      "kind": "extends",
+      "pos": "e,354.01,98.827 136.57,148.4 195.56,134.95 287.94,113.89 342.88,101.36"
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 1,
+      "kind": "extends",
+      "pos": "e,370.56,106.36 326.94,144.05 337.43,134.99 350.5,123.69 361.88,113.86"
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 1,
+      "kind": "extends",
+      "pos": "e,409.44,105.49 469.2,146.5 454.56,136.45 434.87,122.93 418.57,111.75"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 0,
+      "kind": "extends",
+      "pos": "e,440.19,32.845 537.44,76.485 513.3,65.654 478.06,49.84 450.65,37.539"
+    },
+    {
+      "_gvid": 6,
+      "tail": 6,
+      "head": 5,
+      "kind": "extends",
+      "pos": "e,570.22,108.1 580.39,143.7 578.26,136.24 575.71,127.32 573.32,118.97"
+    },
+    {
+      "_gvid": 5,
+      "tail": 5,
+      "head": 7,
+      "kind": "self-type",
+      "pos": "e,565.33,36.104 565.33,71.697 565.33,64.407 565.33,55.726 565.33,47.536"
+    },
+    {
+      "_gvid": 7,
+      "tail": 9,
+      "head": 8,
+      "kind": "extends",
+      "pos": "e,738.4,105.77 688.13,147.17 700.03,137.36 716.25,124.01 729.88,112.78"
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 8,
+      "kind": "extends",
+      "pos": "e,756.33,108.1 756.33,143.7 756.33,136.41 756.33,127.73 756.33,119.54"
+    },
+    {
+      "_gvid": 9,
+      "tail": 11,
+      "head": 8,
+      "kind": "extends",
+      "pos": "e,774.3,105.63 824.93,146.83 812.85,137 796.54,123.72 782.85,112.58"
+    },
+    {
+      "_gvid": 10,
+      "tail": 13,
+      "head": 12,
+      "kind": "extends",
+      "pos": "e,1098.3,101.12 984.93,147 1014.8,134.92 1057.7,117.54 1087.9,105.36"
+    },
+    {
+      "_gvid": 11,
+      "tail": 14,
+      "head": 12,
+      "kind": "extends",
+      "pos": "e,1123.3,108.1 1123.3,143.7 1123.3,136.41 1123.3,127.73 1123.3,119.54"
+    },
+    {
+      "_gvid": 12,
+      "tail": 15,
+      "head": 12,
+      "kind": "extends",
+      "pos": "e,1148.6,100.81 1266.5,146.67 1235,134.43 1190,116.94 1158.9,104.85"
+    },
+    {
+      "_gvid": 13,
+      "tail": 16,
+      "head": 18,
+      "kind": "opaque-of",
+      "pos": "e,1482.3,108.1 1482.3,143.7 1482.3,136.41 1482.3,127.73 1482.3,119.54"
+    },
+    {
+      "_gvid": 14,
+      "tail": 17,
+      "head": 19,
+      "kind": "alias-of",
+      "pos": "e,1649.3,108.1 1649.3,143.7 1649.3,136.41 1649.3,127.73 1649.3,119.54"
+    }
+  ]
+}

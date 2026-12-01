@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
+import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidLinks.{End, Link, Stroke}
 import org.jpablo.graphexplorer.viewer.formats.dot.TextUtils
@@ -440,13 +441,18 @@ def effectiveEdgeMarkers(attrs: Attributes): (start: Boolean, end: Boolean) =
 
 /** The Mermaid stroke of an edge, from either a collapsed `style` attribute (Mermaid-sourced)
   * or the expanded style sub-attributes InvisibleStyle/BoldStyle/BorderStyle. DOT import
-  * expands `style` into these sub-attributes and removes `style`, so reading `style` alone
-  * would silently drop invisible/dashed/dotted/bold edges and emit plain solid arrows. Note:
-  * Mermaid cannot distinguish dashed from dotted, so both collapse to `-.->`. */
+  * expands `style` into these sub-attributes, so reading `style` alone would silently drop
+  * invisible/dashed/dotted/bold edges and emit plain solid arrows. Note: Mermaid cannot
+  * distinguish dashed from dotted, so both collapse to `-.->`.
+  *
+  * The DOT import keeps in `style` only the tokens with no sub-attribute, for example `tapered`.
+  * No such token changes the stroke, and the DOT printer writes the sub-attributes in place of
+  * the other tokens. Thus an edge with sub-attributes gets its stroke from them. */
 private def edgeStroke(attrs: Attributes): Stroke =
   val values = attrs.values
   def flag(attr: AttributeId) = values.get(attr).exists(_.toString == "true")
-  values.get(Style.attrId).map(_.toString).filterNot(_.contains(":")) match
+  val hasParts = values.keysIterator.exists(StyleSubAttributes.subAttributeIds)
+  values.get(Style.attrId).map(_.toString).filterNot(_.contains(":")).filterNot(_ => hasParts) match
     case Some(style) => MermaidLinks.strokeOf(style)
     case None =>
       if flag(InvisibleStyle.attrId) then Stroke.invisible

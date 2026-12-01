@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.state
 import com.raquo.airstream.core.Signal
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
+import org.jpablo.graphexplorer.gxcore.command.MetadataView
 import org.jpablo.graphexplorer.gxcore.layout.FreeLayout
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata}
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat, DiagramLanguages, LocalImages}
@@ -142,8 +143,11 @@ object ThumbnailRenderer:
     *
     * `thumb-v5`: the label band of a group goes to the other side when it covers a node of a different group, and an
     * arrow with `lhead` or `ltail` ends at the border of the group box (ADR 0004).
+    *
+    * `thumb-v6`: a diagram with a notation draws the look of each kind, and the box of a collapsed group gets the look
+    * of its group (ADR 0006).
     */
-  private val CacheVersion = "thumb-v5"
+  private val CacheVersion = "thumb-v6"
 
   /** The cache key of a thumbnail: each input that changes the drawing. A source has no NUL character, so each part
     * of the key stays apart.
@@ -334,7 +338,9 @@ object ThumbnailRenderer:
       parsed match
         case Failure(_) => renderSource(startedAt, images)
         case Success(graph) =>
-          val visible = graph.toVisibleGraph(MetadataOps.hiddenIn(view.metadata), MetadataOps.collapsedIn(view.metadata))
+          // As the view: the thumbnail draws the look of the notation (ADR 0006).
+          val visible =
+            MetadataView.drawn(graph, view.metadata)
           drawingOf(languages, format, view, noGraph = false) match
             case Drawing.Source => renderSource(startedAt, images)
             case Drawing.GraphvizGraph =>

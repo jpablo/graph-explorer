@@ -20,7 +20,7 @@ import org.jpablo.graphexplorer.viewer.widgets.InputType.{checkbox, multiText, r
   * has no effect.
   */
 def DiagramAttributesView(state: ViewerState) =
-  val builder = RowBuilder(state.diagramAttributesUpdates, state.diagramContexts, Kind.Diagram)
+  val builder = RowBuilder(state.diagramAttributesUpdates, state.diagramContexts, Kind.Diagram, state.diagramNotationLook)
   import builder.{row, rows}
 
   val directedVar = buildDirectedVar(state.graphType)

@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.state
 
 import com.raquo.airstream.ownership.Owner
 import com.raquo.airstream.state.{StrictSignal, Var}
-import org.jpablo.graphexplorer.gxcore.command.ElementRef
+import org.jpablo.graphexplorer.gxcore.command.{ElementRef, MetadataView}
 import org.jpablo.graphexplorer.gxcore.model.DiagramMetadata
 import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId}
 
@@ -90,20 +90,15 @@ end MetadataOps
   */
 object MetadataOps:
 
-  /** The hidden elements that this build can parse. */
-  def hiddenIn(metadata: DiagramMetadata): ElementIds =
-    ElementIds(known(metadata.hiddenElements))
+  /** The hidden elements that this build can parse ([[MetadataView]], the rule of `gx export` too). */
+  def hiddenIn(metadata: DiagramMetadata): ElementIds = MetadataView.hiddenIn(metadata)
 
   /** Write `ids` as the hidden elements, and keep each ref that does not parse. */
   def withHidden(metadata: DiagramMetadata, ids: ElementIds): DiagramMetadata =
     metadata.copy(hiddenElements = render(ids) ++ metadata.hiddenElements.filter(ref => parse(ref).isEmpty))
 
-  /** The collapsed groups that this build can parse. A ref of a different kind
-    * comes from a writer that disagrees. This rule does not change it into a
-    * group.
-    */
-  def collapsedIn(metadata: DiagramMetadata): Set[GroupId] =
-    known(metadata.collapsedGroups).collect { case g: GroupId => g }
+  /** The collapsed groups that this build can parse ([[MetadataView]], the rule of `gx export` too). */
+  def collapsedIn(metadata: DiagramMetadata): Set[GroupId] = MetadataView.collapsedIn(metadata)
 
   /** Write `groups` as the collapsed groups, and keep each ref that is not a group. */
   def withCollapsed(metadata: DiagramMetadata, groups: Set[GroupId]): DiagramMetadata =
@@ -128,9 +123,6 @@ object MetadataOps:
 
   def render(ids: ElementIds): Set[String] =
     ids.ids.map(id => ElementRef.render(id))
-
-  private def known(refs: Set[String]): Set[ElementId] =
-    refs.flatMap(parse)
 
   private def parse(ref: String): Option[ElementId] =
     ElementRef.parse(ref).toOption

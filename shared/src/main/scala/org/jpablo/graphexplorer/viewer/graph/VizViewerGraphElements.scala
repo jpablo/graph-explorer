@@ -66,7 +66,8 @@ case class VizViewerGraphElements(
     * This is done when converting from DOT (SimpleGraph) to ViewerGraph format.
     *
     * @return
-    *   A graph without the "style" attribute, but with expanded sub-attributes.
+    *   A graph with expanded sub-attributes. The "style" attribute keeps only the tokens with no sub-attribute, for
+    *   example `tapered`. An element with no such token has no "style" attribute.
     */
   private[graph] def expandStyleAttributes: VizViewerGraphElements =
     this
@@ -91,9 +92,11 @@ object VizViewerGraphElements:
     * @param attrs
     *   the set of attributes associated with a graph element, which may contain a "style" attribute
     * @return
-    *   a new set of attributes where the "style" attribute, if present, is replaced with its sub-attributes
+    *   a new set of attributes where the "style" attribute, if present, is replaced with its sub-attributes. The
+    *   tokens with no sub-attribute (for example `tapered`, `radial` or `setlinewidth(2)`) stay in the "style"
+    *   attribute (see [[StyleSubAttributes.expandStyle]]).
     */
-  private def expandElementStyleAttributes(attrs: Attributes): Attributes =
+  private[viewer] def expandElementStyleAttributes(attrs: Attributes): Attributes =
     // Sub-attributes are synthetic: they exist inside a ViewerGraph and nowhere
     // in the DOT language, so text arriving here should carry none.
     //
@@ -116,6 +119,8 @@ object VizViewerGraphElements:
     val style         = cleaned.get(NodeStyle) orElse cleaned.get(Style) orElse cleaned.get(EdgeStyle)
     val styleSubAttrs = StyleSubAttributes.fromStyleString(style.map(_.toString))
     // 1. Normalize fill color if present
-    // 2. Remove the "style" attribute if it exists
-    // 3. Add the expanded style sub-attributes back to the attributes map (which the UI will use)
-    removeIncorrectCombos(cleaned, styleSubAttrs) - NodeStyle - EdgeStyle - Style ++ styleSubAttrs.toAttributes
+    // 2. Add the expanded style sub-attributes to the attributes map (which the UI will use)
+    // 3. Keep in the "style" attribute only the tokens with no part, for example `tapered`. With no such token,
+    //    remove the "style" attribute. The printer writes these tokens after the tokens of the parts.
+    val normalized = removeIncorrectCombos(cleaned, styleSubAttrs)
+    style.fold(normalized)(s => StyleSubAttributes.expandStyle(normalized, s.toString))

@@ -34,6 +34,10 @@ _Avoid_: backend, engine, format
 The choice of a person that Graph Explorer must not write to a data source.
 _Avoid_: read-only, pull mode
 
+**Extracted diagram**:
+A diagram whose source an extractor writes from a data source that Graph Explorer does not show, for example the type hierarchy that `gx extract` reads from the SemanticDB of a code base. The library locks it, and each run of the extractor writes the source again.
+_Avoid_: generated diagram
+
 **Board**:
 A file that puts many items on one canvas. A board refers to its diagrams, and does not contain them.
 _Avoid_: document, workspace, page, multi-diagram file
@@ -57,6 +61,16 @@ _Avoid_: edge, link
 **Group**:
 A set of nodes that a diagram draws in one box: a cluster in DOT, a subgraph in Mermaid.
 _Avoid_: cluster, subgraph
+
+## Notations
+
+**Notation**:
+A set of element kinds, each with one exact meaning and one look: architecture, type hierarchy, call graph, or string diagram. A diagram has zero or one notation.
+_Avoid_: diagram kind, diagram type, style (alone)
+
+**Kind**:
+The role of one element in the notation of its diagram, for example a `trait` node or a `call` arrow.
+_Avoid_: role, element type, stereotype
 
 ## Where a change lives
 
@@ -85,3 +99,7 @@ _Avoid_: session, session tier, view state
 **Record node**:
 A DOT node with the `record` shape, which divides the node into cells. It has no relation to the metadata of a diagram.
 _Avoid_: record (alone)
+
+**Mermaid diagram type**:
+The keyword at the top of a Mermaid source, such as `flowchart` or `classDiagram`. It is not a notation.
+_Avoid_: diagram kind

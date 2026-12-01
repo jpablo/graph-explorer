@@ -1,0 +1,49 @@
+// The type hierarchy notation (ADR 0006): a type class is a trait. A dotted `instance` arrow goes from a data type to a
+// type class when code apart from the data type gives an instance (a given). The label of the arrow names the instance.
+digraph cats_type_classes {
+  notation="type-hierarchy";
+  label="Type hierarchy: Cats type classes and instances";
+  labelloc=t;
+  fontname="Helvetica";
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica" fontsize=10];
+
+  subgraph cluster_cats {
+    kind="package"; label="cats";
+    Invariant [kind="trait"];
+    Functor [kind="trait"];
+    Semigroupal [kind="trait"];
+    Apply [kind="trait"];
+    Applicative [kind="trait"];
+    FlatMap [kind="trait"];
+    Monad [kind="trait"];
+    ApplicativeError [kind="trait"];
+    MonadError [kind="trait"];
+    Foldable [kind="trait"];
+    Traverse [kind="trait" focus="true"];
+  }
+  Functor -> Invariant [kind="extends"];
+  Apply -> Functor [kind="extends"];
+  Apply -> Semigroupal [kind="extends"];
+  Applicative -> Apply [kind="extends"];
+  FlatMap -> Apply [kind="extends"];
+  Monad -> FlatMap [kind="extends"];
+  Monad -> Applicative [kind="extends"];
+  ApplicativeError -> Applicative [kind="extends"];
+  MonadError -> Monad [kind="extends"];
+  MonadError -> ApplicativeError [kind="extends"];
+  Traverse -> Functor [kind="extends"];
+  Traverse -> Foldable [kind="extends"];
+
+  subgraph cluster_scala {
+    kind="package"; label="scala";
+    Option [kind="abstract" sealed="true" external="true"];
+    List [kind="abstract" sealed="true" external="true"];
+    Either [kind="abstract" sealed="true" external="true"];
+  }
+  Option -> Monad [kind="instance" label="catsStdInstancesForOption"];
+  Option -> Traverse [kind="instance" label="catsStdInstancesForOption"];
+  List -> Monad [kind="instance" label="catsStdInstancesForList"];
+  List -> Traverse [kind="instance" label="catsStdInstancesForList"];
+  Either -> MonadError [kind="instance" label="catsStdInstancesForEither"];
+}

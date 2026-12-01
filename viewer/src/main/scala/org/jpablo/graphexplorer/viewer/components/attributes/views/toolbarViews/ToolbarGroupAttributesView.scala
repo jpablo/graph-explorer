@@ -8,6 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow,
 import org.jpablo.graphexplorer.viewer.components.attributes.views.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.AttributeUpdates
+import org.jpablo.graphexplorer.viewer.notation.LookValues
 import org.jpablo.graphexplorer.viewer.settings.{Context, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.InputType.checkbox
@@ -17,12 +18,14 @@ def ToolbarGroupAttributesView(
     state:           ViewerState,
     resetAttributes: Command[Nothing],
     updates:         Var[AttributeUpdates],
-    contexts:        Signal[Seq[Context]]
+    contexts:        Signal[Seq[Context]],
+    // The values of the notation of the diagram for the selection (ADR 0006).
+    look:            Signal[LookValues] = Signal.fromValue(LookValues.none)
 ) =
   // Each row gets the effect of its setting on the selected groups (ADR 0005): the engine, the mode, whether the group
   // is a cluster (only a cluster has a box), and its title. A row with no effect hides, and a card hides with its
   // rows. sfdp, twopi and circo draw no group box, so the bar then shows no rows.
-  val builder = RowBuilder(updates, contexts, Kind.Group)
+  val builder = RowBuilder(updates, contexts, Kind.Group, look)
   import builder.{row, rows}
 
   // Three inline, like the node and arrow bars. Identical to `.length` while

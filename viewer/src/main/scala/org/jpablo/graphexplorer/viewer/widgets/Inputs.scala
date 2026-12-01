@@ -510,9 +510,18 @@ def ResetMarker(row: InputAttribute): Button =
     }
   )
 
+/** Marks a row that shows a value of the notation of the diagram (ADR 0006): a hollow ring, where a set value has a
+  * filled dot. The ring is not a button, because the source has nothing to reset. A value that a person sets wins, and
+  * the filled dot then resets it to the value of the notation.
+  */
+def NotationMarker(row: InputAttribute): Modifier[HtmlElement] =
+  child.maybe <-- row.notationNote.map(_.map(note => span(cls := "attr-from-notation", title := note, aria.label := note)))
+
 def InputLabelWithResetButton(row: InputAttribute): Div =
-  val multipleValues = row.inputVar.signal.map(_ == Multiple)
+  // A notation can also give different values to the selection, where the source has none (ADR 0006).
+  val multipleValues = row.hasMultipleValues
   val resettable = row.isChanged
+  val fromNotation = row.notationNote.map(_.isDefined)
   div(
     cls := "flex items-center justify-start text-nowrap",
     // The label column is fixed width, so a long name truncates — hover has to give it
@@ -521,9 +530,11 @@ def InputLabelWithResetButton(row: InputAttribute): Div =
     // still needs a way to find it.
     div(title := s"${row.label} — ${row.attrId}", cls("font-bold") <-- row.isChanged, row.label),
     div(
-      cls("w-6 flex items-center justify-center") <-- multipleValues.combineWithFn(resettable)(_ || _),
+      cls("w-6 flex items-center justify-center") <--
+        multipleValues.combineWithFn(resettable, fromNotation)(_ || _ || _),
       child(span(title := s"Multiple values", i(cls := "bi bi-exclamation-triangle text-warning"))) <-- multipleValues,
-      child(ResetMarker(row)) <-- resettable
+      child(ResetMarker(row)) <-- resettable,
+      NotationMarker(row)
     )
   )
 

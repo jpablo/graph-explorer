@@ -1,0 +1,300 @@
+{
+  "name": "cats_type_classes",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 698 589",
+  "fontname": "Helvetica",
+  "label": "Type hierarchy: Cats type classes and instances",
+  "labelloc": "t",
+  "notation": "type-hierarchy",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "cluster_cats",
+      "fontname": "Helvetica",
+      "kind": "package",
+      "label": "cats",
+      "labelloc": "t",
+      "notation": "type-hierarchy",
+      "_gvid": 0,
+      "nodes": [
+        2,3,4,5,6,7,8,9,10,11,12
+      ],
+      "edges": [
+        0,1,2,3,4,6,5,7,8,9,10,11
+      ]
+    },
+    {
+      "name": "cluster_scala",
+      "fontname": "Helvetica",
+      "kind": "package",
+      "label": "scala",
+      "labelloc": "t",
+      "notation": "type-hierarchy",
+      "_gvid": 1,
+      "nodes": [
+        13,14,15
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "Invariant",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "Functor",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "Semigroupal",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "Apply",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "Applicative",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "FlatMap",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "Monad",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "ApplicativeError",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "MonadError",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "Foldable",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "Traverse",
+      "focus": "true",
+      "fontname": "Helvetica",
+      "kind": "trait",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 13,
+      "name": "Option",
+      "external": "true",
+      "fontname": "Helvetica",
+      "kind": "abstract",
+      "label": "\\N",
+      "sealed": "true"
+    },
+    {
+      "_gvid": 14,
+      "name": "List",
+      "external": "true",
+      "fontname": "Helvetica",
+      "kind": "abstract",
+      "label": "\\N",
+      "sealed": "true"
+    },
+    {
+      "_gvid": 15,
+      "name": "Either",
+      "external": "true",
+      "fontname": "Helvetica",
+      "kind": "abstract",
+      "label": "\\N",
+      "sealed": "true"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 3,
+      "head": 2,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 1,
+      "tail": 5,
+      "head": 3,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 2,
+      "tail": 5,
+      "head": 4,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 3,
+      "tail": 6,
+      "head": 5,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 4,
+      "tail": 7,
+      "head": 5,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 6,
+      "tail": 8,
+      "head": 7,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 5,
+      "tail": 8,
+      "head": 6,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 7,
+      "tail": 9,
+      "head": 6,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 8,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 9,
+      "tail": 10,
+      "head": 9,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 10,
+      "tail": 12,
+      "head": 3,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 11,
+      "tail": 12,
+      "head": 11,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "extends",
+      "label": ""
+    },
+    {
+      "_gvid": 12,
+      "tail": 13,
+      "head": 8,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "instance",
+      "label": "catsStdInstancesForOption"
+    },
+    {
+      "_gvid": 13,
+      "tail": 13,
+      "head": 12,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "instance",
+      "label": "catsStdInstancesForOption"
+    },
+    {
+      "_gvid": 14,
+      "tail": 14,
+      "head": 8,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "instance",
+      "label": "catsStdInstancesForList"
+    },
+    {
+      "_gvid": 15,
+      "tail": 14,
+      "head": 12,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "instance",
+      "label": "catsStdInstancesForList"
+    },
+    {
+      "_gvid": 16,
+      "tail": 15,
+      "head": 10,
+      "fontname": "Helvetica",
+      "fontsize": "10",
+      "kind": "instance",
+      "label": "catsStdInstancesForEither"
+    }
+  ]
+}
