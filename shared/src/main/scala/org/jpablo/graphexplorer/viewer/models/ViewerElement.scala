@@ -36,6 +36,23 @@ case class ViewerNode private (
 ) extends ViewerElement derives ReadWriter:
   def modifyAttrs = this.modify(_.attributes)
 
+  /** The label that the node shows: its own label, else the default label of the graph (`node [label=...]`).
+    *
+    * `defaults` are the `node [...]` attributes of the graph. An empty label counts as no label, because a node that
+    * the app makes gets an empty label. The result is empty when neither has a label: then the node shows `\N`.
+    */
+  def shownLabel(defaults: Attributes): AttrValue =
+    Some(label).filter(_.toString.nonEmpty)
+      .orElse(defaults.get(Label.attrId).filter(_.toString.nonEmpty))
+      .getOrElse(AttrValue.empty)
+
+  /** The text of a plain label that the node shows ([[shownLabel]]). `\N` is the id of the node, as in Graphviz, and
+    * a node with no label shows its id. Combine into Record and Combine into Table use this one rule.
+    */
+  def shownText(defaults: Attributes): String =
+    val raw = shownLabel(defaults).toString
+    if raw.isEmpty then id.value else raw.replace("\\N", id.value)
+
 object ViewerNode:
 
   val defaultNodeAttributes = Attributes.of(Label -> "")

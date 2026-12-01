@@ -92,8 +92,8 @@ object TableStack:
       val sub = StyleSubAttributes.fromExpandedAttributes(node.attributes).combine(StyleSubAttributes.fromExpandedAttributes(defaults))
       (attr("style").toList.flatMap(_.split(',')) ++ sub.toStyleStrings.toList.flatMap(_.split(','))).map(_.trim).filter(_.nonEmpty).toSet
 
-    def label: AttrValue = node.label
-    def id: String       = node.id.value
+    def label: AttrValue = node.shownLabel(defaults)
+    def text: String     = node.shownText(defaults)
 
   /** The table of one cell that keeps the style of a node. */
   private def innerTable(node: Style): String =
@@ -122,17 +122,12 @@ object TableStack:
   private def content(node: Style): String =
     val body = node.label.value match
       case eq: AttrEq if eq.html => eq.value
-      case _                     => plainToMarkup(labelText(node))
+      case _                     => plainToMarkup(node.text)
     val font =
       node.attr("fontname").map(f => s""" face="${escAttr(f)}"""").getOrElse("") +
         node.attr("fontsize").map(s => s""" point-size="${escAttr(s)}"""").getOrElse("") +
         node.attr("fontcolor").map(c => s""" color="${escAttr(c)}"""").getOrElse("")
     if font.isEmpty then body else s"<font$font>$body</font>"
-
-  /** The text of a plain label. A node with no label shows its id, as `\N` does. */
-  private def labelText(node: Style): String =
-    val raw = node.label.toString
-    if raw.isEmpty then node.id else raw.replace("\\N", node.id)
 
   /** A plain DOT label as markup: `\n`, `\l` and `\r` end a line (centred, left, right), `\\` is a backslash, and
     * `&`, `<`, `>` are escaped.

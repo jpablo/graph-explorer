@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.formats.dot.RecordTree
-import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Shape, Rankdir}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeWithDefaults
@@ -185,10 +185,17 @@ trait CombineNodesOps:
     * For space optimization, uses opposite orientation from graph:
     * - TB/BT graphs: wraps in {} for vertical stacking (saves horizontal space)
     * - LR/RL graphs: no wrapping for horizontal stacking (saves vertical space)
+    *
+    * Each field has the text that its node shows ([[ViewerNode.shownText]]): a node with no label gives its id, and
+    * `\N` is the id of that node. A record field cannot hold an HTML label, so the field gets the markup as text.
     */
   private def createRecordLabel(nodes: Seq[ViewerNode], rankdir: Rankdir): String =
+    val defaults = elements.defaultNodeAttributes
     val fields: Vector[RecordTree] = nodes.zipWithIndex.map { case (node, idx) =>
-      RecordTree.Leaf(Some(s"f$idx"), RecordTree.storedText(node.label.toString))
+      val text = node.shownLabel(defaults).value match
+        case eq: AttrEq if eq.html => eq.value
+        case _                     => node.shownText(defaults)
+      RecordTree.Leaf(Some(s"f$idx"), RecordTree.storedText(text))
     }.toVector
 
     // For TB/BT graphs, wrap in {} to force vertical stacking

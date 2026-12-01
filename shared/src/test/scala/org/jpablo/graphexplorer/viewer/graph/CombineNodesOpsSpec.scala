@@ -343,3 +343,50 @@ class CombineNodesOpsSpec extends FunSuite:
     // Check that other attributes are preserved
     val transposedNode = transposed.getNode(a).get
     assertEquals(transposedNode.attributes.values.get(AttributeId("color")).map(_.toString), Some("blue"), "Color attribute should be preserved")
+  // ---- the text of each field (found on 2026-11-30) -----------------------------------------------------------------
+  //
+  // A node with no label shows its id: the default label of Graphviz is `\N`, the name of the node. Combine into
+  // Record gave such a node an EMPTY field (`{<f0> | <f1>}`), so the names were lost. Combine into Table already shows
+  // the id (TableStack.labelText).
+
+  /** The texts of the fields of the record that `combineIntoRecord` made from `graph`. */
+  private def fieldTexts(result: ViewerGraph): Vector[String] =
+    val record = result.nodes.values
+      .find(_.attributes.values.get(Shape.attrId).exists(_.toString == "record"))
+      .getOrElse(fail("no record node"))
+    org.jpablo.graphexplorer.viewer.formats.dot.RecordTree
+      .leaves(org.jpablo.graphexplorer.viewer.formats.dot.RecordTree.parse(record.label.toString))
+      .map(l => org.jpablo.graphexplorer.viewer.formats.dot.RecordTree.displayText(l.text).trim)
+
+  test("a node with no label attribute gives its id to its field"):
+    val graph = ViewerGraph(
+      ViewerGraphElements(nodes = VectorMap(a -> ViewerNode.nodeNoDefaults(a), b -> ViewerNode.nodeNoDefaults(b))),
+      nodeCounter = 2
+    )
+    assertEquals(fieldTexts(graph.combineIntoRecord(Set(a, b))).sorted, Vector("a", "b"))
+
+  test("a node with an empty label gives its id to its field, as in Combine into Table"):
+    val graph = ViewerGraph(ViewerGraphElements(nodes = VectorMap(nodeWithId(a), nodeWithId(b))), nodeCounter = 2)
+    assertEquals(fieldTexts(graph.combineIntoRecord(Set(a, b))).sorted, Vector("a", "b"))
+
+  test("\\N in a label is the id of the node, not of the record"):
+    val graph = ViewerGraph(
+      ViewerGraphElements(
+        nodes = VectorMap(
+          a -> ViewerNode.nodeNoDefaults(a, Attributes.of(Label -> "fn \\N")),
+          b -> ViewerNode.nodeNoDefaults(b, Attributes.of(Label -> "Node B"))
+        )
+      ),
+      nodeCounter = 2
+    )
+    assertEquals(fieldTexts(graph.combineIntoRecord(Set(a, b))).sorted, Vector("Node B", "fn a"))
+
+  test("a node with no label of its own gets the default label of the graph (node [label=...])"):
+    val graph = ViewerGraph(
+      ViewerGraphElements(
+        nodes = VectorMap(a -> ViewerNode.nodeNoDefaults(a), b -> ViewerNode.nodeNoDefaults(b, Attributes.of(Label -> "B"))),
+        defaultNodeAttributes = Attributes.of(Label -> "item \\N")
+      ),
+      nodeCounter = 2
+    )
+    assertEquals(fieldTexts(graph.combineIntoRecord(Set(a, b))).sorted, Vector("B", "item a"))
