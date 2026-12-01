@@ -180,7 +180,10 @@ object GraphvizRenderer:
     val dot   = DotText(DotPrinter.graphToText(drawn, omitInternal = false))
     draw(dot, images.table).flatMap: drawnSvg =>
       val svg      = drawnSvg.copy(layout = Some(layout))
-      val rerouted = BendRender.applyTo(svg, graph, layout, bends)
+      // An arrow with bends ends on the hull of the points of a rounded outline, a little outside the corner. It
+      // moves to the drawn outline, as each arrow of the layout (see RoundedArrowEnds).
+      val rerouted =
+        if bends.isEmpty then svg else RoundedArrowEnds.applyTo(BendRender.applyTo(svg, graph, layout, bends))
       // neato draws only the top group boxes. In a free layout, more passes draw the nested boxes (see
       // NestedGroupBoxes), and then each box gets the room for its label.
       // neato ignores `lhead` and `ltail`. In a free layout, such an arrow ends at the border of the drawn group box,

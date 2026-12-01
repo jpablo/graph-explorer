@@ -154,9 +154,10 @@ class Graphviz(viz: Viz, makeLayouts: LayoutService => LayoutService = identity)
       val result_svg   = result.output("svg")
       val result_json0 = result.output("json0")
       val graph        = read[SimpleGraph](result_json0)
-      val edgePos      = simplegraph.getEdgePos(graph)
       val svg          = parseSVG(result_svg)
       Graphviz.hideGraphName(svg.ref)
+      // Before the hit halos: a halo is a copy of the path, so it gets the moved ends.
+      val edgePos      = RoundedArrowEnds.applyTo(svg.ref, simplegraph.getEdgePos(graph))
       Graphviz.addEdgeHitAreas(svg.ref)
       Graphviz.markLabelCenters(svg.ref, graph)
       val nodePos      = Graphviz.preciseNodePositions(svg.ref, simplegraph.getNodePos(graph))
@@ -290,18 +291,28 @@ object Graphviz:
       root.insertBefore(title, first)
       if first != null then root.insertBefore(dom.document.createTextNode("\n"), first)
 
+  /** The selector of the paths of an arrow, from the root of the drawing. An arrow with a `tooltip`, a `URL` or an
+    * `href` has its paths in a link: `<g class="edge"><title/><g id="a_edge1"><a …><path/>…</a></g></g>`
+    * (`emit_begin_edge` in `lib/common/emit.c`). The link of a label of the arrow holds only text.
+    */
+  val edgePathSelector = "g.edge > path, g.edge > g > a > path"
+
   /** Graphviz edges are thin splines — a hard click target, same as Mermaid's
     * (see MermaidBackend.addEdgeHitAreas). Clone each edge group's spline as an
     * invisible ~14 screen px path so near-misses still select the edge. Unlike
     * Mermaid, no id plumbing is needed: clicks resolve through
-    * `closest("g.edge")`, and the clone lives INSIDE that group. It is appended
-    * LAST so `querySelector("path")` — the endpoint-drag preview and the
-    * extractArrowId fallback — keeps resolving to the rendered spline. Labels
-    * need nothing either: Graphviz emits them as SVG `<text>` inside the group,
-    * so they already resolve (no foreignObject namespace trap here).
+    * `closest("g.edge")`, and the clone lives INSIDE that group. Geometry
+    * consumers find the rendered spline with `SelectableElement.splineSelector`.
+    * Labels need nothing either: Graphviz emits them as SVG `<text>` inside the
+    * group, so they already resolve (no foreignObject namespace trap here).
+    *
+    * The path of a linked arrow is in its link (see [[edgePathSelector]]). Its
+    * halo goes in the link too, just before the path. A click on the halo then
+    * also is a click in the link: the canvas cancels the link and selects the
+    * arrow (see `CanvasContainer`).
     */
   private[graphviz] def addEdgeHitAreas(svg: dom.svg.SVG): Unit =
-    svg.querySelectorAllT[dom.Element]("g.edge > path").foreach { p =>
+    svg.querySelectorAllT[dom.Element](edgePathSelector).foreach { p =>
       // BEFORE the spline, not after: the halo is invisible while idle, but a
       // selected edge paints it as the casing — a band that has to sit UNDER
       // the spline or its 32% blue would tint the edge's own colour. (Mermaid's

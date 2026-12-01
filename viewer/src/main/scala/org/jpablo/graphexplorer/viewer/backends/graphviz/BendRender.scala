@@ -584,7 +584,7 @@ object BendRender:
     Option.when(points.nonEmpty)(NodeShape.Polygon(points).center)
 
   /** Move each point of a decoration with `move`. */
-  private def mapShape(e: dom.Element, move: Vec => Vec): Unit =
+  private[graphviz] def mapShape(e: dom.Element, move: Vec => Vec): Unit =
     if e.tagName.equalsIgnoreCase("ellipse") then
       for
         cx <- num(e, "cx")

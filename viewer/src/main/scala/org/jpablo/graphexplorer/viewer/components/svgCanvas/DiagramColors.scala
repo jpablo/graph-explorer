@@ -180,12 +180,17 @@ object DiagramColors:
 
   /** The fill of the shape of a Graphviz node or group: its first shape with a
     * `fill` attribute. `None` when that shape has no fill, so the label is on
-    * the sheet.
+    * the sheet. A node or a group with a `URL`, an `href` or a `tooltip` has its
+    * shape in a link: `<g class="node"><title/><g id="a_node1"><a …><polygon/>…`.
     */
   private def shapeFill(group: dom.Element): Option[Srgb] =
-    all(group, ":scope > polygon, :scope > ellipse, :scope > rect, :scope > path")
+    all(group, ShapeSelector)
       .find(_.hasAttribute("fill"))
       .flatMap(s => resolve(s.getAttribute("fill")))
+
+  /** The shapes of a Graphviz node or group, also in its link (see [[shapeFill]]). */
+  private val ShapeSelector =
+    Seq("polygon", "ellipse", "rect", "path").flatMap(s => Seq(s":scope > $s", s":scope > g > a > $s")).mkString(", ")
 
   /** A remap keeps the order of the lightness, but it compresses the range from
     * white to black into the range from the paper to the ink. Thus white text
