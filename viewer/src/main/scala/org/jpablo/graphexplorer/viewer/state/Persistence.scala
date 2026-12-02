@@ -771,6 +771,10 @@ case class ViewerSettings(
     // rightPanelWidth above (no filter / the default sort).
     librarySort:         Option[String] = None,
     libraryFormatFilter: Option[String] = None,
+    // Library page: the selected tab, by LibraryTab name. Stored loosely like
+    // librarySort: None = the Library tab, and an unknown name reads as the
+    // Library tab (LibraryTab.parse).
+    libraryTab:          Option[String] = None,
     // The pattern on the canvas surface, by CanvasPattern name. Stored loosely
     // like librarySort: None = the pattern of the theme, and an unknown name
     // reads as the pattern of the theme (CanvasPattern.fromStored).

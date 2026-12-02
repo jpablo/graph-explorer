@@ -203,8 +203,9 @@ label[for ^= show-ns-kind-] {
       }
     }
 
+    // The Examples tab: the grid is directly under the navbar, as the grid of the diagrams.
     #examples-grid {
-      @apply px-6 mt-8;
+      @apply px-6;
 
       .example-card {
         @apply bg-base-100 border border-base-300 max-w-xl shadow-xs;

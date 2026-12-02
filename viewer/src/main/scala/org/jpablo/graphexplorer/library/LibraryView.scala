@@ -50,6 +50,22 @@ object SortOption:
 enum LibraryViewMode derives CanEqual:
   case Cards, Rows
 
+/** The tabs of the home page. Library has the diagrams and the boards of the
+  * user. Examples has the examples of the app. The name of a case is the text
+  * of its tab, and `ViewerSettings.libraryTab` stores that name.
+  */
+enum LibraryTab derives CanEqual:
+  case Library, Examples
+
+object LibraryTab:
+  val default = Library
+
+  /** Reads a stored name. No name, or a name that this build does not have,
+    * reads as the default, for the same reason as `SortOption.parse`.
+    */
+  def parse(stored: Option[String]): LibraryTab =
+    stored.flatMap(name => values.find(_.toString == name)).getOrElse(default)
+
 /** Badge marking a card's diagram kind, so DOT and Mermaid documents are
   * distinguishable at a glance in the library and the examples gallery.
   * Text comes from the format itself; only the accent color is per-format,
@@ -78,31 +94,12 @@ def LibraryView(
     viewerSettings: Var[ViewerSettings],
     setTheme:       String => Unit
 ) =
-  // Sort and kind filter are zooms over the settings Var, like the view mode
-  // below: how you left the library is how you find it. Deliberately NOT the
-  // search term — a persisted query would greet you with a library that looks
-  // half-empty for a reason scrolled off the screen.
-  val sortOptionVar: Var[SortOption] =
-    viewerSettings.zoomLazy(s => SortOption.parse(s.librarySort))((s, o) => s.copy(librarySort = Some(o.toString)))
-  val searchTermVar = Var("")
-  // None = all kinds. Enumerated from DiagramFormat.values, so a new backend is
-  // filterable without touching this component; stored by name for the same
-  // reason (see ViewerSettings.libraryFormatFilter).
-  val kindFilterVar: Var[Option[DiagramFormat]] =
-    viewerSettings.zoomLazy(s => s.libraryFormatFilter.flatMap(name => DiagramFormat.values.find(_.toString == name)))(
-      (s, f) => s.copy(libraryFormatFilter = f.map(_.toString))
-    )
   val aboutDialogOpen       = Var(false)
   val preferencesDialogOpen = Var(false)
-  // A zoom over the settings Var rather than a separate Var: the mount-time
-  // settings refresh below and the persistence sync both see it for free.
-  val viewModeVar: Var[LibraryViewMode] =
-    viewerSettings.zoomLazy(s => if s.libraryListMode then LibraryViewMode.Rows else LibraryViewMode.Cards)((s, m) =>
-      s.copy(libraryListMode = m == LibraryViewMode.Rows)
-    )
-  // Same zoom trick for the one editing preference the dialog carries. It only
-  // takes effect on the detail page, but a preference the user can see in one
-  // place and not the other is the inconsistency this whole change is about.
+  // Same zoom trick as the view mode of `libraryBody` for the one editing
+  // preference the dialog carries. It only takes effect on the detail page,
+  // but a preference the user can see in one place and not the other is the
+  // inconsistency this whole change is about.
   val promptLabelVar: Var[Boolean] =
     viewerSettings.zoomLazy(_.promptLabelBeforeNewNode)((s, b) => s.copy(promptLabelBeforeNewNode = b))
   val enable3DVar: Var[Boolean] =
@@ -202,156 +199,234 @@ def LibraryView(
       diagramDarkColors = diagramDarkColorsVar,
       canvasPattern = canvasPatternVar
     ),
+    libraryBody(graphviz, router, routerCmds, viewerSettings)
+  )
+
+/** The part of the home page under the top navbar: the notice, the tab strip,
+  * and the content of the selected tab. The Library tab has the controls of
+  * the list, the diagrams, and the boards. The Examples tab has the examples.
+  * Only the selected tab is in the page, so a hidden tab renders no thumbnails.
+  */
+private[library] def libraryBody(
+    graphviz:       Graphviz,
+    router:         Router,
+    routerCmds:     RouterCommands,
+    viewerSettings: Var[ViewerSettings]
+): HtmlElement =
+  // Sort and kind filter are zooms over the settings Var, like the view mode
+  // below: how you left the library is how you find it. Deliberately NOT the
+  // search term — a persisted query would greet you with a library that looks
+  // half-empty for a reason scrolled off the screen.
+  val sortOptionVar: Var[SortOption] =
+    viewerSettings.zoomLazy(s => SortOption.parse(s.librarySort))((s, o) => s.copy(librarySort = Some(o.toString)))
+  val searchTermVar = Var("")
+  // None = all kinds. Enumerated from DiagramFormat.values, so a new backend is
+  // filterable without touching this component; stored by name for the same
+  // reason (see ViewerSettings.libraryFormatFilter).
+  val kindFilterVar: Var[Option[DiagramFormat]] =
+    viewerSettings.zoomLazy(s => s.libraryFormatFilter.flatMap(name => DiagramFormat.values.find(_.toString == name)))(
+      (s, f) => s.copy(libraryFormatFilter = f.map(_.toString))
+    )
+  // A zoom over the settings Var rather than a separate Var: the mount-time
+  // settings refresh of LibraryView and the persistence sync both see it for free.
+  val viewModeVar: Var[LibraryViewMode] =
+    viewerSettings.zoomLazy(s => if s.libraryListMode then LibraryViewMode.Rows else LibraryViewMode.Cards)((s, m) =>
+      s.copy(libraryListMode = m == LibraryViewMode.Rows)
+    )
+  // The selected tab, with the same zoom. The page opens on the last tab.
+  val tabVar: Var[LibraryTab] =
+    viewerSettings.zoomLazy(s => LibraryTab.parse(s.libraryTab))((s, t) =>
+      s.copy(libraryTab = Option.when(t != LibraryTab.default)(t.toString))
+    )
+  val tabSignal = tabVar.signal.distinct
+
+  def tabId(t: LibraryTab)   = s"library-tab-${t.toString.toLowerCase}"
+  def tabIcon(t: LibraryTab) = t match
+    case LibraryTab.Library  => "bi bi-folder"
+    case LibraryTab.Examples => "bi bi-collection"
+
+  // The size and the weight of the tabs are those of the old "Library" title.
+  // The colors come from the theme: daisyUI draws the line under the selected
+  // tab in its text color.
+  def tabButton(t: LibraryTab) =
+    button(
+      typ    := "button",
+      role   := "tab",
+      idAttr := tabId(t),
+      cls    := "tab gap-2 text-2xl font-bold flex-nowrap shrink-0",
+      cls("tab-active") <-- tabSignal.map(_ == t),
+      aria.selected <-- tabSignal.map(_ == t),
+      onClick --> tabVar.set(t),
+      span(cls := tabIcon(t)),
+      t.toString
+    )
+
+  // The controls of the list of the diagrams. They do nothing for the examples,
+  // so only the Library tab shows them.
+  def listControls =
     div(
-      idAttr := "projects-body",
-      libraryNotice,
-      // The library navbar, with a background.
-      div(
-        cls := "navbar px-6",
-        // left side
-        div(
-          cls := "flex-1",
-          h1(
-            cls := "text-2xl font-bold gap-2 flex",
-            span().folderIcon,
-            "Library"
+      cls := "flex flex-wrap md:flex-nowrap justify-end items-center gap-2",
+      // Search input
+      InputBox(
+        InputVariant.sm,
+        i(cls := "bi bi-search"),
+        input(
+          cls         := "grow",
+          tpe         := "search",
+          placeholder := "Search library...",
+          controlled(
+            value <-- searchTermVar,
+            onInput.mapToValue --> searchTermVar
           )
-        ),
-        // right side
-        div(
-          cls := "flex flex-wrap md:flex-nowrap justify-end items-center gap-2", // Wrap on small, no-wrap on medium+
-          // Search input
-          InputBox(
-            InputVariant.sm,
-            i(cls := "bi bi-search"),
-            input(
-              cls         := "grow",
-              tpe         := "search",
-              placeholder := "Search library...",
-              controlled(
-                value <-- searchTermVar,
-                onInput.mapToValue --> searchTermVar
-              )
-            )
-          ),
-          // Kind filter: one chip per format, one click to filter, the choice
-          // stays visible; the widget's reset button restores All kinds.
-          FilterChips(
-            groupName  = "library-kind-filter",
-            options    = DiagramFormat.values.toSeq,
-            labelOf    = _.toString,
-            selected   = kindFilterVar,
-            resetTitle = "All kinds"
-          ),
-          // Sort dropdown
-          SelectBox(
-            SelectVariant.sm,
-            cls := "h-8",
-            SortOption.values.toSeq.map { opt =>
-              option(
-                value := opt.toString,
-                opt.label
-              )
-            },
-            value <-- sortOptionVar.signal.map(_.toString),
-            onChange.mapToValue.map(SortOption.valueOf) --> sortOptionVar
-          ),
-          // Cards ⇄ rows, next to the sort it complements: rows are the mode
-          // where sorting by date actually reads as a sorted column.
-          IconRadioGroup(
-            Seq(
-              (LibraryViewMode.Cards, "bi bi-grid", "View as cards"),
-              (LibraryViewMode.Rows, "bi bi-list-ul", "View as list")
-            ),
-            viewModeVar
-          ),
-          Button(
-            cls := "h-8",
-            span().plusCircleIcon,
-            "Create Diagram",
-            onClick --> routerCmds.createDiagram.execute()
-          ).primary.small
         )
       ),
-
-      // The grid of the diagrams, with the search filter.
-      div(
-        idAttr := "projects-grid",
-        cls("list-mode") <-- viewModeVar.signal.map(_ == LibraryViewMode.Rows),
-        children <-- {
-          val debouncedSearch = searchTermVar.signal.changes
-            .debounce(300)
-            .startWith("")
-
-          val languages = DefaultDiagramLanguages(graphviz)
-
-          // The key is only the library index. Each entry is a synchronous
-          // `localStorage` read and a JSON parse of the full payload. Thus this
-          // must NOT be in the search, sort and filter combine below, because each
-          // debounce tick then reads the whole library again. The thumbnails stay
-          // lazy behind the IntersectionObserver in all cases.
-          val cardInfoSignal: Signal[Map[DiagramId, DiagramCardInfo]] =
-            Library.index.map: index =>
-              index.diagrams.flatMap(d => Library.diagramCardInfo(d.id, languages).map(d.id -> _)).toMap
-
-          Library.index
-            .combineWithFn(debouncedSearch, sortOptionVar.signal, kindFilterVar.signal, cardInfoSignal, viewModeVar.signal):
-              (index, searchTerm, sortOption, kindFilter, infos, viewMode) =>
-                Telemetry.time(
-                  "home.projects.computeCards",
-                  "projectsTotal" -> index.diagrams.size,
-                  "searchLen"     -> searchTerm.length,
-                  "sort"          -> sortOption.toString,
-                  "kind"          -> kindFilter.fold("AllKinds")(_.toString),
-                  "view"          -> viewMode.toString
-                ):
-                  // The search and the Title sort use the name that the card shows.
-                  // For a diagram that a person did not rename, that is the title of
-                  // the diagram. The stored name also still matches.
-                  def shownName(d: DiagramSummary) = infos.get(d.id).map(_.displayName).getOrElse(d.name)
-                  val filteredDiagrams = index.diagrams
-                    .filter(d => s"${d.name} ${shownName(d)}".toLowerCase.contains(searchTerm.toLowerCase))
-                    .filter(d => kindFilter.forall(k => infos.get(d.id).exists(_.format == k)))
-                  val sorted =
-                    sortOption match
-                      case SortOption.LastModified => filteredDiagrams.sortBy(-_.lastModified)
-                      case SortOption.Title        => filteredDiagrams.sortBy(shownName(_).toLowerCase)
-                      case SortOption.CreationDate => filteredDiagrams.sortBy(-_.creationTime)
-                  Telemetry.log("home.projects.cardsReady", "projectsShown" -> sorted.size)
-                  val render = viewMode match
-                    case LibraryViewMode.Cards => diagramCard(graphviz, router, _, _)
-                    case LibraryViewMode.Rows  => diagramRow(graphviz, router, _, _)
-                  sorted.map(d => render(infos.get(d.id), d))
-        }
+      // Kind filter: one chip per format, one click to filter, the choice
+      // stays visible; the widget's reset button restores All kinds.
+      FilterChips(
+        groupName  = "library-kind-filter",
+        options    = DiagramFormat.values.toSeq,
+        labelOf    = _.toString,
+        selected   = kindFilterVar,
+        resetTitle = "All kinds"
       ),
-
-      // -------- Boards Section --------
-      boardsSection(router),
-
-      // -------- Examples Section --------
-      div(
-        idAttr := "examples-grid",
-        // Title
-        h1(
-          cls := "text-2xl font-bold gap-2 flex mb-4",
-          span().folderIcon,
-          "Examples"
-        ),
-        // Examples grid
-        div(
-          cls := "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4",
-          children <-- Signal.fromValue(
-            DotExamples.examples
-              .filterNot { case (_, example) =>
-                example.path == DotExamples.emptyGraph.path || example.path == DotExamples.emptyMermaidGraph.path
-              }
-              .toSeq
-              .map { case (name, example) =>
-                exampleCard(graphviz, routerCmds, name, example)
-              }
+      // Sort dropdown
+      SelectBox(
+        SelectVariant.sm,
+        cls := "h-8",
+        SortOption.values.toSeq.map { opt =>
+          option(
+            value := opt.toString,
+            opt.label
           )
+        },
+        value <-- sortOptionVar.signal.map(_.toString),
+        onChange.mapToValue.map(SortOption.valueOf) --> sortOptionVar
+      ),
+      // Cards ⇄ rows, next to the sort it complements: rows are the mode
+      // where sorting by date actually reads as a sorted column.
+      IconRadioGroup(
+        Seq(
+          (LibraryViewMode.Cards, "bi bi-grid", "View as cards"),
+          (LibraryViewMode.Rows, "bi bi-list-ul", "View as list")
+        ),
+        viewModeVar
+      )
+    )
+
+  // The grid of the diagrams, with the search filter.
+  def projectsGrid =
+    div(
+      idAttr := "projects-grid",
+      cls("list-mode") <-- viewModeVar.signal.map(_ == LibraryViewMode.Rows),
+      children <-- {
+        // The grid mounts again after a visit to the Examples tab, and the
+        // search box keeps its text. Thus the first value is the current term.
+        val debouncedSearch = searchTermVar.signal.changes
+          .debounce(300)
+          .startWith(searchTermVar.now())
+
+        val languages = DefaultDiagramLanguages(graphviz)
+
+        // The key is only the library index. Each entry is a synchronous
+        // `localStorage` read and a JSON parse of the full payload. Thus this
+        // must NOT be in the search, sort and filter combine below, because each
+        // debounce tick then reads the whole library again. The thumbnails stay
+        // lazy behind the IntersectionObserver in all cases.
+        val cardInfoSignal: Signal[Map[DiagramId, DiagramCardInfo]] =
+          Library.index.map: index =>
+            index.diagrams.flatMap(d => Library.diagramCardInfo(d.id, languages).map(d.id -> _)).toMap
+
+        Library.index
+          .combineWithFn(debouncedSearch, sortOptionVar.signal, kindFilterVar.signal, cardInfoSignal, viewModeVar.signal):
+            (index, searchTerm, sortOption, kindFilter, infos, viewMode) =>
+              Telemetry.time(
+                "home.projects.computeCards",
+                "projectsTotal" -> index.diagrams.size,
+                "searchLen"     -> searchTerm.length,
+                "sort"          -> sortOption.toString,
+                "kind"          -> kindFilter.fold("AllKinds")(_.toString),
+                "view"          -> viewMode.toString
+              ):
+                // The search and the Title sort use the name that the card shows.
+                // For a diagram that a person did not rename, that is the title of
+                // the diagram. The stored name also still matches.
+                def shownName(d: DiagramSummary) = infos.get(d.id).map(_.displayName).getOrElse(d.name)
+                val filteredDiagrams = index.diagrams
+                  .filter(d => s"${d.name} ${shownName(d)}".toLowerCase.contains(searchTerm.toLowerCase))
+                  .filter(d => kindFilter.forall(k => infos.get(d.id).exists(_.format == k)))
+                val sorted =
+                  sortOption match
+                    case SortOption.LastModified => filteredDiagrams.sortBy(-_.lastModified)
+                    case SortOption.Title        => filteredDiagrams.sortBy(shownName(_).toLowerCase)
+                    case SortOption.CreationDate => filteredDiagrams.sortBy(-_.creationTime)
+                Telemetry.log("home.projects.cardsReady", "projectsShown" -> sorted.size)
+                val render = viewMode match
+                  case LibraryViewMode.Cards => diagramCard(graphviz, router, _, _)
+                  case LibraryViewMode.Rows  => diagramRow(graphviz, router, _, _)
+                sorted.map(d => render(infos.get(d.id), d))
+      }
+    )
+
+  // The grid of the examples. The tab names it, so it has no title.
+  def examplesGrid =
+    div(
+      idAttr := "examples-grid",
+      div(
+        cls := "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4",
+        children <-- Signal.fromValue(
+          DotExamples.examples
+            .filterNot { case (_, example) =>
+              example.path == DotExamples.emptyGraph.path || example.path == DotExamples.emptyMermaidGraph.path
+            }
+            .toSeq
+            .map { case (name, example) =>
+              exampleCard(graphviz, routerCmds, name, example)
+            }
         )
       )
+    )
+
+  div(
+    idAttr := "projects-body",
+    libraryNotice,
+    // The library navbar, with a background.
+    div(
+      cls := "navbar px-6 gap-2",
+      // left side: the tab strip. It keeps one row and does not shrink: the
+      // controls on the right wrap first in a narrow window.
+      div(
+        cls := "flex-1 shrink-0",
+        div(
+          role := "tablist",
+          cls  := "tabs tabs-border tabs-lg flex-nowrap whitespace-nowrap",
+          LibraryTab.values.toSeq.map(tabButton)
+        )
+      ),
+      // right side
+      div(
+        cls := "flex flex-wrap justify-end items-center gap-2",
+        child.maybe <-- tabSignal.map(t => Option.when(t == LibraryTab.Library)(listControls)),
+        // Both tabs have this button: a new diagram is a frequent start from either tab.
+        Button(
+          cls := "h-8",
+          span().plusCircleIcon,
+          "Create Diagram",
+          onClick --> routerCmds.createDiagram.execute()
+        ).primary.small
+      )
+    ),
+    // The content of the selected tab. Only this tab is in the page.
+    div(
+      role := "tabpanel",
+      aria.labelledBy <-- tabSignal.map(tabId),
+      child <-- tabSignal.map:
+        case LibraryTab.Library =>
+          div(
+            projectsGrid,
+            // -------- Boards Section --------
+            boardsSection(router)
+          )
+        case LibraryTab.Examples => examplesGrid
     )
   )
 
