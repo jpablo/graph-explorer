@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.gxcore.command
 
+import org.jpablo.graphexplorer.viewer.graph.RankPlacement
 import org.jpablo.graphexplorer.viewer.models.{ElementId, GroupId, NodeId}
 
 /** Which kind of thing an operation is *about* (D7.2).
@@ -48,7 +49,8 @@ enum SourceCommand derives CanEqual:
   case ResetAttributes(targets: Set[ElementId])
   case Group(targets: Set[ElementId], label: String)
   case Ungroup(targets: Set[ElementId])
-  case CreateRankAlignment(nodes: Set[NodeId])
+  case CreateRankAlignment(nodes: Set[NodeId], placement: RankPlacement = RankPlacement.Same)
+  case SetRankAlignmentPlacement(alignment: GroupId, placement: RankPlacement)
   case MoveToRankAlignment(alignment: GroupId, nodes: Set[NodeId])
   case RemoveRankAlignmentMember(alignment: GroupId, node: NodeId)
   case RemoveRankAlignment(alignment: GroupId)
@@ -84,7 +86,8 @@ object SourceCommand:
     case ResetAttributes(_)              => "reset-attributes"
     case Group(_, _)                     => "group"
     case Ungroup(_)                      => "ungroup"
-    case CreateRankAlignment(_)          => "create-rank-alignment"
+    case CreateRankAlignment(_, _)       => "create-rank-alignment"
+    case SetRankAlignmentPlacement(_, _) => "set-rank-alignment-placement"
     case MoveToRankAlignment(_, _)       => "move-to-rank-alignment"
     case RemoveRankAlignmentMember(_, _) => "remove-rank-alignment-member"
     case RemoveRankAlignment(_)          => "remove-rank-alignment"

@@ -10,6 +10,13 @@ case class ArrowPosition(
 )
 
 object ArrowPositionParser:
+  /** Graphviz writes one or more cubic splines, with optional arrow-tip markers outside the curve. */
+  def splines(pos: String): Vector[Vector[Point]] =
+    pos.split(';').iterator
+      .map(_.trim.split("\\s+").iterator.flatMap(parseCoordinate).toVector)
+      .filter(points => points.size >= 4 && (points.size - 1) % 3 == 0)
+      .toVector
+
   def parse(posString: String): Option[ArrowPosition] =
     val coords = posString.trim.split("\\s+").toList
     if coords.length < 2 then None

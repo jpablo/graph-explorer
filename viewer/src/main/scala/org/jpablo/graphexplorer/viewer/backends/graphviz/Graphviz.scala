@@ -51,7 +51,8 @@ case class SvgWithPositions(
       * the bottom of the box (see `ClusterLabelRoom`). The node is not in the group. The group is its label, or else
       * its name.
       */
-    bandCover: Option[(String, String)] = None
+    bandCover:         Option[(String, String)] = None,
+    invisibleElements: InvisibleElements = InvisibleElements()
 )
 
 /** The layouts of a Graphviz: the inline form, or a service that `makeLayouts` makes from the inline form (the
@@ -160,8 +161,16 @@ class Graphviz(viz: Viz, makeLayouts: LayoutService => LayoutService = identity)
       val edgePos      = RoundedArrowEnds.applyTo(svg.ref, simplegraph.getEdgePos(graph))
       Graphviz.addEdgeHitAreas(svg.ref)
       Graphviz.markLabelCenters(svg.ref, graph)
-      val nodePos      = Graphviz.preciseNodePositions(svg.ref, simplegraph.getNodePos(graph))
-      SvgWithPositions(svg, edgePos, nodePos, Graphviz.nodeSizes(graph), ClusterLabelRoom.labels(graph), result.errors)
+      val nodePos = Graphviz.preciseNodePositions(svg.ref, simplegraph.getNodePos(graph))
+      SvgWithPositions(
+        svg,
+        edgePos,
+        nodePos,
+        Graphviz.nodeSizes(graph),
+        ClusterLabelRoom.labels(graph),
+        result.errors,
+        invisibleElements = InvisibleElements.from(graph)
+      )
     else
       dom.console.group("Graphviz.renderToSvg")
       dom.console.error(dot.value)

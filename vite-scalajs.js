@@ -34,7 +34,10 @@ import { readFileSync } from "node:fs";
  * skipped — see the plugin comment below.
  */
 function sbtOutputDir(task, outputFile, cwd) {
-  const args = ["--batch", "-no-colors", "-Dsbt.supershell=false", task];
+  const args = ["--batch", "-no-colors", "-Dsbt.supershell=false"];
+  // The thin client leaves its JVM running during Vite's memory-heavy chunk rendering.
+  if (process.env.NETLIFY === "true") args.push("--server", "-Dsbt.server.autostart=false");
+  args.push(task);
   // stderr stays inherited so compile errors reach the terminal unfiltered.
   const options = { cwd, stdio: ["ignore", "inherit", "inherit"] };
   const child =

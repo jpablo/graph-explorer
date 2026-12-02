@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.state
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.SvgElementOps
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.{DiagramColors, RankGuides}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{DiagramColors, RankGuides, XRayGuides}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.viewerGraphToText
 import upickle.default.*
 
@@ -25,7 +25,8 @@ trait ExportOps:
     */
   private def fullDiagramSVGText(svg: dom.svg.SVG): String =
     val copy = DiagramColors.lightCopy(svg)
-    Option(copy.querySelector(s".${RankGuides.layerClass}")).foreach(_.remove())
+    for layer <- Seq(RankGuides.layerClass, XRayGuides.layerClass) do
+      Option(copy.querySelector(s".$layer")).foreach(_.remove())
     Graphviz.restoreGraphName(copy)
     MermaidBackend.exportText(copy, keepSheet = mermaidSheet.now())
 

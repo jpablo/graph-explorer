@@ -81,7 +81,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{
   Vertices,
   Width
 }
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, VizViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{RankPlacement, ViewerGraph, VizViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.GroupId
 
 import scala.collection.immutable.VectorMap
@@ -436,7 +436,7 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
 
   // For each node, find the most specific (innermost) cluster it belongs to
   val rankMembers = subgraphIds.collect {
-    case (cluster, groupId) if cluster.rank.contains("same") =>
+    case (cluster, groupId) if RankPlacement.fromRank(groupsBuilder(groupId).attributes.getAs(Rank)).nonEmpty =>
       groupId -> cluster.nodes.getOrElse(Nil).iterator.flatMap(gvidToNodeId.get).map(NodeId(_)).toSet
   }.toMap
   val layoutOnly = rankMembers.keySet.filter: id =>

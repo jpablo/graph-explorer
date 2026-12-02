@@ -2,7 +2,8 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.Point
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Rankdir
-import org.jpablo.graphexplorer.viewer.models.{GroupId, NodeId}
+import org.jpablo.graphexplorer.viewer.graph.RankAlignment
+import org.jpablo.graphexplorer.viewer.models.GroupId
 import org.scalajs.dom
 
 object RankGuides:
@@ -13,7 +14,7 @@ object RankGuides:
 
   /** The drawing gives node centers in Graphviz coordinates (positive y up). */
   def plan(
-      alignments: Map[GroupId, Set[NodeId]],
+      alignments: Map[GroupId, RankAlignment],
       positions:  Map[String, Point],
       sizes:      Map[String, (Double, Double)],
       direction:  Rankdir,
@@ -25,17 +26,18 @@ object RankGuides:
     def segment(a: Double, b: Double, c: Double, d: Double): String =
       s"M ${xy(a, b)} L ${xy(c, d)}"
 
-    alignments.toVector.sortBy((id, _) => (active.contains(id), id.value)).flatMap: (id, members) =>
-      val points = members.toVector.sortBy(_.value).flatMap: node =>
+    alignments.toVector.sortBy((id, _) => (active.contains(id), id.value)).flatMap: (id, alignment) =>
+      val points = alignment.members.toVector.sortBy(_.value).flatMap: node =>
         positions.get(node.value).map: center =>
           val (w, h) = sizes.getOrElse(node.value, (0.0, 0.0))
-          if vertical then (-center.y, center.x + w / 2) else (center.x, -center.y + h / 2)
-      Option.when(points.size >= 2):
+          if vertical then (-center.y, center.x + w / 2, h / 2) else (center.x, -center.y + h / 2, w / 2)
+      Option.when(points.size >= alignment.placement.minimumMembers):
         val track = points.map(_._2).max + 8
         val along = points.map(_._1)
+        val extra = if points.size == 1 then points.head._3 + 4 else 0.0
         Guide(
-          segment(along.min, track, along.max, track),
-          points.map((p, edge) => segment(p, edge + 2, p, track)).mkString(" "),
+          segment(along.min - extra, track, along.max + extra, track),
+          points.map((p, edge, _) => segment(p, edge + 2, p, track)).mkString(" "),
           active.contains(id)
         )
 
