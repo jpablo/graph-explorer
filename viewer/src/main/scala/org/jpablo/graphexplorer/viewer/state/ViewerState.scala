@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat, DiagramLanguageInfo, DiagramRenderInputs, RenderState, Renderer}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{Graphviz, SvgWithPositions}
-import org.jpablo.graphexplorer.viewer.components.resolveTheme
+import org.jpablo.graphexplorer.viewer.components.{CanvasPattern, resolveTheme}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElementStrategy
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.{RankGuides, SvgCanvas}
 import org.jpablo.graphexplorer.viewer.formats.dot.TextUtils
@@ -1020,6 +1020,11 @@ case class ViewerState(
 
   currentTheme.signal.foreach: themeName =>
     setTheme(resolveTheme(themeName))
+
+  // The canvas pattern goes on the document element, as the theme does. The
+  // rules of style.scss for the attribute replace the pattern of the theme.
+  canvasPattern.signal.foreach: pattern =>
+    CanvasPattern.applyTo(org.scalajs.dom.document.documentElement, pattern)
 
   // The history starts with the view. Its first state is the state of the load,
   // and each change before the first gesture of the user moves that state.

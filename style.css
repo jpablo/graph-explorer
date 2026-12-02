@@ -14,7 +14,7 @@
  * The three adoptable directions from the July visual-direction study
  * ("Graph Explorer — five visual directions"), expressed as daisyUI themes.
  * Chrome only: palette, radii, border weight. Each theme's beyond-token
- * treatments (canvas surface, chrome typeface, hard shadows) live in
+ * treatments (canvas surface, chrome typeface) live in
  * style.scss under the matching [data-theme] scope; the diagram's own look
  * (node ink, drafting typography) is a later, separate layer.
  */
@@ -99,7 +99,7 @@
 }
 
 /* 05 · Signal — flat primaries, 2px black keylines, state unmissable.
- * Hard offset shadows and the geometric sans are style.scss treatments. */
+ * The geometric sans is a style.scss treatment. */
 @plugin "daisyui/theme" {
     name: "signal";
     default: false;

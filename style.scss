@@ -57,9 +57,24 @@
   // the theme by default; app-native themes override it — Workbench inverts
   // figure/ground (paper-white canvas in dark chrome), Drafting swaps the dot
   // field for a vellum grid — without touching the three sites that paint it.
+  //
+  // A theme sets the --gx-theme-canvas-* values. The --gx-canvas-* values are
+  // the values that the paint sites use. They are the theme values, unless the
+  // setting `canvasPattern` puts `data-canvas-pattern` on the document element
+  // (see "Canvas patterns" below). --gx-canvas-size is a list with one size for
+  // each layer of the image. --gx-canvas-pos is the position of each layer.
+  // On #canvas-container, a paper element (CanvasPaper.scala) paints the
+  // pattern under the drawing. It keeps these sizes and positions, and a CSS
+  // transform scales and moves it with the drawing. The thumbnails, the board
+  // canvas and the preview tiles use them as they are.
+  // --gx-canvas-ink is the color of the lines and dots of the patterns.
   --gx-canvas-bg: var(--color-base-200);
-  --gx-canvas-img: radial-gradient(circle, var(--color-base-300) 0.5px, transparent 0.5px);
-  --gx-canvas-size: 5px 5px;
+  --gx-canvas-ink: var(--color-base-300);
+  --gx-theme-canvas-img: radial-gradient(circle, var(--color-base-300) 0.5px, transparent 0.5px);
+  --gx-theme-canvas-size: 5px 5px;
+  --gx-canvas-img: var(--gx-theme-canvas-img);
+  --gx-canvas-size: var(--gx-theme-canvas-size);
+  --gx-canvas-pos: 0 0;
   --gx-shadow-deep: rgba(0, 0, 0, 0.6);
   --gx-label-scrim: rgba(232, 232, 232, 0.7); // behind mermaid edge labels
   // The sheet behind a Mermaid drawing (MermaidBackend.addSheet). A theme can
@@ -150,6 +165,7 @@ label[for ^= show-ns-kind-] {
           background-color: var(--gx-canvas-bg);
           background-image: var(--gx-canvas-img);
           background-size: var(--gx-canvas-size);
+          background-position: var(--gx-canvas-pos);
         }
 
       }
@@ -168,6 +184,7 @@ label[for ^= show-ns-kind-] {
             background-color: var(--gx-canvas-bg);
             background-image: var(--gx-canvas-img);
             background-size: var(--gx-canvas-size);
+            background-position: var(--gx-canvas-pos);
           }
         }
 
@@ -196,6 +213,7 @@ label[for ^= show-ns-kind-] {
           background-color: var(--gx-canvas-bg);
           background-image: var(--gx-canvas-img);
           background-size: var(--gx-canvas-size);
+          background-position: var(--gx-canvas-pos);
         }
 
       }
@@ -226,6 +244,7 @@ label[for ^= show-ns-kind-] {
     background-color: var(--gx-canvas-bg);
     background-image: var(--gx-canvas-img);
     background-size: var(--gx-canvas-size);
+    background-position: var(--gx-canvas-pos);
     cursor: grab;
     touch-action: none;
 
@@ -1293,10 +1312,37 @@ svg {
 
   #canvas-container {
     @apply p-1 grow overflow-hidden flex;
+    // The paper is larger than the container. With `clip`, the container
+    // cannot scroll to the parts of the paper outside its box. A browser with
+    // no `clip` uses `hidden`.
+    overflow: clip;
     position: relative;
     background-color: var(--gx-canvas-bg);
+    // The pattern on the window. The container shows it when the paper is
+    // hidden: in 3D, or when CanvasPaper.scala cannot read the pattern.
     background-image: var(--gx-canvas-img);
     background-size: var(--gx-canvas-size);
+    background-position: var(--gx-canvas-pos);
+
+    // The paper (CanvasPaper.scala) paints the pattern under the drawing.
+    // While it shows, the container paints only its color.
+    &:has(> .gx-canvas-paper:not([data-gx-off])) {
+      background-image: none;
+    }
+
+    // The inline values of the paper set its box, its transform, and the size
+    // and the position of each layer. The paper is positioned, so it paints
+    // above the color of the container. The svg is positioned and comes after
+    // the paper, so it paints above the paper. The floating toolbars come
+    // after the svg and have a z-index, so they paint above the svg.
+    > .gx-canvas-paper {
+      background-image: var(--gx-canvas-img);
+      background-repeat: repeat;
+    }
+
+    > svg {
+      position: relative;
+    }
 
     justify-content: center;
 
@@ -2247,7 +2293,9 @@ svg:not([data-gx-dark]) rect.gx-sheet {
 // paper, the only lit object in the room. Mono chrome type, instrument-like.
 [data-theme="workbench"] {
   --gx-canvas-bg: #f6f5f1;
-  --gx-canvas-img: none;
+  // The ink of the canvas patterns: a line that shows on the light paper.
+  --gx-canvas-ink: #dcd8cc;
+  --gx-theme-canvas-img: none;
 
   body {
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -2259,28 +2307,151 @@ svg:not([data-gx-dark]) rect.gx-sheet {
 // deferred half of this direction.)
 [data-theme="drafting"] {
   --gx-canvas-bg: #dfe7ea;
-  --gx-canvas-img: linear-gradient(#cfdbe0 1px, transparent 1px),
+  --gx-canvas-ink: #cfdbe0;
+  --gx-theme-canvas-img: linear-gradient(#cfdbe0 1px, transparent 1px),
     linear-gradient(90deg, #cfdbe0 1px, transparent 1px);
-  --gx-canvas-size: 14px 14px;
+  --gx-theme-canvas-size: 14px 14px;
 
   body {
     font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
   }
 }
 
-// 05 · Signal: geometric sans set heavy, and the source panel casts a hard
-// offset shadow — a solid object, not a translucent layer.
+// 05 · Signal: a geometric sans, set heavy, and large dots on a white canvas.
 [data-theme="signal"] {
   --gx-canvas-bg: #ffffff;
-  --gx-canvas-img: radial-gradient(circle, #e2ded0 1.4px, transparent 1.4px);
-  --gx-canvas-size: 16px 16px;
+  --gx-canvas-ink: #e2ded0;
+  --gx-theme-canvas-img: radial-gradient(circle, #e2ded0 1.4px, transparent 1.4px);
+  --gx-theme-canvas-size: 16px 16px;
 
   body {
     font-family: Futura, "Avenir Next", "Century Gothic", system-ui, sans-serif;
   }
+}
 
-  #right-panel.visible {
-    box-shadow: -6px 0 0 -2px #111111;
+// ── Canvas patterns ──────────────────────────────────────────────────────────
+// The setting `canvasPattern` (CanvasPattern.scala). A value other than Theme
+// puts `data-canvas-pattern` on the document element. A preview tile in the
+// preferences dialog has `data-canvas-swatch` with the same value. One rule
+// sets each pattern for the two.
+//
+// `:root[...]` has a higher specificity than `:root` and `[data-theme=...]`.
+// Thus the pattern replaces the theme pattern. A custom property with var() is
+// resolved on the element that declares it. On a tile, the ink comes from the
+// document element, and the pattern is resolved on the tile.
+//
+// The patterns are CSS gradients in --gx-canvas-ink. Thus they show in light
+// and dark themes. Keep them light: the diagram is the important object.
+//
+// On #canvas-container, the pattern is a sheet of paper under the drawing.
+// CanvasPaper.scala reads --gx-canvas-size and --gx-canvas-pos and writes them
+// on a paper element with no change. A CSS transform on the paper gives it the
+// scale and the offset of the drawing. Thus a pan moves the pattern and a zoom
+// scales it, as the drawing. A layer with tiles smaller than
+// CanvasPaper.MinTilePx on the screen gets the size 0 0, and it is not drawn.
+// The other layers stay.
+//
+// Give each size and each position in px (or 0). A keyword or a percentage
+// keeps the pattern on the window. Give each size as an integer: WebKit rounds
+// the size of a tile to the pixel grid, and a size that is not an integer
+// then changes the cells. Give the stops of each gradient in px.
+
+// The tile of the Theme choice shows the theme pattern, also when the document
+// has a different pattern.
+[data-canvas-swatch="theme"] {
+  --gx-canvas-img: var(--gx-theme-canvas-img);
+  --gx-canvas-size: var(--gx-theme-canvas-size);
+  --gx-canvas-pos: 0 0;
+}
+
+// No pattern: the canvas color only.
+:root[data-canvas-pattern="plain"],
+[data-canvas-swatch="plain"] {
+  --gx-canvas-img: none;
+}
+
+// Dots on a square lattice of 16px.
+:root[data-canvas-pattern="dots"],
+[data-canvas-swatch="dots"] {
+  --gx-canvas-img: radial-gradient(circle, var(--gx-canvas-ink) 1px, transparent 1.5px);
+  --gx-canvas-size: 16px 16px;
+  --gx-canvas-pos: 0 0;
+}
+
+// Lines of 1px on a square lattice of 20px.
+:root[data-canvas-pattern="grid"],
+[data-canvas-swatch="grid"] {
+  --gx-canvas-img: linear-gradient(var(--gx-canvas-ink) 1px, transparent 1px),
+    linear-gradient(90deg, var(--gx-canvas-ink) 1px, transparent 1px);
+  --gx-canvas-size: 20px 20px;
+  --gx-canvas-pos: 0 0;
+}
+
+// Graph paper: the first two layers are the major lines (each 50px), and the
+// last two layers are the minor lines (each 10px), in a lighter ink.
+:root[data-canvas-pattern="graph-paper"],
+[data-canvas-swatch="graph-paper"] {
+  --gx-canvas-img: linear-gradient(var(--gx-canvas-ink) 1px, transparent 1px),
+    linear-gradient(90deg, var(--gx-canvas-ink) 1px, transparent 1px),
+    linear-gradient(color-mix(in oklab, var(--gx-canvas-ink) 50%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--gx-canvas-ink) 50%, transparent) 1px, transparent 1px);
+  --gx-canvas-size: 50px 50px, 50px 50px, 10px 10px, 10px 10px;
+  --gx-canvas-pos: 0 0;
+}
+
+// The tile is smaller than one major cell. This position puts a major line in
+// the tile, and not on its edge.
+[data-canvas-swatch="graph-paper"] {
+  --gx-canvas-pos: 12px 8px;
+}
+
+// A small plus mark at each point of a square lattice of 24px. Each arm is a
+// thin ellipse: a gradient layer cannot draw a short bar.
+:root[data-canvas-pattern="crosses"],
+[data-canvas-swatch="crosses"] {
+  --gx-canvas-img: radial-gradient(0.9px 4.5px, var(--gx-canvas-ink) 70%, transparent 100%),
+    radial-gradient(4.5px 0.9px, var(--gx-canvas-ink) 70%, transparent 100%);
+  --gx-canvas-size: 24px 24px;
+  --gx-canvas-pos: 0 0;
+}
+
+// Dots on a triangular lattice: the distance between two dots is 22px. The
+// cell is 22px by 38px (22px × √3 is 38.1px), and the second layer starts at
+// the cell center. All the values are integers (see above).
+:root[data-canvas-pattern="isometric"],
+[data-canvas-swatch="isometric"] {
+  --gx-canvas-img: radial-gradient(circle, var(--gx-canvas-ink) 1px, transparent 1.5px),
+    radial-gradient(circle, var(--gx-canvas-ink) 1px, transparent 1.5px);
+  --gx-canvas-size: 22px 38px;
+  --gx-canvas-pos: 0 0, 11px 19px;
+}
+
+// A preview tile in the preferences dialog (PreferencesDialog). It shows its
+// pattern on the canvas color. A ring marks the selected tile.
+.gx-canvas-swatch {
+  width: 2.25rem;
+  height: 1.75rem;
+  border-radius: var(--radius-field, 0.25rem);
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  background-color: var(--gx-canvas-bg);
+  background-image: var(--gx-canvas-img);
+  background-size: var(--gx-canvas-size);
+  background-position: var(--gx-canvas-pos);
+  cursor: pointer;
+  transition: outline-color 120ms ease, transform 120ms ease;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline-color: color-mix(in oklab, var(--color-primary) 50%, transparent);
+  }
+
+  &[aria-pressed="true"] {
+    outline-color: var(--color-primary);
   }
 }
 

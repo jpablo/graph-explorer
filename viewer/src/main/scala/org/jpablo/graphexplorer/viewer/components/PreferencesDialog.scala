@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
+import com.raquo.laminar.codecs.StringAsIsCodec
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{SimpleDialog, Toggle}
 
@@ -21,7 +22,8 @@ def PreferencesDialog(
     promptLabelBeforeNewNode: Var[Boolean],
     enable3D:                 Var[Boolean],
     mermaidSheet:             Var[Boolean],
-    diagramDarkColors:        Var[Boolean]
+    diagramDarkColors:        Var[Boolean],
+    canvasPattern:            Var[CanvasPattern]
 ): HtmlElement =
   SimpleDialog(
     open,
@@ -45,6 +47,7 @@ def PreferencesDialog(
         span(cls := "text-sm", "Theme"),
         ThemeSelect(currentTheme, onSelectTheme)
       ),
+      CanvasPatternRow(canvasPattern),
       label(
         cls := "flex items-center justify-between gap-6 cursor-pointer",
         span(cls := "text-sm", "Ask for a label when creating a node"),
@@ -68,6 +71,39 @@ def PreferencesDialog(
     )
   )
 
+/** The row of the canvas pattern: one preview tile for each pattern.
+  *
+  * Each tile shows its pattern on the canvas color of the theme (`style.scss`, "Canvas patterns"). The Theme tile
+  * shows the pattern of the current theme. A ring marks the selected tile. The name of the selected pattern shows
+  * below the row label.
+  */
+private def CanvasPatternRow(canvasPattern: Var[CanvasPattern]): HtmlElement =
+  val choiceAttr = htmlAttr(CanvasPattern.choiceAttr, StringAsIsCodec)
+  val swatchAttr = htmlAttr(CanvasPattern.swatchAttr, StringAsIsCodec)
+  div(
+    cls := "flex items-center justify-between gap-6",
+    div(
+      cls := "flex flex-col",
+      span(cls := "text-sm", "Canvas"),
+      span(cls := "text-xs text-base-content/60", text <-- canvasPattern.signal.map(_.label))
+    ),
+    div(
+      cls := "flex items-center gap-1",
+      role := "group",
+      aria.label := "Canvas pattern",
+      CanvasPattern.values.toSeq.map: pattern =>
+        button(
+          tpe := "button",
+          cls := "gx-canvas-swatch",
+          choiceAttr := pattern.toString,
+          swatchAttr := pattern.cssName,
+          title := (if pattern == CanvasPattern.Theme then "Theme: the pattern of the theme" else pattern.label),
+          aria.pressed <-- canvasPattern.signal.map(p => (p == pattern).toString),
+          onClick.mapTo(pattern) --> canvasPattern
+        )
+    )
+  )
+
 /** The detail page's spelling: its settings live on the ViewerState, which
   * persists them through ViewerSettings all the same.
   */
@@ -79,5 +115,6 @@ def PreferencesDialog(state: ViewerState): HtmlElement =
     promptLabelBeforeNewNode = state.promptLabelBeforeNewNode,
     enable3D = state.enable3D,
     mermaidSheet = state.mermaidSheet,
-    diagramDarkColors = state.diagramDarkColors
+    diagramDarkColors = state.diagramDarkColors,
+    canvasPattern = state.canvasPattern
   )

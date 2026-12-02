@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
 import org.jpablo.graphexplorer.gxcore.model.DiagramMetadata
 import org.jpablo.graphexplorer.router.{Route, Router}
-import org.jpablo.graphexplorer.viewer.components.{AboutDialog, PreferencesDialog, RouterCommands}
+import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, PreferencesDialog, RouterCommands}
 import org.jpablo.graphexplorer.viewer.state.ViewerSettings
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
@@ -111,6 +111,11 @@ def LibraryView(
     viewerSettings.zoomLazy(_.mermaidSheet)((s, b) => s.copy(mermaidSheet = b))
   val diagramDarkColorsVar: Var[Boolean] =
     viewerSettings.zoomLazy(_.diagramDarkColors)((s, b) => s.copy(diagramDarkColors = b))
+  // The thumbnails use the canvas pattern of the document element, as the canvas does.
+  val canvasPatternVar: Var[CanvasPattern] =
+    viewerSettings.zoomLazy(s => CanvasPattern.fromStored(s.canvasPattern))((s, p) =>
+      s.copy(canvasPattern = Option.when(p != CanvasPattern.Theme)(p.toString))
+    )
 
   // The detail toolbar's gear menu minus the entries that need a diagram open
   // (keyboard shortcuts). Same labels and order as Toolbar.gearMenu.
@@ -133,6 +138,8 @@ def LibraryView(
     idAttr := "projects-view",
     // The thumbnails follow the setting for the sheet behind a Mermaid drawing.
     cls(MermaidBackend.noSheetClass) <-- mermaidSheetVar.signal.map(!_),
+    // The thumbnails show the canvas pattern of the setting.
+    canvasPatternVar.signal --> (pattern => CanvasPattern.applyTo(dom.document.documentElement, pattern)),
     onMountCallback: _ =>
       // The detail page persists settings through its own Var, so the one we
       // were handed can be stale by now (e.g. a theme picked while viewing a
@@ -192,7 +199,8 @@ def LibraryView(
       promptLabelBeforeNewNode = promptLabelVar,
       enable3D = enable3DVar,
       mermaidSheet = mermaidSheetVar,
-      diagramDarkColors = diagramDarkColorsVar
+      diagramDarkColors = diagramDarkColorsVar,
+      canvasPattern = canvasPatternVar
     ),
     div(
       idAttr := "projects-body",

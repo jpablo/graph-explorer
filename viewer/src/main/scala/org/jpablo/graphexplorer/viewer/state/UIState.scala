@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.state
 import com.raquo.airstream.core.Signal
 import com.raquo.airstream.eventbus.EventBus
 import com.raquo.airstream.state.Var
+import org.jpablo.graphexplorer.viewer.components.CanvasPattern
 import org.jpablo.graphexplorer.viewer.models.ElementId
 
 /** Persisted by `ordinal` (see Persistence), NOT by any hand-assigned number. */
@@ -165,6 +166,12 @@ trait UIState:
     * ViewerSettings.
     */
   val diagramDarkColors = Var(true)
+
+  /** The pattern on the canvas surface (CanvasPattern). The default is the
+    * pattern of the theme. ViewerState puts the pattern on the document
+    * element. Persisted in ViewerSettings.
+    */
+  val canvasPattern = Var(CanvasPattern.Theme)
 
   extension (section: RightPanelSection)
     def isSectionActive: Signal[Boolean] =

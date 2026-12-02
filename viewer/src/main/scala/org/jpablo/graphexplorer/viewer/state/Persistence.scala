@@ -20,6 +20,7 @@ import org.jpablo.graphexplorer.gxcore.command.ElementRef
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.desktop.DesktopDocumentRegistry
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.components.CanvasPattern
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, GroupId}
 import org.scalajs.dom
 import upickle.default.*
@@ -394,7 +395,8 @@ trait Persistence:
       wrapSourceLines -> restoredViewerSettings.wrapSourceLines,
       elementsPinned -> restoredViewerSettings.elementsPinned,
       mermaidSheet -> restoredViewerSettings.mermaidSheet,
-      diagramDarkColors -> restoredViewerSettings.diagramDarkColors
+      diagramDarkColors -> restoredViewerSettings.diagramDarkColors,
+      canvasPattern -> CanvasPattern.fromStored(restoredViewerSettings.canvasPattern)
     )
     Var.set((leftPanel ++ rightPanel ++ threeD ++ settings)*)
 
@@ -444,6 +446,7 @@ trait Persistence:
       .combineWith(mermaidSheet.signal)
       .combineWith(diagramDarkColors.signal)
       .combineWith(orthographic3D.signal)
+      .combineWith(canvasPattern.signal)
       .changes
       .distinct
       .foreach:
@@ -454,7 +457,8 @@ trait Persistence:
               billboard3D,
               sheet,
               darkColors,
-              ortho3D
+              ortho3D,
+              pattern
             ) =>
           // copy, not a fresh ViewerSettings: fields this page does not own (the library's
           // view mode) must survive a detail-page sync instead of resetting to defaults.
@@ -475,6 +479,7 @@ trait Persistence:
               mermaidSheet = sheet,
               diagramDarkColors = darkColors,
               orthographic3D = ortho3D,
+              canvasPattern = Option.when(pattern != CanvasPattern.Theme)(pattern.toString),
               schemaVersion = ViewerSettings.currentSchemaVersion
             )
           )
@@ -766,6 +771,10 @@ case class ViewerSettings(
     // rightPanelWidth above (no filter / the default sort).
     librarySort:         Option[String] = None,
     libraryFormatFilter: Option[String] = None,
+    // The pattern on the canvas surface, by CanvasPattern name. Stored loosely
+    // like librarySort: None = the pattern of the theme, and an unknown name
+    // reads as the pattern of the theme (CanvasPattern.fromStored).
+    canvasPattern:       Option[String] = None,
     schemaVersion:      Int = ViewerSettings.currentSchemaVersion // Add default for loading potentially older states
 ) derives ReadWriter
 

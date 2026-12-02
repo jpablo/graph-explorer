@@ -86,6 +86,10 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
         }
       )
     ,
+    // The pattern of the canvas is a sheet of paper under the drawing: a pan and a zoom move and scale it with the
+    // drawing (see `CanvasPaper`). It comes before the svg, so that it paints under the svg. In 3D, the paper is
+    // hidden, and the pattern stays on the window.
+    CanvasPaper(),
     // the main canvas!! Either the engine's SVG or the experimental three.js
     // scene — a fresh Scene3D per toggle-on, so 3D state never outlives the
     // mode. view3DActive, not view3D: disabling the 3D feature in Preferences
