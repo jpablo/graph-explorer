@@ -1126,16 +1126,16 @@ object Svg:
         pc.cell.attrs.get("bgcolor").foreach(bg => bgFill(bg, pc.box, pc.cell.attrs, pc.cellBorder))
         if pc.cellBorder > 0 then doBorder(pc.cell.attrs, pc.cellBorder, pc.box, tblPen)
         val ccx = cx + pc.contentBox.cx
-        // valign positions the content box within the (taller) content area:
-        // top ⇒ content top at the area top, bottom ⇒ content bottom at the
-        // area bottom, middle (default) ⇒ centred. (pos_html_cell alignment.)
-        val (_, contentH) = org.jpablo.graphexplorer.graphviz.html.HtmlLayout.size(pc.cell.content, baseSize, baseName, g.images)
-        val ccy = pc.cell.attrs.get("valign").map(_.toLowerCase) match
-          case Some("top")    => cyc + pc.contentBox.ury - contentH / 2.0
-          case Some("bottom") => cyc + pc.contentBox.lly + contentH / 2.0
-          case _              => cyc + pc.contentBox.cy
         pc.cell.content match
           case HtmlLabel.Text(block)  =>
+            // valign positions the text within the (taller) content area:
+            // top ⇒ text top at the area top, bottom ⇒ text bottom at the
+            // area bottom, middle (default) ⇒ centred. (pos_html_cell alignment.)
+            val (_, contentH) = org.jpablo.graphexplorer.graphviz.html.HtmlLayout.size(pc.cell.content, baseSize, baseName, g.images)
+            val ccy = pc.cell.attrs.get("valign").map(_.toLowerCase) match
+              case Some("top")    => cyc + pc.contentBox.ury - contentH / 2.0
+              case Some("bottom") => cyc + pc.contentBox.lly + contentH / 2.0
+              case _              => cyc + pc.contentBox.cy
             val cw = pc.contentBox.urx - pc.contentBox.llx
             val al = pc.cell.attrs.get("align").map(_.toLowerCase) match
               case Some("left")  => HtmlAlign.Left
@@ -1143,8 +1143,10 @@ object Svg:
               case _             => HtmlAlign.Center
             out ++= htmlText(ccx, ccy, block, defColor, cw, al, baseSize, baseName)
           case HtmlLabel.Table(inner) =>
-            // pos_html_tbl: a nested table stretches into the cell's content box.
-            out ++= htmlTable(ccx, ccy, inner, defColor, baseSize, baseName,
+            // pos_html_cell calls pos_html_tbl with the whole content box, and
+            // pos_html_tbl stretches the table to fill it. So the cell's VALIGN
+            // does not move a nested table: its centre is the box centre.
+            out ++= htmlTable(ccx, cyc + pc.contentBox.cy, inner, defColor, baseSize, baseName,
               Some((pc.contentBox.urx - pc.contentBox.llx, pc.contentBox.ury - pc.contentBox.lly)),
               pc.cell.attrs.get("color").getOrElse(tblPen))
           case HtmlLabel.Image(src, scale) =>
