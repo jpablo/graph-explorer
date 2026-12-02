@@ -20,34 +20,37 @@ object DotExamples:
       case DiagramFormat.Mermaid => Mermaid
 
   /** The kind of a Mermaid diagram, from the keyword on the first line of its source. The label is the layout type of
-    * a Mermaid example.
+    * a Mermaid example. The word is the kind in one word, in lower case: the layout word of a Mermaid example.
     */
-  enum MermaidKind(val label: String) derives CanEqual:
-    case Flowchart    extends MermaidKind("Flowchart")
-    case Sequence     extends MermaidKind("Sequence")
-    case Class        extends MermaidKind("Class")
-    case State        extends MermaidKind("State")
-    case ER           extends MermaidKind("ER")
-    case Journey      extends MermaidKind("User journey")
-    case Gantt        extends MermaidKind("Gantt")
-    case Pie          extends MermaidKind("Pie")
-    case Mindmap      extends MermaidKind("Mindmap")
-    case Timeline     extends MermaidKind("Timeline")
-    case GitGraph     extends MermaidKind("Git graph")
-    case Quadrant     extends MermaidKind("Quadrant")
-    case XYChart      extends MermaidKind("XY chart")
-    case Sankey       extends MermaidKind("Sankey")
-    case Requirement  extends MermaidKind("Requirement")
-    case C4           extends MermaidKind("C4")
-    case Block        extends MermaidKind("Block")
-    case Kanban       extends MermaidKind("Kanban")
-    case Packet       extends MermaidKind("Packet")
-    case Radar        extends MermaidKind("Radar")
-    case Architecture extends MermaidKind("Architecture")
-    case Treemap      extends MermaidKind("Treemap")
+  enum MermaidKind(val label: String, val word: String) derives CanEqual:
+    case Flowchart    extends MermaidKind("Flowchart", "flowchart")
+    case Sequence     extends MermaidKind("Sequence", "sequence")
+    case Class        extends MermaidKind("Class", "class")
+    case State        extends MermaidKind("State", "state")
+    case ER           extends MermaidKind("ER", "er")
+    case Journey      extends MermaidKind("User journey", "journey")
+    case Gantt        extends MermaidKind("Gantt", "gantt")
+    case Pie          extends MermaidKind("Pie", "pie")
+    case Mindmap      extends MermaidKind("Mindmap", "mindmap")
+    case Timeline     extends MermaidKind("Timeline", "timeline")
+    case GitGraph     extends MermaidKind("Git graph", "gitgraph")
+    case Quadrant     extends MermaidKind("Quadrant", "quadrant")
+    case XYChart      extends MermaidKind("XY chart", "xychart")
+    case Sankey       extends MermaidKind("Sankey", "sankey")
+    case Requirement  extends MermaidKind("Requirement", "requirement")
+    case C4           extends MermaidKind("C4", "c4")
+    case Block        extends MermaidKind("Block", "block")
+    case Kanban       extends MermaidKind("Kanban", "kanban")
+    case Packet       extends MermaidKind("Packet", "packet")
+    case Radar        extends MermaidKind("Radar", "radar")
+    case Architecture extends MermaidKind("Architecture", "architecture")
+    case Treemap      extends MermaidKind("Treemap", "treemap")
 
   /** The layout type of an example with a layout file. */
   val manualLayoutType = "Manual"
+
+  /** The layout word of an example with a layout file. */
+  val manualLayoutWord = "manual"
 
   /** The layout type of a Graphviz example: the label of its engine in the Engine row. */
   def layoutTypeOf(engine: Layout): String =
@@ -60,18 +63,27 @@ object DotExamples:
     *
     * @param layoutType the second facet of the Examples tab. For Graphviz, it is the label of the engine of the source
     *   in the Engine row, or Manual for an example with a layout file. For Mermaid, it is the kind of the diagram.
+    * @param layoutWord the layout as one word, for the second badge of the card. For Graphviz, it is the value of the
+    *   `layout` attribute of the source (dot, neato, ...), or manual for an example with a layout file. For Mermaid, it
+    *   is the kind of the diagram in lower case.
     * @param layout the path of the layout file of the example (ADR 0004). An example with a layout file opens in the
     *   manual mode, with the positions and the bend points of the file.
     */
-  case class ExampleSource(path: String, format: DiagramFormat, layoutType: String, layout: Option[String] = None):
+  case class ExampleSource(
+      path: String,
+      format: DiagramFormat,
+      layoutType: String,
+      layoutWord: String,
+      layout: Option[String] = None
+  ):
     def engine: ExampleEngine = ExampleEngine.of(format)
 
   /** A DOT example. `engine` is the `layout` attribute of the source, and dot when the source has none. */
   private def dotExample(path: String, engine: Layout = Layout.dot): ExampleSource =
-    ExampleSource(path, DiagramFormat.DOT, layoutTypeOf(engine))
+    ExampleSource(path, DiagramFormat.DOT, layoutTypeOf(engine), engine.toString)
 
   private def mermaidExample(path: String, kind: MermaidKind): ExampleSource =
-    ExampleSource(path, DiagramFormat.Mermaid, kind.label)
+    ExampleSource(path, DiagramFormat.Mermaid, kind.label, kind.word)
 
   val emptyGraph: ExampleSource        = dotExample("/examples/empty-graph.dot")
   val emptyMermaidGraph: ExampleSource = mermaidExample("/examples/empty-mermaid.mmd", MermaidKind.Flowchart)
@@ -88,6 +100,7 @@ object DotExamples:
       "/examples/layouts/manual-cellular-respiration.dot",
       DiagramFormat.DOT,
       manualLayoutType,
+      manualLayoutWord,
       layout = Some("/examples/layouts/manual-cellular-respiration.dot.layout.json")
     ),
     "Hierarchical: CI/CD pipeline"               -> layoutExample("hierarchical-ci-cd-pipeline", Layout.dot),

@@ -143,7 +143,11 @@ private def formatBadge(format: DiagramFormat) =
   * qualifies the format badge rather than competing with it.
   */
 private def kindBadge(info: DiagramCardInfo) =
-  info.diagramKind.map(kind => span(cls := "badge badge-xs badge-ghost shrink-0", kind))
+  info.diagramKind.map(qualifierBadge)
+
+/** A ghost badge that qualifies the format badge: the kind of a diagram, or the layout word of an example. */
+private def qualifierBadge(text: String) =
+  span(cls := "badge badge-xs badge-ghost shrink-0", text)
 
 def LibraryView(
     graphviz:       Graphviz,
@@ -663,11 +667,20 @@ private def exampleCard(
     ),
     div(
       cls := "card-body p-2",
-      // An h3: the h2 is the heading of the section.
+      // An h3: the h2 is the heading of the section. The title holds only the name, cut to two lines; the
+      // `title` attribute shows the full name on hover.
       h3(
-        cls := "card-title text-sm justify-center gap-2",
-        name,
-        formatBadge(example.format)
+        cls := "text-sm font-semibold text-center line-clamp-2 break-words",
+        dataAttr("card-title") := "",
+        title                  := name,
+        name
+      ),
+      // The badges are in their own row, so a long name cannot push them out of the card. The layout word
+      // qualifies the format badge.
+      div(
+        cls := "card-badges flex flex-wrap items-center justify-center gap-1",
+        formatBadge(example.format),
+        qualifierBadge(example.layoutWord)
       )
     )
   )
@@ -827,6 +840,7 @@ private def problemPlaceholder(problem: String) =
 private[library] def diagramCard(graphviz: Graphviz, router: Router, info: Option[DiagramCardInfo], diagram: DiagramSummary) =
   val previewEnabled = Var(false)
   val problem        = info.flatMap(_.problem)
+  val shownName      = info.map(_.displayName).getOrElse(diagram.name)
 
   def enablePreview(): Unit =
     if !previewEnabled.now() then
@@ -862,24 +876,32 @@ private[library] def diagramCard(graphviz: Graphviz, router: Router, info: Optio
     div(
       cls := "card-body p-3 pt-2",
 
-      // Header with title and remove button
+      // The header has the title and the remove button. The title holds only the name, cut to two lines; the
+      // `title` attribute shows the full name on hover. min-w-0 lets the title shrink, so the button stays in the card.
       div(
-        cls := "flex items-center justify-between",
+        cls := "flex items-start justify-between gap-2",
         h2(
-          cls := "card-title",
+          cls := "card-title min-w-0 flex-1",
           a(
             href := s"#/${diagram.id.value}",
-            cls  := "flex items-center gap-2 hover:text-primary transition-colors",
-            info.map(_.displayName).getOrElse(diagram.name),
+            cls  := "min-w-0 line-clamp-2 break-words hover:text-primary transition-colors",
+            dataAttr("card-title") := "",
+            title                  := shownName,
+            shownName,
             onClick.preventDefault --> (if problem.isEmpty then openDiagram(router, diagram))
-          ),
-          info.map(i => formatBadge(i.format)),
-          info.flatMap(kindBadge),
-          problem.map(_ => span(cls := "badge badge-xs badge-warning shrink-0", "missing"))
+          )
         ),
         // Neutral until you reach for it: a wall of cards should not read as a wall of red
         // buttons, but the hover has to say plainly what this one does.
-        removeButton(diagram)
+        div(cls := "shrink-0", removeButton(diagram))
+      ),
+
+      // The badges are in their own row, so a long title cannot push them out of the card.
+      div(
+        cls := "card-badges flex flex-wrap items-center gap-1",
+        info.map(i => formatBadge(i.format)),
+        info.flatMap(kindBadge),
+        problem.map(_ => span(cls := "badge badge-xs badge-warning shrink-0", "missing"))
       ),
 
       // Last modified and created at dates
@@ -927,9 +949,11 @@ private[library] def diagramRow(graphviz: Graphviz, router: Router, info: Option
     ),
     div(
       cls := "flex-1 min-w-0 flex items-center gap-2",
+      // The name is cut to one line, so the badges stay in the row. The `title` attribute shows the full name.
       a(
-        href := s"#/${diagram.id.value}",
-        cls  := "font-medium truncate hover:text-primary transition-colors",
+        href  := s"#/${diagram.id.value}",
+        cls   := "font-medium truncate hover:text-primary transition-colors",
+        title := info.map(_.displayName).getOrElse(diagram.name),
         info.map(_.displayName).getOrElse(diagram.name),
         // The row already navigates; the anchor exists so middle-click and
         // "open in new tab" keep their usual meaning.
