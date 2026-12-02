@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
-import org.jpablo.graphexplorer.viewer.models.NodeId
+import com.softwaremill.quicklens.*
+import org.jpablo.graphexplorer.viewer.models.{Arrow, NodeId}
 
 trait TraversalOps:
   this: ViewerGraph =>
@@ -31,11 +32,20 @@ trait TraversalOps:
   private def subgraphUnfoldWith(f: NodeId => Set[NodeId])(ids: Set[NodeId]): ViewerGraph =
     subgraph(ids ++ unfold(f, ids))
 
-  private def subgraphWith(f: NodeId => Set[NodeId])(ids: Set[NodeId]): ViewerGraph =
+  /** One step from `ids`: the nodes of `ids`, the arrows whose `near` end is in `ids`, and the nodes at the other end
+    * of these arrows. An arrow between two nodes of `ids`, or a loop on a node of `ids`, has its near end in `ids`, so
+    * it stays. An arrow from a reached node back to `ids`, or a loop on a reached node, is not a step from `ids`.
+    */
+  private def stepGraph(f: NodeId => Set[NodeId], near: Arrow => NodeId)(ids: Set[NodeId]): ViewerGraph =
     subgraph(ids ++ ids.flatMap(f))
+      .modify(_.elements.arrows)
+      .using(_.filter((_, a) => ids.contains(near(a))))
 
-  lazy val directSuccessorsGraph: Set[NodeId] => ViewerGraph = subgraphWith(directSuccessors)
-  lazy val directPredecessorsGraph: Set[NodeId] => ViewerGraph = subgraphWith(directPredecessors)
+  /** The given nodes, the arrows that leave them, and the targets of these arrows. */
+  lazy val directSuccessorsGraph: Set[NodeId] => ViewerGraph = stepGraph(directSuccessors, _.source)
+
+  /** The given nodes, the arrows that enter them, and the sources of these arrows. */
+  lazy val directPredecessorsGraph: Set[NodeId] => ViewerGraph = stepGraph(directPredecessors, _.target)
 
   lazy val allSuccessorsGraph: Set[NodeId] => ViewerGraph = subgraphUnfoldWith(directSuccessors)
   lazy val allPredecessorsGraph: Set[NodeId] => ViewerGraph = subgraphUnfoldWith(directPredecessors)
