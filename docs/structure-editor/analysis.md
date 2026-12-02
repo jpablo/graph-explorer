@@ -9,7 +9,8 @@ Branch: `claude/structure-editor-design-7b88f5`.
 - That reprint removes DOT comments, moves statements, puts inherited values on each element, and can change the drawing. Part A.5 shows an experiment: one `color=red` edit moves the labels of two clusters.
 - `gx` is not a third path. It runs the path of the UI actions (`SourceCommands`, the same printers, the same loss check) on the JVM. Its result reaches an open window through the path of the source editor (a file change, then `replaceDocument`).
 - A property panel on the current lens (D0) is cheap, but each friendly edit then rewrites the file of the person.
-- **Recommendation:** build the inspector (D5) on one edit vocabulary (D1). Give the vocabulary a text-patch back end (D2) first, for the attribute edits of DOT. Then add the scope of each value (D4), table rows and cells, and Mermaid. Part C has the order and the reasons.
+- **First recommendation (part C):** build the inspector (D5) on one edit vocabulary (D1), with a text-patch back end (D2) first for the attribute edits of DOT.
+- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). The source in its own language stays the truth (T1). The first step is a spike of the hub with the class diagram, in Mermaid and PlantUML.
 
 ## Terms
 
@@ -329,6 +330,8 @@ The diagram [design-space.dot](design-space.dot) shows which design builds on wh
 
 ## Part C. Recommendation
 
+This is the first recommendation. Part M adds requirements for more languages, and M.10 changes the order. The reasons in C.2 and the hard cases in C.4 stay valid.
+
 ### C.1 What to build first
 
 Build P1: the inspector (D5) on one edit vocabulary (D1), with text patches (D2) as the way back to the text. Build it in this order. Each step is useful alone, and each step helps the three current ways too.
@@ -369,9 +372,121 @@ These cases decide the size of step 2. The corpus tests show how often each case
 - **A value that the element only inherits.** An edit on the focus adds an own value. This changes the meaning only for the focus, as the person asked.
 - **A default after a statement.** In DOT, `node [color=blue]` applies only to the statements after it. A new statement at the end of a scope can get defaults that the element did not have before. The planner must check the order.
 
+## Part M. Many languages at several levels
+
+Added after the first review (2026-12-02). The review added three requirements. Part M examines them, and it changes the order of part C.
+
+### M.1 The new requirements
+
+- **R4. Languages at different levels.** Add input languages: all Mermaid diagram types (most are render-only today), PlantUML, and more later. Mermaid and PlantUML mostly describe meaning (a class, a message). DOT describes a diagram (a box, an arrow).
+- **R5. Lower without loss.** Translate from a high level to the diagram level, and keep the high-level information.
+- **R6. Output at either level.** Write a diagram-level format (DOT), or a semantic format (PlantUML, a Mermaid class diagram) when the model has enough information.
+- And the app must understand the structure of each language, so that an edit has a meaning: "add a method to this class", not only "change this label".
+
+### M.2 What the code has today for this
+
+- **One model level.** `ViewerGraph` is at the diagram level, with the Graphviz attribute names.
+- **A semantic level inside DOT.** A notation and the `kind` of each element (ADR 0006) give meaning to the diagram elements. `gx extract` reads code and writes DOT with kinds: it lowers the meaning to the diagram level and keeps it. `Notation.drawn` adds the look of each kind. This is R5 for two notations (type hierarchy, call graph).
+- **Extractor, printer, renderer** (ADR 0002, `viewer/.../backends/DiagramLanguages.scala`). There are two languages: DOT and Mermaid. A printer takes a `ViewerGraph`. A renderer draws the text that its printer makes from the visible graph. The renderer menu (Auto, Graphviz, Mermaid) selects the renderer, so a DOT diagram can show through the Mermaid flowchart printer.
+- **Render-only types.** Only a Mermaid flowchart and a `stateDiagram-v2` get a graph (`MermaidExtractor.scala:40-43`). A class diagram, an ER diagram or a sequence diagram has only the Mermaid renderer, which draws the source. The app does not understand these diagrams, and it cannot edit them.
+- **A loss report for one language.** `RoundTripLoss` names what a reprint of one text drops. It is the seed of a loss report for a translation.
+
+### M.3 Two questions that the first draft mixed
+
+- **The truth**: the copy that wins when two copies disagree, and the copy that persists. ADR 0001 made the file the only copy.
+- **The hub**: the model that each language maps into and out of, and that edits act on.
+
+R4 to R6 ask for a rich hub, with levels. They do not force the truth to move into the model. A rich hub works with the text as the truth: each parse gives the hub, and each edit goes back into the text of its language. The two questions have separate answers (M.5 and M.6).
+
+### M.4 A hub with levels
+
+The diagram [levels.dot](levels.dot) shows this part.
+
+- **Level S (semantic).** A diagram with a notation. Each element has a kind with an exact meaning. A relation has a kind (inheritance, composition, a message). An element can have parts (the members of a class, the attributes of an entity). Some notations have an order (the messages of a sequence diagram). A notation has a schema: its kinds, the attributes of each kind with their types, the parts, and the relations that it permits.
+- **Level D (diagram).** Nodes, arrows, groups, label parts and visual attributes: the `ViewerGraph` of today.
+- **Level P (drawing).** Positions, routes and the SVG (ADR 0004).
+
+Three maps connect the levels:
+
+- **Lower (S to D).** The notation gives each kind a shape and a look, as ADR 0006 does today. Each D element keeps a trace: the notation, its kind, and the id of its S element. A part becomes a label part, for example a member becomes a row of a table label. In DOT, the trace is attributes (`notation`, `kind`, and a kind on each cell), so a lowered DOT file can be lifted again.
+- **Lift (D to S).** It is possible when the D elements have the kinds of a known notation. An element with no kind stays at level D.
+- **Layout (D to P).** The engines.
+
+Not every notation lowers well to nodes and arrows. A sequence diagram has lifelines and an order in time, and Graphviz draws it badly. Such a notation keeps its own renderers (Mermaid, later PlantUML), and it translates only at level S.
+
+New laws, in addition to L1 to L5 (B.2):
+
+- **L6. Lift undoes lower.** `lift(lower(s)) == s` for each notation that lowers, so no meaning is lost.
+- **L7. A translation names each loss.** `parse(print(m))` gives `m` without the items of the loss report, and nothing else is different.
+
+### M.5 Options for the hub
+
+- **H1. Only level D, with the meaning in attributes (today).**
+  - Makes easy: one model, the edits of today, no new types.
+  - Makes hard: parts and order have no home; a translation reads meaning from text attributes; each notation adds attributes with no schema, so the inspector cannot know them.
+  - Cost: S for each notation. Risk: the model becomes a set of conventions that no code checks.
+- **H2. One typed graph, with a schema for each notation.** The structure of level D (elements and parts) plus a small metamodel: for each notation, the kinds, the typed attributes of each kind, the parts and the relation kinds. Level S is the same graph, read through the schema.
+  - Makes easy: a new language is an extractor and a printer for the graph, and maybe a new schema. Edits stay generic (set an attribute, add a part, add an element of a kind), and the schema checks them. The inspector and the rules of ADR 0005 read the schema, so a new notation gets a form with no new UI code. The table rows of the first requirement and the members of a class are the same thing: parts.
+  - Makes hard: order (sequence diagrams) and blocks over a range of messages (`alt`, `loop`) do not fit a graph well. The schema format is a new design.
+  - Cost: L. Risk: medium.
+- **H3. A typed model for each notation** (case classes for a class diagram, a sequence diagram, ...), with a function for each that lowers it to level D.
+  - Makes easy: exact types, and the compiler checks each translation.
+  - Makes hard: each notation needs its own edits, its own inspector views and its own tests. The work grows with each notation.
+  - Cost: L for each notation. Risk: medium.
+
+### M.6 Options for the truth, with R4 to R6
+
+- **T1. The source in its own language stays the truth (ADR 0001).** Each language has an extractor (to the hub, with the text range of each statement) and a writer (an edit of the hub to a change of the text). A translation makes a new source in another language.
+  - Makes easy: people and agents keep their files in DOT, Mermaid or PlantUML, in git and in other tools. `gx` and other editors write the same file. No sync.
+  - Makes hard: each language needs a writer. An edit that the language cannot say has no place (see T3).
+- **T2. A model file of Graph Explorer is the truth.** DOT, Mermaid and PlantUML files are imports and exports.
+  - Makes easy: one format holds both levels, so no edit and no translation loses information. The writers are only printers.
+  - Makes hard: the files of the person become copies again. An edit of the `.mmd` file in another editor, or by an agent with `gx`, must merge back into the model. ADR 0001 removed exactly this design, because most defects came from the sync between two copies.
+- **T3. T1, plus an overlay file for what the language cannot say.** The overlay is a file next to the source, as `<file>.layout.json` is for the layout (ADR 0004). It holds values by the id of the element, for example the color of one message in a Mermaid sequence diagram.
+  - Makes easy: the app can edit beyond the language, and the extra data has a known place.
+  - Makes hard: other tools do not see the overlay. A rename of an element outside the app breaks the overlay, as it breaks the layout today.
+
+### M.7 Writers: the cost for each language
+
+The first draft counted a fine patch planner for each language. That cost grows with each language. A cheaper writer is enough for most languages:
+
+1. **A fine patch** changes one value or adds one attribute (D2). It is worth its cost for DOT, because DOT statements are free in form and attribute lists are frequent edits.
+2. **A statement splice** prints only the statements that the edit changes, with the printer of the language, and puts them in place of the old lines. Mermaid and PlantUML are line languages: one statement is one line or one block. So the splice keeps the comments and the text form of every other statement. It needs a parser that gives the line range of each statement and the elements that it states, and a printer that prints one statement.
+3. **A whole reprint**, with the loss check of today, is the last fallback.
+
+Each language needs its own parser with statement ranges in any design, also in T2, because an import needs a parse into the hub. The app reads mermaid.js through `getDiagramFromText`, which gives no text ranges, and this code base has no PlantUML parser. The Scala `MermaidFlowchartParser` exists, and it is a start.
+
+### M.8 Translation and "enough information"
+
+- A target says what it needs: a level, the notations that it prints, and the features of each notation (members, multiplicities, notes, styles).
+- A translation gives a loss report: the elements, parts and attributes that the target cannot hold (L7).
+- The renderer menu can list the targets that the model can reach. At level S: the targets that print its notation (PlantUML class, Mermaid class). At level D: each target that draws a graph (Graphviz). The menu marks a target that loses information, and it shows the loss report.
+- A PlantUML renderer needs a PlantUML engine: a JVM jar on the desktop, or a server. A server gets the text of the diagram, so that is a privacy decision. An export to a `.puml` file needs no engine.
+
+### M.9 Edits at two levels
+
+- **Level D edits** (attributes, groups, label parts) apply to each diagram, as in part C.
+- **Level S edits** come from the schema of the notation: add a member to a class, change the multiplicity of a relation, change a relation from inheritance to composition, add a message between two participants. The inspector shows the S fields of the focus first, then its look.
+- **A level D edit on an element with a trace** is checked against level S. A label edit of a class node is a rename of the class. A style edit stays at level D. For a semantic source, the writer puts it in the style syntax of the language (PlantUML `#color` or `skinparam`, Mermaid `style` or `classDef`), or in the overlay (T3), or it refuses the edit with a reason (ADR 0005).
+
+### M.10 The revised recommendation
+
+- **The hub: H2.** One typed graph with a schema for each notation. It grows from `ViewerGraph`, from the notations and kinds of ADR 0006, and from the rules of ADR 0005, so it extends what exists. H3 stays an option for a notation that is not a graph, such as the sequence diagram.
+- **The truth: T1.** The source in its own language. T3 (the overlay) only if you want edits beyond the language (question 3 below). T2 brings back the sync problem of ADR 0001.
+- **The writers:** a statement splice for each language as the default, a fine patch only for DOT attributes, and the whole reprint as the last fallback.
+
+The new order of the work. It replaces the order of C.1:
+
+0. **A design spike of the hub, on the JVM, with no UI.** Take one semantic notation with two languages: the class diagram, from Mermaid `classDiagram` and from PlantUML class. Write its schema, a parser for each language with statement ranges, the function that lowers it to level D with the trace, and the printers. Test the laws L1, L6 and L7: Mermaid class to the hub, to DOT, lifted again, to PlantUML. The class diagram is a good first case: it has parts (members), as the table rows of the first requirement, and both languages are line languages. The spike tests the most uncertain decision (H2) before the work that depends on it.
+1. **The `Edit` vocabulary, with two levels** (D1). Level D edits from part C, and level S edits from the schema.
+2. **The writers.** A statement splice for Mermaid, then the fine DOT patches for attributes (part C, step 2), then PlantUML.
+3. **The inspector on the schema** (D5). The focus path, the S fields, the look, and the scope of each value (D4).
+4. **Translation targets** in the renderer menu and in an export, with the loss report.
+5. **More notations:** ER, state, component, then the sequence diagram (with H3 if the spike shows that a graph does not fit).
+
 ## Questions for you
 
-These decisions are yours. My recommendation is first in each item.
+These decisions are yours. My recommendation is first in each item. Questions 10 to 15 come from part M. Part M changes question 1: the recommendation is T1 with the hub H2.
 
 1. **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
 2. **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
@@ -382,6 +497,12 @@ These decisions are yours. My recommendation is first in each item.
 7. **`gx` and the live view.** When the desktop shows the diagram, should `gx set` send the `Edit` to the view (a named undo step, no reload), or keep the write to the file only?
 8. **Label parts.** HTML-like table rows and cells first, record fields later, nested tables last. Is this order right?
 9. **Natural language.** Is D8 in scope at all? If yes, which service, and does the text of a diagram go to it?
+10. **The hub.** (a) H2: one typed graph with a schema for each notation. (b) H3: a typed model for each notation. (c) H1: stay at level D, with meaning in attributes.
+11. **Edits beyond the language.** When the source language cannot say an edit (a color on one Mermaid message), should the app (a) refuse it with a reason, or (b) keep it in an overlay file next to the source (T3)?
+12. **A translation.** Should it (a) make a new diagram file in the target language, or (b) also offer to change the language of the diagram in place?
+13. **The first notations and languages.** Is the class diagram (Mermaid and PlantUML) the right first case? Which notations come next: ER, state, component, sequence?
+14. **PlantUML output.** (a) Export to a `.puml` file only. (b) Also a live renderer with a local PlantUML jar on the desktop. (c) Also a PlantUML server, which gets the text of the diagram.
+15. **Sequence diagrams.** Are edits of a sequence diagram in scope? It is not a graph: it has an order in time, so it can need its own model (H3).
 
 ## Findings outside this task
 
@@ -400,4 +521,5 @@ I did not fix these. Each one needs a test first.
 - [design-space.dot](design-space.dot): the designs, and which design builds on which.
 - [proposed-paths.dot](proposed-paths.dot): the recommended design.
 - [inspector-mockup.dot](inspector-mockup.dot): a mock-up of the inspector with a table cell as the focus.
+- [levels.dot](levels.dot): the languages, the levels of the hub, and the output targets (part M).
 - [examples/](examples/): the sources of the experiment in A.5, before and after `gx set`.
