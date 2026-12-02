@@ -45,14 +45,8 @@ git fetch --force --unshallow --tags || git fetch --force --depth=10000 --tags
 
 # -- build viewer
 
-sbt "viewer/fullLinkJS"
-
-# For an sbt 2 build the launcher runs each command through the thin client,
-# and the client leaves its server JVM (-Xmx8G from .sbtopts) running. A local
-# run of the line above left a server with 2.5 GB resident. `vite build` needs
-# about 4 GB too (NODE_OPTIONS in package.json). With both in memory, the build
-# container killed vite during "rendering chunks" (exit code 137, PR 83).
-# Stop the server, so that vite gets its memory.
-sbt shutdown
+# Link both Scala.js bundles before Vite starts. Vite's resolver also uses
+# foreground sbt on Netlify so no JVM holds memory while Vite renders chunks.
+sbt --server -Dsbt.server.autostart=false --batch "viewer/fullLinkJS" "layoutWorker/fullLinkJS" || exit $?
 
 npm run build
