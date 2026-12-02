@@ -13,6 +13,7 @@ import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.{MenuOption, Sep}
 import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconRadioGroup, InputBox, InputVariant, SelectBox, SelectVariant, TooltipPos}
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.DotExamples
+import org.jpablo.graphexplorer.viewer.backends.graphviz.DotExamples.{ExampleEngine, ExampleSource}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.state.{ThumbnailRenderer, ThumbnailView}
@@ -65,6 +66,63 @@ object LibraryTab:
     */
   def parse(stored: Option[String]): LibraryTab =
     stored.flatMap(name => values.find(_.toString == name)).getOrElse(default)
+
+/** The facet of the section headings of the Examples tab. The name of a case
+  * is the value of its option, and `ViewerSettings.examplesGroupBy` stores
+  * that name.
+  */
+enum ExamplesGroupBy derives CanEqual:
+  case LayoutType, Engine
+
+  def label: String = this match
+    case LayoutType => "Group by layout type"
+    case Engine     => "Group by engine"
+
+object ExamplesGroupBy:
+  val default = LayoutType
+
+  /** Reads a stored name. No name, or a name that this build does not have,
+    * reads as the default, for the same reason as `SortOption.parse`.
+    */
+  def parse(stored: Option[String]): ExamplesGroupBy =
+    stored.flatMap(name => values.find(_.toString == name)).getOrElse(default)
+
+/** The facets of the Examples tab, as pure functions of the settings. */
+private[library] object ExampleFacets:
+
+  /** Reads a stored engine. An unknown name reads as all engines. */
+  def engine(s: ViewerSettings): Option[ExampleEngine] =
+    s.examplesEngine.flatMap(name => ExampleEngine.values.find(_.toString == name))
+
+  /** The examples that the Engine chip keeps. */
+  def ofEngine(engine: Option[ExampleEngine]): Seq[(String, ExampleSource)] =
+    DotExamples.shownExamples.toSeq.filter((_, e) => engine.forall(_ == e.engine))
+
+  /** The options of the Layout type select: the layout types of the examples that the Engine chip keeps. */
+  def layoutTypes(engine: Option[ExampleEngine]): Seq[String] =
+    DotExamples.layoutTypesOf(ofEngine(engine).map(_._2))
+
+  /** Reads a stored layout type. A layout type that is not an option for the
+    * Engine chip reads as all layout types.
+    */
+  def layoutType(s: ViewerSettings): Option[String] =
+    s.examplesLayoutType.filter(layoutTypes(engine(s)).contains)
+
+  /** The groups of the tab, in their order, with the examples that the two
+    * filters keep. An empty group is not in the list.
+    */
+  def groups(
+      groupBy:    ExamplesGroupBy,
+      engine:     Option[ExampleEngine],
+      layoutType: Option[String]
+  ): Seq[(String, Seq[(String, ExampleSource)])] =
+    val kept = ofEngine(engine).filter((_, e) => layoutType.forall(_ == e.layoutType))
+    val groups = groupBy match
+      case ExamplesGroupBy.LayoutType =>
+        DotExamples.layoutTypesOf(kept.map(_._2)).map(t => t -> kept.filter(_._2.layoutType == t))
+      case ExamplesGroupBy.Engine =>
+        ExampleEngine.values.toSeq.map(e => e.toString -> kept.filter(_._2.engine == e))
+    groups.filter(_._2.nonEmpty)
 
 /** Badge marking a card's diagram kind, so DOT and Mermaid documents are
   * distinguishable at a glance in the library and the examples gallery.
@@ -239,6 +297,21 @@ private[library] def libraryBody(
       s.copy(libraryTab = Option.when(t != LibraryTab.default)(t.toString))
     )
   val tabSignal = tabVar.signal.distinct
+  // The three choices of the Examples tab, with the same zoom.
+  val examplesGroupByVar: Var[ExamplesGroupBy] =
+    viewerSettings.zoomLazy(s => ExamplesGroupBy.parse(s.examplesGroupBy))((s, g) =>
+      s.copy(examplesGroupBy = Option.when(g != ExamplesGroupBy.default)(g.toString))
+    )
+  // A new Engine chip clears the layout type if the chip does not keep it.
+  val examplesEngineVar: Var[Option[ExampleEngine]] =
+    viewerSettings.zoomLazy(ExampleFacets.engine)((s, e) =>
+      s.copy(
+        examplesEngine = e.map(_.toString),
+        examplesLayoutType = s.examplesLayoutType.filter(ExampleFacets.layoutTypes(e).contains)
+      )
+    )
+  val examplesLayoutTypeVar: Var[Option[String]] =
+    viewerSettings.zoomLazy(ExampleFacets.layoutType)((s, t) => s.copy(examplesLayoutType = t))
 
   def tabId(t: LibraryTab)   = s"library-tab-${t.toString.toLowerCase}"
   def tabIcon(t: LibraryTab) = t match
@@ -313,6 +386,42 @@ private[library] def libraryBody(
       )
     )
 
+  // The controls of the Examples tab: the two filters, then the facet of the
+  // section headings. They look like the controls of the Library tab.
+  def examplesControls =
+    div(
+      cls := "flex flex-wrap md:flex-nowrap justify-end items-center gap-2",
+      FilterChips(
+        groupName  = "examples-engine-filter",
+        options    = ExampleEngine.values.toSeq,
+        labelOf    = _.toString,
+        selected   = examplesEngineVar,
+        resetTitle = "All engines"
+      ),
+      // The options follow the Engine chip. The options come before the value,
+      // so that the select has the option of the value when the value arrives.
+      SelectBox(
+        SelectVariant.sm,
+        cls        := "h-8",
+        aria.label := "Layout type",
+        option(value := "", "All layout types"),
+        children <-- examplesEngineVar.signal
+          .map(ExampleFacets.layoutTypes)
+          .split(identity)((t, _, _) => option(value := t, t)),
+        value <-- examplesLayoutTypeVar.signal.map(_.getOrElse("")),
+        onChange.mapToValue.map(v => Option.when(v.nonEmpty)(v)) --> examplesLayoutTypeVar
+      ),
+      SelectBox(
+        SelectVariant.sm,
+        // Wide enough for its longest option, "Group by layout type".
+        cls        := "h-8 w-48 shrink-0",
+        aria.label := "Group examples by",
+        ExamplesGroupBy.values.toSeq.map(g => option(value := g.toString, g.label)),
+        value <-- examplesGroupByVar.signal.map(_.toString),
+        onChange.mapToValue.map(ExamplesGroupBy.valueOf) --> examplesGroupByVar
+      )
+    )
+
   // The grid of the diagrams, with the search filter.
   def projectsGrid =
     div(
@@ -367,23 +476,16 @@ private[library] def libraryBody(
       }
     )
 
-  // The grid of the examples. The tab names it, so it has no title.
+  // The grid of the examples: one section for each group, with a heading.
+  // The tab names the grid, so it has no title. The split keeps the sections
+  // and the cards that stay, so a filter does not draw their thumbnails again.
   def examplesGrid =
     div(
       idAttr := "examples-grid",
-      div(
-        cls := "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4",
-        children <-- Signal.fromValue(
-          DotExamples.examples
-            .filterNot { case (_, example) =>
-              example.path == DotExamples.emptyGraph.path || example.path == DotExamples.emptyMermaidGraph.path
-            }
-            .toSeq
-            .map { case (name, example) =>
-              exampleCard(graphviz, routerCmds, name, example)
-            }
-        )
-      )
+      children <-- examplesGroupByVar.signal
+        .combineWithFn(examplesEngineVar.signal, examplesLayoutTypeVar.signal)(ExampleFacets.groups)
+        .split(_._1): (group, _, groupSignal) =>
+          exampleSection(graphviz, routerCmds, group, groupSignal.map(_._2))
     )
 
   div(
@@ -406,6 +508,7 @@ private[library] def libraryBody(
       div(
         cls := "flex flex-wrap justify-end items-center gap-2",
         child.maybe <-- tabSignal.map(t => Option.when(t == LibraryTab.Library)(listControls)),
+        child.maybe <-- tabSignal.map(t => Option.when(t == LibraryTab.Examples)(examplesControls)),
         // Both tabs have this button: a new diagram is a frequent start from either tab.
         Button(
           cls := "h-8",
@@ -465,11 +568,35 @@ private def enableWhenFirstVisible(enable: () => Unit): Seq[Modifier[HtmlElement
   */
 private val openExampleTitle = "Open this example (it is not added to your library)"
 
+/** One group of the Examples tab: a heading with the name of the group and the
+  * count of its cards, then the cards. The heading is smaller than the text of
+  * the tabs, because the section is in the tab.
+  */
+private def exampleSection(
+    graphviz:   Graphviz,
+    routerCmds: RouterCommands,
+    group:      String,
+    examples:   Signal[Seq[(String, ExampleSource)]]
+) =
+  sectionTag(
+    cls := "example-section",
+    dataAttr("example-section") := group,
+    h2(
+      cls := "text-lg font-semibold mb-2",
+      group,
+      span(cls := "font-normal text-base-content/50", text <-- examples.map(e => s" · ${e.size}"))
+    ),
+    div(
+      cls := "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4",
+      children <-- examples.split(_._1)((name, initial, _) => exampleCard(graphviz, routerCmds, name, initial._2))
+    )
+  )
+
 private def exampleCard(
     graphviz:   Graphviz,
     routerCmds: RouterCommands,
     name:       String,
-    example:    DotExamples.ExampleSource
+    example:    ExampleSource
 ) = {
 
   val previewEnabled = Var(false)
@@ -481,6 +608,7 @@ private def exampleCard(
 
   div(
     cls := "example-card card card-sm", // v5: card-compact became card-sm
+    dataAttr("example-name") := name,
     figure(
       div(
         cls := "w-full h-32 overflow-hidden bg-base-200 flex items-center justify-center cursor-pointer",
@@ -535,7 +663,8 @@ private def exampleCard(
     ),
     div(
       cls := "card-body p-2",
-      h2(
+      // An h3: the h2 is the heading of the section.
+      h3(
         cls := "card-title text-sm justify-center gap-2",
         name,
         formatBadge(example.format)

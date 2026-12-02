@@ -775,6 +775,16 @@ case class ViewerSettings(
     // librarySort: None = the Library tab, and an unknown name reads as the
     // Library tab (LibraryTab.parse).
     libraryTab:          Option[String] = None,
+    // Examples tab: the facet of the section headings, by ExamplesGroupBy
+    // name. Stored loosely like librarySort: None = by layout type, and an
+    // unknown name reads as by layout type (ExamplesGroupBy.parse).
+    examplesGroupBy:     Option[String] = None,
+    // Examples tab: the Engine chip, by ExampleEngine name. None = all
+    // engines, and an unknown name reads as all engines.
+    examplesEngine:      Option[String] = None,
+    // Examples tab: the Layout type filter, by its label. None = all layout
+    // types, and a label that no shown example has reads as all layout types.
+    examplesLayoutType:  Option[String] = None,
     // The pattern on the canvas surface, by CanvasPattern name. Stored loosely
     // like librarySort: None = the pattern of the theme, and an unknown name
     // reads as the pattern of the theme (CanvasPattern.fromStored).

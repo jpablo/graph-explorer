@@ -88,7 +88,7 @@ class LibraryTabsSpec extends FunSuite with TestHelpers with LoggedChecks:
         check(selected(box, "Examples"), "the Examples tab is not selected after a click")
         check(!selected(box, "Library"), "the Library tab is still selected after a click on Examples")
         check(has(box, "#examples-grid"), "the Examples tab does not show the grid of the examples")
-        val cards = box.querySelectorAll("#examples-grid h2").length
+        val cards = box.querySelectorAll("#examples-grid .example-card").length
         check(cards == shownExamples, s"the Examples tab shows $cards examples, not $shownExamples")
         check(!has(box, "#projects-grid"), "the Examples tab shows the grid of the diagrams")
         check(!box.textContent.contains("Boards"), "the Examples tab shows the boards")

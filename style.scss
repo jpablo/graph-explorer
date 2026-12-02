@@ -204,8 +204,9 @@ label[for ^= show-ns-kind-] {
     }
 
     // The Examples tab: the grid is directly under the navbar, as the grid of the diagrams.
+    // It has one section for each group, with a little space between the sections.
     #examples-grid {
-      @apply px-6;
+      @apply px-6 pb-6 flex flex-col gap-6;
 
       .example-card {
         @apply bg-base-100 border border-base-300 max-w-xl shadow-xs;

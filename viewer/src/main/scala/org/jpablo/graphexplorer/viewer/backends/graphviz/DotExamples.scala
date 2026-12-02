@@ -3,45 +3,106 @@ package org.jpablo.graphexplorer.viewer.backends.graphviz
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Layout
 import org.scalajs.dom
 
 import scala.collection.immutable.VectorMap
 
 object DotExamples:
 
+  /** The engine that draws an example. It is the first facet of the Examples tab. */
+  enum ExampleEngine derives CanEqual:
+    case Graphviz, Mermaid
+
+  object ExampleEngine:
+    def of(format: DiagramFormat): ExampleEngine = format match
+      case DiagramFormat.DOT     => Graphviz
+      case DiagramFormat.Mermaid => Mermaid
+
+  /** The kind of a Mermaid diagram, from the keyword on the first line of its source. The label is the layout type of
+    * a Mermaid example.
+    */
+  enum MermaidKind(val label: String) derives CanEqual:
+    case Flowchart    extends MermaidKind("Flowchart")
+    case Sequence     extends MermaidKind("Sequence")
+    case Class        extends MermaidKind("Class")
+    case State        extends MermaidKind("State")
+    case ER           extends MermaidKind("ER")
+    case Journey      extends MermaidKind("User journey")
+    case Gantt        extends MermaidKind("Gantt")
+    case Pie          extends MermaidKind("Pie")
+    case Mindmap      extends MermaidKind("Mindmap")
+    case Timeline     extends MermaidKind("Timeline")
+    case GitGraph     extends MermaidKind("Git graph")
+    case Quadrant     extends MermaidKind("Quadrant")
+    case XYChart      extends MermaidKind("XY chart")
+    case Sankey       extends MermaidKind("Sankey")
+    case Requirement  extends MermaidKind("Requirement")
+    case C4           extends MermaidKind("C4")
+    case Block        extends MermaidKind("Block")
+    case Kanban       extends MermaidKind("Kanban")
+    case Packet       extends MermaidKind("Packet")
+    case Radar        extends MermaidKind("Radar")
+    case Architecture extends MermaidKind("Architecture")
+    case Treemap      extends MermaidKind("Treemap")
+
+  /** The layout type of an example with a layout file. */
+  val manualLayoutType = "Manual"
+
+  /** The layout type of a Graphviz example: the label of its engine in the Engine row. */
+  def layoutTypeOf(engine: Layout): String =
+    Layout.valuesWithLabel.collectFirst { case (label, l) if l == engine => label }.getOrElse(engine.toString)
+
+  /** The layout types of the Graphviz examples, in the order of the groups: Manual, then the order of the Engine row. */
+  val graphvizLayoutTypes: Seq[String] = manualLayoutType +: Layout.valuesWithLabel.map(_._1).toSeq
+
   /** A built-in example.
     *
+    * @param layoutType the second facet of the Examples tab. For Graphviz, it is the label of the engine of the source
+    *   in the Engine row, or Manual for an example with a layout file. For Mermaid, it is the kind of the diagram.
     * @param layout the path of the layout file of the example (ADR 0004). An example with a layout file opens in the
     *   manual mode, with the positions and the bend points of the file.
     */
-  case class ExampleSource(path: String, format: DiagramFormat, layout: Option[String] = None)
+  case class ExampleSource(path: String, format: DiagramFormat, layoutType: String, layout: Option[String] = None):
+    def engine: ExampleEngine = ExampleEngine.of(format)
 
-  val emptyGraph: ExampleSource = ExampleSource("/examples/empty-graph.dot", DiagramFormat.DOT)
-  val emptyMermaidGraph: ExampleSource = ExampleSource("/examples/empty-mermaid.mmd", DiagramFormat.Mermaid)
+  /** A DOT example. `engine` is the `layout` attribute of the source, and dot when the source has none. */
+  private def dotExample(path: String, engine: Layout = Layout.dot): ExampleSource =
+    ExampleSource(path, DiagramFormat.DOT, layoutTypeOf(engine))
 
-  private def layoutExample(name: String): ExampleSource =
-    ExampleSource(s"/examples/layouts/$name.dot", DiagramFormat.DOT)
+  private def mermaidExample(path: String, kind: MermaidKind): ExampleSource =
+    ExampleSource(path, DiagramFormat.Mermaid, kind.label)
+
+  val emptyGraph: ExampleSource        = dotExample("/examples/empty-graph.dot")
+  val emptyMermaidGraph: ExampleSource = mermaidExample("/examples/empty-mermaid.mmd", MermaidKind.Flowchart)
+
+  private def layoutExample(name: String, engine: Layout): ExampleSource =
+    dotExample(s"/examples/layouts/$name.dot", engine)
 
   /** One example for each entry of the Engine list, in the order of the list. The name of each example starts with
     * the label of its entry, and its source sets the engine. Each example uses data that suits its engine, and the
     * attributes that the engine needs to look good. The graph label tells when to use the engine.
     */
   val layoutExamples: VectorMap[String, ExampleSource] = VectorMap(
-    "Manual: Cellular respiration" -> layoutExample("manual-cellular-respiration")
-      .copy(layout = Some("/examples/layouts/manual-cellular-respiration.dot.layout.json")),
-    "Hierarchical: CI/CD pipeline"                         -> layoutExample("hierarchical-ci-cd-pipeline"),
-    "Spring model: Rail travel times"                      -> layoutExample("spring-model-rail-travel-times"),
-    "Force-directed placement: Services by team"           -> layoutExample("force-directed-placement-services-by-team"),
+    "Manual: Cellular respiration" -> ExampleSource(
+      "/examples/layouts/manual-cellular-respiration.dot",
+      DiagramFormat.DOT,
+      manualLayoutType,
+      layout = Some("/examples/layouts/manual-cellular-respiration.dot.layout.json")
+    ),
+    "Hierarchical: CI/CD pipeline"               -> layoutExample("hierarchical-ci-cd-pipeline", Layout.dot),
+    "Spring model: Rail travel times"            -> layoutExample("spring-model-rail-travel-times", Layout.neato),
+    "Force-directed placement: Services by team" -> layoutExample("force-directed-placement-services-by-team", Layout.fdp),
     "Multilevel force-directed placement: npm dependencies" ->
-      layoutExample("multilevel-force-directed-placement-npm-dependencies"),
-    "Radial: Blast radius of a change"                     -> layoutExample("radial-blast-radius-of-a-change"),
-    "Circular: Hash ring"                                  -> layoutExample("circular-hash-ring"),
-    "Clustered: Cloud deployment"                          -> layoutExample("clustered-cloud-deployment"),
-    "Squarified treemap: Cloud bill"                       -> layoutExample("squarified-treemap-cloud-bill")
+      layoutExample("multilevel-force-directed-placement-npm-dependencies", Layout.sfdp),
+    "Radial: Blast radius of a change" -> layoutExample("radial-blast-radius-of-a-change", Layout.twopi),
+    "Circular: Hash ring"              -> layoutExample("circular-hash-ring", Layout.circo),
+    "Clustered: Cloud deployment"      -> layoutExample("clustered-cloud-deployment", Layout.osage),
+    "Squarified treemap: Cloud bill"   -> layoutExample("squarified-treemap-cloud-bill", Layout.patchwork)
   )
 
   private def notationExample(name: String): ExampleSource =
-    ExampleSource(s"/examples/notations/$name.dot", DiagramFormat.DOT)
+    dotExample(s"/examples/notations/$name.dot")
 
   /** One example for each use of a notation (ADR 0006). The source names the kind of each element, and the app draws
     * the look of the kind.
@@ -57,47 +118,59 @@ object DotExamples:
     "Empty Graph (Graphviz)"      -> emptyGraph,
     "Empty Graph (MermaidJS)"     -> emptyMermaidGraph
   ) ++ layoutExamples ++ notationExamples ++ VectorMap(
-    "Finite State Machine"        -> ExampleSource("/examples/finite-state-machine.dot", DiagramFormat.DOT),
-    "Groups"                      -> ExampleSource("/examples/groups.dot", DiagramFormat.DOT),
+    "Finite State Machine"        -> dotExample("/examples/finite-state-machine.dot"),
+    "Groups"                      -> dotExample("/examples/groups.dot"),
     // Fixme:
     // "Color Wheel"          -> "/examples/glitches/color-wheel.dot",
-    "Data Structures"            -> ExampleSource("/examples/data-structures.dot", DiagramFormat.DOT),
-    "HTML"                       -> ExampleSource("/examples/html.dot", DiagramFormat.DOT),
+    "Data Structures"            -> dotExample("/examples/data-structures.dot"),
+    "HTML"                       -> dotExample("/examples/html.dot"),
     // Fix performance when selecting
     // "Network Map"      -> "/examples/glitches/network-map.dot",
-    "sbt dependencies"           -> ExampleSource("/examples/sbt-project-dependencies.dot", DiagramFormat.DOT),
-    "Logo"                       -> ExampleSource("/examples/logo.dot", DiagramFormat.DOT),
-    "Colors"                     -> ExampleSource("/examples/neato/colors.dot", DiagramFormat.DOT),
-    "Twelve Colors"              -> ExampleSource("/examples/neato/twelve-colors.dot", DiagramFormat.DOT),
+    "sbt dependencies"           -> dotExample("/examples/sbt-project-dependencies.dot"),
+    "Logo"                       -> dotExample("/examples/logo.dot", Layout.dot),
+    "Colors"                     -> dotExample("/examples/neato/colors.dot", Layout.neato),
+    "Twelve Colors"              -> dotExample("/examples/neato/twelve-colors.dot", Layout.neato),
     // Mermaid examples — flowcharts have full model support
-    "Mermaid: Microservices"     -> ExampleSource("/examples/mermaid-microservices.mmd", DiagramFormat.Mermaid),
-    "Mermaid: Feature Showcase"  -> ExampleSource("/examples/mermaid-showcase.mmd", DiagramFormat.Mermaid),
+    "Mermaid: Microservices"     -> mermaidExample("/examples/mermaid-microservices.mmd", MermaidKind.Flowchart),
+    "Mermaid: Feature Showcase"  -> mermaidExample("/examples/mermaid-showcase.mmd", MermaidKind.Flowchart),
     // One example per remaining Mermaid diagram kind. These are RENDER-ONLY: the
     // graph model (selection/editing/attributes) reads mermaid's flowchart parse
     // db, which no other type exposes (MermaidBackend.hasFlowchartAccessors) —
     // they draw and live-update from source, but the canvas is inert.
-    "Sequence Diagram"           -> ExampleSource("/examples/mermaid-sequence.mmd", DiagramFormat.Mermaid),
-    "Class Diagram"              -> ExampleSource("/examples/mermaid-class.mmd", DiagramFormat.Mermaid),
-    "State Diagram"              -> ExampleSource("/examples/mermaid-state.mmd", DiagramFormat.Mermaid),
-    "ER Diagram"                 -> ExampleSource("/examples/mermaid-er.mmd", DiagramFormat.Mermaid),
-    "User Journey"               -> ExampleSource("/examples/mermaid-journey.mmd", DiagramFormat.Mermaid),
-    "Gantt Chart"                -> ExampleSource("/examples/mermaid-gantt.mmd", DiagramFormat.Mermaid),
-    "Pie Chart"                  -> ExampleSource("/examples/mermaid-pie.mmd", DiagramFormat.Mermaid),
-    "Mindmap"                    -> ExampleSource("/examples/mermaid-mindmap.mmd", DiagramFormat.Mermaid),
-    "Timeline"                   -> ExampleSource("/examples/mermaid-timeline.mmd", DiagramFormat.Mermaid),
-    "Git Graph"                  -> ExampleSource("/examples/mermaid-gitgraph.mmd", DiagramFormat.Mermaid),
-    "Quadrant Chart"             -> ExampleSource("/examples/mermaid-quadrant.mmd", DiagramFormat.Mermaid),
-    "XY Chart"                   -> ExampleSource("/examples/mermaid-xychart.mmd", DiagramFormat.Mermaid),
-    "Sankey"                     -> ExampleSource("/examples/mermaid-sankey.mmd", DiagramFormat.Mermaid),
-    "Requirement Diagram"        -> ExampleSource("/examples/mermaid-requirement.mmd", DiagramFormat.Mermaid),
-    "C4 Context"                 -> ExampleSource("/examples/mermaid-c4.mmd", DiagramFormat.Mermaid),
-    "Block Diagram"              -> ExampleSource("/examples/mermaid-block.mmd", DiagramFormat.Mermaid),
-    "Kanban"                     -> ExampleSource("/examples/mermaid-kanban.mmd", DiagramFormat.Mermaid),
-    "Packet Diagram"             -> ExampleSource("/examples/mermaid-packet.mmd", DiagramFormat.Mermaid),
-    "Radar Chart"                -> ExampleSource("/examples/mermaid-radar.mmd", DiagramFormat.Mermaid),
-    "Architecture"               -> ExampleSource("/examples/mermaid-architecture.mmd", DiagramFormat.Mermaid),
-    "Treemap"                    -> ExampleSource("/examples/mermaid-treemap.mmd", DiagramFormat.Mermaid)
+    "Sequence Diagram"           -> mermaidExample("/examples/mermaid-sequence.mmd", MermaidKind.Sequence),
+    "Class Diagram"              -> mermaidExample("/examples/mermaid-class.mmd", MermaidKind.Class),
+    "State Diagram"              -> mermaidExample("/examples/mermaid-state.mmd", MermaidKind.State),
+    "ER Diagram"                 -> mermaidExample("/examples/mermaid-er.mmd", MermaidKind.ER),
+    "User Journey"               -> mermaidExample("/examples/mermaid-journey.mmd", MermaidKind.Journey),
+    "Gantt Chart"                -> mermaidExample("/examples/mermaid-gantt.mmd", MermaidKind.Gantt),
+    "Pie Chart"                  -> mermaidExample("/examples/mermaid-pie.mmd", MermaidKind.Pie),
+    "Mindmap"                    -> mermaidExample("/examples/mermaid-mindmap.mmd", MermaidKind.Mindmap),
+    "Timeline"                   -> mermaidExample("/examples/mermaid-timeline.mmd", MermaidKind.Timeline),
+    "Git Graph"                  -> mermaidExample("/examples/mermaid-gitgraph.mmd", MermaidKind.GitGraph),
+    "Quadrant Chart"             -> mermaidExample("/examples/mermaid-quadrant.mmd", MermaidKind.Quadrant),
+    "XY Chart"                   -> mermaidExample("/examples/mermaid-xychart.mmd", MermaidKind.XYChart),
+    "Sankey"                     -> mermaidExample("/examples/mermaid-sankey.mmd", MermaidKind.Sankey),
+    "Requirement Diagram"        -> mermaidExample("/examples/mermaid-requirement.mmd", MermaidKind.Requirement),
+    "C4 Context"                 -> mermaidExample("/examples/mermaid-c4.mmd", MermaidKind.C4),
+    "Block Diagram"              -> mermaidExample("/examples/mermaid-block.mmd", MermaidKind.Block),
+    "Kanban"                     -> mermaidExample("/examples/mermaid-kanban.mmd", MermaidKind.Kanban),
+    "Packet Diagram"             -> mermaidExample("/examples/mermaid-packet.mmd", MermaidKind.Packet),
+    "Radar Chart"                -> mermaidExample("/examples/mermaid-radar.mmd", MermaidKind.Radar),
+    "Architecture"               -> mermaidExample("/examples/mermaid-architecture.mmd", MermaidKind.Architecture),
+    "Treemap"                    -> mermaidExample("/examples/mermaid-treemap.mmd", MermaidKind.Treemap)
   )
+
+  /** The examples of the Examples tab: all but the two empty graphs. */
+  val shownExamples: VectorMap[String, ExampleSource] =
+    examples.filterNot((_, e) => e.path == emptyGraph.path || e.path == emptyMermaidGraph.path)
+
+  /** The layout types of `examples`, in the order of the groups: the Graphviz layout types in the order of
+    * [[graphvizLayoutTypes]], then the Mermaid kinds in the order of the examples.
+    */
+  def layoutTypesOf(examples: Seq[ExampleSource]): Seq[String] =
+    val present = examples.map(_.layoutType).toSet
+    graphvizLayoutTypes.filter(present.contains) ++
+      examples.filter(_.engine == ExampleEngine.Mermaid).map(_.layoutType).distinct
 
   /** URL slug for an example, so `/example/<slug>` is a real, shareable route.
     *
