@@ -1,0 +1,51 @@
+// The recommended design P1 = D1 + D2 + D5, then D4 (docs/structure-editor/analysis.md).
+// Each way sends an Edit. A planner turns the Edit into a small text patch.
+// The text stays the truth. The parse gives the model again, with the scope of each value.
+digraph "Proposed edit paths" {
+  label="Proposed: one edit vocabulary, text patches, an inspector of the focus\n(green: new parts)";
+  labelloc=t;
+  rankdir=LR;
+  fontname="Helvetica";
+  node [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_ways {
+    label="Ways to change a diagram";
+    style="rounded,dashed";
+    color="#999999";
+    editor [label="(1) Source editor\n(free text)"];
+    ui [label="(2) UI actions\ncanvas, toolbar, menus"];
+    inspector [label="(4) Inspector of the focus\ndiagram › group › node › row › cell", fillcolor="#c9f2c9"];
+    gx [label="(3) gx CLI"];
+    later [label="later: palette, natural language", fillcolor="#f3f3f3", fontcolor="#666666"];
+  }
+
+  edit [label="Edit\n(one vocabulary, grows from SourceCommand)", fillcolor="#c9f2c9"];
+  rules [label="Effect rules (ADR 0005)\ndoes this setting apply here?", shape=note, fillcolor="#fff6c9"];
+  planner [label="Patch planner per language\nDOT, Mermaid flowchart", fillcolor="#c9f2c9"];
+  cst [label="Concrete syntax tree\ntext range of each statement,\nattribute and id", fillcolor="#c9f2c9"];
+  fallback [label="Fallback: reprint a block,\nor the whole text with the\nrefusal of today", fillcolor="#eeeeee"];
+  text [label="Source text\n(the only truth)", shape=cylinder, fillcolor="#e8f5e8"];
+  model [label="Model\nViewerGraph + the scope of each value (D4)", fillcolor="#fff6c9"];
+  canvas [label="Canvas and panels", fillcolor="#f3f3f3"];
+
+  editor -> text [label="keys", color="#4a7fc1"];
+  ui -> edit;
+  inspector -> edit;
+  gx -> edit;
+  later -> edit [style=dashed];
+  rules -> inspector [style=dotted, label="hide or explain"];
+  rules -> edit [style=dotted, label="refuse with a reason"];
+
+  edit -> planner;
+  cst -> planner [label="ranges"];
+  planner -> text [label="small patch\n(L1-L5)", color="#2e7d32", fontcolor="#2e7d32"];
+  planner -> fallback [style=dashed, label="no small patch"];
+  fallback -> text [style=dashed, color="#c62828"];
+
+  text -> cst [label="parse", color="#4a7fc1"];
+  cst -> model [label="resolve scopes"];
+  model -> canvas;
+  model -> inspector [label="values and their scopes"];
+  cst -> editor [style=dotted, label="highlight the range\nof the focus"];
+}

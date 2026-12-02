@@ -1,0 +1,33 @@
+// A mock-up of the inspector of the focus (design D5 in docs/structure-editor/analysis.md).
+// The focus is one cell of an HTML-like table label of the node "orders".
+// Each value shows its scope: own value, from a group default, from the notation, or the default of Graphviz.
+digraph "Inspector mock-up" {
+  label="Inspector mock-up: the focus is a cell of a table label";
+  labelloc=t;
+  fontname="Helvetica";
+  node [shape=plaintext, fontname="Helvetica", fontsize=11];
+
+  panel [label=<
+    <table border="1" cellborder="0" cellspacing="0" cellpadding="6" color="#999999">
+      <tr><td align="left" bgcolor="#eef3ff"><b>Diagram</b> › <b>Back</b> › <b>orders</b> › <b>row 2</b> › <b>cell 1</b></td></tr>
+      <tr><td align="left" bgcolor="#f7f7f7"><font point-size="10" color="#666666">CELL · port: total · text: "Total"</font></td></tr>
+      <tr><td align="left"><b>Fill</b>   <font color="#1565c0">■ #fde2e2</font>   <font point-size="9" color="#2e7d32">own value</font>   [reset]</td></tr>
+      <tr><td align="left"><b>Align</b>   left ▾   <font point-size="9" color="#666666">default of Graphviz: center</font></td></tr>
+      <tr><td align="left"><b>Border</b>   1   <font point-size="9" color="#666666">from the table (cellborder)</font>   [set here]</td></tr>
+      <tr><td align="left"><b>Font</b>   Helvetica 11   <font point-size="9" color="#666666">from the group Back (node default)</font></td></tr>
+      <tr><td align="left" bgcolor="#f7f7f7"><font point-size="10" color="#666666">Has no effect with the Mermaid renderer: Align (ADR 0005)</font></td></tr>
+      <tr><td align="left" bgcolor="#eef3ff">Row: [add row above] [add row below] [move up] [remove]</td></tr>
+      <tr><td align="left" bgcolor="#eef3ff">Write to: (•) this cell  ( ) each cell of row 2  ( ) the table</td></tr>
+    </table>
+  >];
+
+  focus [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+      <tr><td bgcolor="#dddddd"><b>orders</b></td></tr>
+      <tr><td port="id">id</td></tr>
+      <tr><td port="total" bgcolor="#fde2e2" color="#1565c0"><b>Total</b></td></tr>
+    </table>
+  >];
+
+  focus:total -> panel [style=dashed, color="#1565c0", label=" focus", fontname="Helvetica", fontsize=9];
+}

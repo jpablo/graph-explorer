@@ -1,0 +1,403 @@
+# Structure editor: analysis and design exploration
+
+Status: proposal for discussion (2026-12-02). No code changes yet.
+Branch: `claude/structure-editor-design-7b88f5`.
+
+## Summary
+
+- Today the three ways meet in one model, `ViewerGraph`, and they have one way back to the text: the printer writes the whole source again.
+- That reprint removes DOT comments, moves statements, puts inherited values on each element, and can change the drawing. Part A.5 shows an experiment: one `color=red` edit moves the labels of two clusters.
+- `gx` is not a third path. It runs the path of the UI actions (`SourceCommands`, the same printers, the same loss check) on the JVM. Its result reaches an open window through the path of the source editor (a file change, then `replaceDocument`).
+- A property panel on the current lens (D0) is cheap, but each friendly edit then rewrites the file of the person.
+- **Recommendation:** build the inspector (D5) on one edit vocabulary (D1). Give the vocabulary a text-patch back end (D2) first, for the attribute edits of DOT. Then add the scope of each value (D4), table rows and cells, and Mermaid. Part C has the order and the reasons.
+
+## Terms
+
+This document uses the terms of `CONTEXT.md`: diagram, source, element, node, arrow, group, metadata, layout, live view. It also uses these terms. They are proposals for the glossary, not decisions.
+
+- **Way**: one of the means to change a diagram: the source editor, the UI actions, `gx`, and the new structure editor.
+- **Edit**: one change that a person or a tool asks for, in terms of the model, not of a language. Example: "set `color` to `red` on the node `api`".
+- **Patch**: a change of the source text: a text range and the new text for it.
+- **Scope**: the place that gives a value to an element: the element itself, a default of a group or of the diagram (`node [...]`, `edge [...]`, `graph [...]`), a class, the notation (ADR 0006), or the default of the renderer.
+- **Label part**: a row or a cell of an HTML-like table label, or a field of a record node. A label part is not an element. It lives inside the label of its node.
+- **Focus**: the one thing that the structure editor shows: the diagram, an element, or a label part.
+- **Text form**: the spaces, the line breaks, the quotes and the order of the statements of a source (the formatting).
+
+## Part A. The current ways to change a diagram
+
+All claims come from the code. A reference `File.scala:12` is a path under the repository. The diagram [current-paths.dot](current-paths.dot) shows the three paths.
+
+### A.0 The shared core
+
+Each view of a diagram has one `GraphState(text, viewerGraph, format, lastOrigin, graphInSync)` (`viewer/.../state/InternalPhases.scala:17-28`). Two `Var`s are lenses on it:
+
+- `sourceText` (`InternalPhases.scala:206-240`). A new text sets `graphInSync = false` at once, and a paced parse follows (`EditorPacing`). When the parse of the same text lands, the graph and `graphInSync = true` go into the state (`InternalPhases.scala:125-160`).
+- `fullGraphV` (`InternalPhases.scala:241-268`). A new graph goes through `applyGraphEdit` (`InternalPhases.scala:272-292`): the printer of the format writes the **whole text** again with `graphToText(newGraph, omitInternal = true)`. The edit is ignored while the graph is out of sync, and refused when the diagram is locked or when the file would lose content (A.1, "Guards").
+
+The model has no memory of the text:
+
+- **The DOT parse flattens the scopes.** DOT text goes to `ScalaGraphviz.structureJson` (the parser and the attribute resolver of the Graphviz port) for the `dot` engine, or to viz-js `dot_json` for the other engines (`viewer/.../backends/graphviz/Graphviz.scala:98-115`). The JSON gives each element its effective values. `toViewerGraph` copies them (`shared/.../simplegraph/ToViewerGraph.scala:103-114`). The model then has no `node [...]` defaults: `defaultNodeAttributes` stays empty after a DOT read (`VizViewerGraphElements.scala:55-64`).
+- **No positions.** The AST of the port has no text ranges and no comments (`graphviz/shared/.../dotlang/Ast.scala`). Mermaid goes through mermaid.js in the viewer (`MermaidExtractor.scala:55-57`).
+- **The printers write a canonical form.** The DOT printer writes the header, the root `graph`, `node` and `edge` statements, the clusters in `_gvid` order, the nodes, then the arrows in the subgraph that declared them (`shared/.../graph/ViewerGraphElementsToText.scala`). It quotes each id and value, and it writes one attribute on each line when a list has more than one. The Mermaid printer also writes its own order. It puts the `%%` comments of a flowchart back before their anchor statements (`MermaidComments.scala`, `FromViewerGraph.scala:205-224`).
+
+### A.1 Way 1: the source editor
+
+**What it reads and changes.** The editor is CodeMirror 6 in the Sources tab (`components/codeMirror/CodeMirror.scala`, mounted in `rightPanel/SourceTab.scala:90`). Each key sets `sourceText` at once (`CodeMirror.scala:56-79`). Only the parse waits. So the text is the truth, and the model follows it.
+
+**How a change of another way gets back into the editor.** For each new `sourceText`, the editor gets one change that replaces the whole document, from 0 to the end (`CodeMirror.scala:100-109`). There is no diff, and the code does not keep the cursor or the scroll. A canvas edit, an undo, a paste, a file reload and a `gx` change all arrive in this way.
+
+**Features.** `basicSetup`, `indentWithTab` and `@viz-js/lang-dot` (`CodeMirror.scala:36-42`). That language package gives only highlight, folds and indents: no completion, no lint, no hover. The grammar is always DOT, so a Mermaid source gets the DOT highlight. A parse error shows as a box under the editor, not on a line (`SourceTab.scala:96-123`). No code connects an element to a text range in either direction.
+
+**Persistence.**
+
+- Web: each change of the text goes to `localStorage` at once (`DiagramPersistence.scala:175`, `Persistence.scala:409-420`).
+- Desktop: the text stays in memory. A save (⌘S, or the unsaved-changes dialog) writes the file with a compare-and-swap and keeps the line endings (`desktop/FilePersistence.scala:248-351`).
+- A change of the file from outside (another editor, `gx`) comes back through a poll of the Tauri shell (`desktop/src-tauri/src/main.rs:3206-3358`). A clean view takes the new text with `replaceDocument`, which replaces the text and parses it again (`Persistence.scala:130-154`, `InternalPhases.scala:423-430`). A view with an unsaved edit keeps its text, and a banner offers "Load the file" or "Keep my edit" (`DocumentConflictBanner.scala`).
+
+**Undo.** One history for the view (`state/UndoOps.scala`). A step holds the whole text, the hidden and collapsed elements, the layout, the renderer and the selection. Keys in the editor join the current gesture, and changes less than one second apart merge (`UndoHistory.scala:14-30`). Undo writes the earlier text back, byte for byte.
+
+**Guards.** `RoundTripLoss.scan` lists the content that a reprint drops: DOT comments and `strict`, and some Mermaid lines (directives, `click` callbacks, icons, link ids, accessibility text, state-diagram notes and regions) (`shared/.../backends/RoundTripLoss.scala:13-64`). The text form, the order of statements and the default statements are not in the list. The viewer checks the list only for a diagram with a file (`keepTextWhole = isFileBacked`, `ViewerState.scala:205`). A diagram of the web app loses that content with no message.
+
+| | |
+|---|---|
+| **Strengths** | Full control and the full language. The text reaches the store at each key, so no typed text is lost. The `graphInSync` guard keeps a stale graph from a print over typed text. One undo for text and canvas. Careful file saves: compare-and-swap, line endings, a conflict banner. |
+| **Weaknesses** | The person must know the syntax. A change from another way replaces the whole document, so the cursor and the scroll go. No completion, lint, hover or element link. Mermaid gets the DOT highlight. |
+| **Improvements** | Apply a change of another way as a small CodeMirror change (needs D2). A language mode for Mermaid. Completion and hover from the attribute schema, and "no effect" diagnostics from ADR 0005 (D10). Show the text range of the selected element. |
+
+### A.2 Way 2: the UI actions
+
+**What they read and change.** The UI actions read the model and write one of three kinds of state:
+
+| Kind of state | Actions | How the write goes |
+|---|---|---|
+| The source, through the model | attribute rows of the selection toolbar and of the Diagram panel, label dialogs, new node, new arrow, move an arrow end, group, ungroup, move to a group, rank alignments, combine into a record or a table, split, transpose, cell edits, add or remove a row or a column of a table, reverse, duplicate, delete | `fullGraphV`, then the reprint (A.0) |
+| Metadata | hide, show, fold, unfold, tags, notes, lock, the renderer and the format | metadata `Var`s, then the library entry |
+| Layout | drag, nudge, Freeze, Arrange, bend points | `layout.set`, then `<file>.layout.json` |
+
+Only 14 source operations go through `SourceCommand` (12 call sites of `runSourceCommand`): group, ungroup, the five rank-alignment commands, combine into a record or a table, split a record or a table, transpose, reset, and `SetAttribute` for "Match width". The other source edits use a lens on `fullGraphV` (the attribute rows: `ViewerState.scala:1004`, `AttributesOps.scala:58`) or call `fullGraphV.update` directly (new node, new arrow, cell edits, delete, duplicate). So the vocabulary that `gx` uses covers a small part of the UI.
+
+**The attribute UI.**
+
+- The selection toolbar (`components/AttributesToolbar.scala`) rebuilds when the selection changes, and not when the graph changes. A rebuild on each write destroyed the control in use, for example a slider (`AttributesToolbar.scala:38-47`). The rows track the graph through the lens.
+- For several elements, a key is `Single` when all elements have the same value, and `Multiple` when not (`AttributesOps.scala:113-141`). A write keeps the own value of each element for a `Multiple` key. A mixed selection (a node and an arrow) gets no rows.
+- The known attributes are about 90 `DotAttribute` objects (`shared/.../formats/dot/attributes/DotAttributes.scala`), the HTML cell attributes (`HtmlCellAttributes.scala`) and the Mermaid vocabulary (`MermaidVocabulary.scala`). Each view writes its row list by hand, and `Settings` repeats the lists for the rules. An attribute has no type beyond "a list of values" or "text".
+- The rules of ADR 0005 (`settings/Settings.scala:376-379`) hide a row that has no effect, and show "No effect on n of m" for a selection.
+- The rows show the own values of each element, plus the Mermaid class and inline style (`AttributesOps.scala:107-111`). They do not show inherited values. A value of the notation shows as the default, with the note "From the X notation", and the UI never writes it.
+- One set of rows serves DOT and Mermaid, always with the Graphviz attribute names. The Mermaid printer turns them into Mermaid syntax.
+
+**What the UI can focus on today.**
+
+- A node, an arrow or a group. A collapsed group is selected as its box, a proxy node id. The toolbar then shows node rows, while the lens writes to the group.
+- The diagram is not a selection: it is a section of the right panel (`state/UIState.scala:10-11`).
+- A cell of a record or of an HTML-like table: `SelectedCell(nodeId, path)` (`state/RecordCellOps.scala:21`). For a table, the path is `List(row, cell)` of the top table only, so a cell of a nested table has no address (`HtmlLabelOps.scala:28`). The toolbar edits the attributes of one HTML cell (`bgcolor`, `color`, `align`, `valign`, `colspan`, `rowspan`, `border`, `padding`, `port`). A record cell has a port and text, but no attributes.
+- A table row and a table are not a focus. The row and column commands use the path of the selected cell.
+
+**Undo.** A step is a snapshot (A.1). A pointer down or a key outside a text field starts a gesture, and the writes of one gesture inside one second are one step. Tags, notes, the lock, the format and a rename are not undo steps.
+
+| | |
+|---|---|
+| **Strengths** | No syntax. Direct work on the canvas. One write funnel (`fullGraphV`) applies the lock, the sync guard and the loss guard to each edit. The rows take any `Var[AttributeUpdates]`, and the HTML cell rows already use this. Clear rules for a selection of several elements. Snapshot undo for each action, with no work for each operation. |
+| **Weaknesses** | Each source edit reprints the whole text (A.5). A file with comments refuses the edit with "Make the change in the text instead". Two write paths: most actions do not use `SourceCommand`. The rows do not show inherited values, so a row can show a default that the element does not have. Row lists are written by hand in four views and in `Settings`. Only one cell at a time, no row or table focus, no record cell attributes. A collapsed box shows node rows for a group. |
+| **Improvements** | Send each action as an `Edit` (D1). Patch the text, not reprint it (D2). Show the scope of each value (D4). One schema for the attribute rows and for the rules. A focus for a row, a table and the diagram. |
+
+### A.3 Way 3: the `gx` command line
+
+**What it reads and changes.** A change command (`set`, `reset`, `group`, `ungroup`, `combine-record`, `split-record`, `transpose-record`) runs `changeWith` (`gx-cli/.../gx/Cli.scala:835-873`):
+
+1. It reads the file, with a SHA-256 hash and the line ending (`Documents.scala:50-57`).
+2. It parses the text with `DiagramText.parseNamed`. DOT goes through the same `ScalaGraphviz.structureJson` as the viewer. Mermaid goes through `MermaidFlowchartParser`, a Scala reader for flowcharts only (`gx-core/jvm/.../DiagramText.scala:41-68`).
+3. It refuses a locked diagram (`Cli.scala:998-1006`).
+4. It runs `SourceCommands.run` (`Cli.scala:797-805`). `set --diagram` uses the lens `AttributesOps.diagramAttributesUpdates` of the viewer instead (`Cli.scala:698-722`).
+5. It prints the **whole text** with the printers of the viewer (`DiagramText.scala:91-96`).
+6. It refuses a text that drops listed content, unless the person gives `--reformat` (`Cli.scala:845-857`).
+7. It writes the file with a compare-and-swap on the hash, and an atomic move (`Documents.scala:72-81`, `AtomicFiles.scala:51-78`). A conflict gives exit code 5.
+
+The metadata commands (`hide`, `collapse`, `tag`, `note`, `lock`, ...) write the library entry through `MetadataCommands`, never the file. Only `gx` uses `MetadataCommands`; the viewer sets its metadata `Var`s directly. No `gx` command writes the layout. `open`, `select` and `fit` go to the desktop over the socket (`LiveViewCommand`). A source edit never goes over the socket. `LiveViewCommand.PushText` exists, but no `gx` command sends it.
+
+**How a change gets back.** `gx` does not tell the desktop. The desktop sees the new file through its poll, and the view takes it with `replaceDocument` (A.1). After the first gesture of the person, the change becomes an undo step of the view, and it can merge with the last step of the person when it comes less than one second later (`UndoOps.scala:193-218`). An arrow id holds its order (`seq`) in the source, so a reprint that changes the order of arrows can drop a selected arrow (an inference; no test covers it).
+
+**Is `gx` a third path?** No. It is the path of the UI actions without a screen: the same `SourceCommand` values, the same operations on `ViewerGraph`, the same printers and the same loss check. Its result reaches the view by the path of the source editor. What only `gx` has: the file as the transport, a separate process for each command, `--reformat`, the JVM parsers (for Mermaid, a different parser), and the only use of `MetadataCommands`.
+
+Differences of the parse from the viewer:
+
+- For a DOT source with an engine other than `dot`, the viewer reads viz-js and `gx` reads the port.
+- For Mermaid, the viewer reads mermaid.js and `gx` reads its own flowchart reader. The `gx` reader refused `B -- yes --> C` in our experiment, and the viewer draws it. `gx` cannot change a state diagram.
+- The viewer removes a `\n` at the start of each `label="` value before the parse (`Graphviz.scala:119-123`), and `gx` does not.
+
+| | |
+|---|---|
+| **Strengths** | Works without the desktop, and agents use it well (`--json`, element names that are safe in a shell). The file is the only copy. The write is atomic and safe with a compare-and-swap. The same edit code as the UI. |
+| **Weaknesses** | Each command rewrites the whole file: the text form, the order and the default statements go, and the drawing can change with no message (A.5). Ten commands give ten rewrites and ten reloads in the view. Mermaid and the non-`dot` engines get a different parse than the viewer. The rank-alignment and table commands of `SourceCommand` have no `gx` verb. Two implementations of the metadata tier. |
+| **Improvements** | Write a patch, not a reprint (D2). Send an `Edit` to the live view when the desktop shows the diagram, so the edit joins its undo history with a name. Accept several edits in one command (one read, one write). Use one parse for both hosts. |
+
+### A.4 How the ways stay in sync
+
+| Pair | Mechanism | Gap |
+|---|---|---|
+| Source editor → model | Each key sets the text; a paced parse sets the graph. | None for the content. The canvas waits for the parse. |
+| UI action → source editor | The printer writes the whole text; the editor gets a whole-document change. | The text form, the default statements and, on the web, the comments go. The cursor goes. |
+| Model edit while out of sync | `applyGraphEdit` ignores it. | The person gets no message for an ignored edit. |
+| `gx` → open desktop view | A file write, the poll of the shell, then `replaceDocument`. | A full parse; the change is an unnamed undo step. A view with an unsaved edit gets a conflict banner. |
+| Desktop view → `gx` | The person saves the file; `gx` reads the file. | `gx` does not see unsaved edits. |
+| Web app ↔ `gx` | None. The web app has no files. | - |
+| Metadata (all ways) | The library entry; the shell polls it every 400 ms. | Two implementations (`MetadataCommands` in `gx`, the `Var`s in the viewer). |
+
+### A.5 What an edit does to the source: an experiment
+
+The files are in [examples/](examples/). The commands ran with an isolated `GX_HOME` and `gx` 0.9.6.
+
+**DOT.** `gx set payments.dot node:web color=red` on [payments-before.dot](examples/payments-before.dot):
+
+1. The first run stopped with exit 4: "gx writes the whole file again, and that removes the comments". This guard works.
+2. With `--reformat`, the result is [payments-after-gx-set.dot](examples/payments-after-gx-set.dot). Compared with the source:
+   - All comments are gone.
+   - The root `node [shape=box, style=rounded, fontname="Helvetica"]` is gone. Each node now has `shape`, `fontname` and `style` of its own.
+   - The `node [...]` default of `cluster_front` is gone. `web` and `mobile` now have `fillcolor` and `style` of their own.
+   - The statement `graph [labelloc=b]` was the last statement. It moved to the top of the root graph.
+   - The arrow `api -> db` was a root statement. It moved into `cluster_back`.
+   - Each id and value has quotes, and each attribute list has one attribute on each line.
+3. **The drawing changed.** Graphviz `dot` puts the labels of both clusters at the top for the source, and at the bottom for the result, because `labelloc=b` now comes before the clusters.
+4. The same edit on a copy with no comments wrote the file with exit 0 and no message, and the cluster labels moved in the same way. The loss check protects comments, but not the meaning.
+
+This is the open topic about the DOT writer (the memory note "discuss-dot-writer-inheritance"): the writer hoists root graph attributes and bakes inherited values.
+
+**Mermaid.** `gx set checkout.mmd node:A fillcolor=yellow` on [checkout-before.mmd](examples/checkout-before.mmd) gave [checkout-after-gx-set.mmd](examples/checkout-after-gx-set.mmd). The `%%` comment stayed. The order changed: the `classDef` moved to the top, the nodes moved before the arrows, `class D warn` became `D[Retry]:::warn`, and the new value became a `style A fill:yellow` line. The model names the value `fillcolor`, the Graphviz name, and the printer turns it into Mermaid syntax. A first version of the file with `B -- yes --> C` failed in `gx` with "unsupported or invalid statement".
+
+### A.6 Summary of part A
+
+| | Source editor | UI actions | `gx` |
+|---|---|---|---|
+| Reads | the text | the model (`ViewerGraph`) | the file, then the model |
+| Changes | the text | the model | the model |
+| Back to the text | it is the text | whole reprint | whole reprint, then a file write |
+| Comments | kept | web: lost; desktop file: edit refused | refused without `--reformat` |
+| Text form, order | kept | lost | lost |
+| Inheritance | kept | baked into each element | baked into each element |
+| Sync to the other ways | whole-document change in the editor | the same | file poll, then `replaceDocument` |
+| Needs the syntax | yes | no | the attribute names (Graphviz names) |
+
+## Part B. The design space
+
+### B.1 What a design must decide
+
+Each design below is a choice on six questions. The current design gives one answer to each question, and a small change to one answer can miss a better combination.
+
+| Question | The answer today |
+|---|---|
+| Q1. What is the truth: the text, the model, or a tree with all the text? | The text. The model is a parse of the text, and a graph edit replaces the text. |
+| Q2. How does an edit get into the text? | The printer writes the whole text again. |
+| Q3. What can a way ask for? | Each way has its own list. `SourceCommand` covers some UI edits and all `gx` edits. |
+| Q4. Where does the person edit? | Text, toolbars, panels, canvas gestures, the command line. |
+| Q5. What does the model know about inheritance? | Nothing. The parse gives each element its effective values. |
+| Q6. How is an element identified? | By its name (node, group) or by its ends and its order (arrow). A cell has a path in its label. No element knows its text range. |
+
+### B.2 Laws for any design
+
+These laws make "the edit does not damage the source" exact. A test can check each one. The names `parse`, `print` and `apply` are the operations of a design, not code that exists.
+
+- **L1. Agreement.** The text and the model agree after each edit: `parse(applyToText(t, e)) == applyToModel(parse(t), e)`.
+- **L2. No change, no edit.** An edit that changes no value leaves the text the same, byte for byte.
+- **L3. Locality.** The text outside the part that the edit names stays the same, byte for byte. Comments, spaces, quotes and the order of statements stay.
+- **L4. Meaning.** The drawing of each element that the edit does not name stays the same. No value moves from one scope to another scope.
+- **L5. Undo.** Undo gives back the text before the edit, byte for byte.
+
+Today the reprint keeps L1 (with known gaps) and L2 (the guard in `applyGraphEdit`). It keeps L5. It breaks L3 always, and L4 in the experiment of part A.5.
+
+### B.3 The designs
+
+Cost: S is days, M is one to three weeks, L is one to two months, XL is more. Risk is the chance that the design does not do its job, or that it breaks a thing that works today.
+
+#### D0. Property panel on the lens of today (the minimal design)
+
+- **Idea.** A panel next to the source editor shows the attribute rows of the selection: the rows that the selection toolbar shows today, with the rules of ADR 0005. It writes through `elementAttributesUpdates` and `diagramAttributesUpdates`, thus through the reprint.
+- **Makes easy.** A fast first version. It reuses the rows, the previews and the effect rules. It works for DOT and Mermaid as the toolbar does.
+- **Makes hard.** Each edit prints the whole source again. In the web app a DOT edit removes the comments with no message. In the desktop app the edit is refused for a file with comments. Inherited values become values of each element, and the drawing can change (part A, A.5). The panel shows flat values, and it cannot say where a value comes from, except for the notation look. A table row is not a focus.
+- **Cost.** S.
+- **Risk.** Low for the code. High for the product: a friendly panel makes more edits, and each edit rewrites the file of the person.
+
+#### D1. One edit vocabulary for all ways
+
+- **Idea.** Each way asks for a change as one value of one type, `Edit`, which grows from `SourceCommand`. Examples: set or remove an attribute at a scope, set a label, add or remove a node, an arrow or a group, move a node into a group, add a row to a table, set an attribute of a cell. The UI, `gx`, the socket, a palette and an agent send the same values. Each back end has one interpreter. The text editor stays free text.
+- **Makes easy.** The same edit has the same result from each way. The ADR 0005 check "does this setting have an effect" has one home. One test suite covers all ways. Undo steps get names. The app can log, replay and preview edits.
+- **Makes hard.** Much UI code calls the `ViewerGraph` operations directly (part A, A.2). Continuous gestures (a drag) are layout edits, not source edits, and they need their own small vocabulary.
+- **Cost.** M, and it can grow one edit at a time. The code already started it (`SourceCommands`, "D7.1" in its comments).
+- **Risk.** Low.
+
+#### D2. Text patches: the text stays the truth
+
+- **Idea.** The parse keeps a text range for each statement, each attribute and each id: a concrete syntax tree (CST). An `Edit` becomes the smallest text patch. Examples: change one value; add `color=red` to the attribute list of a statement; add `web [color=red];` in the right scope when the node has no statement of its own. The normal parse of the new text gives the new model. When no small patch exists, the patch replaces the smallest statement or block that holds the change. The reprint of the whole text stays only as the last fallback, with the refusal of today.
+- **Makes easy.** Comments, the text form, the order of statements and the scopes stay. The diff is small and easy to read in git and for an agent. CodeMirror gets the patch as a change, so the cursor, the scroll and the undo of the editor work. `gx --reformat` becomes rare. The text ranges also give "select on the canvas, show in the text" and the reverse.
+- **Makes hard.** Each language needs a patch planner (DOT, Mermaid flowchart, Mermaid state). The planner must choose the scope of a new value (see D4 and question 2). Structure edits (combine into a table) change much text. A patch must agree with the parse (L1), so the design needs a strong test bed. The Graphviz corpus in `graphviz/corpus` is a good one.
+- **Cost.** M for the attribute edits of DOT. L for all edits in DOT and Mermaid.
+- **Risk.** Medium. Property tests on L1 to L4 over the corpus make it lower. The DOT parser of the port (`graphviz/.../dotlang/DotParser.scala`) is a start: it gives a faithful tree, but with no ranges and no comments.
+
+#### D3. The model is the truth, and the text is a view
+
+- **Idea.** The app keeps a full-fidelity document tree as its state: the statements, the scopes, the comments and the spaces. Each way edits the tree. The text editor shows the print of the tree, and each key goes through an incremental parse into the tree (as in Roslyn, or in a structured editor with a text view).
+- **Makes easy.** One state for all ways. An edit can go to any scope. The print is exact. A UI edit does not wait for a parse.
+- **Makes hard.** Text that the person types is often invalid for a short time, so the tree needs an error-tolerant parse. That parse is the D2 parser and more. `InternalPhases` and all the operations change, because they work on `ViewerGraph`. `gx` must change in the same way. The truth moves from the file into the memory of one process, which fits badly with ADR 0001 and with outside writers such as `gx` and other editors.
+- **Cost.** XL.
+- **Risk.** High.
+
+#### D4. A scoped model: each value knows its scope
+
+- **Idea.** The parse keeps where each value is set: on the element, in a `node [...]` or `edge [...]` statement of a group or of the diagram, in a class, in the notation, or as a default of the renderer. The model gives the effective value on read. Today the parse flattens the scopes before the model gets the graph, because the DOT parse goes through the structure JSON of Graphviz (part A, A.0).
+- **Makes easy.** The inspector can show "color: blue, from the group Front". An edit can target a scope ("all nodes of Front"). "Reset to the inherited value" is a clear action. The DOT writer stops baking inherited values (the open topic about the DOT writer).
+- **Makes hard.** The model changes for each reader. The renderers want effective values, so the resolved graph stays as one view (as `drawnGraph` is today). The order rules of DOT must be exact: a default applies only to the statements after it, and a root attribute after a cluster does not reach that cluster. Mermaid has a different set of scopes (`classDef`, `class`, `style`, `linkStyle`).
+- **Cost.** L. The Graphviz port already resolves the scopes for its layout, so the work is to keep the scope of each value, not to write the resolution again.
+- **Risk.** Medium to high, because the semantics of Graphviz are subtle.
+
+#### D5. An inspector of the focus
+
+- **Idea.** One panel follows the focus: the diagram, a group, a node, an arrow, or a label part (a row or a cell of an HTML-like table, or a field of a record node). A path at the top shows the focus and lets the person move up: diagram › group › node › row › cell. The panel shows the identity (id, kind, label), the settings that apply (ADR 0005), the scope of each value, and actions (reset, apply to the group). It writes through D1 edits.
+- **Makes easy.** Goals 1 to 3 of the task. One place to learn. Keyboard control. The same panel for DOT and Mermaid, because it shows the model, not the syntax.
+- **Makes hard.** A label part is not an element today: it lives inside the label string of its node. The selection and the focus must hold a node and a path in its label. HTML-like tables have their own attribute set (`bgcolor`, `border`, `align`, `port`, ...), so the rules of ADR 0005 need a cell context (the `Cell` kind already exists in the decision). Graphviz gives a `<tr>` no attributes, so a row edit sets the attribute on each cell of the row.
+- **Cost.** M for the UI, with D1.
+- **Risk.** Low to medium.
+
+#### D6. A structure outline, up to a projectional editor
+
+- **Idea.** A tree of the diagram: diagram, groups, nodes, label parts, and arrows under their scope. The person moves a node into a group with a drag, renames in place, and reorders rows. The inspector (D5) is the detail pane. In the strong form, the text editor becomes optional, and the person never sees the syntax.
+- **Makes easy.** Goal 3 in full. Navigation in a big diagram. Table rows as items of the tree.
+- **Makes hard.** The strong form needs D3. DOT that people write has statements that a tree shows badly: an arrow to a subgraph (`a -> {b c}`), and attribute statements between other statements. The Elements panel (`ElementsList.scala`) already shows a list, so the two must become one.
+- **Cost.** M for an outline on top of D5. XL for a full projectional editor.
+- **Risk.** Medium for the outline. High for the strong form.
+
+#### D7. A command palette
+
+- **Idea.** A list of all edits and commands that the person can search, filtered by the focus and by the effect rules of ADR 0005. A command asks for its parameters in small prompts.
+- **Makes easy.** Speed for expert users, and a way to find commands. The same names as `gx`.
+- **Makes hard.** It needs D1 with a name and a parameter schema for each edit. It gives little help to choose a value, for example a color.
+- **Cost.** S to M with D1. `Commands.scala` and `CommandsPanel.scala` exist.
+- **Risk.** Low.
+
+#### D8. Edits in natural language
+
+- **Idea.** The person writes "make the database nodes cylinders". A language model answers with a list of D1 edits. The app shows the patch (D2) as a preview, and the person accepts or refuses it.
+- **Makes easy.** Bulk edits, and edits by meaning, with no syntax.
+- **Makes hard.** A network connection, a key and a cost. A wrong edit, so the preview is necessary. The web app has no safe place for a key. The text of the diagram goes to a service. Today an agent already does this from outside the app, with the `gx` skill.
+- **Cost.** M with D1 and D2.
+- **Risk.** Medium for the quality, and a privacy decision.
+
+#### D9. Classes and kinds as the main way to style
+
+- **Idea.** Change the habit: the person sets a style once on a class or a kind (DOT `class`, Mermaid `classDef`, the kinds of ADR 0006). The inspector edits the class, and a value on one element is the exception.
+- **Makes easy.** Diagrams that agree with themselves, small sources, and one edit for many elements.
+- **Makes hard.** DOT has no class styles: Graphviz uses `class` only for SVG. The app must add a style sheet for DOT, as the notations do, and plain Graphviz does not draw it, so an export is necessary.
+- **Cost.** L.
+- **Risk.** Medium to high, because it changes the direction of the product.
+
+#### D10. A smart text editor
+
+- **Idea.** Make way (1) friendly: completion of attribute names and values from the schema of `DotAttributes`, help on hover, color swatches and pickers in the text, "this setting has no effect" (ADR 0005) as a diagnostic, quick fixes, and a link from a statement to its element on the canvas.
+- **Makes easy.** People who like text keep the text. The diffs are small by nature. No new state.
+- **Makes hard.** It does not meet goal 3: the person still sees the syntax. Good features need the text ranges of D2. CodeMirror needs a language mode for DOT and for Mermaid.
+- **Cost.** M.
+- **Risk.** Low.
+
+### B.4 Designs that change the three current ways
+
+- **The source editor.** D2 lets a UI edit reach the editor as a small change, not as a new document, so the cursor stays. D10 makes the editor friendly. D3 makes it a view of the tree. D6 in its strong form makes it optional.
+- **The UI actions.** D1 sends each action as an `Edit`. D2 replaces the reprint for most actions, so the refusal "make the change in the text instead" becomes rare. D4 lets an action target a scope.
+- **gx.** D1 is mostly done for `gx`. With D2, `gx set` writes a patch, and `--reformat` is necessary only for structure edits. A further change: when the desktop shows the diagram, `gx` can send the `Edit` to the live view, so the edit joins the undo history of the view (part A, A.3).
+
+### B.5 Comparison with the minimal design
+
+"Goal 1, 2, 3" are the three requirements of the task: a friendly way, a focus on one element (with table rows), and no need to know the syntax. "Keeps the source" means L3 and L4.
+
+| Design | Goal 1 | Goal 2 | Goal 3 | Keeps the source | Inheritance shown | Cost | Risk |
+|---|---|---|---|---|---|---|---|
+| D0 property panel | yes | no rows | yes | no | no | S | low code, high product |
+| D1 one vocabulary | - | - | - | no change | no | M | low |
+| D2 text patches | - | - | - | yes | no | M (DOT attributes) to L | medium |
+| D3 model is the truth | - | - | - | yes | possible | XL | high |
+| D4 scoped model | - | - | - | helps L4 | yes | L | medium-high |
+| D5 inspector | yes | yes | yes | as its back end | with D4 | M | low-medium |
+| D6 outline / projectional | yes | yes | yes | as its back end | with D4 | M to XL | medium-high |
+| D7 palette | partly | partly | partly | as its back end | no | S-M | low |
+| D8 natural language | yes | partly | yes | as its back end | no | M | medium |
+| D9 classes and kinds | partly | no | partly | as its back end | yes | L | medium-high |
+| D10 smart text editor | partly | partly | no | yes | partly | M | low |
+
+A "-" means that the design is not a surface: it does not serve the person directly. It makes the surfaces better. The useful combinations are:
+
+- **P0 = D0.** Fast, and it makes the damage of the reprint larger.
+- **P1 = D1 + D2 + D5, then D4.** The recommendation (see below).
+- **P2 = D3 + D6.** The large bet: a structured editor with a text view.
+
+The diagram [design-space.dot](design-space.dot) shows which design builds on which.
+
+## Part C. Recommendation
+
+### C.1 What to build first
+
+Build P1: the inspector (D5) on one edit vocabulary (D1), with text patches (D2) as the way back to the text. Build it in this order. Each step is useful alone, and each step helps the three current ways too.
+
+1. **The first `Edit` values (D1).** Add the attribute edits at a focus to the vocabulary: set or remove an attribute on an element, on the diagram, and on a table cell (a node and a path). Send the attribute rows of the toolbar and of the Diagram panel through them. The behavior does not change. Size: small.
+2. **DOT text patches for attribute edits (D2, first slice).** Keep a text range for each statement, attribute list, attribute and id, and keep the comments. The DOT parser of the port is the start. Write a planner for "set" and "remove" on a node, an arrow, a group and the diagram. Use it first in `gx set`, because the corpus can test it with no screen (laws L1 to L5 as property tests). Then use it in the viewer for the same edits, and give the editor the patch as a small change. Size: medium.
+3. **The inspector (D5) for the diagram, a group, a node and an arrow.** A pane next to the source editor, so the person sees the text and the form together. A path at the top shows the focus. The pane reuses the rows, the previews and the rules of ADR 0005, and it writes `Edit` values. Size: medium.
+4. **The scope of each value (D4), for display.** The inspector shows "from the group Front" or "default of Graphviz". The first version writes each edit on the focus, which is always local and correct. A choice "write to the group" comes after. Size: large, but it can start read-only.
+5. **Label parts.** Rows and cells of HTML-like tables as a focus, with a patch inside the label value. Record fields after that. Size: medium.
+6. **Mermaid patches** for the flowchart. Size: medium.
+7. **Later:** a command palette (D7) and a smart text editor (D10) on the same vocabulary and the same text ranges. Edits in natural language (D8) after a decision about the service and the privacy.
+
+The diagram [proposed-paths.dot](proposed-paths.dot) shows the result. The mock-up [inspector-mockup.dot](inspector-mockup.dot) shows the inspector with a table cell as the focus.
+
+### C.2 Why this order
+
+- **The damage is in the way back to the text, not in the surface.** A friendly panel on the reprint (D0) makes more edits, and each edit rewrites the file (A.5). So the first work makes the most frequent edit safe: an attribute edit in DOT.
+- **Each step gives value to all ways.** After step 2, `gx set` needs no `--reformat` for an attribute, the desktop stops the refusal of attribute edits on a file with comments, the web app stops the loss of comments for these edits, and the editor keeps its cursor.
+- **The risk can be tested.** The laws L1 to L5 are exact, and the Graphviz corpus gives many real sources. A failed patch can fall back to the reprint and its guard of today.
+- **The inspector needs no new state.** It reads the model of today and writes `Edit` values. So it can grow while the back end changes under it.
+- **The large bets stay open.** D3 and the strong form of D6 are not necessary for goals 1 to 3. The text ranges of D2 are also the first part of a full-fidelity tree, if D3 is necessary later.
+- **D4 is necessary for honest inheritance, but not first.** An edit on the focus is correct without it. D4 changes what the inspector can show and where it can write.
+
+### C.3 What not to build now
+
+- **D0 alone.** It is cheap, but it moves the problem to more users.
+- **D3 (the model is the truth).** The cost is XL, and it fits badly with ADR 0001 and with outside writers.
+- **D6 in its strong form, and D9.** They change the direction of the product. Decide them after the inspector exists.
+- **D8.** It needs D1 and D2, and a decision about a service.
+
+### C.4 Hard cases for the patch planner
+
+These cases decide the size of step 2. The corpus tests show how often each case occurs.
+
+- **A node with no statement of its own** (it is only in arrows). The planner adds `web [color=red];`. A node statement inside a subgraph makes the node a member of that subgraph, so the planner must add the statement in the root graph or in the scope of the first mention.
+- **An arrow statement with more than two ends** (`a -> b -> c [color=gray]`). One attribute list serves two arrows. A change of one arrow splits the statement.
+- **`style`.** The model splits `style` into parts (filled, rounded, ...). The patch must write the one `style` string of the source.
+- **A value that the element only inherits.** An edit on the focus adds an own value. This changes the meaning only for the focus, as the person asked.
+- **A default after a statement.** In DOT, `node [color=blue]` applies only to the statements after it. A new statement at the end of a scope can get defaults that the element did not have before. The planner must check the order.
+
+## Questions for you
+
+These decisions are yours. My recommendation is first in each item.
+
+1. **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
+2. **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
+3. **The DOT writer topic.** With D2, the reprint stays only for structure edits (group, combine, ...). (a) Fix the order of the writer soon (keep the source order, and drop values that a cluster only inherits), because those edits still reprint. (b) Wait, and make the structure edits use region patches later.
+4. **The first language.** (a) DOT first, Mermaid flowchart after. (b) Both in the first version.
+5. **The place of the inspector.** (a) A pane next to the source editor, and the selection toolbar stays for quick edits. (b) The inspector replaces the rows of the toolbar. (c) The inspector replaces the Diagram panel and the toolbar rows.
+6. **The web app.** Until patches cover an edit, should the web app refuse a lossy edit as the desktop does, or keep the silent loss of today?
+7. **`gx` and the live view.** When the desktop shows the diagram, should `gx set` send the `Edit` to the view (a named undo step, no reload), or keep the write to the file only?
+8. **Label parts.** HTML-like table rows and cells first, record fields later, nested tables last. Is this order right?
+9. **Natural language.** Is D8 in scope at all? If yes, which service, and does the text of a diagram go to it?
+
+## Findings outside this task
+
+I did not fix these. Each one needs a test first.
+
+- **Undo can change the text of a locked diagram** (from the code; no test covers it). Undo is always on (`Commands.scala:780-787`). It restores a text through `ImportOps.restoreSource`, and for a text that declares its language that goes to `replaceDocument`, which does not check the lock (`ImportOps.scala:65-70`, `InternalPhases.scala:80-82`).
+- **A Mermaid source gets the DOT highlight** in the editor (`CodeMirror.scala:40`).
+- **The `gx` Mermaid reader refuses `B -- yes --> C`**, which mermaid.js in the viewer draws (A.5).
+- **A collapsed box shows node rows, and the lens writes to the group** (`AttributesToolbar.scala:198`, `ViewerState.scala:871`).
+- **A `gx` change can merge with the last undo step of the person**, when it comes less than one second after the gesture (`UndoHistory.scala:25-30`).
+
+## Appendix: files
+
+- [analysis.md](analysis.md): this document.
+- [current-paths.dot](current-paths.dot): the three ways today.
+- [design-space.dot](design-space.dot): the designs, and which design builds on which.
+- [proposed-paths.dot](proposed-paths.dot): the recommended design.
+- [inspector-mockup.dot](inspector-mockup.dot): a mock-up of the inspector with a table cell as the focus.
+- [examples/](examples/): the sources of the experiment in A.5, before and after `gx set`.
