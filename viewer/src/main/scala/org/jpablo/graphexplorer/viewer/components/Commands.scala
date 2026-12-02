@@ -653,6 +653,13 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       effect = CommandEffects.graph
     )
 
+    val selectPathsBetween = Command(
+      "Select paths between",
+      () => state.selection.selectPathsBetween(),
+      description = Some("Select the nodes and arrows on the paths between the selected nodes, in both directions"),
+      effect = CommandEffects.graph
+    )
+
     val rootsOnly = Command(
       "Show roots only",
       () => state.keepRootsOnly(),
@@ -1056,7 +1063,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       all.selectAllSuccessors,
       all.selectDirectSuccessors,
       all.selectAllPredecessors,
-      all.selectDirectPredecessors
+      all.selectDirectPredecessors,
+      all.selectPathsBetween
     ),
     selection -> List(
       all.group,

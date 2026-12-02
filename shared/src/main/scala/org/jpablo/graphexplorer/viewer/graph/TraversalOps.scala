@@ -40,3 +40,13 @@ trait TraversalOps:
   lazy val allSuccessorsGraph: Set[NodeId] => ViewerGraph = subgraphUnfoldWith(directSuccessors)
   lazy val allPredecessorsGraph: Set[NodeId] => ViewerGraph = subgraphUnfoldWith(directPredecessors)
 
+  /** The nodes and the arrows on each directed path from one node of `ids` to a different node of `ids`, in both
+    * directions. A node is on a path from `s` when `s` reaches it and it reaches a different node of `ids`. Each arrow
+    * between two such nodes is on a path too. The nodes of `ids` stay, also with no path.
+    */
+  def pathsBetweenGraph(ids: Set[NodeId]): ViewerGraph =
+    val onPaths = ids.flatMap: s =>
+      val others = ids - s
+      (unfold(directSuccessors, Set(s)) + s) & (unfold(directPredecessors, others) ++ others)
+    subgraph(ids ++ onPaths)
+

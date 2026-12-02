@@ -260,6 +260,15 @@ trait DiagramSelectionOps:
     def selectDirectSuccessors()   = selectRelated(outgoing = true, transitive = false)
     def selectDirectPredecessors() = selectRelated(outgoing = false, transitive = false)
 
+    /** Select the nodes and the arrows on the paths between the selected nodes, in both directions. The walk uses only
+      * the visible elements. With fewer than two selected nodes, nothing changes.
+      */
+    def selectPathsBetween(): Unit =
+      val nodes = selection.now().nodeIds
+      if nodes.size >= 2 then
+        val paths = fullGraphNow().removeElements(hiddenElements.now()).pathsBetweenGraph(nodes)
+        set(selection.now() ++ paths.nodeIds ++ paths.arrowIds)
+
     def addToGroup() =
       val classified = targets().classify
       for groupNodeId <- classified.groups.headOption do
