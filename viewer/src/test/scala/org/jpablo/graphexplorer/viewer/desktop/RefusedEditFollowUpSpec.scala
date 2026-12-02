@@ -5,6 +5,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.models.{GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
+import org.jpablo.graphexplorer.viewer.widgets.ConfirmDialog
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
@@ -130,13 +131,14 @@ class RefusedEditFollowUpSpec extends FunSuite with TestHelpers:
         afterMicrotasks:
           verify(state, errorMessages(), infoMessages())
 
-  /** `window.confirm` answers yes while `body` runs. */
-  private def confirmingYes[A](body: => A): A =
-    val window   = js.Dynamic.global.window
-    val original = window.confirm
-    window.confirm = ((_: js.Any) => true): js.Function1[js.Any, Boolean]
-    try body
-    finally window.confirm = original
+  /** Run `body`, and answer yes to the question that it puts in the app's dialog. */
+  private def confirmingYes(body: => Unit): Unit =
+    body
+    val request = ConfirmDialog.pending.now()
+    check(request.isDefined, "the body asked no question in the app's dialog")
+    // As a click on the yes button: clear the request, then run it.
+    ConfirmDialog.pending.set(None)
+    request.get.onConfirm()
 
   private def foldAndDelete(state: ViewerState): Unit =
     val groups = state.phases.fullGraphV.now().groupIds

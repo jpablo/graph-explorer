@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, P
 import org.jpablo.graphexplorer.viewer.state.ViewerSettings
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
-import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, Dropdown, IconButton, MenuEntry, primary, small}
+import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, ConfirmDialog, Dropdown, IconButton, MenuEntry, primary, small}
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.{MenuOption, Sep}
 import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconRadioGroup, InputBox, InputVariant, SelectBox, SelectVariant, TooltipPos}
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
@@ -248,6 +248,8 @@ def LibraryView(
       )
     ),
     AboutDialog(aboutDialogOpen),
+    // The question before a removal of a diagram or a board.
+    ConfirmDialog(),
     PreferencesDialog(
       open = preferencesDialogOpen,
       currentTheme = viewerSettings.signal.map(_.currentTheme),
@@ -809,7 +811,7 @@ private def boardCard(router: Router, board: BoardSummary) =
         )
       ),
       IconButton(if Library.isDesktop then "bi-x-circle" else "bi-trash", removeLabel, TooltipPos.left, cls := "danger")(
-        if dom.window.confirm(removeQuestion) then Library.deleteBoard(board.id)
+        ConfirmDialog.ask(removeQuestion, removeLabel)(Library.deleteBoard(board.id))
       )
     )
   )
@@ -823,8 +825,7 @@ private def openDiagram(router: Router, diagram: DiagramSummary): Unit =
   */
 private def removeButton(diagram: DiagramSummary) =
   IconButton(if Library.isDesktop then "bi-x-circle" else "bi-trash", LibraryNavigation.removeLabel, TooltipPos.left, cls := "danger")(
-    if dom.window.confirm(LibraryNavigation.removeQuestion) then
-      Library.deleteDiagram(diagram.id)
+    ConfirmDialog.ask(LibraryNavigation.removeQuestion, LibraryNavigation.removeLabel)(Library.deleteDiagram(diagram.id))
   )
 
 /** The place of the thumbnail of a diagram whose file is missing or cannot be

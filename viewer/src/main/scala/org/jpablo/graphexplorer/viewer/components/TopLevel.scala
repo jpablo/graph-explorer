@@ -6,6 +6,7 @@ import org.jpablo.graphexplorer.viewer.components.leftPanel.LeftPanel
 import org.jpablo.graphexplorer.viewer.components.rightPanel.RightPanel
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.CanvasContainer
 import org.jpablo.graphexplorer.viewer.state.ViewerState
+import org.jpablo.graphexplorer.viewer.widgets.ConfirmDialog
 
 /** The page of one diagram, with its own Library panel.
   *
@@ -122,6 +123,8 @@ object DiagramParts:
         NewNodeLabelDialog(state),
         NewGroupLabelDialog(state),
         UnsavedChangesDialog(state, router),
+        // The question before "Delete hidden elements".
+        ConfirmDialog(),
         ErrorAlert(state.errorBus)
       )
     )

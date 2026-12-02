@@ -35,3 +35,10 @@ def Action(mods: Mods*): HtmlElement =
   */
 def QuietAction(mods: Mods*): HtmlElement =
   Button(typ := "button", mods).tiny.ghost
+
+/** The one action of a surface when it destroys something: a removal or a deletion. It
+  * takes the place of the [[PrimaryAction]], so the same rule applies: at most one per
+  * surface.
+  */
+def DangerAction(mods: Mods*): HtmlElement =
+  Button(typ := "button", cls := "btn-error", mods).tiny

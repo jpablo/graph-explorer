@@ -1,5 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.graphviz
 
+import scala.util.matching.Regex
+
 /** Light source-text scanning for DOT documents, mirroring the mermaid package's
   * MermaidSourceScan. Deliberately regex-level: these helpers feed cosmetic features
   * (display titles) that must stay cheap enough to run per keystroke and per library
@@ -84,21 +86,39 @@ private[backends] object DotSourceScan:
       Scan(
         depth = newDepth,
         inGraphAttrs = newDepth > 0 && (inGraphAttrs || opensGraphAttrs),
-        title = title.orElse(candidate.map(v => unescapeQuotes(v).trim).filter(_.nonEmpty))
+        title = title.orElse(candidate.map(titleText).filter(_.nonEmpty))
       )
 
   private object Scan:
     val start = Scan(depth = 0, inGraphAttrs = false, title = None)
 
-  /** The text of a quoted string as the DOT reader gives it: `\"` becomes `"`, and
-    * each other escape stays as it is. Graphviz reads a label in the same way.
+  /** The text of a quoted string as one line of a title.
     *
-    * In a [[QuotedText]] capture, each backslash escapes the next character. Thus
-    * the backslash before a quote always escapes that quote, and a plain replace
-    * finds the same escapes as a left-to-right scan.
+    * `\"` becomes `"`. In DOT, `\n`, `\l` and `\r` are line breaks (the letter
+    * sets the alignment). A title is one line (a library card, the breadcrumb),
+    * thus each run of breaks becomes one space, with the blanks around it. A
+    * break at the start or at the end goes. Each other escape stays as it is.
+    *
+    * In a [[QuotedText]] capture, each backslash escapes the next character.
+    * The regex reads the escapes from left to right, thus in `\\n` the first
+    * backslash escapes the second, and the `n` is a plain letter.
     */
-  private def unescapeQuotes(quoted: String): String =
-    quoted.replace("\\\"", "\"")
+  private def titleText(quoted: String): String =
+    val oneLine = Escape.replaceAllIn(
+      quoted,
+      m =>
+        val text = m.group(1) match
+          case "\""            => "\""
+          case "n" | "l" | "r" => "\n"
+          case _               => m.matched
+        Regex.quoteReplacement(text)
+    )
+    LineBreaks.replaceAllIn(oneLine, " ").trim
+
+  // A backslash and the character that it escapes.
+  private val Escape = """\\([\s\S])""".r
+  // A line break with the blanks around it. The blanks include more breaks.
+  private val LineBreaks = """\s*\n\s*""".r
 
   /** The index after the quote that closes the DOT string that opens just before
     * `from`, or `None` when the string does not close. A backslash escapes the next

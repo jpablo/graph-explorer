@@ -4,8 +4,8 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, NodeId}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
+import org.jpablo.graphexplorer.viewer.widgets.ConfirmDialog
 import scala.concurrent.ExecutionContext.Implicits.global
-import scala.scalajs.js
 
 class VisibilityOpsSpec extends FunSuite with TestHelpers:
 
@@ -21,6 +21,13 @@ class VisibilityOpsSpec extends FunSuite with TestHelpers:
       }
       withArrows
     }
+
+  /** Answer yes to the question in the app's dialog, as a click on the yes button does. */
+  private def answerYes(): Unit =
+    val request = ConfirmDialog.pending.now()
+    assert(request.isDefined, "no question in the app's dialog")
+    ConfirmDialog.pending.set(None)
+    request.get.onConfirm()
 
   private def findArrowId(g: ViewerGraph, s: String, t: String): ArrowId =
     g.arrows.values.find(a => a.source.value == s && a.target.value == t).get.id
@@ -101,14 +108,6 @@ class VisibilityOpsSpec extends FunSuite with TestHelpers:
       // Wait for the first parse. Before it lands, the graph is a placeholder,
       // and the viewer refuses a graph edit on it.
       afterMicrotasks {
-        // Stub confirm to always approve
-        js.eval(
-          """
-            if (typeof window === 'undefined') { global.window = {}; }
-            window.confirm = function(_) { return true; };
-          """
-        )
-
         // Graph: A->D, D->F
         buildGraph(st, nodes = Seq("A", "D", "F"), edges = Seq(
           "A" -> "D",
@@ -123,6 +122,8 @@ class VisibilityOpsSpec extends FunSuite with TestHelpers:
         assert(hiddenBefore.nodes.contains(NodeId("F")))
 
         st.deleteHiddenElements()
+        // The app's own dialog asks the question. Answer yes.
+        answerYes()
 
         val gAfter     = st.fullGraphNow()
         val hiddenAfter = st.hiddenElements.now()

@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.viewer.extensions.notIn
 import org.jpablo.graphexplorer.viewer.graph.{CollapseOps, ViewerGraph, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.graph.VisibilityRules.Direction
 import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, NodeId}
-import org.scalajs.dom
+import org.jpablo.graphexplorer.viewer.widgets.ConfirmDialog
 
 trait VisibilityOps:
   this: ViewerState =>
@@ -63,8 +63,8 @@ trait VisibilityOps:
     else
       val kinds    = hidden.classify
       val summary  = s"Delete hidden: ${kinds.nodes.size} nodes, ${kinds.arrows.size} arrows, ${kinds.groups.size} groups. Continue?"
-      val proceed  = dom.window.confirm(summary)
-      if proceed then
+      // The app's own dialog asks: the desktop webview shows no `window.confirm`.
+      ConfirmDialog.ask(summary, "Delete"):
         // Remove hidden elements from graph, with their places and their bends (ADR 0004).
         val applies = deleteElementsWithLayout(hidden)
         // Clear hidden state and selection references to removed elements.
