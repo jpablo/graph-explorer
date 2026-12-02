@@ -915,6 +915,12 @@ object Spline:
             else None
       }
 
+    /** The rep of the bundle of dedge d: the rep of its class2 multi-edge
+      * class, then the maker of the fast edge of that rep (with clusters,
+      * `map_path` puts the one-rank edges of one pair of live ends into one
+      * fast edge, and `getmainedge` leads each of them to the maker). */
+    def bundleRep(d: Int): Int = res.fastRepOf(res.mergedInto.lift(d).getOrElse(d))
+
     // dot_splines_ routes edges in `edgecmp` order (dotsplines.c:551), NOT
     // declaration order: edge type DESCENDING (self 8 > flat 2 > regular 1),
     // then |Δrank| of the ORIGINAL endpoints (shortest spans first), then
@@ -1503,7 +1509,7 @@ object Spline:
       // (make_flat_edge) — a labelled flat edge routes on its own. 191's two
       // ProgramPredictorsGiven→PredictorView edges are that case.
       .filter { case (e, i) =>
-        res.mergedInto.lift(i).forall(_ == i) || isFlatE(e._1) }
+        bundleRep(i) == i || isFlatE(e._1) }
       .map { case ((e, origIdx), i) => (e, origIdx, i) }
       .sortBy { (e, _, i) =>
         val rt = rankOf.getOrElse(e.tail, 0); val rh = rankOf.getOrElse(e.head, 0)
@@ -1756,13 +1762,20 @@ object Spline:
               val sp = clipInstall(g, pts, me, byId, centerOf,
                 tailClip = tOrigClip && !(isRep && tCleared) && !tM,
                 headClip = hOrigClip && !(isRep && hCleared) && !hM,
-                reversedWork = rt > rh,
+                // A member of the bundle is reversed when its own ranks are:
+                // the back edge of a 2-cycle that class2 merged into the
+                // chain of its opposite edge (MAKEFWDEDGE in
+                // make_regular_edge) runs against the route.
+                reversedWork = rankOf(me.tail) > rankOf(me.head),
                 tailBp = if tGp.defined then tGp.bp else None,
                 headBp = if hGp.defined then hGp.bp else None,
                 startMerge = tM, endMerge = hM, oppE = Concentrate.opposite(g, oIx))
               if piece.isDefined then concBeziers.getOrElseUpdate(oIx, mutable.ArrayBuffer.empty) += sp
               else out(oIx) = sp
-            val members = res.mergedInto.indices.filter(res.mergedInto(_) == i).toVector
+            // The bundle: the rep first (the main edge of edgecmp), then the
+            // other edges in declaration order (AGSEQ).
+            val members =
+              i +: res.mergedInto.indices.filter(d => d != i && bundleRep(d) == i).toVector
             if members.length <= 1 then install(origIdx, e, routed)
             else
               // multi-edge install (dotsplines.c:1948): interior points of
@@ -2086,7 +2099,7 @@ object Spline:
     // any merged-away member not installed by the regular Multisep loop
     // (flat/HTML classes — no corpus) inherits its rep's spline verbatim.
     res.mergedInto.indices.foreach { d =>
-      val r = res.mergedInto(d)
+      val r = bundleRep(d)
       if r != d && !isLabelledFlat(flatDedges(d)) then
         val mo = dedgeOrigIdx(d)
         if !out.contains(mo) then out.get(dedgeOrigIdx(r)).foreach(sp => out(mo) = sp)

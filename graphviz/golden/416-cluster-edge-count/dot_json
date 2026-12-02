@@ -1,0 +1,87 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 332 140",
+  "_subgraph_cnt": 3,
+  "objects": [
+    {
+      "name": "cluster_1",
+      "_gvid": 0,
+      "nodes": [
+        3,4
+      ]
+    },
+    {
+      "name": "cluster_2",
+      "_gvid": 1,
+      "nodes": [
+        5,6
+      ]
+    },
+    {
+      "name": "cluster_3",
+      "_gvid": 2,
+      "nodes": [
+        7,8
+      ]
+    },
+    {
+      "_gvid": 3,
+      "name": "c1n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "c1n1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "c2n1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "c2n2",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "c3n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "c3n2",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 3,
+      "tail": 5,
+      "head": 4
+    },
+    {
+      "_gvid": 2,
+      "tail": 4,
+      "head": 6
+    },
+    {
+      "_gvid": 1,
+      "tail": 3,
+      "head": 7
+    },
+    {
+      "_gvid": 4,
+      "tail": 8,
+      "head": 4
+    },
+    {
+      "_gvid": 0,
+      "tail": 3,
+      "head": 6
+    }
+  ]
+}

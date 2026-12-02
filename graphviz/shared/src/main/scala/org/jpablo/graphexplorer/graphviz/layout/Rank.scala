@@ -575,10 +575,20 @@ object Rank:
       pairOf.foreach((i, t, h) => if !fg.has(t, h) then orient(i) = Reversed)
       if fg.minmax2(roots, mn, mx, slenX, slenY) then comps = fg.decompose(roots)
 
+      // rank1 (rank.c:373): one NS for each component, and GD_nlist is the
+      // component list in decompose order, with the slack nodes where the
+      // walk found them. init_graph, init_rank and feasible_tree walk that
+      // list, so it decides between two rank sets with the same cost (an
+      // inter-cluster cycle can have its back edge at two places).
       val balanced = kids.isEmpty
-      val solved = solvePerComponent(roots ++ slack, fg.nsEdges,
-        balance = if balanced then NSBalance.TopBottom else NSBalance.None,
-        tbOrder = if balanced then comps.flatten else Vector.empty)
+      val edges    = fg.nsEdges
+      val solved   = comps.iterator.flatMap { comp =>
+        val inComp = comp.toSet
+        NetworkSimplex.solve(comp, edges.filter(e => inComp(e.tail)),
+          balance = if balanced then NSBalance.TopBottom else NSBalance.None,
+          tbOrder = if balanced then comp else Vector.empty,
+          isNormal = n => !isSlackNode(n))
+      }.toMap
       val local = nodes.iterator.map { m =>
         m -> (solved.getOrElse(lead(m), 0) + childLocal.getOrElse(m, 0))
       }.toMap

@@ -1,0 +1,28 @@
+// A 1-minimal reduction of a random graph with nested clusters (the reduction
+// moved the nodes of the nested clusters up into cluster_9 and cluster_13).
+// gv puts k16n0 left of k14n0 on rank 1; the port put it right. Cause: ncross
+// keeps a count for each rank, and a swap on the top rank of cluster_13 does
+// not clear the count between that rank and the rank above it. So gv compares
+// stale counts in the pass of cluster_13.
+digraph G {
+  k2n0
+  k2n2
+  k7n0
+  k4n0
+  k4n1
+  subgraph cluster_9 { k11n0 k10n0 k12n0 k9n0 }
+  subgraph cluster_13 { k16n0 k16n1 k16n2 k14n0 k13n1 }
+  k16n1 -> k12n0
+  k2n2 -> k16n1
+  k16n0 -> k4n0
+  k16n0 -> k13n1
+  k4n0 -> k4n1
+  k7n0 -> k4n0
+  k4n0 -> k14n0
+  k16n2 -> k10n0
+  k2n0 -> k16n2
+  k10n0 -> k11n0
+  k10n0 -> k16n0
+  k13n1 -> k4n1
+  k7n0 -> k9n0
+}

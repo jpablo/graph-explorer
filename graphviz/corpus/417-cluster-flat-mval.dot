@@ -1,0 +1,17 @@
+// A 1-minimal reduction of a random graph with sibling clusters. c2n0 -> c3n1 is a
+// flat edge between two clusters. The port put c3n1 left of c3n0. Cause: in the
+// pass of cluster_3, flat_mval(c3n1) reads ND_mval(c2n0), which the pass of
+// cluster_2 set to -1. The port read 0 there.
+digraph G {
+  c0n0
+  c1n1
+  subgraph cluster_2 { c2n0 c2n1 }
+  subgraph cluster_3 { c3n0 c3n1 c3n2 }
+  c1n1 -> c0n0
+  c2n1 -> c3n2
+  c0n0 -> c2n1
+  c2n0 -> c3n1
+  c3n2 -> c0n0
+  c1n1 -> c3n2
+  c3n0 -> c3n2
+}

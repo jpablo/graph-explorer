@@ -1,0 +1,13 @@
+// A 1-minimal reduction of a random graph with nested clusters, parallel edges and
+// 2-cycles. interclrep merges the three edges between k6n1 and cluster_7 into one
+// fast edge. When cluster_7 expands, map_path gives k7n2 -> k6n1 its own fast
+// edge, and k6n1 -> k7n2 only adds 1 to its ED_count. So make_edge_pairs makes ONE
+// slack pair for the two edges, and the splines draw them as one bundle. The port
+// made a pair and a spline for each edge.
+digraph G {
+  k6n1
+  subgraph cluster_7 { k9n1 k7n2 }
+  k6n1 -> k7n2
+  k9n1 -> k6n1
+  k7n2 -> k6n1
+}

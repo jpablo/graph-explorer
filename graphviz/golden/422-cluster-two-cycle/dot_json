@@ -1,0 +1,48 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 171 124",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_7",
+      "_gvid": 0,
+      "nodes": [
+        2,3
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "k6n1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 2,
+      "name": "k9n1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "k7n2",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 3
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 1
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 1
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+// An unlabelled flat edge between two nodes that are not neighbours.
+// make_LR_constraints computes `int m0 = ED_minlen(e) * nodesep + width`, a C
+// truncation: 3 * 18 + 65.53 gives 119. The port rounded it to 120.
+digraph G {
+  m [shape=point]
+  {rank=same; k8n0 -> m -> k13n0; k8n0 -> k13n0 [minlen=3]}
+}
