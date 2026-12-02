@@ -174,6 +174,25 @@ class ExtractCallGraphCliSpec extends FunSuite:
     assert(!Files.exists(dir.resolve("new.dot")))
   }
 
+  tmp.test("--focus takes more members with a comma between them, and a later run keeps them") { dir =>
+    extract(dir, "calls.dot", "--focus", "Api.handle, Config.timeout")
+    val file = dir.resolve("calls.dot")
+    val text = Files.readString(file)
+    assert(text.contains("gx_focus=\"Api.handle,Config.timeout\""), text)
+    assertEquals(" focus=\"true\"".r.findAllIn(text).size, 2, text)
+    assert(text.contains("label=\"Calls of p.Api.handle and p.Config.timeout\""), text)
+    val again = Inspector().run(dir)
+    assertEquals(again("extract", "calls.dot"), ExitCode.Ok, again.stderr)
+    assert(again.stdout.contains("unchanged"), again.stdout)
+  }
+
+  tmp.test("each focus of the list that no member has is in the error, and gx writes nothing") { dir =>
+    val r = Inspector().run(dir)
+    assertEquals(r((("extract" +: "new.dot" +: First) ++ Seq("--focus", "nothing,Api.handle,none"))*), ExitCode.Usage)
+    assert(r.stderr.contains("no member is named nothing; no member is named none"), r.stderr)
+    assert(!Files.exists(dir.resolve("new.dot")))
+  }
+
   tmp.test("--json gives the path, the hash, the counts, and whether gx wrote the file") { dir =>
     val r = Inspector().run(dir)
     assertEquals(r((("extract" +: "calls.dot" +: First) :+ "--json")*), ExitCode.Ok, r.stderr)

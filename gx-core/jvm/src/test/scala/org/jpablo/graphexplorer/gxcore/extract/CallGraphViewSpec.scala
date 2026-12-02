@@ -134,7 +134,7 @@ class CallGraphViewSpec extends FunSuite:
     assert(v.text.contains("kind=\"package\""), v.text)
 
   test("a focus view has the focus, all its callers through the overrides, and its direct callees"):
-    val v = view(Base.copy(focus = Some("ServiceImpl.run")))
+    val v = view(Base.copy(focus = Vector("ServiceImpl.run")))
     val g = graph(v)
     assertEquals(
       g.nodeIds.map(_.value).toSet,
@@ -147,18 +147,88 @@ class CallGraphViewSpec extends FunSuite:
     assertEquals(g.nodeIds.flatMap(id => g.nodes(id).attributes.get(AttributeId("truncated"))).size, 0, v.text)
 
   test("a member at the end of a depth, with a caller that the view does not show, is truncated"):
-    val g = graph(view(Base.copy(focus = Some("p.ServiceImpl.run"), callers = Depth.Steps(1), callees = Depth.Steps(0))))
+    val g = graph(view(Base.copy(focus = Vector("p.ServiceImpl.run"), callers = Depth.Steps(1), callees = Depth.Steps(0))))
     assertEquals(g.nodeIds.map(_.value).toSet, Set("p.ServiceImpl.run", "p.Service.run"))
     assertEquals(node(g, "p.Service.run").get("truncated"), Some("true"))
     // The focus is at the end of the depth of the callees, and it has callees that the view does not show.
     assertEquals(node(g, "p.ServiceImpl.run").get("truncated"), Some("true"))
 
   test("a focus that two members end with is an error that names them; a longer name finds one"):
-    val e = CallGraphView.render(facts, Base.copy(focus = Some("run")))
+    val e = CallGraphView.render(facts, Base.copy(focus = Vector("run")))
     assert(e.left.exists(m => m.contains("p.Service.run") && m.contains("p.ServiceImpl.run")), e)
-    assert(CallGraphView.render(facts, Base.copy(focus = Some("Service.run"))).isRight)
-    assert(CallGraphView.render(facts, Base.copy(focus = Some("p.Box$.size"))).isRight)
-    assertEquals(CallGraphView.render(facts, Base.copy(focus = Some("nothing"))).left.toOption, Some("no member is named nothing"))
+    assert(CallGraphView.render(facts, Base.copy(focus = Vector("Service.run"))).isRight)
+    assert(CallGraphView.render(facts, Base.copy(focus = Vector("p.Box$.size"))).isRight)
+    assertEquals(CallGraphView.render(facts, Base.copy(focus = Vector("nothing"))).left.toOption, Some("no member is named nothing"))
+
+  // ------------------------------------------------------------ more than one focus
+
+  /** A decider: `p.Journal$.run` calls `p.decide` and `p.evolve`. `p.decide` calls `p.after`, which calls `p.evolve`,
+    * and it calls `p.check`. `p.state` calls `p.evolve`. `p.Replay$.load` calls `p.state` and `p.check`.
+    */
+  private def deciderText: String =
+    """N	p.Journal$.run	def	p.Journal$	object	p	src/p/Journal.scala:3
+      |N	p.Decide$package$.decide	def	p.Decide$package$	file	p	src/p/Decide.scala:10
+      |N	p.Decide$package$.after	def	p.Decide$package$	file	p	src/p/Decide.scala:20
+      |N	p.Decide$package$.check	def	p.Decide$package$	file	p	src/p/Decide.scala:30
+      |N	p.State$package$.evolve	def	p.State$package$	file	p	src/p/State.scala:10
+      |N	p.State$package$.state	def	p.State$package$	file	p	src/p/State.scala:20
+      |N	p.Replay$.load	def	p.Replay$	object	p	src/p/Replay.scala:2
+      |E	p.Journal$.run	p.Decide$package$.decide	1	src/p/Journal.scala:4
+      |E	p.Journal$.run	p.State$package$.evolve	1	src/p/Journal.scala:5
+      |E	p.Decide$package$.decide	p.Decide$package$.after	1	src/p/Decide.scala:11
+      |E	p.Decide$package$.decide	p.Decide$package$.check	1	src/p/Decide.scala:12
+      |E	p.Decide$package$.after	p.State$package$.evolve	1	src/p/Decide.scala:21
+      |E	p.State$package$.state	p.State$package$.evolve	1	src/p/State.scala:21
+      |E	p.Replay$.load	p.State$package$.state	1	src/p/Replay.scala:3
+      |E	p.Replay$.load	p.Decide$package$.check	1	src/p/Replay.scala:4
+      |""".stripMargin
+
+  private lazy val decider: CallGraphFacts = CallGraphFacts.parse(deciderText).fold(e => fail(e), identity)
+
+  private def deciderView(params: CallGraphParams): CallGraphView.View =
+    CallGraphView.render(decider, params).fold(e => fail(e), identity)
+
+  private def truncated(g: ViewerGraph): Set[String] =
+    g.nodeIds.filter(id => g.nodes(id).attributes.get(AttributeId("truncated")).isDefined).map(_.value).toSet
+
+  test("a view of two foci has each focus with its callers and callees, and each arrow between the members"):
+    val v = deciderView(Base.copy(focus = Vector("evolve", "decide")))
+    val g = graph(v)
+    assertEquals(
+      g.nodeIds.map(_.value).toSet,
+      Set("p.evolve", "p.decide", "p.after", "p.check", "p.Journal.run", "p.state", "p.Replay.load")
+    )
+    assertEquals(g.nodeIds.filter(id => node(g, id.value).get("focus").contains("true")).map(_.value).toSet, Set("p.evolve", "p.decide"))
+    // p.Replay.load is a caller of p.evolve only, and p.check is a callee of p.decide only. The view of one focus does
+    // not draw this arrow, and the view of the two foci does.
+    assert(arrows(g).contains(("p.Replay.load", "p.check", "call")), v.text)
+    assert(v.text.contains("label=\"Calls of p.evolve and p.decide\""), v.text)
+    assertEquals(truncated(g), Set.empty[String], v.text)
+    assertEquals(v.isolated, 0)
+
+  test("a member at the end of a depth from one focus is not truncated when its callers are near the other focus"):
+    val g = graph(deciderView(Base.copy(focus = Vector("evolve", "decide"), callers = Depth.Steps(1), callees = Depth.Steps(0))))
+    assertEquals(g.nodeIds.map(_.value).toSet, Set("p.evolve", "p.decide", "p.after", "p.Journal.run", "p.state"))
+    // p.after is at the end of the depth from p.evolve, and its caller p.decide is a focus. p.state has the caller
+    // p.Replay.load, and p.decide has the callee p.check, which the view does not show.
+    assertEquals(truncated(g), Set("p.state", "p.decide"))
+
+  test("each focus that names no member is in the error"):
+    assertEquals(
+      CallGraphView.render(decider, Base.copy(focus = Vector("nothing", "evolve", "other"))).left.toOption,
+      Some("no member is named nothing; no member is named other")
+    )
+
+  test("two names of one member give one focus, and three foci give a title with commas"):
+    val one = deciderView(Base.copy(focus = Vector("evolve", "p.evolve")))
+    assertEquals(graph(one).nodeIds.map(_.value).toSet, graph(deciderView(Base.copy(focus = Vector("evolve")))).nodeIds.map(_.value).toSet)
+    assert(one.text.contains("label=\"Calls of p.evolve\""), one.text)
+    val three = deciderView(Base.copy(focus = Vector("evolve", "decide", "check")))
+    assert(three.text.contains("label=\"Calls of p.evolve, p.decide and p.check\""), three.text)
+
+  test("the foci of a flag or of an attribute are the names with a comma between them"):
+    assertEquals(CallGraphParams.foci(" evolve, decide,,evolve "), Vector("evolve", "decide"))
+    assertEquals(CallGraphParams.foci(""), Vector.empty)
 
   test("a scope with no member is an error"):
     assertEquals(
@@ -176,7 +246,7 @@ class CallGraphViewSpec extends FunSuite:
       Vector("../a/classes", "../b/classes"),
       "../cp.txt",
       Some("p"),
-      Some("ServiceImpl.run"),
+      Vector("ServiceImpl.run", "helper"),
       Depth.Steps(3),
       Depth.All
     )

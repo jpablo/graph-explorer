@@ -45,6 +45,7 @@ After the type hierarchy: the call graph, the architecture notation at the modul
    - The group kinds are `package`, `type` and `file`. The kinds `more` (D11) and the `external` group are not in the first version. The modifiers `count` and `synthetic` are not in the first version, because the look of a modifier is fixed, and these looks need the value. The tooltip of an arrow gives the number of references.
 2. Done: `gx extract <file> --notation call-graph --tasty <dirs> --classpath <file> [--package P] [--focus M] [--callers N|all] [--callees N|all]` (`gx-core/jvm/.../extract/`). gx reads the Scala version in the headers of the TASTy files, runs the inspector (`CallGraphInspectorScript`) with scala-cli, and makes the view (`CallGraphView`). The default view is the focus, all its callers, and its direct callees. The ids are the names that a person writes.
 3. Done: a gallery example, from the TASTy files of `shared` and `gx-core` (`call-graph-graph-explorer.dot`).
+4. Done (2026-12-01): more foci in one view, with a comma between them (`--focus evolve,decide`). The walks start from all the foci at one time, so the depth of a member counts from the nearest focus. The view draws each arrow between two of its members. Thus it is not the union of the views of each focus: that union has no arrow from a caller of one focus to a callee of the other focus. The first use was the callers that `decide` and `evolve` of the dspy4s harness share.
 
 Not in the first version:
 

@@ -234,8 +234,8 @@ a code base. The library locks the file. Each run writes the whole file again.
 
 | Command | Notes |
 |---|---|
-| `gx extract <file> --notation call-graph --tasty <dirs> --classpath <file> [--package P] [--focus M] [--callers N\|all] [--callees N\|all]` | a new file. `<dirs>` are class folders, with the path separator between them |
-| `gx extract <file> [--tasty <dirs>] [--classpath <file>] [--package P] [--focus M] [--callers N\|all] [--callees N\|all]` | a file that gx extract made. Each flag replaces the parameter in the file. An empty `--callers ""` or `--callees ""` gives the default |
+| `gx extract <file> --notation call-graph --tasty <dirs> --classpath <file> [--package P] [--focus M,...] [--callers N\|all] [--callees N\|all]` | a new file. `<dirs>` are class folders, with the path separator between them |
+| `gx extract <file> [--tasty <dirs>] [--classpath <file>] [--package P] [--focus M,...] [--callers N\|all] [--callees N\|all]` | a file that gx extract made. Each flag replaces the parameter in the file. An empty `--callers ""` or `--callees ""` gives the default |
 
 - **Data:** gx finds the `.tasty` files under the folders and reads the Scala version in their
   headers. Then it runs a TASTy inspector with `scala-cli`, with the `scala3-tasty-inspector` of
@@ -269,6 +269,11 @@ a code base. The library locks the file. Each run writes the whole file again.
 - **The focus:** an id, a full name, or the end of a name (`Service.run`, `run`). gx looks up
   the end of a name in the package of the view first. When two members have it, the error
   lists them.
+- **More foci:** `--focus` takes more names, with a comma between them (`--focus evolve,decide`).
+  `gx_focus` keeps them in the same form. The walks start from all the foci at one time, so the
+  depth of a member counts from the nearest focus. The view draws each arrow between two of its
+  members, also an arrow from a caller of one focus to a callee of an other focus. The title
+  names each focus. The error names each name that gives no member.
 - **Errors:** a new file with no `--tasty` or `--classpath`, a flag of the other notation
   (`--semanticdb` with `call-graph`), a depth that is not a number or `all`, or a focus that no
   member has is exit 1. A folder with no `.tasty` file, or a class path file that does not exist,

@@ -108,6 +108,6 @@ class TastyInspectorSpec extends FunSuite:
     assertEquals(facts.overrides.map(o => (o.base, o.impl)), Vector((s"$P.Shape.area", s"$P.Circle.area")))
 
     // The callers of Circle.area go through the override of Shape.area.
-    val view = CallGraphView.render(facts, CallGraphParams(Vector("classes"), "cp.txt", focus = Some("Circle.area"))).fold(e => fail(e), identity)
+    val view = CallGraphView.render(facts, CallGraphParams(Vector("classes"), "cp.txt", focus = Vector("Circle.area"))).fold(e => fail(e), identity)
     for id <- Seq("fx.Circle.area", "fx.Shape.area", "fx.Shape.describe", "fx.Geometry.total", "fx.report", "fx.Geometry.pi") do
       assert(view.text.contains(s"\"$id\" ["), s"no $id in\n${view.text}")

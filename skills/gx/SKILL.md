@@ -282,6 +282,7 @@ gx extract calls.dot --notation call-graph \
   --tasty core/target/scala-3.7.1/classes --classpath classpath.txt --focus SessionState.evolve
 gx extract calls.dot                    # later, after a compile: run again
 gx extract calls.dot --callers 2 --callees 0
+gx extract calls.dot --focus evolve,decide   # two foci in one view
 ```
 
 - `--tasty` takes one or more class folders, with the path separator between them (`a:b`).
@@ -290,6 +291,9 @@ gx extract calls.dot --callers 2 --callees 0
   more callers or callees has a red border.
 - The focus is an id or the end of a name (`evolve`, `SessionState.evolve`). When two members
   have the name, the error lists them: give more of the name.
+- `--focus` takes more members, with a comma between them (`--focus evolve,decide`). The view
+  has each focus with its callers and its callees, and each arrow between these members. Use
+  it to see the callers that two members share.
 - See `commands.md` for the ids, the class path of an sbt 2 build, and the errors.
 
 ## Remember about a diagram (metadata)

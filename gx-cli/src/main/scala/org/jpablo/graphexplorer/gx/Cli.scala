@@ -124,7 +124,7 @@ object Cli:
       |Make a diagram from code (gx writes the file, and the library locks it)
       |  gx extract <file> --notation type-hierarchy --semanticdb <dir> [--package P] [--focus T]
       |  gx extract <file> --notation call-graph --tasty <dirs> --classpath <file>
-      |             [--package P] [--focus M] [--callers N|all] [--callees N|all]
+      |             [--package P] [--focus M,...] [--callers N|all] [--callees N|all]
       |  gx extract <file>                  run again, with the parameters in the file
       |  gx extract <file> --focus ""       an empty --focus or --package removes the parameter
       |
@@ -1646,7 +1646,7 @@ object Cli:
           tasty,
           classpath,
           optional("package", inFile.flatMap(_.packagePrefix)),
-          optional("focus", inFile.flatMap(_.focus)),
+          args.value("focus").fold(inFile.fold(Vector.empty)(_.focus))(CallGraphParams.foci),
           callers,
           callees
         )
