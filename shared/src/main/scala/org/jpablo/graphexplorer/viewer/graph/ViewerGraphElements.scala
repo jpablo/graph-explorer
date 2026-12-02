@@ -38,6 +38,8 @@ case class ViewerGraphElements(
     // Global style
     defaultNodeAttributes:  Attributes = Attributes.empty,
     defaultArrowAttributes: Attributes = Attributes.empty,
+    /** Node references in same-rank subgraphs, independent of the nodes' structural parents. */
+    rankMembers: Map[GroupId, Set[NodeId]] = Map.empty
 //    defaultGroupAttributes: Attributes = Attributes.empty
 ) derives ReadWriter
 

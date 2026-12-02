@@ -25,7 +25,7 @@ case class ViewerGraph(
       * reach the text. See [[CollapseOps.resolveProxies]].
       */
     proxyOrigins: Map[NodeId, GroupId] = Map.empty
-) extends AttributesOps, TraversalOps, GroupsOps, CollapseOps, CombineNodesOps derives CanEqual:
+) extends AttributesOps, TraversalOps, GroupsOps, CollapseOps, CombineNodesOps, RankAlignments derives CanEqual:
 
   // --- mutable stuff ----
   private var _nodeCounter  = nodeCounter
@@ -190,7 +190,8 @@ case class ViewerGraph(
       arrows = updatedArrows,
       memberships = updatedMemberships,
       arrowMemberships = updatedArrowMemberships,
-      groups = groups -- groupIdsToRemove
+      groups = groups -- groupIdsToRemove,
+      rankMembers = (elements.rankMembers -- groupIdsToRemove).map((id, members) => id -> (members -- nodeIdsToRemove))
     ))
 
     // Only a group that loses a child can become empty because of this removal:

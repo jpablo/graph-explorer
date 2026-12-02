@@ -71,8 +71,17 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
   // Shared indexes: one deterministic group ordering for the three group passes,
   // and one membership pass instead of a scan per group.
   val sortedGroups = graph.groups.toVector.sortBy(_._1.value)
+  // Mermaid draws a box for each DOT subgraph. Use rank references as box
+  // members in the same scope and keep the memberships of other groups.
+  val rankOwners = sortedGroups.iterator
+    .filter((id, _) => graph.isLayoutOnlyAlignment(id))
+    .flatMap: (id, _) =>
+      val parent = graph.membership(id)
+      graph.elements.rankMembers.getOrElse(id, Set.empty).iterator
+        .filter(node => graph.membership(node) == parent)
+        .map(node => (node: GroupMemberId) -> id)
   val nodesByGroup: Map[GroupId, List[NodeId]] =
-    graph.memberships.toList
+    (graph.memberships ++ rankOwners).toList
       .collect { case (nodeId: NodeId, gId) => (gId, nodeId) }
       .groupMap(_._1)(_._2)
 
@@ -509,7 +518,8 @@ private object MermaidIds:
     def standsForGroup(id: NodeId): Boolean =
       groupIdValues.contains(id.value) &&
         graph.nodes.get(id).forall(_.attributes.values.isEmpty) &&
-        !graph.memberships.contains(id)
+        !graph.memberships.contains(id) &&
+        !graph.elements.rankMembers.valuesIterator.exists(_.contains(id))
     val ownNodes = nodes.filterNot(standsForGroup)
 
     val taken    = scala.collection.mutable.Set[String]()

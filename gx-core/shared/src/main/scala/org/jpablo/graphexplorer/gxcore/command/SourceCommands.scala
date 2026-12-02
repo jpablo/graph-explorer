@@ -61,17 +61,21 @@ object SourceCommands:
     */
   private def resolve(graph: ViewerGraph, command: SourceCommand): Either[CommandError, Unit] =
     val named: Set[ElementId] = command match
-      case SourceCommand.SetAttribute(targets, _, _)   => targets
-      case SourceCommand.RemoveAttribute(targets, _)   => targets
-      case SourceCommand.ResetAttributes(targets)      => targets
-      case SourceCommand.Group(targets, _)             => targets
-      case SourceCommand.Ungroup(targets)              => targets
-      case SourceCommand.CombineIntoRecord(nodes)      => nodes.map(identity[ElementId])
-      case SourceCommand.SplitRecord(node)             => Set(node)
-      case SourceCommand.TransposeRecord(node)         => Set(node)
-      case SourceCommand.CombineIntoTable(nodes, _)    => nodes.toSet.map(identity[ElementId])
-      case SourceCommand.SplitTable(node)              => Set(node)
-      case SourceCommand.GetAttributes(targets)        => targets
+      case SourceCommand.SetAttribute(targets, _, _)                => targets
+      case SourceCommand.RemoveAttribute(targets, _)                => targets
+      case SourceCommand.ResetAttributes(targets)                   => targets
+      case SourceCommand.Group(targets, _)                          => targets
+      case SourceCommand.Ungroup(targets)                           => targets
+      case SourceCommand.CreateRankAlignment(nodes)                 => nodes.map(identity[ElementId])
+      case SourceCommand.MoveToRankAlignment(alignment, nodes)      => nodes.map(identity[ElementId]) + alignment
+      case SourceCommand.RemoveRankAlignmentMember(alignment, node) => Set(alignment, node)
+      case SourceCommand.RemoveRankAlignment(alignment)             => Set(alignment)
+      case SourceCommand.CombineIntoRecord(nodes)                   => nodes.map(identity[ElementId])
+      case SourceCommand.SplitRecord(node)                          => Set(node)
+      case SourceCommand.TransposeRecord(node)                      => Set(node)
+      case SourceCommand.CombineIntoTable(nodes, _)                 => nodes.toSet.map(identity[ElementId])
+      case SourceCommand.SplitTable(node)                           => Set(node)
+      case SourceCommand.GetAttributes(targets)                     => targets
       case SourceCommand.ListNodes | SourceCommand.ListArrows | SourceCommand.ListGroups =>
         Set.empty
 
@@ -112,6 +116,24 @@ object SourceCommands:
 
       case SourceCommand.Ungroup(targets) =>
         Right(SourceResult.Updated(graph.ungroupSelection(ElementIds(targets))))
+
+      case SourceCommand.CreateRankAlignment(nodes) =>
+        if nodes.size < 2 then Left(CommandError.NotApplicable(command.name, "Select at least two nodes."))
+        else Right(SourceResult.Updated(graph.moveToRankAlignment(None, nodes)))
+
+      case SourceCommand.MoveToRankAlignment(alignment, nodes) =>
+        if graph.sameRankAlignments.contains(alignment) then
+          Right(SourceResult.Updated(graph.moveToRankAlignment(Some(alignment), nodes)))
+        else Left(CommandError.NotApplicable(command.name, "The alignment no longer exists."))
+
+      case SourceCommand.RemoveRankAlignmentMember(alignment, node) =>
+        graph.sameRankAlignments.get(alignment) match
+          case Some(nodes) => Right(SourceResult.Updated(graph.setRankAlignmentMembers(alignment, nodes - node)))
+          case None        => Left(CommandError.NotApplicable(command.name, "The alignment no longer exists."))
+
+      case SourceCommand.RemoveRankAlignment(alignment) =>
+        if graph.sameRankAlignments.contains(alignment) then Right(SourceResult.Updated(graph.removeRankAlignment(alignment)))
+        else Left(CommandError.NotApplicable(command.name, "The alignment no longer exists."))
 
       case SourceCommand.CombineIntoRecord(nodes) =>
         // The applicability check the UI already does before enabling the menu

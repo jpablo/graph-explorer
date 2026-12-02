@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.gxcore.command
 
-import org.jpablo.graphexplorer.viewer.models.{ElementId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{ElementId, GroupId, NodeId}
 
 /** Which kind of thing an operation is *about* (D7.2).
   *
@@ -48,6 +48,10 @@ enum SourceCommand derives CanEqual:
   case ResetAttributes(targets: Set[ElementId])
   case Group(targets: Set[ElementId], label: String)
   case Ungroup(targets: Set[ElementId])
+  case CreateRankAlignment(nodes: Set[NodeId])
+  case MoveToRankAlignment(alignment: GroupId, nodes: Set[NodeId])
+  case RemoveRankAlignmentMember(alignment: GroupId, node: NodeId)
+  case RemoveRankAlignment(alignment: GroupId)
   case CombineIntoRecord(nodes: Set[NodeId])
   case SplitRecord(node: NodeId)
   case TransposeRecord(node: NodeId)
@@ -75,19 +79,23 @@ object SourceCommand:
     * message to the person. The names are kebab-case, because people read them.
     */
   def nameOf(command: SourceCommand): String = command match
-    case SetAttribute(_, _, _)  => "set-attribute"
-    case RemoveAttribute(_, _)  => "remove-attribute"
-    case ResetAttributes(_)     => "reset-attributes"
-    case Group(_, _)            => "group"
-    case Ungroup(_)             => "ungroup"
-    case CombineIntoRecord(_)   => "combine-into-record"
-    case SplitRecord(_)         => "split-record"
-    case TransposeRecord(_)     => "transpose-record"
-    case CombineIntoTable(_, _) => "combine-into-table"
-    case SplitTable(_)          => "split-table"
-    case ListNodes              => "list-nodes"
-    case ListArrows             => "list-arrows"
-    case ListGroups             => "list-groups"
-    case GetAttributes(_)       => "get-attributes"
+    case SetAttribute(_, _, _)           => "set-attribute"
+    case RemoveAttribute(_, _)           => "remove-attribute"
+    case ResetAttributes(_)              => "reset-attributes"
+    case Group(_, _)                     => "group"
+    case Ungroup(_)                      => "ungroup"
+    case CreateRankAlignment(_)          => "create-rank-alignment"
+    case MoveToRankAlignment(_, _)       => "move-to-rank-alignment"
+    case RemoveRankAlignmentMember(_, _) => "remove-rank-alignment-member"
+    case RemoveRankAlignment(_)          => "remove-rank-alignment"
+    case CombineIntoRecord(_)            => "combine-into-record"
+    case SplitRecord(_)                  => "split-record"
+    case TransposeRecord(_)              => "transpose-record"
+    case CombineIntoTable(_, _)          => "combine-into-table"
+    case SplitTable(_)                   => "split-table"
+    case ListNodes                       => "list-nodes"
+    case ListArrows                      => "list-arrows"
+    case ListGroups                      => "list-groups"
+    case GetAttributes(_)                => "get-attributes"
 
   val tier: Tier = Tier.Source

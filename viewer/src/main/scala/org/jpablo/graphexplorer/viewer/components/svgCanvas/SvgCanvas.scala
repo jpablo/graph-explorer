@@ -34,6 +34,7 @@ def SvgCanvas(
       * node with no shape in the SVG. */
     nodePositions: Map[String, Point] = Map.empty,
     nodeSizes:     Map[String, (Double, Double)] = Map.empty,
+    rankGuides:    Signal[Vector[RankGuides.Guide]] = Val(Vector.empty),
     /** Concealed-neighbor counts per visible node (successors, predecessors) —
       * the expand-badge model — and the badge click's action. */
     concealedCounts:   Map[org.jpablo.graphexplorer.viewer.models.NodeId, (Int, Int)] = Map.empty,
@@ -506,6 +507,7 @@ def SvgCanvas(
         svg.width     := null,
         svg.height    := null,
         svg.className := "graphviz",
+        rankGuides --> (guides => RankGuides.paint(mainGroup, guides)),
         transform --> { tr =>
           // Every control holds its SCREEN size across pan/zoom (none of them
           // rebuild here — a re-fit keeps listeners and drag state intact).

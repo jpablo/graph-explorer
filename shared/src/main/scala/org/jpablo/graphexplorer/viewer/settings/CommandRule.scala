@@ -38,13 +38,13 @@ object GraphFacts:
     */
   def of(full: ViewerGraph, visible: ViewerGraph, hidden: ElementIds, collapsed: Set[GroupId]): GraphFacts =
     val root                    = ViewerGraphElements.defaultRootId
-    val groups                  = full.groupIds - root
+    val groups                  = (full.groupIds - root).filterNot(full.isLayoutOnlyAlignment)
     val elements: Set[ElementId] = full.nodeIds ++ full.arrowIds ++ groups
     def shown(ids: Iterable[ElementId]): Boolean = ids.exists(id => !hidden.contains(id))
     GraphFacts(
       nodes = visible.nodeIds.nonEmpty,
       arrows = visible.arrowIds.nonEmpty,
-      groups = (visible.groupIds - root).nonEmpty || visible.proxyIds.nonEmpty,
+      groups = visible.groupIds.exists(g => g != root && !visible.isLayoutOnlyAlignment(g)) || visible.proxyIds.nonEmpty,
       shownNodes = shown(full.nodeIds),
       shownNonRoots = shown(full.nodeIds -- full.roots),
       hidden = hidden.ids.exists(id => elements.contains(id)),
