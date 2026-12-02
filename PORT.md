@@ -1,19 +1,20 @@
 # Graphviz `dot` → Scala Port — Plan & Conformance Tracker
 
 > **STATUS: ✅ LAYOUT PIPELINE COMPLETE · ✅ SHAPE CATALOG COMPLETE · ✅ `dot`
-> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 267/275
-> (2026-11-09).** All milestones M0–M8 done. The viewer routes by layout
+> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 358/367
+> (2026-12-01).** All milestones M0–M8 done. The viewer routes by layout
 > engine: `dot`/unset → the pure-Scala port (the default and common case,
 > byte-exact), and the **non-`dot` engines** (`neato`/`fdp`/`sfdp`/`twopi`/
 > `circo`/`osage`/`patchwork`) → viz-js, which stays as a runtime dependency
 > because those layout algorithms are **not ported**. Full exact-string
 > gate vs `@viz-js/viz` 13.0.1 (dot_json + json0 + svg):
-> **corpus 259/267 + shipped examples 8/8 = 267/275** — the ONLY
-> remaining diffs anywhere are 03-subgraph-cluster and 261–267, intentional
+> **corpus 345/353 + shipped examples 13/14 = 358/367** (2026-12-01). The
+> corpus diffs are 03-subgraph-cluster and 261–267, intentional
 > deferrals (their goldens are gv's own default-mode cluster corruption;
 > each file is gated byte-exact against its `newrank` twin, 03b and
 > 261b–267b, in ClusterSpec instead). The `ExamplesByteExactSpec` deferred
-> list is EMPTY. Five
+> list has one entry, `layouts/manual-cellular-respiration` (a layout-X
+> gap; the app draws that example with neato). Five
 > user-reported diagrams (165–169) landed 2026-07-16 and closed FIVE
 > long-deferred subsystems: xlabels (`addXLabels`/`placeLabels`), flat-edge
 > mincross (`flat_reorder`/`flat_breakcycles`/`left2right`), per-component
@@ -772,6 +773,27 @@ enforce the deferral halves of it):
       put(K, V, W)\l }"]` gives x=8 in gv and x=25.31 in the port.
   26. **`\E`, `\T`, `\H` and `\L`** (strdup_and_subst_obj0). The port
       expands only `\N` and `\G`. The other escapes show their letter.
+  The work on 414 and the call graph example (2026-12-01) found two more
+  gaps:
+  27. **Parallel fast edges in the cluster passes.** In gv, two cluster
+      edges between one pair of fast nodes are one fast edge. Before an end
+      expands, `interclrep` adds their xpenalty. After one end expands,
+      `map_path` (cluster.c:75) merges them by `ED_count`: with two edges
+      the xpenalty stays 1, with three or more it is the sum. The root pass
+      of the port has this merge (414), but `rebuildAdjacency` of
+      `orderClustered` keeps one entry for each segment. A test version of
+      the first rule changed no result in 182 random cluster graphs, so it
+      is not in the code.
+  28. **Nine of 182 random cluster graphs still differ** (the generator
+      makes 3 to 6 sibling clusters, sometimes one nested pair, and random
+      edges). One differs in the ranks, eight in the order inside a rank.
+      Example (gv puts c3n0 left of c3n1 on rank 1, the port puts it
+      right): `digraph G { subgraph cluster_0 { c0n0 c0n1 } subgraph
+      cluster_1 { c1n0 c1n1 } subgraph cluster_2 { c2n0 c2n1 c2n2 }
+      subgraph cluster_3 { c3n0 c3n1 c3n2 } r0; c3n1 -> c1n0; c1n1 -> c0n0;
+      c3n0 -> c2n1; c0n1 -> c2n1; r0 -> c3n0; c0n1 -> c1n0; c2n1 -> c3n2;
+      c0n0 -> c2n1; c2n0 -> c3n1; c3n2 -> c0n0; c0n1 -> c0n0; c1n1 -> c3n2;
+      c3n0 -> c3n2; c2n0 -> r0; c2n2 -> c0n1 }`. These are not chased.
 
 ## 1. Goal & locked decisions
 
@@ -3556,4 +3578,48 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   in svg, json0 and dot_json. The probes found the open items 25–26 (§0).
   Backing test: `PlainLabelEntitySpec`. graphvizJVM 1222/1222, viewer
   671/671.
+- **2026-12-01 (414)** — **Cluster edges between one pair of leaders merge
+  in the collapsed pass, and a chain between two child clusters is narrow;
+  corpus 345/353, total gate 358/367.** Two causes, found with the
+  instrumented gv (§2.5).
+  - **414-cluster-siblings-order**, a 1-minimal reduction of the shipped
+    example `notations/call-graph-graph-explorer`: six sibling clusters at
+    the root. The ranks agreed, but the order of the clusters in the ranks
+    did not. Cause: `interclrep` (class2.c:112). When the two rankleaders of
+    a cluster edge have a fast edge already (`find_fast_edge(t, h)`), gv
+    merges the edge into that fast edge with `merge_chain`. The
+    ED_xpenalty adds up, and gv makes no second edge. Thus `b1 -> d1` and
+    `b1 -> d2`, with d1 and d2 in cluster_d, give ONE edge `Sk(b) -> Sk(d)`
+    with xpenalty 2. The port made two parallel edges with xpenalty 1. The
+    crossing count is the same, but the median is not. The first different
+    value is at pass 0, iter 1, rank 1: on the up pass, `medians` of Sk(b)
+    reads [d, d, e] in the port (median 0) and [d, e] in gv (mean 128).
+    Fix: the collapsed pass of `Order.orderClustered` merges a segment with
+    two real ends and an end in a cluster into the fast edge of its leader
+    pair, and it reads the ED_xpenalty of each fast edge (`cWt`). Before,
+    each edge had xpenalty 1 in that pass. Now a merged multi-edge, a
+    `constraint=false` edge (0) and a `group` edge (CL_CROSS) keep their
+    xpenalty, because `virtual_edge` copies it.
+  - **The example** had a different cause: its mincross order was already
+    gv's. A chain between two sibling child clusters of one cluster (for
+    example `WrittenEffects.rules -> Rule.||` in the package cluster
+    `settings`) comes from the `class2` of that parent cluster.
+    `incr_width` (class2.c:43) reads `GD_nodesep` of that cluster, which gv
+    does not set (0), so the vnodes keep lw = rw = 1 (the gv probe shows
+    1). The port used 1 only when the two ends had the same INNERMOST
+    cluster, and gave these vnodes 1 + nodesep/2 = 10. The drawing was 33pt
+    too wide (bb 1133 vs 1100). Fix: `Cluster.chainInCluster` (the two ends
+    have the same top-level cluster) for `XCoord` and `Spline`. The example
+    is byte-exact and out of `deferred`.
+  - **Fuzz check**: 182 graphs (414, the example and 180 random graphs with
+    sibling and nested clusters) against viz-js. At HEAD 35 differ; with
+    the two fixes 9 differ. No graph that agreed before differs now. The
+    nine are §0 item 28; §0 item 27 is a related gap without a case.
+  - **Build note**: Homebrew bison was not installed. Apple's bison 2.3
+    built the grammars through a shim that rewrites the four Bison-3
+    directives (`%require`, `%define api.prefix`, `%define api.pure full`,
+    `%param`) and moves the `%code requires`/`%code provides` blocks into
+    the prologue and the header. gv worktree pristine after.
+  graphvizJVM 1499/1499 (before: 1497/1499, 414 failed in
+  `CorpusByteExactSpec` and `DifferentialSpec`).
 - _(append dated entries as milestones land)_

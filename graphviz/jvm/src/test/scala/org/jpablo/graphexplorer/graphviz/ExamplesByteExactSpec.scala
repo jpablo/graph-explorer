@@ -71,16 +71,9 @@ class ExamplesByteExactSpec extends FunSuite:
     * draws this example in the Manual mode (neato with pinned nodes, viz-js), so the
     * difference does not show in the app. It is a layout-X gap of the port, possibly
     * one of the position gaps of 2026-11-29 (compass ports with an x offset, record
-    * field ports, a 2-cycle across a rank).
-    *
-    * notations/call-graph-graph-explorer (added 2026-12-01): the port gives a drawing
-    * 33pt wider than gv (bb 1133 vs 1100 in dot_json). The example has rankdir=LR,
-    * nested clusters for packages and owners, and node tooltips. The app draws it
-    * with the port, so the difference shows in the app. It is a layout-X gap of the
-    * port. */
+    * field ports, a 2-cycle across a rank). */
   private val deferred = Set(
-    "layouts/manual-cellular-respiration",
-    "notations/call-graph-graph-explorer")
+    "layouts/manual-cellular-respiration")
 
   /** Not gateable: the ORACLE itself fails on these (no golden exists).
     *   - failing/leading-newline: viz-js 3.14.0 crashes with "RuntimeError:

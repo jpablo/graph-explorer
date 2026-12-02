@@ -187,14 +187,7 @@ object Spline:
     // gv quirk (as in XCoord): intra-cluster chain vnodes are created by
     // class2(subg), and incr_width reads GD_nodesep(subg) — unset (0) on
     // cluster subgraphs — so they keep lw=rw=1, not 1 + nodesep/2.
-    val intraVEdge: Set[Int] =
-      val clustOfName = Cluster.clustOf(g)
-      val ends = g.edges.filter(e => e.tail != e.head).map(e => (e.tail, e.head))
-      ends.indices.filter { i =>
-        (clustOfName.get(ends(i)._1), clustOfName.get(ends(i)._2)) match
-          case (Some(a), Some(b)) => a == b
-          case _                  => false
-      }.toSet
+    val intraVEdge: Set[Int] = Cluster.chainInCluster(g)
     def vHalf(id: String): Double = nodeOf.get(id) match
       case Some(LayoutNode.Virtual(d, _)) if intraVEdge(d) => 1.0
       case _                                               => VirtualHalf
