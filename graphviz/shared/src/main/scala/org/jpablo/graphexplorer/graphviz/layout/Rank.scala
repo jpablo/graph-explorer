@@ -141,7 +141,9 @@ object Rank:
     // A `rank` of the root or of a parent subgraph goes to each subgraph
     // that cgraph makes after it (RSubgraph.attrs): a root `graph
     // [rank=same]` before the subgraphs makes each of them a set (the 167
-    // grid). The root itself is not a set here.
+    // grid). The root itself is not a set here. The subgraphs come from
+    // Cluster.induced: compile_samerank reads a set (`union_all`) after the
+    // node_induce of each cluster around it (set_parent, rank.c:486).
     def walk(subs: Vector[RSubgraph]): Unit = subs.foreach { s =>
       rankKind(s).foreach { rt =>
         // union_all walks agfstnode(subg): all nodes of the subgraph, also
@@ -159,7 +161,7 @@ object Rank:
       }
       walk(s.children)
     }
-    walk(g.subgraphs)
+    walk(Cluster.induced(g))
     // Fuse all min/source members into one set, all max/sink into one.
     minMembers.reduceLeftOption { (a, b) => union(a, b); b }
     maxMembers.reduceLeftOption { (a, b) => union(a, b); b }
@@ -202,13 +204,17 @@ object Rank:
   /** True when a plain subgraph S with a [[rankKind]] has a node in a
     * cluster that is not an ancestor of S (see [[rankedImpl]]). The
     * ancestor test uses reference identity, because [[RSubgraph]] has
-    * structural equality. */
+    * structural equality. The members come from [[Cluster.induced]]: gv
+    * collapses a set inside a cluster after the node_induce of that
+    * cluster, thus a node that an earlier sibling cluster took is not in
+    * the set. */
   private def foreignClusterRankSet(g: RGraph): Boolean =
+    val subs     = Cluster.induced(g)
     val clusters = Vector.newBuilder[RSubgraph]
     def collect(s: RSubgraph): Unit =
       if s.isCluster then clusters += s
       s.children.foreach(collect)
-    g.subgraphs.foreach(collect)
+    subs.foreach(collect)
     val clusterNodes = clusters.result().map(c => (c, transNodes(c)))
     def walk(s: RSubgraph, ancestors: List[RSubgraph]): Boolean =
       val foreign = !s.isCluster && rankKind(s).isDefined && {
@@ -218,7 +224,7 @@ object Rank:
         }
       }
       foreign || s.children.exists(walk(_, s :: ancestors))
-    g.subgraphs.exists(walk(_, Nil))
+    subs.exists(walk(_, Nil))
 
   // ED_weight = late_int(weight, default 1, FLOOR 0) — atoi truncates
   // fractions. Shared by the dot1 interclust weights and the global
@@ -493,7 +499,9 @@ object Rank:
     ): (String, Map[String, Int]) =
       val inLevel = nodes.toSet
       val (clusters, sets) = collapseSets(subs)
-      // collapse_cluster returns at once for a cluster with no nodes.
+      // collapse_cluster (rank.c:261) returns at once for a cluster with no
+      // nodes after node_induce. The subgraphs come from Cluster.induced,
+      // thus a node of an earlier sibling cluster is not in `c` any more.
       val kids = clusters.filter(c => transSet(c).exists(inLevel))
       val childLeader = mutable.HashMap.empty[String, String]
       val childLocal  = mutable.HashMap.empty[String, Int]
@@ -598,7 +606,7 @@ object Rank:
         .lastOption.orElse(nodes.headOption).getOrElse("")
       (leader, local)
 
-    val (_, ranks) = rankLevel("$root", g.nodes.map(_.id), g.subgraphs)
+    val (_, ranks) = rankLevel("$root", g.nodes.map(_.id), Cluster.induced(g))
 
     // Slack (cluster-crossing) edges follow the FINAL rank comparison
     // (class2's backward-edge handling). Flat edges keep the declared

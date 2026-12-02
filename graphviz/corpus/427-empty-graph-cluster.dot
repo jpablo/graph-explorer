@@ -1,0 +1,4 @@
+digraph G {
+  label="Root"
+  subgraph cluster_a { label="C" }
+}

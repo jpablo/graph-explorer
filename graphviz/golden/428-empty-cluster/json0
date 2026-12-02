@@ -1,0 +1,31 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,54,36",
+  "label": "",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "cluster_b",
+      "label": "B",
+      "_gvid": 0,
+      "subgraphs": [
+        1
+      ]
+    },
+    {
+      "name": "cluster_c",
+      "label": "C",
+      "_gvid": 1
+    },
+    {
+      "_gvid": 2,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,18",
+      "width": "0.75"
+    }
+  ]
+}

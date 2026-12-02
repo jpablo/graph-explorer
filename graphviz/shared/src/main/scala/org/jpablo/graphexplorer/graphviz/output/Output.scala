@@ -123,10 +123,13 @@ object Output:
     import org.jpablo.graphexplorer.graphviz.model.RSubgraph
     // Preorder DFS over the subgraph tree = cgraph `label_subgs` order: each
     // subgraph gets `_gvid` 0..sgCnt-1; real-node `_gvid` is then offset by
-    // sgCnt (write_graph: `ND_gid = sgcnt + ncnt++`).
+    // sgCnt (write_graph: `ND_gid = sgcnt + ncnt++`). The tree is the one
+    // after node_induce (Cluster.induced): the writers run after the layout,
+    // thus a cluster does not list a node that an earlier sibling cluster
+    // holds.
     val sgFlat = Vector.newBuilder[RSubgraph]
     def preorder(s: RSubgraph): Unit = { sgFlat += s; s.children.foreach(preorder) }
-    g.subgraphs.foreach(preorder)
+    org.jpablo.graphexplorer.graphviz.layout.Cluster.induced(g).foreach(preorder)
     val flat  = sgFlat.result()
     val sgCnt = flat.size
 
@@ -158,12 +161,14 @@ object Output:
     val edgeGvidByIdx = edgesByK.iterator.map(e => e.idx -> e.gv).toMap
     val edges         = edgesByK.sortBy(_.idx)
 
-    // Membership is purely additive (cgraph containment). NOTE: gv's DEFAULT
-    // ranking *deletes* rank-constrained nodes from clusters ("%s was already
-    // in a rankset, deleted from cluster" — the very corruption that breaks
-    // 03-subgraph-cluster). Our engine implements the global-ranking
-    // (`newrank`) semantics, where no eviction happens — matching the
-    // gv-13.0.1-with-newrank oracle (03b golden: cluster_0 keeps a0).
+    // Membership is additive (cgraph containment), less the nodes that
+    // node_induce deletes from a cluster (Cluster.induced). NOTE: gv's
+    // DEFAULT ranking also *deletes* rank-constrained nodes from clusters
+    // ("%s was already in a rankset, deleted from cluster" — the very
+    // corruption that breaks 03-subgraph-cluster). Our engine implements the
+    // global-ranking (`newrank`) semantics there, where no such eviction
+    // happens — matching the gv-13.0.1-with-newrank oracle (03b golden:
+    // cluster_0 keeps a0).
     // Within a subgraph, nodes/edges list in global id (gvid / AGSEQ)
     // order, matching `agfstnode(sg)` / the `qsort`.
     // A subgraph contains its own nodes AND all its descendant subgraphs'

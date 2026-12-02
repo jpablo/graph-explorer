@@ -1,0 +1,7 @@
+digraph G {
+  a
+  subgraph cluster_b {
+    label="B"
+    subgraph cluster_c { label="C" }
+  }
+}
