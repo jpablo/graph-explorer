@@ -73,6 +73,9 @@ trait DiagramSelectionOps:
 
     /** Select the successors or the predecessors of the selection.
       *
+      * The walk goes through the graph of the canvas (`visibleGraphNow()`), not through the full graph. Thus a
+      * collapsed group is its box, as in the selection, and the walk goes on past the box.
+      *
       * With no selected cell (or only cells with no port), the walk goes from the selected nodes, as before.
       *
       * With selected cells, the walk goes "cells all the way" (see `recordCells.walk`): from a cell, only the arrows
@@ -89,7 +92,10 @@ trait DiagramSelectionOps:
           case (false, true)  => graph.allPredecessorsGraph(nodes.nodeIds)
           case (false, false) => graph.directPredecessorsGraph(nodes.nodeIds)
 
-      val visibleSubGraph: ViewerGraph = fullGraphNow().removeElements(hiddenElements.now())
+      // The walk goes through the graph of the canvas: the hide and the collapse apply. The selection holds the ids
+      // of the canvas, so a collapsed group is its box, and an arrow to or from a member is the arrow of the box.
+      // A cell of a member of a collapsed group has no node in this graph, so it has no port and no arrows.
+      val visibleSubGraph: ViewerGraph = visibleGraphNow()
       val cells                        = cellSelectionV.now()
       val current                      = selection.now()
       val base                         = levelsOf(current, cells)
