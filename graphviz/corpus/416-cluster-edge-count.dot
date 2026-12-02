@@ -1,0 +1,16 @@
+// A 1-minimal reduction of a random graph with sibling clusters. The ranks agree
+// with gv, but the port put c1n1 left of c1n0, and the order inside cluster_2 and
+// cluster_3 was the other way.
+// Cause: when cluster_1 expands, map_path (cluster.c:75) moves c1n1 -> c2n2 and
+// c2n1 -> c1n1 into ONE fast edge c1n1 -> cluster_2 with ED_count 2 and
+// xpenalty 1. The port kept two parallel edges.
+digraph G {
+  subgraph cluster_1 { c1n0 c1n1 }
+  subgraph cluster_2 { c2n1 c2n2 }
+  subgraph cluster_3 { c3n0 c3n2 }
+  c2n1 -> c1n1
+  c1n1 -> c2n2
+  c1n0 -> c3n0
+  c3n2 -> c1n1
+  c1n0 -> c2n2
+}

@@ -66,14 +66,10 @@ class ExamplesByteExactSpec extends FunSuite:
     *     hardcoding FontSize/Times while the sizing honored the node's
     *     fontsize/fontname — base font now threads through htmlText/htmlTable
     *     (this was the user-reported oversized-tasks rendering). */
-  /** layouts/manual-cellular-respiration (added 2026-11-29): with the dot engine the
-    * port gives a drawing 18pt wider than gv (bb 4118 vs 4100 in dot_json). The app
-    * draws this example in the Manual mode (neato with pinned nodes, viz-js), so the
-    * difference does not show in the app. It is a layout-X gap of the port, possibly
-    * one of the position gaps of 2026-11-29 (compass ports with an x offset, record
-    * field ports, a 2-cycle across a rank). */
-  private val deferred = Set(
-    "layouts/manual-cellular-respiration")
+  /** Empty. layouts/manual-cellular-respiration (added 2026-11-29, 18pt too wide)
+    * became byte-exact on 2026-12-01 with the map_path fast-edge merge of corpus
+    * 416-cluster-edge-count (PORT.md §7 entry "2026-12-01 (415–417)"). */
+  private val deferred = Set.empty[String]
 
   /** Not gateable: the ORACLE itself fails on these (no golden exists).
     *   - failing/leading-newline: viz-js 3.14.0 crashes with "RuntimeError:

@@ -1,20 +1,20 @@
 # Graphviz `dot` → Scala Port — Plan & Conformance Tracker
 
 > **STATUS: ✅ LAYOUT PIPELINE COMPLETE · ✅ SHAPE CATALOG COMPLETE · ✅ `dot`
-> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 358/367
+> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 362/370
 > (2026-12-01).** All milestones M0–M8 done. The viewer routes by layout
 > engine: `dot`/unset → the pure-Scala port (the default and common case,
 > byte-exact), and the **non-`dot` engines** (`neato`/`fdp`/`sfdp`/`twopi`/
 > `circo`/`osage`/`patchwork`) → viz-js, which stays as a runtime dependency
 > because those layout algorithms are **not ported**. Full exact-string
 > gate vs `@viz-js/viz` 13.0.1 (dot_json + json0 + svg):
-> **corpus 345/353 + shipped examples 13/14 = 358/367** (2026-12-01). The
+> **corpus 348/356 + shipped examples 14/14 = 362/370** (2026-12-01). The
 > corpus diffs are 03-subgraph-cluster and 261–267, intentional
 > deferrals (their goldens are gv's own default-mode cluster corruption;
 > each file is gated byte-exact against its `newrank` twin, 03b and
 > 261b–267b, in ClusterSpec instead). The `ExamplesByteExactSpec` deferred
-> list has one entry, `layouts/manual-cellular-respiration` (a layout-X
-> gap; the app draws that example with neato). Five
+> list is empty again: `layouts/manual-cellular-respiration` closed on
+> 2026-12-01 (416, §7 entry "2026-12-01 (415–417)"). Five
 > user-reported diagrams (165–169) landed 2026-07-16 and closed FIVE
 > long-deferred subsystems: xlabels (`addXLabels`/`placeLabels`), flat-edge
 > mincross (`flat_reorder`/`flat_breakcycles`/`left2right`), per-component
@@ -718,10 +718,10 @@ enforce the deferral halves of it):
       flat edges from the edge direction after the ranking step. gv's
       `flat_edge` uses the original direction. The two can differ when the
       ranking step reverses a flat edge. This is not checked.
-  15. **Two approximations in the cluster passes.** A node outside the
-      current pass reads its median value as 0 (gv keeps the value from an
-      earlier pass). A node in a cluster that is not expanded yet reads its
-      order as 0.
+  15. **An approximation in the cluster passes.** A node in a cluster that
+      is not expanded yet reads its order as 0 (`flatMvalOf`). The other
+      half of this item is closed (417): a node outside the current pass
+      now keeps the median value of the last pass that covered it.
   16. **The `ordering` attribute.** `ordered_edges` is not ported. The port
       does not read `ordering` at all.
 
@@ -775,25 +775,36 @@ enforce the deferral halves of it):
       expands only `\N` and `\G`. The other escapes show their letter.
   The work on 414 and the call graph example (2026-12-01) found two more
   gaps:
-  27. **Parallel fast edges in the cluster passes.** In gv, two cluster
-      edges between one pair of fast nodes are one fast edge. Before an end
-      expands, `interclrep` adds their xpenalty. After one end expands,
-      `map_path` (cluster.c:75) merges them by `ED_count`: with two edges
-      the xpenalty stays 1, with three or more it is the sum. The root pass
-      of the port has this merge (414), but `rebuildAdjacency` of
-      `orderClustered` keeps one entry for each segment. A test version of
-      the first rule changed no result in 182 random cluster graphs, so it
-      is not in the code.
-  28. **Nine of 182 random cluster graphs still differ** (the generator
-      makes 3 to 6 sibling clusters, sometimes one nested pair, and random
-      edges). One differs in the ranks, eight in the order inside a rank.
-      Example (gv puts c3n0 left of c3n1 on rank 1, the port puts it
-      right): `digraph G { subgraph cluster_0 { c0n0 c0n1 } subgraph
-      cluster_1 { c1n0 c1n1 } subgraph cluster_2 { c2n0 c2n1 c2n2 }
-      subgraph cluster_3 { c3n0 c3n1 c3n2 } r0; c3n1 -> c1n0; c1n1 -> c0n0;
-      c3n0 -> c2n1; c0n1 -> c2n1; r0 -> c3n0; c0n1 -> c1n0; c2n1 -> c3n2;
-      c0n0 -> c2n1; c2n0 -> c3n1; c3n2 -> c0n0; c0n1 -> c0n0; c1n1 -> c3n2;
-      c3n0 -> c3n2; c2n0 -> r0; c2n2 -> c0n1 }`. These are not chased.
+  27. ~~**Parallel fast edges in the cluster passes.**~~ CLOSED (416): see
+      the §7 entry "2026-12-01 (415–417)". `Order.orderClustered` keeps one
+      fast edge for each pair of live ends, with gv's ED_count and
+      ED_xpenalty rules of `interclrep` and `map_path`. One approximation
+      stays: `ports_eq` of `map_path` compares the canonical ports
+      (`SegPorts`), so a port at the center of a node counts as no port.
+  28. ~~**Nine of 182 random cluster graphs still differ.**~~ CLOSED
+      (415–417): all 182 agree with gv now. The nine had three causes: the
+      node order of the NS in `rank1` (415, the four rank cases), the fast
+      edges of `map_path` (416, four order cases) and ND_mval across the
+      cluster passes (417, one order case). The §7 entry "2026-12-01
+      (415–417)" has the details.
+  29. **Random graphs with nested clusters** (a second generator: depth up
+      to 3, 0 to 2 child clusters in each cluster). Of 150 graphs without
+      parallel edges, 2 still differ from gv (before 415–417: 36). Two
+      reductions, neither one is chased:
+      - order: `digraph G { k2n0 k2n2 k7n0 k4n0 k4n1 subgraph cluster_9 {
+        k11n0 k10n0 k12n0 k9n0 } subgraph cluster_13 { k16n0 k16n1 k16n2
+        k14n0 k13n1 } k16n1 -> k12n0; k2n2 -> k16n1; k16n0 -> k4n0; k16n0
+        -> k13n1; k4n0 -> k4n1; k7n0 -> k4n0; k4n0 -> k14n0; k16n2 ->
+        k10n0; k2n0 -> k16n2; k10n0 -> k11n0; k10n0 -> k16n0; k13n1 ->
+        k4n1; k7n0 -> k9n0 }`
+      - positions only (same ranks and orders): `digraph G { k3n0 k0n2
+        subgraph cluster_5 { subgraph cluster_8 { k8n0 } subgraph
+        cluster_9 { k9n0 } k5n0 k5n1 } k12n1 k12n2 k15n1 k9n0 -> k12n1;
+        k5n1 -> k3n0; k5n0 -> k8n0; k5n1 -> k9n0; k0n2 -> k12n1; k5n0 ->
+        k12n2; k15n1 -> k12n2 }`
+      Of 100 graphs WITH parallel edges and 2-cycles, 15 differ (before:
+      35). These are not reduced. Item 23 (a 2-cycle) can be one of the
+      causes.
 
 ## 1. Goal & locked decisions
 
@@ -3622,4 +3633,69 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     the prologue and the header. gv worktree pristine after.
   graphvizJVM 1499/1499 (before: 1497/1499, 414 failed in
   `CorpusByteExactSpec` and `DifferentialSpec`).
+- **2026-12-01 (415–417)** — **The nine random cluster graphs of §0 item 28
+  agree with gv; corpus 348/356, total gate 362/370.** Three causes, found
+  with the instrumented gv (§2.5: probes in `rank1`, in `mincross_clust`
+  after `expand_cluster`, and in `flat_mval`).
+  - **415-cluster-rank-tie** (the four rank cases). A cycle across three
+    clusters gives several rank sets with the same NS cost (35 in 415), so
+    the order of the NS input decides. `rank1` (rank.c:373) runs the NS on
+    each component, and GD_nlist is the component list of `decompose`: the
+    nodes in the order of the walk, with the slack nodes of `interclust1`
+    where the walk finds them. `init_graph`, `init_rank` and
+    `feasible_tree` walk that list. The port gave the NS the UF roots in
+    node order, then all the slack nodes. Fix: `Rank.rankedDot1` runs
+    `NetworkSimplex.solve` on each list of `fg.decompose`. gv puts c3n0 on
+    rank 3, and the port put it on rank 0. `rankedGlobal` keeps
+    `solvePerComponent`. One of the four (rnd7_52) also needs 416.
+  - **416-cluster-edge-count** (four order cases, and the shipped example
+    `layouts/manual-cellular-respiration`, which is out of `deferred` now).
+    A one-rank edge with an end in a cluster is one fast edge in gv.
+    `interclrep` merges such edges into the fast edge of their leader pair
+    (414 did this for the collapsed pass only). When a cluster expands,
+    `map_path` (cluster.c:75) moves each edge of a fast edge F to its new
+    pair of live ends, in the interclexp order. While ED_count(F) > 1, the
+    edge makes a new fast edge (and ED_count(F) − 1), or `merge_oneway`
+    adds its xpenalty to the fast edge of its pair. When ED_count(F) is 1,
+    the edge makes a new fast edge, or it adds 1 to the ED_count of the
+    fast edge of its pair, and the xpenalty stays. In 416, the probe after
+    the expansion of cluster_1 shows `c1n1 -> cluster_2 (count 2,
+    xpenalty 1)`. `rebuildAdjacency` made one entry for each segment, so
+    the medians of c1n1 read [cluster_2, cluster_2, cluster_3] (the median
+    is cluster_2), and gv reads [cluster_2, cluster_3] (the mean). Thus the
+    port put c1n1 left of c1n0. Fix: `Order.orderClustered` keeps a `FastE`
+    record (the pair, ED_count, ED_xpenalty, the ports) for each such
+    edge. `createFEs` is `interclrep` for the class2 of one graph,
+    `splitFEs` is `map_path` in the interclexp order and then
+    `remove_rankleaders`, and `rebuildAdjacency` adds one entry for each
+    live record. The ports of a record follow `virtual_edge`: an end at a
+    rankleader has no port. This closes §0 item 27.
+  - **417-cluster-flat-mval** (one order case). The flat edge c2n0 -> c3n1
+    goes between two clusters. In the passes of cluster_3,
+    `flat_mval(c3n1)` reads ND_mval(c2n0), and the probe shows −1: the
+    passes of cluster_2 set it (c2n0 has no fast edge). So gv does not move
+    c3n1. The port made a new `Mval` for each pass and read 0, so c3n1 got
+    the value 1 and went left of c3n0. Fix: the cluster passes and
+    ReMincross share one `Mval` (`mvalG`). It starts with the values that
+    the root pass left (`FlatSink.mval`), and `rebuildAdjacency` gives each
+    value to the new record of its node. This closes one half of §0 item
+    15.
+  - **Fuzz check**: the 182 graphs of item 28: 9 differ at `6011c3bc`, 0
+    now. A new set of 300 graphs from the same generator (seeds 23, 29,
+    31): 10 differ at `6011c3bc`, 0 now. A second generator with nested
+    clusters (depth up to 3): 150 graphs without parallel edges, 36 → 2;
+    100 graphs with parallel edges and 2-cycles, 35 → 15. In each set, no
+    graph that agreed before differs now. Each case was reduced two times:
+    at `6011c3bc`, and with only the fix of its own cause taken out. The
+    two reductions are the same. Each new corpus case fails in
+    `CorpusByteExactSpec` without its own fix, and passes with it. The
+    graphs that still differ are §0 item 29.
+  - **Tools**: the reducer keeps the class of the difference (RANK: a rank
+    differs; ORDER: the same ranks, an order in a rank differs; POS: the
+    same ranks and orders, a position differs). With a rank index for each
+    node, four of the nine differ in the ranks (item 28 said one). The
+    build used the bison shim of the 414 entry. gv worktree pristine
+    after.
+  graphvizJVM 1507/1507 (at `6011c3bc` the three new cases fail in
+  `CorpusByteExactSpec`), viewer 1478/1478.
 - _(append dated entries as milestones land)_

@@ -1,0 +1,16 @@
+// A 1-minimal reduction of a random graph with sibling clusters. cluster_2 has two
+// components, and the cycle c2n0 -> c4n0 -> c3n0 -> c2n0 crosses three clusters.
+// Its back edge can be at two places with the same NS cost. gv puts c3n0 on rank
+// 3; the port put it on rank 0. Cause: rank1 gives the NS each component in the
+// order of decompose, with the slack nodes of interclust1 in that list.
+digraph G {
+  c0n0
+  subgraph cluster_2 { c2n0 c2n1 }
+  c3n0
+  subgraph cluster_4 { c4n0 }
+  c0n0 -> c2n0
+  c2n1 -> c4n0
+  c4n0 -> c3n0
+  c3n0 -> c2n0
+  c2n0 -> c4n0
+}

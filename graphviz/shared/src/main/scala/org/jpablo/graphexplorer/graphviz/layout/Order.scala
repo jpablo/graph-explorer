@@ -319,7 +319,7 @@ object Order:
             (if e.tailPort.isDefined then Iterator(LayoutNode.Real(e.tail): LayoutNode) else Iterator.empty) ++
               (if e.headPort.isDefined then Iterator(LayoutNode.Real(e.head): LayoutNode) else Iterator.empty)
           }.toSet
-        orderClustered(g, out, in, rankOf, flip, segs.toVector,
+        orderClustered(g, out, in, rankOf, flip, segs.toVector, segOwn.toVector,
           (t, h) => segXpen.getOrElse((t, h), 1L),
           (t, h) => segPortsMap.getOrElse((t, h), SegPorts.default),
           portedC.contains, flatPairs)
@@ -513,13 +513,16 @@ object Order:
     * ND_flat_out, ND_flat_in and ED_weight after each `flat_rev`. `low` is
     * ND_low (the `flatindex` of `flat_breakcycles`). `mx` is
     * `GD_rank(root)[r].flat`. Each component writes its own matrices, so a
-    * rank keeps the matrix of the LAST component that made one there. */
+    * rank keeps the matrix of the LAST component that made one there. `mval`
+    * is ND_mval as the last `medians` or `flat_mval` of the root pass left
+    * it. */
   private final class FlatSink[N]:
-    val out = mutable.HashMap.empty[N, mutable.ArrayBuffer[N]]
-    val in  = mutable.HashMap.empty[N, mutable.ArrayBuffer[N]]
-    val wt  = mutable.HashMap.empty[(N, N), Double]
-    val low = mutable.HashMap.empty[N, Int]
-    val mx  = mutable.HashMap.empty[Int, mutable.HashSet[(Int, Int)]]
+    val out  = mutable.HashMap.empty[N, mutable.ArrayBuffer[N]]
+    val in   = mutable.HashMap.empty[N, mutable.ArrayBuffer[N]]
+    val wt   = mutable.HashMap.empty[(N, N), Double]
+    val low  = mutable.HashMap.empty[N, Int]
+    val mx   = mutable.HashMap.empty[Int, mutable.HashSet[(Int, Int)]]
+    val mval = mutable.HashMap.empty[N, Double]
 
   /** Counts the weighted crossings between two adjacent ranks: gv `rcross`
     * without the `local_cross` term. `add` takes each segment (the order of
@@ -649,6 +652,9 @@ object Order:
         * order, per out-edge by (head seq, idx), then rank-ascending within a
         * chain) — the order gv's `class2` creates its virtual edges in. */
       segsInOrder: Vector[(LayoutNode, LayoutNode)],
+      /** The index of the original (non-loop) edge of each segment, in the
+        * order of `segsInOrder`. */
+      segOwner: Vector[Int],
       /** `ED_xpenalty` per segment, and the port data — the cluster-interior
         * and ReMincross passes count crossings over the whole root graph with
         * gv's `ncross`, so they need the same weights and `local_cross` port
@@ -1051,7 +1057,131 @@ object Order:
         if i < p.length then skNode(p(i), endRk(ix)) else endNd(ix)
     def skeletonLive(ci: Int): Boolean =
       !expanded(ci) && { val p = cinfos(ci).parent; p < 0 || expanded(p) }
+
+    // ── the fast edges of the one-rank cluster edges ──────────────────────
+    // A segment with two real ends and an end in a cluster is one fast edge
+    // in gv, and gv keeps one fast edge for each pair of live ends:
+    //  - `interclrep` (class2.c:112), in the class2 of the deepest cluster
+    //    that holds the two ends (or of the root), merges each such edge
+    //    into the fast edge of its leader pair (`merge_chain`: ED_count + 1,
+    //    ED_xpenalty + the xpenalty of the edge).
+    //  - `map_path` (cluster.c:75), in the interclexp of each cluster that
+    //    expands, moves each edge of that fast edge F to the new pair of
+    //    live ends, in the interclexp order. While ED_count(F) > 1, an edge
+    //    makes a new fast edge (and ED_count(F) − 1), or `merge_oneway` adds
+    //    it to the fast edge of the new pair (ED_xpenalty + the xpenalty of
+    //    the edge, F keeps its count). When ED_count(F) is 1, an edge makes
+    //    a new fast edge, or it adds 1 to the ED_count of the fast edge of
+    //    the new pair, and the xpenalty stays.
+    //  - `remove_rankleaders` deletes F.
+    // So two edges that go to one new pair give ONE fast edge with xpenalty
+    // 1, and three or more give one fast edge with the sum. A median reads
+    // the node of the pair once, and a crossing counts once.
+    // Approximation: `ports_eq` of map_path compares the canonical ports
+    // (SegPorts) of the segment with those of the fast edge, and an end at
+    // a rankleader has no port. A port at the center is not told apart from
+    // no port.
+    final class FastE(val t: CNode, val h: CNode, var count: Int, var xpen: Long, val ports: SegPorts):
+      var live = true
+    val segFE    = new Array[FastE](nSegs)
+    val feByPair = mutable.HashMap.empty[(CNode, CNode), FastE]
+    /** The graph whose class2 makes the fast edge of segment i: the deepest
+      * cluster that holds its two ends, or -1 for the root. -2 when the
+      * segment is not a one-rank cluster edge (a chain segment, or two ends
+      * that are direct members of one graph). */
+    val feLevel: Array[Int] = Array.tabulate(nSegs) { i =>
+      val (t, h) = segArr(i)
+      (t, h) match
+        case (_: LayoutNode.Real, _: LayoutNode.Real) =>
+          val a = endCl(2 * i); val b = endCl(2 * i + 1)
+          val lvl =
+            if a < 0 || b < 0 then -1
+            else pathOf(a).zip(pathOf(b)).takeWhile((x, y) => x == y).lastOption.fold(-1)(_._1)
+          if a == lvl && b == lvl then -2 else lvl
+        case _ => -2
+    }
+    def isLeader(x: CNode): Boolean = x match
+      case CNode.Sk(_, _) => true
+      case _              => false
+    /** A new fast edge for segment i between `t` and `h` (virtual_edge: an
+      * end at a rankleader has no port). */
+    def newFE(t: CNode, h: CNode, i: Int): FastE =
+      val p0 = segP(i)
+      val p  =
+        if !isLeader(t) && !isLeader(h) then p0
+        else SegPorts(if isLeader(t) then 0.0 else p0.tailPX, if isLeader(t) then 0 else p0.tailOrd,
+                      if isLeader(h) then 0.0 else p0.headPX, if isLeader(h) then 0 else p0.headOrd)
+      val f = FastE(t, h, 1, segW(i), p)
+      if !feByPair.contains((t, h)) then feByPair((t, h)) = f
+      f
+    /** interclrep for the class2 of graph `lvl` (-1 is the root), in the
+      * class2 order. `find_fast_edge` does not compare ports here. */
+    def createFEs(lvl: Int): Unit =
+      var i = 0
+      while i < nSegs do
+        if feLevel(i) == lvl then
+          val lt = liveEnd(2 * i); val lh = liveEnd(2 * i + 1)
+          feByPair.get((lt, lh)) match
+            case Some(f) => f.count += 1; f.xpen += segW(i); segFE(i) = f
+            case None    => segFE(i) = newFE(lt, lh, i)
+        i += 1
+    createFEs(-1)
+    // The segment of each one-rank cluster edge, by original edge index.
+    val feSegOfEdge: Map[Int, Int] =
+      (0 until nSegs).iterator.filter(feLevel(_) >= -1).map(i => segOwner(i) -> i).toMap
+    // The original (non-loop) edges at each node in cgraph order: the
+    // out-edges by (head seq, edge seq), the in-edges by (tail seq, edge seq).
+    val nodeSeqC: Map[String, Int] = g.nodes.iterator.map(_.id).zipWithIndex.toMap
+    val origOut: Map[String, Vector[Int]] = vOrigEnds.indices.toVector.groupBy(j => vOrigEnds(j)._1)
+      .map((n, js) => n -> js.sortBy(j => (nodeSeqC.getOrElse(vOrigEnds(j)._2, Int.MaxValue), j)))
+    val origIn: Map[String, Vector[Int]] = vOrigEnds.indices.toVector.groupBy(j => vOrigEnds(j)._2)
+      .map((n, js) => n -> js.sortBy(j => (nodeSeqC.getOrElse(vOrigEnds(j)._1, Int.MaxValue), j)))
+    /** `map_path` for the fast edge of segment i, after its cluster expanded. */
+    def mapPathFE(i: Int): Unit =
+      val f    = segFE(i)
+      val from = liveEnd(2 * i); val to = liveEnd(2 * i + 1)
+      if !(f.t == from && f.h == to) then
+        val ex = feByPair.get((from, to)).filter(e => e.live && e.ports == segP(i))
+        if f.count > 1 then
+          ex match
+            case Some(e) => e.count += 1; e.xpen += segW(i); segFE(i) = e // merge_oneway
+            case None    => segFE(i) = newFE(from, to, i); f.count -= 1
+        else
+          ex match
+            case Some(e) => e.count += 1; segFE(i) = e
+            case None    => segFE(i) = newFE(from, to, i)
+    /** interclexp(K) for the fast edges, then remove_rankleaders(K): each
+      * node of K (nested members too) in node order walks its edges of the
+      * root (out-edges, then in-edges) that have an end outside K. */
+    def splitFEs(k: Int): Unit =
+      def insideK(id: String): Boolean =
+        val c = clustOf.getOrElse(id, -1)
+        c >= 0 && inside(c, k)
+      g.nodes.foreach { n =>
+        if insideK(n.id) then
+          origOut.getOrElse(n.id, Vector.empty).foreach { j =>
+            if !insideK(vOrigEnds(j)._2) then feSegOfEdge.get(j).foreach(i => if segFE(i) != null then mapPathFE(i))
+          }
+          origIn.getOrElse(n.id, Vector.empty).foreach { j =>
+            if !insideK(vOrigEnds(j)._1) then feSegOfEdge.get(j).foreach(i => if segFE(i) != null then mapPathFE(i))
+          }
+      }
+      def ofK(x: CNode): Boolean = x match
+        case CNode.Sk(c, _) => c == k
+        case _              => false
+      val dead = feByPair.valuesIterator.filter(f => ofK(f.t) || ofK(f.h)).toVector
+      dead.foreach { f => f.live = false; feByPair.remove((f.t, f.h)) }
+      // A pair can hold a second fast edge (other ports): it takes the place.
+      var i = 0
+      while i < nSegs do
+        val f = segFE(i)
+        if f != null && f.live && !feByPair.contains((f.t, f.h)) then feByPair((f.t, f.h)) = f
+        i += 1
+
     def rebuildAdjacency(): Unit =
+      // ND_mval stays on the node: the new record takes it from the old one.
+      val keepMv = mutable.ArrayBuffer.empty[(CNode, Double, AnyRef)]
+      hAdj.foreach((x, a) => if a.mvOwner != null then keepMv += ((x, a.mv, a.mvOwner)))
       hAdj.valuesIterator.foreach(_.live = false)
       hAdj.clear()
       def touch(x: CNode): CAdj = hAdj.getOrElseUpdate(x, CAdj())
@@ -1065,6 +1195,8 @@ object Order:
             ra.addOut(b, rb, 1000L, SegPorts.default); rb.addIn(a, ra, 1000L, SegPorts.default)
           }
       }
+      // A fast edge of a one-rank cluster edge goes in at its first segment.
+      val feDone = mutable.HashSet.empty[FastE]
       var i = 0
       while i < nSegs do
         val lt = liveEnd(2 * i); val lh = liveEnd(2 * i + 1)
@@ -1072,7 +1204,13 @@ object Order:
         val collapsedIntra = (lt, lh) match
           case (CNode.Sk(c1, _), CNode.Sk(c2, _)) => c1 == c2
           case _                                  => false
-        if !collapsedIntra && lt != lh then
+        val f = segFE(i)
+        if f != null then
+          if !f.live then sys.error(s"Order: segment ${segArr(i)} has a deleted fast edge")
+          if !collapsedIntra && feDone.add(f) then
+            val ra = touch(f.t); val rb = touch(f.h)
+            ra.addOut(f.h, rb, f.xpen, f.ports); rb.addIn(f.t, ra, f.xpen, f.ports)
+        else if !collapsedIntra && lt != lh then
           val ra = touch(lt); val rb = touch(lh)
           // The weight and the ports belong to the (tail, head) pair, and
           // the FIRST edge of the pair gives them. A pair has an edge
@@ -1083,6 +1221,9 @@ object Order:
             if k < ra.out.length then (ra.outW(k), ra.outP(k)) else (segW(i), segP(i))
           ra.addOut(lh, rb, w, p); rb.addIn(lt, ra, w, p)
         i += 1
+      keepMv.foreach { (x, v, o) =>
+        hAdj.get(x).foreach { a => a.mv = v; a.mvOwner = o }
+      }
     rebuildAdjacency()
     val emptyRow = mutable.ArrayBuffer.empty[CNode]
     val emptyAdj = CAdj() // never changed: a node with no entry reads it
@@ -1132,6 +1273,14 @@ object Order:
         val a = adjOf(x)
         if a eq emptyAdj then other(x) = v
         else { a.mvOwner = this; a.mv = v }
+    // ND_mval is a field of the node, so the passes after the root pass
+    // share one Mval. It starts with the values that the root pass left.
+    // A cluster pass sets the values of its own slice only, and `flat_mval`
+    // of a node in the slice can read a flat neighbour outside it: that
+    // neighbour has the value of the last pass that covered it (0 when no
+    // pass did, as calloc gives).
+    val mvalG = Mval()
+    rootSink.mval.foreach((x, v) => mvalG(x) = v)
     def out(x: CNode): mutable.ArrayBuffer[CNode] = adjOf(x).out
     def in(x: CNode): mutable.ArrayBuffer[CNode]  = adjOf(x).in
     def portedC(x: CNode): Boolean = x match
@@ -1214,9 +1363,10 @@ object Order:
       * its lowest-order flat-out head. Returns true when it could not (⇒
       * `hasfixed`, which stops `reorder` shrinking its window).
       *
-      * `mvalOf` reads 0.0 for a node this pass never touched — gv's ND_mval is
-      * calloc'd, and a cluster's own `medians` only walks its OWN slice, so a
-      * flat neighbour outside the cluster still carries that zero. */
+      * A cluster's own `medians` only walks its OWN slice, so a flat
+      * neighbour outside the cluster has the value of the last pass that
+      * covered it (see `mvalG`), or 0.0 when no pass did (gv's ND_mval is
+      * calloc'd). */
     def flatMvalOf(mval: Mval, n: CNode): Boolean =
       def mvalOf(x: CNode): Double = mval.getOrElse(x, 0.0)
       // `ordOf` tolerates a flat neighbour that is not installed right now:
@@ -1262,6 +1412,8 @@ object Order:
         else rb ++= repl
       }
       expanded(ci) = true
+      createFEs(ci) // class2(subg)
+      splitFEs(ci)  // interclexp(subg), remove_rankleaders(subg)
       rebuildAdjacency()
       reindex()
       // class2(subg): a flat edge between two DIRECT members of ci is a flat
@@ -1544,7 +1696,7 @@ object Order:
           case None    => false
           case Some(m) => m.contains((ndLow.getOrElse(v, -1), ndLow.getOrElse(w, -1)))
 
-      val mval = Mval()
+      val mval = mvalG
       def medians(r0: Int, r1: Int): Boolean =
         val (from, until) = slice(r0)
         val rb = rows(r0)
@@ -1745,7 +1897,7 @@ object Order:
       def exchange(r: Int, i: Int, j: Int): Unit =
         val rb = rows(r); val a = rb(i); val b = rb(j)
         rb(i) = b; rb(j) = a; gpos(a) = j; gpos(b) = i
-      val mval = Mval()
+      val mval = mvalG
       def medians(r0: Int, r1: Int): Boolean =
         rows.getOrElse(r0, mutable.ArrayBuffer.empty).foreach { n =>
           // VAL(node, port) = MC_SCALE*ND_order + port.order, and C INTEGER
@@ -2427,6 +2579,7 @@ object Order:
         s.wt ++= flWt
         s.low ++= flatIdx
         flatMx.foreach((r, m) => s.mx(r) = m)
+        s.mval ++= mval
       }
       (snapshot(), bestCross)
 
