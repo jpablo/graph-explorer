@@ -5,10 +5,10 @@ import org.jpablo.graphexplorer.gxcore.command.SourceCommand
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Rankdir
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.graph.{RankAlignment, RankPlacement, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.{GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState}
-import org.jpablo.graphexplorer.viewer.widgets.{Action, IconButtonTitled, QuietAction, Toggle}
+import org.jpablo.graphexplorer.viewer.widgets.{Action, IconButtonTitled, QuietAction, SelectBox, SelectVariant, Toggle}
 
 import scala.scalajs.js
 
@@ -18,7 +18,8 @@ private def LayoutAlignments(
     nodeLabel:   (ViewerGraph, NodeId) => String,
     nodeMatches: (ViewerGraph, NodeId, String) => Boolean
 ): Div =
-  val active = state.selectedRankAlignment
+  val active       = state.selectedRankAlignment
+  val newPlacement = Var[RankPlacement](RankPlacement.Same)
   val selectedNodes = state.selection.signal.combineWithFn(state.fullGraph): (selection, graph) =>
     selection.classify.nodes intersect graph.nodeIds
   val canEdit = state.sourceLocked.combineWithFn(state.loadStatus.signal): (locked, status) =>
@@ -30,32 +31,62 @@ private def LayoutAlignments(
   def selectedNow(graph: ViewerGraph): Set[NodeId] =
     state.selection.now().classify.nodes intersect graph.nodeIds
 
-  def focusAlignment(command: SourceCommand, members: Set[NodeId], preferred: Option[GroupId]): Unit =
+  def placementLabel(placement: RankPlacement): String = placement match
+    case RankPlacement.Same  => "Same rank"
+    case RankPlacement.First => "First rank"
+    case RankPlacement.Last  => "Last rank"
+
+  def placementPicker(
+      name:        String,
+      current:     Signal[RankPlacement],
+      memberCount: Int = Int.MaxValue
+  )(pick: RankPlacement => Unit) =
+    SelectBox(
+      SelectVariant.xs,
+      cls        := "w-auto",
+      aria.label := name,
+      disabled <-- canEdit.not,
+      RankPlacement.values.toSeq.map: placement =>
+        option(value := placement.toString, disabled := (memberCount < placement.minimumMembers), placementLabel(placement)),
+      controlled(
+        value <-- current.map(_.toString),
+        onChange.mapToValue --> (key => RankPlacement.values.find(_.toString == key).foreach(pick))
+      )
+    )
+
+  def focusAlignment(command: SourceCommand, expected: RankAlignment, preferred: Option[GroupId]): Unit =
     state.runSourceCommand(
       command,
       (before, after) =>
-        val alignments = after.sameRankAlignments
-        val focus = preferred.filter(alignments.contains).orElse:
+        val alignments = after.rankAlignments
+        val focus = preferred.filter(id => alignments.get(id).contains(expected)).orElse:
           alignments.iterator.collectFirst {
-            case (id, nodes) if nodes == members && !before.sameRankAlignments.contains(id) => id
+            case (id, alignment) if alignment == expected && !before.rankAlignments.get(id).contains(alignment) => id
           }
         active.set(focus)
     )
 
   def create(): Unit =
-    val graph = state.fullGraphNow()
-    val nodes = selectedNow(graph)
-    graph.sameRankAlignments.toVector.sortBy(_._1.value).find((_, members) => nodes.subsetOf(members)) match
+    val graph     = state.fullGraphNow()
+    val nodes     = selectedNow(graph)
+    val placement = newPlacement.now()
+    graph.rankAlignments.toVector.sortBy(_._1.value).find { (_, alignment) =>
+      alignment.placement == placement && nodes.subsetOf(alignment.members)
+    } match
       case Some((id, _)) => active.set(Some(id))
-      case None          => focusAlignment(SourceCommand.CreateRankAlignment(nodes), nodes, None)
+      case None          => focusAlignment(SourceCommand.CreateRankAlignment(nodes, placement), RankAlignment(placement, nodes), None)
 
-  def edit(graph: ViewerGraph, id: GroupId, members: Vector[NodeId]): Div =
-    val current       = members.toSet
-    val additions     = selectedNodes.map(_ -- current)
-    val usedElsewhere = graph.sameRankAlignments.iterator.filter(_._1 != id).flatMap(_._2).toSet
+  def edit(graph: ViewerGraph, id: GroupId, alignment: RankAlignment, members: Vector[NodeId]): Div =
+    val additions     = selectedNodes.map(_ -- alignment.members)
+    val usedElsewhere = graph.rankAlignments.iterator.filter(_._1 != id).flatMap(_._2.members).toSet
     div(
       cls := "el-alignment-detail",
-      p(cls := "opacity-65 text-xs", child.text <-- axis.map(a => s"Same $a")),
+      label(
+        cls := "flex items-center gap-1.5 text-xs",
+        "Placement",
+        placementPicker("Alignment placement", Val(alignment.placement), members.size): placement =>
+          focusAlignment(SourceCommand.SetRankAlignmentPlacement(id, placement), alignment.copy(placement = placement), Some(id))
+      ),
       ul(
         cls        := "el-alignment-members",
         aria.label := "Alignment members",
@@ -73,11 +104,16 @@ private def LayoutAlignments(
             IconButtonTitled(
               "bi-x",
               s"Remove $name from alignment",
-              cls   := "danger",
-              title := (if members.size == 2 then "Remove this alignment" else s"Remove $name from alignment"),
+              cls := "danger",
+              title := (if members.size <= alignment.placement.minimumMembers then "Remove this alignment"
+                        else s"Remove $name from alignment"),
               disabled <-- canEdit.not
             ) {
-              focusAlignment(SourceCommand.RemoveRankAlignmentMember(id, node), current - node, Some(id))
+              focusAlignment(
+                SourceCommand.RemoveRankAlignmentMember(id, node),
+                alignment.copy(members = alignment.members - node),
+                Some(id)
+              )
             }
           )
       ),
@@ -92,8 +128,8 @@ private def LayoutAlignments(
             if nodes.exists(usedElsewhere.contains) then "Move the selected nodes from their current alignments"
             else "Add the selected nodes to this alignment",
           onClick --> { _ =>
-            val nodes = selectedNow(state.fullGraphNow()) -- current
-            focusAlignment(SourceCommand.MoveToRankAlignment(id, nodes), current ++ nodes, Some(id))
+            val nodes = selectedNow(state.fullGraphNow()) -- alignment.members
+            focusAlignment(SourceCommand.MoveToRankAlignment(id, nodes), alignment.copy(members = alignment.members ++ nodes), Some(id))
           }
         ),
         QuietAction(
@@ -110,15 +146,19 @@ private def LayoutAlignments(
   def rows(graph: ViewerGraph, query: String): Seq[Div] =
     val nodeOrder = graph.nodes.keysIterator.zipWithIndex.toMap
     val text      = query.trim.toLowerCase
-    val alignments = graph.sameRankAlignments.toVector
-      .sortBy { (id, members) => (members.iterator.map(nodeOrder).minOption.getOrElse(Int.MaxValue), id.value) }
-    val matching = alignments.flatMap: (id, memberIds) =>
-      val members = memberIds.toVector.sortBy(nodeOrder)
+    val alignments = graph.rankAlignments.toVector
+      .sortBy { (id, alignment) => (alignment.members.iterator.map(nodeOrder).minOption.getOrElse(Int.MaxValue), id.value) }
+    val matching = alignments.flatMap: (id, alignment) =>
+      val members = alignment.members.toVector.sortBy(nodeOrder)
       val label   = LabelSummary.short(graph.groups(id).label.toString)
       val name    = if label.nonEmpty then label else members.headOption.map(nodeLabel(graph, _)).getOrElse("Empty alignment")
       val count   = if members.size == 1 then "1 node" else s"${members.size} nodes"
+      val summary = alignment.placement match
+        case RankPlacement.Same  => count
+        case RankPlacement.First => s"First · $count"
+        case RankPlacement.Last  => s"Last · $count"
       Option.when(text.isEmpty || name.toLowerCase.contains(text) || id.value.toLowerCase.contains(text) ||
-        memberIds.exists(nodeMatches(graph, _, query))):
+        placementLabel(alignment.placement).toLowerCase.contains(text) || alignment.members.exists(nodeMatches(graph, _, query))):
         val expanded = active.signal.map(_.contains(id)).distinct
         div(
           button(
@@ -132,16 +172,16 @@ private def LayoutAlignments(
               i(cls <-- axis.map(a => if a == "row" then "bi bi-distribute-vertical" else "bi bi-distribute-horizontal"))
             ),
             span(cls := "el-alignment-label", title := name, name),
-            span(cls := "el-id ml-auto shrink-0", count),
+            span(cls := "el-id ml-auto shrink-0", summary),
             onClick --> (_ => active.update(a => if a.contains(id) then None else Some(id)))
           ),
-          child.maybe <-- expanded.map(open => Option.when(open)(edit(graph, id, members)))
+          child.maybe <-- expanded.map(open => Option.when(open)(edit(graph, id, alignment, members)))
         )
     if matching.nonEmpty then matching
     else
       Seq(div(
         cls := "px-1.5 py-2 text-xs opacity-65",
-        if text.nonEmpty then "No matching alignments." else "Select at least two nodes to add an alignment."
+        if text.nonEmpty then "No matching alignments." else "Select nodes to add a rank alignment."
       ))
 
   div(
@@ -155,13 +195,13 @@ private def LayoutAlignments(
             span(
               cls := "font-semibold",
               "Alignments ",
-              small(cls := "opacity-65", child.text <-- state.fullGraph.map(_.sameRankAlignments.size.toString))
+              small(cls := "opacity-65", child.text <-- state.fullGraph.map(_.rankAlignments.size.toString))
             ),
             label(
               cls   := "flex items-center gap-1.5 text-xs",
-              title := "Show guides in the Graphviz dot layout",
-              Toggle(state.showLayoutGuides, disabled <-- state.rankGuidesAvailable.not),
-              "Show guides"
+              title := "Show rank guides and invisible elements",
+              Toggle(state.showXRay, disabled <-- state.xRayAvailable.not),
+              "X-ray"
             )
           ),
           div(
@@ -169,15 +209,22 @@ private def LayoutAlignments(
             children <-- state.fullGraph.combineWithFn(filter)(rows)
           ),
           div(
-            cls := "el-footer flex-none flex items-center justify-end",
+            cls := "el-footer flex-none flex flex-wrap items-center justify-end gap-1.5",
+            placementPicker("New alignment placement", newPlacement.signal)(newPlacement.set),
             Action(
-              child.text <-- axis.map(a => s"Keep in same $a"),
-              title := "Select at least two nodes to add an alignment",
-              disabled <-- canEdit.combineWithFn(selectedNodes)((edit, nodes) => !edit || nodes.size < 2),
+              child.text <-- newPlacement.signal.combineWithFn(axis):
+                case (RankPlacement.Same, a)  => s"Keep in same $a"
+                case (RankPlacement.First, _) => "Keep in first rank"
+                case (RankPlacement.Last, _)  => "Keep in last rank",
+              title <-- newPlacement.signal.map: placement =>
+                if placement.minimumMembers == 1 then "Select at least one node" else "Select at least two nodes",
+              disabled <-- canEdit.combineWithFn(selectedNodes, newPlacement.signal)((edit, nodes, p) =>
+                !edit || nodes.size < p.minimumMembers
+              ),
               onClick --> (_ => create())
             )
           )
         )
       case _ =>
-        div(cls := "px-1.5 py-2 text-xs opacity-65", "Same-rank alignments are available in DOT.")
+        div(cls := "px-1.5 py-2 text-xs opacity-65", "Rank alignments and X-ray are available in DOT.")
   )

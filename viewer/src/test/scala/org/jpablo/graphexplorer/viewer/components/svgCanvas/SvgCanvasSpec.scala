@@ -142,3 +142,36 @@ class SvgCanvasSpec extends FunSuite with TestHelpers with LoggedChecks with Can
     .transform: outcome =>
       sizes.parentNode.removeChild(sizes)
       outcome
+
+  for (splines, command) <- List("spline" -> " C ", "none" -> " L ") do
+    test(s"X-ray shows invisible elements and single-node ranks with splines=$splines"):
+      val source =
+        s"""digraph {
+           |  rankdir=LR; splines=$splines;
+           |  subgraph cluster_space {
+           |    style=invis;
+           |    a -> spacer;
+           |    spacer [shape=box, style="filled,invis"];
+           |  }
+           |  start -> a;
+           |  spacer -> b [style=invis];
+           |  b -> finish;
+           |  { rank=min; start; }
+           |  { rank=max; finish; }
+           |}""".stripMargin
+      withCanvas(source, NodeId("start")): canvas =>
+        val svg = canvas.svg
+        assertEquals(svg.querySelectorAll(".gx-xray-guides, .gx-rank-guides").length, 0)
+        canvas.state.showXRay.set(true)
+        afterMicrotasks:
+          assert(canvas.svg eq svg)
+          assertEquals(svg.querySelectorAll(".gx-xray-node").length, 1)
+          assertEquals(svg.querySelectorAll(".gx-xray-cluster").length, 1)
+          assertEquals(svg.querySelectorAll(".gx-xray-arrow").length, 1)
+          assert(svg.querySelector(".gx-xray-arrow").getAttribute("d").contains(command))
+          assertEquals(svg.querySelectorAll(".gx-rank-guide-line").length, 2)
+          canvas.state.showXRay.set(false)
+        .flatMap: _ =>
+          afterMicrotasks:
+            assert(canvas.svg eq svg)
+            assertEquals(svg.querySelectorAll(".gx-xray-guides, .gx-rank-guides").length, 0)

@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.gxcore.command
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{RankAlignment, RankPlacement, ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 
 import scala.collection.immutable.VectorMap
@@ -92,6 +92,19 @@ class SourceCommandsSpec extends FunSuite:
       Set[GroupMemberId](NodeId("a"), NodeId("b"))
     )
     assert(viaCommand.elements.groups.contains(GroupId("g1")), "the move did not touch the empty g1, so it must stay")
+
+  test("rank placement commands accept one node for first or last and require two for same rank"):
+    val a = NodeId("a")
+    val b = NodeId("b")
+    assert(run(SourceCommand.CreateRankAlignment(Set(a))).isLeft)
+    val first = updated(SourceCommand.CreateRankAlignment(Set(a), RankPlacement.First))
+    val id    = first.rankAlignments.keys.head
+    assertEquals(first.rankAlignments(id), RankAlignment(RankPlacement.First, Set(a)))
+    assert(run(SourceCommand.SetRankAlignmentPlacement(id, RankPlacement.Same), first).isLeft)
+    val last = updated(SourceCommand.SetRankAlignmentPlacement(id, RankPlacement.Last), first)
+    val two  = updated(SourceCommand.MoveToRankAlignment(id, Set(b)), last)
+    val one  = updated(SourceCommand.RemoveRankAlignmentMember(id, b), two)
+    assertEquals(one.rankAlignments, Map(id -> RankAlignment(RankPlacement.Last, Set(a))))
 
   // ---------------------------------------------------------------- queries
 

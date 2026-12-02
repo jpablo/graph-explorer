@@ -1524,6 +1524,21 @@ svg {
           stroke-dasharray: 4 4;
         }
       }
+      .gx-xray-guides {
+        opacity: 0.8;
+
+        rect, path {
+          fill: none;
+          stroke: var(--gx-rank-guide);
+          stroke-width: 1.4px;
+          stroke-dasharray: 4 4;
+          vector-effect: non-scaling-stroke;
+        }
+
+        .gx-xray-cluster {
+          stroke-dasharray: 8 4;
+        }
+      }
       width: 100%;
 
       -webkit-user-select: none;

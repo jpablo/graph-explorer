@@ -66,7 +66,8 @@ object SourceCommands:
       case SourceCommand.ResetAttributes(targets)                   => targets
       case SourceCommand.Group(targets, _)                          => targets
       case SourceCommand.Ungroup(targets)                           => targets
-      case SourceCommand.CreateRankAlignment(nodes)                 => nodes.map(identity[ElementId])
+      case SourceCommand.CreateRankAlignment(nodes, _)              => nodes.map(identity[ElementId])
+      case SourceCommand.SetRankAlignmentPlacement(alignment, _)    => Set(alignment)
       case SourceCommand.MoveToRankAlignment(alignment, nodes)      => nodes.map(identity[ElementId]) + alignment
       case SourceCommand.RemoveRankAlignmentMember(alignment, node) => Set(alignment, node)
       case SourceCommand.RemoveRankAlignment(alignment)             => Set(alignment)
@@ -117,22 +118,31 @@ object SourceCommands:
       case SourceCommand.Ungroup(targets) =>
         Right(SourceResult.Updated(graph.ungroupSelection(ElementIds(targets))))
 
-      case SourceCommand.CreateRankAlignment(nodes) =>
-        if nodes.size < 2 then Left(CommandError.NotApplicable(command.name, "Select at least two nodes."))
-        else Right(SourceResult.Updated(graph.moveToRankAlignment(None, nodes)))
+      case SourceCommand.CreateRankAlignment(nodes, placement) =>
+        if nodes.size < placement.minimumMembers then
+          val required = if placement.minimumMembers == 1 then "one node" else "two nodes"
+          Left(CommandError.NotApplicable(command.name, s"Select at least $required."))
+        else Right(SourceResult.Updated(graph.moveToRankAlignment(None, nodes, placement)))
+
+      case SourceCommand.SetRankAlignmentPlacement(alignment, placement) =>
+        graph.rankAlignments.get(alignment) match
+          case Some(current) if current.members.size >= placement.minimumMembers =>
+            Right(SourceResult.Updated(graph.setRankAlignmentPlacement(alignment, placement)))
+          case Some(_) => Left(CommandError.NotApplicable(command.name, "This placement needs more nodes."))
+          case None    => Left(CommandError.NotApplicable(command.name, "This group is not a rank alignment."))
 
       case SourceCommand.MoveToRankAlignment(alignment, nodes) =>
-        if graph.sameRankAlignments.contains(alignment) then
+        if graph.rankAlignments.contains(alignment) then
           Right(SourceResult.Updated(graph.moveToRankAlignment(Some(alignment), nodes)))
         else Left(CommandError.NotApplicable(command.name, "The alignment no longer exists."))
 
       case SourceCommand.RemoveRankAlignmentMember(alignment, node) =>
-        graph.sameRankAlignments.get(alignment) match
-          case Some(nodes) => Right(SourceResult.Updated(graph.setRankAlignmentMembers(alignment, nodes - node)))
-          case None        => Left(CommandError.NotApplicable(command.name, "The alignment no longer exists."))
+        graph.rankAlignments.get(alignment) match
+          case Some(current) => Right(SourceResult.Updated(graph.setRankAlignmentMembers(alignment, current.members - node)))
+          case None          => Left(CommandError.NotApplicable(command.name, "The alignment no longer exists."))
 
       case SourceCommand.RemoveRankAlignment(alignment) =>
-        if graph.sameRankAlignments.contains(alignment) then Right(SourceResult.Updated(graph.removeRankAlignment(alignment)))
+        if graph.rankAlignments.contains(alignment) then Right(SourceResult.Updated(graph.removeRankAlignment(alignment)))
         else Left(CommandError.NotApplicable(command.name, "The alignment no longer exists."))
 
       case SourceCommand.CombineIntoRecord(nodes) =>
