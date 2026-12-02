@@ -415,7 +415,7 @@ trait DiagramSelectionOps:
       */
     def selectAllVisibleGroups() =
       val visible = visibleGraphNow()
-      set1(visible.groupIds.map(g => g: ElementId) ++ visible.proxyIds)
+      set1(visible.groupIds.filterNot(visible.isLayoutOnlyAlignment).map(g => g: ElementId) ++ visible.proxyIds)
 
     def selectAll() =
       val visibleGraph = visibleGraphNow()

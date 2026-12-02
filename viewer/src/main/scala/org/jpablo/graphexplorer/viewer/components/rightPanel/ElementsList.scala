@@ -13,7 +13,7 @@ import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconButton, IconTog
 
 /** Which kind the segmented filter narrows to; `None` in the Var means All. */
 private enum ElementKind derives CanEqual:
-  case Nodes, Arrows, Groups
+  case Nodes, Arrows, Groups, Layout
 
 /** The unified Elements list — nodes and arrows in ONE scannable outline.
   *
@@ -31,6 +31,7 @@ def ElementsList(state: ViewerState): Div =
   val filterVar     = Var("")
   val kindVar       = Var[Option[ElementKind]](None)
   val showHiddenVar = Var(true) // list hidden elements (dimmed) or drop them
+  val layoutActive  = kindVar.signal.map(_.contains(ElementKind.Layout)).distinct
 
   // group tree state (same model NodesList used)
   val expandOverrideV = Var[Option[Boolean]](Some(true))
@@ -100,7 +101,7 @@ def ElementsList(state: ViewerState): Div =
     showHidden || VisibilityRules.groupVisible(graph, groupId, hidden)
 
   def realGroupIds(graph: ViewerGraph): Set[GroupId] =
-    graph.groupIds - ViewerGraphElements.defaultRootId
+    (graph.groupIds - ViewerGraphElements.defaultRootId).filterNot(graph.isLayoutOnlyAlignment)
 
   /** Labels used by more than one node: those rows carry a dim id tag. */
   def collidingLabels(graph: ViewerGraph): Set[String] =
@@ -136,10 +137,10 @@ def ElementsList(state: ViewerState): Div =
       hidden:     HiddenElements
   ): Set[ElementId] =
     val nodes: Set[ElementId] =
-      if kind.contains(ElementKind.Arrows) || kind.contains(ElementKind.Groups) then Set.empty
+      if kind.exists(_ != ElementKind.Nodes) then Set.empty
       else graph.nodeIds.filter(n => nodeMatches(graph, n, filter) && listed(n, showHidden, hidden)).toSet
     val arrows: Set[ElementId] =
-      if kind.contains(ElementKind.Nodes) || kind.contains(ElementKind.Groups) then Set.empty
+      if kind.exists(_ != ElementKind.Arrows) then Set.empty
       else
         graph.arrows.values
           .filter(a => arrowMatches(graph, a, filter) && listed(a.id, showHidden, hidden))
@@ -375,7 +376,7 @@ def ElementsList(state: ViewerState): Div =
       showHidden: Boolean,
       hidden:     HiddenElements
   ): Option[Div] =
-    if groupId == ViewerGraphElements.defaultRootId then None
+    if groupId == ViewerGraphElements.defaultRootId || graph.isLayoutOnlyAlignment(groupId) then None
     else
       val children: Seq[Div] =
         graph.getDirectChildren(Set(groupId)).toSeq
@@ -492,7 +493,7 @@ def ElementsList(state: ViewerState): Div =
       placeholder := "Filter elements",
       controlled(value <-- filterVar, onInput.mapToValue --> filterVar),
       onKeyDown --> { e =>
-        if e.key == "Enter" then
+        if e.key == "Enter" && !kindVar.now().contains(ElementKind.Layout) then
           e.preventDefault()
           selectShown()
       }
@@ -531,9 +532,13 @@ def ElementsList(state: ViewerState): Div =
     div(
       cls := "el-tools flex-none flex items-center gap-1",
       searchBox.amend(cls := "grow"),
-      IconButton("bi-chevron-expand", "Expand all groups")(expandOverrideV.set(Some(true))),
-      IconButton("bi-chevron-contract", "Collapse all groups")(expandOverrideV.set(Some(false))),
-      IconToggle("bi-eye", "List hidden elements (dimmed)", showHiddenVar)
+      span(
+        cls := "flex items-center gap-1",
+        cls("hidden") <-- layoutActive,
+        IconButton("bi-chevron-expand", "Expand all groups")(expandOverrideV.set(Some(true))),
+        IconButton("bi-chevron-contract", "Collapse all groups")(expandOverrideV.set(Some(false))),
+        IconToggle("bi-eye", "List hidden elements (dimmed)", showHiddenVar)
+      )
     ),
     div(
       cls := "el-tools flex-none",
@@ -549,6 +554,7 @@ def ElementsList(state: ViewerState): Div =
       // Scrolls BOTH ways: long names (a fully-qualified type, a table's first
       // cell) used to truncate with no way to read the rest.
       cls := "el-contents grow overflow-y-auto overflow-x-auto",
+      cls("hidden") <-- layoutActive,
       div(
       // Sizes to the WIDEST row so every row can be `width: 100%` of it. Without
       // this each row would size to its own content, and a short row would end
@@ -587,8 +593,10 @@ def ElementsList(state: ViewerState): Div =
       }
       )
     ),
+    LayoutAlignments(state, filterVar.signal, nodeLabel, nodeMatches).amend(cls("hidden") <-- layoutActive.not),
     div(
       cls := "el-footer flex-none flex items-center justify-between",
+      cls("hidden") <-- layoutActive,
       span(child.text <-- shownSignal.map(ids => s"${ids.size} shown")),
       a(
         cls := "el-select-shown",

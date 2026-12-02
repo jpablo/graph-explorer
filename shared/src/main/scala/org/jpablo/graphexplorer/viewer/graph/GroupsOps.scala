@@ -146,7 +146,10 @@ trait GroupsOps:
   def getEmptyGroups(): Set[GroupId] =
     // A group is empty iff no membership points at it; one pass over memberships
     // instead of a getDirectChildren scan per group (removeEmptyGroups recurses).
-    groups.keySet -- memberships.values.toSet
+    groups.keySet -- memberships.values.toSet -- groupsWithRankMembers
+
+  private def groupsWithRankMembers: Set[GroupId] =
+    elements.rankMembers.iterator.collect { case (group, members) if members.exists(nodes.contains) => group }.toSet
 
   /** Recursively removes all empty groups and their memberships.
     * This method will keep removing empty groups until no more empty groups remain,
@@ -165,7 +168,8 @@ trait GroupsOps:
       )
       val updatedGraph = modifyElements.using(_.copy(
         groups = groups -- emptyGroups,
-        memberships = updatedMemberships
+        memberships = updatedMemberships,
+        rankMembers = elements.rankMembers -- emptyGroups
       ))
       // Recurse in case removing groups made other groups empty
       updatedGraph.removeEmptyGroups()
@@ -181,12 +185,16 @@ trait GroupsOps:
     *   Updated ViewerGraph without the candidates that became empty
     */
   private[graph] def removeEmptyGroupsFrom(candidates: Set[GroupId]): ViewerGraph =
-    val nonEmptyGroups = memberships.values.toSet
+    val nonEmptyGroups = memberships.values.toSet ++ groupsWithRankMembers
     val emptyGroups    = candidates.filter(g => (g in groups) && !(g in nonEmptyGroups))
     if emptyGroups.isEmpty then this
     else
       // Read the parents before the removal, because the removal deletes the memberships of the empty groups
       val parents = emptyGroups.flatMap(membership)
       modifyElements
-        .using(_.copy(groups = groups -- emptyGroups, memberships = memberships -- emptyGroups))
+        .using(_.copy(
+          groups = groups -- emptyGroups,
+          memberships = memberships -- emptyGroups,
+          rankMembers = elements.rankMembers -- emptyGroups
+        ))
         .removeEmptyGroupsFrom(parents -- emptyGroups)

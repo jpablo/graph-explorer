@@ -358,6 +358,15 @@ def viewerGraphElementsToText(
       .sortBy(_.seq)
       .foreach(emitArrow(_, level + 1))
 
+    // A same-rank subgraph can list nodes declared in other scopes. Emit
+    // references as well as the declarations owned by this subgraph.
+    val references = elements.rankMembers.getOrElse(groupId, Set.empty) -- nodesByParent.getOrElse(groupId, Nil)
+    references.iterator
+      .flatMap(elements.nodes.get)
+      .toList
+      .sortBy(node => (gvidOrder(node.attributes), node.id.value))
+      .foreach(node => lines += s"${padding(level + 1)}${quoted(node.id.value)};")
+
     lines += s"${padding(level)}}"
   }
 

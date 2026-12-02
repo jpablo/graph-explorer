@@ -410,24 +410,40 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
   // edge ownership passes below.
   def innermostOwners(
       ownGvids:        ((Attributes, List[Int], List[Int], Boolean)) => List[Int],
-      subClusterGvids: SimpleGraphCluster => List[Int]
+      subClusterGvids: SimpleGraphCluster => List[Int],
+      canOwn:          GroupId => Boolean = _ => true
   ): mutable.Map[Int, GroupId] =
+    // A layout-only subgraph can reference a node in a different group. It
+    // never takes ownership from that group, even inside a nested cluster.
+    def owningSubgraphs(gvid: Int): List[SimpleGraphCluster] =
+      clusterByGvid.get(gvid).toList.flatMap: cluster =>
+        if canOwn(groupIdByGvid(gvid)) then List(cluster)
+        else cluster.subgraphs.getOrElse(Nil).flatMap(owningSubgraphs)
+
     val owners = mutable.Map[Int, GroupId]()
-    rawClusters.foreach { case (groupId, clusterData) =>
+    subgraphIds.iterator.map(_._2).filter(canOwn).foreach { groupId =>
       // This cluster's direct sub-clusters' item sets, resolved once per cluster
       val subItemSets: List[Set[Int]] =
         clusterByGroupId.get(groupId).toList
           .flatMap(_.subgraphs.getOrElse(Nil))
-          .flatMap(clusterByGvid.get)
+          .flatMap(owningSubgraphs)
           .map(sub => subClusterGvids(sub).toSet)
-      ownGvids(clusterData).foreach { gvid =>
+      ownGvids(rawClusters(groupId)).foreach { gvid =>
         if !subItemSets.exists(_.contains(gvid)) then owners(gvid) = groupId
       }
     }
     owners
 
   // For each node, find the most specific (innermost) cluster it belongs to
-  val nodeToCluster = innermostOwners(_._2, _.nodes.getOrElse(Nil))
+  val rankMembers = subgraphIds.collect {
+    case (cluster, groupId) if cluster.rank.contains("same") =>
+      groupId -> cluster.nodes.getOrElse(Nil).iterator.flatMap(gvidToNodeId.get).map(NodeId(_)).toSet
+  }.toMap
+  val layoutOnly = rankMembers.keySet.filter: id =>
+    val cluster = clusterByGroupId(id)
+    !groupsBuilder(id).attributes.get(Cluster).exists(_.isTrue) &&
+    cluster.edges.forall(_.isEmpty) && cluster.subgraphs.forall(_.isEmpty)
+  val nodeToCluster = innermostOwners(_._2, _.nodes.getOrElse(Nil), id => !layoutOnly.contains(id))
 
   // Build final memberships
   nodeToCluster.foreach { case (gvid, groupId) =>
@@ -504,5 +520,6 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
     memberships = VectorMap.from(membershipsBuilder),
     arrowMemberships = arrowMembershipsMap,
     groups = groupsBuilder.toMap,
-    graphAttributes = graphAttrs
+    graphAttributes = graphAttrs,
+    rankMembers = rankMembers
   )

@@ -37,6 +37,7 @@
   --gx-select-fill: rgba(255, 165, 0, 0.15); // wash inside a selected node's border
   --gx-mark: rgb(251 191 36); // hover / marked rows
   --gx-mark-soft: rgba(251, 191, 36, 0.1);
+  --gx-rank-guide: #b07218;
   --gx-control: #33ade6; // draggable handles: endpoint disks, new-arrow control
   // The side (or the corner) where a dragged arrow end attaches, and the dot on
   // its compass point. Orange, so that it shows on the blue outline of a
@@ -1458,6 +1459,24 @@ svg {
     }
 
     svg.graphviz {
+      .gx-rank-guide {
+        opacity: 0.55;
+
+        &.active {
+          opacity: 1;
+        }
+
+        path {
+          fill: none;
+          stroke: var(--gx-rank-guide);
+          stroke-width: 1.4px;
+          vector-effect: non-scaling-stroke;
+        }
+
+        .gx-rank-guide-line {
+          stroke-dasharray: 4 4;
+        }
+      }
       width: 100%;
 
       -webkit-user-select: none;
@@ -1830,6 +1849,31 @@ svg {
 
       .el-contents {
         @apply min-h-0;
+      }
+
+      .el-layout-header {
+        @apply flex flex-none items-center justify-between gap-2 flex-wrap px-1.5 py-1.5;
+        font-size: 0.8rem;
+      }
+
+      .el-alignment-label {
+        @apply truncate min-w-0 flex-1;
+      }
+
+      .el-alignment-detail {
+        @apply ml-3 pl-2 py-1.5 mb-1 border-l border-base-300 flex flex-col gap-1.5;
+      }
+
+      .el-alignment-members {
+        @apply flex flex-wrap gap-1;
+      }
+
+      .el-alignment-member {
+        @apply flex items-center min-w-0 max-w-full rounded-sm border border-base-300 text-xs;
+      }
+
+      .el-alignment-name {
+        @apply truncate px-1.5 cursor-pointer hover:text-primary;
       }
 
       // The scroll CONTENT: as wide as the widest row (so the list scrolls to

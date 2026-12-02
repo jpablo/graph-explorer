@@ -73,7 +73,7 @@ trait CollapseOps:
     */
   def effectiveCollapsed(collapsed: Set[GroupId]): Set[GroupId] =
     // A cycle in the memberships stops the ancestor walk of `outermost`
-    outermost(collapsed).filter(_ in groups)
+    outermost(collapsed.filterNot(isLayoutOnlyAlignment)).filter(_ in groups)
 
   /** The collapse-applied graph as the NEIGHBOR MACHINERY (badges, expand/
     * contract toggles) must see it. Three things travel together:

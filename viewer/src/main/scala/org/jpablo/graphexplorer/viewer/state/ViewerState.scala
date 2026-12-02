@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, Diagra
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{Graphviz, SvgWithPositions}
 import org.jpablo.graphexplorer.viewer.components.resolveTheme
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElementStrategy
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.SvgCanvas
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{RankGuides, SvgCanvas}
 import org.jpablo.graphexplorer.viewer.formats.dot.TextUtils
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph, ViewerGraphElements}
@@ -537,6 +537,18 @@ case class ViewerState(
       svgOpt.map: svgWithPos =>
         withLog("5. [visibleText -> SVG]", level = phases.logLevel) {
           beforeLayoutSwap(strategy) // the OLD svg is still mounted here
+          val drawn = drawnGraphNow()
+          val guides = showLayoutGuides.signal.combineWithFn(selectedRankAlignment.signal, rankGuidesAvailable):
+            (show, active, available) =>
+              if show && available then
+                RankGuides.plan(
+                  drawn.sameRankAlignments,
+                  svgWithPos.nodePositions,
+                  svgWithPos.nodeSizes,
+                  drawn.elements.graphAttributes.getAs(Rankdir),
+                  active
+                )
+              else Vector.empty
           SvgCanvas(
             rawSvg = svgWithPos.svg,
             transform = canvasTransform,
@@ -546,6 +558,7 @@ case class ViewerState(
             strategy = strategy,
             nodePositions = svgWithPos.nodePositions,
             nodeSizes = svgWithPos.nodeSizes,
+            rankGuides = guides,
             // consistent with THIS svg: any change to graph/hidden/collapsed re-renders.
             // Computed on the COLLAPSE-APPLIED view, so a box whose members have
             // concealed outside neighbors wears the badge itself.
@@ -801,6 +814,13 @@ case class ViewerState(
   lazy val graphRankDir: Signal[Rankdir] =
     drawnFullGraph.map(_.elements.graphAttributes.getAs(Rankdir)).distinct
 
+  val showLayoutGuides      = Var(false)
+  val selectedRankAlignment = Var(Option.empty[GroupId])
+
+  lazy val rankGuidesAvailable: Signal[Boolean] =
+    currentFormat.combineWithFn(currentRenderer, hasFreeLayout, graphLayout, view3DActive): (format, renderer, free, engine, in3D) =>
+      format == DiagramFormat.DOT && renderer.format == DiagramFormat.DOT && !free && engine == Layout.dot && !in3D
+
   // --- the contexts of the settings (ADR 0005) ---
 
   /** What draws the diagram, and the mode. It comes from the same rule as [[currentRenderer]] (law 5). */
@@ -953,7 +973,8 @@ case class ViewerState(
     * render time); the inverse restores the full structure.
     */
   def collapseAllGroups(): Unit =
-    metadata.collapsedGroups.set(fullGraphNow().groupIds - ViewerGraphElements.defaultRootId)
+    val graph = fullGraphNow()
+    metadata.collapsedGroups.set((graph.groupIds - ViewerGraphElements.defaultRootId).filterNot(graph.isLayoutOnlyAlignment))
 
   def expandAllGroups(): Unit =
     metadata.collapsedGroups.set(Set.empty)

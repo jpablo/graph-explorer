@@ -28,7 +28,8 @@ case class VizViewerGraphElements(
     arrowMemberships: Map[ArrowId, GroupId] = Map.empty,
     groups:      Map[GroupId, ViewerGroup] = Map.empty,
     //
-    graphAttributes: Attributes = Attributes.empty
+    graphAttributes: Attributes = Attributes.empty,
+    rankMembers:     Map[GroupId, Set[NodeId]] = Map.empty
 ) derives ReadWriter:
 
 
@@ -58,7 +59,8 @@ case class VizViewerGraphElements(
       memberships = memberships,
       arrowMemberships = arrowMemberships,
       groups = groups,
-      graphAttributes = graphAttributes
+      graphAttributes = graphAttributes,
+      rankMembers = rankMembers
     )
 
   /** Expands the "style" attribute into its sub-attributes (fill, bold, invisible, border, corner)
