@@ -14,7 +14,20 @@ import org.jpablo.graphexplorer.gxcore.command.{
   SourceCommand,
   SourceCommands
 }
-import org.jpablo.graphexplorer.gxcore.extract.{SdbDocument, SemanticDb, TypeHierarchyExtractor, TypeHierarchyParams, TypeHierarchyView}
+import org.jpablo.graphexplorer.gxcore.extract.{
+  CallGraphFacts,
+  CallGraphParams,
+  CallGraphView,
+  Depth,
+  ExtractParams,
+  InspectorRequest,
+  SdbDocument,
+  SemanticDb,
+  TastyFiles,
+  TypeHierarchyExtractor,
+  TypeHierarchyParams,
+  TypeHierarchyView
+}
 import org.jpablo.graphexplorer.gxcore.fs.*
 import org.jpablo.graphexplorer.gxcore.layout.FreeLayout
 import org.jpablo.graphexplorer.gxcore.model.{Board, ContentHash, DiagramLayout, DiagramMetadata, LibraryEntry}
@@ -110,6 +123,8 @@ object Cli:
       |
       |Make a diagram from code (gx writes the file, and the library locks it)
       |  gx extract <file> --notation type-hierarchy --semanticdb <dir> [--package P] [--focus T]
+      |  gx extract <file> --notation call-graph --tasty <dirs> --classpath <file>
+      |             [--package P] [--focus M] [--callers N|all] [--callees N|all]
       |  gx extract <file>                  run again, with the parameters in the file
       |  gx extract <file> --focus ""       an empty --focus or --package removes the parameter
       |
@@ -173,9 +188,10 @@ object Cli:
     Command("remove", "gx remove <file>... [--json]", Json, Set.empty, true, remove),
     Command(
       "extract",
-      "gx extract <file> [--notation type-hierarchy --semanticdb <dir>] [--package P] [--focus T] [--json]",
+      "gx extract <file> [--notation type-hierarchy --semanticdb <dir> | --notation call-graph --tasty <dirs> " +
+        "--classpath <file> [--callers N|all] [--callees N|all]] [--package P] [--focus T] [--json]",
       Json,
-      Set("notation", "semanticdb", "package", "focus"),
+      Set("notation", "semanticdb", "tasty", "classpath", "callers", "callees", "package", "focus"),
       true,
       extract
     ),
@@ -1440,11 +1456,9 @@ object Cli:
         _       <- Either.cond(args.positional.sizeIs == 1, (), usage(command, s"${command.name} takes exactly one <file>", env))
         current <- extractedFile(path, env)
         params  <- extractParams(command, path, current.map(_._2), args, env)
-        folder  <- semanticdbFolder(path, params, env)
-        docs    <- semanticdbDocuments(folder, env)
-        view <- TypeHierarchyView.render(TypeHierarchyExtractor.extract(docs), params).left.map: why =>
-          env.err(s"gx: $why")
-          ExitCode.Usage
+        view <- params match
+          case p: TypeHierarchyParams => typeHierarchyView(path, p, env)
+          case p: CallGraphParams     => callGraphView(path, p, env)
         // Read the library entry before the write. An entry that gx cannot read stops the run, and the file stays
         // as it is. Else the run writes the file, and then it cannot lock it.
         _       <- entryOf(path, env)
@@ -1454,18 +1468,104 @@ object Cli:
     outcome match
       case Left(code) => code
       case Right((path, (hash, changed), view)) =>
-        val counts = Vector("types" -> view.types, "arrows" -> view.arrows, "isolated" -> view.isolated)
         if args.json then
           val fields = Vector[(String, ujson.Value)]("path" -> path.toString, "hash" -> hash.hex, "changed" -> changed) ++
-            counts.map((k, v) => k -> ujson.Num(v))
+            view.counts.map((k, v) => k -> ujson.Num(v))
           env.out(ujson.Obj.from(fields).render(indent = 2))
         else
-          val notes = Option.unless(changed)("unchanged").toVector ++ counts.map((k, v) => s"$k $v")
+          val notes = Option.unless(changed)("unchanged").toVector ++ view.counts.map((k, v) => s"$k $v")
           env.out((Vector(path.toString, hash.hex) ++ notes).mkString("  "))
         ExitCode.Ok
 
+  /** The DOT text of an extracted view, and its counts for the output of the command. */
+  private final case class ExtractedView(text: String, counts: Vector[(String, Int)])
+
+  private def typeHierarchyView(path: Path, params: TypeHierarchyParams, env: CliEnv): Either[Int, ExtractedView] =
+    for
+      folder <- semanticdbFolder(path, params, env)
+      docs   <- semanticdbDocuments(folder, env)
+      view <- TypeHierarchyView.render(TypeHierarchyExtractor.extract(docs), params).left.map: why =>
+        env.err(s"gx: $why")
+        ExitCode.Usage
+    yield ExtractedView(view.text, Vector("types" -> view.types, "arrows" -> view.arrows, "isolated" -> view.isolated))
+
+  /** The call graph: gx finds the TASTy files and their Scala version, the inspector reads them with the class path of
+    * the project, and the view keeps the members that the parameters select.
+    */
+  private def callGraphView(path: Path, params: CallGraphParams, env: CliEnv): Either[Int, ExtractedView] =
+    def failed(why: String, code: Int): Int =
+      env.err(s"gx: $why")
+      code
+    for
+      folders   <- tastyFolders(path, params, env)
+      classpath <- classpathOf(path, params, env)
+      input     <- tastyInput(folders, env)
+      (files, version) = input
+      output <- env
+        .inspectTasty(GxHome.cacheDir(env.gxHome).resolve("call-graph"), InspectorRequest(version, files, classpath))
+        .left
+        .map(failed(_, ExitCode.Unknown))
+      _ = output.skipped.foreach(s => env.err(s"gx: warning: the inspector skipped $s"))
+      facts <- CallGraphFacts.parse(output.facts).left.map(failed(_, ExitCode.Unknown))
+      view  <- CallGraphView.render(facts, params).left.map(failed(_, ExitCode.Usage))
+    yield ExtractedView(view.text, Vector("members" -> view.members, "arrows" -> view.arrows, "isolated" -> view.isolated))
+
+  /** The class folders of a call graph. The file keeps them relative to its own folder. */
+  private def tastyFolders(path: Path, params: CallGraphParams, env: CliEnv): Either[Int, Vector[Path]] =
+    params.tasty.foldLeft[Either[Int, Vector[Path]]](Right(Vector.empty)): (acc, folder) =>
+      for
+        done <- acc
+        dir  <- checkPolicy(path.getParent.resolve(folder).normalize.toString, env)
+        _ <- Either.cond(
+          Files.isDirectory(dir),
+          (),
+          { env.err(s"gx: the TASTy folder $dir does not exist"); ExitCode.InvalidPathOrPolicy }
+        )
+      yield done :+ dir
+
+  /** The entries of the class path file of a call graph. */
+  private def classpathOf(path: Path, params: CallGraphParams, env: CliEnv): Either[Int, Vector[String]] =
+    checkPolicy(path.getParent.resolve(params.classpath).normalize.toString, env).flatMap: file =>
+      val text =
+        try Right(Files.readString(file))
+        catch case NonFatal(e) => Left(e.getMessage)
+      text.map(TastyFiles.classpathEntries) match
+        case Right(entries) if entries.nonEmpty => Right(entries)
+        case other =>
+          val why = other.left.toOption.fold("it has no entry")(e => s"gx cannot read it: $e")
+          env.err(
+            s"gx: the class path file $file is not usable: $why. The inspector needs the class path of the project, " +
+              "one entry on each line or with the path separator between them. With sbt 1: " +
+              "sbt -batch \"export <project>/Compile/fullClasspath\" | tail -1 > classpath.txt"
+          )
+          Left(ExitCode.InvalidPathOrPolicy)
+
+  /** The TASTy files of the folders, and the newest Scala version of their headers. A file that is not TASTy is a
+    * warning, and the inspector does not get it.
+    */
+  private def tastyInput(folders: Vector[Path], env: CliEnv): Either[Int, (Vector[Path], String)] =
+    val found =
+      try Right(TastyFiles.find(folders))
+      catch case NonFatal(e) => Left(e.getMessage)
+    found match
+      case Left(why) =>
+        env.err(s"gx: cannot read the TASTy folders: $why")
+        Left(ExitCode.InvalidPathOrPolicy)
+      case Right(files) =>
+        val versions = files.map(f => f -> TastyFiles.scalaVersionOf(f))
+        for (file, why) <- versions.collect { case (f, Left(why)) => f -> why } do env.err(s"gx: warning: gx does not use $file: $why")
+        val good = versions.collect { case (f, Right(v)) => f -> v }
+        TastyFiles.newest(good.map(_._2)) match
+          case Some(version) => Right(good.map(_._1) -> version)
+          case None =>
+            env.err(
+              s"gx: ${folders.mkString(", ")} has no .tasty file. Compile the project with Scala 3, and give the " +
+                "folders of its classes, for example target/scala-3.7.1/classes."
+            )
+            Left(ExitCode.InvalidPathOrPolicy)
+
   /** The file and its parameters, when the file exists. A file that gx extract did not make is a refusal. */
-  private def extractedFile(path: Path, env: CliEnv): Either[Int, Option[(Document, TypeHierarchyParams)]] =
+  private def extractedFile(path: Path, env: CliEnv): Either[Int, Option[(Document, ExtractParams)]] =
     if !Files.exists(path) then Right(None)
     else
       Documents.read(path) match
@@ -1477,7 +1577,7 @@ object Cli:
             .parse(doc.text)
             .toOption
             .fold(Map.empty[String, String])(_.elements.graphAttributes.values.map((k, v) => k.value -> v.toString))
-          TypeHierarchyParams.fromAttributes(attrs) match
+          ExtractParams.fromAttributes(attrs) match
             case Right(params) => Right(Some(doc -> params))
             case Left(why) =>
               env.err(
@@ -1487,37 +1587,71 @@ object Cli:
               Left(ExitCode.InvalidPathOrPolicy)
 
   /** The parameters of the run: the flags, and else the parameters in the file. A new file needs `--notation` and
-    * `--semanticdb`. The file keeps the SemanticDB folder relative to its own folder. An empty `--package` or
-    * `--focus` removes that parameter, so the view has all the packages or no focus.
+    * the data of the notation: `--semanticdb` for a type hierarchy, `--tasty` and `--classpath` for a call graph. The
+    * file keeps the folders and the files relative to its own folder. An empty `--package` or `--focus` removes that
+    * parameter, so the view has all the packages or no focus. An empty `--callers` or `--callees` gives the default.
+    * A flag of an other notation is a usage error, so a typo does not go unseen.
     */
   private def extractParams(
       command: Command,
       path:    Path,
-      stored:  Option[TypeHierarchyParams],
+      stored:  Option[ExtractParams],
       args:    Args,
       env:     CliEnv
-  ): Either[Int, TypeHierarchyParams] =
-    val folder = args.value("semanticdb").map(raw => relativePath(path, env.cwd.resolve(raw))).orElse(stored.map(_.semanticdb))
+  ): Either[Int, ExtractParams] =
+    val newFile =
+      s"a new file needs --notation ${TypeHierarchyParams.Notation} with --semanticdb <dir>, " +
+        s"or --notation ${CallGraphParams.Notation} with --tasty <dirs> and --classpath <file>"
     def optional(flag: String, inFile: Option[String]): Option[String] =
       args.value(flag) match
         case Some("") => None
         case Some(v)  => Some(v)
         case None     => inFile
-    args.value("notation") match
-      case Some(n) if n != TypeHierarchyParams.Notation =>
-        Left(usage(command, s"gx extract does not know the notation '$n'; it knows ${TypeHierarchyParams.Notation}", env))
-      case notation =>
-        (folder, stored.isDefined || notation.isDefined) match
-          case (Some(semanticdb), true) =>
-            Right(
-              TypeHierarchyParams(
-                semanticdb,
-                optional("package", stored.flatMap(_.packagePrefix)),
-                optional("focus", stored.flatMap(_.focus))
-              )
-            )
-          case _ =>
-            Left(usage(command, s"a new file needs --notation ${TypeHierarchyParams.Notation} and --semanticdb <dir>", env))
+    def relative(raw: String): String = relativePath(path, env.cwd.resolve(raw))
+    def refuse(flags: Seq[String], notation: String): Either[Int, Unit] =
+      flags.find(args.value(_).isDefined) match
+        case Some(flag) => Left(usage(command, s"--$flag is not a flag of --notation $notation", env))
+        case None       => Right(())
+    def depth(flag: String, inFile: Option[Depth], default: Depth): Either[Int, Depth] =
+      args.value(flag) match
+        case Some("")   => Right(default)
+        case Some(text) => Depth.parse(text).toRight(usage(command, s"--$flag takes a number or all, not '$text'", env))
+        case None       => Right(inFile.getOrElse(default))
+    args.value("notation").orElse(stored.map(ExtractParams.notationOf)) match
+      case None => Left(usage(command, newFile, env))
+      case Some(TypeHierarchyParams.Notation) =>
+        val inFile = stored.collect { case p: TypeHierarchyParams => p }
+        for
+          _      <- refuse(Seq("tasty", "classpath", "callers", "callees"), TypeHierarchyParams.Notation)
+          folder <- args.value("semanticdb").map(relative).orElse(inFile.map(_.semanticdb)).toRight(usage(command, newFile, env))
+        yield TypeHierarchyParams(
+          folder,
+          optional("package", inFile.flatMap(_.packagePrefix)),
+          optional("focus", inFile.flatMap(_.focus))
+        )
+      case Some(CallGraphParams.Notation) =>
+        val inFile = stored.collect { case p: CallGraphParams => p }
+        for
+          _ <- refuse(Seq("semanticdb"), CallGraphParams.Notation)
+          tasty <- args
+            .value("tasty")
+            .map(raw => CallGraphParams.folders(raw).map(relative))
+            .orElse(inFile.map(_.tasty))
+            .filter(_.nonEmpty)
+            .toRight(usage(command, newFile, env))
+          classpath <- args.value("classpath").map(relative).orElse(inFile.map(_.classpath)).toRight(usage(command, newFile, env))
+          callers   <- depth("callers", inFile.map(_.callers), CallGraphParams.DefaultCallers)
+          callees   <- depth("callees", inFile.map(_.callees), CallGraphParams.DefaultCallees)
+        yield CallGraphParams(
+          tasty,
+          classpath,
+          optional("package", inFile.flatMap(_.packagePrefix)),
+          optional("focus", inFile.flatMap(_.focus)),
+          callers,
+          callees
+        )
+      case Some(other) =>
+        Left(usage(command, s"gx extract does not know the notation '$other'; it knows ${ExtractParams.Notations.mkString(" and ")}", env))
 
   /** `target` relative to the folder of `file`, with `/`, when the two share a folder below the root. Else the
     * absolute path: a relative path through the root breaks when the file moves, and two roots (two Windows drives)

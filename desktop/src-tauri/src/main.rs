@@ -5690,13 +5690,36 @@ mod tests {
     /// Asked of the filesystem rather than of the OS name: a case-sensitive
     /// volume on macOS exists, and D2.1b's whole lesson is about measuring the
     /// thing rather than a proxy for it.
+    ///
+    /// Each call uses its own folder. Tests run in parallel, and a shared
+    /// folder let one call remove the folder that a different call used.
     fn filesystem_is_case_insensitive() -> bool {
-        let dir = temp_dir_for("case-probe");
+        static PROBES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let probe = PROBES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = temp_dir_for(&format!("case-probe-{probe}"));
         let lower = dir.join("probe.dot");
         fs::write(&lower, "x").expect("probe");
         let answer = dir.join("PROBE.DOT").exists();
         let _ = fs::remove_dir_all(&dir);
         answer
+    }
+
+    /// Tests run in parallel, and three of them call the case probe. One call
+    /// must not remove the folder of a different call.
+    #[test]
+    fn the_case_probe_works_when_many_tests_call_it_at_once() {
+        let threads: Vec<_> = (0..8)
+            .map(|_| {
+                std::thread::spawn(|| {
+                    for _ in 0..50 {
+                        filesystem_is_case_insensitive();
+                    }
+                })
+            })
+            .collect();
+        for thread in threads {
+            thread.join().expect("a call of the case probe panicked");
+        }
     }
 
     #[cfg(unix)]

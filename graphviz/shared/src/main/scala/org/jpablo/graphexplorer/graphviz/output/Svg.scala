@@ -388,7 +388,7 @@ object Svg:
     * strdup_and_subst_obj (labels.c, `escBackslash = 1`) puts the names for
     * `\N` and `\G` and makes `\\` one backslash. A default tooltip (the
     * text of the label) does not come here. */
-  private def tooltipText(raw: String, ctx: NodeSize.LabelCtx): String =
+  private def tooltipText(raw: String, ctx: ObjEsc): String =
     import org.jpablo.graphexplorer.graphviz.html.Entities
     val dec = if ctx.latin1 then Entities.latin1ToUTF8(raw) else Entities.htmlEntityUTF8(raw)
     if dec.indexOf('\\') < 0 then return dec
@@ -407,10 +407,38 @@ object Svg:
       else { crnl += c; i += 1 }
     substObj(crnl.toString, ctx)
 
-  /** strdup_and_subst_obj (labels.c, `escBackslash = 1`): puts the names
-    * for `\N` and `\G` and makes `\\` one backslash. initMapData sends the
-    * `href`/`URL` of an object through it, with no other change. */
-  private def substObj(t: String, ctx: NodeSize.LabelCtx): String =
+  /** The values that strdup_and_subst_obj0 (labels.c) puts for the escapes
+    * of one object. None keeps the escape as it is.
+    *
+    * @param graph the text for `\G`: the name of the graph object, or the
+    *              name of the root graph for a node or an edge.
+    * @param node  the text for `\N`: the name of a node. An edge or a graph
+    *              keeps `\N`.
+    * @param edge  the text for `\E`: `tail[:port]->head[:port]` (`--` in a
+    *              graph) for an edge. A node or a graph puts no text.
+    * @param tail  the text for `\T`: the tail name of an edge.
+    * @param head  the text for `\H`: the head name of an edge.
+    * @param label the text for `\L`: the text of the label (`lp->text`).
+    *              An object with no label keeps `\L`.
+    * @param latin1 true for `charset=latin1` (preprocessTooltip). */
+  private final case class ObjEsc(graph: String, node: Option[String], edge: String, tail: Option[String],
+                                  head: Option[String], label: Option[String], latin1: Boolean)
+  private object ObjEsc:
+    /** A root graph or a cluster. `ctx.graphName` is the name of that graph. */
+    def graph(ctx: NodeSize.LabelCtx, label: Option[String]): ObjEsc =
+      ObjEsc(ctx.graphName, None, "", None, None, label, ctx.latin1)
+    /** A node. `ctx.node` is the name of the node. */
+    def node(ctx: NodeSize.LabelCtx, label: String): ObjEsc =
+      ObjEsc(ctx.graphName, ctx.node, "", None, None, Some(label), ctx.latin1)
+    /** An edge. `name` is the text of the edge `<title>`. */
+    def edge(ctx: NodeSize.LabelCtx, name: String, tail: String, head: String, label: Option[String]): ObjEsc =
+      ObjEsc(ctx.graphName, None, name, Some(tail), Some(head), label, ctx.latin1)
+
+  /** strdup_and_subst_obj (labels.c, `escBackslash = 1`): puts the values
+    * of `\G`, `\N`, `\E`, `\T`, `\H` and `\L` for the object and makes `\\`
+    * one backslash. An escape with no value stays as it is. initMapData
+    * sends the `href`/`URL` of an object through it, with no other change. */
+  private def substObj(t: String, ctx: ObjEsc): String =
     if t.indexOf('\\') < 0 then return t
     val sb = new StringBuilder
     var i = 0
@@ -418,10 +446,14 @@ object Svg:
       val c = t(i)
       if c == '\\' && i + 1 < t.length then
         t(i + 1) match
-          case 'N' if ctx.node.isDefined => sb ++= ctx.node.get
-          case 'G'                       => sb ++= ctx.graphName
-          case '\\'                     => sb += '\\'
-          case other                     => sb += '\\' += other
+          case 'G'                        => sb ++= ctx.graph
+          case 'N' if ctx.node.isDefined  => sb ++= ctx.node.get
+          case 'E'                        => sb ++= ctx.edge
+          case 'T' if ctx.tail.isDefined  => sb ++= ctx.tail.get
+          case 'H' if ctx.head.isDefined  => sb ++= ctx.head.get
+          case 'L' if ctx.label.isDefined => sb ++= ctx.label.get
+          case '\\'                       => sb += '\\'
+          case other                      => sb += '\\' += other
         i += 2
       else { sb += c; i += 1 }
     sb.toString
@@ -537,10 +569,15 @@ object Svg:
     // The label context of the root graph, of each edge and of each end
     // label: `\G` is the root name, and `\N` stays (make_label).
     val labelCtx = NodeSize.LabelCtx.of(g)
+    // The text of the root graph label (GD_label(g)->text): the raw text of
+    // an HTML label, else the text of make_label.
+    val rootLbl = g.rootAttrs.get("label").filter(_.nonEmpty)
+      .map(l => if g.rootAttrs.isHtml("label") then l else NodeSize.plainLabelText(l, labelCtx))
+    val rootEsc = ObjEsc.graph(labelCtx, rootLbl)
     // getObjId: the `id` of the root graph (GD_drawing(g)->id, graph_init)
     // replaces `graph0`. It also comes before the default id of each other
     // object, as `<id>_node1`. An explicit `id` of an object has no prefix.
-    val rootId    = g.rootAttrs.get("id").filter(_.nonEmpty).map(substObj(_, labelCtx))
+    val rootId    = g.rootAttrs.get("id").filter(_.nonEmpty).map(substObj(_, rootEsc))
     val rootObjId = rootId.getOrElse("graph0")
     val idPrefix  = rootId.fold("")(_ + "_")
     sb ++= s"""<g id="${xml(rootObjId)}" class="graph" transform="scale($zs $zs) rotate(0) translate(${d2(trX)} ${d2(trY)})">\n"""
@@ -551,15 +588,11 @@ object Svg:
     // text of the graph label (initMapData), and the anchor id is the id of
     // the root object. The href goes through strdup_and_subst_obj.
     val rootHref = g.rootAttrs.get("href").filter(_.nonEmpty)
-      .orElse(g.rootAttrs.get("URL").filter(_.nonEmpty)).map(substObj(_, labelCtx))
-    val rootExplTip = g.rootAttrs.get("tooltip").filter(_.nonEmpty).map(tooltipText(_, labelCtx))
+      .orElse(g.rootAttrs.get("URL").filter(_.nonEmpty)).map(substObj(_, rootEsc))
+    val rootExplTip = g.rootAttrs.get("tooltip").filter(_.nonEmpty).map(tooltipText(_, rootEsc))
     val rootAnchor = rootHref.isDefined || rootExplTip.isDefined
     if rootAnchor then
-      val rootLbl = g.rootAttrs.get("label").filter(_.nonEmpty)
-      val tip = rootExplTip.orElse(rootLbl.flatMap { l =>
-        if g.rootAttrs.isHtml("label") then Some(l)
-        else Some(NodeSize.plainLabelText(l, labelCtx)).filter(_.nonEmpty)
-      })
+      val tip = rootExplTip.orElse(rootLbl.filter(_.nonEmpty))
       val an = new StringBuilder(s"""<g id="a_${xml(rootObjId)}"><a""")
       rootHref.foreach(h => an ++= s""" xlink:href="${xmlHref(h)}"""")
       tip.foreach(t => an ++= s""" xlink:title="${xmlTooltip(t)}"""")
@@ -703,15 +736,18 @@ object Svg:
           // explicit `tooltip` open an anchor around the box and the label
           // (doAnchor). The default tooltip is the text of the label.
           val cCtx    = labelCtx.copy(graphName = c.name)
+          // The text of the cluster label (GD_label(sg)->text).
+          val cLbl    =
+            if !c.hasLabel then None
+            else if c.labelHtml then Some(c.label)
+            else Some(NodeSize.plainLabelText(c.label, cCtx))
+          val cEsc    = ObjEsc.graph(cCtx, cLbl)
           val cHref   = a.get("href").filter(_.nonEmpty).orElse(a.get("URL").filter(_.nonEmpty))
-            .map(substObj(_, cCtx))
-          val cExplTip = a.get("tooltip").filter(_.nonEmpty).map(tooltipText(_, cCtx))
+            .map(substObj(_, cEsc))
+          val cExplTip = a.get("tooltip").filter(_.nonEmpty).map(tooltipText(_, cEsc))
           val cAnchor = cHref.isDefined || cExplTip.isDefined
           if cAnchor then
-            val tip = cExplTip.orElse(
-              if !c.hasLabel then None
-              else if c.labelHtml then Some(c.label).filter(_.nonEmpty)
-              else Some(NodeSize.plainLabelText(c.label, cCtx)).filter(_.nonEmpty))
+            val tip = cExplTip.orElse(cLbl.filter(_.nonEmpty))
             val an = new StringBuilder(s"""<g id="a_${xml(clustObjId)}"><a""")
             cHref.foreach(h => an ++= s""" xlink:href="${xmlHref(h)}"""")
             tip.foreach(t => an ++= s""" xlink:title="${xmlTooltip(t)}"""")
@@ -1237,22 +1273,24 @@ object Svg:
         // wraps its shape+label in `<g id="a_{objId}"><a …>…</a></g>`
         // (svg_begin_anchor / svg_end_anchor). href aliases URL; the tooltip
         // uses the raw/dash/nbsp escape set.
+        // The text of the node label (ND_label(n)->text). For a plain
+        // label, this is the text of make_label: `\N` is the name, and the
+        // entities are decoded. For an HTML label or a record, make_label
+        // keeps the raw text, thus the default label of a record stays `\N`.
+        val nLbl =
+          val shape = n.attrs.getOrElse("shape", "").toLowerCase
+          if n.attrs.isHtml("label") || shape == "record" || shape == "mrecord" then
+            n.attrs.getOrElse("label", "\\N")
+          else NodeSize.plainLabelText(n.attrs.getOrElse("label", "\\N"), NodeSize.LabelCtx.of(g, Some(n.id)))
+        val nEsc    = ObjEsc.node(NodeSize.LabelCtx.of(g, Some(n.id)), nLbl)
         val href    = n.attrs.get("href").filter(_.nonEmpty).orElse(n.attrs.get("URL").filter(_.nonEmpty))
-          .map(substObj(_, NodeSize.LabelCtx.of(g, Some(n.id))))
+          .map(substObj(_, nEsc))
         val explicitTooltip = n.attrs.get("tooltip").filter(_.nonEmpty)
-          .map(tooltipText(_, NodeSize.LabelCtx.of(g, Some(n.id))))
+          .map(tooltipText(_, nEsc))
         // an href'd anchor with no explicit tooltip titles with the node
-        // LABEL (emit_begin_node: obj->tooltip = strdup(obj->label)). For a
-        // plain label, this is the text of make_label: `\N` is the name,
-        // and the entities are decoded.
+        // LABEL (emit_begin_node: obj->tooltip = strdup(obj->label)).
         val tooltip = explicitTooltip.orElse(
-          if href.isDefined then
-            val shape = n.attrs.getOrElse("shape", "").toLowerCase
-            if n.attrs.isHtml("label") || shape == "record" || shape == "mrecord" then
-              Option(n.attrs.get("label").filter(_ != "\\N").getOrElse(n.id)).filter(_.nonEmpty)
-            else
-              Option(NodeSize.plainLabelText(n.attrs.getOrElse("label", "\\N"), NodeSize.LabelCtx.of(g, Some(n.id))))
-                .filter(_.nonEmpty)
+          if href.isDefined then Option(nLbl).filter(_.nonEmpty)
           else None)
         val target  = n.attrs.get("target").filter(_.nonEmpty)
         val anchored = href.isDefined || tooltip.isDefined
@@ -1629,16 +1667,21 @@ object Svg:
           // LABEL anchor (`a_{objId}-label`, emit_edge_label) iff labelurl ||
           // explicit `labeltooltip`. Both tooltips default to the label TEXT
           // (used only when the url makes the anchor fire anyway).
-          val eDfltUrl  = e.attrs.get("href").orElse(e.attrs.get("URL")).filter(_.nonEmpty)
-          val eUrl      = e.attrs.get("edgehref").orElse(e.attrs.get("edgeURL")).filter(_.nonEmpty).orElse(eDfltUrl)
-          val eLblUrl   = e.attrs.get("labelhref").orElse(e.attrs.get("labelURL")).filter(_.nonEmpty).orElse(eDfltUrl)
-          val eExpTip   = e.attrs.get("tooltip").orElse(e.attrs.get("edgetooltip")).filter(_.nonEmpty)
-          val eLblExpTip = e.attrs.get("labeltooltip").filter(_.nonEmpty)
           // the text of make_label (ED_label(e)->text): entities decoded
           val eLblTxt   = e.attrs.get("label").filter(_.nonEmpty)
             .map(t => if e.attrs.isHtml("label") then t else NodeSize.plainLabelText(t, labelCtx))
-          val eTip      = eExpTip.map(tooltipText(_, labelCtx)).orElse(eLblTxt)
-          val eLblTip   = eLblExpTip.map(tooltipText(_, labelCtx)).orElse(eLblTxt)
+          // emit_begin_edge sends each url and each explicit tooltip of the
+          // edge through strdup_and_subst_obj: `\E` is the text of the title.
+          val eEsc      = ObjEsc.edge(labelCtx, label, e.tail, e.head, eLblTxt)
+          val eDfltUrl  = e.attrs.get("href").orElse(e.attrs.get("URL")).filter(_.nonEmpty).map(substObj(_, eEsc))
+          val eUrl      = e.attrs.get("edgehref").orElse(e.attrs.get("edgeURL")).filter(_.nonEmpty)
+            .map(substObj(_, eEsc)).orElse(eDfltUrl)
+          val eLblUrl   = e.attrs.get("labelhref").orElse(e.attrs.get("labelURL")).filter(_.nonEmpty)
+            .map(substObj(_, eEsc)).orElse(eDfltUrl)
+          val eExpTip   = e.attrs.get("tooltip").orElse(e.attrs.get("edgetooltip")).filter(_.nonEmpty)
+          val eLblExpTip = e.attrs.get("labeltooltip").filter(_.nonEmpty)
+          val eTip      = eExpTip.map(tooltipText(_, eEsc)).orElse(eLblTxt)
+          val eLblTip   = eLblExpTip.map(tooltipText(_, eEsc)).orElse(eLblTxt)
           val eDfltTgt  = e.attrs.get("target").filter(_.nonEmpty)
           val eTgt      = e.attrs.get("edgetarget").filter(_.nonEmpty).orElse(eDfltTgt)
           val eLblTgt   = e.attrs.get("labeltarget").filter(_.nonEmpty).orElse(eDfltTgt)
@@ -1854,12 +1897,13 @@ object Svg:
             val side = if head then "head" else "tail"
             org.jpablo.graphexplorer.graphviz.layout.XLabels.endLabel(e, head).foreach { l =>
               placed.get(ix).foreach { p =>
-                val url    = e.attrs.get(s"${side}href").orElse(e.attrs.get(s"${side}URL")).filter(_.nonEmpty).orElse(eDfltUrl)
+                val url    = e.attrs.get(s"${side}href").orElse(e.attrs.get(s"${side}URL")).filter(_.nonEmpty)
+                  .map(substObj(_, eEsc)).orElse(eDfltUrl)
                 val expTip = e.attrs.get(s"${side}tooltip").filter(_.nonEmpty)
                 val tgt    = e.attrs.get(s"${side}target").filter(_.nonEmpty).orElse(eDfltTgt)
                 val anchored = url.isDefined || expTip.isDefined
                 if anchored then edgeAnchorOpen(s"$edgeObjId-${side}label", url,
-                  expTip.map(tooltipText(_, labelCtx)).orElse(Some(if l.html then l.text else NodeSize.plainLabelText(l.text, labelCtx))), tgt)
+                  expTip.map(tooltipText(_, eEsc)).orElse(Some(if l.html then l.text else NodeSize.plainLabelText(l.text, labelCtx))), tgt)
                 val (lx, ly) = tf(p.cx, p.cy)
                 val html =
                   if l.html then htmlLabel(lx, ly, l.text, l.fontColor, l.fontSize, l.fontName, "black")

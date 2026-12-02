@@ -146,8 +146,10 @@ object ThumbnailRenderer:
     *
     * `thumb-v6`: a diagram with a notation draws the look of each kind, and the box of a collapsed group gets the look
     * of its group (ADR 0006).
+    *
+    * `thumb-v7`: a diagram with `notation="call-graph"` draws the looks of the call graph notation.
     */
-  private val CacheVersion = "thumb-v6"
+  private val CacheVersion = "thumb-v7"
 
   /** The cache key of a thumbnail: each input that changes the drawing. A source has no NUL character, so each part
     * of the key stays apart.

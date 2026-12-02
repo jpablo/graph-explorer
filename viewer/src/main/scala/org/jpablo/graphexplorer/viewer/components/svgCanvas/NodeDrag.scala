@@ -3,10 +3,10 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 import org.jpablo.graphexplorer.gxcore.layout.BendPath.{NodeShape, Vec}
 import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{BendRender, Graphviz}
-import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.ArrowPosition
+import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{ArrowPosition, Point}
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.components.toSvgPoint
-import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementIds, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.ManualLayoutOps
 import org.jpablo.graphexplorer.viewer.state.ManualLayoutOps.NodeDragPlan
 import org.jpablo.graphexplorer.viewer.utils.ClientPoint
@@ -26,6 +26,8 @@ import org.scalajs.dom
   *     The shape of the moved node moves by the delta of the drag. The path goes through the stored bends of the
   *     arrow: when a move takes one end only, the bends stay. With no bends, the path is straight. The head turns
   *     to the new direction, and its tip is on the border of the target. The next render gives the true route.
+  *     An end at a port (`d:w`, a field of a record) stays at its port: its tip at the start moves with its node.
+  *     Thus the stand-ins of `a -> d` and `a -> d:w` have two different routes.
   *     When the canvas cannot route a copy (the arrow has no Graphviz path), the arrow goes away with no stand-in.
   *   - The box of a group moves with its nodes when the drag moves all the drawn nodes of the group
   *     ([[NodeDragPlan.groups]]). The box of a nested group moves in the same way. The next render draws each box
@@ -139,6 +141,8 @@ object NodeDrag:
     * @param moving    the shape of the end that moves, at the start
     * @param sourceMoves true when the moved node is the source of the arrow
     * @param bends     the stored bends of the arrow, in SVG units
+    * @param tailAtPort true when the tail of the arrow is at a port of the source
+    * @param headAtPort true when the head of the arrow is at a port of the target
     */
   final class StandIn(
       val element: dom.Element,
@@ -146,15 +150,26 @@ object NodeDrag:
       fixed:       NodeShape,
       moving:      NodeShape,
       sourceMoves: Boolean,
-      bends:       Vector[Vec]
+      bends:       Vector[Vec],
+      tailAtPort:  Boolean,
+      headAtPort:  Boolean
   ):
     private var position = start
 
-    /** Route the copy for the move `d` of the moved node (SVG units). False when the copy has no Graphviz path. */
+    /** Route the copy for the move `d` of the moved node (SVG units). False when the copy has no Graphviz path.
+      *
+      * An end at a port keeps its tip of the start: the port of the moved node moves by `d`, and the port of the
+      * fixed node stays.
+      */
     def route(d: Vec): Boolean =
       val moved = shifted(moving, d)
       val (source, target) = if sourceMoves then (moved, fixed) else (fixed, moved)
-      BendRender.reroute(element, position, source, target, bends) match
+      // The SVG point of a tip of the drawing (the y axis goes up in the drawing).
+      def tip(p: Point, moves: Boolean) =
+        Vec(p.x, -p.y) + (if moves then d else Vec(0, 0))
+      val tailAt = Option.when(tailAtPort)(tip(start.startPoint, sourceMoves))
+      val headAt = Option.when(headAtPort)(tip(start.endPoint, !sourceMoves))
+      BendRender.reroute(element, position, source, target, bends, tailAt, headAt) match
         case Some(next) =>
           position = next
           true
@@ -177,8 +192,8 @@ object NodeDrag:
     edge.parentNode.insertBefore(copy, edge.nextSibling)
     copy
 
-  /** Start the look of a drag. `pressAt` is the client point of the press. `arrows` gives the visible arrows with
-    * their two ends. `positions` gives the position of each arrow in the SVG, by the value of its id. `shapes` gives
+  /** Start the look of a drag. `pressAt` is the client point of the press. `arrows` gives the visible arrows, with
+    * their two ends and their ports. `positions` gives the position of each arrow in the SVG, by the value of its id. `shapes` gives
     * the shape of a node in the SVG, and `bends` the stored bends of an arrow, in layout points. None when the SVG has
     * no group for the pressed node, or when the drawing group has no screen matrix.
     *
@@ -191,7 +206,7 @@ object NodeDrag:
       strategy:  SelectableElementStrategy,
       plan:      NodeDragPlan,
       pressAt:   ClientPoint,
-      arrows:    Iterable[(ArrowId, NodeId, NodeId)],
+      arrows:    Iterable[Arrow],
       positions: Map[String, ArrowPosition],
       shapes:    NodeId => Option[NodeShape],
       bends:     ArrowId => Vector[LayoutPoint]
@@ -202,14 +217,15 @@ object NodeDrag:
       start <- localPoint(mainGroup, pressAt)
       ctm   <- Option(mainGroup.getScreenCTM())
     yield
-      val touched     = arrows.filter((_, s, t) => plan.nodes.contains(s) || plan.nodes.contains(t)).toVector
-      val edgeOf      = SelectableElement.query(svg, ElementIds(touched.map(_._1).toSet), strategy).flatMap(e => e.arrowId.map(_ -> e.ref)).toMap
-      val (both, one) = touched.partition((_, s, t) => plan.nodes.contains(s) && plan.nodes.contains(t))
+      val touched     = arrows.filter(a => plan.nodes.contains(a.source) || plan.nodes.contains(a.target)).toVector
+      val edgeOf      = SelectableElement.query(svg, ElementIds(touched.map(_.id).toSet), strategy).flatMap(e => e.arrowId.map(_ -> e.ref)).toMap
+      val (both, one) = touched.partition(a => plan.nodes.contains(a.source) && plan.nodes.contains(a.target))
       val stretched =
-        one.flatMap: (id, s, t) =>
+        one.flatMap: arrow =>
+          val id = arrow.id
           edgeOf.get(id).map: edge =>
-            val sourceMoves = plan.nodes.contains(s)
-            val (fixedId, movingId) = if sourceMoves then (t, s) else (s, t)
+            val sourceMoves = plan.nodes.contains(arrow.source)
+            val (fixedId, movingId) = if sourceMoves then (arrow.target, arrow.source) else (arrow.source, arrow.target)
             val standIn =
               for
                 position <- positions.get(id.value)
@@ -217,7 +233,16 @@ object NodeDrag:
                 moving   <- shapes(movingId)
               yield
                 val copy = copyOf(edge)
-                StandIn(copy, BendRender.drawnTips(copy, position), fixed, moving, sourceMoves, bends(id).map(BendRender.toSvg(_, plan.offset)))
+                StandIn(
+                  copy,
+                  BendRender.drawnTips(copy, position),
+                  fixed,
+                  moving,
+                  sourceMoves,
+                  bends(id).map(BendRender.toSvg(_, plan.offset)),
+                  arrow.drawnSourceArrowPort.holdsTip,
+                  arrow.drawnTargetArrowPort.holdsTip
+                )
             // A copy with no Graphviz path cannot follow the node: it goes away.
             val routed = standIn.filter: s =>
               val ok = s.route(Vec(0, 0))
@@ -227,7 +252,7 @@ object NodeDrag:
             (edge, routed)
       val boxes = SelectableElement.query(svg, ElementIds(plan.groups), strategy).filter(_.groupId.isDefined).map(_.ref)
       svg.classList.add(DraggingClass)
-      NodeDrag(plan, mainGroup, groups.values.toSeq ++ boxes ++ both.flatMap((id, _, _) => edgeOf.get(id)), stretched, start, ctm.a)
+      NodeDrag(plan, mainGroup, groups.values.toSeq ++ boxes ++ both.flatMap(a => edgeOf.get(a.id)), stretched, start, ctm.a)
 
   /** The snap grid under the drawing: a dot at each point of the grid of the layout.
     *

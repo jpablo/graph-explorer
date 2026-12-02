@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.gxcore.layout.{FreeLayout, FreePlacement}
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.backends.Renderer
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementIds, GroupId, GroupMemberId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, ElementIds, GroupId, GroupMemberId, NodeId}
 import org.jpablo.graphexplorer.viewer.utils.ClientPoint
 
 import scala.scalajs.js
@@ -411,9 +411,8 @@ trait ManualLayoutOps:
   /** True when `id` is a group of the full graph. */
   def isGraphGroupNow(id: GroupId): Boolean = fullGraphNow().groupIds.contains(id)
 
-  /** Each arrow of the visible graph, with its source and its target: the arrows of the drawing. */
-  def drawnArrowEndsNow(): Iterable[(ArrowId, NodeId, NodeId)] =
-    visibleGraphNow().arrows.values.map(a => (a.id, a.source, a.target))
+  /** Each arrow of the visible graph: the arrows of the drawing, with their ends and their ports. */
+  def drawnArrowsNow(): Iterable[Arrow] = visibleGraphNow().arrows.values
 
   /** True when the node or the group `id` is selected, or is in a selected group. A drag from it then moves the whole
     * selection.
@@ -592,9 +591,9 @@ trait ManualLayoutOps:
   def drawsFreeLayoutNow: Boolean =
     !renderOnlyNow && hasFreeLayoutNow && rendererObs.now().id == languages.freeLayoutRenderer.id
 
-  /** The source and the target of the drawn arrow `id`: an arrow of the visible graph. */
-  def drawnArrowEndsOf(id: ArrowId): Option[(NodeId, NodeId)] =
-    visibleGraphNow().arrows.get(id).map(a => (a.source, a.target))
+  /** The drawn arrow `id`: an arrow of the visible graph, with its two ends and its ports. */
+  def drawnArrowOf(id: ArrowId): Option[Arrow] =
+    visibleGraphNow().arrows.get(id)
 
   /** The key of the arrow `id` in the layout, from the full graph. */
   def arrowKeyNow(id: ArrowId): Option[String] = FreeLayout.arrowKeys(fullGraphNow()).get(id)

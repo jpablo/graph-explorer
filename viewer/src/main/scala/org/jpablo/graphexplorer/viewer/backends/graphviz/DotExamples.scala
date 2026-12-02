@@ -49,7 +49,8 @@ object DotExamples:
   val notationExamples: VectorMap[String, ExampleSource] = VectorMap(
     "Type hierarchy: Scala ADTs"        -> notationExample("type-hierarchy-scala-adts"),
     "Type hierarchy: Java collections"  -> notationExample("type-hierarchy-java-collections"),
-    "Type hierarchy: Cats type classes" -> notationExample("type-hierarchy-cats-type-classes")
+    "Type hierarchy: Cats type classes" -> notationExample("type-hierarchy-cats-type-classes"),
+    "Call graph: Graph Explorer"        -> notationExample("call-graph-graph-explorer")
   )
 
   val examples: VectorMap[String, ExampleSource] = VectorMap(

@@ -2,7 +2,7 @@
   "graphvizVersion": "13.0.1",
   "vizJsPackage": "3.14.0",
   "engine": "dot",
-  "generatedAt": "2026-11-30T02:44:01.253Z",
+  "generatedAt": "2026-12-01T20:20:44.791Z",
   "examples": {
     "data-structures": {
       "input": "data-structures.dot",
@@ -397,6 +397,24 @@
         "svg": {
           "status": "success",
           "sha256": "540b36ddb0bcfe64888f12d221576df53b243a7540bdb117e009530559a541a6"
+        }
+      }
+    },
+    "notations/call-graph-graph-explorer": {
+      "input": "notations/call-graph-graph-explorer.dot",
+      "sha256": "f3ee375409fa299db573fd6a22934b01b90378f1e49df8fe19e5d13bccc28400",
+      "formats": {
+        "dot_json": {
+          "status": "success",
+          "sha256": "7d6e1005809a4628ac2a633446b0e25d1e32a5f1a8fbe309a21ae646c7371202"
+        },
+        "json0": {
+          "status": "success",
+          "sha256": "3100cd8f4823766b81f445c1c991158211f0c9295ea6e956342020f725223939"
+        },
+        "svg": {
+          "status": "success",
+          "sha256": "5bfdf1780cd4713d6a29f1c6513921fbe940eb83a666db8ba5c609eea75ad8d9"
         }
       }
     },

@@ -9,11 +9,11 @@ import java.nio.file.{Files, Path}
   * for new diagrams are in `dir`, so no run can reach the real `~/.graph-explorer`. `CliSpec` keeps its own, larger
   * harness.
   */
-final class TestRun(dir: Path, cwd: Path):
+final class TestRun(dir: Path, cwd: Path, configure: CliEnv => CliEnv = identity):
   private val out = StringBuilder()
   private val err = StringBuilder()
 
-  val env: CliEnv = CliEnv(
+  val env: CliEnv = configure(CliEnv(
     gxHome = dir.resolve("gx-home"),
     diagramsDir = dir.resolve("diagrams"),
     policy = AccessPolicy(Nil, Nil),
@@ -23,7 +23,7 @@ final class TestRun(dir: Path, cwd: Path):
     err = s => err.append(s).append('\n'),
     stdin = () => "",
     now = () => 1000L
-  )
+  ))
 
   def apply(args: String*): Int                = Cli.run(args.toVector, env)
   def stdout: String                           = out.toString
@@ -33,6 +33,9 @@ final class TestRun(dir: Path, cwd: Path):
 object TestRun:
   def apply(dir: Path): TestRun            = new TestRun(dir, dir)
   def apply(dir: Path, cwd: Path): TestRun = new TestRun(dir, cwd)
+
+  /** A run with a change to the environment, for example a fake inspector of TASTy files. */
+  def apply(dir: Path, configure: CliEnv => CliEnv): TestRun = new TestRun(dir, dir, configure)
 
   def deleteTree(dir: Path): Unit =
     Files.walk(dir).sorted(java.util.Comparator.reverseOrder()).forEach(Files.deleteIfExists(_))

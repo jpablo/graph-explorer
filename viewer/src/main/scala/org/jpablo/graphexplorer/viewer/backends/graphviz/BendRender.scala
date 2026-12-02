@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{ArrowPosition, Point}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttributeId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, AttributeId, NodeId}
 import org.scalajs.dom
 
 /** The arrows with bend points in the SVG of a free layout (ADR 0004, part 4).
@@ -32,6 +32,9 @@ object BendRender:
 
   /** Draw each arrow of `bends` through its bend points, in the SVG of `drawn`. The positions of these arrows change
     * to the new ends, so that the end controls of a selected arrow are at the new ends.
+    *
+    * An end at a port (`b:n`, a field of a record) keeps its tip at the port, and not on the border of its node toward
+    * the nearest bend. Graphviz gives the place of that tip ([[portTips]]).
     */
   def applyTo(
       drawn:  SvgWithPositions,
@@ -53,9 +56,21 @@ object BendRender:
             position     <- drawn.edgePositions.get(id.value)
             source       <- shape(arrow.source)
             target       <- shape(arrow.target)
-            next         <- reroute(edge, position, source, target, points.map(toSvg(_, off)))
+            (tailAt, headAt) = portTips(arrow, position)
+            next         <- reroute(edge, position, source, target, points.map(toSvg(_, off)), tailAt, headAt)
           yield id.value -> next
         drawn.copy(edgePositions = drawn.edgePositions ++ rerouted)
+
+  /** The tips of the ends of `arrow` that are at a port, in the SVG: `(tailAt, headAt)` for [[reroute]]. Graphviz
+    * draws an end at a port with its tip at the port, thus the tip comes from `position`. An end that is not at a port
+    * gives None.
+    */
+  def portTips(arrow: Arrow, position: ArrowPosition): (Option[Vec], Option[Vec]) =
+    def svgPoint(p: Point) = Vec(p.x, -p.y)
+    (
+      Option.when(arrow.drawnSourceArrowPort.holdsTip)(svgPoint(position.startPoint)),
+      Option.when(arrow.drawnTargetArrowPort.holdsTip)(svgPoint(position.endPoint))
+    )
 
   /** The offset from the frame of the drawing to the frame of the layout: a place of the layout is a place of the
     * drawing plus this offset. A pinned node gives it. With no pinned node, there is none.
@@ -323,8 +338,19 @@ object BendRender:
     * its anchor: the middle of the path for the main label and the external label, and the tip for the head label
     * and the tail label. A label keeps its side and its distance from the path at its anchor, and it moves off the
     * path when the new path goes through it.
+    *
+    * An end at a port has its tip at the point `tailAt` or `headAt` of the SVG, and not on the border of its node
+    * (see [[BendPath.route]]).
     */
-  def reroute(edge: dom.Element, current: ArrowPosition, source: NodeShape, target: NodeShape, bends: Vector[Vec]): Option[ArrowPosition] =
+  def reroute(
+      edge:    dom.Element,
+      current: ArrowPosition,
+      source:  NodeShape,
+      target:  NodeShape,
+      bends:   Vector[Vec],
+      tailAt:  Option[Vec] = None,
+      headAt:  Option[Vec] = None
+  ): Option[ArrowPosition] =
     partsOf(edge, current).flatMap: parts =>
       val old = BendPath.parsePath(parts.splines.head.getAttribute("d"))
       Option.when(old.nonEmpty):
@@ -365,7 +391,7 @@ object BendRender:
                 edge.setAttribute(labelAttr(i), a.text)
                 i -> a
         val labelAnchors = anchors.collect { case (i, Some(a)) => i -> a } ++ firstAnchors.flatten
-        val route = BendPath.route(source, target, bends, headLength, tailLength)
+        val route = BendPath.route(source, target, bends, headLength, tailLength, tailAt, headAt)
         val d     = BendPath.pathData(route.segments)
         (parts.splines ++ parts.halos).foreach(_.setAttribute("d", d))
         // The decorations turn and move with their end.

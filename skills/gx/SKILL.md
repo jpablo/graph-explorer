@@ -271,6 +271,27 @@ gx extract types.dot --focus ""         # an empty value removes the parameter f
   metadata stays after each run).
 - The view does not draw a type with no arrow. The output counts it (`isolated`).
 
+The second notation is the call graph of a Scala 3 project, from its TASTy files. The extract
+starts a TASTy inspector with `scala-cli`, so `scala-cli` must be on the PATH:
+
+```bash
+# The class path of the project, one time after a change of the dependencies. With sbt 1:
+sbt -batch "export core/Compile/fullClasspath" | tail -1 > classpath.txt
+
+gx extract calls.dot --notation call-graph \
+  --tasty core/target/scala-3.7.1/classes --classpath classpath.txt --focus SessionState.evolve
+gx extract calls.dot                    # later, after a compile: run again
+gx extract calls.dot --callers 2 --callees 0
+```
+
+- `--tasty` takes one or more class folders, with the path separator between them (`a:b`).
+- The default view is the focus, all its callers, and its direct callees. `--callers N` and
+  `--callees N` change the depths (`all` for no limit). A member at the end of a depth with
+  more callers or callees has a red border.
+- The focus is an id or the end of a name (`evolve`, `SessionState.evolve`). When two members
+  have the name, the error lists them: give more of the name.
+- See `commands.md` for the ids, the class path of an sbt 2 build, and the errors.
+
 ## Remember about a diagram (metadata)
 
 The library keeps metadata about diagram files: tags, notes, hidden elements, collapsed

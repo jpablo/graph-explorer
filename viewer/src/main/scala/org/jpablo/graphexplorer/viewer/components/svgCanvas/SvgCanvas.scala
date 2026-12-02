@@ -178,7 +178,7 @@ def SvgCanvas(
     * svg cannot show it.
     */
   def beginNodeLook(plan: ManualLayoutOps.NodeDragPlan, pressAt: ClientPoint): Option[NodeDrag] =
-    val visible = viewerOps.drawnArrowEndsNow()
+    val visible = viewerOps.drawnArrowsNow()
     val shapes  = BendRender.nodeShapes(mainGroup, nodePositions, nodeSizes)
     NodeDrag.begin(rawSvg.ref, mainGroup, strategy, plan, pressAt, visible, edgePositions, shapes, viewerOps.bendsNow)
 
@@ -354,12 +354,12 @@ def SvgCanvas(
     if !viewerOps.drawsFreeLayoutNow || !viewerOps.startBendDrag() then None
     else
       for
-        (from, to) <- viewerOps.drawnArrowEndsOf(a.arrow)
+        arrow    <- viewerOps.drawnArrowOf(a.arrow)
         edge     <- queryElements(ElementIds.from(a.arrow)).headOption.map(_.ref)
         position <- edgePositions.get(a.arrow.value)
         shape     = BendRender.nodeShapes(mainGroup, nodePositions, nodeSizes)
-        source   <- shape(from)
-        target   <- shape(to)
+        source   <- shape(arrow.source)
+        target   <- shape(arrow.target)
         start    <- screenMatrix()
         base      = viewerOps.bendsNow(a.arrow)
         if a.insert || base.indices.contains(a.index)
@@ -379,7 +379,11 @@ def SvgCanvas(
             val at    = BendPath.insertionIndex(start, base.map(p => BendPath.Vec(p.x, p.y)), end, BendPath.Vec(pressAt.x, pressAt.y))
             (at, pressAt)
           else (a.index, base(a.index))
-        BendControls.BendDrag(mainGroup, edge, position, source, target, a.arrow, base, index, a.insert, origin, pressAt, toLayout, layoutToSvg)
+        // The nodes do not move during the drag: the tips at a port come from the position at the start.
+        val (tailAt, headAt) = BendRender.portTips(arrow, position)
+        BendControls.BendDrag(
+          mainGroup, edge, position, source, target, a.arrow, base, index, a.insert, origin, pressAt, toLayout, layoutToSvg, tailAt, headAt
+        )
 
   /** The screen matrix of the drawing group now, or None when it has no use (the svg is not in the document). */
   def screenMatrix(): Option[dom.SVGMatrix] = Option(mainGroup.getScreenCTM()).filter(m => m.a != 0 && m.d != 0)

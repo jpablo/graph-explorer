@@ -1,0 +1,582 @@
+{
+  "name": "call-graph",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 1100 682",
+  "label": "Calls of org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText",
+  "labelloc": "t",
+  "notation": "call-graph",
+  "_subgraph_cnt": 14,
+  "objects": [
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes",
+      "kind": "package",
+      "label": "org.jpablo.graphexplorer.viewer.formats.dot.attributes",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 0,
+      "subgraphs": [
+        1,
+2,
+3,
+4,
+5
+      ],
+      "nodes": [
+        14,15,16,17,18,19,20,21
+      ],
+      "edges": [
+        0,1,2,3,5,6,10,11,12
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute",
+      "kind": "type",
+      "label": "trait DotAttribute",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 1,
+      "nodes": [
+        14,15,16
+      ],
+      "edges": [
+        3
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts",
+      "kind": "type",
+      "label": "object ElementFacts",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 2,
+      "nodes": [
+        17,18
+      ],
+      "edges": [
+        6
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontColor",
+      "kind": "type",
+      "label": "object FontColor",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 3,
+      "nodes": [
+        19
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontName",
+      "kind": "type",
+      "label": "object FontName",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 4,
+      "nodes": [
+        20
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontSize",
+      "kind": "type",
+      "label": "object FontSize",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 5,
+      "nodes": [
+        21
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.settings",
+      "kind": "package",
+      "label": "org.jpablo.graphexplorer.viewer.settings",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 6,
+      "subgraphs": [
+        7,
+8,
+9,
+10,
+11,
+12,
+13
+      ],
+      "nodes": [
+        22,23,24,25,26,27,28,29,30,31,32,33,34,35
+      ],
+      "edges": [
+        13,14,15,16,17,18,19,20,24,25,26,27,29,30
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.settings.EngineRow",
+      "kind": "type",
+      "label": "object EngineRow",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 7,
+      "nodes": [
+        22,23,24
+      ],
+      "edges": [
+        13
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.settings.NewNodeShapes",
+      "kind": "type",
+      "label": "object NewNodeShapes",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 8,
+      "nodes": [
+        25
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.settings.Rule",
+      "kind": "type",
+      "label": "trait Rule",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 9,
+      "nodes": [
+        26,27
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.settings.Rule$",
+      "kind": "type",
+      "label": "object Rule",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 10,
+      "nodes": [
+        28
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.settings.Setting",
+      "kind": "type",
+      "label": "class Setting",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 11,
+      "nodes": [
+        29
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.settings.Settings",
+      "kind": "type",
+      "label": "object Settings",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 12,
+      "nodes": [
+        30,31,32
+      ],
+      "edges": [
+        19
+      ]
+    },
+    {
+      "name": "cluster_org.jpablo.graphexplorer.viewer.settings.WrittenEffects",
+      "kind": "type",
+      "label": "object WrittenEffects",
+      "labelloc": "t",
+      "notation": "call-graph",
+      "_gvid": 13,
+      "nodes": [
+        33,34,35
+      ],
+      "edges": [
+        25,30
+      ]
+    },
+    {
+      "_gvid": 14,
+      "name": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.appliesWhenOn",
+      "kind": "function",
+      "label": "appliesWhenOn",
+      "tooltip": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.appliesWhenOn at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributeEnum.scala:29"
+    },
+    {
+      "_gvid": 15,
+      "name": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.attrId",
+      "kind": "function",
+      "label": "attrId",
+      "tooltip": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.attrId at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributeEnum.scala:10",
+      "truncated": "true"
+    },
+    {
+      "_gvid": 16,
+      "name": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.optionAppliesWhenOn",
+      "kind": "function",
+      "label": "optionAppliesWhenOn",
+      "tooltip": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.DotAttribute.optionAppliesWhenOn at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributeEnum.scala:35"
+    },
+    {
+      "_gvid": 17,
+      "name": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText",
+      "focus": "true",
+      "kind": "value",
+      "label": "arrowText",
+      "tooltip": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.arrowText at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:1061"
+    },
+    {
+      "_gvid": 18,
+      "name": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.nonEmpty",
+      "kind": "function",
+      "label": "nonEmpty",
+      "tooltip": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.ElementFacts.nonEmpty at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:1056",
+      "truncated": "true"
+    },
+    {
+      "_gvid": 19,
+      "name": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontColor.appliesWhenOn",
+      "kind": "function",
+      "label": "appliesWhenOn",
+      "tooltip": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontColor.appliesWhenOn at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:191"
+    },
+    {
+      "_gvid": 20,
+      "name": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontName.appliesWhenOn",
+      "kind": "function",
+      "label": "appliesWhenOn",
+      "tooltip": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontName.appliesWhenOn at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:201"
+    },
+    {
+      "_gvid": 21,
+      "name": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontSize.appliesWhenOn",
+      "kind": "function",
+      "label": "appliesWhenOn",
+      "tooltip": "org.jpablo.graphexplorer.viewer.formats.dot.attributes.FontSize.appliesWhenOn at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:213"
+    },
+    {
+      "_gvid": 22,
+      "name": "org.jpablo.graphexplorer.viewer.settings.EngineRow.effect",
+      "kind": "function",
+      "label": "effect",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.EngineRow.effect at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/EngineRow.scala:30"
+    },
+    {
+      "_gvid": 23,
+      "name": "org.jpablo.graphexplorer.viewer.settings.EngineRow.offersEngines",
+      "kind": "function",
+      "label": "offersEngines",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.EngineRow.offersEngines at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/EngineRow.scala:19"
+    },
+    {
+      "_gvid": 24,
+      "name": "org.jpablo.graphexplorer.viewer.settings.EngineRow.shows",
+      "kind": "function",
+      "label": "shows",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.EngineRow.shows at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/EngineRow.scala:26"
+    },
+    {
+      "_gvid": 25,
+      "name": "org.jpablo.graphexplorer.viewer.settings.NewNodeShapes.offered",
+      "kind": "function",
+      "label": "offered",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.NewNodeShapes.offered at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/NewNodeShapes.scala:38"
+    },
+    {
+      "_gvid": 26,
+      "name": "org.jpablo.graphexplorer.viewer.settings.Rule.&&",
+      "kind": "function",
+      "label": "&&",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.Rule.&& at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Rule.scala:163",
+      "truncated": "true"
+    },
+    {
+      "_gvid": 27,
+      "name": "org.jpablo.graphexplorer.viewer.settings.Rule.||",
+      "kind": "function",
+      "label": "||",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.Rule.|| at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Rule.scala:164",
+      "truncated": "true"
+    },
+    {
+      "_gvid": 28,
+      "name": "org.jpablo.graphexplorer.viewer.settings.Rule.drawers",
+      "kind": "function",
+      "label": "drawers",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.Rule.drawers at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Rule.scala:299",
+      "truncated": "true"
+    },
+    {
+      "_gvid": 29,
+      "name": "org.jpablo.graphexplorer.viewer.settings.Setting.rule",
+      "kind": "function",
+      "label": "rule",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.Setting.rule at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:194"
+    },
+    {
+      "_gvid": 30,
+      "name": "org.jpablo.graphexplorer.viewer.settings.Settings.effect",
+      "kind": "function",
+      "label": "effect",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.Settings.effect at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:390"
+    },
+    {
+      "_gvid": 31,
+      "name": "org.jpablo.graphexplorer.viewer.settings.Settings.offered",
+      "kind": "function",
+      "label": "offered",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.Settings.offered at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:386"
+    },
+    {
+      "_gvid": 32,
+      "name": "org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf",
+      "kind": "function",
+      "label": "ruleOf",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.Settings.ruleOf at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:376"
+    },
+    {
+      "_gvid": 33,
+      "name": "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.noEffect",
+      "kind": "function",
+      "label": "noEffect",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.noEffect at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/WrittenEffects.scala:35"
+    },
+    {
+      "_gvid": 34,
+      "name": "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rowAndOption",
+      "kind": "function",
+      "label": "rowAndOption",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rowAndOption at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/WrittenEffects.scala:90"
+    },
+    {
+      "_gvid": 35,
+      "name": "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rules",
+      "kind": "function",
+      "label": "rules",
+      "tooltip": "org.jpablo.graphexplorer.viewer.settings.WrittenEffects.rules at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/WrittenEffects.scala:65"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 14,
+      "head": 19,
+      "kind": "dispatch",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:191"
+    },
+    {
+      "_gvid": 1,
+      "tail": 14,
+      "head": 20,
+      "kind": "dispatch",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:201"
+    },
+    {
+      "_gvid": 2,
+      "tail": 14,
+      "head": 21,
+      "kind": "dispatch",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:213"
+    },
+    {
+      "_gvid": 3,
+      "tail": 16,
+      "head": 14,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributeEnum.scala:35"
+    },
+    {
+      "_gvid": 4,
+      "tail": 16,
+      "head": 26,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributeEnum.scala:35"
+    },
+    {
+      "_gvid": 5,
+      "tail": 17,
+      "head": 15,
+      "kind": "call",
+      "tooltip": "2 references. The first is at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:1063"
+    },
+    {
+      "_gvid": 6,
+      "tail": 17,
+      "head": 18,
+      "kind": "call",
+      "tooltip": "4 references. The first is at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:1063"
+    },
+    {
+      "_gvid": 7,
+      "tail": 17,
+      "head": 26,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:1064"
+    },
+    {
+      "_gvid": 9,
+      "tail": 17,
+      "head": 28,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:1064"
+    },
+    {
+      "_gvid": 8,
+      "tail": 17,
+      "head": 27,
+      "kind": "call",
+      "tooltip": "3 references. The first is at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:1063"
+    },
+    {
+      "_gvid": 10,
+      "tail": 19,
+      "head": 17,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:192"
+    },
+    {
+      "_gvid": 11,
+      "tail": 20,
+      "head": 17,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:202"
+    },
+    {
+      "_gvid": 12,
+      "tail": 21,
+      "head": 17,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/formats\/dot\/attributes\/DotAttributes.scala:214"
+    },
+    {
+      "_gvid": 13,
+      "tail": 22,
+      "head": 24,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/EngineRow.scala:31"
+    },
+    {
+      "_gvid": 14,
+      "tail": 22,
+      "head": 30,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/EngineRow.scala:31"
+    },
+    {
+      "_gvid": 15,
+      "tail": 23,
+      "head": 30,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/EngineRow.scala:20"
+    },
+    {
+      "_gvid": 16,
+      "tail": 24,
+      "head": 30,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/EngineRow.scala:27"
+    },
+    {
+      "_gvid": 17,
+      "tail": 25,
+      "head": 32,
+      "kind": "call",
+      "tooltip": "2 references. The first is at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/NewNodeShapes.scala:41"
+    },
+    {
+      "_gvid": 18,
+      "tail": 29,
+      "head": 32,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:194"
+    },
+    {
+      "_gvid": 19,
+      "tail": 30,
+      "head": 32,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:391"
+    },
+    {
+      "_gvid": 20,
+      "tail": 31,
+      "head": 29,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:387"
+    },
+    {
+      "_gvid": 21,
+      "tail": 32,
+      "head": 14,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:377"
+    },
+    {
+      "_gvid": 22,
+      "tail": 32,
+      "head": 15,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:378"
+    },
+    {
+      "_gvid": 23,
+      "tail": 32,
+      "head": 16,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:377"
+    },
+    {
+      "_gvid": 24,
+      "tail": 32,
+      "head": 26,
+      "kind": "call",
+      "tooltip": "6 references. The first is at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/Settings.scala:377"
+    },
+    {
+      "_gvid": 25,
+      "tail": 33,
+      "head": 35,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/WrittenEffects.scala:43"
+    },
+    {
+      "_gvid": 26,
+      "tail": 34,
+      "head": 26,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/WrittenEffects.scala:94"
+    },
+    {
+      "_gvid": 27,
+      "tail": 34,
+      "head": 29,
+      "kind": "call",
+      "tooltip": "2 references. The first is at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/WrittenEffects.scala:92"
+    },
+    {
+      "_gvid": 28,
+      "tail": 35,
+      "head": 15,
+      "kind": "call",
+      "tooltip": "5 references. The first is at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/WrittenEffects.scala:66"
+    },
+    {
+      "_gvid": 29,
+      "tail": 35,
+      "head": 27,
+      "kind": "call",
+      "tooltip": "shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/WrittenEffects.scala:85"
+    },
+    {
+      "_gvid": 30,
+      "tail": 35,
+      "head": 34,
+      "kind": "call",
+      "tooltip": "3 references. The first is at shared\/src\/main\/scala\/org\/jpablo\/graphexplorer\/viewer\/settings\/WrittenEffects.scala:74"
+    }
+  ]
+}

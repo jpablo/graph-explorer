@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.gx
 
+import org.jpablo.graphexplorer.gxcore.extract.{InspectorOutput, InspectorRequest, TastyInspector}
 import org.jpablo.graphexplorer.gxcore.fs.{AccessPolicy, Audit, GxHome}
 import org.jpablo.graphexplorer.gxcore.rpc.ChannelError
 import org.jpablo.graphexplorer.gxcore.store.MetadataStore
@@ -49,7 +50,12 @@ final case class CliEnv(
       * file. A test changes the file here to make a conflict. The real one does
       * nothing.
       */
-    beforeWrite: Path => Unit = _ => ()
+    beforeWrite: Path => Unit = _ => (),
+
+    /** Runs the call graph inspector on TASTy files (`gx extract --notation call-graph`), in a work folder. The real
+      * one runs scala-cli. A test gives the facts, so it needs no scala-cli, no JVM start, and no network.
+      */
+    inspectTasty: (Path, InspectorRequest) => Either[String, InspectorOutput] = TastyInspector.run
 ):
   /** The library: one metadata file for each diagram (plan §3). */
   def library: MetadataStore = MetadataStore(GxHome.metadataDir(gxHome))
