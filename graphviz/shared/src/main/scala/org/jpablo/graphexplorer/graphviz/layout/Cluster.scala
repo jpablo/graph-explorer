@@ -13,8 +13,9 @@ import scala.collection.mutable
   * box/label emission ([[org.jpablo.graphexplorer.graphviz.output]]).
   *
   * This object models `mkClusters` + `mark_lowclusters` (cluster.c):
-  *  - [[clusters]] — every `cluster*` subgraph, **preorder** (`GD_clust`
-  *    recursion order; clusters nested in plain subgraphs still count);
+  *  - [[clusters]] — every `cluster*` subgraph that has a node after
+  *    `node_induce` ([[induced]]), **preorder** (`GD_clust` recursion
+  *    order; clusters nested in plain subgraphs still count);
   *  - membership — the *innermost* cluster of every layout node.
   *    `mark_lowcluster_basic` recurses into subclusters before marking, so
   *    the deepest (then earliest-declared) cluster wins. Virtual chain nodes
@@ -29,8 +30,9 @@ object Cluster:
     *
     * @param parent   index (into [[clusters]]) of the innermost enclosing
     *                 cluster, -1 = root.
-    * @param nodeIds  transitive real-node members, in the global node order
-    *                 (`agfstnode(subg)` = AGSEQ), not the body order.
+    * @param nodeIds  transitive real-node members after `node_induce`, in
+    *                 the global node order (`agfstnode(subg)` = AGSEQ), not
+    *                 the body order.
     * @param members  layout-node *names* inside: real ids + `__v` chain names.
     * @param minRank / maxRank — rank band (over real members).
     * @param lwidthPt / lheightPt — label box (0 if no label), measured in the
@@ -43,6 +45,10 @@ object Cluster:
     * @param labelHtml true when [[label]] is HTML-like markup. Then the label
     *                 box comes from the HTML layout, and the svg writer draws
     *                 the parsed content, not the raw text.
+    * @param seq      the cgraph AGSEQ of the subgraph ([[RSubgraph.seq]]).
+    *                 The svg id `clust<seq>` comes from it, not from the
+    *                 index in [[clusters]]: a cluster with no nodes is not in
+    *                 [[clusters]], but it keeps its seq.
     */
   final case class CInfo(
       name:      String,
@@ -59,7 +65,8 @@ object Cluster:
       fontSize:  Double  = DefFontSize,
       fontName:  String  = "Times-Roman",
       fontColor: String  = "",
-      labelHtml: Boolean = false
+      labelHtml: Boolean = false,
+      seq:       Int     = 0
   ) derives CanEqual:
     def hasLabel: Boolean = label.nonEmpty
 
@@ -153,32 +160,108 @@ object Cluster:
           case _                  => false
       }.toSet
 
+  /** The subgraph tree after `node_induce` (rank.c:172).
+    *
+    * gv calls `node_induce(par, subg)` for each cluster `subg` that it
+    * collapses: dot1 in `collapse_cluster` (rank.c:260), newrank in
+    * `set_parent` (rank.c:486). `par` is the cluster (or the root) whose
+    * level holds `subg`, also through plain subgraphs (`collapse_sets`
+    * keeps `rg`). node_induce (rank.c:179-191) deletes from `subg` each
+    * node that an earlier cluster of `par` holds: `ND_ranktype(n)` is
+    * CLUSTER after `cluster_leader` (rank.c:242), or `agcontains` finds
+    * the node in `GD_clust(par)[i]`. `agdelete` also removes the node from
+    * each subgraph inside `subg`, with the edges of the node there. Thus a
+    * node that two sibling clusters hold stays only in the first one.
+    *
+    * The tree has the shape and the order of [[RGraph.subgraphs]]. Only
+    * `nodeIds` and `edgeIdxs` change: a subgraph loses the deleted nodes and
+    * their edges, and its parent keeps them. When node_induce deletes no
+    * node, the result is `g.subgraphs` itself.
+    *
+    * The walk goes into each subgraph. dot1 `collapse_sets` does not go into
+    * a rank set, but a cluster with a node in a rank set is the 03 case
+    * (`Rank.rankedImpl`). The port ranks that case with the newrank rules,
+    * and newrank `compile_samerank` goes into each subgraph.
+    *
+    * The `ND_ranktype` test also deletes a node of an earlier rank set. That
+    * is the 03 case too, and the port does not transcribe it.
+    */
+  def induced(g: RGraph): Vector[RSubgraph] = inducedMemo(g)(induce(g))
+  private val inducedMemo = GraphMemo[Vector[RSubgraph]]()
+
+  private def induce(g: RGraph): Vector[RSubgraph] =
+    def transSet(s: RSubgraph): Set[String] =
+      s.nodeIds.toSet ++ s.children.flatMap(transSet)
+    def transEdges(s: RSubgraph): Set[Int] =
+      s.edgeIdxs.toSet ++ s.children.flatMap(transEdges)
+    // `keep`: the nodes of the nearest enclosing cluster after its
+    // node_induce (each node at the root). `taken`: the nodes of the earlier
+    // clusters of the level.
+    def visit(s: RSubgraph, keep: String => Boolean, taken: mutable.Set[String]): RSubgraph =
+      val all  = transSet(s)
+      val held = all.filter(keep)
+      val (nodes, kids) =
+        if s.isCluster then
+          val own = held.filterNot(taken)
+          taken ++= own
+          val level = mutable.Set.empty[String]
+          (own, s.children.map(visit(_, own, level)))
+        else (held, s.children.map(visit(_, keep, taken)))
+      if nodes.size == all.size && kids.corresponds(s.children)(_ eq _) then s
+      else
+        // The direct members keep only the nodes of `nodes`. agdelete in a
+        // child does not remove the node from this subgraph, thus a node or
+        // an edge that only a child held before comes back here as a direct
+        // member (a plain `subgraph s { cluster_b { x } }` keeps x when an
+        // earlier cluster takes x from cluster_b).
+        val listed  = kids.iterator.flatMap(transSet).toSet ++ s.nodeIds
+        val listedE = kids.iterator.flatMap(transEdges).toSet ++ s.edgeIdxs
+        def holds(i: Int): Boolean = nodes(g.edges(i).tail) && nodes(g.edges(i).head)
+        val ns = s.nodeIds.filter(nodes) ++ g.nodes.iterator.map(_.id)
+          .filter(n => nodes(n) && !listed(n))
+        val es = s.edgeIdxs.filter(holds) ++ transEdges(s).toVector.sorted
+          .filter(i => holds(i) && !listedE(i))
+        s.copy(nodeIds = ns, edgeIdxs = es, children = kids)
+    val root = mutable.Set.empty[String]
+    val out  = g.subgraphs.map(visit(_, _ => true, root))
+    if out.corresponds(g.subgraphs)(_ eq _) then g.subgraphs else out
+
   private def compute(g: RGraph): (Vector[CInfo], Map[String, Int]) =
+    // Transitive node/edge membership per cluster (all descendant levels),
+    // after node_induce. The node list is in the GLOBAL node order
+    // (`g.nodes`, = AGSEQ), as cgraph `agfstnode(subg)` gives it. It is not
+    // the order of the subgraph bodies: for `cluster_s { { a -> c } b }`
+    // the list is a, c, b. Order's cluster nlist reads this order (200).
+    def transSet(s: RSubgraph): Set[String] =
+      s.nodeIds.toSet ++ s.children.flatMap(transSet)
+
     // Flatten the cluster tree: preorder, descending through non-cluster
     // subgraphs (a cluster inside a plain `{}` hangs off the same parent).
+    // collapse_cluster (rank.c:261) returns for a cluster with no node
+    // after node_induce, before make_new_cluster. Thus that cluster gets
+    // no GD_clust entry: no box, no label, no ranks. Its inner clusters
+    // have no node either, and dot1_rank does not go into it. newrank
+    // `compile_samerank` returns for an empty subgraph (rank.c:567), and
+    // `dot_mincross` (mincross.c:388-399) removes a top-level cluster that
+    // node_induce made empty. A graph with no nodes gets no cluster,
+    // because `dot_layout` (dotinit.c:517) calls `doDot` only for a graph
+    // with nodes.
     val flat = Vector.newBuilder[(RSubgraph, Int)] // (cluster, parent idx)
     var count = 0
     def walk(s: RSubgraph, parentCl: Int): Unit =
       val here =
-        if s.isCluster then
+        if s.isCluster && transSet(s).nonEmpty then
           val idx = count
           flat += ((s, parentCl)); count += 1
           idx
         else parentCl
       s.children.foreach(walk(_, here))
-    g.subgraphs.foreach(walk(_, -1))
+    induced(g).foreach(walk(_, -1))
     val cls = flat.result()
     if cls.isEmpty then return (Vector.empty, Map.empty)
 
     val ranks = Rank.assign(g)
 
-    // Transitive node/edge membership per cluster (all descendant levels).
-    // The node list is in the GLOBAL node order (`g.nodes`, = AGSEQ), as
-    // cgraph `agfstnode(subg)` gives it. It is not the order of the
-    // subgraph bodies: for `cluster_s { { a -> c } b }` the list is
-    // a, c, b. Order's cluster nlist reads this order (200).
-    def transSet(s: RSubgraph): Set[String] =
-      s.nodeIds.toSet ++ s.children.flatMap(transSet)
     def transNodes(s: RSubgraph): Vector[String] =
       val set = transSet(s)
       g.nodes.iterator.map(_.id).filter(set).toVector
@@ -243,7 +326,7 @@ object Cluster:
         clustOfB.iterator.collect { case (nm, c) if c == ci => nm }.toSet,
         if rs.isEmpty then 0 else rs.min,
         if rs.isEmpty then 0 else rs.max,
-        lw, lh, top, just, fs, fn, s.attrs.getOrElse("fontcolor", ""), s.labelHtml)
+        lw, lh, top, just, fs, fn, s.attrs.getOrElse("fontcolor", ""), s.labelHtml, s.seq)
     }
     (infos, clustOfB.toMap)
 

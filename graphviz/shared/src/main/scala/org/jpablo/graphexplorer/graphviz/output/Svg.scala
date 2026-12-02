@@ -704,15 +704,6 @@ object Svg:
             b += s.id -> s; s.children.foreach(walk)
           g.subgraphs.foreach(walk)
           b.result()
-        // The cluster subgraphs in the order of Cluster.clusters (preorder,
-        // also through plain subgraphs), for the AGSEQ of each cluster.
-        val clusterSubs =
-          val b = Vector.newBuilder[org.jpablo.graphexplorer.graphviz.model.RSubgraph]
-          def walk(s: org.jpablo.graphexplorer.graphviz.model.RSubgraph): Unit =
-            if s.isCluster then b += s
-            s.children.foreach(walk)
-          g.subgraphs.foreach(walk)
-          b.result()
         cls.zipWithIndex.foreach { (c, i) =>
           // translate_bb: the CANONICAL cluster box maps corner-wise through
           // the rankdir transform (identity+offset for TB).
@@ -722,8 +713,10 @@ object Svg:
           // getObjId: an explicit `id` graph attr on the cluster replaces the
           // clust{seq} default (the viewer's `id="group:…"` injection). The
           // seq is the AGSEQ of the subgraph, so the plain subgraphs count
-          // too (202: `cluster_q` is `clust6`).
-          val seq = clusterSubs.lift(i).map(_.seq).filter(_ > 0).getOrElse(i + 1)
+          // too (202: `cluster_q` is `clust6`). A cluster with no nodes is
+          // not drawn, but its seq stays used: in `cluster_a { a }
+          // cluster_e { } cluster_b { b }`, cluster_b is `clust3`.
+          val seq = if c.seq > 0 then c.seq else i + 1
           val clustObjId = sgByName.get(c.name).flatMap(_.attrs.get("id"))
             .filter(_.nonEmpty).getOrElse(s"${idPrefix}clust$seq")
           sb ++= s"""<g id="${xml(clustObjId)}" class="cluster">\n"""

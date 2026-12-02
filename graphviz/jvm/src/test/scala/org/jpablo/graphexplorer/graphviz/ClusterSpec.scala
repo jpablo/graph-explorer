@@ -1,6 +1,9 @@
 package org.jpablo.graphexplorer.graphviz
 
 import munit.FunSuite
+import org.jpablo.graphexplorer.graphviz.dotlang.DotParser
+import org.jpablo.graphexplorer.graphviz.layout.Cluster
+import org.jpablo.graphexplorer.graphviz.model.{AttrResolver, RGraph}
 import org.jpablo.graphexplorer.graphviz.output.{Output, Svg}
 
 /** M8 clusters — subgraph-tree model + the cluster geometry subsystem.
@@ -23,7 +26,9 @@ import org.jpablo.graphexplorer.graphviz.output.{Output, Svg}
   * Consequence: gv-default's "eviction" of rank-constrained nodes from their
   * clusters (the 12.2.1 warning — the first stage of the corruption) does NOT
   * happen under newrank; the 03b golden keeps `a0` in `cluster_0`. Membership
-  * stays purely additive.
+  * stays additive, less one rule of both rankers: `node_induce` deletes from
+  * a cluster each node that an earlier sibling cluster holds (the tests at
+  * the end).
   */
 class ClusterSpec extends FunSuite:
 
@@ -193,5 +198,46 @@ class ClusterSpec extends FunSuite:
     assertEquals(ours.keySet, gold.keySet, "the rank set itself must match")
     assertEquals(gold.size, 6)
     gold.keys.toVector.sorted.foreach(x => assertEquals(ours(x), gold(x), s"rank x=$x"))
+
+  // ── node_induce (rank.c:172) and collapse_cluster (rank.c:261) ──────────
+  // gv 13.0.1 (viz-js) gives these facts. The corpus cases 427 and 428 gate
+  // an empty cluster byte for byte.
+
+  private def parse(src: String): RGraph =
+    AttrResolver.resolve(DotParser.parse(src).toOption.get)
+
+  /** The node ids that the dot_json object `name` lists. */
+  private def dotJsonNodes(g: RGraph, name: String): Vector[String] =
+    val objs = ujson.read(Output.dotJson(g))("objects").arr
+    val idOf = objs.iterator.map(o => o("_gvid").num.toInt -> o("name").str).toMap
+    objs.find(o => o("name").str == name).flatMap(_.obj.get("nodes"))
+      .map(_.arr.iterator.map(v => idOf(v.num.toInt)).toVector)
+      .getOrElse(Vector.empty)
+
+  test("node_induce: a node of an earlier sibling cluster leaves the later cluster"):
+    val g = parse("""digraph G { subgraph cluster_a { label="A"; x }
+                    |  subgraph cluster_b { label="B"; x } y; x -> y }""".stripMargin)
+    // cluster_b has no node after node_induce, thus it is not a cluster.
+    assertEquals(Cluster.clusters(g).map(_.name), Vector("cluster_a"))
+    assertEquals(dotJsonNodes(g, "cluster_a"), Vector("x"))
+    assertEquals(dotJsonNodes(g, "cluster_b"), Vector.empty)
+    assert(!Svg.svg(g).contains("<title>cluster_b</title>"))
+
+  test("node_induce: the plain parent of the later cluster keeps the node"):
+    val g = parse("""digraph G { subgraph cluster_a { label="A"; x }
+                    |  subgraph s { subgraph cluster_b { label="B"; x } } y; x -> y }""".stripMargin)
+    assertEquals(dotJsonNodes(g, "s"), Vector("x"))
+    assertEquals(dotJsonNodes(g, "cluster_b"), Vector.empty)
+
+  test("an empty cluster is not drawn, and the next cluster keeps its AGSEQ id"):
+    val g = parse("""digraph G { subgraph cluster_a { a } subgraph cluster_e { label="E" }
+                    |  subgraph cluster_b { b } a -> b }""".stripMargin)
+    assertEquals(Cluster.clusters(g).map(_.name), Vector("cluster_a", "cluster_b"))
+    val svg = Svg.svg(g)
+    assert(svg.contains("""<g id="clust1" class="cluster">"""))
+    assert(!svg.contains("""<g id="clust2""""))
+    assert(svg.contains("""<g id="clust3" class="cluster">"""))
+    val clE = ujson.read(Output.json0(g))("objects").arr.find(_("name").str == "cluster_e")
+    assert(clE.exists(o => !o.obj.contains("bb") && !o.obj.contains("lp")))
 
 end ClusterSpec

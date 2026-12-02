@@ -1,14 +1,14 @@
 # Graphviz `dot` → Scala Port — Plan & Conformance Tracker
 
 > **STATUS: ✅ LAYOUT PIPELINE COMPLETE · ✅ SHAPE CATALOG COMPLETE · ✅ `dot`
-> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 370/378
+> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 373/381
 > (2026-12-01).** All milestones M0–M8 done. The viewer routes by layout
 > engine: `dot`/unset → the pure-Scala port (the default and common case,
 > byte-exact), and the **non-`dot` engines** (`neato`/`fdp`/`sfdp`/`twopi`/
 > `circo`/`osage`/`patchwork`) → viz-js, which stays as a runtime dependency
 > because those layout algorithms are **not ported**. Full exact-string
 > gate vs `@viz-js/viz` 13.0.1 (dot_json + json0 + svg):
-> **corpus 356/364 + shipped examples 14/14 = 370/378** (2026-12-01). The
+> **corpus 359/367 + shipped examples 14/14 = 373/381** (2026-12-01). The
 > corpus diffs are 03-subgraph-cluster and 261–267, intentional
 > deferrals (their goldens are gv's own default-mode cluster corruption;
 > each file is gated byte-exact against its `newrank` twin, 03b and
@@ -3823,4 +3823,83 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     example reduced to four edges), and each new corpus case fails in
     `CorpusByteExactSpec` without its own fix.
   graphvizJVM 1531/1531, viewer 1478/1478.
+- **2026-12-01 (426)** — **A graph with no nodes gets the bb of its root
+  label.**
+  - **426-empty-root-label**: `digraph G { label="Root" }`. gv gives the
+    dot_json `bb` "0 0 43 25". The port gave "0 0 0 0", and the json0 `lp`
+    x was 0, thus the label was at the left edge. A graph with nodes was
+    correct. The gap shows for each label length, for `labelloc=t`, for
+    `labeljust` and for each `rankdir`.
+  - **Cause**: `dot_layout` (dotinit.c:515) calls `doDot` only when
+    `agnnodes(g)` > 0. With no nodes, `GD_bb` keeps the zero value of the
+    new `Agraphinfo_t` record. `gv_postprocess` (postproc.c:598) then
+    grows that box. It adds the PADded `dimen.y` on the rank axis. The label
+    is wider than the empty box, thus it also widens the box to
+    [-dimen.x/2, dimen.x/2]. `translate_drawing` moves LL to the origin, and
+    `place_root_label` puts the label in the result. The port started
+    `bboxImpl` from the min/max seeds of `computeBB`. The label growth kept
+    that box inverted, and the guard for an empty drawing then gave
+    (0,0,0,0).
+  - **Fix**: `GraphBB.bboxImpl` starts from (0,0,0,0) when the graph has no
+    nodes. Else it starts from `layoutBB`, which is the old code before the
+    root label. The json0 `lp` of a bottom label is now `LL.y + d.y/2` in
+    the translated frame (`ly + Gap + lh/2 + dy`). Before, it added `dy` to
+    `Gap + lh/2`, and that is correct only when the canonical LL.y is 0.
+  - **Checks**: 18 variants against viz-js in json0, dot_json and svg:
+    short, long and two-line labels, an HTML label, `labelloc=t`,
+    `labeljust=l|r`, `rankdir=LR|BT` with each `labelloc`, `rankdir=RL`
+    with `labeljust=r`, `pad`, node and edge defaults, an undirected graph,
+    one node, and no label. 17 are byte-exact. The 18th is the item below.
+  - **Found**: a graph with no nodes and a cluster
+    (`digraph { subgraph cluster_a {} }`) did not render. `Cluster.bbs`
+    threw "key not found: 0" from `Spline.splinesExRoute`. This failure was
+    there before this change. The entry 427–428 fixes it.
+  Corpus 357/365, total gate 371/379. graphvizJVM 1534/1534.
+- **2026-12-01 (427–428)** — **A cluster with no nodes is not a cluster,
+  and `node_induce` deletes a node of an earlier sibling cluster.**
+  - **427-empty-graph-cluster**: a root label and a cluster with no nodes.
+    The port did not render it ("key not found: 0" in `Cluster.bbs`).
+    **428-empty-cluster**: one node and a nested pair of empty clusters.
+    The port drew both clusters, wrote their `bb`/`lp` in json0, and grew
+    the graph bb (68x50.8). gv draws no cluster and gives 54x36.
+  - **Cause**: `collapse_cluster` (rank.c:254) calls `node_induce` and then
+    returns for a cluster with no nodes, before `make_new_cluster`. Thus the
+    cluster gets no `GD_clust` entry: no box, no label, no ranks, no
+    drawing. In newrank, `compile_samerank` (rank.c:567) returns for an
+    empty subgraph, and `dot_mincross` (mincross.c:388-399) removes a
+    top-level cluster that `node_induce` made empty. With no nodes in the
+    graph, `dot_layout` does not call `doDot`, thus no cluster exists. The
+    port registered each `cluster*` subgraph.
+  - **`node_induce`** (rank.c:172) was not in the port. It deletes from a
+    cluster each node that an earlier cluster of the same level holds, and
+    `agdelete` also removes the node and its edges from each subgraph inside
+    that cluster. A plain parent keeps the node. Thus a node that two
+    sibling clusters hold stays only in the first one, and the second one
+    can become empty.
+  - **Fix**: `Cluster.induced(g)` gives the subgraph tree after
+    `node_induce` (the same tree when no node is deleted). `Cluster.compute`
+    registers a cluster only when it has a node in that tree. The dot1
+    ranker (`rankedDot1`), the newrank sets (`rankConstraints`),
+    `foreignClusterRankSet` and the json writers (`Output.doc`) read that
+    tree. The svg id `clust<seq>` now comes from `CInfo.seq` (the AGSEQ of
+    the subgraph), because an empty cluster is not in `Cluster.clusters`
+    but keeps its seq: in `cluster_a { a } cluster_e { } cluster_b { b }`,
+    cluster_b is `clust3`.
+  - **Checks**: 46 variants against viz-js, byte-exact in json0, dot_json
+    and svg: the 18 of the 426 entry, 17 graphs with empty clusters (labels,
+    HTML, URL, xlabel, styles, nested, LR, undirected, newrank, an empty
+    cluster between two clusters) and 11 graphs with a node that two
+    clusters hold (partial and full, dot1 and newrank, nested, through a
+    plain parent, an edge in the later cluster, a rank set in the later
+    cluster). Before the fix, 28 of the 46 differed. `ClusterSpec` has three
+    new tests. The structure path (`Graphviz.structureJson`) also uses
+    `Output.doc`, thus the viewer now gets the gv membership for a node in
+    two sibling clusters.
+  - **Not transcribed**: in newrank, a NESTED cluster that `node_induce`
+    makes empty stops gv 13.0.1 with an assert ("corrupted rank bounds",
+    cluster.c:232). The port skips that cluster. The `ND_ranktype` delete
+    of a node that an earlier rank set holds is the 03 case, and it stays
+    out (§0).
+  Corpus 359/367, total gate 373/381. graphvizJVM 1543/1543, viewer
+  1478/1478.
 - _(append dated entries as milestones land)_
