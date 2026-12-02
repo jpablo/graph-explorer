@@ -1,14 +1,14 @@
 # Graphviz `dot` → Scala Port — Plan & Conformance Tracker
 
 > **STATUS: ✅ LAYOUT PIPELINE COMPLETE · ✅ SHAPE CATALOG COMPLETE · ✅ `dot`
-> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 370/378
+> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 371/379
 > (2026-12-01).** All milestones M0–M8 done. The viewer routes by layout
 > engine: `dot`/unset → the pure-Scala port (the default and common case,
 > byte-exact), and the **non-`dot` engines** (`neato`/`fdp`/`sfdp`/`twopi`/
 > `circo`/`osage`/`patchwork`) → viz-js, which stays as a runtime dependency
 > because those layout algorithms are **not ported**. Full exact-string
 > gate vs `@viz-js/viz` 13.0.1 (dot_json + json0 + svg):
-> **corpus 356/364 + shipped examples 14/14 = 370/378** (2026-12-01). The
+> **corpus 357/365 + shipped examples 14/14 = 371/379** (2026-12-01). The
 > corpus diffs are 03-subgraph-cluster and 261–267, intentional
 > deferrals (their goldens are gv's own default-mode cluster corruption;
 > each file is gated byte-exact against its `newrank` twin, 03b and
@@ -3823,4 +3823,37 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     example reduced to four edges), and each new corpus case fails in
     `CorpusByteExactSpec` without its own fix.
   graphvizJVM 1531/1531, viewer 1478/1478.
+- **2026-12-01 (426)** — **A graph with no nodes gets the bb of its root
+  label.**
+  - **426-empty-root-label**: `digraph G { label="Root" }`. gv gives the
+    dot_json `bb` "0 0 43 25". The port gave "0 0 0 0", and the json0 `lp`
+    x was 0, thus the label was at the left edge. A graph with nodes was
+    correct. The gap shows for each label length, for `labelloc=t`, for
+    `labeljust` and for each `rankdir`.
+  - **Cause**: `dot_layout` (dotinit.c:515) calls `doDot` only when
+    `agnnodes(g)` > 0. With no nodes, `GD_bb` keeps the zero value of the
+    new `Agraphinfo_t` record. `gv_postprocess` (postproc.c:598) then
+    grows that box. It adds the PADded `dimen.y` on the rank axis. The label
+    is wider than the empty box, thus it also widens the box to
+    [-dimen.x/2, dimen.x/2]. `translate_drawing` moves LL to the origin, and
+    `place_root_label` puts the label in the result. The port started
+    `bboxImpl` from the min/max seeds of `computeBB`. The label growth kept
+    that box inverted, and the guard for an empty drawing then gave
+    (0,0,0,0).
+  - **Fix**: `GraphBB.bboxImpl` starts from (0,0,0,0) when the graph has no
+    nodes. Else it starts from `layoutBB`, which is the old code before the
+    root label. The json0 `lp` of a bottom label is now `LL.y + d.y/2` in
+    the translated frame (`ly + Gap + lh/2 + dy`). Before, it added `dy` to
+    `Gap + lh/2`, and that is correct only when the canonical LL.y is 0.
+  - **Checks**: 18 variants against viz-js in json0, dot_json and svg:
+    short, long and two-line labels, an HTML label, `labelloc=t`,
+    `labeljust=l|r`, `rankdir=LR|BT` with each `labelloc`, `rankdir=RL`
+    with `labeljust=r`, `pad`, node and edge defaults, an undirected graph,
+    one node, and no label. 17 are byte-exact. The 18th is the item below.
+  - **Found, not fixed**: a graph with no nodes and a cluster
+    (`digraph { subgraph cluster_a {} }`) does not render. `Cluster.bbs`
+    throws "key not found: 0" from `Spline.splinesExRoute`. gv draws no
+    cluster there, because `dot_init_subg` does not run and `GD_n_cluster`
+    stays 0. This failure was there before this change.
+  Corpus 357/365, total gate 371/379. graphvizJVM 1534/1534.
 - _(append dated entries as milestones land)_

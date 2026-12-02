@@ -395,7 +395,9 @@ object Output:
       val lhPt = labelHtPt(g)
       val lwIn = Coord.graphLabelDim(g).fold(0.0)(_._1) / 72.0
       rootKv("lheight") = s""""${f2(lhPt / 72.0)}""""
-      rootKv("lp")      = s""""${g5(Coord.graphLabelX(g, lx, ux) + dx)},${g5((if labelTop(g) then uy - Gap - lhPt / 2.0 else Gap + lhPt / 2.0) + dy)}""""
+      // place_root_label (postproc.c:177) reads the bb after translate_drawing:
+      // a bottom label sits at LL.y + d.y/2, and LL.y is 0 in that frame.
+      rootKv("lp")      = s""""${g5(Coord.graphLabelX(g, lx, ux) + dx)},${g5((if labelTop(g) then uy - Gap - lhPt / 2.0 else ly + Gap + lhPt / 2.0) + dy)}""""
       rootKv("lwidth")  = s""""${f2(lwIn)}""""
     }
     rootKv.toVector.sortBy(_._1).foreach { case (k, v) => sb ++= s"""  "${jesc(k)}": $v,\n""" }

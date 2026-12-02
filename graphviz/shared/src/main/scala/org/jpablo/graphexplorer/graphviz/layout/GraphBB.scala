@@ -134,6 +134,55 @@ object GraphBB:
     (minX, minY, maxX, maxY)
 
   private def bboxImpl(g: RGraph): (Pt, Pt, Pt, Pt) =
+    // dot_layout (dotinit.c:515) calls doDot only when agnnodes(g) > 0. A graph
+    // with no nodes keeps the zero GD_bb of its new Agraphinfo_t record, and
+    // gv_postprocess then grows that box by the root label. Thus the label
+    // gets the full bb, and the bb gets the PADded size of the label.
+    val (bx0, by0, bx1, by1) =
+      if g.nodes.isEmpty then (0.0, 0.0, 0.0, 0.0) else layoutBB(g)
+    var minX = bx0; var minY = by0; var maxX = bx1; var maxY = by1
+    // Root graph label — gv_postprocess (postproc.c:617) grows the CANONICAL
+    // bb: for a flipped graph (LR/RL) the label height lands on the canonical
+    // X axis (the final y after rotation); TB/BT put it on Y with inverted
+    // top/bottom for BT. If the label is WIDER than the drawing, the bb is
+    // widened symmetrically on the label's text axis. (Coord already shifted
+    // the nodes for a TB bottom label ⇒ this reclaims that space.)
+    val padY = Coord.graphLabelPad(g) // dimen.y + YPAD (2*GAP)
+    if padY > 0 then
+      val lblW = Coord.graphLabelPaddedWidth(g) // dimen.x + XPAD (4*GAP)
+      val top  = Coord.graphLabelTop(g)
+      if Rank.flip(g) then
+        if top then maxX += padY else minX -= padY
+        if lblW > maxY - minY then
+          val diff = (lblW - (maxY - minY)) / 2.0
+          minY -= diff; maxY += diff
+      else
+        val tb = Rank.rankdir(g) == RankDir.TB
+        if top then { if tb then maxY += padY else minY -= padY }
+        else        { if tb then minY -= padY else maxY += padY }
+        if lblW > maxX - minX then
+          val diff = (lblW - (maxX - minX)) / 2.0
+          minX -= diff; maxX += diff
+    // Snap sub-epsilon FP noise to the nearest integer. gv's node coordinates
+    // come out as clean values; a polygon size derived through sqrt/trig
+    // (poly_init) carries ~1e-13 noise, which is harmless EXCEPT when it
+    // straddles the integer boundary that dot_json floor/ceils or the svg
+    // canvas ceils — there it becomes a full ±1pt error (e.g. house maxY
+    // 36.0000001 → ceil 37). Genuine fractionals (triangle 49.6) stay put.
+    def snap(v: Double): Double =
+      val r = math.rint(v)
+      if math.abs(v - r) < 1e-6 then r else v
+    // A guard only: if no node touched the extreme seeds of computeBB,
+    // MinValue−MaxValue overflows to −Infinity downstream (a
+    // NumberFormatException in the BigDecimal formatters). An empty graph
+    // does not come here: it starts from the zero box above.
+    if minX > maxX || minY > maxY then (Pt(0.0), Pt(0.0), Pt(0.0), Pt(0.0))
+    else (Pt(snap(minX)), Pt(snap(minY)), Pt(snap(maxX)), Pt(snap(maxY)))
+
+  /** The canonical bb of a graph with nodes, before the root label:
+    * dot_compute_bb, then the growth of the edge labels, the splines and
+    * the external labels. */
+  private def layoutBB(g: RGraph): (Double, Double, Double, Double) =
     val ranks    = Rank.assign(g)
     val bb0      = computeBB(g)
     var minX = bb0._1; var minY = bb0._2; var maxX = bb0._3; var maxY = bb0._4
@@ -185,44 +234,7 @@ object GraphBB:
         minY = math.min(minY, p.cy - h / 2.0); maxY = math.max(maxY, p.cy + h / 2.0)
       }
     }
-    // Root graph label — gv_postprocess (postproc.c:617) grows the CANONICAL
-    // bb: for a flipped graph (LR/RL) the label height lands on the canonical
-    // X axis (the final y after rotation); TB/BT put it on Y with inverted
-    // top/bottom for BT. If the label is WIDER than the drawing, the bb is
-    // widened symmetrically on the label's text axis. (Coord already shifted
-    // the nodes for a TB bottom label ⇒ this reclaims that space.)
-    val padY = Coord.graphLabelPad(g) // dimen.y + YPAD (2*GAP)
-    if padY > 0 then
-      val lblW = Coord.graphLabelPaddedWidth(g) // dimen.x + XPAD (4*GAP)
-      val top  = Coord.graphLabelTop(g)
-      if Rank.flip(g) then
-        if top then maxX += padY else minX -= padY
-        if lblW > maxY - minY then
-          val diff = (lblW - (maxY - minY)) / 2.0
-          minY -= diff; maxY += diff
-      else
-        val tb = Rank.rankdir(g) == RankDir.TB
-        if top then { if tb then maxY += padY else minY -= padY }
-        else        { if tb then minY -= padY else maxY += padY }
-        if lblW > maxX - minX then
-          val diff = (lblW - (maxX - minX)) / 2.0
-          minX -= diff; maxX += diff
-    // Snap sub-epsilon FP noise to the nearest integer. gv's node coordinates
-    // come out as clean values; a polygon size derived through sqrt/trig
-    // (poly_init) carries ~1e-13 noise, which is harmless EXCEPT when it
-    // straddles the integer boundary that dot_json floor/ceils or the svg
-    // canvas ceils — there it becomes a full ±1pt error (e.g. house maxY
-    // 36.0000001 → ceil 37). Genuine fractionals (triangle 49.6) stay put.
-    def snap(v: Double): Double =
-      val r = math.rint(v)
-      if math.abs(v - r) < 1e-6 then r else v
-    // Empty drawing (zero nodes/clusters/splines — e.g. `digraph {}` or the
-    // viewer's defaults-only serialization): nothing touched the extreme
-    // seeds, and MinValue−MaxValue overflows to −Infinity downstream (a
-    // NumberFormatException in the BigDecimal formatters). gv emits
-    // bb="0 0 0 0" here (translate_drawing of an empty drawing).
-    if minX > maxX || minY > maxY then (Pt(0.0), Pt(0.0), Pt(0.0), Pt(0.0))
-    else (Pt(snap(minX)), Pt(snap(minY)), Pt(snap(maxX)), Pt(snap(maxY)))
+    (minX, minY, maxX, maxY)
 
   /** `translate_bb` (postproc.c:124): the FINAL-frame bbox = the canonical
     * box's corners through `map_point` — for LR/BT the (LL.x, UR.y) /
