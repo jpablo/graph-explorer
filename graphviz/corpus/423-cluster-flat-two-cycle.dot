@@ -1,0 +1,18 @@
+// A 1-minimal reduction of a random graph with nested clusters, parallel edges and
+// 2-cycles. k8n0 <-> k13n0 is a flat 2-cycle across the border of cluster_8. The
+// interclexp of cluster_8 makes two root flat edges, and no flat_rev merges them.
+// make_LR_constraints makes an aux edge for the first one, and the second one only
+// raises it (find_fast_edge, MAX of minlen and weight). The port made two aux
+// edges.
+digraph G {
+  subgraph cluster_8 {
+    subgraph cluster_10 { k10n0 k10n2 }
+    k8n0
+    k8n2
+  }
+  k13n0
+  k13n0 -> k8n0
+  k8n2 -> k10n0
+  k13n0 -> k10n2
+  k8n0 -> k13n0
+}

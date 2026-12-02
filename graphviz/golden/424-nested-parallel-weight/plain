@@ -1,0 +1,12 @@
+graph 1 2.4861 2.8333
+node k2n0 1.7361 2.25 0.84307 0.5 k2n0 solid ellipse black lightgrey
+node k3n0 0.80556 1.25 0.84307 0.5 k3n0 solid ellipse black lightgrey
+node k1n1 0.63889 2.25 0.84307 0.5 k1n1 solid ellipse black lightgrey
+node r0 1.7361 0.25 0.75 0.5 r0 solid ellipse black lightgrey
+edge k2n0 r0 4 1.6724 1.9982 1.6374 1.6665 1.633 1.0609 1.6592 0.66033 solid black
+edge k2n0 r0 4 1.7998 1.9982 1.8348 1.6665 1.8393 1.0609 1.813 0.66033 solid black
+edge k3n0 r0 4 0.86753 1.0008 0.97668 0.85425 1.1558 0.66587 1.3278 0.51627 solid black
+edge k3n0 r0 4 1.0075 1.0252 1.1311 0.89601 1.2917 0.72822 1.4306 0.58305 solid black
+edge k3n0 r0 4 1.1083 1.0712 1.2637 0.94929 1.4393 0.77863 1.5718 0.6256 solid black
+edge k1n1 k3n0 4 0.68009 1.9958 0.69765 1.8934 0.71859 1.7712 0.73829 1.6563 solid black
+stop

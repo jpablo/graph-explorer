@@ -1,14 +1,14 @@
 # Graphviz `dot` → Scala Port — Plan & Conformance Tracker
 
 > **STATUS: ✅ LAYOUT PIPELINE COMPLETE · ✅ SHAPE CATALOG COMPLETE · ✅ `dot`
-> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 364/372
+> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 370/378
 > (2026-12-01).** All milestones M0–M8 done. The viewer routes by layout
 > engine: `dot`/unset → the pure-Scala port (the default and common case,
 > byte-exact), and the **non-`dot` engines** (`neato`/`fdp`/`sfdp`/`twopi`/
 > `circo`/`osage`/`patchwork`) → viz-js, which stays as a runtime dependency
 > because those layout algorithms are **not ported**. Full exact-string
 > gate vs `@viz-js/viz` 13.0.1 (dot_json + json0 + svg):
-> **corpus 350/358 + shipped examples 14/14 = 364/372** (2026-12-01). The
+> **corpus 356/364 + shipped examples 14/14 = 370/378** (2026-12-01). The
 > corpus diffs are 03-subgraph-cluster and 261–267, intentional
 > deferrals (their goldens are gv's own default-mode cluster corruption;
 > each file is gated byte-exact against its `newrank` twin, 03b and
@@ -759,9 +759,9 @@ enforce the deferral halves of it):
       "306–311". Some code points stay open: gv writes 0x7F, 0x7FF and each
       value above 0xFFFF (`&#65536;`) as bytes that are not correct UTF-8.
       The port writes the correct character. viz-js shows U+FFFD there.
-  23. **A 2-cycle with a third path.** `a -> b; a -> c; b -> c; c -> a;
-      c -> d` gives other x coordinates in gv (the bb is 118 wide, the port
-      gives 109). The labels do not cause it.
+  23. ~~**A 2-cycle with a third path.**~~ CLOSED (420, 421): class2
+      merges the back edge of an unlabelled 2-cycle into the chain of its
+      opposite edge. See the §7 entry "2026-12-01 (420–425)".
   24. **The user's UML diagram** (23 KB: clusters, HTML nodes, `dir=back`)
       has another layout in the port also without its end labels (gv bb
       2577×1514, port 2475×1476). The set of `<text>` contents is the same.
@@ -792,30 +792,35 @@ enforce the deferral halves of it):
       "2026-12-01 (418, 419)". The graphs with parallel edges and 2-cycles
       are item 30.
   30. **Random graphs with nested clusters, parallel edges and 2-cycles.**
-      Of 100 such graphs (the second generator with `multi`), 15 still
-      differ from gv (35 at `6011c3bc`). Four reductions:
-      - positions only: `digraph G { k6n1 subgraph cluster_7 { k9n1 k7n2 }
-        k6n1 -> k7n2; k9n1 -> k6n1; k7n2 -> k6n1 }`. gv x of k6n1 is 85,
-        the port gives 125. In gv, `interclrep` merges the 2-cycle
-        k6n1 <-> k7n2 into one fast edge, and after the expansion `map_path`
-        adds 1 to the ED_count of k7n2 -> k6n1. So `make_edge_pairs` makes
-        ONE slack pair (weight 1) for the two edges. `XCoord` makes one pair
-        for each segment. `Order` knows the fast edge of each segment
-        (`SimE`), so a fix can make one pair for each fast edge.
-      - positions only: `digraph G { subgraph cluster_1 { subgraph
-        cluster_2 { k2n0 } k3n0 k1n1 } r0 k2n0 -> r0; k3n0 -> r0; k2n0 ->
-        r0; k1n1 -> k3n0; k3n0 -> r0; k3n0 -> r0 }` (gv x of r0 is 125, the
-        port gives 91). Not chased.
-      - order: `digraph G { subgraph cluster_1 { k2n2 } subgraph cluster_3
-        { k4n1 k5n0 k5n1 k5n2 k3n0 } k0n0 subgraph cluster_6 { k7n0 k7n1 }
-        k8n0 k4n1 -> k2n2; k5n1 -> k5n0; k3n0 -> k7n1; k5n0 -> k7n0; k3n0
-        -> k7n1; k8n0 -> k4n1; k0n0 -> k8n0; k5n2 -> k0n0 }` (gv puts k4n1
-        left of k3n0). Not chased.
-      - order: a graph with three clusters and three 2-cycles (12 edges).
-        Not chased.
-      Without clusters, item 23 has the same kind of shape: for `digraph G
-      { a -> b; b -> a; a -> c; c -> b }` gv gives x 27, 27 and 91 to a, b
-      and c, and the port puts the three nodes on one vertical line.
+      Mostly closed (420–425, see the §7 entry "2026-12-01 (420–425)"): of
+      100 such graphs, 3 still differ in the nodes (15 before). Their
+      reductions are not chased:
+      - positions only (nest43m_25): `digraph G { subgraph cluster_8 { k9n1
+        subgraph cluster_10 { k10n0 k10n1 } k8n2 } k12n0 k11n1 k11n1 ->
+        k10n1; k9n1 -> k10n0; k12n0 -> k10n0; k8n2 -> k9n1; k12n0 ->
+        k10n0; k12n0 -> k11n1 }`. With 424 the nodes agree for this
+        reduction, and only the splines differ, so the full graph has one
+        more cause.
+      - order (nest43m_48): `digraph G { subgraph cluster_1 { k2n2 }
+        subgraph cluster_3 { k4n1 k5n0 k5n1 k5n2 k3n0 } k0n0 subgraph
+        cluster_6 { k7n0 k7n1 } k8n0 k4n1 -> k2n2; k5n1 -> k5n0; k3n0 ->
+        k7n1; k5n0 -> k7n0; k3n0 -> k7n1; k8n0 -> k4n1; k0n0 -> k8n0; k5n2
+        -> k0n0 }` (a parallel pair between two clusters; gv puts k4n1
+        left of k3n0).
+      - order (nest43m_79): three clusters with three 2-cycles across
+        ranks and a parallel pair (12 edges).
+  31. **Splines in random cluster graphs.** A stricter compare (the edges of
+      json0 too) finds graphs whose nodes agree with gv and whose splines
+      do not: 15 of the 182 graphs of item 28, 28 of the 300 graphs of the
+      same generator, 43 of the 150 nested graphs without parallel edges,
+      and 37 of the 100 nested graphs with them. There is more than one
+      cause. In one nested graph, a flat edge goes above its rank, and its
+      end point is at x = 51.86 in gv and 37.80 in the port. The 1-minimal
+      reduction of that graph shows a smaller difference: `digraph G {
+      subgraph cluster_4 { subgraph cluster_5 { k5n0 k5n1 } k4n0 }
+      subgraph cluster_9 { k10n1 } r0 r0 -> k4n0; k10n1 -> k4n0; k5n0 ->
+      r0; k5n1 -> k4n0 }`: the flat edge `r0 -> k4n0` ends at x = 178.62
+      in gv and 178.63 in the port. Not chased.
 
 ## 1. Goal & locked decisions
 
@@ -3758,4 +3763,64 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     the same. 418 fails in `CorpusByteExactSpec` without the cache, and
     419 fails without the list model.
   graphvizJVM 1513/1513, viewer 1478/1478.
+- **2026-12-01 (420–425)** — **2-cycles and parallel edges: §0 item 23 is
+  closed, item 30 is mostly closed; corpus 356/364, total gate 370/378.**
+  Five causes, found with the instrumented gv (the aux graph of the x solve
+  before `rank`, and the edges of json0):
+  - **420-two-cycle, 421-two-cycle-chain** (item 23). For a back edge,
+    class2 (class2.c:256) walks the out-edges of its head. The first
+    opposite edge gets its chain at once, and when the two edges are
+    unlabelled with equal ports, `merge_chain` merges the back edge into
+    that chain (ED_count, ED_xpenalty and ED_weight add, `incr_width` on
+    each vnode). Then `make_regular_edge` draws the two edges as one
+    bundle, Multisep apart, the back edge reversed (MAKEFWDEDGE). The port
+    did this with concentrate=true only (the edge IGNORED). Fix: without
+    concentrate, `Order` puts the back edge in the class of the opposite
+    edge (`mergedInto`), when the two ends are direct members of one graph
+    (an edge with an end in a child cluster goes to `interclrep` first).
+    `Spline` gives each member of a bundle its own `reversedWork`, and the
+    rep is the first member. In 420 the two edges were on one line; in
+    421 the x coordinates differed.
+  - **422-cluster-two-cycle.** `interclrep` and then `map_path` put two
+    edges of a 2-cycle across a cluster border into ONE fast edge (the
+    second one only adds 1 to ED_count). `make_edge_pairs` makes one slack
+    pair for it, and `getmainedge` leads both edges to the edge that made
+    the fast edge, so they are one bundle. Fix: the fast-edge records of
+    `Order` know their maker (`FastE.creator`) and the edges whose weight
+    they carry (the maker and each `merge_oneway`). `Result.fastRep` (by
+    dedge) and `Result.fastWeightSegs` (by segment) export this. `XCoord`
+    makes a slack pair only for the maker's segment, with the summed
+    weight, and `Spline` makes the other edges members of the maker's
+    bundle (`bundleRep`).
+  - **423-cluster-flat-two-cycle.** A flat 2-cycle across a cluster
+    border: the interclexp of the cluster makes two root flat edges, and
+    no `flat_rev` merges them (no flat_breakcycles sees an edge with an
+    end outside its graph). `make_LR_constraints` (position.c) makes an
+    aux edge for the first one, and the second one finds it
+    (`find_fast_edge(t0, h0)`) and only raises it: MAX of minlen and of
+    weight. The port made an aux edge for each direction. Fix: with
+    clusters, `Order.Result.flatOut` gives ND_flat_out after mincross, and
+    `XCoord` makes the flat constraints from it as gv does: each adjacency
+    edge starts with weight 0, and each flat edge raises an aux edge that
+    exists, or makes one when it is unlabelled. Without clusters the old
+    path stays.
+  - **424-nested-parallel-weight.** Each interclexp that sees a parallel
+    pair merges the second edge into the new chain of the first one again
+    (`merge_chain`, the weight adds), and interclexp uses `agcontains`,
+    which counts the nodes of nested clusters. `XCoord.mergeVisitors` and
+    `rebornAt` read `CInfo.members`, which has the direct members only, so
+    an edge into a nested cluster missed the pass of each outer cluster.
+    Fix: they read the node set of each cluster with its nested clusters.
+  - **425-flat-minlen-trunc.** In `make_LR_constraints`, `int m0 =
+    ED_minlen(e) * nodesep + width` truncates, and `make_aux_edge` gets that
+    int. The port rounded it (120 where gv has 119).
+  - **Fuzz check** with the stricter compare (json0 nodes, boxes and edge
+    splines): the nested graphs with parallel edges and 2-cycles went from
+    30 to 60 of 100 that agree in full, and from 15 to 3 that differ in the
+    nodes (§0 item 30). The other sets did not change (§0 item 31 has
+    their spline gaps). No graph that agreed before differs now. Each
+    case was reduced again with only its own fix taken out (the item 23
+    example reduced to four edges), and each new corpus case fails in
+    `CorpusByteExactSpec` without its own fix.
+  graphvizJVM 1531/1531, viewer 1478/1478.
 - _(append dated entries as milestones land)_

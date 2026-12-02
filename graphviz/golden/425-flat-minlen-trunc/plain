@@ -1,0 +1,8 @@
+graph 1 2.5629 0.76967
+node m 1.2132 0.25 0.05 0.05 m solid point black lightgrey
+node k8n0 0.42153 0.25 0.84307 0.5 k8n0 solid ellipse black lightgrey
+node k13n0 2.0743 0.25 0.97719 0.5 k13n0 solid ellipse black lightgrey
+edge m k13n0 4 1.2401 0.25 1.3001 0.25 1.3601 0.25 1.4201 0.25 solid black
+edge k8n0 m 4 0.84829 0.25 0.90786 0.25 0.96743 0.25 1.027 0.25 solid black
+edge k8n0 k13n0 7 0.65766 0.45652 0.80003 0.56703 0.991 0.69203 1.1854 0.75 1.3836 0.80908 1.5859 0.71021 1.7474 0.5852 solid black
+stop

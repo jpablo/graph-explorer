@@ -93,8 +93,30 @@ object Order:
         * into [[segments]]) in the order of `ND_out` when `dot_position`
         * runs. The cluster passes change that order (see
         * `orderClustered`), and `make_edge_pairs` walks it. */
-      outOrder: Map[LayoutNode, Vector[Int]] = Map.empty
+      outOrder: Map[LayoutNode, Vector[Int]] = Map.empty,
+      /** With clusters only, by dedge: the dedge that made the final fast
+        * edge of a one-rank cluster edge (`map_path` merges the edges of one
+        * pair of live ends into one fast edge, see `orderClustered`). The
+        * dedge itself when its fast edge has no other edge. Empty means the
+        * identity. Splines draw the edges of one fast edge as one bundle
+        * (getmainedge), the maker first. */
+      fastRep: Vector[Int] = Vector.empty,
+      /** With clusters only, by segment: for the segment of the maker of a
+        * fast edge with more than one edge, the segments whose ED_weight
+        * the fast edge carries (the maker, then each edge that
+        * `merge_oneway` added). `make_edge_pairs` makes one slack pair for
+        * the fast edge. */
+      fastWeightSegs: Map[Int, Vector[Int]] = Map.empty,
+      /** With clusters only: ND_flat_out of each real node after mincross,
+        * in list order, with the ED_weight of each flat edge. `flat_rev`
+        * in the mincross passes reverses and merges flat edges, and the
+        * interclexp of a cluster adds a root flat edge for each flat edge
+        * with an end outside the cluster (two opposite edges of such a pair
+        * stay two edges). `make_LR_constraints` walks these lists. */
+      flatOut: Map[LayoutNode, Vector[(LayoutNode, Double)]] = Map.empty
   ) derives CanEqual:
+    /** [[fastRep]] with the identity default. */
+    def fastRepOf(d: Int): Int = if d >= 0 && d < fastRep.length then fastRep(d) else d
     /** rank index → real-node ids (Strings), preserving left-to-right order. */
     def realOrder: Map[Int, Vector[String]] =
       order.view.mapValues(_.collect { case LayoutNode.Real(id) => id }).toMap
@@ -213,8 +235,10 @@ object Order:
     // forward edge is unlabelled with equal ports is IGNORED too, and the
     // forward edge gets ED_conc_opp_flag. class2 makes the chain of each
     // opposite edge that it looks at (make_chain), so that chain comes
-    // first in ND_out. Without concentrate the port keeps its old path.
+    // first in ND_out. Without concentrate, a multi-edge and a back edge
+    // with such an opposite edge merge into its class (`mergedInto`).
     val conc     = Concentrate.enabled(g)
+    val clustOfN = Cluster.clustOf(g) // node name → innermost cluster
     val ignoredA = mutable.Set.empty[Int]
     val concOppA = mutable.Set.empty[Int]
     val emitted  = Array.fill(dedges.length)(false)
@@ -235,14 +259,24 @@ object Order:
           else
             val (ot, oh) = origEnds(idx)
             var found = false
-            if conc && rank0Of(oh) < rank0Of(ot) then
+            // class2.c:256, a back edge: the opposite edges (agfstout of the
+            // head) get their chain now, and the first one that is
+            // unlabelled with equal ports takes the edge: concentrate makes
+            // the edge IGNORED, else `merge_chain` merges it into that chain
+            // (ED_count, ED_xpenalty and ED_weight add, incr_width on each
+            // vnode). An edge with an end in a child cluster of its graph
+            // goes to `interclrep` before this test, so it never merges here.
+            val plainEdge = conc || clustOfN.get(ot) == clustOfN.get(oh)
+            if plainEdge && rank0Of(oh) < rank0Of(ot) then
               val it = cgraphOut(oh).iterator
               while !found && it.hasNext do
                 val opp = it.next()
                 if origEnds(opp)._2 == ot && !ignoredA(opp) then
                   if !emitted(opp) then { emit(opp); emitted(opp) = true }
                   if unlabeled(idx) && unlabeled(opp) && portsEq(idx, opp) then
-                    ignoredA += idx; concOppA += opp; found = true
+                    if conc then { ignoredA += idx; concOppA += opp }
+                    else mergedInto(idx) = mergedInto(opp)
+                    found = true
             if !found then
               emit(idx)
               emitted(idx) = true
@@ -303,7 +337,7 @@ object Order:
       }.toVector
 
     val flip = Rank.flip(g)
-    val (order, cross, posNlist, outOrder) =
+    val (order, cross, posNlist, outOrder, fastInfo, flatOutF) =
       if Cluster.clusters(g).isEmpty then
         // ND_has_port: any edge (incl. self-loops) naming a port on the node.
         val ported: Set[LayoutNode] =
@@ -317,7 +351,8 @@ object Order:
           hasPort  = ported.contains,
           flatPairs = flatPairs)
         // no clusters ⇒ no merge_ranks ⇒ GD_nlist is still the decompose order
-        (o, c, gdNlist, Map.empty[LayoutNode, Vector[Int]])
+        (o, c, gdNlist, Map.empty[LayoutNode, Vector[Int]], (Vector.empty[Int], Map.empty[Int, Vector[Int]]),
+          Map.empty[LayoutNode, Vector[(LayoutNode, Double)]])
       else
         val portedC: Set[LayoutNode] =
           g.edges.iterator.flatMap { e =>
@@ -333,7 +368,7 @@ object Order:
         n => out.getOrElse(n, Seq.empty).toSeq)
     Result(rank0, order2, cross, segs.toVector, segOwn.toVector, mergedInto.toVector,
       flatCreation, posNlist, ignored = ignoredA.toSet, concOpp = concOppA.toSet,
-      outOrder = outOrder)
+      outOrder = outOrder, fastRep = fastInfo._1, fastWeightSegs = fastInfo._2, flatOut = flatOutF)
 
   /** `flat_edges` + `flat_node` (flat.c), the step `dot_position` runs after
     * `set_ycoords` and before `create_aux_edges`.
@@ -676,7 +711,8 @@ object Order:
         * cluster expansion adds the edges of its cluster. They drive
         * flat_breakcycles, flat_reorder, left2right and `flat_mval`. */
       flatPairs: Vector[(LayoutNode, LayoutNode, Double)]
-  ): (Map[Int, Vector[LayoutNode]], Long, Vector[LayoutNode], Map[LayoutNode, Vector[Int]]) =
+  ): (Map[Int, Vector[LayoutNode]], Long, Vector[LayoutNode], Map[LayoutNode, Vector[Int]],
+      (Vector[Int], Map[Int, Vector[Int]]), Map[LayoutNode, Vector[(LayoutNode, Double)]]) =
     val cinfos   = Cluster.clusters(g)
     // `GD_nlist` as `dot_position` sees it: `merge_ranks` PREPENDS
     // (`fast_node`) each expanded cluster's nodes walking ranks ascending and
@@ -1092,6 +1128,10 @@ object Order:
     // no port.
     final class FastE(val t: CNode, val h: CNode, var count: Int, var xpen: Long, val ports: SegPorts):
       var live = true
+      /** The segment whose edge made this fast edge (ED_to_orig). */
+      var creator: Int = -1
+      /** The segments whose ED_weight this fast edge carries. */
+      val wSegs = mutable.ArrayBuffer.empty[Int]
       /** The fast edge in the list model (below). */
       var sim: SimE = null
 
@@ -1157,6 +1197,7 @@ object Order:
                       if isLeader(h) then 0.0 else p0.headPX, if isLeader(h) then 0 else p0.headOrd)
       val f = FastE(t, h, 1, segW(i), p)
       f.sim = sMake(t, h)
+      f.creator = i; f.wSegs += i
       if !feByPair.contains((t, h)) then feByPair((t, h)) = f
       f
     /** The graph whose class2 makes the fast edges of segment i: the deepest
@@ -1183,7 +1224,7 @@ object Order:
           if feLevel(i) == lvl then
             val lt = liveEnd(2 * i); val lh = liveEnd(2 * i + 1)
             feByPair.get((lt, lh)) match
-              case Some(f) => f.count += 1; f.xpen += segW(i); segFE(i) = f
+              case Some(f) => f.count += 1; f.xpen += segW(i); f.wSegs += i; segFE(i) = f
               case None    => segFE(i) = newFE(lt, lh, i)
             segSim(i) = segFE(i).sim
         else if segLevel(i) == lvl then
@@ -1210,7 +1251,7 @@ object Order:
         val ex = feByPair.get((from, to)).filter(e => e.live && e.ports == segP(i))
         if f.count > 1 then
           ex match
-            case Some(e) => e.count += 1; e.xpen += segW(i); segFE(i) = e // merge_oneway
+            case Some(e) => e.count += 1; e.xpen += segW(i); e.wSegs += i; segFE(i) = e // merge_oneway
             case None    => segFE(i) = newFE(from, to, i); f.count -= 1
         else
           ex match
@@ -2163,6 +2204,19 @@ object Order:
         n -> l.iterator.flatMap(e => segsOfSim.getOrElse(e, Nil)).toVector
       }.toMap
 
+    // The edges of each final fast edge of the one-rank cluster edges.
+    val fastInfo: (Vector[Int], Map[Int, Vector[Int]]) =
+      val nEdges = vOrigEnds.length
+      val rep    = Array.tabulate(nEdges)(identity)
+      val wsegs  = Map.newBuilder[Int, Vector[Int]]
+      val byFE   = (0 until nSegs).filter(segFE(_) != null).groupBy(segFE(_))
+      byFE.foreach { (f, ss) =>
+        if ss.length > 1 then
+          ss.foreach(s => rep(segOwner(s)) = segOwner(f.creator))
+          wsegs += f.creator -> f.wSegs.toVector
+      }
+      (rep.toVector, wsegs.result())
+
     // every cluster is expanded by now, so every CNode is a plain layout node
     // GD_nlist as `dot_position` finds it: the merge_ranks blocks (prepended,
     // so last-expanded first) followed by whatever `decompose(g, 1)` left —
@@ -2173,7 +2227,11 @@ object Order:
     (rows.iterator.map((r, b) => r -> b.toVector.collect { case CNode.Nd(n) => n }).toMap,
       ncrossGlobal(),
       mergedNlist.toVector ++ cSeed.collect { case CNode.Nd(n) => n },
-      outOrder)
+      outOrder, fastInfo,
+      // ND_flat_out after mincross (the flat state of the passes above).
+      flOut.iterator.collect { case (t @ CNode.Nd(tn: LayoutNode.Real), l) if l.nonEmpty =>
+        (tn: LayoutNode) -> l.iterator.collect { case h @ CNode.Nd(hn) => (hn, flWt.getOrElse((t, h), 0.0)) }.toVector
+      }.toMap)
 
   /** The `mincross` driver proper (mincross.c:745) over a class2 graph given as
     * adjacency maps + a `GD_nlist` seed order. Extracted so both the flat graph

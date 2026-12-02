@@ -1,0 +1,20 @@
+// A 1-minimal reduction of a random graph with nested clusters and parallel edges.
+// k2n0 -> r0 is a parallel pair into a nested cluster. Each interclexp that sees
+// the pair (cluster_1, then cluster_2) merges the second edge into the chain again
+// (merge_chain adds its weight). interclexp uses agcontains, which counts the
+// nodes of nested clusters. The port counted the direct members of a cluster only,
+// so it gave the chain a lower slack weight than gv.
+digraph G {
+  subgraph cluster_1 {
+    subgraph cluster_2 { k2n0 }
+    k3n0
+    k1n1
+  }
+  r0
+  k2n0 -> r0
+  k3n0 -> r0
+  k2n0 -> r0
+  k1n1 -> k3n0
+  k3n0 -> r0
+  k3n0 -> r0
+}

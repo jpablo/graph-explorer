@@ -1,0 +1,8 @@
+// The smallest 2-cycle. class2 merges the back edge b -> a into the chain of
+// a -> b (merge_chain), and make_regular_edge draws the two edges as one bundle,
+// Multisep apart, the back edge reversed (MAKEFWDEDGE). The port drew the two
+// edges on one line.
+digraph G {
+  a -> b
+  b -> a
+}

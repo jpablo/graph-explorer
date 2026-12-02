@@ -307,9 +307,34 @@ object XCoord:
     // FAR — at this point only make_LR_constraints has run — to refuse a
     // flat-label constraint that would close a cycle. Track that adjacency.
     val auxOut = mutable.HashMap.empty[String, mutable.ArrayBuffer[String]]
+    // The aux edge of each (tail, head) pair made so far: `find_fast_edge`.
+    val auxIdx = mutable.HashMap.empty[(String, String), Int]
     def addLR(t: String, h: String, ml: Int, w: Int): Unit =
       auxOut.getOrElseUpdate(t, mutable.ArrayBuffer.empty) += h
+      if !auxIdx.contains((t, h)) then auxIdx((t, h)) = edges.length
       edges += NetworkSimplex.NSEdge(t, h, ml, w)
+    // With clusters (and no concentrate), the flat edges are ND_flat_out as
+    // mincross left it (Order.Result.flatOut): `flat_rev` merged some pairs
+    // and not others. Then each flat edge of u raises the aux edge
+    // (t0, h0) when one exists (the adjacency edge, or the edge of an
+    // earlier flat edge of the pair): ED_minlen and ED_weight take the MAX.
+    // Else an unlabelled flat edge makes a new aux edge. Two opposite flat
+    // edges of a pair across a cluster border thus give ONE aux edge.
+    val exactFlat = (res eq res0) && Cluster.clusters(g).nonEmpty
+    /** minlen ATTR and label extent of the flat edge u -> h of ND_flat_out:
+      * its own edges, and the opposite edges too when flat_rev merged them
+      * (no opposite edge is left in the lists). */
+    def flatBumpOf(u: String, h: String, w: Double): FlatBump =
+      val merged = !res.flatOut.get(LayoutNode.Real(h)).exists(_.exists(_._1 == LayoutNode.Real(u)))
+      val es = g.edges.filter(e => (e.tail == u && e.head == h) || (merged && e.tail == h && e.head == u))
+      val ml = es.map(e => math.max(0, e.attrs.get("minlen").flatMap(_.toIntOption).getOrElse(1))).maxOption.getOrElse(1)
+      val dist = es.map { e =>
+        if e.attrs.get("label").exists(_.nonEmpty) then
+          val (wl, hl) = Coord.edgeLabelDim(e, g)
+          if Rank.flip(g) then hl else wl
+        else 0.0
+      }.maxOption.getOrElse(0.0)
+      FlatBump(ml, dist, w.toInt)
     def canreach(from: String, to: String): Boolean =
       val seen = mutable.Set(from)
       val stk  = mutable.Stack(from)
@@ -335,7 +360,9 @@ object XCoord:
           // (position.c:262). The flat_out bump raises the EDGE minlen only
           // (the NS re-solves from the seed, which may go infeasible → init_rank).
           val width  = rw(u) + lw(v) + nodesep
-          val (minlen, fw) = flatAdj(u, v, math.round(width).toInt)
+          val (minlen, fw) =
+            if exactFlat then (math.round(width).toInt, 0) // make_aux_edge(u, v, width, 0)
+            else flatAdj(u, v, math.round(width).toInt)
           addLR(u.name, v.name, minlen, fw)
           last = (last + width).toInt
           initRank(v.name) = last
@@ -373,6 +400,26 @@ object XCoord:
         //   make_aux_edge(t0, h0, ED_minlen·nodesep + width, ED_weight)
         // (labeled non-neighbors are constrained by the label block).
         u match
+          case LayoutNode.Real(uid) if exactFlat =>
+            res.flatOut.getOrElse(u, Vector.empty).foreach { (hn, w) =>
+              val other = hn.name
+              (posInRank.get(uid), posInRank.get(other)) match
+                case (Some((_, pu)), Some((_, po))) =>
+                  val fb = flatBumpOf(uid, other, w)
+                  val (t0, h0) = if pu < po then (uid, other) else (other, uid)
+                  val t0n = LayoutNode.Real(t0); val h0n = LayoutNode.Real(h0)
+                  val width = rw(t0n) + lw(h0n)
+                  val fm    = fb.minlenAttr * (if hasEL then 2 else 1)
+                  val m0    = (fm * NodeSep + width).toInt // int m0
+                  auxIdx.get((t0, h0)) match
+                    case Some(k) =>
+                      val m1 = math.max(m0.toDouble, width + NodeSep + math.round(fb.dist)).toInt
+                      val e0 = edges(k)
+                      edges(k) = e0.copy(minlen = math.max(e0.minlen, m1), weight = math.max(e0.weight, fb.weight))
+                    case None =>
+                      if fb.dist == 0.0 then addLR(t0, h0, m0, fb.weight)
+                case _ => ()
+            }
           case LayoutNode.Real(uid) =>
             flatOutByTail.getOrElse(uid, Vector.empty).foreach { (other, fb) =>
               (posInRank.get(uid), posInRank.get(other)) match
@@ -383,8 +430,10 @@ object XCoord:
                     val t0n = LayoutNode.Real(t0); val h0n = LayoutNode.Real(h0)
                     val width = rw(t0n) + lw(h0n)
                     val fm    = fb.minlenAttr * (if hasEL then 2 else 1)
-                    val m0    = fm * NodeSep + width
-                    addLR(t0, h0, math.round(m0).toInt, fb.weight)
+                    // `int m0` in make_LR_constraints: C truncation, and
+                    // make_aux_edge gets that int (no rounding).
+                    val m0    = (fm * NodeSep + width).toInt
+                    addLR(t0, h0, m0, fb.weight)
                 case _ => ()
             }
           case _ => ()
@@ -458,6 +507,10 @@ object XCoord:
     // `mincross_clust` recurses PREORDER over the cluster forest, so this is the
     // order the passes happen in.
     val cluX: Vector[Cluster.CInfo] = Cluster.clusters(g)
+    /** The nodes of each cluster, nested clusters too (`agcontains`).
+      * `CInfo.members` has the direct members only: with it, an edge into a
+      * nested cluster missed the interclexp pass of each outer cluster. */
+    val holdsX: Vector[Set[String]] = cluX.map(_.nodeIds.toSet)
     val expansionOrder: Vector[Int] =
       def pre(ci: Int): Vector[Int] = ci +: Cluster.childrenOf(g, ci).flatMap(pre)
       Cluster.childrenOf(g, -1).flatMap(pre)
@@ -466,7 +519,7 @@ object XCoord:
       * interclexp skips it (`if (agcontains(subg, e)) continue`); one holding
       * exactly one endpoint visits it there, once. */
     def mergeVisitors(re: org.jpablo.graphexplorer.graphviz.model.REdge): Vector[Int] =
-      expansionOrder.filter(ci => cluX(ci).members(re.tail) != cluX(ci).members(re.head))
+      expansionOrder.filter(ci => holdsX(ci)(re.tail) != holdsX(ci)(re.head))
 
     val outSegs = mutable.LinkedHashMap.empty[LayoutNode, mutable.ArrayBuffer[Int]]
     res.segments.iterator.zipWithIndex.foreach { case ((t, _), i) =>
@@ -545,8 +598,13 @@ object XCoord:
       }
     }
 
+    // make_edge_pairs makes one pair for each FAST edge. With clusters, the
+    // one-rank edges of one pair of live ends share one fast edge (see
+    // Order.Result.fastRep): only the segment of its maker gets a pair.
+    def ownPair(i: Int): Boolean =
+      !exactOut || { val o = res.segOwner.lift(i).getOrElse(-1); o < 0 || res.fastRepOf(o) == o }
     decomp.foreach { node =>
-      outSegs.getOrElse(node, mutable.ArrayBuffer.empty).foreach { i =>
+      outSegs.getOrElse(node, mutable.ArrayBuffer.empty).filter(ownPair).foreach { i =>
       val (t, h) = res.segments(i)
       val sn: LayoutNode = LayoutNode.Slack(i)
       slackNodes += sn
@@ -616,7 +674,7 @@ object XCoord:
       val mergePasses = 1 + visits.length
       /** 1-based index of the pass that last rebuilt this end; 0 = never. */
       def rebornAt(n: LayoutNode): Int = n match
-        case LayoutNode.Real(id) => visits.lastIndexWhere(cluX(_).members(id)) + 1
+        case LayoutNode.Real(id) => visits.lastIndexWhere(holdsX(_)(id)) + 1
         case _                   => 0
       val reborn = math.max(rebornAt(t), rebornAt(h))
       val omega  = if reborn > 0 then 1 else NSClass.weight(cls(t, chainCi), cls(h, chainCi))
@@ -624,7 +682,14 @@ object XCoord:
       }
       val w = res.segContrib.lift(i) match
         case Some(cs) => cs.iterator.map(j => segW(res0.segments(j)._1, res0.segments(j)._2, res0.segOwner(j))).sum
-        case None     => segW(t, h, owner)
+        case None =>
+          res.fastWeightSegs.get(i) match
+            // the ED_weight of a fast edge with several edges: its maker
+            // (virtual_edge copies ED_weight of the edge) plus each edge that
+            // merge_oneway added; an edge that only raised ED_count adds 0.
+            case Some(ws) if exactOut =>
+              ws.iterator.map(j => segW(res.segments(j)._1, res.segments(j)._2, res.segOwner(j))).sum
+            case _ => segW(t, h, owner)
       val (m0, m1) =
         owned match
           case Some(re) =>

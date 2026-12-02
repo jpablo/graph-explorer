@@ -1,0 +1,10 @@
+// A 1-minimal reduction of the graph of PORT.md §0 item 23. The 2-cycle a <-> c
+// spans two ranks. class2 merges c -> a into the chain of a -> c, so the chain
+// vnode is wider (incr_width) and carries the sum of the weights. The port made a
+// second chain, and its x coordinates differed.
+digraph G {
+  a -> b
+  a -> c
+  b -> c
+  c -> a
+}
