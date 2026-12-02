@@ -99,14 +99,9 @@ object XCoord:
     // by class2(subg) in expand_cluster, and incr_width reads GD_nodesep(subg)
     // — never initialized on cluster subgraphs (0) — so they keep
     // virtual_node's lw=rw=1, unlike root-graph chain vnodes (1 + nodesep/2).
-    val intraVEdge: Set[Int] =
-      val clustOfName = Cluster.clustOf(g)
-      val ends = g.edges.filter(e => e.tail != e.head).map(e => (e.tail, e.head))
-      ends.indices.filter { i =>
-        (clustOfName.get(ends(i)._1), clustOfName.get(ends(i)._2)) match
-          case (Some(a), Some(b)) => a == b
-          case _                  => false
-      }.toSet
+    // The two ends can be in two child clusters of one cluster: that cluster
+    // makes the chain too (see `Cluster.chainInCluster`).
+    val intraVEdge: Set[Int] = Cluster.chainInCluster(g)
 
     val dedgeVec = g.edges.filter(e => e.tail != e.head)
     // `virtual_edge(vn, …, e)` copies `ED_weight(e)`, and parallel FLAT edges

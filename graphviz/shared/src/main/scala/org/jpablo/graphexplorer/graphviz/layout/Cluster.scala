@@ -130,6 +130,29 @@ object Cluster:
     * chain names). Absent ⇒ the node belongs to the root graph. */
   def clustOf(g: RGraph): Map[String, Int] = structure(g)._2
 
+  /** The edges whose virtual-node chain comes from the `class2` of a
+    * CLUSTER, not of the root. The indices are into the edges without
+    * self-loops. Such an edge has its two ends in one cluster, at any depth:
+    * `interclrep` of the root ignores an edge with its two ends in one
+    * top-level cluster, and the `class2` of the deepest cluster that holds
+    * the two ends makes the chain. Thus an edge between two sibling child
+    * clusters of one cluster is in the set too. `incr_width` (class2.c)
+    * reads `GD_nodesep` of that cluster, and gv does not set it on a
+    * cluster (0). So each vnode of the chain keeps `lw = rw = 1`.
+    */
+  def chainInCluster(g: RGraph): Set[Int] =
+    val cs = clusters(g)
+    if cs.isEmpty then Set.empty
+    else
+      val cOf = clustOf(g)
+      def top(c: Int): Int = { var k = c; while cs(k).parent >= 0 do k = cs(k).parent; k }
+      val ends = g.edges.filter(e => e.tail != e.head)
+      ends.indices.filter { i =>
+        (cOf.get(ends(i).tail), cOf.get(ends(i).head)) match
+          case (Some(a), Some(b)) => top(a) == top(b)
+          case _                  => false
+      }.toSet
+
   private def compute(g: RGraph): (Vector[CInfo], Map[String, Int]) =
     // Flatten the cluster tree: preorder, descending through non-cluster
     // subgraphs (a cluster inside a plain `{}` hangs off the same parent).

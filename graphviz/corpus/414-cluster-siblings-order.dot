@@ -1,0 +1,33 @@
+// Six sibling clusters at the root, from the call graph gallery example
+// (notations/call-graph-graph-explorer). The port put the clusters in a different
+// left-to-right order than Graphviz: a mincross gap with clusters. Each element is
+// needed: with one cluster, node or edge less, the two layouts are equal.
+digraph G {
+  subgraph cluster_a {
+    a1
+  }
+  subgraph cluster_b {
+    b1
+  }
+  subgraph cluster_c {
+    c1
+  }
+  subgraph cluster_d {
+    d1
+    d2
+  }
+  subgraph cluster_e {
+    e1
+  }
+  subgraph cluster_f {
+    f1
+    f2
+  }
+  a1 -> d1
+  b1 -> d1
+  b1 -> e1
+  b1 -> d2
+  c1 -> b1
+  f1 -> f2
+  f2 -> d1
+}

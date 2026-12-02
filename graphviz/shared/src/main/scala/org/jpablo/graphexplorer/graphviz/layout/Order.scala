@@ -886,12 +886,35 @@ object Order:
     // (191: RuntimeContext→PredictType is chain #1 but hangs off PredictType,
     // declared 11th, so it sank below three later chains — one crossing, which
     // steered the whole collapsed search to a different optimum.)
+    //
+    // `interclrep` (class2.c:112) first calls `find_fast_edge(t, h)` on the
+    // two leaders. If the leaders have a fast edge already, gv merges the edge
+    // into it (`merge_chain`): the ED_xpenalty of the edge adds to that edge,
+    // and gv makes no second edge. Only an edge with an end in a cluster goes
+    // through interclrep, and only an edge that spans one rank can find a
+    // fast edge between its leaders. In the port, such an edge is a segment
+    // with two real ends. Example: `b1 -> d1` and `b1 -> d2`, with d1 and d2
+    // in one cluster, give ONE edge with xpenalty 2. Two parallel edges give
+    // another median: [d, d, e] has the median d, and [d, e] has the mean.
+    // `cWt` is the ED_xpenalty of each fast edge (virtual_edge copies the
+    // xpenalty of the original edge). A root edge with two root ends does not
+    // go through interclrep, so a parallel root edge stays a second edge.
+    val cWt = mutable.HashMap.empty[(CNode, CNode), Long]
     segsInOrder.foreach { (t, h) =>
       val lt = leaderC(t); val lh = leaderC(h)
       val intra = (lt, lh) match
         case (CNode.Sk(c1, _), CNode.Sk(c2, _)) => c1 == c2
         case _                                  => lt == lh
-      if !intra then { cOut(lt) += lh; cIn(lh) += lt }
+      if !intra then
+        val w = segWeight(t, h)
+        val oneRankClusterEdge = (t, h) match
+          case (_: LayoutNode.Real, _: LayoutNode.Real) => cOf(t).isDefined || cOf(h).isDefined
+          case _                                        => false
+        cWt.get((lt, lh)) match
+          case Some(w0) if oneRankClusterEdge => cWt((lt, lh)) = w0 + w // merge_chain
+          case found =>
+            if found.isEmpty then cWt((lt, lh)) = w
+            cOut(lt) += lh; cIn(lh) += lt
     }
 
     // decompose(g, 1) seeds from agfstnode = EVERY node in declaration
@@ -921,9 +944,10 @@ object Order:
     val cSeed = decomposeOrder(cSeeds, cOthers, cOut, cIn, rootFlatOut, rootFlatIn)
     // skeleton chain edges carry ED_xpenalty = CL_CROSS (1000, build_skeleton);
     // a skeleton node stands for its whole rankleader column (install_cluster).
+    // Each other edge has the xpenalty of its fast edge (`cWt`).
     val skWeight: (CNode, CNode) => Long =
       case (CNode.Sk(c1, _), CNode.Sk(c2, _)) if c1 == c2 => 1000L // CL_CROSS
-      case _                                              => 1L
+      case (a, b)                                         => cWt.getOrElse((a, b), 1L)
     val skColOf: CNode => Option[Int] =
       case CNode.Sk(ci, _) => Some(ci)
       case _               => None
