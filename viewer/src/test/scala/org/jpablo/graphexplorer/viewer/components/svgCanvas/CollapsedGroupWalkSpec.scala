@@ -9,7 +9,7 @@ import org.scalajs.dom
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
-/** Select predecessors and Select successors across a collapsed group.
+/** Select predecessors, Select successors, and Select paths between across a collapsed group.
   *
   * Found on 2026-12-01: the user selected the predecessors of `run`. The collapsed group "class JobShell" has an arrow
   * to `run` (from its member `stopJob`), but the canvas did not select that arrow or the box of the group. The walk went
@@ -131,4 +131,27 @@ class CollapsedGroupWalkSpec extends FunSuite with TestHelpers with LoggedChecks
       Waits.after(50).map: _ =>
         check(drawnNodeSelected(canvas, shell), "the predecessor shell of the member stopJob is not selected")
         check(drawnArrowSelected(canvas, s"shell->${box.value}"), "the arrow from shell to the box is not selected")
+        checkOnCanvas(canvas)
+
+  // Found on 2026-12-02: Select paths between had the same defect. It walked the full graph, so a path through the
+  // member stopJob did not select the box or its drawn arrows.
+  test("Select paths between two nodes selects the box of a collapsed group on the path, and its arrows"):
+    withCollapsed: canvas =>
+      canvas.state.selection.set2(shell, run)
+      canvas.state.selection.selectPathsBetween()
+      Waits.after(50).map: _ =>
+        check(drawnNodeSelected(canvas, box), "the box of the collapsed group on the path is not selected")
+        check(drawnArrowSelected(canvas, s"shell->${box.value}"), "the arrow from shell to the box is not selected")
+        check(drawnArrowSelected(canvas, s"${box.value}->run"), "the arrow from the box to run is not selected")
+        check(!drawnNodeSelected(canvas, NodeId("state")), "the node state is selected, but it is not on a path")
+        check(!drawnNodeSelected(canvas, NodeId("commit")), "the node commit is selected, but it is not on a path")
+        checkOnCanvas(canvas)
+
+  test("Select paths between the box of a collapsed group and a node selects the drawn arrow between them"):
+    withCollapsed: canvas =>
+      canvas.state.selection.set2(box, run)
+      canvas.state.selection.selectPathsBetween()
+      Waits.after(50).map: _ =>
+        check(drawnArrowSelected(canvas, s"${box.value}->run"), "the arrow from the box to run is not selected")
+        check(!drawnNodeSelected(canvas, shell), "the node shell is selected, but it is not on a path")
         checkOnCanvas(canvas)

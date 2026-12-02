@@ -260,13 +260,18 @@ trait DiagramSelectionOps:
     def selectDirectSuccessors()   = selectRelated(outgoing = true, transitive = false)
     def selectDirectPredecessors() = selectRelated(outgoing = false, transitive = false)
 
-    /** Select the nodes and the arrows on the paths between the selected nodes, in both directions. The walk uses only
-      * the visible elements. With fewer than two selected nodes, nothing changes.
+    /** Select the nodes and the arrows on the paths between the selected nodes, in both directions. With fewer than two
+      * selected nodes, nothing changes.
+      *
+      * The walk goes through the graph of the canvas (`visibleGraphNow()`), not through the full graph. Thus a
+      * collapsed group is its box, as in the selection, and a path through a member of the group goes through the box.
       */
     def selectPathsBetween(): Unit =
       val nodes = selection.now().nodeIds
       if nodes.size >= 2 then
-        val paths = fullGraphNow().removeElements(hiddenElements.now()).pathsBetweenGraph(nodes)
+        // The walk goes through the graph of the canvas: the hide and the collapse apply. The selection holds the ids
+        // of the canvas, so a collapsed group is its box, and an arrow to or from a member is the arrow of the box.
+        val paths = visibleGraphNow().pathsBetweenGraph(nodes)
         set(selection.now() ++ paths.nodeIds ++ paths.arrowIds)
 
     def addToGroup() =
