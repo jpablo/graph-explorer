@@ -513,8 +513,23 @@ Status: proposed on 2026-12-02, from the answer of the user. An ADR follows when
 - A native file holds the full model at each level (H2). Each export from it is generated and locked, as an extracted diagram is.
 - "Convert to native" is one explicit step for a diagram that needs more than its language can say.
 - The library metadata stays for information about a diagram (tags, notes, hidden and collapsed elements). It never holds content.
+- **The complement of a foreign file stays in the file** (question 11, answer (b)). The writer puts a value that the language cannot say into the extension point of the language:
+  - **DOT:** attributes with a name that Graphviz does not use, under one prefix of Graph Explorer, on the element or on the graph. `notation` and `kind` already work in this way. Graphviz gives an HTML-like cell only its own attributes, so the value of a label part goes on its node, with the path of the part in the name or the value.
+  - **Mermaid:** a `gx:` key in the front matter, with the values by element id.
+  - **PlantUML:** a block comment of Graph Explorer, with the values by element id.
 
-**Open points.** Questions 11 and 16 below.
+**Rules for the complement.**
+
+- **The language first.** When the language can say a value, the writer uses the syntax of the language. The extension point holds only the rest. Thus other tools draw each value that they can draw.
+- **Keys are element ids.** A rename of an element outside the app leaves its values with no element. The app shows such values, and it does not delete them with no message.
+- **The extractor reads the complement.** It is part of the model, not a loss. Today `RoundTripLoss` counts each front-matter key other than `title` as lost content, so that rule must change for the `gx:` key.
+- **The writer keeps the complement in place.** The `gx:` section and the comment block are statements, so the statement splice (M.7) changes only the values that an edit changes.
+
+**To check in the spike.** Mermaid draws a file with an unknown front-matter key. Graphviz draws a file with the attributes of the prefix, with no warning. PlantUML draws a file with the comment block. The complement survives an edit in another editor that does not change the element ids.
+
+**What this changes.** A foreign file can now hold the full model, so the native file is necessary less often. "Convert to native" stays for a diagram whose complement becomes too large to read in its text.
+
+**Open point.** Question 16 below.
 
 ## Questions for you
 
@@ -530,12 +545,12 @@ These decisions are yours. My recommendation is first in each item. Questions 10
 8. **Label parts.** HTML-like table rows and cells first, record fields later, nested tables last. Is this order right?
 9. **Natural language.** Is D8 in scope at all? If yes, which service, and does the text of a diagram go to it?
 10. **The hub.** (a) H2: one typed graph with a schema for each notation. (b) H3: a typed model for each notation. (c) H1: stay at level D, with meaning in attributes.
-11. **Edits beyond the language of a foreign file.** When the language of the primary file cannot say an edit (a color on one Mermaid message), should the app (a) refuse it with a reason and offer "convert to native", (b) keep the value in the file through the extension point of the language (a DOT attribute, a `gx:` key in the Mermaid front matter, a PlantUML comment), or (c) keep it in a sidecar file next to the source? A file in a repository of another project is a reason for (a): a conversion there changes a file that other people edit.
+11. **Answered (M.11): (b), keep the value in the file.** **Edits beyond the language of a foreign file.** When the language of the primary file cannot say an edit (a color on one Mermaid message), should the app (a) refuse it with a reason and offer "convert to native", (b) keep the value in the file through the extension point of the language (a DOT attribute, a `gx:` key in the Mermaid front matter, a PlantUML comment), or (c) keep it in a sidecar file next to the source? A file in a repository of another project is a reason for (a): a conversion there changes a file that other people edit.
 12. **A translation.** Should it (a) make a new diagram file in the target language, or (b) also offer to change the language of the diagram in place?
 13. **The first notations and languages.** Is the class diagram (Mermaid and PlantUML) the right first case? Which notations come next: ER, state, component, sequence?
 14. **PlantUML output.** (a) Export to a `.puml` file only. (b) Also a live renderer with a local PlantUML jar on the desktop. (c) Also a PlantUML server, which gets the text of the diagram.
 15. **Sequence diagrams.** Are edits of a sequence diagram in scope? It is not a graph: it has an order in time, so it can need its own model (H3).
-16. **The language of a new diagram.** When the app or `gx` makes a new diagram, which primary file does it get? (a) The native file, when the app makes it, and the language that an agent writes, when an agent writes the text (agents write Mermaid and DOT well, and JSON less well). (b) Always the native file. (c) Always DOT or Mermaid, as today, with a conversion when necessary.
+16. **The language of a new diagram.** When the app or `gx` makes a new diagram, which primary file does it get? (a) The native file, when the app makes it, and the language that an agent writes, when an agent writes the text (agents write Mermaid and DOT well, and JSON less well). (b) Always the native file. (c) Always DOT or Mermaid, as today, with a conversion when necessary. The answer to question 11 makes (c) stronger, because a foreign file can now hold the complement.
 
 ## Findings outside this task
 
