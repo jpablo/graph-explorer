@@ -1,0 +1,27 @@
+// A 1-minimal reduction of a random graph with nested clusters. The ranks and
+// orders agree with gv, but gv puts k5n1 at x=56 and the port put it at x=58.
+// Cause: the order of ND_out(k5n1) when make_edge_pairs runs. class2(cluster_5)
+// makes k5n1 -> cluster_9 first, and interclexp appends k5n1 -> k3n0. When
+// cluster_9 expands, map_path appends k5n1 -> k9n0, and remove_rankleaders puts
+// it in the slot of k5n1 -> cluster_9. So gv makes the slack pair of
+// k5n1 -> k9n0 first.
+digraph G {
+  k3n0
+  k0n2
+  subgraph cluster_5 {
+    subgraph cluster_8 { k8n0 }
+    subgraph cluster_9 { k9n0 }
+    k5n0
+    k5n1
+  }
+  k12n1
+  k12n2
+  k15n1
+  k9n0 -> k12n1
+  k5n1 -> k3n0
+  k5n0 -> k8n0
+  k5n1 -> k9n0
+  k0n2 -> k12n1
+  k5n0 -> k12n2
+  k15n1 -> k12n2
+}

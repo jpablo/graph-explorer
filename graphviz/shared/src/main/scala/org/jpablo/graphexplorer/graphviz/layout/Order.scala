@@ -88,7 +88,12 @@ object Order:
       /** concentrate=true only: the dedges with `ED_conc_opp_flag` (the
         * forward edge of an IGNORED back edge). They also draw the arrows of
         * the opposite edge (arrows.c arrow_flags). */
-      concOpp: Set[Int] = Set.empty
+      concOpp: Set[Int] = Set.empty,
+      /** With clusters only: for each real node, its out-segments (indices
+        * into [[segments]]) in the order of `ND_out` when `dot_position`
+        * runs. The cluster passes change that order (see
+        * `orderClustered`), and `make_edge_pairs` walks it. */
+      outOrder: Map[LayoutNode, Vector[Int]] = Map.empty
   ) derives CanEqual:
     /** rank index → real-node ids (Strings), preserving left-to-right order. */
     def realOrder: Map[Int, Vector[String]] =
@@ -298,7 +303,7 @@ object Order:
       }.toVector
 
     val flip = Rank.flip(g)
-    val (order, cross, posNlist) =
+    val (order, cross, posNlist, outOrder) =
       if Cluster.clusters(g).isEmpty then
         // ND_has_port: any edge (incl. self-loops) naming a port on the node.
         val ported: Set[LayoutNode] =
@@ -312,7 +317,7 @@ object Order:
           hasPort  = ported.contains,
           flatPairs = flatPairs)
         // no clusters ⇒ no merge_ranks ⇒ GD_nlist is still the decompose order
-        (o, c, gdNlist)
+        (o, c, gdNlist, Map.empty[LayoutNode, Vector[Int]])
       else
         val portedC: Set[LayoutNode] =
           g.edges.iterator.flatMap { e =>
@@ -327,7 +332,8 @@ object Order:
       flatLabelSlots(g, order, posNlist, g.edges.filter(e => e.tail != e.head),
         n => out.getOrElse(n, Seq.empty).toSeq)
     Result(rank0, order2, cross, segs.toVector, segOwn.toVector, mergedInto.toVector,
-      flatCreation, posNlist, ignored = ignoredA.toSet, concOpp = concOppA.toSet)
+      flatCreation, posNlist, ignored = ignoredA.toSet, concOpp = concOppA.toSet,
+      outOrder = outOrder)
 
   /** `flat_edges` + `flat_node` (flat.c), the step `dot_position` runs after
     * `set_ycoords` and before `create_aux_edges`.
@@ -515,7 +521,9 @@ object Order:
     * `GD_rank(root)[r].flat`. Each component writes its own matrices, so a
     * rank keeps the matrix of the LAST component that made one there. `mval`
     * is ND_mval as the last `medians` or `flat_mval` of the root pass left
-    * it. */
+    * it. `nc` is the crossing cache of `ncross` (GD_rank(root)[r].cache_nc
+    * of each valid rank) after the last component, or None when each rank
+    * is invalid. */
   private final class FlatSink[N]:
     val out  = mutable.HashMap.empty[N, mutable.ArrayBuffer[N]]
     val in   = mutable.HashMap.empty[N, mutable.ArrayBuffer[N]]
@@ -523,6 +531,7 @@ object Order:
     val low  = mutable.HashMap.empty[N, Int]
     val mx   = mutable.HashMap.empty[Int, mutable.HashSet[(Int, Int)]]
     val mval = mutable.HashMap.empty[N, Double]
+    var nc: Option[Map[Int, Long]] = None
 
   /** Counts the weighted crossings between two adjacent ranks: gv `rcross`
     * without the `local_cross` term. `add` takes each segment (the order of
@@ -667,7 +676,7 @@ object Order:
         * cluster expansion adds the edges of its cluster. They drive
         * flat_breakcycles, flat_reorder, left2right and `flat_mval`. */
       flatPairs: Vector[(LayoutNode, LayoutNode, Double)]
-  ): (Map[Int, Vector[LayoutNode]], Long, Vector[LayoutNode]) =
+  ): (Map[Int, Vector[LayoutNode]], Long, Vector[LayoutNode], Map[LayoutNode, Vector[Int]]) =
     val cinfos   = Cluster.clusters(g)
     // `GD_nlist` as `dot_position` sees it: `merge_ranks` PREPENDS
     // (`fast_node`) each expanded cluster's nodes walking ranks ascending and
@@ -1083,6 +1092,41 @@ object Order:
     // no port.
     final class FastE(val t: CNode, val h: CNode, var count: Int, var xpen: Long, val ports: SegPorts):
       var live = true
+      /** The fast edge in the list model (below). */
+      var sim: SimE = null
+
+    // ── the order of the fast-edge lists ND_out and ND_in ─────────────────
+    // `make_edge_pairs` (position.c) walks ND_out of each node, so the order
+    // of that list decides the order of the slack nodes of the x solve. In
+    // a graph with clusters the list changes in the cluster passes, so this
+    // model does the list operations of gv on its fast edges:
+    //  - each class2 (the root, then each cluster when it expands) appends
+    //    the skeleton edges of its child clusters, then its own edges in the
+    //    class2 order;
+    //  - `map_path` appends a new first (or last) segment of a chain and
+    //    deletes the old one, and it appends each new one-rank fast edge;
+    //  - `remove_rankleaders` deletes each edge of each rankleader of the
+    //    cluster (`ND_out(v).list[0]` until the list is empty, then ND_in).
+    // A delete is `zapinlist`: the last edge of the list takes the place of
+    // the deleted edge. Thus when a one-rank edge x -> rankleader moves to
+    // x -> y, the new edge takes the slot of the old one only when it is the
+    // last edge of ND_out(x) at that time.
+    final class SimE(val t: CNode, val h: CNode)
+    val sOut   = mutable.HashMap.empty[CNode, mutable.ArrayBuffer[SimE]]
+    val sIn    = mutable.HashMap.empty[CNode, mutable.ArrayBuffer[SimE]]
+    val segSim = new Array[SimE](nSegs)
+    def sMake(t: CNode, h: CNode): SimE =
+      val e = SimE(t, h)
+      sOut.getOrElseUpdate(t, mutable.ArrayBuffer.empty) += e
+      sIn.getOrElseUpdate(h, mutable.ArrayBuffer.empty) += e
+      e
+    def sZap(l: mutable.ArrayBuffer[SimE], e: SimE): Unit =
+      var j = 0
+      while j < l.length && !(l(j) eq e) do j += 1
+      if j < l.length then { l(j) = l(l.length - 1); l.remove(l.length - 1) }
+    def sDelete(e: SimE): Unit =
+      sOut.get(e.t).foreach(sZap(_, e))
+      sIn.get(e.h).foreach(sZap(_, e))
     val segFE    = new Array[FastE](nSegs)
     val feByPair = mutable.HashMap.empty[(CNode, CNode), FastE]
     /** The graph whose class2 makes the fast edge of segment i: the deepest
@@ -1112,20 +1156,42 @@ object Order:
         else SegPorts(if isLeader(t) then 0.0 else p0.tailPX, if isLeader(t) then 0 else p0.tailOrd,
                       if isLeader(h) then 0.0 else p0.headPX, if isLeader(h) then 0 else p0.headOrd)
       val f = FastE(t, h, 1, segW(i), p)
+      f.sim = sMake(t, h)
       if !feByPair.contains((t, h)) then feByPair((t, h)) = f
       f
-    /** interclrep for the class2 of graph `lvl` (-1 is the root), in the
-      * class2 order. `find_fast_edge` does not compare ports here. */
-    def createFEs(lvl: Int): Unit =
+    /** The graph whose class2 makes the fast edges of segment i: the deepest
+      * cluster that holds the two ends of its edge, or -1 for the root. */
+    val segLevel: Array[Int] = Array.tabulate(nSegs) { i =>
+      val (t, h) = vOrigEnds(segOwner(i))
+      (clustOf.get(t), clustOf.get(h)) match
+        case (Some(a), Some(b)) =>
+          pathOf(a).zip(pathOf(b)).takeWhile((x, y) => x == y).lastOption.fold(-1)(_._1)
+        case _ => -1
+    }
+    /** class2 of graph `lvl` (-1 is the root): build_skeleton for each child
+      * cluster, then the edges in the class2 order. A one-rank cluster edge
+      * goes through `interclrep` (`find_fast_edge` does not compare ports
+      * here); each other segment is a new fast edge between its live ends. */
+    def class2Level(lvl: Int): Unit =
+      childrenOf(lvl).foreach { c =>
+        val (lo, hi) = clRanks(c)
+        (lo until hi).foreach(r => sMake(skNode(c, r), skNode(c, r + 1)))
+      }
       var i = 0
       while i < nSegs do
-        if feLevel(i) == lvl then
-          val lt = liveEnd(2 * i); val lh = liveEnd(2 * i + 1)
-          feByPair.get((lt, lh)) match
-            case Some(f) => f.count += 1; f.xpen += segW(i); segFE(i) = f
-            case None    => segFE(i) = newFE(lt, lh, i)
+        if feLevel(i) >= -1 then
+          if feLevel(i) == lvl then
+            val lt = liveEnd(2 * i); val lh = liveEnd(2 * i + 1)
+            feByPair.get((lt, lh)) match
+              case Some(f) => f.count += 1; f.xpen += segW(i); segFE(i) = f
+              case None    => segFE(i) = newFE(lt, lh, i)
+            segSim(i) = segFE(i).sim
+        else if segLevel(i) == lvl then
+          segSim(i) = sMake(liveEnd(2 * i), liveEnd(2 * i + 1))
         i += 1
-    createFEs(-1)
+    class2Level(-1)
+    /** The segments of each original edge, in rank order. */
+    val segsOfEdge: Map[Int, Vector[Int]] = (0 until nSegs).toVector.groupBy(segOwner(_))
     // The segment of each one-rank cluster edge, by original edge index.
     val feSegOfEdge: Map[Int, Int] =
       (0 until nSegs).iterator.filter(feLevel(_) >= -1).map(i => segOwner(i) -> i).toMap
@@ -1150,6 +1216,19 @@ object Order:
           ex match
             case Some(e) => e.count += 1; segFE(i) = e
             case None    => segFE(i) = newFE(from, to, i)
+        segSim(i) = segFE(i).sim
+    /** `map_path` for a chain of two or more segments (ED_count 1): a new
+      * first segment from the live tail, then a new last segment to the live
+      * head, each one before the delete of the old one. */
+    def mapPathChain(segs: Vector[Int]): Unit =
+      val i0 = segs.head; val e0 = segSim(i0)
+      val from = liveEnd(2 * i0)
+      if e0 != null && e0.t != from then
+        segSim(i0) = sMake(from, e0.h); sDelete(e0)
+      val iL = segs.last; val eL = segSim(iL)
+      val to = liveEnd(2 * iL + 1)
+      if eL != null && eL.h != to then
+        segSim(iL) = sMake(eL.t, to); sDelete(eL)
     /** interclexp(K) for the fast edges, then remove_rankleaders(K): each
       * node of K (nested members too) in node order walks its edges of the
       * root (out-edges, then in-edges) that have an end outside K. */
@@ -1157,14 +1236,22 @@ object Order:
       def insideK(id: String): Boolean =
         val c = clustOf.getOrElse(id, -1)
         c >= 0 && inside(c, k)
+      def mapPath(j: Int): Unit =
+        feSegOfEdge.get(j) match
+          case Some(i) => if segFE(i) != null then mapPathFE(i)
+          case None    => segsOfEdge.get(j).foreach(ss => if ss.length > 1 then mapPathChain(ss))
       g.nodes.foreach { n =>
         if insideK(n.id) then
-          origOut.getOrElse(n.id, Vector.empty).foreach { j =>
-            if !insideK(vOrigEnds(j)._2) then feSegOfEdge.get(j).foreach(i => if segFE(i) != null then mapPathFE(i))
-          }
-          origIn.getOrElse(n.id, Vector.empty).foreach { j =>
-            if !insideK(vOrigEnds(j)._1) then feSegOfEdge.get(j).foreach(i => if segFE(i) != null then mapPathFE(i))
-          }
+          origOut.getOrElse(n.id, Vector.empty).foreach(j => if !insideK(vOrigEnds(j)._2) then mapPath(j))
+          origIn.getOrElse(n.id, Vector.empty).foreach(j => if !insideK(vOrigEnds(j)._1) then mapPath(j))
+      }
+      // remove_rankleaders(K)
+      clRanks.get(k).foreach { (lo, hi) =>
+        (lo to hi).foreach { r =>
+          val v = skNode(k, r)
+          sOut.get(v).foreach(l => while l.nonEmpty do sDelete(l(0)))
+          sIn.get(v).foreach(l => while l.nonEmpty do sDelete(l(0)))
+        }
       }
       def ofK(x: CNode): Boolean = x match
         case CNode.Sk(c, _) => c == k
@@ -1386,6 +1473,24 @@ object Order:
           if mvalOf(nn) > 0 then { mval(n) = mvalOf(nn) - 1; false } else true
         else true
 
+    // The crossing cache of gv's `ncross` (mincross.c:1645): one count for
+    // each rank (`cache_nc`, the crossings between r and r + 1) and a flag
+    // (`valid`). gv clears a flag only at these places: `build_ranks` and
+    // `merge_ranks` (expandCluster), `flat_reorder` (rank r only), `reorder`
+    // (r and r − 1 when it changed the order), `transpose_step` (r, and r − 1
+    // and r + 1 inside the ranks of the graph of the pass) and `restore_best`
+    // (the ranks of the graph of the pass). So in a cluster pass a count can
+    // be stale: a swap on the top rank of the cluster does not clear the
+    // count between that rank and the rank above it. The cache starts with
+    // the state that the root pass left (the counts of its LAST component).
+    val ncSpan  = math.max(0, gMaxR - gMinR + 1)
+    val ncValid = new Array[Boolean](ncSpan)
+    val ncVal   = new Array[Long](ncSpan)
+    rootSink.nc.foreach(_.foreach { (r, v) =>
+      if r >= gMinR && r <= gMaxR then { ncValid(r - gMinR) = true; ncVal(r - gMinR) = v }
+    })
+    /** `GD_rank(Root)[r].valid = false`. */
+    def ncClear(r: Int): Unit = if r >= gMinR && r <= gMaxR then ncValid(r - gMinR) = false
     /** `expand_cluster` + `merge_ranks` (cluster.c:288): the cluster's
       * rankleaders are replaced IN PLACE by its own `build_ranks(subg, 0)`
       * install, then the surrounding graph is rewired around it. */
@@ -1412,8 +1517,14 @@ object Order:
         else rb ++= repl
       }
       expanded(ci) = true
-      createFEs(ci) // class2(subg)
-      splitFEs(ci)  // interclexp(subg), remove_rankleaders(subg)
+      // build_ranks(subg, 0) clears the ranks of ci, and merge_ranks also
+      // clears the rank above ci and the rank below it (when that rank is
+      // above the last rank of the root).
+      (lo to hi).foreach(ncClear)
+      if lo - 1 >= gMinR then ncClear(lo - 1)
+      if hi + 1 < gMaxR then ncClear(hi + 1)
+      class2Level(ci) // class2(subg)
+      splitFEs(ci)    // interclexp(subg), remove_rankleaders(subg)
       rebuildAdjacency()
       reindex()
       // class2(subg): a flat edge between two DIRECT members of ci is a flat
@@ -1509,9 +1620,14 @@ object Order:
       var c = 0L
       var r = gMinR
       while r < gMaxR do
-        c += rankCross(r)
-        rows.getOrElse(r, emptyRow).foreach(v => if portedC(v) then c += localOutG(v))
-        rows.getOrElse(r + 1, emptyRow).foreach(v => if portedC(v) then c += localInG(v))
+        val k = r - gMinR
+        if ncValid(k) then c += ncVal(k)
+        else
+          var x = rankCross(r)
+          rows.getOrElse(r, emptyRow).foreach(v => if portedC(v) then x += localOutG(v))
+          rows.getOrElse(r + 1, emptyRow).foreach(v => if portedC(v) then x += localInG(v))
+          ncVal(k) = x; ncValid(k) = true
+          c += x
         r += 1
       c
 
@@ -1649,6 +1765,7 @@ object Order:
             val n  = until - from
             val rb = rows(r)
             if n > 0 then
+              ncClear(r)
               def constraining(t: CNode, h: CNode): Boolean =
                 flWt.getOrElse((t, h), 0.0) != 0.0 && insideReal(t, ci) && insideReal(h, ci)
               val fmark = mutable.Set.empty[CNode]
@@ -1735,6 +1852,7 @@ object Order:
       def reorder(r: Int, reverse: Boolean, hasfixed: Boolean): Unit =
         val (from, until) = slice(r)
         val rb = rows(r)
+        var changed = false
         var ep = until
         var nelt = until - from - 1
         while nelt >= 0 do
@@ -1770,12 +1888,13 @@ object Order:
                   val p1 = mval.getOrElse(rb(lp), -1.0)
                   val p2 = mval.getOrElse(rb(rp), -1.0)
                   val doSwap = p1 > p2 || (p1 >= p2 && reverse)
-                  if doSwap then exchange(r, lp, rp)
+                  if doSwap then { exchange(r, lp, rp); changed = true }
                 lp = rp
               else lp = ep
             else lp = ep
           if !hasfixed && !reverse then ep -= 1
           nelt -= 1
+        if changed then { ncClear(r); if r > 0 then ncClear(r - 1) }
       // transpose_step (mincross.c:700) is PER RANK and carries gv's
       // `candidate` gating: a rank clears its own flag on entry and re-arms
       // itself and its two neighbours whenever it swaps. Sweeping every rank
@@ -1803,8 +1922,9 @@ object Order:
               exchange(r, i, i + 1)
               delta += c0 - c1
               candidate(r) = true
-              if r > cLo then candidate(r - 1) = true
-              if r < cHi then candidate(r + 1) = true
+              ncClear(r)
+              if r > cLo then { candidate(r - 1) = true; ncClear(r - 1) }
+              if r < cHi then { candidate(r + 1) = true; ncClear(r + 1) }
           i += 1
         delta
       def transpose(reverse: Boolean): Unit =
@@ -1860,8 +1980,8 @@ object Order:
               if cur < Convergence * best then trying = 0
               best = cur
             iter += 1
-      if cur > best then restore(bst)
-      if best > 0 then transpose(false) // driver tail (slice-constrained)
+      if cur > best then { restore(bst); (cLo to cHi).foreach(ncClear) } // restore_best(subg)
+      if best > 0 then { transpose(false); ncrossGlobal() } // driver tail (slice-constrained)
 
     // mincross_clust, cluster by cluster: expand THIS one (the rest stay
     // collapsed to their rankleaders) and immediately refine it against the
@@ -1932,6 +2052,7 @@ object Order:
         // "clustered", and any fixed (mval<0) node between two comparables
         // blocks their exchange (pprof r14: V–N5(fixed)–N9 stays put).
         val rb = rows(r)
+        var changed = false
         var ep = rb.length
         var nelt = rb.length - 1
         while nelt >= 0 do
@@ -1951,12 +2072,13 @@ object Order:
                 if !muststay then
                   val p1 = mval.getOrElse(rb(lp), -1.0)
                   val p2 = mval.getOrElse(rb(rp), -1.0)
-                  if p1 > p2 || (p1 >= p2 && reverse) then exchange(r, lp, rp)
+                  if p1 > p2 || (p1 >= p2 && reverse) then { exchange(r, lp, rp); changed = true }
                 lp = rp
               else lp = ep
             else lp = ep
           if !hasfixed && !reverse then ep -= 1
           nelt -= 1
+        if changed then { ncClear(r); if r > 0 then ncClear(r - 1) }
       // crossIn/crossOut: the same weighted, port-aware in_cross/out_cross
       // as the interior pass (defined above, over the root graph).
       val candidate = mutable.HashMap.from((gMinR to gMaxR).map(r => r -> true))
@@ -1976,8 +2098,9 @@ object Order:
               exchange(r, i, i + 1)
               delta += c0 - c1
               candidate(r) = true
-              if r > gMinR then candidate(r - 1) = true
-              if r < gMaxR then candidate(r + 1) = true
+              ncClear(r)
+              if r > gMinR then { candidate(r - 1) = true; ncClear(r - 1) }
+              if r < gMaxR then { candidate(r + 1) = true; ncClear(r + 1) }
           i += 1
         delta
       def transpose(reverse: Boolean): Unit =
@@ -2025,9 +2148,20 @@ object Order:
               if cur < Convergence * best then trying = 0
               best = cur
             iter += 1
-      if cur > best then restore(bst)
-      if best > 0 then transpose(false)
+      if cur > best then { restore(bst); (gMinR to gMaxR).foreach(ncClear) } // restore_best(root)
+      if best > 0 then { transpose(false); ncrossGlobal() }
     }
+
+    // ND_out of each real node, as segment indices (see the list model).
+    val outOrder: Map[LayoutNode, Vector[Int]] =
+      val segsOfSim = mutable.HashMap.empty[SimE, mutable.ArrayBuffer[Int]]
+      (0 until nSegs).foreach { i =>
+        val e = segSim(i)
+        if e != null then segsOfSim.getOrElseUpdate(e, mutable.ArrayBuffer.empty) += i
+      }
+      sOut.iterator.collect { case (CNode.Nd(n: LayoutNode.Real), l) =>
+        n -> l.iterator.flatMap(e => segsOfSim.getOrElse(e, Nil)).toVector
+      }.toMap
 
     // every cluster is expanded by now, so every CNode is a plain layout node
     // GD_nlist as `dot_position` finds it: the merge_ranks blocks (prepended,
@@ -2038,7 +2172,8 @@ object Order:
     // root-level real nodes and the inter-cluster chains' vnodes.
     (rows.iterator.map((r, b) => r -> b.toVector.collect { case CNode.Nd(n) => n }).toMap,
       ncrossGlobal(),
-      mergedNlist.toVector ++ cSeed.collect { case CNode.Nd(n) => n })
+      mergedNlist.toVector ++ cSeed.collect { case CNode.Nd(n) => n },
+      outOrder)
 
   /** The `mincross` driver proper (mincross.c:745) over a class2 graph given as
     * adjacency maps + a `GD_nlist` seed order. Extracted so both the flat graph
@@ -2568,7 +2703,8 @@ object Order:
               iter += 1
         if cur == 0 then stop = true
         pass += 1
-      if cur > bestCross then restore(best)
+      val restored = cur > bestCross
+      if restored then restore(best)
       if bestCross > 0 then { transpose(false); bestCross = ncross }
       // The components have no common nodes, so a union keeps each list.
       // A matrix replaces the matrix of an earlier component on its rank,
@@ -2580,6 +2716,19 @@ object Order:
         s.low ++= flatIdx
         flatMx.foreach((r, m) => s.mx(r) = m)
         s.mval ++= mval
+        // The crossing cache of gv after this component. In the root pass
+        // each change clears the right ranks, so a valid rank holds the
+        // count of the final order of this component (a rank with no node
+        // of it counts 0). `restore_best` clears each rank, and only when
+        // the best count is above 0 does a last `ncross` fill them again.
+        s.nc =
+          if restored && bestCross == 0 then None
+          else Some((minR until maxR).iterator.map { r =>
+            var c = bilayer(r)
+            ranks.getOrElse(r, mutable.ArrayBuffer.empty).foreach(v => if hasPort(v) then c += localOut(v))
+            ranks.getOrElse(r + 1, mutable.ArrayBuffer.empty).foreach(v => if hasPort(v) then c += localIn(v))
+            r -> c
+          }.toMap)
       }
       (snapshot(), bestCross)
 

@@ -1,14 +1,14 @@
 # Graphviz `dot` → Scala Port — Plan & Conformance Tracker
 
 > **STATUS: ✅ LAYOUT PIPELINE COMPLETE · ✅ SHAPE CATALOG COMPLETE · ✅ `dot`
-> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 362/370
+> engine is pure-Scala (2026-07-12) · ✅ BYTE-EXACT 364/372
 > (2026-12-01).** All milestones M0–M8 done. The viewer routes by layout
 > engine: `dot`/unset → the pure-Scala port (the default and common case,
 > byte-exact), and the **non-`dot` engines** (`neato`/`fdp`/`sfdp`/`twopi`/
 > `circo`/`osage`/`patchwork`) → viz-js, which stays as a runtime dependency
 > because those layout algorithms are **not ported**. Full exact-string
 > gate vs `@viz-js/viz` 13.0.1 (dot_json + json0 + svg):
-> **corpus 348/356 + shipped examples 14/14 = 362/370** (2026-12-01). The
+> **corpus 350/358 + shipped examples 14/14 = 364/372** (2026-12-01). The
 > corpus diffs are 03-subgraph-cluster and 261–267, intentional
 > deferrals (their goldens are gv's own default-mode cluster corruption;
 > each file is gated byte-exact against its `newrank` twin, 03b and
@@ -787,24 +787,35 @@ enforce the deferral halves of it):
       edges of `map_path` (416, four order cases) and ND_mval across the
       cluster passes (417, one order case). The §7 entry "2026-12-01
       (415–417)" has the details.
-  29. **Random graphs with nested clusters** (a second generator: depth up
-      to 3, 0 to 2 child clusters in each cluster). Of 150 graphs without
-      parallel edges, 2 still differ from gv (before 415–417: 36). Two
-      reductions, neither one is chased:
-      - order: `digraph G { k2n0 k2n2 k7n0 k4n0 k4n1 subgraph cluster_9 {
-        k11n0 k10n0 k12n0 k9n0 } subgraph cluster_13 { k16n0 k16n1 k16n2
-        k14n0 k13n1 } k16n1 -> k12n0; k2n2 -> k16n1; k16n0 -> k4n0; k16n0
-        -> k13n1; k4n0 -> k4n1; k7n0 -> k4n0; k4n0 -> k14n0; k16n2 ->
-        k10n0; k2n0 -> k16n2; k10n0 -> k11n0; k10n0 -> k16n0; k13n1 ->
-        k4n1; k7n0 -> k9n0 }`
-      - positions only (same ranks and orders): `digraph G { k3n0 k0n2
-        subgraph cluster_5 { subgraph cluster_8 { k8n0 } subgraph
-        cluster_9 { k9n0 } k5n0 k5n1 } k12n1 k12n2 k15n1 k9n0 -> k12n1;
-        k5n1 -> k3n0; k5n0 -> k8n0; k5n1 -> k9n0; k0n2 -> k12n1; k5n0 ->
-        k12n2; k15n1 -> k12n2 }`
-      Of 100 graphs WITH parallel edges and 2-cycles, 15 differ (before:
-      35). These are not reduced. Item 23 (a 2-cycle) can be one of the
-      causes.
+  29. ~~**Random graphs with nested clusters.**~~ CLOSED (418, 419): the
+      two graphs without parallel edges agree with gv now. See the §7 entry
+      "2026-12-01 (418, 419)". The graphs with parallel edges and 2-cycles
+      are item 30.
+  30. **Random graphs with nested clusters, parallel edges and 2-cycles.**
+      Of 100 such graphs (the second generator with `multi`), 15 still
+      differ from gv (35 at `6011c3bc`). Four reductions:
+      - positions only: `digraph G { k6n1 subgraph cluster_7 { k9n1 k7n2 }
+        k6n1 -> k7n2; k9n1 -> k6n1; k7n2 -> k6n1 }`. gv x of k6n1 is 85,
+        the port gives 125. In gv, `interclrep` merges the 2-cycle
+        k6n1 <-> k7n2 into one fast edge, and after the expansion `map_path`
+        adds 1 to the ED_count of k7n2 -> k6n1. So `make_edge_pairs` makes
+        ONE slack pair (weight 1) for the two edges. `XCoord` makes one pair
+        for each segment. `Order` knows the fast edge of each segment
+        (`SimE`), so a fix can make one pair for each fast edge.
+      - positions only: `digraph G { subgraph cluster_1 { subgraph
+        cluster_2 { k2n0 } k3n0 k1n1 } r0 k2n0 -> r0; k3n0 -> r0; k2n0 ->
+        r0; k1n1 -> k3n0; k3n0 -> r0; k3n0 -> r0 }` (gv x of r0 is 125, the
+        port gives 91). Not chased.
+      - order: `digraph G { subgraph cluster_1 { k2n2 } subgraph cluster_3
+        { k4n1 k5n0 k5n1 k5n2 k3n0 } k0n0 subgraph cluster_6 { k7n0 k7n1 }
+        k8n0 k4n1 -> k2n2; k5n1 -> k5n0; k3n0 -> k7n1; k5n0 -> k7n0; k3n0
+        -> k7n1; k8n0 -> k4n1; k0n0 -> k8n0; k5n2 -> k0n0 }` (gv puts k4n1
+        left of k3n0). Not chased.
+      - order: a graph with three clusters and three 2-cycles (12 edges).
+        Not chased.
+      Without clusters, item 23 has the same kind of shape: for `digraph G
+      { a -> b; b -> a; a -> c; c -> b }` gv gives x 27, 27 and 91 to a, b
+      and c, and the port puts the three nodes on one vertical line.
 
 ## 1. Goal & locked decisions
 
@@ -3698,4 +3709,53 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     after.
   graphvizJVM 1507/1507 (at `6011c3bc` the three new cases fail in
   `CorpusByteExactSpec`), viewer 1478/1478.
+- **2026-12-01 (418, 419)** — **The two nested-cluster graphs of §0 item 29
+  agree with gv; corpus 350/358, total gate 364/372.** Two causes, found
+  with the instrumented gv (probes: the rank rows and the count after each
+  `mincross_step`, and the aux graph of the x solve before `rank`).
+  - **418-cluster-stale-cross** (an order case). `ncross`
+    (mincross.c:1645) keeps one count for each rank (`cache_nc`, the
+    crossings between r and r + 1) and a flag (`valid`). gv clears a flag
+    only in `build_ranks`, `merge_ranks`, `flat_reorder` (rank r only),
+    `reorder` (r and r − 1 when the order changed), `transpose_step` (r,
+    and r − 1 and r + 1 inside the ranks of the graph of the pass) and
+    `restore_best` (the ranks of the graph of the pass). So in a cluster
+    pass a swap on the top rank of the cluster does not clear the count
+    between that rank and the rank above it. In 418 the pass of cluster_13
+    gives the order `k16n2 k16n1 k16n0 k14n0` the count 5 at iteration 0
+    and 6 (stale) at iteration 3, so gv keeps another best order. The port
+    counted from the start each time. Fix: `Order.orderClustered` keeps
+    the cache with these rules. The root pass gives its last state
+    (`FlatSink.nc`): in the root pass each change clears the right ranks,
+    so a valid rank has the count of the final order of the LAST component
+    (0 for a rank with no node of that component). After `restore_best`
+    with a best count of 0, each rank is invalid.
+  - **419-cluster-out-order** (positions only). `make_edge_pairs`
+    (position.c) makes the slack nodes in the order of ND_out of each node,
+    and a tie in the x solve reads that order. With clusters, ND_out
+    changes in the cluster passes. In 419, class2(cluster_5) makes
+    k5n1 -> cluster_9 first, and interclexp(cluster_5) appends
+    k5n1 -> k3n0. When cluster_9 expands, `map_path` appends k5n1 -> k9n0,
+    and `remove_rankleaders` deletes k5n1 -> cluster_9 with `zapinlist`,
+    which puts the last edge (k5n1 -> k9n0) in its slot. The port ordered
+    ND_out with a rule (the edges of the cluster first, then the edges
+    with the node as the original tail, then as the original head), so it
+    made the pair of k5n1 -> k3n0 first: k5n1 at x=58, gv 56. Fix: the
+    fast-edge records of 416 are now a list model (`SimE`), and
+    `createFEs` is now `class2Level`. Each class2 appends the skeleton
+    edges of its child clusters, then its edges in the class2 order. `map_path` appends a new first or last segment of a
+    chain (or a new one-rank fast edge) and deletes the old one.
+    `remove_rankleaders` deletes the edges of the rankleaders, and each
+    delete is `zapinlist`. `Order.Result.outOrder` gives ND_out of each
+    real node, and `XCoord` orders the out-segments of a node by it. The
+    old rule stays only for concentrate=true (`Concentrate.result` gives
+    other segments).
+  - **Fuzz check**: the nested set without parallel edges: 150 of 150
+    agree (2 differed). The sets of 182 and 300 graphs: all agree still.
+    The nested set with parallel edges and 2-cycles: 15 differ, as before
+    (§0 item 30). No graph that agreed before differs now. Each case was
+    reduced again with only its own fix taken out, and the reductions are
+    the same. 418 fails in `CorpusByteExactSpec` without the cache, and
+    419 fails without the list model.
+  graphvizJVM 1513/1513, viewer 1478/1478.
 - _(append dated entries as milestones land)_

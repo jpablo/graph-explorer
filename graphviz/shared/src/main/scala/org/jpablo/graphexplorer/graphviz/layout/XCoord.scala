@@ -482,7 +482,20 @@ object XCoord:
     // 191's `ProgramType` has gv emitting its three inter-cluster edges
     // (DspyError, PredictorsRep, PredictionO) last where a single pass puts
     // them first. Stable within each group.
-    if clustOfX.nonEmpty then
+    // With clusters, Order models the list operations of the cluster passes
+    // and gives ND_out of each real node (`outOrder`): the order of that list
+    // is the order of the slack nodes. The rule below is the older
+    // approximation, for a result that has no such list (concentrate=true).
+    val exactOut = (res eq res0) && res.outOrder.nonEmpty
+    if exactOut then
+      outSegs.foreach { (node, segs) =>
+        res.outOrder.get(node).foreach { ord =>
+          val at = ord.iterator.zipWithIndex.toMap
+          val sorted = segs.toVector.sortBy(i => at.getOrElse(i, Int.MaxValue)) // stable
+          if sorted != segs.toVector then { segs.clear(); segs ++= sorted }
+        }
+      }
+    else if clustOfX.nonEmpty then
       outSegs.foreach { (node, segs) =>
         val nid = node match { case LayoutNode.Real(id) => id; case _ => "" }
         def ownerOf(i: Int) =

@@ -1,0 +1,166 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 698 268",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "cluster_9",
+      "_gvid": 0,
+      "nodes": [
+        7,8,9,10
+      ],
+      "edges": [
+        6
+      ]
+    },
+    {
+      "name": "cluster_13",
+      "_gvid": 1,
+      "nodes": [
+        11,12,13,14,15
+      ],
+      "edges": [
+        9
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "k2n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "k2n2",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "k7n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "k4n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "k4n1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "k11n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "k10n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "k12n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "k9n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "k16n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "k16n1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 13,
+      "name": "k16n2",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 14,
+      "name": "k14n0",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 15,
+      "name": "k13n1",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 10,
+      "tail": 12,
+      "head": 9
+    },
+    {
+      "_gvid": 1,
+      "tail": 3,
+      "head": 12
+    },
+    {
+      "_gvid": 8,
+      "tail": 11,
+      "head": 5
+    },
+    {
+      "_gvid": 9,
+      "tail": 11,
+      "head": 15
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6
+    },
+    {
+      "_gvid": 2,
+      "tail": 4,
+      "head": 5
+    },
+    {
+      "_gvid": 5,
+      "tail": 5,
+      "head": 14
+    },
+    {
+      "_gvid": 11,
+      "tail": 13,
+      "head": 8
+    },
+    {
+      "_gvid": 0,
+      "tail": 2,
+      "head": 13
+    },
+    {
+      "_gvid": 6,
+      "tail": 8,
+      "head": 7
+    },
+    {
+      "_gvid": 7,
+      "tail": 8,
+      "head": 11
+    },
+    {
+      "_gvid": 12,
+      "tail": 15,
+      "head": 6
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 10
+    }
+  ]
+}
