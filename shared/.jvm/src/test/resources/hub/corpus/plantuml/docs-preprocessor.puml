@@ -1,0 +1,13 @@
+@startuml
+!include <tupadr3/common>
+!define ENTITY(name) class name <<entity>>
+!procedure $service($name)
+  class $name <<service>>
+!endprocedure
+
+class Customer {
+  +name : String
+}
+class Account
+Customer "1" --> "*" Account : holds
+@enduml

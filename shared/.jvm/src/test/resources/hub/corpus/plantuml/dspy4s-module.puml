@@ -1,0 +1,43 @@
+@startuml
+top to bottom direction
+
+class Module <<trait>> #F3F4F6
+
+class TransparentModule <<trait>> #DCFCE7
+class DynamicModule <<trait>> #FEF3C7
+
+class Predict #DBEAFE
+class ChainOfThought #DBEAFE
+class ReAct #DBEAFE
+class RLM #DBEAFE
+class MultiChainComparison #DBEAFE
+class BestOfN #DBEAFE
+class Refine #DBEAFE
+
+class DynamicPredict #FEF3C7
+class KNNFewShotProgram #FEF3C7
+class EnsembledProgram <<internal>> #FEF3C7
+class SimplifyModule <<example>> #FEF3C7
+class ScoringModule <<example>> #FEF3C7
+
+note right of TransparentModule : Composition<br/>Identity · AndThen · Both · Tensor<br/><br/>Transformations<br/>Lift · LiftEither · Dimap<br/><br/>Control<br/>Moded · RecoverWith
+
+Module <|-- TransparentModule
+Module <|-- DynamicModule
+
+Module <|-- Predict
+Module <|-- ChainOfThought
+Module <|-- ReAct
+Module <|-- RLM
+Module <|-- MultiChainComparison
+Module <|-- BestOfN
+Module <|-- Refine
+
+DynamicModule <|-- DynamicPredict
+DynamicModule <|-- KNNFewShotProgram
+DynamicModule <|-- EnsembledProgram
+DynamicModule <|-- SimplifyModule
+DynamicModule <|-- ScoringModule
+
+skinparam classBorderThickness 2
+@enduml

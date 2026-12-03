@@ -84,6 +84,11 @@ trait StatementPrinter:
   /** The unit that states the existence of `thing`: for a class, its declaration. */
   def declarationOf(thing: String, m: SGraph): Key = Key.ThingKey(thing)
 
+  /** True when `thing` needs a statement that owns it, and a statement that only names it is not enough. Example: in
+    * PlantUML the declaration of a class puts it in its package.
+    */
+  def needsDeclaration(thing: String, m: SGraph): Boolean = false
+
   /** The group of the block that holds the block of `group`: its parent, or None in a language with no nested blocks.
     */
   def blockParent(group: String, m: SGraph): Option[String] = m.groups.get(group).flatMap(_.parent)
@@ -145,15 +150,19 @@ object Splice:
       dirty ++= newDirty
       changed = more.nonEmpty || newDirty.nonEmpty
 
-    // A thing that no kept statement names gets its declaration.
+    // A thing that no kept statement names gets its declaration, and so does a thing that needs one and has none.
     val kept      = src.stmts.filterNot(removed)
     val mentioned = kept.flatMap(_.mentions).toSet
+    val declared  = kept.flatMap(_.owns).collect { case Key.ThingKey(id) => id }.toSet
     val emitted   = dirty.filter(u => exists(after, u) && p.printUnit(u, after, "", None).nonEmpty)
     val covered   = emitted.flatMap(u => p.keysOf(u, after)).flatMap:
       case Key.ThingKey(id) => Set(id)
       case Key.LinkKey(k)   => after.links.get(k).toSet.flatMap(l => Set(l.from, l.to))
       case _                => Set.empty
-    val bare      = after.things.keys.filterNot(id => mentioned(id) || covered(id)).map(p.declarationOf(_, after))
+    val owned     = emitted.flatMap(u => p.keysOf(u, after)).collect { case Key.ThingKey(id) => id }
+    val bare      = after.things.keys.filter: id =>
+      !(mentioned(id) || covered(id)) || (p.needsDeclaration(id, after) && !declared(id) && !owned(id))
+    .map(p.declarationOf(_, after))
     dirty ++= bare
 
     // Groups: a dirty group that the model still has gets a new first line. A gone group loses its block, and so

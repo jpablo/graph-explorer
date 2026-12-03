@@ -1,0 +1,7 @@
+@startuml
+class Customer {
+  +name : String
+}
+class Account
+Customer "1" --> "*" Account : holds
+@enduml

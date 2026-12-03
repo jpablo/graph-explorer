@@ -220,9 +220,22 @@ object Foreign:
 
   /** The text of the foreign file for `m`, and its overlay. With a source, the text is a splice of the source; else it
     * is a new print. The orphan values stay in the overlay until the person attaches or deletes them.
+    *
+    * A read-only source keeps its text: the save refuses a model that changes the text, and gives the reason. A value
+    * that only the overlay holds, for example a Graphviz look, does not change the text.
     */
-  def save(lang: LineLanguage, src: Option[Source], m: SGraph, orphans: Vector[OverlayValue] = Vector.empty): Saved =
-    val text     = src.fold(lang.print(m))(lang.write(_, m))
+  def save(
+      lang:    LineLanguage,
+      src:     Option[Source],
+      m:       SGraph,
+      orphans: Vector[OverlayValue] = Vector.empty
+  ): Either[String, Saved] =
+    val text = src.fold(lang.print(m))(lang.write(_, m))
+    src.flatMap(s => s.readOnly.filter(_ => text != s.text)) match
+      case Some(reason) => Left(s"the file is read-only ($reason), and the change needs a new text")
+      case None         => Right(saveText(lang, text, m, orphans))
+
+  private def saveText(lang: LineLanguage, text: String, m: SGraph, orphans: Vector[OverlayValue]): Saved =
     val losses   = lang.losses(m)
     val (stripped, trace) = Loss.traced(m, losses)
     val values   = losses.flatMap(l => Overlay.valueOf(m, stripped, trace, l).map(l -> _))

@@ -1,0 +1,17 @@
+@startuml
+class ViewerGraph {
+  +nodes: VectorMap
+  +arrows: Map
+  +subgraph()
+}
+class DiagramBackend <<trait>> {
+  +render()
+  +textToGraph()
+}
+class GraphvizBackend
+class MermaidBackend
+DiagramBackend <|-- GraphvizBackend
+DiagramBackend <|-- MermaidBackend
+GraphvizBackend --> ViewerGraph
+MermaidBackend --> ViewerGraph
+@enduml
