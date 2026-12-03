@@ -28,7 +28,8 @@ import scala.jdk.CollectionConverters.*
   *   - L2 (no change): an edit that changes no value gives the same bytes.
   *   - L3 (locality): the text outside the spans of the patch keeps the same bytes.
   *   - L4 (meaning): the effective values of each element that the edit does not name stay the same. The check reads
-  *     the two texts with the resolver of the port (`AttrResolver`), not with the planner.
+  *     the two texts with the resolver of the port (`AttrResolver`), not with the planner. Decision M.15: an edit of a
+  *     graph value of a scope also gets to the subgraphs in the scope that inherit the value, as in Graphviz.
   *   - L5 (undo): the inverse patch gives back the same bytes.
   *
   * A fallback is not a failure: the caller then prints the whole text, as today. The sweep counts the patches and the
@@ -225,14 +226,26 @@ class DotPatchLawsSpec extends ScalaCheckSuite:
     else
       rb.edges.zip(ra.edges).zipWithIndex.foreach:
         case ((x, y), ix) => if !targetEdge.contains(ix) && x != y then errors += s"L4: the edge $ix changed: ${x.attrs} / ${y.attrs}"
+    // The subgraphs. M.15 (question 3): an edit of a graph value of a scope (the root or a group) also gets to the
+    // subgraphs in the scope that inherit the value, as in Graphviz. Thus a subgraph in the edited scope can take the
+    // new value of the scope for the edited key. Each other value of each subgraph stays the same.
     val (sb, sa) = (preorder(rb), preorder(ra))
     if sb.map(s => (s.id, s.nodeIds, s.edgeIdxs)) != sa.map(s => (s.id, s.nodeIds, s.edgeIdxs)) then
       errors += "L4: the subgraphs changed"
     else
+      def size(s: RSubgraph): Int = 1 + s.children.map(size).sum
+      // The preorder indexes of the subgraphs in the edited scope, and the values of the scope after the edit.
+      val scope: Option[(Range, Map[String, String])] = edit.on match
+        case On.Diagram             => Some((sa.indices, effective(ra.rootAttrs.toMap)))
+        case On.Element(_: GroupId) => targetSub.map(ix => (ix + 1 until ix + size(sb(ix)), effective(sa(ix).attrs)))
+        case _                      => None
       sb.zip(sa).zipWithIndex.foreach:
         case ((x, y), ix) =>
           val (xa, ya) = (effective(x.attrs), effective(y.attrs))
-          if !targetSub.contains(ix) && (xa != ya || x.label != y.label || x.labelHtml != y.labelHtml) then
+          val from     = scope.filter(_._1.contains(ix)).map(_._2)
+          def kept(k: String): Boolean = xa.get(k) == ya.get(k) || (keys(k) && from.exists(_.get(k) == ya.get(k)))
+          val label = (x.label == y.label && x.labelHtml == y.labelHtml) || (keys("label") && from.exists(_.getOrElse("label", "") == y.label))
+          if !targetSub.contains(ix) && (!(xa.keySet ++ ya.keySet).forall(kept) || !label) then
             errors += s"L4: the subgraph ${x.id} changed: ${x.attrs} / ${y.attrs}"
     if edit.on != On.Diagram && rb.rootAttrs != ra.rootAttrs then errors += "L4: the root graph changed"
 
@@ -296,8 +309,9 @@ class DotPatchLawsSpec extends ScalaCheckSuite:
         else Edit(on, key, Some(value), s"set $key=$value")
       (name, text, graph, edit)
 
+  // No shrink: a shorter text does not agree with the model of the file, and a shrink of a corpus text takes a long time.
   property("a random attribute edit on a corpus file: the patch keeps L1 to L5, or the planner falls back"):
-    Prop.forAll(edits): (name, text, graph, edit) =>
+    Prop.forAllNoShrink(edits): (name, text, graph, edit) =>
       edit.plan(text, graph) match
         case Left(_) => Prop.passed
         case Right(planned) =>
@@ -305,7 +319,7 @@ class DotPatchLawsSpec extends ScalaCheckSuite:
           Prop(bad.isEmpty) :| s"$name ${edit.label} ${edit.on.show}: ${bad.mkString("; ")}"
 
   property("a random edit and its inverse: the inverse patch gives back the same bytes (L5)"):
-    Prop.forAll(edits): (_, text, graph, edit) =>
+    Prop.forAllNoShrink(edits): (_, text, graph, edit) =>
       edit.plan(text, graph) match
         case Left(_)        => Prop.passed
         case Right(planned) => Prop(planned.patch.inverse(text)(planned.text) == text)

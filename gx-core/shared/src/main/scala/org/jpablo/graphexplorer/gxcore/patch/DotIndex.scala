@@ -47,12 +47,8 @@ object DotIndex:
     */
   final case class Edge(tail: String, head: String, stmt: Cst.Stmt.Edge, pair: Int, defaults: Map[String, String])
 
-  /** A graph value in the text: `key = value`, or one attribute of `graph [...]`. `position` is the start of the
-    * statement.
-    */
+  /** A graph value in the text: `key = value`, or one attribute of `graph [...]`. */
   final case class Setting(key: String, stmt: Cst.Stmt, attr: Option[Cst.Attr]):
-    def position: Int = stmt.span.start
-
     /** The token of the value. */
     def value: Cst.IdTok = (attr, stmt) match
       case (Some(a), _)                         => a.value
@@ -62,7 +58,6 @@ object DotIndex:
   /** The root graph or one subgraph, with all of its bodies.
     *
     * @param name      the name as the resolver gives it: the id, or `%<n>` for an anonymous subgraph.
-    * @param inherited the graph values of the parent when the subgraph started.
     * @param start     the start of the first body (of the subgraph token). The root starts at 0.
     * @param settings  the graph values that the bodies set, in the order of the text. The values of inner subgraphs
     *                  are not here.
@@ -70,7 +65,6 @@ object DotIndex:
     */
   final case class Scope(
       name:      String,
-      inherited: Map[String, String],
       start:     Int,
       bodies:    Vector[Cst.Body],
       settings:  Vector[Setting],
@@ -79,7 +73,6 @@ object DotIndex:
     def lastBody: Cst.Body = bodies.last
 
   private final class Builder(val name: String, var graph: Map[String, String], val start: Int):
-    val inherited  = graph
     val bodies     = mutable.ListBuffer.empty[Cst.Body]
     val nodeIds    = mutable.LinkedHashSet.empty[String]
     val children   = mutable.ListBuffer.empty[Builder]
@@ -89,7 +82,7 @@ object DotIndex:
     var localEdge  = Map.empty[String, String]
 
     def result: Scope =
-      Scope(name, inherited, start, bodies.toVector, settings.toVector, children.iterator.map(_.result).toVector)
+      Scope(name, start, bodies.toVector, settings.toVector, children.iterator.map(_.result).toVector)
 
   private final case class Defaults(node: Map[String, String], edge: Map[String, String], graph: Map[String, String])
 

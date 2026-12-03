@@ -2,8 +2,19 @@ package org.jpablo.graphexplorer.gxcore.patch
 
 import munit.FunSuite
 import org.jpablo.graphexplorer.gxcore.command.{DiagramText, SourceCommand}
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementId, GroupId, NodeId}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
+import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph}
+import org.jpablo.graphexplorer.viewer.models.{
+  ArrowId,
+  AttrStatus,
+  AttributeId,
+  AttributeUpdates,
+  ElementId,
+  GroupId,
+  NodeId
+}
+
+import scala.collection.immutable.VectorMap
 
 /** The patch planner on small DOT texts: one test for each kind of patch and each hard case of C.4. */
 class DotPatchesSpec extends FunSuite:
@@ -19,6 +30,12 @@ class DotPatchesSpec extends FunSuite:
 
   private def remove(text: String, id: ElementId, key: String): Either[Fallback, Planned] =
     run(text, SourceCommand.RemoveAttribute(Set(id), key))
+
+  /** `gx set --diagram key=value`: the lens of the Diagram panel. */
+  private def setDiagram(text: String, key: String, value: String): Either[Fallback, Planned] =
+    val before  = parse(text)
+    val updates = AttributeUpdates(VectorMap(AttributeId(key) -> AttrStatus.Single(AttrValue(value))))
+    DotPatches.plan(text, before, AttributesOps.diagramAttributesUpdates.update(before, updates), DiagramText.parse)
 
   private def arrow(text: String, source: String, target: String): ArrowId =
     parse(text).arrows.values
@@ -194,10 +211,37 @@ class DotPatchesSpec extends FunSuite:
       "digraph {\n  subgraph cluster_a {\n    x;\n    color=red;\n  }\n}"
     )
 
-  test("a group: a value that a later inner group inherits stays, and the new value goes after the inner group"):
+  // M.15 (question 3): an edit of a graph value gets to the inner groups that inherit it, as in Graphviz.
+  test("a group: a value that a later inner group inherits changes in place, and the inner group gets the new value"):
     assertPatch(
       set("""digraph { subgraph cluster_a { label="A"; subgraph cluster_b { b } } }""", GroupId("a"), "label", "Z"),
-      """digraph { subgraph cluster_a { label="A"; subgraph cluster_b { b } label=Z; } }"""
+      """digraph { subgraph cluster_a { label="Z"; subgraph cluster_b { b } } }"""
+    )
+
+  // The model gives a new value no place, and a value with no place is at the top of its scope (`AttributePlaces`).
+  // Thus the inner groups get the new value, and the patch must write it before them.
+  test("a group with an inner group: a new value goes at the top of the body, so the inner group gets it"):
+    assertPatch(
+      set("digraph {\n  subgraph cluster_a {\n    subgraph cluster_b {\n      b;\n    }\n  }\n}", GroupId("a"), "color", "red"),
+      "digraph {\n  subgraph cluster_a {\n    color=red;\n    subgraph cluster_b {\n      b;\n    }\n  }\n}"
+    )
+
+  test("a group with an inner group on one line: the new value goes before the first statement, with a `;`"):
+    assertPatch(
+      set("digraph { subgraph cluster_a { subgraph cluster_b { b } } }", GroupId("a"), "color", "red"),
+      "digraph { subgraph cluster_a { color=red; subgraph cluster_b { b } } }"
+    )
+
+  test("the diagram with a group: a new value goes at the top of the root body"):
+    assertPatch(
+      setDiagram("digraph {\n  a;\n  subgraph cluster_x {\n    b;\n  }\n}", "bgcolor", "yellow"),
+      "digraph {\n  bgcolor=yellow;\n  a;\n  subgraph cluster_x {\n    b;\n  }\n}"
+    )
+
+  test("a group: remove a value that the parent also sets: the group gets the value of the parent"):
+    assertPatch(
+      remove("digraph { color=blue; subgraph cluster_a { color=red; b } }", GroupId("a"), "color"),
+      "digraph { color=blue; subgraph cluster_a { b } }"
     )
 
   // ------------------------------------------------------------- other

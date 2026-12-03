@@ -27,7 +27,7 @@ enum Fallback derives CanEqual:
   /** The value is in a statement of more than one element, and the edit names only some of them. */
   case SharedStatement(detail: String)
 
-  /** A remove of a value that the element gets from a default or from a parent, or that an inner group gets. */
+  /** A remove of a value that a node or an arrow gets from a default. */
   case InheritedValue(detail: String)
 
   /** The planner cannot find the element in the text. */
@@ -86,10 +86,11 @@ final case class Planned(patch: TextPatch, text: String) derives CanEqual
   *        a subgraph puts the node in that subgraph.
   *      - An arrow: its edge statement. A statement with more than two ends splits when the edit names only some of
   *        its arrows (`a -> b -> c` becomes `a -> b; b -> c`). A statement with a subgraph end has no patch then.
-  *      - A group or the diagram: the last statement in its bodies that sets the value. A later inner group can get
-  *        that value from it. When the model sees the change in the inner group (step 3), the planner tries again:
-  *        the new value goes at the end of the last body, where no inner group gets it. The model gives no group
-  *        `rankdir` or `layout`, so these values change in place.
+  *      - A group or the diagram: the last statement in its bodies that sets the value. The inner groups that get
+  *        the value from this scope get the change too, as in Graphviz (decision M.15). A new value goes at the top
+  *        of the scope when the scope has inner groups, because the model puts a value with no place there
+  *        (`AttributePlaces`). Else it goes at the end of the last body. A remove lets the group get the value of
+  *        its parent.
   *   3. The planner parses the patched text and compares it with `after` (law L1). When they do not agree, the
   *      planner gives no patch, and the caller prints the whole text again.
   */
@@ -121,19 +122,12 @@ object DotPatches:
           if changes.isEmpty then Right(Planned(TextPatch.empty, text))
           else
             CstParser.parse(text).left.map(e => Fallback.NoTree(e.linesIterator.nextOption().getOrElse(e))).flatMap: cst =>
-              val index = DotIndex(cst)
-              def attempt(inPlace: Boolean): Either[Fallback, Planned] =
-                for
-                  edits <- Planner(cst, index, before, inPlace).edits(changes)
-                  patch <- checked(cst, edits)
-                  out    = patch(text)
-                  _     <- verify(out, after, parse)
-                yield Planned(patch, out)
-              // First the value of a graph changes in place. When an inner group gets that value and the model sees
-              // the change there, the check fails, and the second attempt keeps the old value for the inner group.
-              attempt(inPlace = true).left.flatMap:
-                case Fallback.Disagrees(_) => attempt(inPlace = false)
-                case other                 => Left(other)
+              for
+                edits <- Planner(cst, DotIndex(cst), before).edits(changes)
+                patch <- checked(cst, edits)
+                out    = patch(text)
+                _     <- verify(out, after, parse)
+              yield Planned(patch, out)
 
   /** The result of `body`, or `ModelError` when the model throws an error (an assertion of the model). */
   private def guarded[A](body: => Either[Fallback, A]): Either[Fallback, A] =
@@ -271,15 +265,13 @@ object DotPatches:
 
   private def quoted(s: String): String = "\"" + s.replace("\"", "\\\"") + "\""
 
-  /** @param inPlace true: a graph value changes in its statement, also when a later inner group gets it. False: the
-    *                new value goes after the inner groups, so they keep the old value.
-    */
-  private final class Planner(cst: Cst.Graph, index: DotIndex, before: ViewerGraph, inPlace: Boolean):
+  private final class Planner(cst: Cst.Graph, index: DotIndex, before: ViewerGraph):
     private val text = cst.text
     private val eol  = LineEnding.detect(text).chars
 
     private val stmtOps  = mutable.LinkedHashMap.empty[Int, (Cst.Stmt, StmtOps)]
     private val newStmts = mutable.LinkedHashMap.empty[Int, (Cst.Body, Vector[String])]
+    private val topStmts = mutable.LinkedHashMap.empty[Int, (Cst.Body, Vector[String])]
     private val splits   = mutable.LinkedHashMap.empty[Int, (Cst.Stmt.Edge, Map[Int, Vector[Change]])]
 
     def edits(changes: Vector[Change]): Either[Fallback, Vector[TextEdit]] =
@@ -319,6 +311,10 @@ object DotPatches:
     private def newStmt(body: Cst.Body, stmt: String): Unit =
       val (_, all) = newStmts.getOrElse(body.close, (body, Vector.empty))
       newStmts(body.close) = (body, all :+ stmt)
+
+    private def newTopStmt(body: Cst.Body, stmt: String): Unit =
+      val (_, all) = topStmts.getOrElse(body.open, (body, Vector.empty))
+      topStmts(body.open) = (body, all :+ stmt)
 
     private def planNode(id: NodeId, key: String, value: Option[String]): Unit =
       val name     = id.value
@@ -383,19 +379,21 @@ object DotPatches:
         case Some(scope) => scope
         case None        => refuse(Fallback.Unmapped(s"the text has no subgraph for the group $id"))
 
+    /** A graph value of the root or of a group. The model keeps the own values of each group and the place of each
+      * value among the inner groups (`AttributePlaces`, decision M.15). Thus a value changes in place, and the inner
+      * groups that get it from this scope get the change too, as in Graphviz. A new value has no place in the model:
+      * it is at the top of the scope, before the inner groups. A remove lets the scope get the value of its parent.
+      */
     private def planScope(scope: DotIndex.Scope, key: String, value: Option[String]): Unit =
       val settings = scope.settings.filter(_.key == key)
-      def reachesChild(s: DotIndex.Setting): Boolean = scope.children.exists(_.start > s.position)
       value match
         case Some(v) =>
+          val stmt = s"${formatKey(key)}=${formatValue(key, v, None)}"
           settings.lastOption match
-            case Some(s) if inPlace || !reachesChild(s) => replace(s.stmt, s.value, key, v)
-            case _ => newStmt(scope.lastBody, s"${formatKey(key)}=${formatValue(key, v, None)}")
+            case Some(s)                         => replace(s.stmt, s.value, key, v)
+            case None if scope.children.nonEmpty => newTopStmt(scope.bodies.head, stmt)
+            case None                            => newStmt(scope.lastBody, stmt)
         case None =>
-          if scope.inherited.contains(key) then
-            refuse(Fallback.InheritedValue(s"the group ${scope.name} gets $key from its parent"))
-          if !inPlace && settings.exists(reachesChild) then
-            refuse(Fallback.InheritedValue(s"an inner group gets $key from ${scope.name}"))
           settings.foreach: s =>
             s.attr match
               case Some(a) => remove(s.stmt, a)
@@ -434,6 +432,7 @@ object DotPatches:
     private def render(): Vector[TextEdit] =
       stmtOps.values.toVector.flatMap((stmt, ops) => stmtEdits(stmt, ops)) ++
         newStmts.values.toVector.flatMap((body, stmts) => newStmtsEdits(body, stmts)) ++
+        topStmts.values.toVector.flatMap((body, stmts) => topStmtsEdits(body, stmts)) ++
         splits.values.toVector.map((stmt, pairs) => splitEdit(stmt, pairs))
 
     /** Remove a whole statement: its line when the line has nothing else, or else the statement, its `;` and the
@@ -540,7 +539,7 @@ object DotPatches:
     private def newStmtsEdits(body: Cst.Body, stmts: Vector[String]): Vector[TextEdit] =
       val close = body.close
       val ls    = lineStart(close)
-      val last  = body.stmts.filter { case _: Cst.Stmt.Sub => false; case _ => true }.lastOption
+      val last  = lastPlain(body)
       if blank(ls, close) then
         val end = if last.forall(_.semicolon.isDefined) then ";" else ""
         val indent = body.stmts.lastOption
@@ -554,6 +553,25 @@ object DotPatches:
         val separator = body.stmts.lastOption.filter(_.semicolon.isEmpty).collect { case s if last.contains(s) => s.span.end }
         separator.map(at => TextEdit(Span(at, at), ";")).toVector :+
           TextEdit(Span(close, close), lead + stmts.map(_ + ";").mkString(" ") + " ")
+
+    /** The last statement of the body that is not a subgraph. */
+    private def lastPlain(body: Cst.Body): Option[Cst.Stmt] =
+      body.stmts.filter { case _: Cst.Stmt.Sub => false; case _ => true }.lastOption
+
+    /** New statements at the top of a body, before its first statement. When the first statement is first on its
+      * line, each new statement goes on its own line before it, with the same indent and the `;` rule of
+      * [[newStmtsEdits]]. Else the new statements go before the first statement, each with `;`.
+      */
+    private def topStmtsEdits(body: Cst.Body, stmts: Vector[String]): Vector[TextEdit] =
+      body.stmts.headOption match
+        case None => newStmtsEdits(body, stmts)
+        case Some(first) =>
+          val start = first.span.start
+          val ls    = lineStart(start)
+          if ls > body.open && blank(ls, start) then
+            val end = if lastPlain(body).forall(_.semicolon.isDefined) then ";" else ""
+            Vector(TextEdit(Span(ls, ls), stmts.map(s => s"${text.substring(ls, start)}$s$end$eol").mkString))
+          else Vector(TextEdit(Span(start, start), stmts.map(_ + "; ").mkString))
 
     /** Split an edge chain: each run of pairs with the same changes becomes one statement. */
     private def splitEdit(stmt: Cst.Stmt.Edge, changes: Map[Int, Vector[Change]]): TextEdit =
