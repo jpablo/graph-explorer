@@ -10,7 +10,7 @@ Branch: `claude/structure-editor-design-7b88f5`.
 - `gx` is not a third path. It runs the path of the UI actions (`SourceCommands`, the same printers, the same loss check) on the JVM. Its result reaches an open window through the path of the source editor (a file change, then `replaceDocument`).
 - A property panel on the current lens (D0) is cheap, but each friendly edit then rewrites the file of the person.
 - **First recommendation (part C):** build the inspector (D5) on one edit vocabulary (D1), with a text-patch back end (D2) first for the attribute edits of DOT.
-- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, first in Mermaid and then in PlantUML (M.14).
+- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, first in Mermaid and then in PlantUML (M.14). M.15 records the answers about the inspector and the edits.
 
 ## Terms
 
@@ -495,10 +495,12 @@ The new order of the work. It replaces the order of C.1:
 
 0. **A design spike of the hub, on the JVM, with no UI.** Take one semantic notation with two languages: the class diagram, from Mermaid `classDiagram` and from PlantUML class. Write its schema, a parser for each language with statement ranges, the function that lowers it to level D with the trace, and the printers. Test the laws L1, L6 and L7: Mermaid class to the hub, to native JSON and back with no loss, to DOT, lifted again, to PlantUML. Also a Mermaid class file with an overlay, to the hub and back with no loss (M.11). The class diagram is a good first case: it has parts (members), as the table rows of the first requirement, and both languages are line languages. The spike tests the most uncertain decision (H2) before the work that depends on it. M.14 gives its scope: Mermaid first, then PlantUML, a core subset of each language, and opaque lines for the rest.
 1. **The `Edit` vocabulary, with two levels** (D1). Level D edits from part C, and level S edits from the schema.
-2. **The writers.** A statement splice for Mermaid, then the fine DOT patches for attributes (part C, step 2), then PlantUML.
+2. **The writers.** The fine DOT patches for attributes first (part C, step 2), then a statement splice for the Mermaid flowchart, then PlantUML. The spike gives the statement splice for the Mermaid class diagram (M.15, question 4).
 3. **The inspector on the schema** (D5). The focus path, the S fields, the look, and the scope of each value (D4).
 4. **Translation targets** in the renderer menu and in an export, with the loss report.
 5. **More notations:** ER, state, component, then the sequence diagram (with H3 if the spike shows that a graph does not fit). M.14 gives the reasons for this order.
+
+M.15 adds two small fixes that do not depend on the hub: the DOT writer (question 3), and one rule for lossy edits (question 6). They can come at the same time as the spike.
 
 ### M.11 Decision: one primary file for each diagram (T4), with an overlay file
 
@@ -682,19 +684,48 @@ Status: proposed on 2026-12-03, from the answer of the user to question 13. It s
 
 **What the spike gives.** A report with three parts: whether the class diagram fits H2 (M.12, "The test in the spike"), the core subset of each language, and the files of a small corpus of real class diagrams that the parsers refuse or read only in part.
 
+### M.15 Decision: the inspector and the edits (questions 2 to 9)
+
+Status: proposed on 2026-12-03. The user accepted the eight recommendations together. The facts come from `viewer` at `ae4795a6`.
+
+**2. Inheritance.** An edit of an inherited value goes on the focus, as an own value. The inspector also gives two explicit choices: "write to the group", and "write to the kind" for the look of a notation kind (in the overlay of M.11, or in the native file). Reason: the result is local and easy to predict (L4), and it does not need D4 first.
+
+**3. The DOT writer.** Fix the writer soon, before the patches. `ViewerGraphElementsToText` keeps the order of the source, and `ToViewerGraph` (vizjs `simplegraph`) stops the storage of inherited values as own values of a cluster. Reason: the whole reprint stays as the last fallback of each writer (M.7), and the structure edits use it for a long time. Today one reprint can change the drawing (A.5, and `graphviz/corpus/413-root-label-order-nested.dot`). After the fix, an edit of the root label reaches the clusters again, as in Graphviz.
+
+**4. The first language.** The DOT attribute patches come first, then the statement splice of the Mermaid flowchart. The spike gives the statement splice of the Mermaid class diagram (M.14). Reason: most of the damage today is in DOT (A.5), and DOT is the language of a general diagram (M.13). This changes step 2 of M.10.
+
+**5. The place of the inspector.** A pane next to the source editor. The selection toolbar stays for quick edits. When the inspector holds all the rows of the Diagram panel, the Diagram panel becomes the "diagram" focus at the root of the path, and the separate panel goes away. Reason: the person keeps the known controls while the inspector grows, and sees the text and the form together.
+
+**6. Lossy edits in the web app.** One rule for the web app and the desktop app.
+
+- Today only a file-backed diagram refuses a canvas edit that removes content (`keepTextWhole = isFileBacked`, `InternalPhases.lossyEditRefusal`). The web app removes the comments with no message.
+- The new rule: the app refuses the edit, and it gives the choice "Apply and reformat", as `gx --reformat` does. The desktop app gets the same choice in place of "Make the change in the text instead" alone.
+- Undo (PR 80) puts back the text after a reformat. Reason: a loss with no message is the worst result.
+
+**7. `gx` and the live view.** `gx` writes to the file only (ADR 0001). This works when the app is closed, and the hash check stays. Undo already records a change of `gx` as one step, because `UndoOps` watches the text. Later, `gx` can send a hint to an open view with the name of its command. Then the undo step gets that name, in place of a name from a diff of the text.
+
+**8. Label parts.** The order stays: the rows and cells of HTML-like tables first, record fields after, nested tables last. Class members are parts at level S, and "lower" makes them the rows of a table label (M.12). Thus one focus path (diagram › node › row › cell) serves the two levels. The roadmap item "editable ports" (arrows that attach to cells) comes with the step for cells.
+
+**9. Natural language.** D8 is not in the app now. Agents already do this from outside the app with the `gx` skill, and the text goes only to the agent that the person chose. Look at D8 again after D1 and D2: the `Edit` vocabulary is the output of a model, and the patch preview is the check.
+
+**What this adds to the order of the work.** Two small fixes do not depend on the hub. They can come now, at the same time as the spike:
+
+- The DOT writer (question 3).
+- One rule for lossy edits, with "Apply and reformat" (question 6).
+
 ## Questions for you
 
-These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence.
+These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9.
 
 1. **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
-2. **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
-3. **The DOT writer topic.** With D2, the reprint stays only for structure edits (group, combine, ...). (a) Fix the order of the writer soon (keep the source order, and drop values that a cluster only inherits), because those edits still reprint. (b) Wait, and make the structure edits use region patches later.
-4. **The first language.** (a) DOT first, Mermaid flowchart after. (b) Both in the first version.
-5. **The place of the inspector.** (a) A pane next to the source editor, and the selection toolbar stays for quick edits. (b) The inspector replaces the rows of the toolbar. (c) The inspector replaces the Diagram panel and the toolbar rows.
-6. **The web app.** Until patches cover an edit, should the web app refuse a lossy edit as the desktop does, or keep the silent loss of today?
-7. **`gx` and the live view.** When the desktop shows the diagram, should `gx set` send the `Edit` to the view (a named undo step, no reload), or keep the write to the file only?
-8. **Label parts.** HTML-like table rows and cells first, record fields later, nested tables last. Is this order right?
-9. **Natural language.** Is D8 in scope at all? If yes, which service, and does the text of a diagram go to it?
+2. **Answered (M.15): (a), on the focus, with "write to the group" and "write to the kind".** **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
+3. **Answered (M.15): (a), fix the order of the writer soon.** **The DOT writer topic.** With D2, the reprint stays only for structure edits (group, combine, ...). (a) Fix the order of the writer soon (keep the source order, and drop values that a cluster only inherits), because those edits still reprint. (b) Wait, and make the structure edits use region patches later.
+4. **Answered (M.15): DOT attribute patches first, then the Mermaid flowchart splice.** **The first language.** (a) DOT first, Mermaid flowchart after. (b) Both in the first version.
+5. **Answered (M.15): (a) now; later the Diagram panel becomes the "diagram" focus.** **The place of the inspector.** (a) A pane next to the source editor, and the selection toolbar stays for quick edits. (b) The inspector replaces the rows of the toolbar. (c) The inspector replaces the Diagram panel and the toolbar rows.
+6. **Answered (M.15): one rule for both apps, a refusal with "Apply and reformat".** **The web app.** Until patches cover an edit, should the web app refuse a lossy edit as the desktop does, or keep the silent loss of today?
+7. **Answered (M.15): (b), the file only; later a hint with the name of the command.** **`gx` and the live view.** When the desktop shows the diagram, should `gx set` send the `Edit` to the view (a named undo step, no reload), or keep the write to the file only?
+8. **Answered (M.15): yes, this order.** **Label parts.** HTML-like table rows and cells first, record fields later, nested tables last. Is this order right?
+9. **Answered (M.15): not in the app now.** **Natural language.** Is D8 in scope at all? If yes, which service, and does the text of a diagram go to it?
 10. **Answered (M.12): (a) H2, with H3 only for a notation that does not fit the graph.** **The hub.** (a) H2: one typed graph with a schema for each notation. (b) H3: a typed model for each notation. (c) H1: stay at level D, with meaning in attributes.
 11. **Answered (M.11): (c), an overlay file next to the source, in the native format.** The first answer was (b). The user changed it on 2026-12-02, because a comment has no schema and the complement can become large. **Edits beyond the language of a foreign file.** When the language of the primary file cannot say an edit (a color on one Mermaid message), should the app (a) refuse it with a reason and offer "convert to native", (b) keep the value in the file through the extension point of the language (a DOT attribute, a `gx:` key in the Mermaid front matter, a PlantUML comment), or (c) keep it in a sidecar file next to the source? A file in a repository of another project is a reason for (a): a conversion there changes a file that other people edit.
 12. **A translation.** Should it (a) make a new diagram file in the target language, or (b) also offer to change the language of the diagram in place?
