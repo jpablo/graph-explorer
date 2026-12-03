@@ -10,7 +10,7 @@ Branch: `claude/structure-editor-design-7b88f5`.
 - `gx` is not a third path. It runs the path of the UI actions (`SourceCommands`, the same printers, the same loss check) on the JVM. Its result reaches an open window through the path of the source editor (a file change, then `replaceDocument`).
 - A property panel on the current lens (D0) is cheap, but each friendly edit then rewrites the file of the person.
 - **First recommendation (part C):** build the inspector (D5) on one edit vocabulary (D1), with a text-patch back end (D2) first for the attribute edits of DOT.
-- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The first step is a spike of the hub with the class diagram, in Mermaid and PlantUML.
+- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The first step is a spike of the hub with the class diagram, in Mermaid and PlantUML.
 
 ## Terms
 
@@ -487,7 +487,7 @@ Each language needs its own parser with statement ranges in any design, also in 
 
 ### M.10 The revised recommendation
 
-- **The hub: H2.** One typed graph with a schema for each notation. It grows from `ViewerGraph`, from the notations and kinds of ADR 0006, and from the rules of ADR 0005, so it extends what exists. H3 stays an option for a notation that is not a graph, such as the sequence diagram.
+- **The hub: H2** (decided, M.12). One typed graph with a schema for each notation. It grows from `ViewerGraph`, from the notations and kinds of ADR 0006, and from the rules of ADR 0005, so it extends what exists. H3 stays an option for a notation that is not a graph, such as the sequence diagram.
 - **The truth: T4.** One primary file for each diagram: a foreign file with an overlay file, or a native JSON file (see M.11). The first draft of this part recommended T1, and it said that T2 brings back the sync problem of ADR 0001. That is true only when an export can be edited and imported again. T4 locks each export.
 - **The writers:** a statement splice for each language as the default, a fine patch only for DOT attributes, and the whole reprint as the last fallback.
 
@@ -550,9 +550,26 @@ Status: proposed on 2026-12-02, from the answers of the user. The first answer t
 - One sidecar for each diagram. The layout file (ADR 0004) can become a section of the overlay, with sections such as `layout`, `look` and `meaning`. ADR 0004 already moved the layout files to a new name one time. This is not a part of the spike.
 - Question 16 below.
 
+### M.12 Decision: the hub is H2, with H3 only for a notation that does not fit
+
+Status: proposed on 2026-12-02, from the answer of the user to question 10. An ADR follows with the ADR of M.11.
+
+**The decision.**
+
+- The hub is one typed graph (H2). It has things (nodes), connections (arrows), groups, and parts in a thing (for example the rows of a table label, or the members of a class).
+- Each notation adds a schema: its kinds, the typed attributes of each kind, its parts, and the relation kinds that it permits. The inspector, the edits and the checks read the schema, so they work for each notation with a schema.
+- A notation gets its own model (H3) only when it does not fit the graph. The sequence diagram is the likely case: the order of its messages in time is its main information, and a block (`alt`, `loop`) covers a range of messages, not a group of things. The spike or later work shows each such case.
+- A notation with its own model still lowers to level D when it can, and it translates at level S.
+
+**H2 grows from the code of today.** `Notation` (`shared/.../notation/Notation.scala`) already has the kinds of each type of element, with a meaning, modifiers and a look. `Notation.drawn` already applies the looks, and that is a first form of "lower". H2 adds three things: typed attributes on each kind, parts, and the rules for relations. "Lower" then also turns the parts into the rows of a label.
+
+**The schemas are Scala values**, as `TypeHierarchy.notation` is today. Tests check each schema. A schema in a file that a user loads can come later.
+
+**The test in the spike.** The class diagram goes from Mermaid to the hub, to native JSON and back with no loss (L6), and to DOT and to PlantUML. The inspector form comes from the schema alone. When the round trip of a notation needs code outside its schema, its extractor and its printer, H2 does not fit that notation well.
+
 ## Questions for you
 
-These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file.
+These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit.
 
 1. **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
 2. **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
@@ -563,7 +580,7 @@ These decisions are yours. My recommendation is first in each item. Questions 10
 7. **`gx` and the live view.** When the desktop shows the diagram, should `gx set` send the `Edit` to the view (a named undo step, no reload), or keep the write to the file only?
 8. **Label parts.** HTML-like table rows and cells first, record fields later, nested tables last. Is this order right?
 9. **Natural language.** Is D8 in scope at all? If yes, which service, and does the text of a diagram go to it?
-10. **The hub.** (a) H2: one typed graph with a schema for each notation. (b) H3: a typed model for each notation. (c) H1: stay at level D, with meaning in attributes.
+10. **Answered (M.12): (a) H2, with H3 only for a notation that does not fit the graph.** **The hub.** (a) H2: one typed graph with a schema for each notation. (b) H3: a typed model for each notation. (c) H1: stay at level D, with meaning in attributes.
 11. **Answered (M.11): (c), an overlay file next to the source, in the native format.** The first answer was (b). The user changed it on 2026-12-02, because a comment has no schema and the complement can become large. **Edits beyond the language of a foreign file.** When the language of the primary file cannot say an edit (a color on one Mermaid message), should the app (a) refuse it with a reason and offer "convert to native", (b) keep the value in the file through the extension point of the language (a DOT attribute, a `gx:` key in the Mermaid front matter, a PlantUML comment), or (c) keep it in a sidecar file next to the source? A file in a repository of another project is a reason for (a): a conversion there changes a file that other people edit.
 12. **A translation.** Should it (a) make a new diagram file in the target language, or (b) also offer to change the language of the diagram in place?
 13. **The first notations and languages.** Is the class diagram (Mermaid and PlantUML) the right first case? Which notations come next: ER, state, component, sequence?
