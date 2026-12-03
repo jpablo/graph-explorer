@@ -108,7 +108,7 @@ Mermaid facts that the oracle showed:
 
 A save refuses a change to the text of a read-only file, and gives the reason. A look that only the overlay holds does not change the text, so the save accepts it.
 
-**No PlantUML program was on this computer.** The rules come from the PlantUML documentation. The translations of the Mermaid corpus check the reader through the Mermaid oracle. M.17 names a better oracle: the MIT jar of PlantUML (`net.sourceforge.plantuml:plantuml-mit`) as a test dependency. The spike does not use it, because it needs a download from Maven Central.
+**No PlantUML program was on this computer.** The rules come from the PlantUML documentation. The translations of the Mermaid corpus check the reader through the Mermaid oracle. M.17 names a better oracle: the MIT jar of PlantUML (`net.sourceforge.plantuml:plantuml-mit`) as a test dependency only. The change is small: one line in the `jvmSettings` of `shared` in `build.sbt`. But sbt then downloads the jar from Maven Central, and a download waits for the approval of the user. Thus the spike does not use the jar yet.
 
 ## (c) The corpus files that the parsers refuse or read only in part
 
