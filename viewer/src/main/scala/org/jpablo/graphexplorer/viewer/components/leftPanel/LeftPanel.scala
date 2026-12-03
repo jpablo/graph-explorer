@@ -12,16 +12,28 @@ import org.jpablo.graphexplorer.viewer.widgets.IconButton
 /** The titles to show for the diagrams in the library. The rule is the same as on the
   * library page: the stored name, or the title that the diagram declares while it has no name.
   *
-  * The key is the SET of diagram ids, not the value of the library index. Each keystroke
-  * writes the index again (a new lastModified). Each name costs a payload read and a title
-  * scan. Only the title of the open diagram can change while a person types, and the row
-  * of the open diagram reads that title directly from the `displayTitle` of the view.
+  * Each name costs a payload read and a title scan. Thus the map reads the names again only
+  * when the SET of diagram ids changes, or when the open diagram (`open`) changes. It does
+  * not read them for each value of the library index, because each keystroke writes the
+  * index again (a new lastModified).
+  *
+  * Only the title of the open diagram can change while a person types. The row of the open
+  * diagram reads that title directly from the `displayTitle` of the view. When the person
+  * opens a different diagram, the row of the closed diagram reads this map again. A browser
+  * diagram writes its payload at each change, so the read of the switch gets the last title
+  * of the closed diagram. Before, the map kept the names of the last change of the id set, and
+  * the closed row went back to an old name.
   */
-private def displayNames(languages: DiagramLanguages, index: Signal[LibraryIndex]): Signal[Map[DiagramId, String]] =
+private def displayNames(
+    languages: DiagramLanguages,
+    index:     Signal[LibraryIndex],
+    open:      Signal[Option[DiagramId]]
+): Signal[Map[DiagramId, String]] =
   index
     .map(_.diagrams.map(_.id))
     .distinct
-    .map: ids =>
+    .combineWith(open)
+    .map: (ids, _) =>
       ids.flatMap(id => Library.diagramCardInfo(id, languages).map(id -> _.displayName)).toMap
 
 /** The diagram of the library that the view shows. On the desktop, the view
@@ -64,9 +76,9 @@ def LeftPanel(
   // One signal of each for all the rows. On the desktop, `Library.index` makes a new
   // signal for each call, and each one builds the index again.
   val index   = Library.index
-  val names   = displayNames(languages, index)
   val openRow = views.flatMapSwitch(state => openId(state, index).combineWithFn(state.displayTitle)(OpenRow(_, _)))
   val open    = openRow.map(_.id).distinct
+  val names   = displayNames(languages, index, open)
 
   /** One row of the library list. The title and the mark of the row follow the signals,
     * so a change does not make the row again.

@@ -477,17 +477,29 @@ object BrowserLibrary extends DiagramLibrary:
     * replaces it. `ViewerState.displayTitle` uses the same rule on the diagram
     * page.
     *
-    * The stored format tag has priority, because a person can set it. For a
-    * payload from before the tag, the format comes from the source. This is
-    * one raw read, so it is fast enough for each card. The slow part of the
-    * library (the thumbnail render) stays lazy.
+    * The format is the format that the viewer shows when it opens the
+    * diagram: the restore (`Persistence.restorePersistedState`) and then
+    * auto-detect.
+    *   - With auto-detect on (`autoDetectFormat` is `None` or `Some(true)`),
+    *     the language that the source declares wins over the stored tag.
+    *     Older builds stored a stale tag after a paste of a different
+    *     language, and the viewer corrects it on the open.
+    *   - With auto-detect off, the selected extractor wins, and then the
+    *     stored tag. This is a language that the person selected by hand.
+    *   - Else the format comes from the source (`DiagramFormat.detect`).
+    *
+    * This is one raw read, so it is fast enough for each card. The slow part
+    * of the library (the thumbnail render) stays lazy.
     */
   def diagramCardInfo(id: DiagramId, languages: DiagramLanguages): Option[DiagramCardInfo] =
     try
-      val state = read[DiagramSnapshot](readLocalStorage(diagramKey(id), write(DiagramSnapshot.empty)))
-      val format = state.format
-        .flatMap(f => scala.util.Try(DiagramFormat.valueOf(f)).toOption)
-        .getOrElse(DiagramFormat.detect(state.source))
+      val state    = read[DiagramSnapshot](readLocalStorage(diagramKey(id), write(DiagramSnapshot.empty)))
+      val metadata = state.metadata
+      val stored   = state.format.flatMap(f => scala.util.Try(DiagramFormat.valueOf(f)).toOption)
+      val chosen =
+        if metadata.autoDetectFormat.getOrElse(true) then DiagramFormat.declared(state.source).orElse(stored)
+        else metadata.extractor.flatMap(languages.extractorById).map(_.format).orElse(stored)
+      val format = chosen.getOrElse(DiagramFormat.detect(state.source))
       val name    = state.name
       val extractor = languages.extractor(format)
       val displayName =
