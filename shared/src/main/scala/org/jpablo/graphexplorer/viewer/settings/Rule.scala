@@ -269,11 +269,11 @@ object Rule:
   def languages(ls: Language*): Rule =
     val allowed = ls.toSet
     def why(l: Language): String = l match
-      case Language.MermaidRenderOnly => "This kind of diagram has no graph."
-      case _                          => "The language of the source does not have this setting."
+      case Language.RenderOnly => "This kind of diagram has no graph."
+      case _                   => "The language of the source does not have this setting."
     def fix(l: Language): Fix = l match
-      case Language.MermaidRenderOnly => Fix.Hide
-      case _                          => Fix.RemoveValue
+      case Language.RenderOnly => Fix.Hide
+      case _                   => Fix.RemoveValue
     when(Dimension.OfLanguage, allowed.contains, why, fix, allowed)
 
   /** The diagram is in one of the languages `ls`, with the reason `why` for another language. The fix is
@@ -282,11 +282,11 @@ object Rule:
   def inLanguages(why: String, ls: Language*): Rule =
     val allowed = ls.toSet
     def reason(l: Language): String = l match
-      case Language.MermaidRenderOnly => "This kind of diagram has no graph."
-      case _                          => why
+      case Language.RenderOnly => "This kind of diagram has no graph."
+      case _                   => why
     def fix(l: Language): Fix = l match
-      case Language.MermaidRenderOnly => Fix.Hide
-      case _                          => Fix.RemoveValue
+      case Language.RenderOnly => Fix.Hide
+      case _                   => Fix.RemoveValue
     when(Dimension.OfLanguage, allowed.contains, reason, fix, allowed)
 
   /** The Manual mode does not draw the diagram. Else the fix is `Arrange`. */
@@ -306,7 +306,8 @@ object Rule:
       case _             => Fix.ChangeEngine(inside.filter(_ != Drawer.ThreeD))
     when(Dimension.OfDrawer, allowed, why, fix, inside.toSet)
 
-  /** A fact of Graphviz: the engines that read a setting. Mermaid and the 3D view pass (other rules decide for them).
+  /** A fact of Graphviz: the engines that read a setting. Mermaid, PlantUML and the 3D view pass (other rules decide
+    * for them).
     * The fix is a change to one of the engines that read the setting.
     */
   def engines(allowed: Layout => Boolean, what: String): Rule =
@@ -324,6 +325,7 @@ object Rule:
       case Drawer.GraphvizViz(engine) => allowed(engine)
       case Drawer.Mermaid             => true
       case Drawer.ThreeD              => true
+      case Drawer.PlantUML            => true
     def graphviz(d: Drawer): Boolean = d match
       case Drawer.GraphvizPort | Drawer.GraphvizViz(_) => true
       case _                                           => false

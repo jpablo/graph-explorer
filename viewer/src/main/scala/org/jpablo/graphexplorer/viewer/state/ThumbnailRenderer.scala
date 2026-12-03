@@ -9,6 +9,7 @@ import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata}
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat, DiagramLanguages, LocalImages}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{Graphviz, GraphvizRenderer}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidBackend, MermaidRenderer}
+import org.jpablo.graphexplorer.viewer.backends.plantuml.PlantUmlRenderer
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.desktop.{DesktopFiles, DesktopIpc}
 import org.jpablo.graphexplorer.viewer.domUtils.parseSVG
@@ -330,10 +331,20 @@ object ThumbnailRenderer:
           log("thumb.mermaid.done", "dtMs" -> (Telemetry.nowMs() - startedAt), "ok" -> true)
           r.svg.ref.outerHTML
 
+    // The PlantUML engine loads at the first card of a PlantUML diagram (M.17). It draws no relative image.
+    def renderPlantUml(startedAt: Double): Future[String] =
+      log("thumb.plantuml.start", "sourceChars" -> dot.value.length)
+      onIdle(() => PlantUmlRenderer().textToSvg(dot.value))
+        .flatMap(identity)
+        .map: r =>
+          log("thumb.plantuml.done", "dtMs" -> (Telemetry.nowMs() - startedAt), "ok" -> true)
+          r.svg.ref.outerHTML
+
     def renderSource(startedAt: Double, images: LocalImages): Future[String] =
       format match
-        case DiagramFormat.DOT     => renderDot(startedAt)
-        case DiagramFormat.Mermaid => renderMermaid(startedAt, images)
+        case DiagramFormat.DOT      => renderDot(startedAt)
+        case DiagramFormat.Mermaid  => renderMermaid(startedAt, images)
+        case DiagramFormat.PlantUML => renderPlantUml(startedAt)
 
     // The visible graph of the view, drawn by the renderer of the view. A render-only kind, or a source that does
     // not parse, draws from its source: the view draws such a source with the renderer of its language.
@@ -461,8 +472,8 @@ object ThumbnailRenderer:
         // shows a skeleton — the pending state is the starting value, so it can
         // no longer be confused with a failed render.
         val safe = format match
-          case DiagramFormat.Mermaid => drawn.recover { case _ => emptySvg }
-          case DiagramFormat.DOT     => drawn
+          case DiagramFormat.Mermaid | DiagramFormat.PlantUML => drawn.recover { case _ => emptySvg }
+          case DiagramFormat.DOT                              => drawn
 
         EventStream.fromFuture(safe).toSignal(skeletonSvg)
 

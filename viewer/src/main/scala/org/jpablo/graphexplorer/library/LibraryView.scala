@@ -130,8 +130,9 @@ private[library] object ExampleFacets:
   * with a neutral default so a new backend is badged without editing here.
   */
 private val badgeColorByFormat = Map[DiagramFormat, String](
-  DiagramFormat.DOT     -> "badge-neutral",
-  DiagramFormat.Mermaid -> "badge-secondary"
+  DiagramFormat.DOT      -> "badge-neutral",
+  DiagramFormat.Mermaid  -> "badge-secondary",
+  DiagramFormat.PlantUML -> "badge-accent"
 )
 
 private def formatBadge(format: DiagramFormat) =
@@ -399,7 +400,7 @@ private[library] def libraryBody(
       cls := "flex flex-wrap md:flex-nowrap justify-end items-center gap-2",
       FilterChips(
         groupName  = "examples-engine-filter",
-        options    = ExampleEngine.values.toSeq,
+        options    = DotExamples.shownEngines,
         labelOf    = _.toString,
         selected   = examplesEngineVar,
         resetTitle = "All engines"

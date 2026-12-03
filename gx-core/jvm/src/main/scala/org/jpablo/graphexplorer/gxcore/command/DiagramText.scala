@@ -40,7 +40,8 @@ object DiagramText:
 
   /** Parse without layout or a browser. DOT uses the shared Graphviz structure reader. Mermaid
     * flowcharts use the platform-independent declaration reader; other Mermaid kinds are
-    * render-only and return an explicit error.
+    * render-only and return an explicit error. A PlantUML text has no graph in Graph Explorer
+    * (M.17), so it also returns an explicit error.
     *
     * The names of the DOT groups come from the structure that the reader
     * gives, before `toViewerGraph`. `ViewerGraph` keeps only the id of a
@@ -48,6 +49,7 @@ object DiagramText:
     */
   def parseNamed(text: String): Either[String, Named] =
     DiagramFormat.detect(text) match
+      case DiagramFormat.PlantUML => Left(plantUmlRefusal)
       case DiagramFormat.Mermaid =>
         MermaidFlowchartParser.parse(text).map: mermaid =>
           val graph = mermaidToViewerGraph(mermaid)
@@ -68,6 +70,18 @@ object DiagramText:
         catch case NonFatal(e) => Left(s"could not parse the diagram: ${e.getMessage}")
 
   def parse(text: String): Either[String, ViewerGraph] = parseNamed(text).map(_.graph)
+
+  /** As [[parseNamed]], for the text of the file at `path`. A `.puml` file is PlantUML also when its text has other
+    * lines before its `@startuml` line (`DiagramFormat.ofFile`).
+    */
+  def parseNamedFile(path: String, text: String): Either[String, Named] =
+    if DiagramFormat.ofFile(path, text).contains(DiagramFormat.PlantUML) then Left(plantUmlRefusal)
+    else parseNamed(text)
+
+  /** Why gx does not read a PlantUML diagram. */
+  val plantUmlRefusal: String =
+    "this is a PlantUML diagram. Graph Explorer only draws PlantUML: it does not read its elements, " +
+      "so gx cannot read or change them. Edit the text of the file, and use `gx open` to show it."
 
   /** Print a graph back to DOT.
     *
@@ -91,6 +105,10 @@ object DiagramText:
   def render(graph: ViewerGraph): String =
     ViewerGraph.viewerGraphToText(graph, omitInternal = true)
 
+  /** Print a graph in `format`. A PlantUML text never gives a graph ([[parseNamed]]), so no caller prints a graph as
+    * PlantUML. The empty PlantUML diagram is the only text that gx can write for it.
+    */
   def render(graph: ViewerGraph, format: DiagramFormat): String = format match
-    case DiagramFormat.DOT     => render(graph)
-    case DiagramFormat.Mermaid => viewerGraphToMermaidText(graph)
+    case DiagramFormat.DOT      => render(graph)
+    case DiagramFormat.Mermaid  => viewerGraphToMermaidText(graph)
+    case DiagramFormat.PlantUML => "@startuml\n@enduml\n"

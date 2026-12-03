@@ -67,7 +67,7 @@ def SourceTab(state: ViewerState) =
         // Paste's home is next to Copy, on the panel that owns the text: the
         // format selector to its left is what this button overwrites, so the
         // auto-detection is visible where it happens.
-        IconButton("bi-clipboard-plus", "Paste diagram (replaces the source, DOT or Mermaid)", TooltipPos.bottomEnd)(
+        IconButton("bi-clipboard-plus", "Paste diagram (replaces the source, DOT, Mermaid or PlantUML)", TooltipPos.bottomEnd)(
           state.pasteDiagram()
         ),
         // The docs link speaks the same icon-and-tooltip language as the rest of the app;

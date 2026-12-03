@@ -70,7 +70,7 @@ class OverlapRuleSpec extends FunSuite:
       case Effect.Applies          => fail("overlap applies in the 3D view")
 
   test("a render-only diagram hides the row"):
-    assert(effect(diagram(Mermaid, language = Language.MermaidRenderOnly)).structural)
+    assert(effect(diagram(Mermaid, language = Language.RenderOnly)).structural)
 
   test("the row offers exactly the values that work in each engine that reads overlap, and true is the default"):
     assertEquals(Overlap.valuesWithLabel.map(_._2.toString).toList, working)

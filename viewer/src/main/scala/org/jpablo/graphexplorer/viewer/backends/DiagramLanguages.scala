@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.backends
 
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExtractor, DotPrinter, Graphviz, GraphvizRenderer}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidExtractor, MermaidPrinter, MermaidRenderer}
+import org.jpablo.graphexplorer.viewer.backends.plantuml.{PlantUmlExtractor, PlantUmlPrinter, PlantUmlRenderer}
 import org.jpablo.graphexplorer.viewer.settings.RendererChoice
 
 import scala.concurrent.ExecutionContext
@@ -34,7 +35,9 @@ trait DiagramLanguages:
   /** The printer that writes a graph as text in the given language. */
   def printer(format: DiagramFormat): Printer
 
-  /** All available renderers, in display order. Drives the renderer selector UI. */
+  /** The renderers that a person can select, in display order. Drives the renderer selector UI. Each one can draw
+    * the graph of any diagram. The renderer of a language with no graph (PlantUML) is not in the list.
+    */
   def renderers: List[Renderer]
 
   /** The renderer of a source in the given language, when the person selected no renderer. It
@@ -67,30 +70,37 @@ trait DiagramLanguages:
     // The rule is shared code (ADR 0005, law 5): `Drawing.of` gives the drawer with the same function.
     RendererChoice.choose(renderer(format), selected.flatMap(rendererById), freeLayoutRenderer, noGraph, freeLayout)
 
-/** Default registry wiring the concrete Graphviz and Mermaid parts.
+/** Default registry wiring the concrete Graphviz, Mermaid and PlantUML parts.
   *
   * The construction of each part is side-effect-free (Mermaid.js itself is initialized lazily
-  * on the first parse/render), so building the registry is cheap.
+  * on the first parse/render, and the PlantUML engine loads at its first draw), so building the
+  * registry is cheap.
   */
 class DefaultDiagramLanguages(graphviz: Graphviz)(using ExecutionContext) extends DiagramLanguages:
-  private val dotExtractor     = DotExtractor(graphviz)
-  private val graphvizRenderer = GraphvizRenderer(graphviz)
-  private val mermaidExtractor = MermaidExtractor()
-  private val mermaidRenderer  = MermaidRenderer()
+  private val dotExtractor      = DotExtractor(graphviz)
+  private val graphvizRenderer  = GraphvizRenderer(graphviz)
+  private val mermaidExtractor  = MermaidExtractor()
+  private val mermaidRenderer   = MermaidRenderer()
+  private val plantUmlExtractor = PlantUmlExtractor()
+  private val plantUmlRenderer  = PlantUmlRenderer()
 
   // Display order: Mermaid first (the order the format selector always used).
-  override def extractors: List[Extractor] = List(mermaidExtractor, dotExtractor)
+  override def extractors: List[Extractor] = List(mermaidExtractor, dotExtractor, plantUmlExtractor)
 
   override def extractor(format: DiagramFormat): Extractor = format match
-    case DiagramFormat.DOT     => dotExtractor
-    case DiagramFormat.Mermaid => mermaidExtractor
+    case DiagramFormat.DOT      => dotExtractor
+    case DiagramFormat.Mermaid  => mermaidExtractor
+    case DiagramFormat.PlantUML => plantUmlExtractor
 
   override def printer(format: DiagramFormat): Printer = format match
-    case DiagramFormat.DOT     => DotPrinter
-    case DiagramFormat.Mermaid => MermaidPrinter
+    case DiagramFormat.DOT      => DotPrinter
+    case DiagramFormat.Mermaid  => MermaidPrinter
+    case DiagramFormat.PlantUML => PlantUmlPrinter
 
+  // The PlantUML renderer cannot draw a graph, so a person cannot select it (M.17).
   override def renderers: List[Renderer] = List(graphvizRenderer, mermaidRenderer)
 
   override def renderer(format: DiagramFormat): Renderer = format match
-    case DiagramFormat.DOT     => graphvizRenderer
-    case DiagramFormat.Mermaid => mermaidRenderer
+    case DiagramFormat.DOT      => graphvizRenderer
+    case DiagramFormat.Mermaid  => mermaidRenderer
+    case DiagramFormat.PlantUML => plantUmlRenderer

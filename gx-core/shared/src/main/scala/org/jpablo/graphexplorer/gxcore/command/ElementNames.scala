@@ -135,8 +135,8 @@ final class ElementNames private (
     sourceNames.getOrElse(id, writtenName(id))
 
   private def writtenName(id: GroupId): String = format match
-    case DiagramFormat.Mermaid => id.value
-    case DiagramFormat.DOT     => writtenDotNames.getOrElse(id, id.value)
+    case DiagramFormat.Mermaid | DiagramFormat.PlantUML => id.value
+    case DiagramFormat.DOT                              => writtenDotNames.getOrElse(id, id.value)
 
   private lazy val writtenDotNames: Map[GroupId, String] = dotSubgraphNames(graph.groups.values)
 

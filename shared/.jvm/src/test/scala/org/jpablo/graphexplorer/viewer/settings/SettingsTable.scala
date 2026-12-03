@@ -22,13 +22,14 @@ object SettingsTable:
     case Drawer.GraphvizViz(engine) => engine.toString
     case Drawer.Mermaid             => "mermaid"
     case Drawer.ThreeD              => "3d"
+    case Drawer.PlantUML            => "plantuml"
 
   def describe(c: Context): String =
     val mode  = if c.mode == Mode.Manual then "manual" else "auto"
     val lang  = c.language match
-      case Language.Dot               => "dot"
-      case Language.MermaidFlowchart  => "flowchart"
-      case Language.MermaidRenderOnly => "render-only"
+      case Language.Dot              => "dot"
+      case Language.MermaidFlowchart => "flowchart"
+      case Language.RenderOnly       => "render-only"
     val shape = c.shape.fold("")(s => s" shape=$s")
     val text  = if c.values.get(label).exists(_.nonEmpty) then " text" else " no-text"
     val st    = c.structure
@@ -61,7 +62,7 @@ object SettingsTable:
       // A Mermaid flowchart with the Graphviz renderer, and in the 3D view.
       ctx(Drawing(Drawer.GraphvizPort, Mode.Auto), language = Language.MermaidFlowchart),
       ctx(Drawing(Drawer.ThreeD, Mode.Auto), language = Language.MermaidFlowchart),
-      ctx(Drawing(Drawer.Mermaid, Mode.Auto), language = Language.MermaidRenderOnly)
+      ctx(Drawing(Drawer.Mermaid, Mode.Auto), language = Language.RenderOnly)
     ) ++ structureContexts
 
   private lazy val loop     = Structure(loops = true, parallelArrows = false)

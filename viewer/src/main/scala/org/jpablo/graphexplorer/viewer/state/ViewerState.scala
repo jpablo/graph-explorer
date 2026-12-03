@@ -849,6 +849,7 @@ case class ViewerState(
     settingsDrawingObs.now().drawer match
       case settings.Drawer.GraphvizPort | settings.Drawer.GraphvizViz(_) => true
       case settings.Drawer.Mermaid | settings.Drawer.ThreeD              => false
+      case settings.Drawer.PlantUML                                      => false
 
   /** The language of the source, and whether it has a graph. */
   lazy val settingsLanguage: Signal[settings.Language] =

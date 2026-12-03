@@ -19,4 +19,4 @@ object DiagramAttributesViews:
     */
   def forFormat(format: DiagramFormat, state: ViewerState): HtmlElement =
     format match
-      case DiagramFormat.DOT | DiagramFormat.Mermaid => DiagramAttributesView(state)
+      case DiagramFormat.DOT | DiagramFormat.Mermaid | DiagramFormat.PlantUML => DiagramAttributesView(state)

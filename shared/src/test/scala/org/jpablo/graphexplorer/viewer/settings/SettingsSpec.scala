@@ -82,7 +82,7 @@ class SettingsSpec extends FunSuite:
     assertApplies(Kind.Node, Label, node(Shape.box, ThreeD))
 
   test("a render-only diagram hides the rows"):
-    val c = Context(Kind.Diagram, Language.MermaidRenderOnly, Mode.Auto, Drawer.Mermaid)
+    val c = Context(Kind.Diagram, Language.RenderOnly, Mode.Auto, Drawer.Mermaid)
     assert(effect(Kind.Diagram, Rankdir, c).structural)
 
   test("an ellipse does not read Sides and Orientation"):

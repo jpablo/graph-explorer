@@ -403,7 +403,7 @@ object Cli:
         env.err(s"gx: cannot read $path: ${other.message}")
         Left(ExitCode.InvalidPathOrPolicy)
       case Right(doc) =>
-        DiagramText.parseNamed(doc.text) match
+        DiagramText.parseNamedFile(path.toString, doc.text) match
           case Left(why) =>
             env.err(s"gx: $path: $why")
             Left(ExitCode.InvalidPathOrPolicy)
@@ -1055,7 +1055,7 @@ object Cli:
 
   /** Read a file and parse it. The error is the text for a message. */
   private def readNamed(path: Path): Either[String, DiagramText.Named] =
-    Documents.read(path).left.map(_.message).flatMap(doc => DiagramText.parseNamed(doc.text))
+    Documents.read(path).left.map(_.message).flatMap(doc => DiagramText.parseNamedFile(path.toString, doc.text))
 
   /** A stored ref, as a name when the file parses, else as the ref.
     * `ElementNames.render` gives the ref spelling for an element that the file

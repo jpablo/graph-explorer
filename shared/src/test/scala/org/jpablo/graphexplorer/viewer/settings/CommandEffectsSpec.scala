@@ -49,7 +49,7 @@ class CommandEffectsSpec extends FunSuite:
   /** The contexts of a diagram with a graph, in each language and with each drawer, the mode and the layout. */
   private val contexts: List[CommandContext] =
     for
-      language <- List(Language.Dot, Language.MermaidFlowchart, Language.MermaidRenderOnly)
+      language <- List(Language.Dot, Language.MermaidFlowchart, Language.RenderOnly)
       (drawing, stored) <- List(dotAuto -> false, manual -> true, mermaid -> false, mermaid -> true, threeD -> false,
         threeD -> true, Drawing(Drawer.GraphvizViz(Layout.neato), Mode.Auto) -> false)
       undo <- List(false, true)
@@ -132,14 +132,14 @@ class CommandEffectsSpec extends FunSuite:
   // ---------------------------------------------------------------- the language
 
   test("a render-only diagram offers no command that reads or changes the graph"):
-    val c = ctx(language = Language.MermaidRenderOnly, drawing = mermaid, graph = someGraph.copy(hidden = true))
+    val c = ctx(language = Language.RenderOnly, drawing = mermaid, graph = someGraph.copy(hidden = true))
     for (name, rule) <- named if name != "undo" && name != "redo" do
       rule.effect(c) match
         case Effect.Inactive(_, fix) => assertEquals(fix, Fix.Hide, name)
         case Effect.Applies          => fail(s"$name applies in a render-only diagram")
 
   test("the history commands do not read the language"):
-    val c = ctx(language = Language.MermaidRenderOnly, drawing = mermaid, canUndo = true, canRedo = true)
+    val c = ctx(language = Language.RenderOnly, drawing = mermaid, canUndo = true, canRedo = true)
     assert(undo.applies(c) && redo.applies(c), "the history commands do not apply in a render-only diagram")
 
   // ---------------------------------------------------------------- a failed parse
@@ -162,7 +162,7 @@ class CommandEffectsSpec extends FunSuite:
         case Effect.Applies => fail(s"$name applies when the source does not parse: $c")
 
   test("a render-only diagram gives its own reason, also when the source does not parse"):
-    graph.effect(ctx(language = Language.MermaidRenderOnly, drawing = mermaid, sourceParses = false)) match
+    graph.effect(ctx(language = Language.RenderOnly, drawing = mermaid, sourceParses = false)) match
       case Effect.Inactive(reason, _) => assert(reason.text.contains("no graph"), reason.text)
       case Effect.Applies             => fail("a graph command applies in a render-only diagram")
 

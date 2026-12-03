@@ -5,6 +5,7 @@ import {fileURLToPath} from "node:url";
 // reads the LAST line of sbt's stdout as the linker output directory, which
 // sbt 2 broke by moving its logs onto stdout. See vite-scalajs.js.
 import scalaJSPlugin from "./vite-scalajs.js";
+import plantUmlAsIs from "./vite-plantuml.js";
 import tailwindcss from "@tailwindcss/vite";
 import basicSsl from "@vitejs/plugin-basic-ssl";
 
@@ -67,6 +68,8 @@ export default defineConfig({
         ...(xr ? [basicSsl()] : []),
         tailwindcss(),
         scalaJSPlugin({projectID: 'viewer'}),
+        // Only for a build: the files of @plantuml/core go into `assets/` as they are (see vite-plantuml.js).
+        plantUmlAsIs(),
         // Only for the dev server: a build uses the instance of `worker.plugins`.
         {...layoutWorkerScalaJS(), apply: 'serve'},
     ]

@@ -69,7 +69,7 @@ trait ImportOps:
       case None         => sourceText.set(text)
       case Some(format) => replaceSource(text, format)
 
-  /** Replace the diagram with the DOT or Mermaid source on the system clipboard.
+  /** Replace the diagram with the DOT, Mermaid or PlantUML source on the system clipboard.
     *
     * Recoverable rather than guarded by a confirmation: the swap goes through
     * `sourceText`, so it lands in CodeMirror's history and Undo puts the old
@@ -98,7 +98,7 @@ trait ImportOps:
   def pasteDiagramFromGesture(raw: String): Unit =
     PastedDiagram.from(raw).filter(_.declared) match
       case Some(pasted) => applyPaste(pasted)
-      case None         => infoBus.emit("The clipboard holds no DOT or Mermaid diagram")
+      case None         => infoBus.emit("The clipboard holds no DOT, Mermaid or PlantUML diagram")
 
   /** The paste gesture (⌘V on the canvas) with the text of the clipboard.
     *
