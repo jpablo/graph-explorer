@@ -5,26 +5,27 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.gxcore.command.SourceCommand
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.models.{ElementId, NodeId}
-import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, InternalPhases, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 
-/** A canvas edit must not remove content from a source that has a file behind
-  * it.
+/** A canvas edit must not remove content from the source with no choice of the
+  * person.
   *
   * A canvas edit (a toolbar attribute, group, combine, delete) prints the WHOLE
   * graph again, and the new text replaces the old text. The graph does not
   * model comments, the DOT `strict` keyword, or Mermaid directives and `click`
-  * lines. Thus the new text does not have them, and the next Save writes the
-  * new text over the file.
+  * lines. Thus the new text does not have them. On the desktop, the next Save
+  * writes the new text over the file.
   *
-  * The decision applies to a source with a FILE behind it: each diagram on the
-  * desktop (ADR 0001). For such a source, refuse the edit, keep the text, and
-  * tell the person what the edit removes. A diagram of the browser library has
-  * no file, and it keeps the old behaviour.
+  * The decision of 2026-12-03 gives one rule to the web app and to the desktop
+  * app: refuse the edit, keep the text, and tell the person what the edit
+  * removes. The person can then select "Apply and reformat" (as
+  * `gx --reformat`). It applies the edit with a print of the whole source, as
+  * one undo step. A locked source gets no offer to reformat.
   *
   * Each test first asserts that the graph parsed. If it does not, a refused
   * edit and an edit that found no `node:api` look the same. Then the test can
@@ -59,6 +60,12 @@ class LossyCanvasEditSpec extends FunSuite with TestHelpers:
         case "library_write" | "library_list" => js.Promise.resolve[js.Any](js.Array())
         case other                            => js.Promise.reject(js.JavaScriptException(s"unexpected command $other"))
     js.Dynamic.global.window.__TAURI__ = js.Dynamic.literal(core = js.Dynamic.literal(invoke = invoke))
+
+  /** The message of the pending offer of "Apply and reformat", or "" when the
+    * viewer has no offer.
+    */
+  private def offerMessage(state: ViewerState): String =
+    state.reformatOffer.now().fold("")(_.message)
 
   /** What the error alert would show, newest first. */
   private def collect(bus: EventBus[String]): () => List[String] =
@@ -126,9 +133,35 @@ class LossyCanvasEditSpec extends FunSuite with TestHelpers:
           same(state.sourceText.now(), withComments, "the canvas edit replaced the text and dropped its comments")
           same(state.documentIsDirty, false, "a refused edit left an edit for Save to write")
           check(
-            messages().exists(_.toLowerCase.contains("comment")),
-            s"the refusal does not name the comments: ${messages()}"
+            offerMessage(state).toLowerCase.contains("comment"),
+            s"the refusal does not name the comments: ${state.reformatOffer.now()}"
           )
+          same(messages(), Nil, "the refusal went to the error alert, and not to the offer")
+
+  test("Apply and reformat on a file applies the edit as an unsaved edit, and one undo puts back the file text"):
+    installShell()
+    withGraphvizAsync: graphviz =>
+      val open     = DesktopDocumentRegistry.record("/tmp/lossy-reformat.dot", "rev-1", withComments)
+      val errors   = EventBus[String]()
+      val messages = collect(errors)
+      val state    = ViewerState(ViewTarget.File(open.id), graphviz, errorBus = errors)
+      afterMicrotasks:
+        assertParsed(state, withComments)
+        colorApiRed(state)
+      .flatMap: _ =>
+        afterMicrotasks:
+          same(state.sourceText.now(), withComments, "precondition: the viewer refused the canvas edit")
+          val offer = state.reformatOffer.now()
+          check(offer.isDefined, "the refusal gave no offer to reformat")
+          offer.foreach(_.accept())
+          val text = state.sourceText.now()
+          check(text.contains("color=\"red\""), s"Apply and reformat did not apply the edit:\n$text")
+          check(state.documentIsDirty, "the reformat is not an unsaved edit of the file")
+          check(state.reformatOffer.now().isEmpty, s"the offer stayed after Apply and reformat: ${state.reformatOffer.now()}")
+          same(messages(), Nil)
+          state.history.undo()
+          same(state.sourceText.now(), withComments, "one undo did not put back the text of the file")
+          same(state.documentIsDirty, false, "after the undo, the view has an edit for Save to write")
 
   test("a canvas edit on a Mermaid file keeps its directive and its click line"):
     // The printer drops a directive of a type other than `init`. It writes an init directive back, so that
@@ -153,9 +186,10 @@ class LossyCanvasEditSpec extends FunSuite with TestHelpers:
         .flatMap: _ =>
           afterMicrotasks:
             same(state.sourceText.now(), mermaid, "the canvas edit dropped the directive or the click line")
-            val message = messages().mkString(" | ").toLowerCase
-            check(message.contains("directive"), s"the refusal does not name the directive: ${messages()}")
-            check(message.contains("click"), s"the refusal does not name the click line: ${messages()}")
+            val message = offerMessage(state).toLowerCase
+            check(message.contains("directive"), s"the refusal does not name the directive: ${state.reformatOffer.now()}")
+            check(message.contains("click"), s"the refusal does not name the click line: ${state.reformatOffer.now()}")
+            same(messages(), Nil, "the refusal went to the error alert, and not to the offer")
 
   test("a canvas edit on a file keeps `strict`"):
     val strict = "strict digraph S {\n  api -> db\n  api -> db\n}"
@@ -171,7 +205,8 @@ class LossyCanvasEditSpec extends FunSuite with TestHelpers:
       .flatMap: _ =>
         afterMicrotasks:
           same(state.sourceText.now(), strict, "the canvas edit dropped `strict`")
-          check(messages().exists(_.toLowerCase.contains("strict")), s"the refusal does not name `strict`: ${messages()}")
+          check(offerMessage(state).contains("strict"), s"the refusal does not name `strict`: ${state.reformatOffer.now()}")
+          same(messages(), Nil, "the refusal went to the error alert, and not to the offer")
 
   test("a canvas edit on a file with nothing to drop still applies"):
     // No false alarm: a document the printer can reproduce edits as before.
@@ -190,6 +225,7 @@ class LossyCanvasEditSpec extends FunSuite with TestHelpers:
           check(state.sourceText.now().contains("color=\"red\""), s"the edit did not apply: ${state.sourceText.now()}")
           check(state.documentIsDirty, "the applied edit is not an unsaved edit of the file")
           same(messages(), Nil)
+          same(offerMessage(state), "", "an edit that applies gives an offer to reformat")
 
   test("a canvas edit on a Mermaid flowchart file keeps its comments and the direction of its subgraphs"):
     // Bug: a canvas edit on a Mermaid file with `%%` comments or a `direction` line in a subgraph was refused. The
@@ -235,6 +271,7 @@ class LossyCanvasEditSpec extends FunSuite with TestHelpers:
             val text  = state.sourceText.now()
             val lines = text.linesIterator.map(_.trim).toVector
             same(messages(), Nil, "the canvas edit was refused")
+            same(offerMessage(state), "", "the canvas edit was refused")
             check(text != mermaid && text.contains("red"), s"the edit did not apply:\n$text")
             check(state.documentIsDirty, "the applied edit is not an unsaved edit of the file")
             // The comments at the top stay at the top, in their order.
@@ -252,12 +289,13 @@ class LossyCanvasEditSpec extends FunSuite with TestHelpers:
             check(block("native").contains("direction TB"), s"the subgraph native lost its direction:\n$text")
             check(block("desktop").contains("%% the API layer"), s"the comment left the subgraph desktop:\n$text")
 
-  // ------------------------------------------------------ out of scope
+  // ------------------------------------------------------ the web app
 
-  test("a canvas edit on a diagram of the browser library still rewrites the text"):
-    // This test shows the limit of the decision. A diagram of the browser
-    // library has no file, so no file on disk can lose content. Thus the
-    // diagram keeps the old behaviour.
+  test("a canvas edit on a diagram of the browser library keeps its comments, and tells why"):
+    // Bug: a diagram of the browser library has no file. The viewer applied the
+    // edit, and the new text did not have the comments. The person got no
+    // message. The decision of 2026-12-03 (M.15, question 6) gives one rule to
+    // the web app and the desktop app: refuse the edit, and tell the person.
     withGraphvizAsync: graphviz =>
       val errors   = EventBus[String]()
       val messages = collect(errors)
@@ -267,5 +305,90 @@ class LossyCanvasEditSpec extends FunSuite with TestHelpers:
         colorApiRed(state)
       .flatMap: _ =>
         afterMicrotasks:
-          check(state.sourceText.now().contains("color=\"red\""), s"the edit did not apply: ${state.sourceText.now()}")
+          same(state.sourceText.now(), withComments, "the canvas edit replaced the text and dropped its comments")
+          check(
+            offerMessage(state).toLowerCase.contains("comment"),
+            s"the refusal does not name the comments: ${state.reformatOffer.now()}"
+          )
+
+  // ------------------------------------------------- Apply and reformat
+
+  test("Apply and reformat on a diagram of the browser library applies the edit, and one undo puts back the comments"):
+    withGraphvizAsync: graphviz =>
+      val errors   = EventBus[String]()
+      val messages = collect(errors)
+      val state =
+        ViewerState(ViewTarget.diagram("lossy-reformat"), graphviz, errorBus = errors, initialSource = Some(withComments))
+      afterMicrotasks:
+        assertParsed(state, withComments)
+        colorApiRed(state)
+      .flatMap: _ =>
+        afterMicrotasks:
+          same(state.sourceText.now(), withComments, "precondition: the viewer refused the canvas edit")
+          val offer = state.reformatOffer.now()
+          check(offer.exists(_.message.contains("the comments")), s"the offer does not name the comments: $offer")
+          check(offer.exists(_.message.contains("Apply and reformat")), s"the offer does not name its action: $offer")
+          offer.foreach(_.accept())
+          val text = state.sourceText.now()
+          check(text.contains("color=\"red\""), s"Apply and reformat did not apply the edit:\n$text")
+          check(!text.contains("//") && !text.contains("/*"), s"the reprint kept a comment:\n$text")
+          check(state.reformatOffer.now().isEmpty, s"the offer stayed after Apply and reformat: ${state.reformatOffer.now()}")
+          check(state.history.canUndoNow, "Apply and reformat is not an undo step")
           same(messages(), Nil)
+          state.history.undo()
+          same(state.sourceText.now(), withComments, "one undo did not put back the text with the comments")
+
+  test("Apply and reformat after a change of the source does not reprint the source, and tells why"):
+    val changed = withComments.replace("web -> api", "web -> api\n  web -> db")
+    withGraphvizAsync: graphviz =>
+      val errors   = EventBus[String]()
+      val messages = collect(errors)
+      val state =
+        ViewerState(ViewTarget.diagram("lossy-stale"), graphviz, errorBus = errors, initialSource = Some(withComments))
+      afterMicrotasks:
+        assertParsed(state, withComments)
+        colorApiRed(state)
+        val offer = state.reformatOffer.now()
+        check(offer.isDefined, "precondition: the refusal gave an offer to reformat")
+        state.sourceText.set(changed)
+        check(state.reformatOffer.now().isEmpty, s"a change of the source kept the offer: ${state.reformatOffer.now()}")
+        offer
+      .flatMap: offer =>
+        afterMicrotasks:
+          offer.foreach(_.accept())
+          same(state.sourceText.now(), changed, "the stale offer reprinted the source")
+          same(messages(), List(InternalPhases.staleReformat), "the stale offer did not tell why")
+
+  test("a canvas edit on a locked diagram gives the lock message and no offer to reformat"):
+    withGraphvizAsync: graphviz =>
+      val errors   = EventBus[String]()
+      val messages = collect(errors)
+      val state =
+        ViewerState(ViewTarget.diagram("lossy-locked"), graphviz, errorBus = errors, initialSource = Some(withComments))
+      afterMicrotasks:
+        assertParsed(state, withComments)
+        state.metadata.locked.set(true)
+        colorApiRed(state)
+      .flatMap: _ =>
+        afterMicrotasks:
+          same(state.sourceText.now(), withComments, "the canvas edit changed a locked source")
+          same(messages(), List(InternalPhases.lockedCanvasEdit), "the refusal is not the lock message")
+          check(state.reformatOffer.now().isEmpty, s"a locked source got an offer to reformat: ${state.reformatOffer.now()}")
+
+  test("Apply and reformat after a lock does not change the source, and gives the lock message"):
+    withGraphvizAsync: graphviz =>
+      val errors   = EventBus[String]()
+      val messages = collect(errors)
+      val state =
+        ViewerState(ViewTarget.diagram("lossy-lock-later"), graphviz, errorBus = errors, initialSource = Some(withComments))
+      afterMicrotasks:
+        assertParsed(state, withComments)
+        colorApiRed(state)
+      .flatMap: _ =>
+        afterMicrotasks:
+          val offer = state.reformatOffer.now()
+          check(offer.isDefined, "precondition: the refusal gave an offer to reformat")
+          state.metadata.locked.set(true)
+          offer.foreach(_.accept())
+          same(state.sourceText.now(), withComments, "Apply and reformat changed a locked source")
+          same(messages(), List(InternalPhases.lockedCanvasEdit), "the refusal is not the lock message")

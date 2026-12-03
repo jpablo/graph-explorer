@@ -75,8 +75,8 @@ object UnmodeledContent:
 
 /** Finds the content that a round trip through the graph model drops.
   *
-  * The viewer uses it to refuse a canvas edit that would drop content from a
-  * file. A false alarm blocks canvas edits on a document that has nothing to
+  * The viewer uses it to refuse a canvas edit that would drop content from the
+  * source. A false alarm blocks canvas edits on a document that has nothing to
   * lose, so the scan follows the lexical rules of each language: a comment
   * marker inside a quoted string or an HTML label is text, not a comment.
   *

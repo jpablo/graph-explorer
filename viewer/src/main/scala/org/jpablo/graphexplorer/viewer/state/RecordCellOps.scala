@@ -523,12 +523,10 @@ trait RecordCellOps:
       kindOf(cell.nodeId) match
         case Some(CellKind.Record) =>
           cellTreeOf(cell.nodeId).foreach: root =>
-            if commitRecord(cell.nodeId, RecordTree.setText(root, cell.path, display)) then
-              reselectCell(cell)
+            commitRecord(cell.nodeId, RecordTree.setText(root, cell.path, display))(reselectCell(cell))
         case Some(CellKind.Html) =>
           htmlTableOf(cell.nodeId).foreach: tbl =>
-            if commitHtml(cell.nodeId, HtmlLabelOps.setCellText(tbl, cell.path, display)) then
-              reselectCell(cell)
+            commitHtml(cell.nodeId, HtmlLabelOps.setCellText(tbl, cell.path, display))(reselectCell(cell))
         case None => ()
 
     /** The node whose row is currently selected, if any. */
@@ -807,7 +805,7 @@ trait RecordCellOps:
           case CellKind.Record =>
             cellTreeOf(cell.nodeId).foreach: root =>
               val (newRoot, newPath) = RecordTree.insertSibling(root, cell.path, after)
-              if commitRecord(cell.nodeId, newRoot) then selectCell(cell.nodeId, newPath)
+              commitRecord(cell.nodeId, newRoot)(selectCell(cell.nodeId, newPath))
           case CellKind.Html =>
             withSelectedHtml(cell): (tbl, r, c) =>
               val at = if after then c + 1 else c
@@ -843,7 +841,7 @@ trait RecordCellOps:
         if kind == CellKind.Record then
           cellTreeOf(cell.nodeId).foreach: root =>
             val (newRoot, newPath) = RecordTree.splitCell(root, cell.path)
-            if commitRecord(cell.nodeId, newRoot) then selectCell(cell.nodeId, newPath)
+            commitRecord(cell.nodeId, newRoot)(selectCell(cell.nodeId, newPath))
 
     /** Backspace on a cell. Record: remove the cell. Html table: clear the
       * cell's content (a grid cell cannot disappear alone — use the row/column
@@ -856,7 +854,7 @@ trait RecordCellOps:
               case CellKind.Record =>
                 cellTreeOf(cell.nodeId).foreach: root =>
                   val (newRoot, newPath) = RecordTree.removeCell(root, cell.path)
-                  if commitRecord(cell.nodeId, newRoot) then selectCell(cell.nodeId, newPath)
+                  commitRecord(cell.nodeId, newRoot)(selectCell(cell.nodeId, newPath))
               case CellKind.Html =>
                 setCellText(clamped(cell), "")
           true
@@ -869,7 +867,8 @@ trait RecordCellOps:
       do f(clamped(cell), kind)
 
     /** Run an html-table edit from the selected cell's (row, col); commit and
-      * reselect the returned path. The reselect occurs only when the edit applies. */
+      * reselect the returned path. The reselect is the follow-up of the edit
+      * (see [[commitHtml]]). */
     private def withSelectedHtml(cell: SelectedCell)(f: (HtmlTable, Int, Int) => (HtmlTable, RecordTree.Path)): Unit =
       for
         tbl <- htmlTableOf(cell.nodeId)
@@ -877,21 +876,25 @@ trait RecordCellOps:
         c   <- cell.path.lift(1)
       do
         val (newTbl, newPath) = f(tbl, r, c)
-        if commitHtml(cell.nodeId, newTbl) then selectCell(cell.nodeId, newPath)
+        commitHtml(cell.nodeId, newTbl)(selectCell(cell.nodeId, newPath))
 
-    /** Write the label. @return true when the edit applies. A caller selects
-      * the new cell only then, because a refused edit made no new cell.
+    /** Write the label, and then do `followUp`, the selection of the new cell.
+      *
+      * A refused edit made no new cell, so the follow-up does not run then.
+      * After a refusal for a loss of content, "Apply and reformat" writes the
+      * label and runs the follow-up (see `InternalPhases.withFollowUp`).
       */
-    private def commitRecord(nodeId: NodeId, root: RecordTree.Group): Boolean =
-      val applies = phases.graphEditApplies
-      phases.fullGraphV.update(_.withRecordLabel(nodeId, RecordTree.serialize(root)))
-      applies
+    private def commitRecord(nodeId: NodeId, root: RecordTree.Group)(followUp: => Unit): Unit =
+      commitLabel(_.withRecordLabel(nodeId, RecordTree.serialize(root)))(followUp)
 
     /** The same as [[commitRecord]], for an html table. */
-    private def commitHtml(nodeId: NodeId, tbl: HtmlTable): Boolean =
+    private def commitHtml(nodeId: NodeId, tbl: HtmlTable)(followUp: => Unit): Unit =
+      commitLabel(_.withHtmlLabel(nodeId, HtmlLabelOps.printTable(tbl)))(followUp)
+
+    /** Write the label with `edit`, with the follow-up `followUp` (see [[commitRecord]]). */
+    private def commitLabel(edit: ViewerGraph => ViewerGraph)(followUp: => Unit): Unit =
       val applies = phases.graphEditApplies
-      phases.fullGraphV.update(_.withHtmlLabel(nodeId, HtmlLabelOps.printTable(tbl)))
-      applies
+      phases.fullGraphV.update(g => phases.withFollowUp(edit(g), applies)(followUp))
 
   end recordCells
 

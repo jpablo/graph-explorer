@@ -66,11 +66,10 @@ trait VisibilityOps:
       // The app's own dialog asks: the desktop webview shows no `window.confirm`.
       ConfirmDialog.ask(summary, "Delete"):
         // Remove hidden elements from graph, with their places and their bends (ADR 0004).
-        val applies = deleteElementsWithLayout(hidden)
-        // Clear hidden state and selection references to removed elements.
-        // A refused delete keeps the elements, so they stay hidden, and the
-        // setter already sent its own message.
-        if applies then
+        deleteElementsWithLayout(hidden):
+          // Clear hidden state and selection references to removed elements.
+          // This follow-up runs only when the delete applies (now, or on Apply
+          // and reformat). A refused delete keeps the elements, so they stay hidden.
           hiddenElements.clear()
           selection.remove(hidden)
           infoBus.emit("Hidden elements deleted")

@@ -183,25 +183,26 @@ trait ImportOps:
       insertRefusal(action, image) match
         case Some(message) => errorBus.emit(message)
         case None =>
-          // The setter of `fullGraphV` can still refuse the edit (a file would lose content). Then the selection stays.
-          val applies = phases.graphEditApplies
-          val target  = selection.targets().ids.headOption
-          val group   = target.collect { case g: GroupId => g }
-          at.filter(_ => applies) match
+          // The setter of `fullGraphV` can still refuse the edit (the source would lose content). Then the selection
+          // and the layout stay as they are. "Apply and reformat" applies the edit, and then the places and the
+          // selection.
+          val target = selection.targets().ids.headOption
+          val group  = target.collect { case g: GroupId => g }
+          at match
             case Some(first) =>
               // A free layout: the point gives the group of each new node, as for New node (ADR 0004). The new nodes
               // show at their places, so they become the selection.
               val (next, ids) = NodeInsertion.insertAll(phases.fullGraphV.now(), items, groupAtLayoutPointNow(first))
               val sizes       = items.map(NodeInsertion.estimatedSize)
               val places      = ManualLayoutOps.columnPlaces(first, sizes)
-              setGraphWithPlaces(next, ids.zip(places), sizes)
-              selection.set1(ids.toSet)
+              setGraphWithPlaces(next, ids.zip(places), sizes)(selection.set1(ids.toSet))
             case None =>
+              val applies = phases.graphEditApplies
               phases.fullGraphV.update: graph =>
                 val (next, ids) = NodeInsertion.insertAll(graph, items, group)
-                // A node in a collapsed group has no shape on the canvas. Then its box stays selected.
-                if applies && !target.exists(hasBox) then selection.set1(ids.toSet)
-                next
+                phases.withFollowUp(next, applies):
+                  // A node in a collapsed group has no shape on the canvas. Then its box stays selected.
+                  if !target.exists(hasBox) then selection.set1(ids.toSet)
 
   /** Why the gesture `action` (for example "paste the image") cannot add a node now, or `None` when it can. */
   private def insertRefusal(action: String, image: Boolean): Option[String] =

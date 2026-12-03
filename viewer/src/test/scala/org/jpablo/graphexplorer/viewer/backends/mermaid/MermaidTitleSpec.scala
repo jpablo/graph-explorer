@@ -65,8 +65,12 @@ class MermaidTitleSpec extends FunSuite with TestHelpers:
       .map: drawing =>
         Option(drawing.svg.ref.querySelector(".flowchartTitleText, .statediagramTitleText")).map(_.textContent.trim).filter(_.nonEmpty)
 
-  /** Parse `source` in a viewer, add a node on the canvas, and give the new source. */
-  private def editOnCanvas(id: String, source: String): Future[String] =
+  /** Parse `source` in a viewer, add a node on the canvas, and give the new source.
+    *
+    * With `reformat`, the source has content that the print removes. Then the
+    * viewer refuses the edit, and the test selects "Apply and reformat".
+    */
+  private def editOnCanvas(id: String, source: String, reformat: Boolean = false): Future[String] =
     TestHelpers.sharedGraphviz.flatMap: graphviz =>
       val state = ViewerState(ViewTarget.diagram(id), graphviz, initialSource = Some(source))
       waitFor(state.fullGraphNow().nodes.contains(NodeId("B")), "the Mermaid parse")
@@ -75,6 +79,10 @@ class MermaidTitleSpec extends FunSuite with TestHelpers:
             val nodes = state.fullGraphNow().nodes.keys
             check(nodes.size == 2, s"precondition: the graph has the nodes A and B only, but has $nodes")
             state.addNodeWithSmartConnection()
+            if reformat then
+              val offer = state.reformatOffer.now()
+              check(offer.isDefined, s"precondition: the viewer refused the canvas edit with an offer to reformat:\n$source")
+              offer.foreach(_.accept())
         .flatMap: _ =>
           waitFor(state.sourceText.now() != source, "the canvas edit to replace the source")
         .flatMap: _ =>
@@ -136,11 +144,13 @@ class MermaidTitleSpec extends FunSuite with TestHelpers:
   test("a canvas edit does not make an accTitle into a visible title"):
     // `accTitle` is for screen readers. Mermaid does not draw it above the
     // flowchart, so a canvas edit must not print it as a front-matter title.
+    // The print removes the accTitle, so the viewer refuses the edit. Apply and
+    // reformat prints the graph, and that print must not have the title.
     val source = "flowchart TD\n  accTitle: Service map\n  A --> B"
     drawnTitle(source)
       .map: drawn =>
         check(drawn.isEmpty, s"precondition: Mermaid draws no title for an accTitle, but draws $drawn")
-      .flatMap(_ => editOnCanvas("flowchart-acc-title", source))
+      .flatMap(_ => editOnCanvas("flowchart-acc-title", source, reformat = true))
       .flatMap: text =>
         check(!text.contains("title: Service map"), s"the canvas edit printed the accTitle as a front-matter title:\n$text")
         drawnTitle(text).map: drawn =>

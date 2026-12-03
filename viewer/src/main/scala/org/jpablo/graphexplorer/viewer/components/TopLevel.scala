@@ -125,6 +125,6 @@ object DiagramParts:
         UnsavedChangesDialog(state, router),
         // The question before "Delete hidden elements".
         ConfirmDialog(),
-        ErrorAlert(state.errorBus)
+        ErrorAlert(state.errorBus, ReformatChoice(state))
       )
     )

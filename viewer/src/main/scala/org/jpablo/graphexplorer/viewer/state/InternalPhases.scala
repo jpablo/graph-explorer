@@ -34,6 +34,20 @@ enum DiagramLoadStatus derives CanEqual:
   case RenderOnly(details: String)
   case Failed(message: String)
 
+/** A canvas edit that the viewer refused, because the print of the graph would remove content from the source.
+  *
+  * The person can do "Apply and reformat" (as `gx --reformat`): [[accept]] applies the refused edit, and the print
+  * replaces the whole source. [[accept]] applies the edit only when the source did not change after the refusal.
+  *
+  * After the edit, [[accept]] also does the follow-up of the canvas action, as an edit that applies at once does: for
+  * example a new selection, the places of new nodes in a free layout, or the removal of a fold. The canvas action
+  * gives its follow-up with `InternalPhases.withFollowUp`.
+  *
+  * @param message the reason of the refusal, for the person. It names the content that the edit would remove.
+  * @param accept  applies the refused edit and its follow-up, or sends a message when the edit cannot apply now
+  */
+final case class ReformatOffer(message: String, accept: () => Unit)
+
 /** Reactive text <-> graph synchronization engine.
   *
   * This component is backend-agnostic: all format-specific behavior (parsing, serialization, selection
@@ -68,21 +82,23 @@ class InternalPhases(
       * on which typing reaches it. */
     pace: EventStream[Unit] => EventStream[Unit] =
       EditorPacing.pace(_),
-    /** True when a graph edit must keep the whole text, because a file is
-      * behind the document. The setter of [[fullGraphV]] reads it at each
-      * edit, so that the caller decides at the time of the edit.
-      */
-    keepTextWhole: () => Boolean = () => false,
     /** True when the person locked the data source (CONTEXT.md, "Locked"). Then
-      * the setters of [[sourceText]] and of [[fullGraphV]] refuse each edit. A
-      * caller reads it at each edit, as for `keepTextWhole`.
+      * the setters of [[sourceText]] and of [[fullGraphV]] refuse each edit. The
+      * setters read it at each edit, so that the caller decides at the time of
+      * the edit.
       *
       * [[replaceDocument]] does not read it. A different tool can write the
       * data source, and the app must show that text.
       */
     sourceLocked: () => Boolean = () => false,
-    /** Receives one message for each edit that [[fullGraphV]] or [[sourceText]] refuses. */
-    refusedEdits: Observer[String] = Observer.empty
+    /** Receives one message for each edit that [[fullGraphV]] or [[sourceText]] refuses, except an edit that would
+      * remove content from the source. That edit goes to `reformatOffers`.
+      */
+    refusedEdits: Observer[String] = Observer.empty,
+    /** Receives one offer for each graph edit that [[fullGraphV]] refuses, because the print of the graph would
+      * remove content from the source (see [[RoundTripLoss]]). The offer can apply the edit (see [[ReformatOffer]]).
+      */
+    reformatOffers: Observer[ReformatOffer] = Observer.empty
 )(using Owner, ExecutionContext):
 
   simpleLog(s"InternalPhases: Initializing with $initialSource", logLevel)
@@ -237,6 +253,11 @@ class InternalPhases(
       }
     ).distinct // TODO: consider using distinctByRef
 
+  /** The follow-up that the update function of a canvas action gave with its new graph (see [[withFollowUp]]). The
+    * setter of [[fullGraphV]] takes it, and clears it, at each call.
+    */
+  private var pendingFollowUp: Option[(ViewerGraph, () => Unit)] = None
+
   // Public interface: fullGraphV as a Var that delegates to the unified state
   val fullGraphV: Var[ViewerGraph] =
     state.zoomLazy((currentState: GraphState) =>
@@ -246,6 +267,9 @@ class InternalPhases(
       }
     )((currentState: GraphState, newGraph: ViewerGraph) =>
       withLog("2b. [GraphState <- fullGraphV: ViewerGraph]", level = logLevel) {
+        // The follow-up of the canvas action of this edit, if the action gave one. Only a refusal for a loss of
+        // content keeps it (in the offer to reformat). Each other case drops it.
+        val followUp = takeFollowUp(newGraph)
         // New source of truth: incoming graph
         // Note: This keeps the current format since the graph was modified in-place
         if !currentState.graphInSync then
@@ -259,39 +283,99 @@ class InternalPhases(
           // state Var as a Failure. Then each later edit fails until a reload. Thus
           // an edit that throws here (for example a graph that the printer cannot
           // write) keeps the current state, and the person gets a message.
-          Try(applyGraphEdit(currentState, newGraph)) match
+          Try(applyGraphEdit(currentState, newGraph, followUp)) match
             case Success(next) => next
             case Failure(error) =>
-              dom.console.error("[InternalPhases] A graph edit threw in the setter of fullGraphV:", error.asInstanceOf[js.Any])
-              refuse("The viewer did not apply the canvas edit, because the graph could not be written as text.")
+              refuseUnprintable("A graph edit threw in the setter of fullGraphV:", error)
               currentState
       }
     ).distinct // TODO: consider using distinctByRef
 
-  /** The state after a graph edit, when the text and the graph are in sync. */
-  private def applyGraphEdit(currentState: GraphState, newGraph: ViewerGraph): GraphState =
-    if newGraph != currentState.viewerGraph then
-      editRefusal(currentState) match
-        case Some(message) =>
-          // The diagram is locked, or the text would lose content that the
-          // graph does not model, and a file would take that text. Keep the
-          // text, and tell the person.
-          simpleLog(s"Refusing a graph edit: $message", logLevel)
-          refuse(message)
-          currentState
-        case None =>
-          val serializedText =
-            languages.printer(currentState.format).graphToText(newGraph, omitInternal = true)
-          GraphState(
-            text = serializedText,
-            viewerGraph = newGraph,
-            format = currentState.format, // Preserve format when graph is edited
-            lastOrigin = ChangeOrigin.Graph,
-            // The text is the serialization of the graph, so the two agree.
-            graphInSync = true
-          )
-    else
+  /** Give the update function of a canvas action its new graph `next`, with the follow-up of the action.
+    *
+    * The follow-up is what the action does after its edit: for example a new selection, the places of new nodes in a
+    * free layout, the removal of a fold, or an info message. The action reads [[graphEditApplies]] just before its
+    * update, and gives that value as `applies`. The update function returns the result of this method.
+    *
+    *   - When `applies` is true, the follow-up runs now, and the edit applies.
+    *   - Else the setter of [[fullGraphV]] gets the follow-up with `next`. When the setter refuses the edit for a loss
+    *     of content, the [[ReformatOffer]] keeps the follow-up, and "Apply and reformat" runs it after the edit. In
+    *     each other case (a lock, out of sync, no change) the follow-up does not run.
+    *
+    * The update function and the setter run in one transaction, one after the other. The setter takes the follow-up
+    * only for the same graph object (`eq`). [[fullGraphV]] is distinct, so it does not call the setter for a graph
+    * that equals the current graph. Then the next call of the setter drops the stored follow-up.
+    */
+  def withFollowUp(next: ViewerGraph, applies: Boolean)(followUp: => Unit): ViewerGraph =
+    if applies then
+      pendingFollowUp = None
+      followUp
+    else pendingFollowUp = Some((next, () => followUp))
+    next
+
+  /** The stored follow-up of [[withFollowUp]] when it is for the graph `newGraph`. Clear the stored follow-up. */
+  private def takeFollowUp(newGraph: ViewerGraph): Option[() => Unit] =
+    val stored = pendingFollowUp
+    pendingFollowUp = None
+    stored.collect { case (graph, followUp) if graph eq newGraph => followUp }
+
+  /** The state after a graph edit, when the text and the graph are in sync.
+    *
+    * The setter refuses the edit when the diagram is locked. It also refuses
+    * the edit when the print of the graph would remove content from the text
+    * (comments, `strict`, some Mermaid lines). Then the person gets an offer to
+    * apply the edit with the print (see [[ReformatOffer]]). The offer keeps
+    * `followUp`, the follow-up of the canvas action (see [[withFollowUp]]).
+    */
+  private def applyGraphEdit(currentState: GraphState, newGraph: ViewerGraph, followUp: Option[() => Unit]): GraphState =
+    if newGraph == currentState.viewerGraph then currentState
+    else if sourceLocked() then
+      // A locked source does not change, and it gets no offer to reformat.
+      simpleLog(s"Refusing a graph edit: ${InternalPhases.lockedCanvasEdit}", logLevel)
+      refuse(InternalPhases.lockedCanvasEdit)
       currentState
+    else
+      val lost = lostContent(currentState)
+      if lost.nonEmpty then
+        // Keep the text, and tell the person what the edit would remove.
+        val message = InternalPhases.lossyCanvasEdit(lost)
+        simpleLog(s"Refusing a graph edit: $message", logLevel)
+        offerReformat(ReformatOffer(message, () => acceptReformat(currentState, newGraph, followUp)))
+        currentState
+      else reprint(currentState, newGraph)
+
+  /** The state with the text that the printer writes for `newGraph`: the whole text is new. */
+  private def reprint(currentState: GraphState, newGraph: ViewerGraph): GraphState =
+    GraphState(
+      text = languages.printer(currentState.format).graphToText(newGraph, omitInternal = true),
+      viewerGraph = newGraph,
+      format = currentState.format, // Preserve format when graph is edited
+      lastOrigin = ChangeOrigin.Graph,
+      // The text is the serialization of the graph, so the two agree.
+      graphInSync = true
+    )
+
+  /** "Apply and reformat": apply the refused edit to `newGraph`, with the print of the whole text. Then do
+    * `followUp`, the follow-up of the canvas action (see [[withFollowUp]]).
+    *
+    * The edit applies only when the state is still `refused`, the state of the
+    * refusal. A change of the source after the refusal makes the edit stale. A
+    * lock after the refusal stops the edit. The follow-up runs only when the
+    * edit applies.
+    */
+  private def acceptReformat(refused: GraphState, newGraph: ViewerGraph, followUp: Option[() => Unit]): Unit =
+    if sourceLocked() then refuse(InternalPhases.lockedCanvasEdit)
+    else if state.now() != refused then refuse(InternalPhases.staleReformat)
+    else
+      // The same safety net as the setter of `fullGraphV`: a printer that
+      // throws must not put the root state Var into a Failure.
+      Try(reprint(refused, newGraph)) match
+        case Success(next) =>
+          state.set(next)
+          // A transaction of its own, after the transaction of the edit. Thus the
+          // follow-up sees the new graph, also when this runs in a transaction.
+          followUp.foreach(run => Transaction(_ => run()))
+        case Failure(error) => refuseUnprintable("The printer threw on Apply and reformat:", error)
 
   /** Tell the person that a graph edit did not apply.
     *
@@ -302,6 +386,16 @@ class InternalPhases(
     Transaction(_ => refusedEdits.onNext(message))
     ()
 
+  /** Tell the person that the printer could not write the graph of an edit as text. */
+  private def refuseUnprintable(context: String, error: Throwable): Unit =
+    dom.console.error(s"[InternalPhases] $context", error.asInstanceOf[js.Any])
+    refuse(InternalPhases.unprintableEdit)
+
+  /** Send `offer` to [[reformatOffers]], in a new transaction, as [[refuse]] does. */
+  private def offerReformat(offer: ReformatOffer): Unit =
+    Transaction(_ => reformatOffers.onNext(offer))
+    ()
+
   /** True when the graph is the parse of the current text. After a change of the text, the paced parse of the
     * new text comes later.
     */
@@ -310,33 +404,24 @@ class InternalPhases(
   /** True when the setter of [[fullGraphV]] applies a graph edit now.
     *
     * It is false while the graph and the text are out of sync, while the
-    * diagram is locked, and while an edit would drop content from a file. A
-    * canvas action reads it just before
-    * its update. It does its follow-up (a new selection, a fold, a message)
-    * only when the value is true, because a refused edit changed nothing.
+    * diagram is locked, and while an edit would remove content from the
+    * source. A canvas action reads it just before its update, and gives the
+    * value to [[withFollowUp]] with its follow-up (a new selection, a fold, a
+    * message). The follow-up runs now only when the value is true, because a
+    * refused edit changed nothing. After a refusal for a loss of content,
+    * "Apply and reformat" runs it.
     */
   def graphEditApplies: Boolean =
     val current = state.now()
-    current.graphInSync && editRefusal(current).isEmpty
+    current.graphInSync && !sourceLocked() && lostContent(current).isEmpty
 
-  /** The message for a graph edit that must not apply now, if there is one. */
-  private def editRefusal(current: GraphState): Option[String] =
-    if sourceLocked() then Some(InternalPhases.lockedCanvasEdit) else lossyEditRefusal(current)
-
-  /** The message for a graph edit that would drop content from a file.
+  /** The content of the current text that the print of a graph would remove.
     *
     * The scan reads the CURRENT text. So the person can remove the content
     * from the text, and then edit on the canvas again.
     */
-  private def lossyEditRefusal(current: GraphState): Option[String] =
-    if !keepTextWhole() then None
-    else
-      val lost = RoundTripLoss.scan(current.text, current.format)
-      Option.when(lost.nonEmpty)(refusalMessage(lost))
-
-  private def refusalMessage(lost: Set[UnmodeledContent]): String =
-    s"The viewer did not apply the canvas edit, because it would remove ${UnmodeledContent.listed(lost)} from the file. " +
-      "Make the change in the text instead."
+  private def lostContent(current: GraphState): Set[UnmodeledContent] =
+    RoundTripLoss.scan(current.text, current.format)
 
   val fullGraph = fullGraphV.signal.distinct
 
@@ -501,3 +586,16 @@ object InternalPhases:
 
   val lockedTextEdit: String =
     "The viewer did not change the text, because the diagram is locked. Unlock the diagram to change it."
+
+  /** The message of a [[ReformatOffer]]: the canvas edit would remove `lost` from the source. */
+  def lossyCanvasEdit(lost: Set[UnmodeledContent]): String =
+    s"The viewer did not apply the canvas edit, because it would remove ${UnmodeledContent.listed(lost)} from the source. " +
+      "Make the change in the source editor, or select Apply and reformat."
+
+  /** The message when "Apply and reformat" comes after a change of the source. */
+  val staleReformat: String =
+    "The viewer did not apply the canvas edit, because the source changed after the edit. Do the edit again."
+
+  /** The message when the printer cannot write the graph of a canvas edit as text. */
+  val unprintableEdit: String =
+    "The viewer did not apply the canvas edit, because the graph could not be written as text."
