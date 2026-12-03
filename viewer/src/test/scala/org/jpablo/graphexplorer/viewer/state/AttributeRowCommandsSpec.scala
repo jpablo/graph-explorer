@@ -12,9 +12,11 @@ import scala.concurrent.ExecutionContext.Implicits.global
 /** The attribute rows of the selection toolbar, of the Diagram panel and of a table cell send source commands (D1).
   *
   * `AttributeFormsSpec` (gx-core) shows that the commands give the same graph as the old write through a lens. These
-  * tests show the viewer side: a row write changes the source, a write on a source with comments gets the rule of
-  * lossy edits (the refusal, the offer "Apply and reformat", one undo step), and a refused command tells the person
-  * why.
+  * tests show the viewer side: a row write changes the source as one undo step, a write on a source with comments
+  * keeps the comments, and a refused command tells the person why.
+  *
+  * A row write gets a text patch (design D2). `AttributeRowPatchesSpec` shows the patches, and the rule of lossy edits
+  * (the refusal, the offer "Apply and reformat") for a row write with no patch.
   */
 class AttributeRowCommandsSpec extends FunSuite with TestHelpers:
 
@@ -68,24 +70,26 @@ class AttributeRowCommandsSpec extends FunSuite with TestHelpers:
             state.history.undo()
             assertEquals(state.sourceText.now(), plain, "one undo did not put back the text")
 
-  /** A row write on a source with comments gets the rule of lossy edits (PR #92). */
-  private def lossy(name: String, id: String)(edit: ViewerState => Unit)(expected: String)(using munit.Location): Unit =
-    test(s"$name: a row write that removes comments is refused, and Apply and reformat applies it as one undo step"):
+  /** A row write on a source with comments gets a text patch (design D2): the comments stay, and there is no offer to
+    * reformat. Before D2, the viewer refused the write, and "Apply and reformat" removed the comments (PR #92).
+    */
+  private def keepsComments(name: String, id: String)(edit: ViewerState => Unit)(expected: String)(using
+      munit.Location
+  ): Unit =
+    test(s"$name: a row write on a source with comments keeps the comments, as one undo step"):
       withGraphvizAsync: graphviz =>
         val errors   = EventBus[String]()
         val messages = collect(errors)
         val state    = ViewerState(ViewTarget.diagram(id), graphviz, errorBus = errors, initialSource = Some(withComments))
         afterMicrotasks:
           assertParsed(state, withComments)
+          state.history.markGesture()
           edit(state)
         .flatMap: _ =>
           afterMicrotasks:
-            assertEquals(state.sourceText.now(), withComments, "the row write replaced the text and dropped its comments")
-            val offer = state.reformatOffer.now()
-            assert(offer.exists(_.message.contains("the comments")), s"the offer does not name the comments: $offer")
-            offer.foreach(_.accept())
             val text = state.sourceText.now()
-            assert(text.contains(expected), s"Apply and reformat did not apply the row write:\n$text")
+            assert(text.startsWith("// a note\n"), s"the row write removed the comments:\n$text")
+            assert(text.contains(expected), s"the row write did not reach the source:\n$text")
             assertEquals(state.reformatOffer.now(), None)
             assertEquals(messages(), Nil)
             state.history.undo()
@@ -93,20 +97,20 @@ class AttributeRowCommandsSpec extends FunSuite with TestHelpers:
 
   // ------------------------------------------------------------ the selection toolbar
 
-  applies("the selection toolbar", "rows-toolbar")(s => write(apiRows(s), "color", "red"))("color=\"red\"")
-  lossy("the selection toolbar", "rows-toolbar-lossy")(s => write(apiRows(s), "color", "red"))("color=\"red\"")
+  applies("the selection toolbar", "rows-toolbar")(s => write(apiRows(s), "color", "red"))("api [color=red]")
+  keepsComments("the selection toolbar", "rows-toolbar-lossy")(s => write(apiRows(s), "color", "red"))("api [color=red]")
 
   // ------------------------------------------------------------ the Diagram panel
 
-  applies("the Diagram panel", "rows-diagram")(s => write(s.diagramAttributesUpdates, "rankdir", "LR"))("rankdir=\"LR\"")
-  lossy("the Diagram panel", "rows-diagram-lossy")(s => write(s.diagramAttributesUpdates, "rankdir", "LR"))(
-    "rankdir=\"LR\""
+  applies("the Diagram panel", "rows-diagram")(s => write(s.diagramAttributesUpdates, "rankdir", "LR"))("rankdir=LR")
+  keepsComments("the Diagram panel", "rows-diagram-lossy")(s => write(s.diagramAttributesUpdates, "rankdir", "LR"))(
+    "rankdir=LR"
   )
 
   // ------------------------------------------------------------ the rows of a table cell
 
   applies("a table cell", "rows-cell")(s => write(cellRows(s), "bgcolor", "red"))("bgcolor=\"red\"")
-  lossy("a table cell", "rows-cell-lossy")(s => write(cellRows(s), "bgcolor", "red"))("bgcolor=\"red\"")
+  keepsComments("a table cell", "rows-cell-lossy")(s => write(cellRows(s), "bgcolor", "red"))("bgcolor=\"red\"")
 
   test("a row write of a cell that is not in the table tells why, and the source stays"):
     // The cell rows read no attribute of a missing cell. Before D1, a write then changed nothing, with no message.

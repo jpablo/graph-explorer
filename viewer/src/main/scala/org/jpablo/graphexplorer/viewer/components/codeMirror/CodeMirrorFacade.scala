@@ -27,9 +27,21 @@ trait Text extends js.Object:
   /** The number of characters in the document. */
   def length: Int = js.native
 
+/** One range of a selection. The cursor is at `head`. */
+@js.native
+trait SelectionRange extends js.Object:
+  def anchor: Int = js.native
+  def head: Int   = js.native
+
+@js.native
+trait EditorSelection extends js.Object:
+  /** The main range of the selection. */
+  def main: SelectionRange = js.native
+
 @js.native
 trait EditorState extends js.Object:
   def doc: Text = js.native
+  def selection: EditorSelection = js.native
 
 @js.native
 trait ReadOnlyFacet extends js.Object:
@@ -71,7 +83,10 @@ trait ChangeSpec extends js.Object:
 
 trait TransactionSpec extends js.Object:
   var effects: js.UndefOr[StateEffect] = js.undefined
-  var changes: js.UndefOr[ChangeSpec]  = js.undefined
+  /** One change, or an array of changes. The positions of each change in an array are positions of the document
+    * before the transaction.
+    */
+  var changes: js.UndefOr[ChangeSpec | js.Array[ChangeSpec]] = js.undefined
   var selection: js.UndefOr[SelectionSpec] = js.undefined
 
 // ---- @codemirror/view ------------------------------------------------------

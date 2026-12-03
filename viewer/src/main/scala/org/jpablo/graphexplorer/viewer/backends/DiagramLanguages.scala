@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.backends
 
-import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExtractor, DotPrinter, Graphviz, GraphvizRenderer}
+import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExtractor, DotPatcher, DotPrinter, Graphviz, GraphvizRenderer}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidExtractor, MermaidPrinter, MermaidRenderer}
 import org.jpablo.graphexplorer.viewer.backends.plantuml.{PlantUmlExtractor, PlantUmlPrinter, PlantUmlRenderer}
 import org.jpablo.graphexplorer.viewer.settings.RendererChoice
@@ -34,6 +34,11 @@ trait DiagramLanguages:
 
   /** The printer that writes a graph as text in the given language. */
   def printer(format: DiagramFormat): Printer
+
+  /** The patcher that writes an attribute edit as a small change of a text in the given language (design D2). None
+    * for a language with no patcher: then each edit uses the [[printer]].
+    */
+  def patcher(format: DiagramFormat): Option[Patcher] = None
 
   /** The renderers that a person can select, in display order. Drives the renderer selector UI. Each one can draw
     * the graph of any diagram. The renderer of a language with no graph (PlantUML) is not in the list.
@@ -78,6 +83,7 @@ trait DiagramLanguages:
   */
 class DefaultDiagramLanguages(graphviz: Graphviz)(using ExecutionContext) extends DiagramLanguages:
   private val dotExtractor      = DotExtractor(graphviz)
+  private val dotPatcher        = DotPatcher(dotExtractor.parseNow)
   private val graphvizRenderer  = GraphvizRenderer(graphviz)
   private val mermaidExtractor  = MermaidExtractor()
   private val mermaidRenderer   = MermaidRenderer()
@@ -96,6 +102,11 @@ class DefaultDiagramLanguages(graphviz: Graphviz)(using ExecutionContext) extend
     case DiagramFormat.DOT      => DotPrinter
     case DiagramFormat.Mermaid  => MermaidPrinter
     case DiagramFormat.PlantUML => PlantUmlPrinter
+
+  // Only DOT has patches now. The statement splice of Mermaid comes later (M.15, question 4).
+  override def patcher(format: DiagramFormat): Option[Patcher] = format match
+    case DiagramFormat.DOT                             => Some(dotPatcher)
+    case DiagramFormat.Mermaid | DiagramFormat.PlantUML => None
 
   // The PlantUML renderer cannot draw a graph, so a person cannot select it (M.17).
   override def renderers: List[Renderer] = List(graphvizRenderer, mermaidRenderer)

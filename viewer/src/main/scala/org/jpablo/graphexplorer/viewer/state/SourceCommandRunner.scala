@@ -67,14 +67,21 @@ trait SourceCommandRunner:
     *
     * The rows read the map `read` of the graph, as they did through a lens. A row write gives a new map, and `edit`
     * gives the commands of the change (see `AttributeForms`). The form runs the commands in one update of the graph.
-    * Thus the edit is one undo step, and the rule for a lossy edit applies to it as to each canvas edit: the viewer
-    * refuses an edit that removes content from the source, with the offer "Apply and reformat". A refused command
-    * changes nothing, and its message goes to the person.
+    * Thus the edit is one undo step. A refused command changes nothing, and its message goes to the person.
+    *
+    * The commands of a form change only the values of attributes. Thus the edit is an attribute edit
+    * (`InternalPhases.asAttributeEdit`): the source gets a text patch (design D2), and only the text of the statements
+    * that the edit touches changes. When the patcher gives no patch, the rule for a lossy edit applies, as to each
+    * canvas edit: the viewer refuses an edit that removes content from the source, with the offer "Apply and
+    * reformat".
     */
   def commandForm(read: ViewerGraph => AttributeUpdates)(
       edit: (ViewerGraph, AttributeUpdates) => Seq[SourceCommand]
   ): Var[AttributeUpdates] =
-    phases.fullGraphV.zoomLazy(read)((graph, next) => runInUpdate(graph, edit(graph, next)))
+    phases.fullGraphV.zoomLazy(read): (graph, next) =>
+      val updated = runInUpdate(graph, edit(graph, next))
+      // The same graph is no edit, and the setter of `fullGraphV` does not run for it.
+      if updated eq graph then updated else phases.asAttributeEdit(updated)
 
   /** The graph after `commands`, in order, for a caller that is inside an update of the graph. A query changes
     * nothing. The first refusal stops the edit: its message goes to the person, and the graph stays as it was.

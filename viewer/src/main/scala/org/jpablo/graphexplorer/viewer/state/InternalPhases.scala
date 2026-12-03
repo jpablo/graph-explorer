@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.state
 import com.raquo.airstream.core.{EventStream, Observer, Signal, Transaction}
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
+import org.jpablo.graphexplorer.gxcore.patch.TextPatch
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguages, RenderOnlyDiagram, RoundTripLoss, UnmodeledContent}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.GroupId
@@ -283,6 +284,14 @@ class InternalPhases(
     */
   private var pendingFollowUp: Option[(ViewerGraph, () => Unit)] = None
 
+  /** The graph of an attribute edit, from [[asAttributeEdit]]. The setter of [[fullGraphV]] takes it, and clears it, at
+    * each call.
+    */
+  private var pendingAttributeEdit: Option[ViewerGraph] = None
+
+  /** The last text patch that the setter of [[fullGraphV]] applied: the text before, the text after, and the patch. */
+  private var lastPatch: Option[(String, String, TextPatch)] = None
+
   // Public interface: fullGraphV as a Var that delegates to the unified state
   val fullGraphV: Var[ViewerGraph] =
     state.zoomLazy((currentState: GraphState) =>
@@ -295,6 +304,8 @@ class InternalPhases(
         // The follow-up of the canvas action of this edit, if the action gave one. Only a refusal for a loss of
         // content keeps it (in the offer to reformat). Each other case drops it.
         val followUp = takeFollowUp(newGraph)
+        // True when the edit came from the attribute rows (see `asAttributeEdit`).
+        val attributeEdit = takeAttributeEdit(newGraph)
         // New source of truth: incoming graph
         // Note: This keeps the current format since the graph was modified in-place
         if !currentState.graphInSync then
@@ -308,7 +319,7 @@ class InternalPhases(
           // state Var as a Failure. Then each later edit fails until a reload. Thus
           // an edit that throws here (for example a graph that the printer cannot
           // write) keeps the current state, and the person gets a message.
-          Try(applyGraphEdit(currentState, newGraph, followUp)) match
+          Try(applyGraphEdit(currentState, newGraph, followUp, attributeEdit)) match
             case Success(next) => next
             case Failure(error) =>
               refuseUnprintable("A graph edit threw in the setter of fullGraphV:", error)
@@ -344,15 +355,47 @@ class InternalPhases(
     pendingFollowUp = None
     stored.collect { case (graph, followUp) if graph eq newGraph => followUp }
 
+  /** Mark `next` as the graph of an attribute edit, and return it: the update function of an attribute row gives its
+    * new graph through this method (`SourceCommandRunner.commandForm`).
+    *
+    * The setter of [[fullGraphV]] then tries a text patch first (design D2): only the text of the statements that the
+    * edit touches changes. When the language has no patcher, or the patcher gives no patch, the setter prints the
+    * whole text, with the rule of lossy edits. Each other graph edit (a group, a record, a gesture on the canvas) uses
+    * the print, as before.
+    *
+    * The setter takes the mark only for the same graph object (`eq`), as for [[withFollowUp]].
+    */
+  def asAttributeEdit(next: ViewerGraph): ViewerGraph =
+    pendingAttributeEdit = Some(next)
+    next
+
+  /** True when the stored mark of [[asAttributeEdit]] is for the graph `newGraph`. Clear the stored mark. */
+  private def takeAttributeEdit(newGraph: ViewerGraph): Boolean =
+    val stored = pendingAttributeEdit
+    pendingAttributeEdit = None
+    stored.exists(_ eq newGraph)
+
+  /** The text patch that changed the text `before` into the text `after`, when the last graph edit was a text patch
+    * with these two texts. The source editor applies this patch in place of a replace of the whole document. Thus the
+    * cursor and the scroll position stay.
+    */
+  def textPatch(before: String, after: String): Option[TextPatch] =
+    lastPatch.collect { case (b, a, patch) if b == before && a == after => patch }
+
   /** The state after a graph edit, when the text and the graph are in sync.
     *
-    * The setter refuses the edit when the diagram is locked. It also refuses
-    * the edit when the print of the graph would remove content from the text
-    * (comments, `strict`, some Mermaid lines). Then the person gets an offer to
-    * apply the edit with the print (see [[ReformatOffer]]). The offer keeps
-    * `followUp`, the follow-up of the canvas action (see [[withFollowUp]]).
+    * The setter refuses the edit when the diagram is locked. An attribute edit (see [[asAttributeEdit]]) then gets a
+    * text patch when the patcher of the language gives one. Else the setter refuses the edit when the print of the
+    * graph would remove content from the text (comments, `strict`, some Mermaid lines). Then the person gets an offer
+    * to apply the edit with the print (see [[ReformatOffer]]). The offer keeps `followUp`, the follow-up of the canvas
+    * action (see [[withFollowUp]]).
     */
-  private def applyGraphEdit(currentState: GraphState, newGraph: ViewerGraph, followUp: Option[() => Unit]): GraphState =
+  private def applyGraphEdit(
+      currentState:  GraphState,
+      newGraph:      ViewerGraph,
+      followUp:      Option[() => Unit],
+      attributeEdit: Boolean
+  ): GraphState =
     if newGraph == currentState.viewerGraph then currentState
     else if sourceLocked() then
       // A locked source does not change, and it gets no offer to reformat.
@@ -360,14 +403,49 @@ class InternalPhases(
       refuse(InternalPhases.lockedCanvasEdit)
       currentState
     else
-      val lost = lostContent(currentState)
-      if lost.nonEmpty then
-        // Keep the text, and tell the person what the edit would remove.
-        val message = InternalPhases.lossyCanvasEdit(lost)
-        simpleLog(s"Refusing a graph edit: $message", logLevel)
-        offerReformat(ReformatOffer(message, () => acceptReformat(currentState, newGraph, followUp)))
-        currentState
-      else reprint(currentState, newGraph)
+      patched(currentState, newGraph, attributeEdit) match
+        case Some(next) =>
+          // A patch removes no content, so the edit applies also when a print would remove content. The follow-up
+          // then waits in `followUp` (see `withFollowUp`), and it runs now, as after "Apply and reformat".
+          followUp.foreach(run => Transaction(_ => run()))
+          next
+        case None =>
+          val lost = lostContent(currentState)
+          if lost.nonEmpty then
+            // Keep the text, and tell the person what the edit would remove.
+            val message = InternalPhases.lossyCanvasEdit(lost)
+            simpleLog(s"Refusing a graph edit: $message", logLevel)
+            offerReformat(ReformatOffer(message, () => acceptReformat(currentState, newGraph, followUp)))
+            currentState
+          else reprint(currentState, newGraph)
+
+  /** The state after an attribute edit with a text patch (design D2). Only the text of the statements that the edit
+    * touches changes. The comments, the order of the statements, the quotes and the spaces stay.
+    *
+    * None when the edit is not an attribute edit, when the language has no patcher, or when the patcher gives no patch
+    * (for example the remove of a value that a node gets from a default). Then the caller prints the whole text.
+    */
+  private def patched(currentState: GraphState, newGraph: ViewerGraph, attributeEdit: Boolean): Option[GraphState] =
+    if !attributeEdit then None
+    else
+      languages.patcher(currentState.format).flatMap: patcher =>
+        patcher.patch(currentState.text, currentState.viewerGraph, newGraph) match
+          case Right(planned) =>
+            lastPatch = Some((currentState.text, planned.text, planned.patch))
+            Some(
+              GraphState(
+                text = planned.text,
+                viewerGraph = newGraph,
+                format = currentState.format,
+                lastOrigin = ChangeOrigin.Graph,
+                // The patched text agrees with the edit: the patcher compared the parse of the patched text with the
+                // edit (law L1), or the edit changes no value that the text has (an empty patch).
+                graphInSync = true
+              )
+            )
+          case Left(fallback) =>
+            simpleLog(s"No text patch for an attribute edit (${fallback.code}): ${fallback.message}", logLevel)
+            None
 
   /** The state with the text that the printer writes for `newGraph`: the whole text is new. */
   private def reprint(currentState: GraphState, newGraph: ViewerGraph): GraphState =
