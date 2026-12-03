@@ -592,7 +592,7 @@ Status: proposed on 2026-12-02, from the answers of the user to question 16. An 
 - A diagram with a notation is a specialized diagram. The schema of the notation names one home language: the language that holds the most of its meaning in its own syntax, so that the overlay stays small. When two languages are equal, the home language is the one that more tools can show.
 - A diagram with no notation is a general diagram. Its language is DOT, the most versatile language at level D (any attribute, clusters, HTML-like tables, ports, several layout engines). The app also supports DOT best today.
 - The home language is a default, not a requirement. A person or an agent can write any language that holds the data of the notation, and `gx` and the app keep that language.
-- "New diagram" makes a general DOT diagram, as today. Each notation gets its own entry, for example "New class diagram", which picks the notation, its default renderer and its home language. `gx` gets the same choice.
+- "Create Diagram" makes a general DOT diagram, as before. Each notation gets its own entry, for example "Create new class diagram", which picks the notation, its default renderer and its home language (see "The entries to make a diagram" below).
 - A diagram can change its notation. For example, the person adds class members to a general DOT diagram. The app then offers a change of the language to the home language of the new notation (question 12 (b)), but it does not force the change.
 
 The first proposal for the home languages:
@@ -607,6 +607,19 @@ The first proposal for the home languages:
 | Type hierarchy, call graph (extracted) | DOT with `notation` and `kind` | their look needs Graphviz (ADR 0006) |
 
 PlantUML can replace Mermaid for a notation later, when the answer to question 14 gives a PlantUML engine.
+
+**The entries to make a diagram.** The person must be able to make a specialized diagram, not only a general one. Before this decision, the library had one button, "Create Diagram", and the palette had one command, "Create new diagram". Both made an empty DOT diagram (`minimalGraphText`).
+
+- "Create Diagram" is a button with a menu. The button makes a general DOT diagram, as before. The menu has one entry for each notation: class diagram, sequence diagram, ER diagram, state diagram.
+- The ⌘K palette has one command for each entry, for example "Create new class diagram". `gx` gets the same choice.
+- Each entry makes a file in the home language of its notation, with a small starter text, for example two classes, one member and one relation. The starter text shows the notation, and it gives the person an element to select.
+- The name of a new diagram gives its kind, for example "Untitled class diagram".
+- An extracted notation (type hierarchy, call graph) has no entry, because it comes from the code through `gx extract`.
+
+The entries come in two steps:
+
+1. **With no hub.** Each entry makes the file and its starter text. Mermaid draws each kind today. Only a flowchart and a state diagram have a graph, so the person edits a class, ER or sequence diagram in the text. This step does not depend on the rest of the design. Status: done in commit `b77a0556` on the branch `claude/reverent-bell-17e12a`, not merged yet. `SpecializedDiagram` (`shared/.../backends/SpecializedDiagram.scala`) holds the notations, their home languages and their starter texts. The web app is checked, and the desktop app is not checked.
+2. **With the hub (M.12).** Each entry also sets the notation. The inspector shows the form of its schema, and the canvas edits work.
 
 **A change of the renderer: four outcomes.**
 
