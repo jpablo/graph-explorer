@@ -491,7 +491,7 @@ object BrowserLibrary extends DiagramLibrary:
       val name    = state.name
       val extractor = languages.extractor(format)
       val displayName =
-        if name.trim.nonEmpty && name != DiagramSnapshot.defaultDiagramName then name
+        if name.trim.nonEmpty && !DiagramSnapshot.isDefaultName(name) then name
         else extractor.extractTitle(state.source).getOrElse(name)
       Some(DiagramCardInfo(format, displayName, extractor.diagramKind(state.source)))
     catch case _: Throwable => None

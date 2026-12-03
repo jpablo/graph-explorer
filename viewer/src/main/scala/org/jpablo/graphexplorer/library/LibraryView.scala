@@ -4,11 +4,11 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
 import org.jpablo.graphexplorer.gxcore.model.DiagramMetadata
 import org.jpablo.graphexplorer.router.{Route, Router}
-import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, PreferencesDialog, RouterCommands}
+import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, Command, PreferencesDialog, RouterCommands}
 import org.jpablo.graphexplorer.viewer.state.ViewerSettings
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
-import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, ConfirmDialog, Dropdown, IconButton, MenuEntry, primary, small}
+import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, ConfirmDialog, Dropdown, IconButton, MenuEntry, SplitButton, small}
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.{MenuOption, Sep}
 import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconRadioGroup, InputBox, InputVariant, SelectBox, SelectVariant, TooltipPos}
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
@@ -516,12 +516,7 @@ private[library] def libraryBody(
         child.maybe <-- tabSignal.map(t => Option.when(t == LibraryTab.Library)(listControls)),
         child.maybe <-- tabSignal.map(t => Option.when(t == LibraryTab.Examples)(examplesControls)),
         // Both tabs have this button: a new diagram is a frequent start from either tab.
-        Button(
-          cls := "h-8",
-          span().plusCircleIcon,
-          "Create Diagram",
-          onClick --> routerCmds.createDiagram.execute()
-        ).primary.small
+        createDiagramButton(routerCmds)
       )
     ),
     // The content of the selected tab. Only this tab is in the page.
@@ -538,6 +533,27 @@ private[library] def libraryBody(
         case LibraryTab.Examples => examplesGrid
     )
   )
+
+/** The Create Diagram button, with a menu at its right side.
+  *
+  * The button makes a general diagram in DOT, as before. The menu makes a specialized diagram in the home language
+  * of its notation, with a starter text (docs/structure-editor/analysis.md, M.13). The ⌘K palette has the same
+  * commands.
+  */
+private def createDiagramButton(routerCmds: RouterCommands) =
+  val entries: Seq[MenuEntry[Command[Any]]] =
+    routerCmds.createSpecializedDiagram.toSeq.map: (diagram, command) =>
+      MenuOption(diagram.label, command, command.description, None)
+  SplitButton(
+    menuTitle = "Create a specialized diagram",
+    entries   = entries,
+    onSelect  = (command: Command[Any]) => command.execute(),
+    menuId    = "create-diagram-menu"
+  )(
+    span().plusCircleIcon,
+    "Create Diagram",
+    onClick --> routerCmds.createDiagram.execute()
+  ).amend(idAttr := "create-diagram")
 
 /** Mount hooks that call `enable` the first time the element scrolls into view,
   * then disconnect. Falls back to eager when IntersectionObserver is absent.
