@@ -15,6 +15,10 @@ enum AlertTone(val cls: String):
 def AlertBox(tone: AlertTone, mods: Mods*) =
   div(role := "alert", cls := s"alert ${tone.cls}", mods)
 
+/** An [[AlertBox]] that puts the message above its buttons on all screen sizes (daisyUI `alert-vertical`). */
+def VerticalAlertBox(tone: AlertTone, mods: Mods*) =
+  AlertBox(tone, cls := "alert-vertical", mods)
+
 /** Corner container for transient notifications: daisyUI `toast` owns the
   * fixed positioning and stacking (bottom-end, above the canvas). */
 def ToastCorner(mods: Mods*) =

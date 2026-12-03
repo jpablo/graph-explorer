@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.state.ViewerState
-import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, primary, tiny}
+import org.jpablo.graphexplorer.viewer.widgets.{AlertTone, Button, VerticalAlertBox, primary, tiny}
 
 /** The choice after the viewer refused a canvas edit, because the edit would remove content from the source (M.15,
   * question 6). The web app and the desktop app show the same choice.
@@ -20,9 +20,9 @@ import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, pri
 def ReformatChoice(state: ViewerState): Modifier[HtmlElement] =
   child.maybe <-- state.reformatOffer.signal.map:
     _.map: offer =>
-      AlertBox(
+      VerticalAlertBox(
         AlertTone.Warning,
-        cls := "reformat-choice alert-vertical max-w-md shadow-lg text-start",
+        cls := "reformat-choice max-w-md shadow-lg text-start",
         span(cls := "whitespace-normal", offer.message),
         div(
           cls := "flex gap-2 justify-self-end",
