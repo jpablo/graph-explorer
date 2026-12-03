@@ -10,7 +10,7 @@ Branch: `claude/structure-editor-design-7b88f5`.
 - `gx` is not a third path. It runs the path of the UI actions (`SourceCommands`, the same printers, the same loss check) on the JVM. Its result reaches an open window through the path of the source editor (a file change, then `replaceDocument`).
 - A property panel on the current lens (D0) is cheap, but each friendly edit then rewrites the file of the person.
 - **First recommendation (part C):** build the inspector (D5) on one edit vocabulary (D1), with a text-patch back end (D2) first for the attribute edits of DOT.
-- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, first in Mermaid and then in PlantUML (M.14). M.15 records the answers about the inspector and the edits. A translation has three actions: Export, Save as, and Change the language in place (M.16).
+- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, first in Mermaid and then in PlantUML (M.14). M.15 records the answers about the inspector and the edits. A translation has three actions: Export, Save as, and Change the language in place (M.16). PlantUML draws in the app with `@plantuml/core`, with no Java and no server (M.17).
 
 ## Terms
 
@@ -477,7 +477,7 @@ Each language needs its own parser with statement ranges in any design, also in 
 - A target says what it needs: a level, the notations that it prints, and the features of each notation (members, multiplicities, notes, styles).
 - A translation gives a loss report: the elements, parts and attributes that the target cannot hold (L7).
 - The renderer menu can list the targets that the model can reach (M.13 gives the four outcomes of a change of the renderer). At level S: the targets that print its notation (PlantUML class, Mermaid class). At level D: each target that draws a graph (Graphviz). The menu marks a target that loses information, and it shows the loss report.
-- A PlantUML renderer needs a PlantUML engine: a JVM jar on the desktop, or a server. A server gets the text of the diagram, so that is a privacy decision. An export to a `.puml` file needs no engine.
+- A PlantUML renderer needs a PlantUML engine: a JVM jar on the desktop, or a server. A server gets the text of the diagram, so that is a privacy decision. An export to a `.puml` file needs no engine. M.17 found a third engine: `@plantuml/core`, the official engine compiled to JavaScript, which runs in the app.
 
 ### M.9 Edits at two levels
 
@@ -608,7 +608,7 @@ The first proposal for the home languages:
 | State diagram | Mermaid `stateDiagram-v2` | the app already reads its graph |
 | Type hierarchy, call graph (extracted) | DOT with `notation` and `kind` | their look needs Graphviz (ADR 0006) |
 
-PlantUML can replace Mermaid for a notation later, when the answer to question 14 gives a PlantUML engine.
+PlantUML can replace Mermaid for a notation later. M.17 gives the engine (`@plantuml/core` in the app), so this is now possible, for example for the component diagram.
 
 **The entries to make a diagram.** The person must be able to make a specialized diagram, not only a general one. Before this decision, the library had one button, "Create Diagram", and the palette had one command, "Create new diagram". Both made an empty DOT diagram (`minimalGraphText`).
 
@@ -668,7 +668,7 @@ Status: proposed on 2026-12-03, from the answer of the user to question 13. It s
 **The decision.**
 
 1. **The class diagram is the first notation.** It tests the most uncertain parts of H2: parts, relation ends and stereotypes. When H2 fits the class diagram, ER and state are smaller cases of it.
-2. **Mermaid first, PlantUML second.** In the spike, Mermaid `classDiagram` comes first, and PlantUML class comes after it. The spike needs a PlantUML parser and a printer, but no PlantUML renderer. Thus question 14 can wait.
+2. **Mermaid first, PlantUML second.** In the spike, Mermaid `classDiagram` comes first, and PlantUML class comes after it. The spike needs a PlantUML parser and a printer, but no PlantUML renderer. Thus question 14 can wait. (M.17 answers it later: the spike can check its printer against the MIT jar of PlantUML.)
 3. **A core subset of each language.** The parsers read classes with members, annotations and stereotypes, the relation kinds with cardinality and labels, namespaces or packages, and notes. A statement outside the subset is an opaque line. The statement splice keeps it, and the hub cannot edit it. When a translation drops it, the loss report names it (L7). Examples: `style`, `click`, `link` and `cssClass` in Mermaid; `skinparam`, `hide` and `show` in PlantUML.
 4. **PlantUML preprocessor lines.** A PlantUML file with preprocessor lines (`!include`, `!define`, `!procedure`) is read-only in the spike. The text of such a file is not the diagram until the preprocessor runs.
 5. **The type hierarchy.** The spike also checks if the type hierarchy fits in the class schema. If it fits, `gx extract` can also print a Mermaid or PlantUML class diagram. L7 then names what does not fit, for example the arrows `instance` and `self-type`.
@@ -753,9 +753,41 @@ Status: proposed on 2026-12-03, from the answer of the user to question 12: (b).
 
 **When.** The three actions need the printers of the hub, so they come after the spike (M.10, step 4). The export to DOT exists today.
 
+### M.17 Decision: a PlantUML renderer in the app, with `@plantuml/core`
+
+Status: proposed on 2026-12-03, from the answer of the user to question 14. The answer is a fourth option, (d), together with (a).
+
+**The new fact.** PlantUML publishes `@plantuml/core` on npm: the official PlantUML engine, compiled to JavaScript with TeaVM. It draws in the browser, with no server, no Java and no Graphviz binary. It has two functions: `render`, and `renderToString`, which gives the SVG as text. From version 1.2026.6, the license is MIT. Earlier versions are GPL-3.0. Graph Explorer uses the Apache 2.0 license, and MIT fits it.
+
+**Facts about the app** (`viewer` at `ae4795a6`).
+
+- The desktop app ships no JVM, and `gx` is a GraalVM native image. Thus a local jar (b) needs Java on the computer of the person.
+- A PlantUML server (c) gets the text of each diagram, so it needs a decision about privacy.
+
+**The decision.**
+
+1. **A PlantUML renderer in the app, with `@plantuml/core` 1.2026.6 or later.** It runs in the web app and in the web view of the desktop app. The text of the diagram stays on the computer.
+2. **An export to `.puml`**, from the printer of the hub (M.16).
+3. **No local jar (b) and no server (c).** The renderer of point 1 does their work with no Java, no server and no question about privacy.
+
+**What this unlocks.**
+
+- PlantUML can be the home language of a notation where it is strongest, for example the component diagram (M.13, M.14).
+- The spike can check its PlantUML printer against the real engine: in JVM tests, with the MIT jar of PlantUML on Maven Central (`net.sourceforge.plantuml:plantuml-mit`), as a test dependency only.
+
+**Checks before the renderer ships.**
+
+- **Size.** `plantuml.js` is 7.2 MB, and `viz-global.js` is 1.4 MB. The app loads them only when it draws a PlantUML diagram. The app bundles them, and it does not load them from a CDN.
+- **A second copy of Viz.js.** The engine needs `viz-global.js` as a classic script, and the app already has `@viz-js/viz` 3.14.0. Check if the engine can use the copy of the app.
+- **Remote includes.** `!include` with a URL can make the engine fetch a file from the network. The renderer blocks it, or it asks the person first.
+- **Speed.** Measure the TeaVM engine on large diagrams.
+- **Selection.** It is not known if the SVG of PlantUML has ids that the app can map to elements. Thus the first version only draws, as the Mermaid sequence renderer does today. Canvas edits come after a check. The interactions of each renderer are a later discussion (M.13).
+
+**Sources.** The README of `@plantuml/core` 1.2026.6 (`https://cdn.jsdelivr.net/npm/@plantuml/core@1.2026.6/README.md`), `https://github.com/plantuml/plantuml-core`, and the license builds on `https://plantuml.com/download`.
+
 ## Questions for you
 
-These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place.
+These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place. M.17 answers question 14: a PlantUML renderer in the app with `@plantuml/core`, and an export to `.puml`.
 
 1. **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
 2. **Answered (M.15): (a), on the focus, with "write to the group" and "write to the kind".** **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
@@ -770,7 +802,7 @@ These decisions are yours. My recommendation is first in each item. Questions 10
 11. **Answered (M.11): (c), an overlay file next to the source, in the native format.** The first answer was (b). The user changed it on 2026-12-02, because a comment has no schema and the complement can become large. **Edits beyond the language of a foreign file.** When the language of the primary file cannot say an edit (a color on one Mermaid message), should the app (a) refuse it with a reason and offer "convert to native", (b) keep the value in the file through the extension point of the language (a DOT attribute, a `gx:` key in the Mermaid front matter, a PlantUML comment), or (c) keep it in a sidecar file next to the source? A file in a repository of another project is a reason for (a): a conversion there changes a file that other people edit.
 12. **Answered (M.16): (b), as three actions: Export, Save as, and Change the language.** **A translation.** Should it (a) make a new diagram file in the target language, or (b) also offer to change the language of the diagram in place?
 13. **Answered (M.14): the class diagram first, in Mermaid and then in PlantUML; then ER, state, component and sequence.** **The first notations and languages.** Is the class diagram (Mermaid and PlantUML) the right first case? Which notations come next: ER, state, component, sequence?
-14. **PlantUML output.** (a) Export to a `.puml` file only. (b) Also a live renderer with a local PlantUML jar on the desktop. (c) Also a PlantUML server, which gets the text of the diagram.
+14. **Answered (M.17): (d), a renderer in the app with `@plantuml/core`, and (a), an export to `.puml`.** **PlantUML output.** (a) Export to a `.puml` file only. (b) Also a live renderer with a local PlantUML jar on the desktop. (c) Also a PlantUML server, which gets the text of the diagram.
 15. **Sequence diagrams.** Are edits of a sequence diagram in scope? It is not a graph: it has an order in time, so it can need its own model (H3).
 16. **Answered (M.13): the home language of the notation, and DOT for a diagram with no notation.** The renderer decides what the person sees, and the file language is storage. **The language of a new diagram.** When the app or `gx` makes a new diagram, which primary file does it get? (a) The native file, when the app makes it, and the language that an agent writes, when an agent writes the text (agents write Mermaid and DOT well, and JSON less well). (b) Always the native file. (c) Always DOT or Mermaid, as today, with a conversion when necessary. The answer to question 11 makes (c) stronger, because the overlay of a foreign file can hold the complement.
 
