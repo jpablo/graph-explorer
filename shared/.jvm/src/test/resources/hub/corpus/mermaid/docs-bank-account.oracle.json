@@ -1,0 +1,85 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "BankAccount",
+      "label": "BankAccount",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "+",
+          "id": "String owner",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+String owner"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "+",
+          "id": "BigDecimal balance",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+BigDecimal balance"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "String someField",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "$",
+          "text": "String someField"
+        }
+      ],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "deposit",
+          "parameters": "amount",
+          "returnType": "bool",
+          "classifier": "",
+          "text": "\\+deposit(amount) : bool"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "withdrawal",
+          "parameters": "amount",
+          "returnType": "int",
+          "classifier": "",
+          "text": "\\+withdrawal(amount) : int"
+        },
+        {
+          "memberType": "method",
+          "visibility": "",
+          "id": "someAbstractMethod",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "*",
+          "text": "someAbstractMethod()"
+        },
+        {
+          "memberType": "method",
+          "visibility": "",
+          "id": "someStaticMethod",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "$",
+          "text": "someStaticMethod()"
+        }
+      ],
+      "parent": null
+    }
+  ],
+  "relations": [],
+  "notes": [],
+  "namespaces": []
+}

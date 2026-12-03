@@ -1,0 +1,8 @@
+@startuml
+left to right direction
+class ViewKeeper
+class SendKeeper
+class BaseKeeper
+ViewKeeper <|-- SendKeeper
+SendKeeper <|-- BaseKeeper
+@enduml

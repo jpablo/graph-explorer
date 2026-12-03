@@ -1,0 +1,39 @@
+This text is before the diagram.
+
+@startuml
+header
+  Draft
+endheader
+footer Page 1
+title
+  A title
+  on two lines
+end title
+caption The caption
+
+entity Invoice {
+  +number : String
+}
+class Ledger extends Base
+class Journal implements Recorder {
+  +post()
+}
+object config {
+  name = "main"
+}
+map Settings {
+  key => value
+}
+Ledger --> Journal
+note on link
+  a note on a link
+end note
+Invoice -- Ledger
+legend right
+  The legend
+endlegend
+@enduml
+
+@startuml
+class Second
+@enduml

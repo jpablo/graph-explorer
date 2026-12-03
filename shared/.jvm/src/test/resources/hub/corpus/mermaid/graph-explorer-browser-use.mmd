@@ -1,0 +1,12 @@
+classDiagram
+    class AgentActor {
+        -BrowserSubsystem browser
+    }
+
+    class BrowserSubsystem {
+        -Arc~BrowserService~ service
+        -Option~BrowserHostGrant~ grant
+    }
+
+    AgentActor "1" *-- "1" BrowserSubsystem : browser
+    BrowserSubsystem "1" o-- "1" BrowserService : service

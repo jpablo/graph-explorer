@@ -1,0 +1,60 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "Singleton",
+      "label": "Singleton",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "instance: Singleton",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-instance: Singleton"
+        }
+      ],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "-",
+          "id": "__init__",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-__init__()"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "getInstance",
+          "parameters": "",
+          "returnType": "Singleton",
+          "classifier": "",
+          "text": "\\+getInstance() : Singleton"
+        }
+      ],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "Singleton",
+      "id2": "Singleton",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "returns same instance"
+    }
+  ],
+  "notes": [],
+  "namespaces": []
+}

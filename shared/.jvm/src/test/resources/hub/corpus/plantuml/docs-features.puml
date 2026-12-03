@@ -1,0 +1,63 @@
+@startuml shop
+' A shop: classes, members, packages and notes.
+title Shop model
+hide empty members
+skinparam classAttributeIconSize 0
+
+package shop.core <<Folder>> {
+  abstract class Product {
+    -id : long
+    #name : String
+    {static} +count : int
+    {abstract} +price() : Money
+    +rename(String newName) : void
+  }
+  enum Currency {
+    EUR
+    USD
+  }
+  package money {
+    class Money<C extends Currency> {
+      +amount : BigDecimal
+      +currency : C
+      --
+      +add(Money<C> other) : Money<C>
+    }
+  }
+}
+
+package shop.orders {
+  class "Order line" as OrderLine {
+    +quantity : int
+  }
+  class Order {
+    +lines : List<OrderLine>
+    {method} +total
+    {field} +notes()
+  }
+  interface Payable
+}
+
+/' The relations, with the multiplicities
+   and the labels. '/
+Order "1" *-- "1..*" OrderLine : contains
+OrderLine "*" --> "1" Product : refers to
+Order ..|> Payable
+Product o-- Money
+Payable ..> Money : uses
+
+note left of Order : An order has at least one line.
+note "Prices are in\nthe currency of the shop." as N1
+N1 .. Money
+note as N2
+  Each product
+  has an id.
+end note
+Product .. N2
+
+together {
+  class Cart
+  class Wishlist
+}
+Cart -- Wishlist
+@enduml

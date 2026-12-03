@@ -1,0 +1,44 @@
+classDiagram
+    direction TB
+    class Module {
+        <<trait>>
+    }
+    class TransparentModule {
+        <<trait>>
+    }
+    class DynamicModule {
+        <<trait>>
+    }
+    class Predict
+    class ChainOfThought
+    class ReAct
+    class RLM
+    class MultiChainComparison
+    class BestOfN
+    class Refine
+    class DynamicPredict
+    class KNNFewShotProgram
+    class EnsembledProgram {
+        <<internal>>
+    }
+    class SimplifyModule {
+        <<example>>
+    }
+    class ScoringModule {
+        <<example>>
+    }
+    Module <|-- TransparentModule
+    Module <|-- DynamicModule
+    Module <|-- Predict
+    Module <|-- ChainOfThought
+    Module <|-- ReAct
+    Module <|-- RLM
+    Module <|-- MultiChainComparison
+    Module <|-- BestOfN
+    Module <|-- Refine
+    DynamicModule <|-- DynamicPredict
+    DynamicModule <|-- KNNFewShotProgram
+    DynamicModule <|-- EnsembledProgram
+    DynamicModule <|-- SimplifyModule
+    DynamicModule <|-- ScoringModule
+    note for TransparentModule "Composition<br/>Identity · AndThen · Both · Tensor<br/><br/>Transformations<br/>Lift · LiftEither · Dimap<br/><br/>Control<br/>Moded · RecoverWith"

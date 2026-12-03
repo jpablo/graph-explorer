@@ -1,0 +1,144 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "ViewerGraph",
+      "label": "ViewerGraph",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "+",
+          "id": "nodes: VectorMap",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+nodes: VectorMap"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "+",
+          "id": "arrows: Map",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+arrows: Map"
+        }
+      ],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "subgraph",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+subgraph()"
+        }
+      ],
+      "parent": null
+    },
+    {
+      "id": "DiagramBackend",
+      "label": "DiagramBackend",
+      "type": "",
+      "annotations": [
+        "trait"
+      ],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "render",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+render()"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "textToGraph",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+textToGraph()"
+        }
+      ],
+      "parent": null
+    },
+    {
+      "id": "GraphvizBackend",
+      "label": "GraphvizBackend",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "MermaidBackend",
+      "label": "MermaidBackend",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "DiagramBackend",
+      "id2": "GraphvizBackend",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "DiagramBackend",
+      "id2": "MermaidBackend",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "GraphvizBackend",
+      "id2": "ViewerGraph",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "MermaidBackend",
+      "id2": "ViewerGraph",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    }
+  ],
+  "notes": [],
+  "namespaces": []
+}

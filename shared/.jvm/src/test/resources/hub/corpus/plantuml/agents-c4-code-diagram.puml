@@ -1,0 +1,19 @@
+@startuml
+title Code Diagram for [Component Name]
+namespace ComponentName {
+    class Class1 {
+        +attribute1 Type
+        +method1() : ReturnType
+    }
+    class Class2 {
+        -privateAttr Type
+        +publicMethod() : void
+    }
+    interface Interface1 {
+        +requiredMethod() : ReturnType
+    }
+}
+
+Class1 ..|> Interface1 : implements
+Class1 --> Class2 : uses
+@enduml

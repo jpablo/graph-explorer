@@ -1,0 +1,22 @@
+@startuml
+left to right direction
+class A
+class B
+class C
+class D
+class E
+class F
+A <|-- B : extends
+C <|.. B
+A *-- D : owns
+A o-- E
+B --> C : calls
+C ..> D
+D -- E
+E .. F
+F <--> A : talks
+B --> D
+C --> E
+F "many" --> "0..1" D
+A -- B : <<friend>>
+@enduml

@@ -1,0 +1,127 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "Shape",
+      "label": "Shape",
+      "type": "",
+      "annotations": [
+        "interface"
+      ],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "noOfVertices",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "noOfVertices"
+        }
+      ],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "",
+          "id": "draw",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "draw()"
+        }
+      ],
+      "parent": null
+    },
+    {
+      "id": "Color",
+      "label": "Color",
+      "type": "",
+      "annotations": [
+        "enumeration"
+      ],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "RED",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "RED"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "BLUE",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "BLUE"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "GREEN",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "GREEN"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "WHITE",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "WHITE"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "BLACK",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "BLACK"
+        }
+      ],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Polygon",
+      "label": "Polygon",
+      "type": "",
+      "annotations": [
+        "Interface"
+      ],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Service",
+      "label": "Service",
+      "type": "",
+      "annotations": [
+        "service"
+      ],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    }
+  ],
+  "relations": [],
+  "notes": [],
+  "namespaces": []
+}

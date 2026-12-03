@@ -1,0 +1,92 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "AgentActor",
+      "label": "AgentActor",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "BrowserSubsystem browser",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-BrowserSubsystem browser"
+        }
+      ],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "BrowserSubsystem",
+      "label": "BrowserSubsystem",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "Arc~BrowserService~ service",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-Arc&lt;BrowserService&gt; service"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "Option~BrowserHostGrant~ grant",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-Option&lt;BrowserHostGrant&gt; grant"
+        }
+      ],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "BrowserService",
+      "label": "BrowserService",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "AgentActor",
+      "id2": "BrowserSubsystem",
+      "type1": 2,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "1",
+      "title2": "1",
+      "title": "browser"
+    },
+    {
+      "id1": "BrowserSubsystem",
+      "id2": "BrowserService",
+      "type1": 0,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "1",
+      "title2": "1",
+      "title": "service"
+    }
+  ],
+  "notes": [],
+  "namespaces": []
+}

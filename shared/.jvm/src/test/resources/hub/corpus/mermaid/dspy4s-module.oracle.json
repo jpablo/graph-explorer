@@ -1,0 +1,408 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "Module",
+      "label": "Module",
+      "type": "",
+      "annotations": [
+        "trait"
+      ],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#F3F4F6",
+        "stroke:#4B5563",
+        "color:#111827",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "TransparentModule",
+      "label": "TransparentModule",
+      "type": "",
+      "annotations": [
+        "trait"
+      ],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#DCFCE7",
+        "stroke:#16A34A",
+        "color:#14532D",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "DynamicModule",
+      "label": "DynamicModule",
+      "type": "",
+      "annotations": [
+        "trait"
+      ],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#FEF3C7",
+        "stroke:#D97706",
+        "color:#78350F",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Predict",
+      "label": "Predict",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#DBEAFE",
+        "stroke:#2563EB",
+        "color:#172554",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "ChainOfThought",
+      "label": "ChainOfThought",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#DBEAFE",
+        "stroke:#2563EB",
+        "color:#172554",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "ReAct",
+      "label": "ReAct",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#DBEAFE",
+        "stroke:#2563EB",
+        "color:#172554",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "RLM",
+      "label": "RLM",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#DBEAFE",
+        "stroke:#2563EB",
+        "color:#172554",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "MultiChainComparison",
+      "label": "MultiChainComparison",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#DBEAFE",
+        "stroke:#2563EB",
+        "color:#172554",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "BestOfN",
+      "label": "BestOfN",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#DBEAFE",
+        "stroke:#2563EB",
+        "color:#172554",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Refine",
+      "label": "Refine",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#DBEAFE",
+        "stroke:#2563EB",
+        "color:#172554",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "DynamicPredict",
+      "label": "DynamicPredict",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#FEF3C7",
+        "stroke:#D97706",
+        "color:#78350F",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "KNNFewShotProgram",
+      "label": "KNNFewShotProgram",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#FEF3C7",
+        "stroke:#D97706",
+        "color:#78350F",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "EnsembledProgram",
+      "label": "EnsembledProgram",
+      "type": "",
+      "annotations": [
+        "internal"
+      ],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#FEF3C7",
+        "stroke:#D97706",
+        "color:#78350F",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "SimplifyModule",
+      "label": "SimplifyModule",
+      "type": "",
+      "annotations": [
+        "example"
+      ],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#FEF3C7",
+        "stroke:#D97706",
+        "color:#78350F",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "ScoringModule",
+      "label": "ScoringModule",
+      "type": "",
+      "annotations": [
+        "example"
+      ],
+      "cssClasses": "default",
+      "styles": [
+        "fill:#FEF3C7",
+        "stroke:#D97706",
+        "color:#78350F",
+        "stroke-width:2px"
+      ],
+      "members": [],
+      "methods": [],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "Module",
+      "id2": "TransparentModule",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "Module",
+      "id2": "DynamicModule",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "Module",
+      "id2": "Predict",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "Module",
+      "id2": "ChainOfThought",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "Module",
+      "id2": "ReAct",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "Module",
+      "id2": "RLM",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "Module",
+      "id2": "MultiChainComparison",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "Module",
+      "id2": "BestOfN",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "Module",
+      "id2": "Refine",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "DynamicModule",
+      "id2": "DynamicPredict",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "DynamicModule",
+      "id2": "KNNFewShotProgram",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "DynamicModule",
+      "id2": "EnsembledProgram",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "DynamicModule",
+      "id2": "SimplifyModule",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "DynamicModule",
+      "id2": "ScoringModule",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    }
+  ],
+  "notes": [
+    {
+      "id": "note0",
+      "class": "TransparentModule",
+      "text": "Composition<br/>Identity · AndThen · Both · Tensor<br/><br/>Transformations<br/>Lift · LiftEither · Dimap<br/><br/>Control<br/>Moded · RecoverWith"
+    }
+  ],
+  "namespaces": []
+}

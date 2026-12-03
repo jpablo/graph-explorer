@@ -1,0 +1,70 @@
+classDiagram
+    direction TB
+
+    class Module {
+        <<trait>>
+    }
+
+    class TransparentModule {
+        <<trait>>
+    }
+    class DynamicModule {
+        <<trait>>
+    }
+
+    class Predict
+    class ChainOfThought
+    class ReAct
+    class RLM
+    class MultiChainComparison
+    class BestOfN
+    class Refine
+
+    class DynamicPredict
+    class KNNFewShotProgram
+    class EnsembledProgram {
+        <<internal>>
+    }
+    class SimplifyModule {
+        <<example>>
+    }
+    class ScoringModule {
+        <<example>>
+    }
+
+    note for TransparentModule "Composition<br/>Identity · AndThen · Both · Tensor<br/><br/>Transformations<br/>Lift · LiftEither · Dimap<br/><br/>Control<br/>Moded · RecoverWith"
+
+    Module <|-- TransparentModule
+    Module <|-- DynamicModule
+
+    Module <|-- Predict
+    Module <|-- ChainOfThought
+    Module <|-- ReAct
+    Module <|-- RLM
+    Module <|-- MultiChainComparison
+    Module <|-- BestOfN
+    Module <|-- Refine
+
+    DynamicModule <|-- DynamicPredict
+    DynamicModule <|-- KNNFewShotProgram
+    DynamicModule <|-- EnsembledProgram
+    DynamicModule <|-- SimplifyModule
+    DynamicModule <|-- ScoringModule
+
+    style Module fill:#F3F4F6,stroke:#4B5563,color:#111827,stroke-width:2px
+
+    style Predict fill:#DBEAFE,stroke:#2563EB,color:#172554,stroke-width:2px
+    style ChainOfThought fill:#DBEAFE,stroke:#2563EB,color:#172554,stroke-width:2px
+    style ReAct fill:#DBEAFE,stroke:#2563EB,color:#172554,stroke-width:2px
+    style RLM fill:#DBEAFE,stroke:#2563EB,color:#172554,stroke-width:2px
+    style MultiChainComparison fill:#DBEAFE,stroke:#2563EB,color:#172554,stroke-width:2px
+    style BestOfN fill:#DBEAFE,stroke:#2563EB,color:#172554,stroke-width:2px
+    style Refine fill:#DBEAFE,stroke:#2563EB,color:#172554,stroke-width:2px
+
+    style TransparentModule fill:#DCFCE7,stroke:#16A34A,color:#14532D,stroke-width:2px
+    style DynamicModule fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:2px
+    style DynamicPredict fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:2px
+    style KNNFewShotProgram fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:2px
+    style EnsembledProgram fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:2px
+    style SimplifyModule fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:2px
+    style ScoringModule fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:2px

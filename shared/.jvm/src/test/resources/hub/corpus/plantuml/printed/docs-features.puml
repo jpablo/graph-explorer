@@ -1,0 +1,51 @@
+@startuml
+title Shop model
+package "shop.core" <<Folder>> {
+  package money {
+    class Money<C extends Currency> {
+      +amount : BigDecimal
+      +currency : C
+      +add(Money<C> other) : Money<C>
+    }
+  }
+  abstract class Product {
+    -id : long
+    #name : String
+    {static} +count : int
+    {abstract} +price() : Money
+    +rename(String newName) : void
+  }
+  enum Currency {
+    EUR
+    USD
+  }
+}
+package "shop.orders" {
+  class "Order line" as OrderLine {
+    +quantity : int
+  }
+  class Order {
+    +lines : List<OrderLine>
+    +total()
+    {field} +notes()
+  }
+  interface Payable
+}
+class Cart
+class Wishlist
+note "An order has at least one line." as note0
+note0 .. Order
+note "Prices are in\nthe currency of the shop." as N1
+N1 .. Money
+note as N2
+  Each product
+  has an id.
+end note
+N2 .. Product
+Order "1" *-- "1..*" OrderLine : contains
+OrderLine "*" --> "1" Product : refers to
+Payable <|.. Order
+Product o-- Money
+Payable ..> Money : uses
+Cart -- Wishlist
+@enduml

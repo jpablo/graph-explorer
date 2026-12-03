@@ -1,0 +1,63 @@
+{
+  "direction": "LR",
+  "title": "",
+  "classes": [
+    {
+      "id": "ViewKeeper",
+      "label": "ViewKeeper",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "SendKeeper",
+      "label": "SendKeeper",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "BaseKeeper",
+      "label": "BaseKeeper",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "ViewKeeper",
+      "id2": "SendKeeper",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "SendKeeper",
+      "id2": "BaseKeeper",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    }
+  ],
+  "notes": [],
+  "namespaces": []
+}

@@ -1,0 +1,11 @@
+@startuml
+class Invoice {
+  +number : String
+}
+class Ledger
+class Journal {
+  +post()
+}
+Ledger --> Journal
+Invoice -- Ledger
+@enduml

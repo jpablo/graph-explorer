@@ -1,0 +1,94 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "Square",
+      "label": "Square",
+      "type": "Shape",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "int id",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "int id"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "List~int~ position",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "List&lt;int&gt; position"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "List~string~ messages",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-List&lt;string&gt; messages"
+        }
+      ],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "",
+          "id": "setPoints",
+          "parameters": "List~int~ points",
+          "returnType": "",
+          "classifier": "",
+          "text": "setPoints(List&lt;int&gt; points)"
+        },
+        {
+          "memberType": "method",
+          "visibility": "",
+          "id": "getPoints",
+          "parameters": "",
+          "returnType": "List~int~",
+          "classifier": "",
+          "text": "getPoints() : List&lt;int&gt;"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "setMessages",
+          "parameters": "List~string~ messages",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+setMessages(List&lt;string&gt; messages)"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "getMessages",
+          "parameters": "",
+          "returnType": "List~string~",
+          "classifier": "",
+          "text": "\\+getMessages() : List&lt;string&gt;"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "getDistanceMatrix",
+          "parameters": "",
+          "returnType": "List~List~int~~",
+          "classifier": "",
+          "text": "\\+getDistanceMatrix() : List&lt;List&lt;int&gt;&gt;"
+        }
+      ],
+      "parent": null
+    }
+  ],
+  "relations": [],
+  "notes": [],
+  "namespaces": []
+}

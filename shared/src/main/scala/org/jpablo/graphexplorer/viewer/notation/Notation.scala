@@ -28,14 +28,114 @@ object Look:
 
   def of(attrs: (String, String)*): Look = Look(VectorMap.from(attrs))
 
+/** The value of a typed attribute of level S (H2, `docs/structure-editor/analysis.md` M.12). */
+enum Value derives CanEqual:
+  case Text(value: String)
+  case Flag(value: Boolean)
+
+  /** The value as the text of a level D attribute. */
+  def text: String = this match
+    case Text(v) => v
+    case Flag(b) => b.toString
+
+/** The type of a typed attribute (H2). */
+enum AttrType derives CanEqual:
+  /** Free text. */
+  case Text
+
+  /** True or false. */
+  case Flag
+
+  /** One value of a fixed list. */
+  case OneOf(values: Seq[String])
+
+  /** True when `v` is a value of this type. */
+  def accepts(v: Value): Boolean = (this, v) match
+    case (Text, Value.Text(_))      => true
+    case (Flag, Value.Flag(_))      => true
+    case (OneOf(vs), Value.Text(s)) => vs.contains(s)
+    case _                          => false
+
+  /** The value that the text `s` of a level D attribute gives, or None when `s` is not a value of this type. */
+  def read(s: String): Option[Value] = this match
+    case Text      => Some(Value.Text(s))
+    case Flag      => s match
+        case "true"  => Some(Value.Flag(true))
+        case "false" => Some(Value.Flag(false))
+        case _       => None
+    case OneOf(vs) => Option.when(vs.contains(s))(Value.Text(s))
+
+/** Where the label of a node shows an attribute, when "lower" makes the label from the parts. */
+enum AttrShow derives CanEqual:
+  /** The label does not show the attribute. */
+  case Hidden
+
+  /** A line above the name, in guillemets, for example `«Service»`. */
+  case Above
+
+  /** In place of the id. */
+  case Name
+
+  /** After the name, in angle brackets, for example `Box<T>`. */
+  case AfterName
+
+/** A typed attribute of a kind, of a part, or of a diagram (H2).
+  *
+  * @param dot
+  *   the level D attribute that holds the value after "lower", for example `taillabel` for the multiplicity at the
+  *   tail of a relation. "Lift" reads the value back from this attribute.
+  * @param show
+  *   where the label shows the value, for a kind with parts.
+  */
+final case class AttrSpec(name: String, tpe: AttrType, meaning: String, dot: String, show: AttrShow) derives CanEqual
+
+object AttrSpec:
+  def apply(name: String, tpe: AttrType, meaning: String): AttrSpec =
+    AttrSpec(name, tpe, meaning, name.toLowerCase, AttrShow.Hidden)
+
+/** The text and the font of one row of a label. A row shows one part, for example one member of a class. */
+final case class Row(text: String, underline: Boolean = false, italic: Boolean = false) derives CanEqual
+
+/** How a part shows as one row of a label, and how "lift" reads the row back.
+  *
+  * `parse(print(attrs)) == Some(attrs)` for each value of the attributes of the part.
+  */
+trait RowFormat:
+  def print(attrs: VectorMap[String, Value]): Row
+  def parse(row: Row): Option[VectorMap[String, Value]]
+
+/** A type of part of a kind, for example a method of a class (H2). "Lower" turns each part into one row of the label
+  * of its node.
+  */
+final case class PartSpec(kind: String, meaning: String, attrs: Seq[AttrSpec], row: RowFormat):
+  def attr(name: String): Option[AttrSpec] = attrs.find(_.name == name)
+
+/** The kinds of node that a relation kind can connect: the kinds at its tail and at its head. */
+final case class Ends(tail: Set[String], head: Set[String]) derives CanEqual
+
 /** The role of one element in a notation, with its exact meaning and its look.
   *
   * @param name
   *   the value of the `kind` attribute, for example `trait`.
   * @param meaning
   *   the exact meaning, for the legend.
+  * @param attrs
+  *   the typed attributes of an element of this kind (H2).
+  * @param parts
+  *   the types of part that an element of this kind can hold, in the order of the label.
+  * @param ends
+  *   for a relation kind: the kinds of node that it connects. None permits each kind.
   */
-final case class Kind(name: String, meaning: String, look: Look)
+final case class Kind(
+    name:    String,
+    meaning: String,
+    look:    Look,
+    attrs:   Seq[AttrSpec] = Seq.empty,
+    parts:   Seq[PartSpec] = Seq.empty,
+    ends:    Option[Ends] = None
+):
+  def attr(name: String): Option[AttrSpec] = attrs.find(_.name == name)
+  def part(kind: String): Option[PartSpec] = parts.find(_.kind == kind)
 
 /** An attribute value that changes the look of an element of any kind, for example `external="true"`. */
 final case class Modifier(attribute: String, value: String, meaning: String, look: Look):
@@ -65,14 +165,17 @@ final case class ElementRules(kinds: Seq[Kind] = Seq.empty, modifiers: Seq[Modif
   *   the value of the graph attribute `notation`, for example `type-hierarchy`.
   * @param graphLook
   *   the graph attributes of the notation, for example `rankdir=BT`.
+  * @param diagramAttrs
+  *   the typed attributes of a diagram of the notation, for example its direction (H2).
   */
 final case class Notation(
-    id:        String,
-    title:     String,
-    graphLook: Look,
-    nodes:     ElementRules,
-    arrows:    ElementRules,
-    groups:    ElementRules
+    id:           String,
+    title:        String,
+    graphLook:    Look,
+    nodes:        ElementRules,
+    arrows:       ElementRules,
+    groups:       ElementRules,
+    diagramAttrs: Seq[AttrSpec] = Seq.empty
 ):
 
   /** The rules for the type of element of `id`. */
@@ -113,7 +216,7 @@ object Notation:
     * `TypeHierarchy.notation` while `TypeHierarchy` was not ready, and it held `null` when code used `TypeHierarchy`
     * before `Notation`.
     */
-  lazy val all: Seq[Notation] = Seq(TypeHierarchy.notation, CallGraph.notation)
+  lazy val all: Seq[Notation] = Seq(TypeHierarchy.notation, CallGraph.notation, ClassDiagram.notation)
 
   def byId(id: String): Option[Notation] = all.find(_.id == id)
 

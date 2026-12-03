@@ -1,0 +1,378 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "classA",
+      "label": "classA",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classB",
+      "label": "classB",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classC",
+      "label": "classC",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classD",
+      "label": "classD",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classE",
+      "label": "classE",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classF",
+      "label": "classF",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classG",
+      "label": "classG",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classH",
+      "label": "classH",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classI",
+      "label": "classI",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classJ",
+      "label": "classJ",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classK",
+      "label": "classK",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classL",
+      "label": "classL",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classM",
+      "label": "classM",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classN",
+      "label": "classN",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classO",
+      "label": "classO",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "classP",
+      "label": "classP",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Animal",
+      "label": "Animal",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Zebra",
+      "label": "Zebra",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "classA",
+      "id2": "classB",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "classC",
+      "id2": "classD",
+      "type1": 2,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "classE",
+      "id2": "classF",
+      "type1": 0,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "classH",
+      "id2": "classG",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "classI",
+      "id2": "classJ",
+      "type1": "none",
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "classL",
+      "id2": "classK",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 1,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "classM",
+      "id2": "classN",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 1,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "classO",
+      "id2": "classP",
+      "type1": "none",
+      "type2": "none",
+      "lineType": 1,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "classP",
+      "id2": "classA",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "Inheritance"
+    },
+    {
+      "id1": "classO",
+      "id2": "classC",
+      "type1": 2,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "Composition"
+    },
+    {
+      "id1": "classN",
+      "id2": "classE",
+      "type1": 0,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "Aggregation"
+    },
+    {
+      "id1": "classG",
+      "id2": "classM",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "Association"
+    },
+    {
+      "id1": "classI",
+      "id2": "classL",
+      "type1": "none",
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "Link(Solid)"
+    },
+    {
+      "id1": "classK",
+      "id2": "classJ",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 1,
+      "title1": "none",
+      "title2": "none",
+      "title": "Dependency"
+    },
+    {
+      "id1": "classH",
+      "id2": "classM",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 1,
+      "title1": "none",
+      "title2": "none",
+      "title": "Realization"
+    },
+    {
+      "id1": "classO",
+      "id2": "classF",
+      "type1": "none",
+      "type2": "none",
+      "lineType": 1,
+      "title1": "none",
+      "title2": "none",
+      "title": "Link(Dashed)"
+    },
+    {
+      "id1": "Animal",
+      "id2": "Zebra",
+      "type1": 1,
+      "type2": 1,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    }
+  ],
+  "notes": [],
+  "namespaces": []
+}

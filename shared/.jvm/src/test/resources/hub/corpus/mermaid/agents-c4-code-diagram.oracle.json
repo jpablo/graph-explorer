@@ -1,0 +1,124 @@
+{
+  "direction": "TB",
+  "title": "Code Diagram for [Component Name]",
+  "classes": [
+    {
+      "id": "Class1",
+      "label": "Class1",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "+",
+          "id": "attribute1 Type",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+attribute1 Type"
+        }
+      ],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "method1",
+          "parameters": "",
+          "returnType": "ReturnType",
+          "classifier": "",
+          "text": "\\+method1() : ReturnType"
+        }
+      ],
+      "parent": "ComponentName"
+    },
+    {
+      "id": "Class2",
+      "label": "Class2",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "privateAttr Type",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-privateAttr Type"
+        }
+      ],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "publicMethod",
+          "parameters": "",
+          "returnType": "void",
+          "classifier": "",
+          "text": "\\+publicMethod() : void"
+        }
+      ],
+      "parent": "ComponentName"
+    },
+    {
+      "id": "Interface1",
+      "label": "Interface1",
+      "type": "",
+      "annotations": [
+        "interface"
+      ],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "requiredMethod",
+          "parameters": "",
+          "returnType": "ReturnType",
+          "classifier": "",
+          "text": "\\+requiredMethod() : ReturnType"
+        }
+      ],
+      "parent": "ComponentName"
+    }
+  ],
+  "relations": [
+    {
+      "id1": "Class1",
+      "id2": "Interface1",
+      "type1": "none",
+      "type2": 1,
+      "lineType": 1,
+      "title1": "none",
+      "title2": "none",
+      "title": "implements"
+    },
+    {
+      "id1": "Class1",
+      "id2": "Class2",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "uses"
+    }
+  ],
+  "notes": [],
+  "namespaces": [
+    {
+      "id": "ComponentName",
+      "classes": [
+        "Class1",
+        "Class2",
+        "Interface1"
+      ]
+    }
+  ]
+}
