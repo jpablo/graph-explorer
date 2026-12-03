@@ -30,6 +30,7 @@ import org.jpablo.graphexplorer.gxcore.extract.{
 }
 import org.jpablo.graphexplorer.gxcore.fs.*
 import org.jpablo.graphexplorer.gxcore.layout.FreeLayout
+import org.jpablo.graphexplorer.gxcore.patch.DotPatches
 import org.jpablo.graphexplorer.gxcore.model.{Board, ContentHash, DiagramLayout, DiagramMetadata, LibraryEntry}
 import org.jpablo.graphexplorer.gxcore.rpc.ChannelError
 import org.jpablo.graphexplorer.gxcore.store.{MetadataError, MetadataMigrationExecutor, MetadataMigrationResult}
@@ -64,7 +65,9 @@ import scala.util.control.NonFatal
   *   - A change command (`set`, `group`, …) writes the file. It writes only
   *     when the file still has the hash that gx read. It refuses a write that
   *     removes comments or `strict`, unless the caller adds `--reformat`. It
-  *     refuses a locked file (`gx lock`).
+  *     refuses a locked file (`gx lock`). `set` on a DOT file writes a small
+  *     text patch when it can (`DotPatches`): the other text stays the same,
+  *     so it removes nothing.
   *   - A metadata command (`hide`, `tag`, …) writes the library entry of the
   *     file, and never the file.
   *   - A desktop command (`open`, `select`, `selection`, `fit`) needs a running
@@ -698,7 +701,7 @@ object Cli:
     else if diagram then
       changeWith(command, args, env): loaded =>
         val written = attributes.map((name, value) => Written(None, name, value))
-        Right(Edited(withDiagramAttributes(loaded.graph, attributes), Vector.empty, Some(written)))
+        Right(Edited(withDiagramAttributes(loaded.graph, attributes), Vector.empty, Some(written), patch = true))
     else
       changeWith(command, args, env): loaded =>
         resolve(elements, loaded.names, env).flatMap: ids =>
@@ -709,7 +712,7 @@ object Cli:
           val written = for id <- ids; (name, value) <- attributes yield Written(Some(id), name, value)
           steps
             .foldLeft[Either[Int, ViewerGraph]](Right(loaded.graph))((graph, step) => graph.flatMap(runSource(_, step, env)))
-            .map(Edited(_, Vector.empty, Some(written)))
+            .map(Edited(_, Vector.empty, Some(written), patch = true))
 
   /** Write the diagram attributes with the lens of the viewer. An empty value
     * removes the attribute. The attributes keep the order of the arguments.
@@ -810,13 +813,15 @@ object Cli:
     *      (`requireUnlocked`). This check comes before step 2, so a locked
     *      file gives the same refusal for each change.
     *   2. Make the change on the graph.
-    *   3. Render the text. If a save of it gives the same text as a save of
+    *   3. Render the text: a text patch of the file for `set` on a DOT file
+    *      (`DotPatches`), else the whole text. If a save of it gives the same text as a save of
     *      the file over itself, write nothing (`LineEnding.sameOnDisk`). The
     *      renderer gives LF, and a save keeps the line endings and the end of
     *      the file (V-04). Thus a check with `==` sees a change on each CRLF
     *      file.
-    *   4. Refuse a write that removes content that the graph does not keep
-    *      (comments, `strict`), unless the caller gives `--reformat`. This
+    *   4. Refuse a write of the whole text that removes content that the
+    *      graph does not keep (comments, `strict`), unless the caller gives
+    *      `--reformat`. A patch removes nothing, so it has no check. This
     *      check comes after step 3, because a change that writes nothing
     *      removes nothing.
     *   5. Write the file only if it still has the hash of step 1. Else stop
@@ -841,23 +846,35 @@ object Cli:
       yield loaded -> result
     edited match
       case Left(code) => code
-      case Right((loaded, Edited(graph, extra, written))) =>
-        val text      = DiagramText.render(graph, loaded.format)
+      case Right((loaded, Edited(graph, extra, written, patch))) =>
+        // A text patch changes only the values of the edit (design D2). Each
+        // other character stays, also the comments, so it needs no
+        // `--reformat`. With no patch, gx prints the whole file again.
+        val planned =
+          if patch && loaded.format == DiagramFormat.DOT then
+            Some(DotPatches.plan(loaded.doc.text, loaded.graph, graph, DiagramText.parse))
+          else None
+        val patched   = planned.flatMap(_.toOption)
+        val text      = patched.fold(DiagramText.render(graph, loaded.format))(_.text)
         lazy val lost = RoundTripLoss.scan(loaded.doc.text, loaded.format)
         // The warnings are known before the write, but gx reports them only
         // after a write (or a change that gives the same text).
         lazy val report = Report(extra, written.map(warningsOf(loaded, graph, text, _, env)))
         if LineEnding.sameOnDisk(loaded.doc.text, text) then
           reportWrite(loaded.path, loaded.doc.hash, changed = false, report, args, env)
-        else if lost.nonEmpty && !args.has("reformat") then
+        else if patched.isEmpty && lost.nonEmpty && !args.has("reformat") then
+          val why = planned.flatMap(_.left.toOption).fold("")(f => s" (gx has no small change for this edit: ${f.message})")
           env.err(
-            s"gx: gx writes the whole file again, and that removes ${UnmodeledContent.listed(lost)} from ${loaded.path}. " +
+            s"gx: gx writes the whole file again$why, and that removes ${UnmodeledContent.listed(lost)} from ${loaded.path}. " +
               "Add --reformat to accept the rewrite, or change the text yourself."
           )
           ExitCode.InvalidPathOrPolicy
         else
           env.beforeWrite(loaded.path)
-          Documents.write(loaded.path, text, loaded.doc.hash) match
+          val result =
+            if patched.isDefined then Documents.writeExact(loaded.path, text, loaded.doc.hash)
+            else Documents.write(loaded.path, text, loaded.doc.hash)
+          result match
             case Left(DocumentError.Conflict(_, expected, actual)) =>
               env.audit.record(AuditEvent.Conflict(loaded.path.toString, expected, actual, "cli"))
               env.err(
@@ -880,12 +897,14 @@ object Cli:
   /** The result of the edit of a change command: the new graph, the extra
     * fields for the output, and the attribute values that the edit wrote.
     * `written` is None for a command that writes no attribute value: its
-    * output has no `warnings` list.
+    * output has no `warnings` list. `patch` is true when gx can write the edit
+    * of a DOT file as a small text patch (`DotPatches`): only `set` now.
     */
   private final case class Edited(
       graph:   ViewerGraph,
       extra:   Vector[(String, String)],
-      written: Option[Vector[Written]] = None
+      written: Option[Vector[Written]] = None,
+      patch:   Boolean = false
   )
 
   /** A written value with no effect, and the name of its element. */

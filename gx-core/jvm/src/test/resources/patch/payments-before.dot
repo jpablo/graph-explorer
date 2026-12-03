@@ -1,0 +1,25 @@
+// Architecture of the payment service
+digraph "Payments" {
+  rankdir=LR;
+  node [shape=box, style=rounded, fontname="Helvetica"];
+
+  /* The front tier */
+  subgraph cluster_front {
+    label="Front";
+    color=blue;
+    node [fillcolor=lightyellow, style="rounded,filled"];
+    web;   // the web app
+    mobile;
+  }
+
+  subgraph cluster_back {
+    label="Back";
+    api [label="API\ngateway"];
+    db  [shape=cylinder];
+  }
+
+  web -> api;
+  mobile -> api [style=dashed];
+  api -> db;
+  graph [labelloc=b];
+}

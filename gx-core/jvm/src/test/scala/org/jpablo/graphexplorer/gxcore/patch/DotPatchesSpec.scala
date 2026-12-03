@@ -1,0 +1,214 @@
+package org.jpablo.graphexplorer.gxcore.patch
+
+import munit.FunSuite
+import org.jpablo.graphexplorer.gxcore.command.{DiagramText, SourceCommand}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementId, GroupId, NodeId}
+
+/** The patch planner on small DOT texts: one test for each kind of patch and each hard case of C.4. */
+class DotPatchesSpec extends FunSuite:
+
+  private def parse(text: String): ViewerGraph =
+    DiagramText.parse(text).fold(e => fail(s"no parse: $e"), identity)
+
+  private def run(text: String, commands: SourceCommand*): Either[Fallback, Planned] =
+    DotPatches.planCommands(text, parse(text), commands, DiagramText.parse)
+
+  private def set(text: String, id: ElementId, key: String, value: String): Either[Fallback, Planned] =
+    run(text, SourceCommand.SetAttribute(Set(id), key, value))
+
+  private def remove(text: String, id: ElementId, key: String): Either[Fallback, Planned] =
+    run(text, SourceCommand.RemoveAttribute(Set(id), key))
+
+  private def arrow(text: String, source: String, target: String): ArrowId =
+    parse(text).arrows.values
+      .find(a => a.source == NodeId(source) && a.target == NodeId(target))
+      .fold(fail(s"no arrow $source -> $target"))(_.id)
+
+  private def patched(result: Either[Fallback, Planned]): String =
+    result.fold(f => fail(s"no patch: $f"), _.text)
+
+  private def assertPatch(result: Either[Fallback, Planned], expected: String)(using munit.Location): Unit =
+    assertNoDiff(patched(result), expected)
+    assertEquals(patched(result), expected)
+
+  private def assertFallback(result: Either[Fallback, Planned], code: String)(using munit.Location): Unit =
+    result match
+      case Left(f)  => assertEquals(f.code, code, f.toString)
+      case Right(p) => fail(s"expected a fallback '$code', got a patch:\n${p.text}")
+
+  private val web = NodeId("web")
+
+  // ------------------------------------------------------------- nodes
+
+  test("a node: change one value"):
+    assertPatch(set("digraph { web [color=blue]; }", web, "color", "red"), "digraph { web [color=red]; }")
+
+  test("a node: a quoted value stays quoted"):
+    assertPatch(set("""digraph { web [color="blue"] }""", web, "color", "red"), """digraph { web [color="red"] }""")
+
+  test("a node: add an attribute to its list"):
+    assertPatch(set("digraph { web [shape=box]; }", web, "color", "red"), "digraph { web [shape=box, color=red]; }")
+
+  test("a node: add a list to its statement, and the comment after it stays"):
+    assertPatch(
+      set("digraph {\n  web;   // the web app\n}", web, "color", "red"),
+      "digraph {\n  web [color=red];   // the web app\n}"
+    )
+
+  test("a node: add an attribute to a list with one attribute on each line"):
+    val before =
+      """digraph {
+        |  web [
+        |    shape=box,
+        |    label="Web"
+        |  ];
+        |}""".stripMargin
+    val after =
+      """digraph {
+        |  web [
+        |    shape=box,
+        |    label="Web",
+        |    color=red
+        |  ];
+        |}""".stripMargin
+    assertPatch(set(before, web, "color", "red"), after)
+
+  test("a node with no statement of its own gets a statement at the end of the root graph"):
+    assertPatch(
+      set("digraph {\n  web -> api;\n}", web, "color", "red"),
+      "digraph {\n  web -> api;\n  web [color=red];\n}"
+    )
+
+  test("a new statement on the line of the last statement: a `;` separates the two statements"):
+    assertPatch(set("digraph G { a -> b }", NodeId("a"), "color", "red"), "digraph G { a -> b; a [color=red]; }")
+
+  test("a new statement on a line of its own follows the file: no `;` when the statements have none"):
+    assertPatch(
+      set("digraph {\n  a -> b\n}", NodeId("a"), "color", "red"),
+      "digraph {\n  a -> b\n  a [color=red]\n}"
+    )
+
+  test("a new group value on a line of its own follows the file too"):
+    assertPatch(
+      set("digraph {\n  subgraph cluster_a {\n    x\n  }\n}", GroupId("a"), "color", "red"),
+      "digraph {\n  subgraph cluster_a {\n    x\n    color=red\n  }\n}"
+    )
+
+  test("a node in a subgraph with no statement of its own: the new statement goes to the root graph"):
+    assertPatch(
+      set("digraph { subgraph cluster_a { web -> api } }", web, "color", "red"),
+      "digraph { subgraph cluster_a { web -> api } web [color=red]; }"
+    )
+
+  test("a node in a node list gets a statement of its own"):
+    assertPatch(
+      set("digraph {\n  web, api [color=blue];\n}", web, "color", "red"),
+      "digraph {\n  web, api [color=blue];\n  web [color=red];\n}"
+    )
+
+  test("a default after the statement of a node does not reach the node, and the other node keeps it"):
+    assertPatch(
+      set("digraph {\n  web;\n  node [color=blue];\n  api;\n}", web, "color", "red"),
+      "digraph {\n  web [color=red];\n  node [color=blue];\n  api;\n}"
+    )
+
+  test("an inherited value: an edit on the node adds an own value"):
+    assertPatch(
+      set("digraph {\n  node [color=blue];\n  web;\n}", web, "color", "red"),
+      "digraph {\n  node [color=blue];\n  web [color=red];\n}"
+    )
+
+  test("a node: remove an attribute"):
+    assertPatch(remove("digraph { web [color=red, shape=box]; }", web, "color"), "digraph { web [shape=box]; }")
+
+  test("a node: remove the last attribute of a list"):
+    assertPatch(remove("digraph { web [shape=box, color=red]; }", web, "color"), "digraph { web [shape=box]; }")
+
+  test("a node: remove the only attribute removes the list"):
+    assertPatch(remove("digraph { web [color=red]; }", web, "color"), "digraph { web; }")
+
+  test("a node: remove an inherited value has no patch"):
+    assertFallback(remove("digraph { node [color=blue]; web; }", web, "color"), "inherited-value")
+
+  test("no change gives the same text (L2)"):
+    val text   = "digraph { web [color=red]; }"
+    val result = set(text, web, "color", "red")
+    assertEquals(result.map(_.patch), Right(TextPatch.empty))
+    assertEquals(patched(result), text)
+
+  test("style: the patch writes the one style string, and the text agrees with the model edit"):
+    val text   = "digraph { web [style=rounded]; }"
+    val result = set(text, web, "fillcolor", "yellow")
+    val after  = patched(result)
+    assert(after.startsWith("digraph { web ["), after)
+    assert(after.contains("fillcolor=yellow"), after)
+
+  // ------------------------------------------------------------- arrows
+
+  test("an arrow: change one value"):
+    val text = "digraph { a -> b [color=blue]; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "color", "red"), "digraph { a -> b [color=red]; }")
+
+  test("an arrow: add a list"):
+    val text = "digraph { a -> b; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "color", "red"), "digraph { a -> b [color=red]; }")
+
+  test("an arrow in a statement with more than two ends: the statement splits"):
+    val text = "digraph { a -> b -> c [color=gray]; }"
+    assertPatch(
+      set(text, arrow(text, "b", "c"), "color", "red"),
+      "digraph { a -> b [color=gray]; b -> c [color=red]; }"
+    )
+
+  test("an arrow in a statement with a subgraph end has no patch"):
+    val text = "digraph { a -> {b c} }"
+    assertFallback(set(text, arrow(text, "a", "b"), "color", "red"), "shared-statement")
+
+  test("an arrow: set style adds it to the list"):
+    val text = "digraph { a -> b [label=\"go\", weight=2]; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "style", "dashed"), "digraph { a -> b [label=\"go\", weight=2, style=dashed]; }")
+
+  test("an arrow: set style under an edge default"):
+    val text = "digraph {\n  edge [color=gray, arrowhead=vee];\n  a -> b [label=\"go\", weight=2];\n}"
+    assertPatch(
+      set(text, arrow(text, "a", "b"), "style", "dashed"),
+      "digraph {\n  edge [color=gray, arrowhead=vee];\n  a -> b [label=\"go\", weight=2, style=dashed];\n}"
+    )
+
+  test("an arrow: remove an attribute"):
+    val text = "digraph { a -> b [color=blue, style=dashed]; }"
+    assertPatch(remove(text, arrow(text, "a", "b"), "color"), "digraph { a -> b [style=dashed]; }")
+
+  // ------------------------------------------------------------- groups
+
+  test("a group: change one value"):
+    assertPatch(
+      set("""digraph { subgraph cluster_a { label="A"; x } }""", GroupId("a"), "label", "B"),
+      """digraph { subgraph cluster_a { label="B"; x } }"""
+    )
+
+  test("a group: a new value goes at the end of the body"):
+    assertPatch(
+      set("digraph {\n  subgraph cluster_a {\n    x;\n  }\n}", GroupId("a"), "color", "red"),
+      "digraph {\n  subgraph cluster_a {\n    x;\n    color=red;\n  }\n}"
+    )
+
+  test("a group: a value that a later inner group inherits stays, and the new value goes after the inner group"):
+    assertPatch(
+      set("""digraph { subgraph cluster_a { label="A"; subgraph cluster_b { b } } }""", GroupId("a"), "label", "Z"),
+      """digraph { subgraph cluster_a { label="A"; subgraph cluster_b { b } label=Z; } }"""
+    )
+
+  // ------------------------------------------------------------- other
+
+  test("a Mermaid text has no patch"):
+    assertFallback(set("flowchart LR\n  web --> api\n", web, "fillcolor", "red"), "not-dot")
+
+  test("only attribute edits have a patch"):
+    assertFallback(run("digraph { web }", SourceCommand.ResetAttributes(Set(web))), "not-attribute-edit")
+
+  test("the A.5 example keeps its comments: one statement changes"):
+    val text   = scala.io.Source.fromResource("patch/payments-before.dot").mkString
+    val result = set(text, web, "color", "red")
+    assertEquals(patched(result), text.replace("    web;   // the web app", "    web [color=red];   // the web app"))
