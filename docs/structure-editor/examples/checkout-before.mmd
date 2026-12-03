@@ -1,0 +1,14 @@
+---
+title: Checkout
+---
+flowchart LR
+  %% the entry
+  A[Cart] --> B{Paid?}
+  B -->|yes| C([Ship])
+  B -->|no| D[Retry]
+  subgraph back [Back office]
+    C
+    D
+  end
+  classDef warn fill:#fdd,stroke:#c00
+  class D warn
