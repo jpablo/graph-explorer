@@ -1,0 +1,111 @@
+{
+  "direction": "RL",
+  "title": "",
+  "classes": [
+    {
+      "id": "Student",
+      "label": "Student",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "idCard : IdCard",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-idCard : IdCard"
+        }
+      ],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "IdCard",
+      "label": "IdCard",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "id : int",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-id : int"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "name : string",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-name : string"
+        }
+      ],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Bike",
+      "label": "Bike",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "id : int",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-id : int"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "name : string",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-name : string"
+        }
+      ],
+      "methods": [],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "IdCard",
+      "id2": "Student",
+      "type1": 0,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "1",
+      "title2": "1",
+      "title": "carries"
+    },
+    {
+      "id1": "Bike",
+      "id2": "Student",
+      "type1": 0,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "1",
+      "title2": "1",
+      "title": "rides"
+    }
+  ],
+  "notes": [],
+  "namespaces": []
+}

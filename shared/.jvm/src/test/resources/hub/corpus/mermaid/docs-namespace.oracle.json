@@ -1,0 +1,69 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "Triangle",
+      "label": "Triangle",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": "BaseShapes"
+    },
+    {
+      "id": "Rectangle",
+      "label": "Rectangle",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "double width",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "double width"
+        },
+        {
+          "memberType": "attribute",
+          "visibility": "",
+          "id": "double height",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "double height"
+        }
+      ],
+      "methods": [],
+      "parent": "BaseShapes"
+    }
+  ],
+  "relations": [
+    {
+      "id1": "Triangle",
+      "id2": "Rectangle",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    }
+  ],
+  "notes": [],
+  "namespaces": [
+    {
+      "id": "BaseShapes",
+      "classes": [
+        "Triangle",
+        "Rectangle"
+      ]
+    }
+  ]
+}

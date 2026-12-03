@@ -1,0 +1,181 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "Subject",
+      "label": "Subject",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "attach",
+          "parameters": "Observer",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+attach(Observer)"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "detach",
+          "parameters": "Observer",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+detach(Observer)"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "notify",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+notify()"
+        }
+      ],
+      "parent": null
+    },
+    {
+      "id": "Observer",
+      "label": "Observer",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "update",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+update()"
+        }
+      ],
+      "parent": null
+    },
+    {
+      "id": "ConcreteSubject",
+      "label": "ConcreteSubject",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "state",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-state"
+        }
+      ],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "getState",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+getState()"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "setState",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+setState()"
+        }
+      ],
+      "parent": null
+    },
+    {
+      "id": "ConcreteObserver",
+      "label": "ConcreteObserver",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [
+        {
+          "memberType": "attribute",
+          "visibility": "-",
+          "id": "subject",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\-subject"
+        }
+      ],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "update",
+          "parameters": "",
+          "returnType": "",
+          "classifier": "",
+          "text": "\\+update()"
+        }
+      ],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "Subject",
+      "id2": "ConcreteSubject",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "Observer",
+      "id2": "ConcreteObserver",
+      "type1": 1,
+      "type2": "none",
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "ConcreteSubject",
+      "id2": "Observer",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "notifies"
+    },
+    {
+      "id1": "ConcreteObserver",
+      "id2": "ConcreteSubject",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "observes"
+    }
+  ],
+  "notes": [],
+  "namespaces": []
+}

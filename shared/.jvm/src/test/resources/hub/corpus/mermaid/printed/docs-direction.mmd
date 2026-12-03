@@ -1,0 +1,15 @@
+classDiagram
+    direction RL
+    class Student {
+        -idCard : IdCard
+    }
+    class IdCard {
+        -id : int
+        -name : string
+    }
+    class Bike {
+        -id : int
+        -name : string
+    }
+    IdCard "1" o-- "1" Student : carries
+    Bike "1" o-- "1" Student : rides

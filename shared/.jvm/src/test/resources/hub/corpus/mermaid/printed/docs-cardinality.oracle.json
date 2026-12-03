@@ -1,0 +1,106 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "Customer",
+      "label": "Customer",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Ticket",
+      "label": "Ticket",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Student",
+      "label": "Student",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Course",
+      "label": "Course",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Galaxy",
+      "label": "Galaxy",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Star",
+      "label": "Star",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "Customer",
+      "id2": "Ticket",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "1",
+      "title2": "*",
+      "title": ""
+    },
+    {
+      "id1": "Student",
+      "id2": "Course",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "1",
+      "title2": "1..*",
+      "title": ""
+    },
+    {
+      "id1": "Galaxy",
+      "id2": "Star",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "many",
+      "title": "Contains"
+    }
+  ],
+  "notes": [],
+  "namespaces": []
+}

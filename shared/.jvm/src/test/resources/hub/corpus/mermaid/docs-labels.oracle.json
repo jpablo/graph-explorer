@@ -1,0 +1,74 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "Animal",
+      "label": "Animal with a label",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Car",
+      "label": "Car with *! symbols",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Animal Class!",
+      "label": "Animal Class!",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Car Class",
+      "label": "Car Class",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "Animal",
+      "id2": "Car",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    },
+    {
+      "id1": "Animal Class!",
+      "id2": "Car Class",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    }
+  ],
+  "notes": [],
+  "namespaces": []
+}

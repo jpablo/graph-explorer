@@ -1,0 +1,153 @@
+{
+  "direction": "TB",
+  "title": "Module Structure for [Component Name]",
+  "classes": [
+    {
+      "id": "validators",
+      "label": "validators",
+      "type": "",
+      "annotations": [
+        "module"
+      ],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "validateInput",
+          "parameters": "data",
+          "returnType": "Result~Data, Error~",
+          "classifier": "",
+          "text": "\\+validateInput(data) : Result&lt;Data, Error&gt;"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "validateSchema",
+          "parameters": "schema, data",
+          "returnType": "bool",
+          "classifier": "",
+          "text": "\\+validateSchema(schema, data) : bool"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "sanitize",
+          "parameters": "input",
+          "returnType": "string",
+          "classifier": "",
+          "text": "\\+sanitize(input) : string"
+        }
+      ],
+      "parent": "DataProcessing"
+    },
+    {
+      "id": "transformers",
+      "label": "transformers",
+      "type": "",
+      "annotations": [
+        "module"
+      ],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "parseJSON",
+          "parameters": "raw",
+          "returnType": "Record",
+          "classifier": "",
+          "text": "\\+parseJSON(raw) : Record"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "normalize",
+          "parameters": "data",
+          "returnType": "NormalizedData",
+          "classifier": "",
+          "text": "\\+normalize(data) : NormalizedData"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "aggregate",
+          "parameters": "items",
+          "returnType": "Summary",
+          "classifier": "",
+          "text": "\\+aggregate(items) : Summary"
+        }
+      ],
+      "parent": "DataProcessing"
+    },
+    {
+      "id": "io",
+      "label": "io",
+      "type": "",
+      "annotations": [
+        "module"
+      ],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "readFile",
+          "parameters": "path",
+          "returnType": "string",
+          "classifier": "",
+          "text": "\\+readFile(path) : string"
+        },
+        {
+          "memberType": "method",
+          "visibility": "+",
+          "id": "writeFile",
+          "parameters": "path, content",
+          "returnType": "void",
+          "classifier": "",
+          "text": "\\+writeFile(path, content) : void"
+        }
+      ],
+      "parent": "DataProcessing"
+    }
+  ],
+  "relations": [
+    {
+      "id1": "transformers",
+      "id2": "validators",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "uses"
+    },
+    {
+      "id1": "transformers",
+      "id2": "io",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": "reads from"
+    }
+  ],
+  "notes": [],
+  "namespaces": [
+    {
+      "id": "DataProcessing",
+      "classes": [
+        "validators",
+        "transformers",
+        "io"
+      ]
+    }
+  ]
+}

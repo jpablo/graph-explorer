@@ -1,0 +1,18 @@
+classDiagram
+    classA <|-- classB
+    classC *-- classD
+    classE o-- classF
+    classG <-- classH
+    classI -- classJ
+    classK <.. classL
+    classM <|.. classN
+    classO .. classP
+    classA --|> classP : Inheritance
+    classC --* classO : Composition
+    classE --o classN : Aggregation
+    classG --> classM : Association
+    classI -- classL : Link(Solid)
+    classK ..> classJ : Dependency
+    classM ..|> classH : Realization
+    classO .. classF : Link(Dashed)
+    Animal <|--|> Zebra

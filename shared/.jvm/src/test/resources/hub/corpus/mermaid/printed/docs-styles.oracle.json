@@ -1,0 +1,53 @@
+{
+  "direction": "TB",
+  "title": "",
+  "classes": [
+    {
+      "id": "Animal",
+      "label": "Animal",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default someclass",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "Shape",
+      "label": "Shape",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    },
+    {
+      "id": "foo",
+      "label": "foo",
+      "type": "",
+      "annotations": [],
+      "cssClasses": "default",
+      "styles": [],
+      "members": [],
+      "methods": [],
+      "parent": null
+    }
+  ],
+  "relations": [
+    {
+      "id1": "Animal",
+      "id2": "Shape",
+      "type1": "none",
+      "type2": 3,
+      "lineType": 0,
+      "title1": "none",
+      "title2": "none",
+      "title": ""
+    }
+  ],
+  "notes": [],
+  "namespaces": []
+}

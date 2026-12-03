@@ -1,0 +1,26 @@
+---
+title: Module Structure for [Component Name]
+---
+classDiagram
+    namespace DataProcessing {
+        class validators {
+            <<module>>
+            +validateInput(data) Result~Data, Error~
+            +validateSchema(schema, data) bool
+            +sanitize(input) string
+        }
+        class transformers {
+            <<module>>
+            +parseJSON(raw) Record
+            +normalize(data) NormalizedData
+            +aggregate(items) Summary
+        }
+        class io {
+            <<module>>
+            +readFile(path) string
+            +writeFile(path, content) void
+        }
+    }
+
+    transformers --> validators : uses
+    transformers --> io : reads from

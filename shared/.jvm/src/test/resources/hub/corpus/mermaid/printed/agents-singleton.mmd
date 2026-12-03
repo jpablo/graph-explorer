@@ -1,0 +1,7 @@
+classDiagram
+    class Singleton {
+        -instance: Singleton
+        -__init__()
+        +getInstance() Singleton
+    }
+    Singleton --> Singleton : returns same instance
