@@ -17,11 +17,10 @@ import org.jpablo.graphexplorer.viewer.notation.{Legend, LookValues, Notation}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ClientSize.Normal
 import org.jpablo.graphexplorer.viewer.state.mouseActions.{AddNewArrowOps, ArrowEndpoint, ExtendSelectionOps, MouseActionVar, MoveArrowEndpointOps}
-import org.jpablo.graphexplorer.gxcore.command.SourceCommand
+import org.jpablo.graphexplorer.gxcore.command.{AttributeForms, SourceCommand}
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint, LibraryEntry}
 import org.jpablo.graphexplorer.viewer.settings
 import org.jpablo.graphexplorer.viewer.settings.{Contexts, Drawing}
-import org.jpablo.graphexplorer.zoomLens
 import org.scalajs.dom.svg.SVG
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -955,8 +954,9 @@ case class ViewerState(
     elementAttributesUpdates(ElementIds.from(elementId)).set:
       AttributeUpdates.of(Label -> TextUtils.escape(label))
 
+  /** The rows of the Diagram panel: the graph attributes. A write sends the diagram commands (D1). */
   def diagramAttributesUpdates: Var[AttributeUpdates] =
-    phases.fullGraphV.zoomLens(AttributesOps.diagramAttributesUpdates)
+    commandForm(AttributesOps.diagramAttributesUpdates.get)(AttributeForms.diagram)
 
   /** A collapsed group renders as a proxy NODE carrying the group's id string,
     * so a click on the box selects `NodeId(g)` — but the element that actually
@@ -1037,8 +1037,11 @@ case class ViewerState(
   def isGroupCollapsed(groupId: GroupId): Signal[Boolean] =
     metadata.collapsedGroups.signal.map(_.contains(groupId))
 
+  /** The rows of the selection toolbar for the elements `elementIds`. A write sends `ChangeAttributes` (D1). */
   def elementAttributesUpdates(elementIds: ElementIds): Var[AttributeUpdates] =
-    phases.fullGraphV.zoomLens(AttributesOps.elementAttributesUpdates(editTargets(elementIds)))
+    val targets = editTargets(elementIds)
+    commandForm(AttributesOps.elementAttributesUpdates(targets).get): (graph, next) =>
+      AttributeForms.elements(graph, targets.ids.toSet, next)
 
   /** The values that the notation of the diagram gives to the elements `elementIds` (ADR 0006). The panels show them
     * where the source has no value. They read the same elements as [[elementAttributesUpdates]].

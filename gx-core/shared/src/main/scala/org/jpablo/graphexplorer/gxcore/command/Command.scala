@@ -1,7 +1,8 @@
 package org.jpablo.graphexplorer.gxcore.command
 
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.graph.RankPlacement
-import org.jpablo.graphexplorer.viewer.models.{ElementId, GroupId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttrValueWithStatus, ElementId, GroupId, NodeId}
 
 /** Which kind of thing an operation is *about* (D7.2).
   *
@@ -46,6 +47,24 @@ enum SourceCommand derives CanEqual:
   /** Mutations. */
   case SetAttribute(targets: Set[ElementId], attribute: String, value: String)
   case RemoveAttribute(targets: Set[ElementId], attribute: String)
+
+  /** Several attribute changes on `targets`, as one edit (D1). The attribute rows of the selection toolbar send it.
+    * A row can change more than one attribute, for example the Mermaid Shape row (the shape, the kept Mermaid name
+    * and the corners). These changes must go to the elements together, in one write.
+    */
+  case ChangeAttributes(targets: Set[ElementId], changes: Vector[AttributeChange])
+
+  /** An attribute of the diagram: a graph attribute such as `rankdir` or `label`, as `gx set --diagram` writes it.
+    * `html`: the value is an HTML-like label (`<...>` in DOT), not a string.
+    */
+  case SetDiagramAttribute(attribute: String, value: String, html: Boolean = false)
+  case RemoveDiagramAttribute(attribute: String)
+
+  /** An attribute of one cell of the HTML-like table label of `node`. `cell` is the path of the cell in the table:
+    * the row, then the cell in the row, from 0. An empty value removes the attribute, as the cell rows do.
+    */
+  case SetCellAttribute(node: NodeId, cell: List[Int], attribute: String, value: String)
+  case RemoveCellAttribute(node: NodeId, cell: List[Int], attribute: String)
   case ResetAttributes(targets: Set[ElementId])
   case Group(targets: Set[ElementId], label: String)
   case Ungroup(targets: Set[ElementId])
@@ -83,6 +102,11 @@ object SourceCommand:
   def nameOf(command: SourceCommand): String = command match
     case SetAttribute(_, _, _)           => "set-attribute"
     case RemoveAttribute(_, _)           => "remove-attribute"
+    case ChangeAttributes(_, _)          => "change-attributes"
+    case SetDiagramAttribute(_, _, _)    => "set-diagram-attribute"
+    case RemoveDiagramAttribute(_)       => "remove-diagram-attribute"
+    case SetCellAttribute(_, _, _, _)    => "set-cell-attribute"
+    case RemoveCellAttribute(_, _, _)    => "remove-cell-attribute"
     case ResetAttributes(_)              => "reset-attributes"
     case Group(_, _)                     => "group"
     case Ungroup(_)                      => "ungroup"
@@ -102,3 +126,28 @@ object SourceCommand:
     case GetAttributes(_)                => "get-attributes"
 
   val tier: Tier = Tier.Source
+
+/** One change of one attribute (D1): a new value, or no value. A form sends one change for each row that it changed.
+  */
+enum AttributeChange derives CanEqual:
+  /** `html`: the value is an HTML-like label (`<...>` in DOT), not a string. */
+  case Put(attribute: String, value: String, html: Boolean = false)
+  case Remove(attribute: String)
+
+  def attribute: String
+
+  /** The change as the status of a row of the attribute panels. */
+  def status: AttrValueWithStatus = this match
+    case Put(_, value, html) => AttrStatus.Single(AttributeChange.attrValue(value, html))
+    case Remove(_)           => AttrStatus.Missing
+
+object AttributeChange:
+
+  /** The change that gives `attribute` the value `value`. */
+  def put(attribute: String, value: AttrValue): AttributeChange = value.value match
+    case text: String => Put(attribute, text)
+    case eq: AttrEq   => Put(attribute, eq.value, eq.html)
+
+  /** The value of the model for a value of a command. */
+  def attrValue(value: String, html: Boolean): AttrValue =
+    if html then AttrValue(AttrEq(value, html = true)) else AttrValue(value)

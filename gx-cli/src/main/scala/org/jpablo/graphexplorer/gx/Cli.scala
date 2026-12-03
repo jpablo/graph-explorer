@@ -35,23 +35,12 @@ import org.jpablo.graphexplorer.gxcore.model.{Board, ContentHash, DiagramLayout,
 import org.jpablo.graphexplorer.gxcore.rpc.ChannelError
 import org.jpablo.graphexplorer.gxcore.store.{MetadataError, MetadataMigrationExecutor, MetadataMigrationResult}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, RoundTripLoss, UnmodeledContent}
-import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, Label, Layout, Name}
-import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.settings.{Drawer, Drawing, Fix, Language, NoEffect, Written, WrittenEffects}
-import org.jpablo.graphexplorer.viewer.models.{
-  ArrowId,
-  AttrStatus,
-  AttributeId,
-  AttributeUpdates,
-  ElementId,
-  GroupId,
-  NodeId,
-  ViewerGroup
-}
+import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementId, GroupId, NodeId, ViewerGroup}
 
 import java.nio.file.{Files, Path}
-import scala.collection.immutable.VectorMap
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
 import scala.util.control.NonFatal
@@ -699,9 +688,14 @@ object Cli:
     else if dropped.nonEmpty then
       usage(command, s"gx cannot write ${dropped.mkString(", ")}: its DOT writer leaves it out of the file", env)
     else if diagram then
+      // The diagram commands use the lens of the Diagram panel of the viewer. An empty value removes the attribute.
+      // The attributes keep the order of the arguments.
       changeWith(command, args, env): loaded =>
+        val steps = attributes.map: (name, value) =>
+          if value.isEmpty then SourceCommand.RemoveDiagramAttribute(name)
+          else SourceCommand.SetDiagramAttribute(name, value)
         val written = attributes.map((name, value) => Written(None, name, value))
-        Right(Edited(withDiagramAttributes(loaded.graph, attributes), Vector.empty, Some(written), patch = true))
+        runSteps(loaded.graph, steps, env).map(Edited(_, Vector.empty, Some(written), patch = true))
     else
       changeWith(command, args, env): loaded =>
         resolve(elements, loaded.names, env).flatMap: ids =>
@@ -710,19 +704,11 @@ object Cli:
             if value.isEmpty then SourceCommand.RemoveAttribute(targets, name)
             else SourceCommand.SetAttribute(targets, name, value)
           val written = for id <- ids; (name, value) <- attributes yield Written(Some(id), name, value)
-          steps
-            .foldLeft[Either[Int, ViewerGraph]](Right(loaded.graph))((graph, step) => graph.flatMap(runSource(_, step, env)))
-            .map(Edited(_, Vector.empty, Some(written), patch = true))
+          runSteps(loaded.graph, steps, env).map(Edited(_, Vector.empty, Some(written), patch = true))
 
-  /** Write the diagram attributes with the lens of the viewer. An empty value
-    * removes the attribute. The attributes keep the order of the arguments.
-    */
-  private def withDiagramAttributes(graph: ViewerGraph, attributes: Seq[(String, String)]): ViewerGraph =
-    val updates = AttributeUpdates(
-      VectorMap.from(attributes.map: (name, value) =>
-        AttributeId(name) -> (if value.isEmpty then AttrStatus.Missing else AttrStatus.Single(AttrValue(value))))
-    )
-    AttributesOps.diagramAttributesUpdates.update(graph, updates)
+  /** The graph after `steps`, in order. The first refused step stops the change. */
+  private def runSteps(graph: ViewerGraph, steps: Seq[SourceCommand], env: CliEnv): Either[Int, ViewerGraph] =
+    steps.foldLeft[Either[Int, ViewerGraph]](Right(graph))((current, step) => current.flatMap(runSource(_, step, env)))
 
   private def reset(command: Command, args: Args, env: CliEnv): Int =
     withElements(command, args, env): (loaded, ids) =>

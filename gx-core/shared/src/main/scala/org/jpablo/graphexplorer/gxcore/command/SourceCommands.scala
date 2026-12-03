@@ -1,8 +1,10 @@
 package org.jpablo.graphexplorer.gxcore.command
 
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.*
+
+import scala.collection.immutable.VectorMap
 
 /** The result of a source command.
   *
@@ -63,6 +65,9 @@ object SourceCommands:
     val named: Set[ElementId] = command match
       case SourceCommand.SetAttribute(targets, _, _)                => targets
       case SourceCommand.RemoveAttribute(targets, _)                => targets
+      case SourceCommand.ChangeAttributes(targets, _)               => targets
+      case SourceCommand.SetCellAttribute(node, _, _, _)            => Set(node)
+      case SourceCommand.RemoveCellAttribute(node, _, _)            => Set(node)
       case SourceCommand.ResetAttributes(targets)                   => targets
       case SourceCommand.Group(targets, _)                          => targets
       case SourceCommand.Ungroup(targets)                           => targets
@@ -77,7 +82,8 @@ object SourceCommands:
       case SourceCommand.CombineIntoTable(nodes, _)                 => nodes.toSet.map(identity[ElementId])
       case SourceCommand.SplitTable(node)                           => Set(node)
       case SourceCommand.GetAttributes(targets)                     => targets
-      case SourceCommand.ListNodes | SourceCommand.ListArrows | SourceCommand.ListGroups =>
+      case SourceCommand.ListNodes | SourceCommand.ListArrows | SourceCommand.ListGroups |
+          SourceCommand.SetDiagramAttribute(_, _, _) | SourceCommand.RemoveDiagramAttribute(_) =>
         Set.empty
 
     val missing = named.filterNot(exists(graph, _))
@@ -108,6 +114,24 @@ object SourceCommands:
       case SourceCommand.RemoveAttribute(targets, attribute) =>
         val updates = AttributeUpdates.remove(Set(AttributeId(attribute)))
         Right(SourceResult.Updated(graph.updateAttributes(ElementIds(targets), updates)))
+
+      case SourceCommand.ChangeAttributes(targets, changes) =>
+        val repeated = changes.groupBy(_.attribute).collect { case (name, all) if all.size > 1 => name }.toVector.sorted
+        if repeated.nonEmpty then
+          Left(CommandError.BadArgument(command.name, s"the changes name ${repeated.mkString(", ")} more than once"))
+        else Right(SourceResult.Updated(graph.updateAttributes(ElementIds(targets), updatesOf(changes))))
+
+      case SourceCommand.SetDiagramAttribute(attribute, value, html) =>
+        Right(SourceResult.Updated(diagram(graph, AttributeChange.Put(attribute, value, html))))
+
+      case SourceCommand.RemoveDiagramAttribute(attribute) =>
+        Right(SourceResult.Updated(diagram(graph, AttributeChange.Remove(attribute))))
+
+      case SourceCommand.SetCellAttribute(node, path, attribute, value) =>
+        cell(graph, command, node, path, AttributeChange.Put(attribute, value))
+
+      case SourceCommand.RemoveCellAttribute(node, path, attribute) =>
+        cell(graph, command, node, path, AttributeChange.Remove(attribute))
 
       case SourceCommand.ResetAttributes(targets) =>
         Right(SourceResult.Updated(graph.resetAttributes(ElementIds(targets))))
@@ -226,6 +250,31 @@ object SourceCommands:
                 )
             )
           )
+        )
+
+  /** The updates of `changes`, in their order. */
+  private def updatesOf(changes: Seq[AttributeChange]): AttributeUpdates =
+    AttributeUpdates(VectorMap.from(changes.map(c => AttributeId(c.attribute) -> c.status)))
+
+  /** The graph with `change` on the graph attributes: the lens of the Diagram panel. */
+  private def diagram(graph: ViewerGraph, change: AttributeChange): ViewerGraph =
+    AttributesOps.diagramAttributesUpdates.update(graph, updatesOf(Vector(change)))
+
+  /** The graph with `change` on the cell at `path` of the table of `node`, with the rules of the cell rows. */
+  private def cell(
+      graph:   ViewerGraph,
+      command: SourceCommand,
+      node:    NodeId,
+      path:    List[Int],
+      change:  AttributeChange
+  ): Either[CommandError, SourceResult] =
+    graph
+      .updateCellAttributes(node, path, updatesOf(Vector(change)))
+      .map(SourceResult.Updated(_))
+      .toRight:
+        CommandError.NotApplicable(
+          command.name,
+          s"${ElementRef.render(node)} has no cell ${path.mkString("[", ", ", "]")} in an HTML-like table label"
         )
 
   private def listing(entries: Vector[(NodeId, Option[String])]): ujson.Arr =

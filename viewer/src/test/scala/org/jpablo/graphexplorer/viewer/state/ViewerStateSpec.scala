@@ -178,7 +178,7 @@ class ViewerStateSpec extends FunSuite with TestHelpers:
         assert(svgBefore.isDefined, "DOT should produce an SVG")
         val svgHtmlBefore = svgBefore.get.svg.ref.outerHTML
 
-        // Change fill color via the toolbar path (zoomLens on fullGraphV)
+        // Change fill color via the toolbar path (the command form on fullGraphV)
         val toolbarVar = viewerState.elementAttributesUpdates(ElementIds.from(nodeA))
         toolbarVar.update(_ + (FillColor.attrId -> AttrStatus.Single(AttrValue("red"))))
 
@@ -315,7 +315,7 @@ class ViewerStateSpec extends FunSuite with TestHelpers:
           // Record emission count before the edit
           val countBefore = svgEmissions.now()
 
-          // Change fill color via the toolbar path (zoomLens on fullGraphV)
+          // Change fill color via the toolbar path (the command form on fullGraphV)
           val toolbarVar = viewerState.elementAttributesUpdates(ElementIds.from(NodeId("B")))
           val currentUpdates = toolbarVar.now()
           toolbarVar.set(currentUpdates + (FillColor.attrId -> AttrStatus.Single(AttrValue("#fb2c36"))))
