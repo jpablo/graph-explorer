@@ -221,6 +221,12 @@ object ViewerGroup:
   ) =
     ViewerGroup(groupId, defaultGroupAttributes ++ attributes)
 
+  /** A group with only the given attributes. The DOT reader uses it: a subgraph keeps only its own values, and the
+    * values that it does not set come from its parent.
+    */
+  def groupNoDefaults(groupId: GroupId, attributes: Attributes = Attributes.empty) =
+    ViewerGroup(groupId, attributes)
+
   def empty(groupId: GroupId) = ViewerGroup(groupId)
 
   def groupWithId(groupId: GroupId) =

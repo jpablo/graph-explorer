@@ -108,8 +108,14 @@ def viewerGraphElementsToText(
     attrs.toList
   }
 
-  // Helper to collect attributes from ViewerGroup directly
-  def collectClusterAttributes(group: ViewerGroup, excludeKeys: Set[String] = Set.empty): List[(String, String)] = {
+  // Helper to collect attributes from ViewerGroup directly.
+  // `inherited` has the graph attribute values that the subgraph gets from its parent: cgraph copies them when it
+  // makes the subgraph.
+  def collectClusterAttributes(
+      group:       ViewerGroup,
+      inherited:   Map[String, String],
+      excludeKeys: Set[String] = Set.empty
+  ): List[(String, String)] = {
     val attrs          = ListBuffer[(String, String)]()
     // `name` is the source name of the subgraph. It goes after the
     // `subgraph` keyword, and it is not an attribute of the subgraph.
@@ -117,10 +123,12 @@ def viewerGraphElementsToText(
 
     attrs ++= layoutId(s"group:${group.id.value}")
 
-    // Function to check if an attribute is a default value that shouldn't be included
+    // A default value (for example `labelloc=t`) is not written when the subgraph inherits no different value. A
+    // group from the DOT reader has only its own values, thus its `labelloc=t` can stop an inherited `labelloc=b`.
     def isDefaultValue(key: String, value: String): Boolean = {
       import org.jpablo.graphexplorer.viewer.models.ViewerGroup.defaultGroupAttributes
-      defaultGroupAttributes.values.get(AttributeId(key)).exists(_.toString == value)
+      defaultGroupAttributes.values.get(AttributeId(key)).exists(_.toString == value) &&
+        inherited.get(key).forall(v => v.isEmpty || v == value)
     }
 
     // Process attributes directly from ViewerGroup
@@ -128,7 +136,7 @@ def viewerGraphElementsToText(
       val key   = attrId.value
       val value = attrValue.toString
       if (!allExcludeKeys.contains(key) && !isReplacedByLayoutId(key)) {
-        // Special handling for label attribute to prevent inheritance
+        // A group has a label only when it sets one. An empty label is also written: it stops the inherited label.
         if (key == "label" && !excludeKeys.contains("label")) {
           attrs += key -> value
         } else if (key == "cluster") {
@@ -257,12 +265,30 @@ def viewerGraphElementsToText(
     }
   }
 
-  // Graph attributes (name/directed are handled specially), then default node/edge attributes
-  emitAttrStatement(
-    "graph",
+  // The graph attributes with a place among the child subgraphs of a scope (see AttributePlaces). A statement goes
+  // before the first child subgraph with a `_gvid` at or above its place. `rest` gives the statements after the last
+  // child subgraph.
+  final class PlacedAttributes(attrs: List[(String, String)], places: Map[AttributeId, Int]):
+    private var pending = attrs
+
+    def before(childOrder: Double): List[(String, String)] =
+      val (due, later) = pending.partition: (key, _) =>
+        places.get(AttributeId(key)).exists(place => place != AttributePlaces.AfterAll && place <= childOrder)
+      pending = later
+      due
+
+    def rest(): List[(String, String)] =
+      val all = pending
+      pending = Nil
+      all
+
+  // Graph attributes (name/directed are handled specially), then default node/edge attributes.
+  // A root attribute with a place goes between the subgraphs (see below).
+  val (rootPlaced, rootUnplaced) =
     collectGraphAttributes(elements.graphAttributes, Set("name", "directed"))
       .filterNot((key, value) => isDefaultEmptyLabel(key, value, default = ""))
-  )
+      .partition((key, _) => elements.attributePlaces.root.contains(AttributeId(key)))
+  emitAttrStatement("graph", rootUnplaced)
   emitAttrStatement("node", collectGraphAttributes(elements.defaultNodeAttributes))
   emitAttrStatement("edge", collectGraphAttributes(elements.defaultArrowAttributes))
 
@@ -316,8 +342,26 @@ def viewerGraphElementsToText(
   // One name for each subgraph, and no two subgraphs with one name.
   val subgraphNames = dotSubgraphNames(elements.groups.values)
 
-  // Helper to process clusters recursively with proper nesting (using ViewerGraphElements directly)
-  def processCluster(groupId: GroupId, level: Int, processedGroups: scala.collection.mutable.Set[GroupId]): Unit = {
+  // A `graph [...]` statement inside a subgraph at the given nesting level.
+  def emitClusterGraphStatement(attrs: List[(String, String)], level: Int): Unit = {
+    if (attrs.nonEmpty) {
+      // Use multi-line formatting for clusters with multiple attributes or nested subgraphs
+      val attrFormatting = if (hasNestedSubgraphs || hasComplexHtmlLabels || attrs.length > 1)
+        formatAttributesMultiLine(attrs, level, attrs.length > 1)
+      else
+        formatAttributes(attrs)
+      lines += s"${padding(level)}graph$attrFormatting;"
+    }
+  }
+
+  // Helper to process clusters recursively with proper nesting (using ViewerGraphElements directly).
+  // `inherited` has the graph attribute values that the parent scope gives to this subgraph.
+  def processCluster(
+      groupId:         GroupId,
+      level:           Int,
+      processedGroups: scala.collection.mutable.Set[GroupId],
+      inherited:       Map[String, String]
+  ): Unit = {
     if (processedGroups.contains(groupId)) return
     processedGroups += groupId
 
@@ -325,15 +369,14 @@ def viewerGraphElementsToText(
 
     lines += s"""${padding(level)}subgraph ${quoted(subgraphNames(groupId))} {"""
 
-    val clusterAttrs = collectClusterAttributes(group)
-    if (clusterAttrs.nonEmpty) {
-      // Use multi-line formatting for clusters with multiple attributes or nested subgraphs
-      val attrFormatting = if (hasNestedSubgraphs || hasComplexHtmlLabels || clusterAttrs.length > 1)
-        formatAttributesMultiLine(clusterAttrs, level + 1, clusterAttrs.length > 1)
-      else
-        formatAttributes(clusterAttrs)
-      lines += s"${padding(level + 1)}graph$attrFormatting;"
-    }
+    // An attribute with a place goes between the nested subgraphs, as in the source (see AttributePlaces).
+    // `values` has the values that a nested subgraph inherits at this point of the text.
+    val groupPlaces        = elements.attributePlaces.groups.getOrElse(groupId, Map.empty)
+    val (placed, unplaced) =
+      collectClusterAttributes(group, inherited).partition((key, _) => groupPlaces.contains(AttributeId(key)))
+    val pending            = PlacedAttributes(placed, groupPlaces)
+    var values             = inherited ++ unplaced
+    emitClusterGraphStatement(unplaced, level + 1)
 
     // Process nested subgraphs first (groups that are members of this group).
     // memberships is an unordered Map — sort by the groups' _gvid so nested
@@ -343,8 +386,14 @@ def viewerGraphElementsToText(
       .getOrElse(groupId, Nil)
       .sortBy(childGroupId => gvidOrder(elements.groups(childGroupId).attributes))
       .foreach { childGroupId =>
-        processCluster(childGroupId, level + 1, processedGroups)
+        if (!processedGroups.contains(childGroupId)) {
+          val due = pending.before(gvidOrder(elements.groups(childGroupId).attributes))
+          emitClusterGraphStatement(due, level + 1)
+          values = values ++ due
+          processCluster(childGroupId, level + 1, processedGroups, values)
+        }
       }
+    emitClusterGraphStatement(pending.rest(), level + 1)
 
     // Add nodes that belong to this cluster, sorted by _gvid to preserve original order
     nodesByParent
@@ -380,18 +429,28 @@ def viewerGraphElementsToText(
   def inGvidOrder(groupIds: Iterable[GroupId]): List[GroupId] =
     groupIds.toList.sortBy(groupId => gvidOrder(elements.groups(groupId).attributes))
 
-  inGvidOrder(topLevelGroups).foreach { groupId =>
-    processCluster(groupId, 1, processedGroups)
-  }
+  // Write one top-level group. Before it, write the root attributes with a
+  // place at or below its `_gvid` (see AttributePlaces).
+  val rootPending = PlacedAttributes(rootPlaced, elements.attributePlaces.root)
+  var rootValues  = rootUnplaced.toMap
+  def processTopLevel(groupId: GroupId): Unit =
+    if !processedGroups.contains(groupId) then
+      val due = rootPending.before(gvidOrder(elements.groups(groupId).attributes))
+      emitAttrStatement("graph", due)
+      rootValues = rootValues ++ due
+      processCluster(groupId, 1, processedGroups, rootValues)
+
+  inGvidOrder(topLevelGroups).foreach(processTopLevel)
 
   // A group whose parent is not written is not top level, and no written group
   // holds it: its parent does not exist, or the memberships make a cycle. Write
   // each such group at the top level, as the Mermaid writer does. Without this
   // step, the group and its members went away from the text. This pass visits
   // each group, because processCluster does nothing for a group that it wrote.
-  inGvidOrder(elements.groups.keys).foreach { groupId =>
-    processCluster(groupId, 1, processedGroups)
-  }
+  inGvidOrder(elements.groups.keys).foreach(processTopLevel)
+
+  // The root attributes with a place after the last subgraph.
+  emitAttrStatement("graph", rootPending.rest())
 
   // Add standalone nodes: each node that no cluster wrote. A node whose group
   // does not exist is one of them.

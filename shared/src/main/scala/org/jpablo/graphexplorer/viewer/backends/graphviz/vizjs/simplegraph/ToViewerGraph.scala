@@ -81,8 +81,8 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{
   Vertices,
   Width
 }
-import org.jpablo.graphexplorer.viewer.graph.{RankPlacement, ViewerGraph, VizViewerGraphElements}
-import org.jpablo.graphexplorer.viewer.models.GroupId
+import org.jpablo.graphexplorer.viewer.graph.{AttributePlaces, RankPlacement, ViewerGraph, VizViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.models.{AttributeId, Attributes, GroupId}
 
 import scala.collection.immutable.VectorMap
 import scala.collection.mutable
@@ -99,6 +99,108 @@ def dotSubgraphIds(simpleGraph: SimpleGraph): Vector[(SimpleGraphCluster, GroupI
     .collect { case SimpleGraphObject.Cluster(c) => c }
     .sortBy(_._gvid)
   subgraphs.zip(GroupId.fromDotNames(subgraphs.map(_.name)))
+
+/** The keys that take no part in the inheritance of graph attributes: the structure of a subgraph, and the keys that
+  * the reader of a subgraph does not copy (`layout` and `rankdir` apply only to the root, see
+  * `toAttributesFromCluster`).
+  */
+private val notInherited: Set[AttributeId] =
+  Set(GvId.attrId, Name.attrId, Cluster.attrId, Layout.attrId, Rankdir.attrId)
+
+/** Graph attribute values by key. An absent key has the value "", as in cgraph. */
+private type GraphValues = Map[AttributeId, String]
+
+private def graphValues(attrs: Attributes): GraphValues =
+  attrs.values.iterator.collect { case (key, value) if !notInherited(key) => key -> value.toString }.toMap
+
+/** The own graph values of each subgraph, and the place of each own graph attribute statement.
+  *
+  * cgraph copies the graph attributes of a parent into a subgraph when the parser makes the subgraph. The structure
+  * JSON gives the effective values of each subgraph, with the inherited values. This function finds the values that a
+  * subgraph sets, and the place of each statement among the child subgraphs of its scope (see [[AttributePlaces]]).
+  *
+  * The walk starts at the root. For a scope S with the effective values E, the inherited values B (all "" for the
+  * root), and the child subgraphs C_1..C_n in `_gvid` order:
+  *   - The own values of S are the values of E that are not equal to B.
+  *   - The statement of an own key goes at the place p (0..n) that gives the fewest children with an effective value
+  *     that is not equal to the inherited value. A child before p inherits B, and a child at or after p inherits E. A
+  *     tie goes to the smallest p. Only a place p > 0 is recorded.
+  *   - Each child inherits the values of S at its place, and the walk continues into the child.
+  *
+  * @param rootValues
+  *   the effective graph values of the root
+  * @param subgraphs
+  *   each subgraph with the id of its group, in `_gvid` order
+  * @param effective
+  *   the effective graph values of each group
+  * @return
+  *   the own values of each group that the walk found, and the places
+  */
+private def ownGraphValues(
+    rootValues: GraphValues,
+    subgraphs:  Vector[(SimpleGraphCluster, GroupId)],
+    effective:  Map[GroupId, GraphValues]
+): (Map[GroupId, GraphValues], AttributePlaces) =
+  def valueOf(values: GraphValues, key: AttributeId): String = values.getOrElse(key, "")
+
+  val nested = subgraphs.iterator.flatMap(_._1.subgraphs.getOrElse(Nil)).toSet
+  val byGvid = subgraphs.groupBy(_._1._gvid)
+  def childrenOf(cluster: SimpleGraphCluster): Vector[(SimpleGraphCluster, GroupId)] =
+    cluster.subgraphs.getOrElse(Nil).distinct.sorted.toVector.flatMap(byGvid.getOrElse(_, Vector.empty))
+
+  val own         = mutable.Map[GroupId, GraphValues]()
+  val groupPlaces = mutable.Map[GroupId, Map[AttributeId, Int]]()
+  var rootPlaces  = Map.empty[AttributeId, Int]
+
+  // The place p (0..n) of the statement of `key` among the children: the place with the fewest changed children.
+  def placeIndex(key: AttributeId, values: GraphValues, inherited: GraphValues, children: Vector[GraphValues]): Int =
+    val before = valueOf(inherited, key)
+    val after  = valueOf(values, key)
+    val costs = children.scanLeft(children.count(child => valueOf(child, key) != after)): (cost, child) =>
+      val value = valueOf(child, key)
+      cost + (if value != before then 1 else 0) - (if value != after then 1 else 0)
+    costs.indices.minBy(costs)
+
+  def walk(
+      scope:     Option[GroupId],
+      values:    GraphValues,
+      inherited: GraphValues,
+      children:  Vector[(SimpleGraphCluster, GroupId)]
+  ): Unit =
+    val keys        = values.keySet ++ inherited.keySet
+    val ownValues   = keys.iterator.filter(k => valueOf(values, k) != valueOf(inherited, k)).map(k => k -> valueOf(values, k)).toMap
+    val childValues = children.map((_, id) => effective.getOrElse(id, Map.empty))
+    val index       = ownValues.keys.map(k => k -> placeIndex(k, values, inherited, childValues)).toMap
+    val places = index.collect:
+      case (key, p) if p > 0 => key -> (if p == children.size then AttributePlaces.AfterAll else children(p)._1._gvid)
+    scope match
+      case None     => rootPlaces = places
+      case Some(id) =>
+        own(id) = ownValues
+        if places.nonEmpty then groupPlaces(id) = places
+    // The `own` check stops a walk around a cycle in malformed input.
+    children.iterator.zipWithIndex.foreach:
+      case ((child, id), i) if !own.contains(id) =>
+        val childInherited = keys.iterator.map: k =>
+          k -> (if index.get(k).exists(i < _) then valueOf(inherited, k) else valueOf(values, k))
+        walk(Some(id), childValues(i), childInherited.toMap, childrenOf(child))
+      case _ => ()
+
+  walk(None, rootValues, Map.empty, subgraphs.filterNot((cluster, _) => nested(cluster._gvid)))
+  (own.toMap, AttributePlaces(rootPlaces, groupPlaces.toMap))
+
+/** The attributes of a group from the DOT reader: `_gvid`, `name` and the own values in the order of `effective`, then
+  * the cluster flag. An own value that `effective` does not have is "": the subgraph removes an inherited value. With
+  * no own values (the walk did not find the subgraph), the group keeps all its effective values.
+  */
+private def ownAttributes(effective: Attributes, own: Option[GraphValues]): Attributes =
+  own.fold(effective): values =>
+    val kept = effective.values.filter: (key, _) =>
+      key.value != Cluster.attrId.value && (notInherited(key) || values.contains(key))
+    val resets = values.toVector.filterNot((key, _) => effective.contains(key)).sortBy(_._1.value)
+    Attributes.fromOrdered(
+      kept ++ resets.map((key, value) => key -> AttrValue(value)) ++ effective.get(Cluster.attrId).map(Cluster.attrId -> _)
+    )
 
 def toViewerGraph(simpleGraph: SimpleGraph): ViewerGraph =
   // simpleGraph has no defaults
@@ -379,23 +481,30 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
 
   // Build group memberships from cluster data
   val membershipsBuilder = mutable.Map[GroupMemberId, GroupId]()
-  val groupsBuilder      = mutable.Map[GroupId, ViewerGroup]()
 
-  // Build groups first
-  rawClusters.foreach { case (groupId, (attrs, nodeGvids, edgeGvids, wasCluster)) =>
-    // Ensure cluster attribute is set appropriately:
-    // - If already present, preserve it
-    // - If missing and was originally a cluster, set to "true"
-    // - If missing and was not originally a cluster, set to "false"
-    val updatedAttrs = if attrs.values.contains(Cluster.attrId) then {
-      attrs
-    } else {
-      val defaultValue  = if wasCluster then "true" else "false"
-      val updatedValues = attrs.values + (Cluster.attrId -> AttrValue(defaultValue))
-      Attributes(updatedValues)
-    }
-    groupsBuilder(groupId) = ViewerGroup.group(groupId, updatedAttrs)
-  }
+  // The effective attributes of each subgraph (with the inherited values), and the cluster attribute:
+  // - If already present, preserve it
+  // - If missing and was originally a cluster, set to "true"
+  // - If missing and was not originally a cluster, set to "false"
+  // The cluster attribute goes last. The writer always writes it, thus a second read must put it at the same place.
+  val effectiveAttrs: Map[GroupId, Attributes] =
+    rawClusters.iterator.map { case (groupId, (attrs, _, _, wasCluster)) =>
+      val clusterFlag = attrs.get(Cluster.attrId).getOrElse(AttrValue(if wasCluster then "true" else "false"))
+      groupId -> Attributes(attrs.values - Cluster.attrId + (Cluster.attrId -> clusterFlag))
+    }.toMap
+
+  // Extract graph attributes
+  // No exclusions needed: name/directed/objects/edges are SimpleGraph structure, and
+  // toAttributesFromGraph never emits them in the first place.
+  val graphAttrs = toAttributesFromGraph(simpleGraph)
+
+  // A group keeps only its own values, with no defaults. An inherited value stays in the parent, thus a reprint
+  // writes it one time, and an edit of the parent value gets to the subgraph (decision M.15, question 3).
+  val (ownValues, attributePlaces) =
+    ownGraphValues(graphValues(graphAttrs), subgraphIds, effectiveAttrs.view.mapValues(graphValues).toMap)
+  val groupsBuilder: Map[GroupId, ViewerGroup] =
+    effectiveAttrs.map: (groupId, attrs) =>
+      groupId -> ViewerGroup.groupNoDefaults(groupId, ownAttributes(attrs, ownValues.get(groupId)))
 
   // Cluster indexes, built once: by GroupId (each subgraph has its own id) and
   // by _gvid.
@@ -434,14 +543,16 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
     }
     owners
 
-  // For each node, find the most specific (innermost) cluster it belongs to
+  // For each node, find the most specific (innermost) cluster it belongs to.
+  // `rank` and `cluster` come from the effective values: a nested subgraph that inherits `rank=same` is a rank
+  // subgraph too.
   val rankMembers = subgraphIds.collect {
-    case (cluster, groupId) if RankPlacement.fromRank(groupsBuilder(groupId).attributes.getAs(Rank)).nonEmpty =>
+    case (cluster, groupId) if RankPlacement.fromRank(effectiveAttrs(groupId).getAs(Rank)).nonEmpty =>
       groupId -> cluster.nodes.getOrElse(Nil).iterator.flatMap(gvidToNodeId.get).map(NodeId(_)).toSet
   }.toMap
   val layoutOnly = rankMembers.keySet.filter: id =>
     val cluster = clusterByGroupId(id)
-    !groupsBuilder(id).attributes.get(Cluster).exists(_.isTrue) &&
+    !effectiveAttrs(id).get(Cluster).exists(_.isTrue) &&
     cluster.edges.forall(_.isEmpty) && cluster.subgraphs.forall(_.isEmpty)
   val nodeToCluster = innermostOwners(_._2, _.nodes.getOrElse(Nil), id => !layoutOnly.contains(id))
 
@@ -509,17 +620,13 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
 
   val finalNodes = finalNodesBuilder.result()
 
-  // Extract graph attributes
-  // No exclusions needed: name/directed/objects/edges are SimpleGraph structure, and
-  // toAttributesFromGraph never emits them in the first place.
-  val graphAttrs = toAttributesFromGraph(simpleGraph)
-
   VizViewerGraphElements(
     nodes = finalNodes,
     arrows = arrows,
     memberships = VectorMap.from(membershipsBuilder),
     arrowMemberships = arrowMembershipsMap,
-    groups = groupsBuilder.toMap,
+    groups = groupsBuilder,
     graphAttributes = graphAttrs,
-    rankMembers = rankMembers
+    rankMembers = rankMembers,
+    attributePlaces = attributePlaces
   )

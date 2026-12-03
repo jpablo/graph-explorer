@@ -157,6 +157,8 @@ class InternalPhasesSpec extends FunSuite with TestHelpers:
       val phases = new InternalPhases(DefaultDiagramLanguages(graphviz), initialSource = Some(simpleDot), hiddenNodes = Val(ElementIds()), pace = identity)
 
       afterMicrotasks {
+        // In cgraph the root also gets `label=""`. Thus each group only inherits its empty label, and the text gives
+        // the label one time, in the root (decision M.15, question 3).
         val expected =
           """|digraph "G" {
              |  graph [label=""];
@@ -172,7 +174,6 @@ class InternalPhasesSpec extends FunSuite with TestHelpers:
              |  subgraph "cluster_G1" {
              |    graph [
              |      id="group:G1",
-             |      label="",
              |      cluster="true"
              |    ];
              |    "a" [
@@ -183,7 +184,6 @@ class InternalPhasesSpec extends FunSuite with TestHelpers:
              |  subgraph "cluster_G2" {
              |    graph [
              |      id="group:G2",
-             |      label="",
              |      cluster="true"
              |    ];
              |    "b" [
