@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.desktop
 
 import com.raquo.laminar.api.L.EventBus
 import munit.FunSuite
+import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint, NodePlace}
 import org.jpablo.graphexplorer.viewer.models.{GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
@@ -12,11 +13,15 @@ import scala.concurrent.Future
 import scala.scalajs.js
 
 /** A refused canvas edit must not do the view follow-up of an applied edit.
+  * "Apply and reformat" applies the edit, and then it must do that follow-up.
   *
-  * `runSourceCommand` calls `onApplied` inside the update, before the setter
-  * of `fullGraphV` decides. For a document with comments, the setter refuses
-  * the edit, and the viewer gets one offer to reformat. Then `combine` must not
-  * select a record node that the graph does not have.
+  * The follow-up is, for example, a new selection, the removal of a fold, or
+  * the places of new nodes in a free layout. A canvas action gives it to
+  * `InternalPhases.withFollowUp` inside the update, before the setter of
+  * `fullGraphV` decides. For a document with comments, the setter refuses the
+  * edit, and the viewer gets one offer to reformat. Then `combine` must not
+  * select a record node that the graph does not have. The offer keeps the
+  * follow-up, and its accept selects the new record node.
   */
 class RefusedEditFollowUpSpec extends FunSuite with TestHelpers:
 
@@ -214,3 +219,112 @@ class RefusedEditFollowUpSpec extends FunSuite with TestHelpers:
       check(state.selection.now().nodeIds == Set(api), s"the refused new node changed the selection: ${state.selection.now()}")
       check(state.reformatOffer.now().isDefined, "the refused edit gave no offer to reformat")
       check(errors.isEmpty, s"the refused edit sent a message to the error alert: $errors")
+
+  // ------------------------------------------ Apply and reformat
+
+  /** Accept the offer to reformat, as a click on "Apply and reformat" does. */
+  private def acceptOffer(state: ViewerState): Unit =
+    val offer = state.reformatOffer.now()
+    check(offer.isDefined, "precondition: the refused edit gave no offer to reformat")
+    offer.foreach(_.accept())
+
+  /** A free layout with a place for each of `api` and `db` (ADR 0004). */
+  private val pinnedPair =
+    DiagramLayout(nodes = Map("api" -> NodePlace(0, 0), "db" -> NodePlace(0, -90)), manual = true)
+
+  private val commentedDeps = "digraph Deps {\n  // reads\n  api -> db\n  web -> api\n}"
+
+  test("Apply and reformat of a combine selects the new record node, as an applied combine does"):
+    val act: ViewerState => Unit = state =>
+      state.selection.set2(api, db)
+      state.selection.combineIntoRecord()
+      acceptOffer(state)
+    onFile(commentedDeps)(act): (state, errors, _) =>
+      val selected = state.selection.now().nodeIds
+      check(!state.sourceText.now().contains("// reads"), s"Apply and reformat did not apply the combine: ${state.sourceText.now()}")
+      check(selected.size == 1 && !selected.exists(Set(api, db)), s"the new record node is not selected: $selected")
+      check(state.phases.fullGraphV.now().nodeIds.contains(selected.head), s"the selection names no node: $selected")
+      check(errors.isEmpty, s"Apply and reformat sent a message to the error alert: $errors")
+
+  test("Apply and reformat of a delete removes the fold of the deleted group"):
+    val act: ViewerState => Unit = state =>
+      foldAndDelete(state)
+      acceptOffer(state)
+    onFile(commentedCluster)(act): (state, errors, _) =>
+      check(!state.phases.fullGraphV.now().groupIds.contains(group), "Apply and reformat did not delete the group")
+      check(
+        state.metadata.collapsedGroups.now().isEmpty,
+        s"the deleted group is still folded: ${state.metadata.collapsedGroups.now()}"
+      )
+      check(errors.isEmpty, s"Apply and reformat sent a message to the error alert: $errors")
+
+  test("Apply and reformat of a delete of the hidden elements clears them and reports it"):
+    val withComments = "digraph G {\n  // note\n  api -> db\n  web -> api\n}"
+    val act: ViewerState => Unit = state =>
+      hideDbAndDeleteHidden(state)
+      acceptOffer(state)
+    onFile(withComments)(act): (state, errors, infos) =>
+      check(!state.phases.fullGraphV.now().nodeIds.contains(db), "Apply and reformat did not delete the hidden node")
+      check(state.hiddenElements.now().isEmpty, s"the hidden set is not empty: ${state.hiddenElements.now()}")
+      check(infos.contains("Hidden elements deleted"), s"the deletion was not reported: $infos")
+      check(errors.isEmpty, s"Apply and reformat sent a message to the error alert: $errors")
+
+  test("Apply and reformat of a duplicate selects the copy"):
+    val act: ViewerState => Unit = state =>
+      selectApiAndDuplicate(state)
+      acceptOffer(state)
+    onFile(commentedPair)(act): (state, errors, _) =>
+      val nodes    = state.phases.fullGraphV.now().nodeIds
+      val selected = state.selection.now().nodeIds
+      check(nodes.size == 3, s"Apply and reformat did not duplicate the node: $nodes")
+      check(selected.nonEmpty && !selected.contains(api), s"the copy is not selected: $selected")
+      check(selected.subsetOf(nodes), s"the selection names a node that the graph does not have: $selected")
+      check(errors.isEmpty, s"Apply and reformat sent a message to the error alert: $errors")
+
+  test("Apply and reformat of a new node selects the new node"):
+    val act: ViewerState => Unit = state =>
+      selectApiAndAddNode(state)
+      acceptOffer(state)
+    onFile(commentedPair)(act): (state, errors, _) =>
+      val nodes    = state.phases.fullGraphV.now().nodeIds
+      val selected = state.selection.now().nodeIds
+      check(nodes.size == 3, s"Apply and reformat did not add the node: $nodes")
+      check(selected.size == 1 && !selected.contains(api), s"the new node is not selected: $selected")
+      check(selected.subsetOf(nodes), s"the selection names a node that the graph does not have: $selected")
+      check(errors.isEmpty, s"Apply and reformat sent a message to the error alert: $errors")
+
+  test("Apply and reformat of a new node at a point of a free layout stores its place, as one undo step"):
+    var added = Set.empty[NodeId]
+    val act: ViewerState => Unit = state =>
+      state.history.adoptLayout(pinnedPair)
+      state.selection.clear()
+      val before = state.phases.fullGraphV.now().nodeIds
+      state.addNodeWithSmartConnection(at = Some(LayoutPoint(270, 0)))
+      acceptOffer(state)
+      added = state.phases.fullGraphV.now().nodeIds -- before
+    onFile(commentedPair)(act): (state, errors, _) =>
+      check(added.size == 1, s"Apply and reformat did not add the node: $added")
+      val id = added.head
+      // The place is the point of the click, or the nearest free place on the grid. A place that the render
+      // computed is not near that point.
+      val place = state.layout.now().nodes.get(id.value)
+      check(
+        place.exists(p => math.abs(p.x - 270) <= 54 && math.abs(p.y) <= 54),
+        s"the new node is not at the point of the click (270, 0): $place"
+      )
+      check(state.selection.now().nodeIds == added, s"the new node is not selected: ${state.selection.now()}")
+      check(errors.isEmpty, s"Apply and reformat sent a message to the error alert: $errors")
+      state.history.undo()
+      check(state.sourceText.now() == commentedPair, s"one undo did not give back the source: ${state.sourceText.now()}")
+      check(state.layout.now() == pinnedPair, s"one undo did not give back the layout: ${state.layout.now()}")
+
+  test("Apply and reformat of a delete in a free layout removes the place of the node"):
+    val act: ViewerState => Unit = state =>
+      state.history.adoptLayout(pinnedPair)
+      state.selection.set2(db)
+      state.selection.deleteSelection()
+      acceptOffer(state)
+    onFile(commentedPair)(act): (state, errors, _) =>
+      check(!state.phases.fullGraphV.now().nodeIds.contains(db), "Apply and reformat did not delete the node")
+      check(!state.layout.now().nodes.contains("db"), s"the layout keeps the place of the deleted node: ${state.layout.now().nodes}")
+      check(errors.isEmpty, s"Apply and reformat sent a message to the error alert: $errors")

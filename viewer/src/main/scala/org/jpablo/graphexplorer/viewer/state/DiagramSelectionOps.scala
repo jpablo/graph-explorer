@@ -394,10 +394,9 @@ trait DiagramSelectionOps:
             }
           else (Set.empty[ArrowId], arrowIds)
         val (newGraph, reversed) = graph.reverseArrowsStyle(ElementIds(toSwap)).reverseArrowsWithIds(ElementIds(toReverse))
-        if applies then
+        phases.withFollowUp(newGraph, applies):
           followNewArrows(graph, newGraph, classified.nodes ++ classified.groups ++ toSwap)
           rekeyLayoutAfter(graph, newGraph, reversed, reversedArrows = true)
-        newGraph
       }
 
     def reverseArrows() =
@@ -406,11 +405,10 @@ trait DiagramSelectionOps:
         // The edit reads the targets. The selection afterwards keeps the ids of the canvas.
         val classified = now().classify
         val (newGraph, reversed) = graph.reverseArrowsWithIds(targets())
-        if applies then
+        phases.withFollowUp(newGraph, applies):
           followNewArrows(graph, newGraph, classified.nodes ++ classified.groups)
           // The bends of a reversed arrow go to its new key, in the reverse order (ADR 0004).
           rekeyLayoutAfter(graph, newGraph, reversed, reversedArrows = true)
-        newGraph
       }
 
     /** Follow arrows whose ids changed with their endpoints: keeping the old ids would
@@ -449,10 +447,10 @@ trait DiagramSelectionOps:
       // phantom node with the same id (see ViewerState.editTargets).
       val toRemove = targets()
       // The places of the deleted nodes and the bends of the deleted arrows go in the same change (ADR 0004).
-      val applies = deleteElementsWithLayout(toRemove)
-      // Nothing left to keep folded once the group itself is gone. A refused
-      // delete keeps the group, so it also keeps the fold.
-      if applies then metadata.collapsedGroups.update(_ -- toRemove.classify.groups)
+      deleteElementsWithLayout(toRemove):
+        // Nothing left to keep folded once the group itself is gone. A refused
+        // delete keeps the group, so it also keeps the fold.
+        metadata.collapsedGroups.update(_ -- toRemove.classify.groups)
 
     /** Duplicates the currently selected nodes, arrows, and groups. Creates new elements with the same attributes as the selected ones.
       * Nodes are placed in the corresponding duplicated group if their original group was also selected. Arrows are duplicated connecting
@@ -467,9 +465,8 @@ trait DiagramSelectionOps:
           graph
         else
           val (newGraph, newElements) = graph.duplicateSelection(currentSelection.classify)
-          if applies && newElements.nonEmpty then
-            set1(newElements)
-          newGraph
+          phases.withFollowUp(newGraph, applies):
+            if newElements.nonEmpty then set1(newElements)
 
     /** Removes all attributes except 'label' from the selected elements.
       *

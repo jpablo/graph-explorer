@@ -27,7 +27,9 @@ trait SourceCommandRunner:
     * its view-level follow-up — selecting the record node that `combine` just
     * created, for instance — without that follow-up leaking into the command.
     * It runs only when the edit applies. The viewer refuses an edit that would
-    * remove content from the source (see `InternalPhases.fullGraphV`).
+    * remove content from the source (see `InternalPhases.fullGraphV`). Then
+    * "Apply and reformat" applies the edit and runs `onApplied` after it (see
+    * `InternalPhases.withFollowUp`).
     *
     * A refusal reaches the user rather than vanishing. The UI mostly cannot
     * produce one (a menu item is greyed out when it does not apply), but
@@ -40,13 +42,13 @@ trait SourceCommandRunner:
       onApplied: (before: ViewerGraph, after: ViewerGraph) => Unit = (_, _) => ()
   ): Unit =
     // The setter of `fullGraphV` can refuse the edit. Then the follow-up must
-    // not run, for example to select a record that does not exist.
+    // not run now, for example to select a record that does not exist. The
+    // offer to reformat keeps it for "Apply and reformat".
     val applies = phases.graphEditApplies
     phases.fullGraphV.update: graph =>
       SourceCommands.run(graph, command) match
         case Right(SourceResult.Updated(next)) =>
-          if applies then onApplied(graph, next)
-          next
+          phases.withFollowUp(next, applies)(onApplied(graph, next))
 
         case Right(SourceResult.Answered(_)) =>
           // A query changes nothing. The UI has no caller for one yet — it reads

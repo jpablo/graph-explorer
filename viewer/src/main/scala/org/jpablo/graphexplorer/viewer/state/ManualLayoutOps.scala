@@ -513,42 +513,62 @@ trait ManualLayoutOps:
     layoutPointAt(at).foreach(p => createNodeMaybePrompt(at = Some(p)))
 
   /** Write the graph `next` with its new nodes, and the places of the new nodes, in one transaction. Thus the history
-    * has the nodes and their places in one step, and the side file gets the places with the nodes.
+    * has the nodes and their places in one step, and the side file gets the places with the nodes. Then do
+    * `followUp`, the follow-up of the caller (for example the selection of the new nodes).
     *
     * Auto goes off, as for a drag: else the next layout fits the view again, and the new node is not where the person
     * put it.
+    *
+    * A refused edit changes nothing: not the layout, not Auto, and the follow-up does not run. After a refusal for a
+    * loss of content, "Apply and reformat" applies the graph, and then the places, Auto and `followUp` (see
+    * `InternalPhases.withFollowUp`). The places then come from the layout of that time. The accept marks a gesture,
+    * so the history merges the graph and the places into one step.
     */
   private[state] def setGraphWithPlaces(
       next:   ViewerGraph,
       places: Seq[(NodeId, LayoutPoint)],
       sizes:  Seq[(Double, Double)] = Seq.empty
-  ): Unit =
-    if autoFit.now() then autoFit.set(false)
-    // A new node never goes where it touches a drawn node. The new nodes move as one block to the nearest free place
-    // on the grid. The size of a new node is an estimate, because the render gives the size.
-    val moving = places.zipWithIndex.map:
-      case ((id, p), i) =>
-        val (w, h) = sizes.lift(i).getOrElse(ManualLayoutOps.DefaultNodeSize)
-        id.value -> FreePlacement.Box.around(p, w, h)
-    val (ex, ey) = touchFreeShift(moving.toMap)
-    Var.set(
-      phases.fullGraphV -> next,
-      layout            -> layout.now().placed(places.map((id, p) => id.value -> LayoutPoint(p.x + ex, p.y + ey)).toMap)
-    )
+  )(followUp: => Unit): Unit =
+    // The layout with the places of the new nodes. Auto goes off.
+    def placedLayout(): DiagramLayout =
+      if autoFit.now() then autoFit.set(false)
+      // A new node never goes where it touches a drawn node. The new nodes move as one block to the nearest free
+      // place on the grid. The size of a new node is an estimate, because the render gives the size.
+      val moving = places.zipWithIndex.map:
+        case ((id, p), i) =>
+          val (w, h) = sizes.lift(i).getOrElse(ManualLayoutOps.DefaultNodeSize)
+          id.value -> FreePlacement.Box.around(p, w, h)
+      val (ex, ey) = touchFreeShift(moving.toMap)
+      layout.now().placed(places.map((id, p) => id.value -> LayoutPoint(p.x + ex, p.y + ey)).toMap)
+    if phases.graphEditApplies then
+      Var.set(phases.fullGraphV -> next, layout -> placedLayout())
+      followUp
+    else
+      phases.fullGraphV.update: _ =>
+        phases.withFollowUp(next, applies = false):
+          layout.set(placedLayout())
+          followUp
 
   /** Remove the selected or the hidden elements `ids` from the graph, with the places of the deleted nodes and the
     * bends of the deleted arrows, in one change (`FreeLayout.afterRemoval`). Thus one undo puts back the elements
-    * and their layout. A refused edit (a lock, or a loss of content of the source) changes nothing, also not the layout.
+    * and their layout. Then do `followUp`, the follow-up of the caller (for example the removal of a fold).
     *
-    * @return true when the edit applies
+    * A refused edit (a lock, or a loss of content of the source) changes nothing, also not the layout, and the
+    * follow-up does not run. After a refusal for a loss of content, "Apply and reformat" applies the graph, and then
+    * the change of the layout and `followUp` (see `InternalPhases.withFollowUp`).
     */
-  private[state] def deleteElementsWithLayout(ids: ElementIds): Boolean =
+  private[state] def deleteElementsWithLayout(ids: ElementIds)(followUp: => Unit): Unit =
     val applies = phases.graphEditApplies
     val before  = phases.fullGraphV.now()
     val next    = before.removeElements(ids)
-    if applies then Var.set(phases.fullGraphV -> next, layout -> FreeLayout.afterRemoval(layout.now(), before, next))
-    else phases.fullGraphV.set(next)
-    applies
+    if applies then
+      Var.set(phases.fullGraphV -> next, layout -> FreeLayout.afterRemoval(layout.now(), before, next))
+      followUp
+    else
+      phases.fullGraphV.update: _ =>
+        phases.withFollowUp(next, applies = false):
+          pruneLayoutAfter(before, next)
+          followUp
 
   /** Remove the places and the bends of the nodes and the arrows that a canvas command removed: `before` to `after`
     * (see `FreeLayout.afterRemoval`). A combine of nodes into a record removes nodes, for example. The command calls

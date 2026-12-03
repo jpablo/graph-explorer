@@ -199,8 +199,10 @@ case class ViewerState(
     * A canvas edit that would remove content from the source (comments,
     * `strict`, some Mermaid lines) does not apply, in the web app and on the
     * desktop. Then this Var gets an offer. Its `accept` applies the edit with a
-    * print of the whole source, as one undo step. A change of the source text
-    * makes the offer stale, so the change sets this Var to None.
+    * print of the whole source, and then the follow-up of the canvas action
+    * (the selection, the places in a free layout, a fold). The edit and its
+    * follow-up are one undo step. A change of the source text makes the offer
+    * stale, so the change sets this Var to None.
     *
     * The message of the offer does not go to `errorBus`.
     */
@@ -215,7 +217,9 @@ case class ViewerState(
   private val reformatOfferBus = EventBus[ReformatOffer]()
 
   /** Show `offer`. Its `accept` becomes one undo step of its own: it starts a
-    * new gesture, also when no pointer event or key came before it.
+    * new gesture, also when no pointer event or key came before it. The text
+    * change and the writes of the follow-up (the layout, the selection, a fold)
+    * are in that gesture, so the history merges them into one step.
     */
   private def showReformatOffer(offer: ReformatOffer): Unit =
     reformatOffer.set(Some(offer.copy(accept = () =>
@@ -702,28 +706,28 @@ case class ViewerState(
       direction:  ArrowDirection = ArrowDirection.forward,
       at:         Option[LayoutPoint] = None
   ): Unit =
-    val applies = phases.graphEditApplies
-    at.filter(_ => applies) match
+    at match
       case Some(place) =>
         // A free layout: the node and its place are one change (see `ManualLayoutOps.setGraphWithPlaces`). The new
-        // node shows at its place, so it becomes the selection.
+        // node shows at its place, so it becomes the selection. A refused edit keeps its place and the selection for
+        // "Apply and reformat".
         val selectedNode = selection.targets().ids.headOption.collect { case id: NodeId => id }
         val group        = groupAtLayoutPointNow(place)
         val (newGraph, newNodeId, _) = phases.fullGraphV.now().addNodeInGroup(group, selectedNode, attributes, direction)
-        setGraphWithPlaces(newGraph, Seq(newNodeId -> place))
-        selection.set2(newNodeId)
-      case None => addNodeWithNoPlace(attributes, direction, applies)
+        setGraphWithPlaces(newGraph, Seq(newNodeId -> place))(selection.set2(newNodeId))
+      case None => addNodeWithNoPlace(attributes, direction)
 
   /** [[addNodeWithSmartConnection]] with no place: the layout places the node. */
-  private def addNodeWithNoPlace(attributes: Attributes, direction: ArrowDirection, applies: Boolean): Unit =
+  private def addNodeWithNoPlace(attributes: Attributes, direction: ArrowDirection): Unit =
+    val applies = phases.graphEditApplies
     phases.fullGraphV.update: fullGraph =>
       // A box gives its group. Then the new node goes into that group, as for the
       // expanded group, and no arrow ends on the box.
       val selectedElementId        = selection.targets().ids.headOption
       val (newGraph, newNodeId, _) = fullGraph.addNodeWithSmartConnection(selectedElementId, attributes, direction)
-      // A node in a collapsed group has no shape on the canvas. Then its box stays selected.
-      if applies && !selectedElementId.exists(hasBox) then selection.set2(newNodeId)
-      newGraph
+      phases.withFollowUp(newGraph, applies):
+        // A node in a collapsed group has no shape on the canvas. Then its box stays selected.
+        if !selectedElementId.exists(hasBox) then selection.set2(newNodeId)
 
   /** `fromCell`/`toCell` name record CELLS on either end: their ports (minted
     * into the label when the cell has none) become the arrow's ports — mint
@@ -747,8 +751,7 @@ case class ViewerState(
           val fromPort           = ArrowPort(fromCellPort, fromCompass).render
           val toPort             = ArrowPort(toCellPort, toCompass).render
           val (g3, _)            = g2.addArrow(from, to, fromPort, toPort)
-          if applies then selection.set(ElementIds.from(from))
-          g3
+          phases.withFollowUp(g3, applies)(selection.set(ElementIds.from(from)))
 
   /** Move one end of the arrow `arrowId` to a node. `cell` names a record cell of that node, as for [[addArrow]].
     * `compass` is the side or corner of the cell (or of the node) where the end attaches. The mint of the cell port and
@@ -781,11 +784,10 @@ case class ViewerState(
           val (g1, cellPort)   = recordCells.resolvePortIn(g, endpointNode, cell)
           val port             = ArrowPort(cellPort, compass).render
           val (g2, newArrowId) = g1.moveArrowEndpoint(arrowId, newEndpoint, port)
-          if applies then
+          phases.withFollowUp(g2, applies):
             selection.set(ElementIds.from(newArrowId))
             // The bends of the arrow go to its new key (ADR 0004): a moved end keeps the bends.
             rekeyLayoutAfter(g, g2, Map(arrowId -> newArrowId), reversedArrows = false)
-          g2
 
   /** Attach the end `end` of each arrow of `arrowIds` to the cell at `path` of its end node, or to the whole node when
     * `path` is `None`. The end keeps its compass point. A cell with no port gets a new port in the label. The arrow

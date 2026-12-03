@@ -8,7 +8,9 @@ import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, pri
   * question 6). The web app and the desktop app show the same choice.
   *
   *   - "Apply and reformat" applies the edit. The printer then writes the whole source again, as `gx --reformat` does.
-  *     The change is one undo step, so one undo puts back the source.
+  *     Then the follow-up of the canvas action runs, as for an edit that applies at once: for example the new
+  *     selection, or the places of new nodes in a free layout. The change is one undo step, so one undo puts back the
+  *     source and the layout.
   *   - "Dismiss" keeps the source as it is.
   *
   * The alert stays until the person selects a button, or until the source changes. A changed source makes the offer
