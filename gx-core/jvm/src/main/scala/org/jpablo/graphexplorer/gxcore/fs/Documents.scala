@@ -70,14 +70,28 @@ object Documents:
     * than v1, whose in-memory counter could disagree with the disk indefinitely.
     */
   def write(path: Path, text: String, base: ContentHash): Either[DocumentError, Document] =
+    replace(path, base): current =>
+      // The EXISTING file's convention, not the incoming text's: preserving it
+      // is what keeps a save from changing the document's identity (V-04).
+      // The same rule keeps the end of the file: a final newline, or none.
+      encode(path, LineEnding.savedOver(current.text, text), current.lineEnding)
+
+  /** [[write]] with no change to the line endings or to the end of the file:
+    * the file gets the characters of `text`. A text patch (design D2) uses it,
+    * because each character outside the patch must stay the same (law L3),
+    * also in a file with mixed line endings.
+    */
+  def writeExact(path: Path, text: String, base: ContentHash): Either[DocumentError, Document] =
+    replace(path, base)(_ => encode(path, text, LineEnding.detect(text)))
+
+  private def replace(path: Path, base: ContentHash)(
+      contents: Document => (Document, Array[Byte])
+  ): Either[DocumentError, Document] =
     read(path).flatMap: current =>
       if current.hash != base then
         Left(DocumentError.Conflict(path.toString, expected = base, actual = current.hash))
       else
-        // The EXISTING file's convention, not the incoming text's: preserving it
-        // is what keeps a save from changing the document's identity (V-04).
-        // The same rule keeps the end of the file: a final newline, or none.
-        val (doc, bytes) = encode(path, LineEnding.savedOver(current.text, text), current.lineEnding)
+        val (doc, bytes) = contents(current)
         attempt(path)(AtomicFiles.write(path, bytes)).map(_ => doc)
 
   /** Create a file that does not exist yet. Separate from [[write]] because

@@ -49,10 +49,10 @@ object DotParser:
   // ── Identifier tokens ──────────────────────────────────────────────────────
   // DOT allows extended (\200-\377) bytes in bare identifiers.
   private def isIdStart(c: Char): Boolean = c == '_' || c.isLetter || c >= '\u0080'
-  private def isIdChar(c: Char): Boolean  = c == '_' || c.isLetterOrDigit || c >= '\u0080'
+  private[dotlang] def isIdChar(c: Char): Boolean = c == '_' || c.isLetterOrDigit || c >= '\u0080'
 
   /** Case-insensitive keyword with an identifier-boundary guard. */
-  private def kw[$: P](s: String): P[Unit] =
+  private[dotlang] def kw[$: P](s: String): P[Unit] =
     P(IgnoreCase(s) ~~ !CharPred(isIdChar))
 
   private def idName[$: P]: P[Id] =
@@ -87,7 +87,7 @@ object DotParser:
   private def idHtml[$: P]: P[Id] =
     P("<" ~~ htmlBody.! ~~ ">").map(s => Id(s, html = true))
 
-  private def id[$: P]: P[Id] = P(idHtml | idQuoted | idNumeral | idName)
+  private[dotlang] def id[$: P]: P[Id] = P(idHtml | idQuoted | idNumeral | idName)
 
   // Optional statement / attribute separators, normalised to Unit so they
   // never leak into the result tuples.
@@ -95,7 +95,7 @@ object DotParser:
   private def attrSepOpt[$: P]: P[Unit] = P(CharIn(";,").rep(max = 1))
 
   // ── Ports / nodes ──────────────────────────────────────────────────────────
-  private def port[$: P]: P[Port] =
+  private[dotlang] def port[$: P]: P[Port] =
     P(":" ~ id ~ (":" ~ idName).?).map {
       case (first, Some(second)) => Port(Some(first), Compass.from(second.value))
       case (first, None) =>
@@ -117,7 +117,7 @@ object DotParser:
   private def attrGroups1[$: P]: P[AttrList] =
     P(("[" ~ attrPair.rep ~ "]").rep(1)).map(_.flatten.toList)
 
-  private def attrTarget[$: P]: P[AttrTarget] =
+  private[dotlang] def attrTarget[$: P]: P[AttrTarget] =
     P(
       kw("graph").map(_ => AttrTarget.Graph)
         | kw("node").map(_ => AttrTarget.Node)
@@ -151,7 +151,7 @@ object DotParser:
     case RawEnd.Nodes(ns)      => EdgeEnd.Sub(Subgraph(None, ns.map(Stmt.NodeStmt(_, Nil))))
     case RawEnd.Sub(sg)        => EdgeEnd.Sub(sg)
 
-  private def edgeOp[$: P]: P[Unit] = P("->" | "--")
+  private[dotlang] def edgeOp[$: P]: P[Unit] = P("->" | "--")
 
   private def attrStmt[$: P]: P[Stmt] =
     P(attrTarget ~ attrGroups1).map { case (t, as) => Stmt.AttrStmt(t, as) }
