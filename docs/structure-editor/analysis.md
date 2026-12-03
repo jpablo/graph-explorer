@@ -10,7 +10,7 @@ Branch: `claude/structure-editor-design-7b88f5`.
 - `gx` is not a third path. It runs the path of the UI actions (`SourceCommands`, the same printers, the same loss check) on the JVM. Its result reaches an open window through the path of the source editor (a file change, then `replaceDocument`).
 - A property panel on the current lens (D0) is cheap, but each friendly edit then rewrites the file of the person.
 - **First recommendation (part C):** build the inspector (D5) on one edit vocabulary (D1), with a text-patch back end (D2) first for the attribute edits of DOT.
-- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, first in Mermaid and then in PlantUML (M.14). M.15 records the answers about the inspector and the edits.
+- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, first in Mermaid and then in PlantUML (M.14). M.15 records the answers about the inspector and the edits. A translation has three actions: Export, Save as, and Change the language in place (M.16).
 
 ## Terms
 
@@ -497,7 +497,7 @@ The new order of the work. It replaces the order of C.1:
 1. **The `Edit` vocabulary, with two levels** (D1). Level D edits from part C, and level S edits from the schema.
 2. **The writers.** The fine DOT patches for attributes first (part C, step 2), then a statement splice for the Mermaid flowchart, then PlantUML. The spike gives the statement splice for the Mermaid class diagram (M.15, question 4).
 3. **The inspector on the schema** (D5). The focus path, the S fields, the look, and the scope of each value (D4).
-4. **Translation targets** in the renderer menu and in an export, with the loss report.
+4. **Translation targets** in the renderer menu and in an export, with the loss report. M.16 gives the three actions: Export, Save as, and Change the language.
 5. **More notations:** ER, state, component, then the sequence diagram (with H3 if the spike shows that a graph does not fit). M.14 gives the reasons for this order.
 
 M.15 adds two small fixes that do not depend on the hub: the DOT writer (question 3), and one rule for lossy edits (question 6). They can come at the same time as the spike.
@@ -595,7 +595,7 @@ Status: proposed on 2026-12-02, from the answers of the user to question 16. An 
 - A diagram with no notation is a general diagram. Its language is DOT, the most versatile language at level D (any attribute, clusters, HTML-like tables, ports, several layout engines). The app also supports DOT best today.
 - The home language is a default, not a requirement. A person or an agent can write any language that holds the data of the notation, and `gx` and the app keep that language.
 - "Create Diagram" makes a general DOT diagram, as before. Each notation gets its own entry, for example "Create new class diagram", which picks the notation, its default renderer and its home language (see "The entries to make a diagram" below).
-- A diagram can change its notation. For example, the person adds class members to a general DOT diagram. The app then offers a change of the language to the home language of the new notation (question 12 (b)), but it does not force the change.
+- A diagram can change its notation. For example, the person adds class members to a general DOT diagram. The app then offers a change of the language to the home language of the new notation (question 12 (b), "Change the language" in M.16), but it does not force the change.
 
 The first proposal for the home languages:
 
@@ -713,9 +713,49 @@ Status: proposed on 2026-12-03. The user accepted the eight recommendations toge
 - The DOT writer (question 3).
 - One rule for lossy edits, with "Apply and reformat" (question 6).
 
+### M.16 Decision: a translation has three actions
+
+Status: proposed on 2026-12-03, from the answer of the user to question 12: (b). The facts come from `viewer` at `ae4795a6`.
+
+**What exists today.**
+
+- The language selector of the source tab reads the same text in the new language. It does not convert the text. The one exception is an empty diagram: the app then prints the empty graph in the new language (the `formatSelection` observer in `InternalPhases`).
+- The exports go only to DOT. "Copy as DOT" (`ExportOps.dotExportText`) copies the graph on the canvas with the looks of its notation. `gx export` reads only a DOT file.
+- The desktop app has `rename_document`, which moves a file and its layout file together.
+
+**Why a translation is still necessary.** M.13 says that a change of the renderer needs no translation. Thus a translation has three uses:
+
+1. A file for another tool. For example, GitHub shows Mermaid, and a wiki can show PlantUML.
+2. A better language for edits. For example, the person adds class members to a general DOT diagram, and the app offers the home language of the class notation (M.13).
+3. "Convert to native" (T4, M.11). After it, the old file is an export.
+
+**The decision: three separate actions.**
+
+| Action | Result | The source file |
+|---|---|---|
+| Export | A file or the clipboard. The app forgets it after the write. | No change. It also works on a locked diagram. |
+| Save as \<language\> | A new, separate diagram in the library, with an overlay for the complement (M.11). It has no link to the source. | No change. It also works on a locked diagram. |
+| Change the language | The same diagram, in a new language. | The app writes the new file and removes the old file. |
+
+**Rules for "Change the language".**
+
+- The app offers it, and it never forces it. M.13 offers it when the notation of a diagram changes.
+- A locked diagram refuses it.
+- Before the write, the app shows the loss report in two parts. The first part is the values that go into the overlay: the app keeps them, but other tools do not see them. The second part is what goes away: comments, opaque lines (M.14) and the text form.
+- The confirmation names the old path and the new path, because a link to the old path breaks (for example, an image link in a README). In git, the change shows as a delete and an add.
+- The app renames the file to the new extension. It also moves the layout file and the overlay, as `rename_document` does today. The tags, the notes and the hidden elements stay with the diagram.
+- One undo step puts back the old file, its name and its sidecars. Today `UndoOps` does not hold the name of the file, so this is new work.
+- "Convert to native" is this action with the native format as the target.
+
+**`gx`.** `gx convert <file> --to <language>` writes a new file, as "Save as" does. With `--in-place`, it changes the language with the same rules. The loss needs a flag to accept it, as `--reformat` does today.
+
+**The language selector keeps its meaning:** "read this text as language X". "Change the language" is a separate, explicit action. When a person corrects a wrong detection of the language, the file must not change.
+
+**When.** The three actions need the printers of the hub, so they come after the spike (M.10, step 4). The export to DOT exists today.
+
 ## Questions for you
 
-These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9.
+These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place.
 
 1. **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
 2. **Answered (M.15): (a), on the focus, with "write to the group" and "write to the kind".** **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
@@ -728,7 +768,7 @@ These decisions are yours. My recommendation is first in each item. Questions 10
 9. **Answered (M.15): not in the app now.** **Natural language.** Is D8 in scope at all? If yes, which service, and does the text of a diagram go to it?
 10. **Answered (M.12): (a) H2, with H3 only for a notation that does not fit the graph.** **The hub.** (a) H2: one typed graph with a schema for each notation. (b) H3: a typed model for each notation. (c) H1: stay at level D, with meaning in attributes.
 11. **Answered (M.11): (c), an overlay file next to the source, in the native format.** The first answer was (b). The user changed it on 2026-12-02, because a comment has no schema and the complement can become large. **Edits beyond the language of a foreign file.** When the language of the primary file cannot say an edit (a color on one Mermaid message), should the app (a) refuse it with a reason and offer "convert to native", (b) keep the value in the file through the extension point of the language (a DOT attribute, a `gx:` key in the Mermaid front matter, a PlantUML comment), or (c) keep it in a sidecar file next to the source? A file in a repository of another project is a reason for (a): a conversion there changes a file that other people edit.
-12. **A translation.** Should it (a) make a new diagram file in the target language, or (b) also offer to change the language of the diagram in place?
+12. **Answered (M.16): (b), as three actions: Export, Save as, and Change the language.** **A translation.** Should it (a) make a new diagram file in the target language, or (b) also offer to change the language of the diagram in place?
 13. **Answered (M.14): the class diagram first, in Mermaid and then in PlantUML; then ER, state, component and sequence.** **The first notations and languages.** Is the class diagram (Mermaid and PlantUML) the right first case? Which notations come next: ER, state, component, sequence?
 14. **PlantUML output.** (a) Export to a `.puml` file only. (b) Also a live renderer with a local PlantUML jar on the desktop. (c) Also a PlantUML server, which gets the text of the diagram.
 15. **Sequence diagrams.** Are edits of a sequence diagram in scope? It is not a graph: it has an order in time, so it can need its own model (H3).
