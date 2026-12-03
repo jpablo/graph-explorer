@@ -1273,6 +1273,28 @@ class ViewerGraphToTextSpec extends FunSuite:
     assert(!text.contains("""label="""""), s"the text for a file has an empty label:\n$text")
   }
 
+  // `labelloc=t` is the default of a cluster, and the writer does not write a default value. But a cluster that
+  // inherits `labelloc=b` from the root needs its own `labelloc=t`, or its label goes to the bottom.
+  test("a default value of a cluster stays when it stops a different inherited value") {
+    val json =
+      """|{
+         |  "name": "G",
+         |  "directed": true,
+         |  "labelloc": "b",
+         |  "_subgraph_cnt": 2,
+         |  "objects": [
+         |    {"name": "cluster_top", "label": "T", "labelloc": "t", "_gvid": 0, "nodes": [2]},
+         |    {"name": "cluster_bottom", "label": "B", "labelloc": "b", "_gvid": 1, "nodes": [3]},
+         |    {"_gvid": 2, "name": "a", "label": "a"},
+         |    {"_gvid": 3, "name": "b", "label": "b"}
+         |  ]
+         |}""".stripMargin
+    val text = viewerGraphToText(simplegraph.toViewerGraph(read[SimpleGraph](json)), omitInternal = true)
+    assertEquals("""labelloc="t"""".r.findAllMatchIn(text).size, 1, text)
+    // `cluster_bottom` inherits `labelloc=b`, thus it gets no own value.
+    assertEquals("""labelloc="b"""".r.findAllMatchIn(text).size, 1, text)
+  }
+
   test("an empty label stays where it has a meaning") {
     val a = NodeId("a")
     val b = NodeId("b")

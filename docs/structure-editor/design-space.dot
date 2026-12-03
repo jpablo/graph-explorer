@@ -1,0 +1,65 @@
+// The design space of the structure editor (docs/structure-editor/analysis.md, part B).
+// An arrow "A -> B" means: B needs A, or B is much cheaper with A.
+// Green: the recommended first build. Gray: the minimal design (D0).
+digraph "Structure editor: design space" {
+  label="Structure editor: design space\n(an arrow A -> B: B builds on A)";
+  labelloc=t;
+  rankdir=LR;
+  newrank=true;
+  fontname="Helvetica";
+  node [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=11];
+  edge [color="#555555"];
+
+  subgraph cluster_back {
+    label="How an edit gets into the source";
+    style="rounded,dashed";
+    color="#999999";
+    reprint [label="Reprint the whole text\n(today)", fillcolor="#eeeeee"];
+    D2 [label="D2  Text patches\n(the text stays the truth)", fillcolor="#c9f2c9"];
+    D3 [label="D3  Model is the truth\n(the text is a view)"];
+  }
+
+  subgraph cluster_model {
+    label="What the model knows";
+    style="rounded,dashed";
+    color="#999999";
+    flat [label="Flat values\n(today: inherited values baked in)", fillcolor="#eeeeee"];
+    D4 [label="D4  Scoped model\n(each value knows its scope)", fillcolor="#c9f2c9"];
+    D9 [label="D9  Classes and kinds\nas the main way to style"];
+  }
+
+  subgraph cluster_vocab {
+    label="What a way can ask for";
+    style="rounded,dashed";
+    color="#999999";
+    D1 [label="D1  One edit vocabulary\nfor all ways", fillcolor="#c9f2c9"];
+  }
+
+  subgraph cluster_surface {
+    label="Where the person edits";
+    style="rounded,dashed";
+    color="#999999";
+    D0 [label="D0  Property panel\non today's lens", fillcolor="#eeeeee"];
+    D5 [label="D5  Inspector of the focus\n(element, cell, diagram)", fillcolor="#c9f2c9"];
+    D6 [label="D6  Structure outline /\nprojectional editor"];
+    D7 [label="D7  Command palette"];
+    D8 [label="D8  Edits in natural language"];
+    D10 [label="D10  Smart text editor\n(completion, hover, pickers)"];
+  }
+
+  reprint -> D0;
+  flat -> D0;
+
+  D1 -> D2;
+  D1 -> D3;
+  D1 -> D5;
+  D1 -> D7;
+  D1 -> D8;
+  D2 -> D5;
+  D2 -> D10 [label="spans", fontsize=9];
+  D2 -> D3 [style=dashed, label="a full-fidelity\ntree is the next step", fontsize=9];
+  D4 -> D5 [label="show where a\nvalue comes from", fontsize=9];
+  D4 -> D9;
+  D5 -> D6 [label="the inspector\nis one pane of it", fontsize=9];
+  D3 -> D6;
+}

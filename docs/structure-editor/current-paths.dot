@@ -1,0 +1,67 @@
+// The three ways to change a diagram today (docs/structure-editor/analysis.md, part A).
+// Blue arrows: the source text. Orange arrows: the model (ViewerGraph).
+// Red label: the step that prints the whole source again.
+digraph "Current edit paths" {
+  label="Three ways to change a diagram today\n(blue: text, orange: model, red: whole text printed again)";
+  labelloc=t;
+  rankdir=LR;
+  fontname="Helvetica";
+  node [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9];
+
+  person [label="Person or agent", shape=ellipse, fillcolor="#f3f3f3"];
+
+  subgraph cluster_viewer {
+    label="Viewer (Scala.js): one GraphState per view";
+    style="rounded";
+    color="#4a7fc1";
+
+    editor [label="(1) Source editor\nCodeMirror"];
+    ui [label="(2) UI actions\ntoolbar, panels, canvas,\nmenus, label editor"];
+    state [label="GraphState\ntext | graph | format | graphInSync", fillcolor="#fff6c9"];
+    extractor [label="Extractor\nDOT: Graphviz port or viz-js\nMermaid: mermaid.js"];
+    printer [label="Printer\nDOT: viewerGraphElementsToText\nMermaid: FromViewerGraph"];
+    ops [label="shared ops on ViewerGraph\n+ SourceCommands (gx-core)"];
+    guard [label="Refusals\nout of sync, locked,\nfile would lose content", shape=note, fillcolor="#fde2e2"];
+    side [label="Metadata (hidden, collapsed, ...)\nLayout (.layout.json)", shape=cylinder, fillcolor="#eef3ff"];
+  }
+
+  subgraph cluster_gx {
+    label="gx CLI (JVM): one process per command";
+    style="rounded";
+    color="#c17a4a";
+    gxread [label="read file\n+ hash"];
+    gxparse [label="JVM extractor\nDOT: Graphviz port\nMermaid: own flowchart parser"];
+    gxcmd [label="SourceCommands\n(the same code)"];
+    gxprint [label="the same printers"];
+    gxloss [label="RoundTripLoss.scan\n--reformat to accept", shape=note, fillcolor="#fde2e2"];
+    gxwrite [label="atomic write\nif the hash did not change"];
+  }
+
+  file [label="Source file\n(desktop) or\nbrowser store (web)", shape=cylinder, fillcolor="#e8f5e8"];
+
+  person -> editor [label="types text"];
+  person -> ui [label="clicks, drags"];
+  person -> gxread [label="gx set / group / ..."];
+
+  editor -> state [label="each key: text,\ngraphInSync=false", color="#4a7fc1"];
+  state -> extractor [label="paced parse", color="#4a7fc1"];
+  extractor -> state [label="graph,\ngraphInSync=true", color="#e08a1e"];
+  state -> editor [label="new text", color="#4a7fc1"];
+
+  ui -> ops [color="#e08a1e"];
+  ops -> state [label="fullGraphV.update", color="#e08a1e"];
+  state -> printer [label="graph edit", color="#e08a1e"];
+  printer -> state [label="WHOLE TEXT", color="#c62828", fontcolor="#c62828"];
+  guard -> state [style=dotted, arrowhead=tee];
+  ui -> side [label="hide, fold, drag", style=dashed];
+
+  state -> file [label="save", color="#4a7fc1"];
+  file -> state [label="poll of the shell:\nreplaceDocument", color="#4a7fc1", style=dashed];
+
+  gxread -> gxparse -> gxcmd -> gxprint [color="#e08a1e"];
+  gxprint -> gxwrite [label="WHOLE TEXT", color="#c62828", fontcolor="#c62828"];
+  gxloss -> gxwrite [style=dotted, arrowhead=tee];
+  gxwrite -> file [color="#4a7fc1"];
+  gxread -> file [dir=back, color="#4a7fc1"];
+}

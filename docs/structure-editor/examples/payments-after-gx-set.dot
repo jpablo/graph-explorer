@@ -1,0 +1,46 @@
+digraph "Payments" {
+  graph [
+    labelloc="b",
+    rankdir="LR"
+  ];
+  subgraph "cluster_front" {
+    graph [
+      label="Front",
+      color="blue",
+      cluster="true"
+    ];
+    "web" [
+      shape="box",
+      fontname="Helvetica",
+      fillcolor="lightyellow",
+      color="red",
+      style="filled,rounded"
+    ];
+    "mobile" [
+      shape="box",
+      fontname="Helvetica",
+      fillcolor="lightyellow",
+      style="filled,rounded"
+    ];
+  }
+  subgraph "cluster_back" {
+    graph [
+      label="Back",
+      cluster="true"
+    ];
+    "api" [
+      label="API\ngateway",
+      shape="box",
+      fontname="Helvetica",
+      style="rounded"
+    ];
+    "db" [
+      shape="cylinder",
+      fontname="Helvetica",
+      style="rounded"
+    ];
+    "api" -> "db";
+  }
+  "web" -> "api";
+  "mobile" -> "api" [style="dashed"];
+}

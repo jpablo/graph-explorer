@@ -1,0 +1,87 @@
+// Languages at several levels (docs/structure-editor/analysis.md, part M).
+// Left: source languages. Middle: the hub, with a semantic level (S), a diagram level (D)
+// and a drawing level (P). Right: output targets.
+// Green: what exists today. Yellow: new.
+digraph "Languages and levels" {
+  label="Languages at several levels: the hub keeps the meaning when it lowers a diagram\n(green: exists today, yellow: new)";
+  labelloc=t;
+  rankdir=LR;
+  newrank=true;
+  fontname="Helvetica";
+  node [shape=box, style="rounded,filled", fillcolor="#fff6c9", fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_in {
+    label="Source languages (the truth)";
+    style="rounded,dashed";
+    color="#999999";
+    in_mmd_class [label="Mermaid classDiagram,\nerDiagram, sequenceDiagram, ..."];
+    in_puml [label="PlantUML\nclass, sequence, component, ..."];
+    in_mmd_flow [label="Mermaid flowchart,\nstateDiagram-v2", fillcolor="#c9f2c9"];
+    in_dot [label="DOT\n(+ notation, kind)", fillcolor="#c9f2c9"];
+    in_code [label="Code extractors\n(SemanticDB, TASTy)", fillcolor="#c9f2c9"];
+  }
+
+  subgraph cluster_hub {
+    label="The hub (a parse gives it; edits act on it)";
+    style="rounded";
+    color="#4a7fc1";
+
+    subgraph cluster_s {
+      label="Level S: semantic";
+      style="rounded,filled";
+      fillcolor="#f7f7ff";
+      color="#aaaaaa";
+      notation [label="Element kinds with a meaning,\nparts (members, rows), relation kinds,\norder (messages)\n= a notation with a schema"];
+      known [label="Notations today:\ntype hierarchy, call graph", fillcolor="#c9f2c9"];
+    }
+
+    subgraph cluster_d {
+      label="Level D: diagram";
+      style="rounded,filled";
+      fillcolor="#f7fff7";
+      color="#aaaaaa";
+      graph_d [label="Nodes, arrows, groups, label parts,\nvisual attributes\n(ViewerGraph)", fillcolor="#c9f2c9"];
+      trace [label="Trace on each element:\nnotation, kind, id of its S element"];
+    }
+
+    subgraph cluster_p {
+      label="Level P: drawing";
+      style="rounded,filled";
+      fillcolor="#fffaf2";
+      color="#aaaaaa";
+      drawing [label="Positions, routes, SVG\n(layout, ADR 0004)", fillcolor="#c9f2c9"];
+    }
+  }
+
+  subgraph cluster_out {
+    label="Output targets (export, or a renderer)";
+    style="rounded,dashed";
+    color="#999999";
+    out_puml [label="PlantUML\n(level S)"];
+    out_mmd_s [label="Mermaid class, sequence, ...\n(level S)"];
+    out_mmd_flow [label="Mermaid flowchart\n(level D)", fillcolor="#c9f2c9"];
+    out_dot [label="DOT\n(level D, with the trace)", fillcolor="#c9f2c9"];
+    loss [label="Loss report:\nwhat the target cannot hold", shape=note, fillcolor="#fde2e2"];
+  }
+
+  in_mmd_class -> notation [label="extract"];
+  in_puml -> notation [label="extract"];
+  in_code -> known [label="extract"];
+  in_mmd_flow -> graph_d [label="extract", color="#2e7d32"];
+  in_dot -> graph_d [label="extract", color="#2e7d32"];
+
+  notation -> graph_d [label="lower\n(look of each kind)", color="#1565c0", fontcolor="#1565c0"];
+  known -> graph_d [label="lower (Notation.drawn)", color="#2e7d32"];
+  graph_d -> notation [label="lift, when the\nelements have kinds", style=dashed, color="#1565c0", fontcolor="#1565c0"];
+  graph_d -> trace [dir=none, style=dotted];
+  graph_d -> drawing [label="layout engines", color="#2e7d32"];
+
+  notation -> out_puml [label="print"];
+  notation -> out_mmd_s [label="print"];
+  graph_d -> out_mmd_flow [label="print", color="#2e7d32"];
+  graph_d -> out_dot [label="print", color="#2e7d32"];
+  out_puml -> loss [style=dotted, dir=none];
+  out_mmd_s -> loss [style=dotted, dir=none];
+  out_mmd_flow -> loss [style=dotted, dir=none];
+}

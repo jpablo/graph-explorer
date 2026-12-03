@@ -39,9 +39,38 @@ case class ViewerGraphElements(
     defaultNodeAttributes:  Attributes = Attributes.empty,
     defaultArrowAttributes: Attributes = Attributes.empty,
     /** Node references in same-rank subgraphs, independent of the nodes' structural parents. */
-    rankMembers: Map[GroupId, Set[NodeId]] = Map.empty
+    rankMembers: Map[GroupId, Set[NodeId]] = Map.empty,
+    /** The places of the graph attribute statements among the subgraphs (see [[AttributePlaces]]). */
+    attributePlaces: AttributePlaces = AttributePlaces.empty
 //    defaultGroupAttributes: Attributes = Attributes.empty
 ) derives ReadWriter
+
+/** The place of each graph attribute statement among the child subgraphs of its scope (the root or a group).
+  *
+  * In cgraph, a subgraph copies the graph attributes of its parent when the parser makes it. Thus the place of a
+  * statement among the subgraphs is part of the meaning: a subgraph before `graph [labelloc=b]` does not get `b`.
+  *
+  * A place is the `_gvid` of the first child subgraph after the statement. [[AttributePlaces.AfterAll]] puts the
+  * statement after all child subgraphs. An attribute with no place goes at the top of its scope: for example an
+  * attribute from the Mermaid reader, or a new key that an edit adds. The writer puts a statement before the first
+  * child subgraph with a `_gvid` at or above the place. Thus a place that names no child subgraph (for example after
+  * the removal of that subgraph) is not an error. A child subgraph with no `_gvid` (a new group) comes last.
+  *
+  * @param root
+  *   the places of the root attributes (`graphAttributes`)
+  * @param groups
+  *   the places of the own attributes of each group
+  */
+case class AttributePlaces(
+    root:   Map[AttributeId, Int] = Map.empty,
+    groups: Map[GroupId, Map[AttributeId, Int]] = Map.empty
+) derives ReadWriter
+
+object AttributePlaces:
+  val empty: AttributePlaces = AttributePlaces()
+
+  /** The place after all child subgraphs of the scope. */
+  val AfterAll: Int = Int.MaxValue
 
 object ViewerGraphElements:
 
