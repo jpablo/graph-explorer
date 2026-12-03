@@ -618,7 +618,7 @@ PlantUML can replace Mermaid for a notation later, when the answer to question 1
 
 The entries come in two steps:
 
-1. **With no hub.** Each entry makes the file and its starter text. Mermaid draws each kind today. Only a flowchart and a state diagram have a graph, so the person edits a class, ER or sequence diagram in the text. This step does not depend on the rest of the design. Status: done in commit `b77a0556` on the branch `claude/reverent-bell-17e12a`, not merged yet. `SpecializedDiagram` (`shared/.../backends/SpecializedDiagram.scala`) holds the notations, their home languages and their starter texts. The web app is checked, and the desktop app is not checked.
+1. **With no hub.** Each entry makes the file and its starter text. Mermaid draws each kind today. Only a flowchart and a state diagram have a graph, so the person edits a class, ER or sequence diagram in the text. This step does not depend on the rest of the design. Status: done. PR #89 put it into `viewer` as the commit `ae4795a6`. `SpecializedDiagram` (`shared/.../backends/SpecializedDiagram.scala`) holds the notations, their home languages and their starter texts. The web app is checked, and the desktop app is not checked.
 2. **With the hub (M.12).** Each entry also sets the notation. The inspector shows the form of its schema, and the canvas edits work.
 
 **A change of the renderer: four outcomes.**
