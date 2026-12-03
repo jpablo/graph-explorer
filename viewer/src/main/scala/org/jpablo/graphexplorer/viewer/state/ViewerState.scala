@@ -194,6 +194,36 @@ case class ViewerState(
   // for their display titles. Without it, that view needs a second copy of the rule.
   val languages = DefaultDiagramLanguages(graphviz)
 
+  /** The pending offer of "Apply and reformat", or None. The UI shows it.
+    *
+    * A canvas edit that would remove content from the source (comments,
+    * `strict`, some Mermaid lines) does not apply, in the web app and on the
+    * desktop. Then this Var gets an offer. Its `accept` applies the edit with a
+    * print of the whole source, as one undo step. A change of the source text
+    * makes the offer stale, so the change sets this Var to None.
+    *
+    * The message of the offer does not go to `errorBus`.
+    */
+  val reformatOffer: Var[Option[ReformatOffer]] = Var(None)
+
+  /** Remove the pending offer of "Apply and reformat", with no change to the source. */
+  def dismissReformatOffer(): Unit = reformatOffer.set(None)
+
+  /** The offers of the refused canvas edits. The subscription at the end of
+    * the class body shows them, because `history` is ready only there.
+    */
+  private val reformatOfferBus = EventBus[ReformatOffer]()
+
+  /** Show `offer`. Its `accept` becomes one undo step of its own: it starts a
+    * new gesture, also when no pointer event or key came before it.
+    */
+  private def showReformatOffer(offer: ReformatOffer): Unit =
+    reformatOffer.set(Some(offer.copy(accept = () =>
+      history.markGesture()
+      reformatOffer.set(None)
+      offer.accept()
+    )))
+
   val phases = InternalPhases(
     languages = languages,
     initialSource = phasesSource,
@@ -202,11 +232,14 @@ case class ViewerState(
     autoDetectFormat = metadata.autoDetectFormat,
     editorNotice = editorNotice,
     logLevel = logLevel,
-    keepTextWhole = () => isFileBacked,
     // The root `Var`, because its `now()` is always fresh.
     sourceLocked = () => metadata.now().locked,
-    refusedEdits = errorBus.writer
+    refusedEdits = errorBus.writer,
+    reformatOffers = reformatOfferBus.writer
   )
+
+  // A change of the source makes the pending offer stale.
+  phases.sourceText.signal.changes.foreach(_ => dismissReformatOffer())
 
   val sourceText      = phases.sourceText
   val fullGraph       = phases.fullGraph
@@ -1034,5 +1067,10 @@ case class ViewerState(
   // The history starts with the view. Its first state is the state of the load,
   // and each change before the first gesture of the user moves that state.
   locally(history)
+
+  // A canvas edit that would remove content from the source gives an offer to
+  // reformat. The accept of the offer uses `history`, so the subscription comes
+  // after the history.
+  reformatOfferBus.events.foreach(showReformatOffer)
 
 end ViewerState

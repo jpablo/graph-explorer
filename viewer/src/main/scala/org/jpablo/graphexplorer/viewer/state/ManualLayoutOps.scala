@@ -538,7 +538,7 @@ trait ManualLayoutOps:
 
   /** Remove the selected or the hidden elements `ids` from the graph, with the places of the deleted nodes and the
     * bends of the deleted arrows, in one change (`FreeLayout.afterRemoval`). Thus one undo puts back the elements
-    * and their layout. A refused edit (a lock, or a loss of content of the file) changes nothing, also not the layout.
+    * and their layout. A refused edit (a lock, or a loss of content of the source) changes nothing, also not the layout.
     *
     * @return true when the edit applies
     */

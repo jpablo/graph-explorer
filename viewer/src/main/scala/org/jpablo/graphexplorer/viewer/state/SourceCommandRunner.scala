@@ -26,8 +26,8 @@ trait SourceCommandRunner:
     * `onApplied` receives the graph before and after, which is how the UI does
     * its view-level follow-up — selecting the record node that `combine` just
     * created, for instance — without that follow-up leaking into the command.
-    * It runs only when the edit applies. A file-backed document refuses an edit
-    * that would drop content from the file (see `InternalPhases.fullGraphV`).
+    * It runs only when the edit applies. The viewer refuses an edit that would
+    * remove content from the source (see `InternalPhases.fullGraphV`).
     *
     * A refusal reaches the user rather than vanishing. The UI mostly cannot
     * produce one (a menu item is greyed out when it does not apply), but

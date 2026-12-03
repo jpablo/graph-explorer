@@ -14,9 +14,9 @@ import scala.scalajs.js
 /** A refused canvas edit must not do the view follow-up of an applied edit.
   *
   * `runSourceCommand` calls `onApplied` inside the update, before the setter
-  * of `fullGraphV` decides. For a file-backed document with comments, the
-  * setter refuses the edit. Then `combine` must not select a record node that
-  * the graph does not have.
+  * of `fullGraphV` decides. For a document with comments, the setter refuses
+  * the edit, and the viewer gets one offer to reformat. Then `combine` must not
+  * select a record node that the graph does not have.
   */
 class RefusedEditFollowUpSpec extends FunSuite with TestHelpers:
 
@@ -88,7 +88,8 @@ class RefusedEditFollowUpSpec extends FunSuite with TestHelpers:
         state.selection.now().nodeIds == Set(api, db),
         s"the refused combine changed the selection: ${state.selection.now().nodeIds}"
       )
-      check(messages.size == 1, s"one refused edit must send one message: $messages")
+      check(state.reformatOffer.now().isDefined, "the refused edit gave no offer to reformat")
+      check(messages.isEmpty, s"the refused edit sent a message to the error alert: $messages")
 
   test("control: a combine that applies selects the new record node"):
     // Proof that the test above does not pass because combine does nothing here.
@@ -156,7 +157,8 @@ class RefusedEditFollowUpSpec extends FunSuite with TestHelpers:
         state.metadata.collapsedGroups.now() == Set(group),
         s"the refused delete unfolded the group: ${state.metadata.collapsedGroups.now()}"
       )
-      check(errors.size == 1, s"one refused edit must send one message: $errors")
+      check(state.reformatOffer.now().isDefined, "the refused edit gave no offer to reformat")
+      check(errors.isEmpty, s"the refused edit sent a message to the error alert: $errors")
 
   test("control: a delete that applies removes the fold of the deleted group"):
     onFile(plainCluster)(foldAndDelete): (state, errors, _) =>
@@ -180,7 +182,8 @@ class RefusedEditFollowUpSpec extends FunSuite with TestHelpers:
         s"the refused delete showed the hidden elements again: ${state.hiddenElements.now()}"
       )
       check(!infos.contains("Hidden elements deleted"), s"the viewer reported a deletion that did not happen: $infos")
-      check(errors.size == 1, s"one refused edit must send one message: $errors")
+      check(state.reformatOffer.now().isDefined, "the refused edit gave no offer to reformat")
+      check(errors.isEmpty, s"the refused edit sent a message to the error alert: $errors")
 
   test("control: a delete of the hidden elements that applies clears them and reports it"):
     val plain = "digraph G {\n  api -> db\n  web -> api\n}"
@@ -203,9 +206,11 @@ class RefusedEditFollowUpSpec extends FunSuite with TestHelpers:
   test("a refused duplicate keeps the selection"):
     onFile(commentedPair)(selectApiAndDuplicate): (state, errors, _) =>
       check(state.selection.now().nodeIds == Set(api), s"the refused duplicate changed the selection: ${state.selection.now()}")
-      check(errors.size == 1, s"one refused edit must send one message: $errors")
+      check(state.reformatOffer.now().isDefined, "the refused edit gave no offer to reformat")
+      check(errors.isEmpty, s"the refused edit sent a message to the error alert: $errors")
 
   test("a refused new node keeps the selection"):
     onFile(commentedPair)(selectApiAndAddNode): (state, errors, _) =>
       check(state.selection.now().nodeIds == Set(api), s"the refused new node changed the selection: ${state.selection.now()}")
-      check(errors.size == 1, s"one refused edit must send one message: $errors")
+      check(state.reformatOffer.now().isDefined, "the refused edit gave no offer to reformat")
+      check(errors.isEmpty, s"the refused edit sent a message to the error alert: $errors")

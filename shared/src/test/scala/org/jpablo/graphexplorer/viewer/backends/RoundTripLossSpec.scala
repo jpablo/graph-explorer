@@ -13,7 +13,7 @@ import upickle.default.read
   * A canvas edit prints the whole graph again. The printers keep what the graph
   * models, and nothing else. `RoundTripLoss.scan` names what a document has that
   * the printer will not write back, so that a viewer can refuse an edit that
-  * would drop it from a file.
+  * would drop it from the source.
   *
   * Each case below was observed with `gx run <file> set-attribute`, which uses
   * the same printers as the viewer. The negative cases matter as much: a false

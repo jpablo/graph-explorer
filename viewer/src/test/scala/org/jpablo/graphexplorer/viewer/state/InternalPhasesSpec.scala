@@ -545,18 +545,19 @@ class InternalPhasesSpec extends FunSuite with TestHelpers:
       }
     }
 
-  test("A graph edit that would drop content from a file is refused, with one message for each edit"):
+  test("A graph edit that would drop content from the source is refused, with one offer to reformat for each edit"):
     // The fake backend prints `FAKE:<n>`, so an edit that applies is easy to see.
     val commented = "// a note\ndigraph G {}"
     val plain     = "digraph G {}"
     var messages  = List.empty[String]
+    var offers    = List.empty[ReformatOffer]
     val phases = new InternalPhases(
       FakeDiagramLanguages,
       initialSource = Some(commented),
       hiddenNodes = Val(ElementIds()),
       pace = identity,
-      keepTextWhole = () => true,
-      refusedEdits = Observer(message => messages = messages :+ message)
+      refusedEdits = Observer(message => messages = messages :+ message),
+      reformatOffers = Observer(offer => offers = offers :+ offer)
     )
     val edited = ViewerGraph.basic(NodeId("x") -> NodeId("y"))
     // A read of `fullGraphV` is current only while its signal has a subscriber.
@@ -567,11 +568,12 @@ class InternalPhasesSpec extends FunSuite with TestHelpers:
       phases.fullGraphV.set(edited)
       assertEquals(phases.sourceText.now(), commented, "the refused edit replaced the text")
       assertEquals(fullGraph.now(), ViewerGraph.minimal, "the refused edit changed the graph")
-      assertEquals(messages.size, 1, s"one refused edit, one message: $messages")
-      assert(messages.head.contains("comments"), s"the message does not name the comments: $messages")
+      assertEquals(offers.size, 1, s"one refused edit, one offer: ${offers.map(_.message)}")
+      assert(offers.head.message.contains("comments"), s"the offer does not name the comments: ${offers.map(_.message)}")
+      assertEquals(messages, Nil, "the refusal went to refusedEdits, and not to reformatOffers")
 
       phases.fullGraphV.update(_ => edited)
-      assertEquals(messages.size, 2, s"a second refused edit sends a second message: $messages")
+      assertEquals(offers.size, 2, s"a second refused edit sends a second offer: ${offers.map(_.message)}")
 
       // The scan reads the current text: without the comment, the canvas edits again.
       phases.sourceText.set(plain)
@@ -581,8 +583,72 @@ class InternalPhasesSpec extends FunSuite with TestHelpers:
         phases.fullGraphV.set(edited)
         assertEquals(fullGraph.now(), edited, "the edit did not apply")
         assert(phases.sourceText.now().startsWith("FAKE:"), s"the edit did not print the graph: ${phases.sourceText.now()}")
-        assertEquals(messages.size, 2, s"an edit that applies sends no message: $messages")
+        assertEquals(offers.size, 2, s"an edit that applies sends no offer: ${offers.map(_.message)}")
+        assertEquals(messages, Nil, "an edit that applies sends no message")
       }
+    }
+
+  test("Apply and reformat applies the refused edit only while the state is the state of the refusal"):
+    val commented = "// a note\ndigraph G {}"
+    var messages  = List.empty[String]
+    var offers    = List.empty[ReformatOffer]
+    val phases = new InternalPhases(
+      FakeDiagramLanguages,
+      initialSource = Some(commented),
+      hiddenNodes = Val(ElementIds()),
+      pace = identity,
+      refusedEdits = Observer(message => messages = messages :+ message),
+      reformatOffers = Observer(offer => offers = offers :+ offer)
+    )
+    val edited = ViewerGraph.basic(NodeId("x") -> NodeId("y"))
+    // A read of `fullGraphV` is current only while its signal has a subscriber.
+    val fullGraph = phases.fullGraph.observe
+
+    afterMicrotasks {
+      phases.fullGraphV.set(edited)
+      assertEquals(offers.size, 1, s"precondition: the refused edit sends an offer: ${offers.map(_.message)}")
+      offers.head.accept()
+      val printed = phases.sourceText.now()
+      assert(printed.startsWith("FAKE:"), s"Apply and reformat did not print the refused graph: $printed")
+      assertEquals(fullGraph.now(), edited, "Apply and reformat did not apply the refused graph")
+      assert(phases.graphInSyncNow, "after Apply and reformat, the text is not the print of the graph")
+      assertEquals(messages, Nil, "Apply and reformat sent a message")
+
+      // The state changed after the refusal, so a second accept is stale.
+      offers.head.accept()
+      assertEquals(phases.sourceText.now(), printed, "the stale offer changed the text")
+      assertEquals(messages, List(InternalPhases.staleReformat), "the stale offer did not tell why")
+      assertEquals(offers.size, 1, s"Apply and reformat sent a new offer: ${offers.map(_.message)}")
+    }
+
+  test("Apply and reformat after a lock is refused with the lock message"):
+    val commented = "// a note\ndigraph G {}"
+    var locked    = false
+    var messages  = List.empty[String]
+    var offers    = List.empty[ReformatOffer]
+    val phases = new InternalPhases(
+      FakeDiagramLanguages,
+      initialSource = Some(commented),
+      hiddenNodes = Val(ElementIds()),
+      pace = identity,
+      sourceLocked = () => locked,
+      refusedEdits = Observer(message => messages = messages :+ message),
+      reformatOffers = Observer(offer => offers = offers :+ offer)
+    )
+    val edited = ViewerGraph.basic(NodeId("x") -> NodeId("y"))
+
+    afterMicrotasks {
+      phases.fullGraphV.set(edited)
+      assertEquals(offers.size, 1, s"precondition: the refused edit sends an offer: ${offers.map(_.message)}")
+      locked = true
+      offers.head.accept()
+      assertEquals(phases.sourceText.now(), commented, "Apply and reformat changed a locked source")
+      assertEquals(messages, List(InternalPhases.lockedCanvasEdit))
+
+      // A locked source gets no offer.
+      phases.fullGraphV.set(edited)
+      assertEquals(offers.size, 1, s"a locked source got an offer: ${offers.map(_.message)}")
+      assertEquals(messages, List(InternalPhases.lockedCanvasEdit, InternalPhases.lockedCanvasEdit))
     }
 
   test("On a Mermaid file, a second change of the theme applies: the init directive of the first change is kept"):
@@ -604,8 +670,8 @@ class InternalPhasesSpec extends FunSuite with TestHelpers:
         initialSource = Some("flowchart LR\n  api[API] --> db[DB]\n"),
         hiddenNodes = Val(ElementIds()),
         pace = identity,
-        keepTextWhole = () => true,
-        refusedEdits = Observer(message => messages = messages :+ message)
+        refusedEdits = Observer(message => messages = messages :+ message),
+        reformatOffers = Observer(offer => messages = messages :+ offer.message)
       )
       // A read of `fullGraphV` is current only while its signal has a subscriber.
       val fullGraph = phases.fullGraph.observe
@@ -675,6 +741,45 @@ class InternalPhasesSpec extends FunSuite with TestHelpers:
         val text = phases.sourceText.tryNow()
         check(text.toOption.exists(_.contains("\"later\"")), s"a later edit did not apply: $text")
         check(messages.size == 1, s"an edit that applies sends no message: $messages")
+      }
+    }
+
+  test("Apply and reformat of a graph that the printer cannot write is refused, and the state does not fail"):
+    // The same safety net as the setter of `fullGraphV`: the reprint of Apply and
+    // reformat must not put the root state Var into a Failure.
+    def check(condition: Boolean, clue: => String): Unit =
+      // In the Playwright runner a failure can arrive with an empty message. The console does reach the log.
+      if !condition then println(s"[InternalPhasesSpec] $clue")
+      assert(condition, clue)
+    withGraphvizAsync { graphviz =>
+      var messages = List.empty[String]
+      var offers   = List.empty[ReformatOffer]
+      val phases = new InternalPhases(
+        DefaultDiagramLanguages(graphviz),
+        initialSource = Some("// a note\ndigraph G { subgraph cluster_x { a } }"),
+        hiddenNodes = Val(ElementIds()),
+        pace = identity,
+        refusedEdits = Observer(message => messages = messages :+ message),
+        reformatOffers = Observer(offer => offers = offers :+ offer)
+      )
+      // A read of `fullGraphV` is current only while its signal has a subscriber.
+      val fullGraph = phases.fullGraph.observe
+
+      afterMicrotasks {
+        val before     = fullGraph.now()
+        val textBefore = phases.sourceText.now()
+        check(before.groupIds.contains(GroupId("x")), s"precondition: the graph has the group x: ${before.groupIds}")
+        // The node `ghost` is a member of x, but it is not in `nodes`: the DOT printer throws.
+        phases.fullGraphV.update(_ => before.moveToGroup(GroupId("x"), Seq(NodeId("ghost"))))
+        check(offers.size == 1, s"precondition: the comment gives an offer to reformat: ${offers.map(_.message)}")
+
+        offers.head.accept()
+
+        val state = phases.fullGraphV.tryNow()
+        check(state.isSuccess, s"the root state is failed: ${state.failed.map(_.getMessage)}")
+        check(phases.sourceText.tryNow().toOption.contains(textBefore), s"the refused reprint changed the text: ${phases.sourceText.tryNow()}")
+        check(fullGraph.tryNow().toOption.contains(before), "the refused reprint changed the graph")
+        check(messages == List(InternalPhases.unprintableEdit), s"the refused reprint did not tell why: $messages")
       }
     }
 

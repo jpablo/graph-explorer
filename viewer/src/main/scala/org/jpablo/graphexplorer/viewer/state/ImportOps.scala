@@ -183,7 +183,7 @@ trait ImportOps:
       insertRefusal(action, image) match
         case Some(message) => errorBus.emit(message)
         case None =>
-          // The setter of `fullGraphV` can still refuse the edit (a file would lose content). Then the selection stays.
+          // The setter of `fullGraphV` can still refuse the edit (the source would lose content). Then the selection stays.
           val applies = phases.graphEditApplies
           val target  = selection.targets().ids.headOption
           val group   = target.collect { case g: GroupId => g }

@@ -8,6 +8,8 @@ enum AlertTone(val cls: String):
   case Success extends AlertTone("alert-success")
   case Error   extends AlertTone("alert-error")
   case Info    extends AlertTone("alert-info")
+  /** A refusal that gives the person a choice, for example "Apply and reformat". */
+  case Warning extends AlertTone("alert-warning")
 
 /** daisyUI alert with its ARIA role. Layout/spacing stays with the caller. */
 def AlertBox(tone: AlertTone, mods: Mods*) =
