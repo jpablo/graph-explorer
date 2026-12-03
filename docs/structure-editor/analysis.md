@@ -10,7 +10,7 @@ Branch: `claude/structure-editor-design-7b88f5`.
 - `gx` is not a third path. It runs the path of the UI actions (`SourceCommands`, the same printers, the same loss check) on the JVM. Its result reaches an open window through the path of the source editor (a file change, then `replaceDocument`).
 - A property panel on the current lens (D0) is cheap, but each friendly edit then rewrites the file of the person.
 - **First recommendation (part C):** build the inspector (D5) on one edit vocabulary (D1), with a text-patch back end (D2) first for the attribute edits of DOT.
-- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). The first step is a spike of the hub with the class diagram, in Mermaid and PlantUML.
+- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The first step is a spike of the hub with the class diagram, in Mermaid and PlantUML.
 
 ## Terms
 
@@ -455,10 +455,10 @@ New laws, in addition to L1 to L5 (B.2):
 |---|---|---|
 | Nowhere: the app refuses the edit | "Mermaid cannot color one message" | - |
 | In the file, through the extension point of the language | DOT accepts any attribute name (`kind` and `notation` work in this way); a `gx:` key in the Mermaid front matter; a PlantUML block comment | yes |
-| A sidecar file next to the source | as `<file>.layout.json` | only when the person commits it |
+| A sidecar file next to the source | as `<file>.layout.json`; the overlay of M.11 | only when the person commits it |
 | The library metadata | as the hidden elements and the tags | no |
 
-The library metadata is the wrong place for the complement. In `CONTEXT.md`, metadata is information about a diagram, and it stays in the library of one computer, by the path of the file. A value that changes what the diagram says or shows is content, so it must travel with the file. The app already made this choice three times, with three answers: kinds go in the DOT file, the layout goes in a sidecar, and hidden elements go in the library.
+The library metadata is the wrong place for the complement. In `CONTEXT.md`, metadata is information about a diagram, and it stays in the library of one computer, by the path of the file. A value that changes what the diagram says or shows is content, so it must travel with the file. The app already made this choice three times, with three answers: kinds go in the DOT file, the layout goes in a sidecar, and hidden elements go in the library. M.11 puts the complement in a sidecar, in the native format.
 
 **The native format.** JSON, with a schema version, a fixed key order and one element on each line, so that a diff is easy to read. `ViewerGraph` already derives a JSON `ReadWriter`, and the metadata already has a migration mechanism (`MetadataMigration`). Protobuf is good for IPC, but a person and an agent cannot read or edit it, and git cannot show a diff. A text language of Graph Explorer can come later, as a second parser and printer of the same model. Structurizr is a precedent: one model in its own language, many views, and exports to PlantUML, Mermaid and DOT.
 
@@ -483,57 +483,76 @@ Each language needs its own parser with statement ranges in any design, also in 
 
 - **Level D edits** (attributes, groups, label parts) apply to each diagram, as in part C.
 - **Level S edits** come from the schema of the notation: add a member to a class, change the multiplicity of a relation, change a relation from inheritance to composition, add a message between two participants. The inspector shows the S fields of the focus first, then its look.
-- **A level D edit on an element with a trace** is checked against level S. A label edit of a class node is a rename of the class. A style edit stays at level D. For a semantic source, the writer puts it in the style syntax of the language (PlantUML `#color` or `skinparam`, Mermaid `style` or `classDef`), or in the overlay (T3), or it refuses the edit with a reason (ADR 0005).
+- **A level D edit on an element with a trace** is checked against level S. A label edit of a class node is a rename of the class. A style edit stays at level D. For a semantic source, the writer puts it in the style syntax of the language (PlantUML `#color` or `skinparam`, Mermaid `style` or `classDef`), or in the overlay (T3, M.11), or it refuses the edit with a reason (ADR 0005).
 
 ### M.10 The revised recommendation
 
 - **The hub: H2.** One typed graph with a schema for each notation. It grows from `ViewerGraph`, from the notations and kinds of ADR 0006, and from the rules of ADR 0005, so it extends what exists. H3 stays an option for a notation that is not a graph, such as the sequence diagram.
-- **The truth: T4.** One primary file for each diagram: a foreign file or a native JSON file (see M.11). The first draft of this part recommended T1, and it said that T2 brings back the sync problem of ADR 0001. That is true only when an export can be edited and imported again. T4 locks each export.
+- **The truth: T4.** One primary file for each diagram: a foreign file with an overlay file, or a native JSON file (see M.11). The first draft of this part recommended T1, and it said that T2 brings back the sync problem of ADR 0001. That is true only when an export can be edited and imported again. T4 locks each export.
 - **The writers:** a statement splice for each language as the default, a fine patch only for DOT attributes, and the whole reprint as the last fallback.
 
 The new order of the work. It replaces the order of C.1:
 
-0. **A design spike of the hub, on the JVM, with no UI.** Take one semantic notation with two languages: the class diagram, from Mermaid `classDiagram` and from PlantUML class. Write its schema, a parser for each language with statement ranges, the function that lowers it to level D with the trace, and the printers. Test the laws L1, L6 and L7: Mermaid class to the hub, to native JSON and back with no loss, to DOT, lifted again, to PlantUML. The class diagram is a good first case: it has parts (members), as the table rows of the first requirement, and both languages are line languages. The spike tests the most uncertain decision (H2) before the work that depends on it.
+0. **A design spike of the hub, on the JVM, with no UI.** Take one semantic notation with two languages: the class diagram, from Mermaid `classDiagram` and from PlantUML class. Write its schema, a parser for each language with statement ranges, the function that lowers it to level D with the trace, and the printers. Test the laws L1, L6 and L7: Mermaid class to the hub, to native JSON and back with no loss, to DOT, lifted again, to PlantUML. Also a Mermaid class file with an overlay, to the hub and back with no loss (M.11). The class diagram is a good first case: it has parts (members), as the table rows of the first requirement, and both languages are line languages. The spike tests the most uncertain decision (H2) before the work that depends on it.
 1. **The `Edit` vocabulary, with two levels** (D1). Level D edits from part C, and level S edits from the schema.
 2. **The writers.** A statement splice for Mermaid, then the fine DOT patches for attributes (part C, step 2), then PlantUML.
 3. **The inspector on the schema** (D5). The focus path, the S fields, the look, and the scope of each value (D4).
 4. **Translation targets** in the renderer menu and in an export, with the loss report.
 5. **More notations:** ER, state, component, then the sequence diagram (with H3 if the spike shows that a graph does not fit).
 
-### M.11 Decision: one primary file for each diagram (T4)
+### M.11 Decision: one primary file for each diagram (T4), with an overlay file
 
-Status: proposed on 2026-12-02, from the answer of the user. An ADR follows when the open points below are closed.
+Status: proposed on 2026-12-02, from the answers of the user. The first answer to question 11 kept the complement in the foreign file. The user changed that answer on the same day: the complement goes into an overlay file in the native format. An ADR follows when the open points below are closed.
 
-**The input.** Until now, agents (with `gx`) and the person (in the UI) made and changed the diagrams. The person also wants to point `gx` at a file that exists, and use it.
+**The input.** Until now, agents (with `gx`) and the person (in the UI) made and changed the diagrams. The person also wants to point `gx` at a file that exists, and use it. The extra information can become large, and the person wants a precise syntax that a program can check.
 
 **The decision.**
 
 - Each diagram has one primary file. Only the primary file is edited, by the app, by `gx`, or by other tools.
 - The primary file can be a foreign file (DOT, Mermaid, PlantUML) or a native JSON file. `gx` and the app open a foreign file in place, with no import step.
 - A native file holds the full model at each level (H2). Each export from it is generated and locked, as an extracted diagram is.
-- "Convert to native" is one explicit step for a diagram that needs more than its language can say.
+- **A foreign file can have one overlay file next to it:** `<file name>.gx.json`, for example `arch.mmd.gx.json`. The overlay holds the complement: only the values that the language of the file cannot say. In the web app, the library entry holds the overlay, as it holds the layout (ADR 0004).
+- "Convert to native" is one explicit step for a diagram that no language fits well.
 - The library metadata stays for information about a diagram (tags, notes, hidden and collapsed elements). It never holds content.
-- **The complement of a foreign file stays in the file** (question 11, answer (b)). The writer puts a value that the language cannot say into the extension point of the language:
-  - **DOT:** attributes with a name that Graphviz does not use, under one prefix of Graph Explorer, on the element or on the graph. `notation` and `kind` already work in this way. Graphviz gives an HTML-like cell only its own attributes, so the value of a label part goes on its node, with the path of the part in the name or the value.
-  - **Mermaid:** a `gx:` key in the front matter, with the values by element id.
-  - **PlantUML:** a block comment of Graph Explorer, with the values by element id.
 
-**Rules for the complement.**
+**One format, two forms.** A native file holds the full model. An overlay holds the complement of one foreign file. The two forms have one schema, one schema version and one migration. The app checks a file of each form when it loads the file. It refuses a file that does not agree with the schema, and it gives the reason.
 
-- **The language first.** When the language can say a value, the writer uses the syntax of the language. The extension point holds only the rest. Thus other tools draw each value that they can draw.
-- **Keys are element ids.** A rename of an element outside the app leaves its values with no element. The app shows such values, and it does not delete them with no message.
-- **The extractor reads the complement.** It is part of the model, not a loss. Today `RoundTripLoss` counts each front-matter key other than `title` as lost content, so that rule must change for the `gx:` key.
-- **The writer keeps the complement in place.** The `gx:` section and the comment block are statements, so the statement splice (M.7) changes only the values that an edit changes.
+**Rules for the overlay.**
 
-**To check in the spike.** Mermaid draws a file with an unknown front-matter key. Graphviz draws a file with the attributes of the prefix, with no warning. PlantUML draws a file with the comment block. The complement survives an edit in another editor that does not change the element ids.
+- **Each value has one place.** A value is in the foreign file or in the overlay, never in both. Thus the two files need no sync, and ADR 0001 stays true for each value.
+- **The language first.** When the language can say a value, the writer puts the value in the foreign file: a DOT attribute, a Mermaid `style` or `classDef`, a PlantUML stereotype or `skinparam`. The overlay holds only the rest. Thus other tools draw each value that they can draw.
+- **The foreign file wins.** Another tool can add a value to the foreign file that the overlay also holds. Then the app uses the value of the foreign file, and the next write of the overlay removes its copy.
+- **The foreign file alone is a correct diagram.** With no overlay, the app and other tools draw it with less information, but with no wrong value.
+- **Keys.** The key of a node or a group is its id. The key of an arrow is the key of ADR 0004 (`a->b#1`, from `FreeLayout.arrowKeys`). The key of a label part is the key of its node and the path of the part.
+- **Orphan values stay.** A rename of an element outside the app leaves its values with no element. The app keeps them, as the layout keeps an id that the graph does not have (ADR 0004). The app shows them in a list. The person attaches each value to an element or deletes it.
+- **The hash of the foreign file.** The overlay records the hash of the foreign file at its last write. A different hash tells the app that another tool changed the file. Then the app looks for orphan values.
+- **The order of the writes.** The app and `gx` write the foreign file first, then the overlay. Each write is atomic, with compare-and-swap. When a process stops between the two writes, the hash is different, and the rule above applies.
+- **`gx` uses the same rules.** Thus `gx set` writes a value that the language cannot say to the overlay.
 
-**What this changes.** A foreign file can now hold the full model, so the native file is necessary less often. "Convert to native" stays for a diagram whose complement becomes too large to read in its text.
+**DOT `notation` and `kind` (ADR 0006).** They stay in the DOT file. A DOT attribute is syntax of the language, not a comment: each DOT parser reads it, and Graphviz keeps it. New data does not get new DOT attributes. New data goes into the overlay, and so does each value with a structure (the members of a class, the signatures, the links to the code).
 
-**Open point.** Question 16 below.
+**Why not the extension point of the language.** The first answer to question 11 put the complement into the file: attributes with a prefix in DOT, a `gx:` key in the Mermaid front matter, and a block comment in PlantUML. A comment has no schema, so no program checks it. Other tools drop or move comments, and the DOT printer of the app removes all comments today (A.0, A.5). A large complement makes the file hard to read and hard to merge in git.
+
+**Why not an import of all into the native file.** After an import, the app does not read the foreign file again. An agent or an editor then changes a file that the app ignores: this is the two-copy problem of T2. Also, `gx` then needs an import step before it can use a file that exists.
+
+**Costs.**
+
+- The two files must travel together: a commit, a copy or a move must take both. A rename in the app moves the overlay, as it moves the layout file (`rename_document`). A move outside the app loses the overlay, as it loses the layout file today.
+- A person can want no extra file in a repository of another project. A diagram with no overlay still works, with less information.
+
+**To check in the spike.** A Mermaid `classDiagram` with an overlay that holds a Graphviz look goes to the hub and back with no loss (L6). An edit of the Mermaid file in another editor that keeps the element ids keeps each overlay value. An edit that renames a class gives an orphan value, and the app shows it.
+
+**What this changes.** For a foreign file, T4 now includes T3: the overlay is T3 with the schema of the native format. A foreign file and its overlay can hold the full model, so the native file is necessary less often.
+
+**Open points.**
+
+- The name of the overlay file: `<file name>.gx.json`.
+- One sidecar for each diagram. The layout file (ADR 0004) can become a section of the overlay, with sections such as `layout`, `look` and `meaning`. ADR 0004 already moved the layout files to a new name one time. This is not a part of the spike.
+- Question 16 below.
 
 ## Questions for you
 
-These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2.
+These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file.
 
 1. **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
 2. **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
@@ -545,12 +564,12 @@ These decisions are yours. My recommendation is first in each item. Questions 10
 8. **Label parts.** HTML-like table rows and cells first, record fields later, nested tables last. Is this order right?
 9. **Natural language.** Is D8 in scope at all? If yes, which service, and does the text of a diagram go to it?
 10. **The hub.** (a) H2: one typed graph with a schema for each notation. (b) H3: a typed model for each notation. (c) H1: stay at level D, with meaning in attributes.
-11. **Answered (M.11): (b), keep the value in the file.** **Edits beyond the language of a foreign file.** When the language of the primary file cannot say an edit (a color on one Mermaid message), should the app (a) refuse it with a reason and offer "convert to native", (b) keep the value in the file through the extension point of the language (a DOT attribute, a `gx:` key in the Mermaid front matter, a PlantUML comment), or (c) keep it in a sidecar file next to the source? A file in a repository of another project is a reason for (a): a conversion there changes a file that other people edit.
+11. **Answered (M.11): (c), an overlay file next to the source, in the native format.** The first answer was (b). The user changed it on 2026-12-02, because a comment has no schema and the complement can become large. **Edits beyond the language of a foreign file.** When the language of the primary file cannot say an edit (a color on one Mermaid message), should the app (a) refuse it with a reason and offer "convert to native", (b) keep the value in the file through the extension point of the language (a DOT attribute, a `gx:` key in the Mermaid front matter, a PlantUML comment), or (c) keep it in a sidecar file next to the source? A file in a repository of another project is a reason for (a): a conversion there changes a file that other people edit.
 12. **A translation.** Should it (a) make a new diagram file in the target language, or (b) also offer to change the language of the diagram in place?
 13. **The first notations and languages.** Is the class diagram (Mermaid and PlantUML) the right first case? Which notations come next: ER, state, component, sequence?
 14. **PlantUML output.** (a) Export to a `.puml` file only. (b) Also a live renderer with a local PlantUML jar on the desktop. (c) Also a PlantUML server, which gets the text of the diagram.
 15. **Sequence diagrams.** Are edits of a sequence diagram in scope? It is not a graph: it has an order in time, so it can need its own model (H3).
-16. **The language of a new diagram.** When the app or `gx` makes a new diagram, which primary file does it get? (a) The native file, when the app makes it, and the language that an agent writes, when an agent writes the text (agents write Mermaid and DOT well, and JSON less well). (b) Always the native file. (c) Always DOT or Mermaid, as today, with a conversion when necessary. The answer to question 11 makes (c) stronger, because a foreign file can now hold the complement.
+16. **The language of a new diagram.** When the app or `gx` makes a new diagram, which primary file does it get? (a) The native file, when the app makes it, and the language that an agent writes, when an agent writes the text (agents write Mermaid and DOT well, and JSON less well). (b) Always the native file. (c) Always DOT or Mermaid, as today, with a conversion when necessary. The answer to question 11 makes (c) stronger, because the overlay of a foreign file can hold the complement.
 
 ## Findings outside this task
 
