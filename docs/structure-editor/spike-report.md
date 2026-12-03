@@ -1,7 +1,7 @@
 # Spike report: the hub for the class diagram (M.10, step 0)
 
 Date: 2026-12-03. Branch: `claude/angry-wing-778185`.
-The design is in `docs/structure-editor/analysis.md` on the branch `claude/structure-editor-design-7b88f5`, part M (M.7, M.10, M.11, M.12, M.14).
+The design is in `docs/structure-editor/analysis.md` (PR #91), part M (M.7, M.10, M.11, M.12, M.14).
 
 The spike runs on the JVM and has no UI. The code is in `shared/`, in the package `org.jpablo.graphexplorer.viewer.hub`.
 The tests are in `shared/.jvm/src/test/scala/.../viewer/hub/`, and the corpus is in `shared/.jvm/src/test/resources/hub/corpus/`.
