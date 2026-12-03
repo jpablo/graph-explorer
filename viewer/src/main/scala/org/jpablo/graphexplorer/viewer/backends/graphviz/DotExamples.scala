@@ -47,6 +47,25 @@ object DotExamples:
     case Architecture extends MermaidKind("Architecture", "architecture")
     case Treemap      extends MermaidKind("Treemap", "treemap")
 
+  /** The kind of a PlantUML example. The label is the layout type of the example, and the word is the second badge of
+    * its card. A kind that Mermaid has too has the same label, so that one group holds the examples of both engines.
+    */
+  enum PlantUmlKind(val label: String, val word: String) derives CanEqual:
+    case Sequence   extends PlantUmlKind("Sequence", "sequence")
+    case Class      extends PlantUmlKind("Class", "class")
+    case Activity   extends PlantUmlKind("Activity", "activity")
+    case State      extends PlantUmlKind("State", "state")
+    case UseCase    extends PlantUmlKind("Use case", "usecase")
+    case Component  extends PlantUmlKind("Component", "component")
+    case Deployment extends PlantUmlKind("Deployment", "deployment")
+    case ER         extends PlantUmlKind("ER", "er")
+    case Timing     extends PlantUmlKind("Timing", "timing")
+    case Mindmap    extends PlantUmlKind("Mindmap", "mindmap")
+    case Gantt      extends PlantUmlKind("Gantt", "gantt")
+    case WBS        extends PlantUmlKind("Work breakdown", "wbs")
+    case JSON       extends PlantUmlKind("JSON", "json")
+    case Wireframe  extends PlantUmlKind("Wireframe", "salt")
+
   /** The layout type of an example with a layout file. */
   val manualLayoutType = "Manual"
 
@@ -63,10 +82,11 @@ object DotExamples:
   /** A built-in example.
     *
     * @param layoutType the second facet of the Examples tab. For Graphviz, it is the label of the engine of the source
-    *   in the Engine row, or Manual for an example with a layout file. For Mermaid, it is the kind of the diagram.
+    *   in the Engine row, or Manual for an example with a layout file. For Mermaid and PlantUML, it is the kind of the
+    *   diagram.
     * @param layoutWord the layout as one word, for the second badge of the card. For Graphviz, it is the value of the
-    *   `layout` attribute of the source (dot, neato, ...), or manual for an example with a layout file. For Mermaid, it
-    *   is the kind of the diagram in lower case.
+    *   `layout` attribute of the source (dot, neato, ...), or manual for an example with a layout file. For Mermaid and
+    *   PlantUML, it is the kind of the diagram as one word in lower case.
     * @param layout the path of the layout file of the example (ADR 0004). An example with a layout file opens in the
     *   manual mode, with the positions and the bend points of the file.
     */
@@ -85,6 +105,30 @@ object DotExamples:
 
   private def mermaidExample(path: String, kind: MermaidKind): ExampleSource =
     ExampleSource(path, DiagramFormat.Mermaid, kind.label, kind.word)
+
+  /** A PlantUML example: the file `/examples/plantuml-<file>.puml`. The app only draws it (M.17). */
+  private def plantUmlExample(file: String, kind: PlantUmlKind): ExampleSource =
+    ExampleSource(s"/examples/plantuml-$file.puml", DiagramFormat.PlantUML, kind.label, kind.word)
+
+  /** One PlantUML example for each main kind of diagram, in the order of [[PlantUmlKind]]. Each example is complete
+    * in its file: it includes no other file, because the app loads no file from the network.
+    */
+  val plantUmlExamples: VectorMap[String, ExampleSource] = VectorMap(
+    "PlantUML: Checkout sequence"      -> plantUmlExample("sequence", PlantUmlKind.Sequence),
+    "PlantUML: Online shop classes"    -> plantUmlExample("class", PlantUmlKind.Class),
+    "PlantUML: Pull request activity"  -> plantUmlExample("activity", PlantUmlKind.Activity),
+    "PlantUML: Order states"           -> plantUmlExample("state", PlantUmlKind.State),
+    "PlantUML: Library use cases"      -> plantUmlExample("use-case", PlantUmlKind.UseCase),
+    "PlantUML: Web app components"     -> plantUmlExample("component", PlantUmlKind.Component),
+    "PlantUML: Cloud deployment"       -> plantUmlExample("deployment", PlantUmlKind.Deployment),
+    "PlantUML: Blog entities"          -> plantUmlExample("er", PlantUmlKind.ER),
+    "PlantUML: Traffic light timing"   -> plantUmlExample("timing", PlantUmlKind.Timing),
+    "PlantUML: Release mind map"       -> plantUmlExample("mindmap", PlantUmlKind.Mindmap),
+    "PlantUML: Release plan"           -> plantUmlExample("gantt", PlantUmlKind.Gantt),
+    "PlantUML: Website work breakdown" -> plantUmlExample("wbs", PlantUmlKind.WBS),
+    "PlantUML: Package JSON"           -> plantUmlExample("json", PlantUmlKind.JSON),
+    "PlantUML: Sign-in wireframe"      -> plantUmlExample("salt", PlantUmlKind.Wireframe)
+  )
 
   val emptyGraph: ExampleSource        = dotExample("/examples/empty-graph.dot")
   val emptyMermaidGraph: ExampleSource = mermaidExample("/examples/empty-mermaid.mmd", MermaidKind.Flowchart)
@@ -172,25 +216,24 @@ object DotExamples:
     "Radar Chart"                -> mermaidExample("/examples/mermaid-radar.mmd", MermaidKind.Radar),
     "Architecture"               -> mermaidExample("/examples/mermaid-architecture.mmd", MermaidKind.Architecture),
     "Treemap"                    -> mermaidExample("/examples/mermaid-treemap.mmd", MermaidKind.Treemap)
-  )
+  ) ++ plantUmlExamples
 
   /** The examples of the Examples tab: all but the two empty graphs. */
   val shownExamples: VectorMap[String, ExampleSource] =
     examples.filterNot((_, e) => e.path == emptyGraph.path || e.path == emptyMermaidGraph.path)
 
-  /** The engines of the Engine facet: each engine with a shown example, in the order of [[ExampleEngine]]. PlantUML
-    * has no example, so the facet does not show it.
-    */
+  /** The engines of the Engine facet: each engine with a shown example, in the order of [[ExampleEngine]]. */
   val shownEngines: Seq[ExampleEngine] =
     ExampleEngine.values.toSeq.filter(engine => shownExamples.values.exists(_.engine == engine))
 
   /** The layout types of `examples`, in the order of the groups: the Graphviz layout types in the order of
-    * [[graphvizLayoutTypes]], then the Mermaid kinds in the order of the examples.
+    * [[graphvizLayoutTypes]], then the Mermaid and PlantUML kinds in the order of the examples. A kind of both
+    * engines (Sequence, Class...) is one group.
     */
   def layoutTypesOf(examples: Seq[ExampleSource]): Seq[String] =
     val present = examples.map(_.layoutType).toSet
     graphvizLayoutTypes.filter(present.contains) ++
-      examples.filter(_.engine == ExampleEngine.Mermaid).map(_.layoutType).distinct
+      examples.filter(_.engine != ExampleEngine.Graphviz).map(_.layoutType).distinct
 
   /** URL slug for an example, so `/example/<slug>` is a real, shareable route.
     *

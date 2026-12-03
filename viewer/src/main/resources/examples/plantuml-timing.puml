@@ -1,0 +1,16 @@
+@startuml
+title Traffic light
+robust "Light" as L
+concise "Pedestrian" as P
+@0
+L is Red
+P is Waiting
+@30
+L is Green
+P is Walking
+@55
+L is Yellow
+P is Waiting
+@60
+L is Red
+@enduml

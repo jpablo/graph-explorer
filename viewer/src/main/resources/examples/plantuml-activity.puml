@@ -1,0 +1,29 @@
+@startuml
+title Pull request
+|Author|
+start
+:Open a pull request;
+|CI|
+fork
+  :Run the unit tests;
+fork again
+  :Run the linter;
+end fork
+if (Do all checks pass?) then (yes)
+  |Reviewer|
+  :Review the change;
+  while (Are there comments?) is (yes)
+    |Author|
+    :Fix the comments;
+    |Reviewer|
+    :Review again;
+  endwhile (no)
+  :Approve;
+  |Author|
+  :Merge;
+else (no)
+  |Author|
+  :Fix the build;
+endif
+stop
+@enduml

@@ -1,0 +1,22 @@
+@startuml
+title Web application
+package "Front end" {
+  [Browser app] as App
+}
+package "Back end" {
+  interface REST
+  [API gateway] as Gateway
+  [Accounts] as Accounts
+  [Orders] as Orders
+}
+database "PostgreSQL" as DB
+queue "Events" as Events
+App --> REST
+REST - Gateway
+Gateway --> Accounts
+Gateway --> Orders
+Accounts --> DB
+Orders --> DB
+Orders --> Events : publishes
+Accounts ..> Events : listens
+@enduml

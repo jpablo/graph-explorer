@@ -1,0 +1,22 @@
+@startuml
+title Library
+left to right direction
+actor Member
+actor Librarian
+actor "Payment provider" as PSP
+rectangle Library {
+  usecase "Search the catalog" as UC1
+  usecase "Borrow a book" as UC2
+  usecase "Return a book" as UC3
+  usecase "Pay a late fee" as UC4
+  usecase "Add a book" as UC5
+}
+Member --> UC1
+Member --> UC2
+Member --> UC3
+Member --> UC4
+UC4 --> PSP
+Librarian --> UC5
+Librarian --> UC3
+UC2 ..> UC1 : <<include>>
+@enduml
