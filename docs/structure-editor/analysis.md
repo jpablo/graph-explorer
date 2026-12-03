@@ -10,7 +10,7 @@ Branch: `claude/structure-editor-design-7b88f5`.
 - `gx` is not a third path. It runs the path of the UI actions (`SourceCommands`, the same printers, the same loss check) on the JVM. Its result reaches an open window through the path of the source editor (a file change, then `replaceDocument`).
 - A property panel on the current lens (D0) is cheap, but each friendly edit then rewrites the file of the person.
 - **First recommendation (part C):** build the inspector (D5) on one edit vocabulary (D1), with a text-patch back end (D2) first for the attribute edits of DOT.
-- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The first step is a spike of the hub with the class diagram, in Mermaid and PlantUML.
+- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, in Mermaid and PlantUML.
 
 ## Terms
 
@@ -476,7 +476,7 @@ Each language needs its own parser with statement ranges in any design, also in 
 
 - A target says what it needs: a level, the notations that it prints, and the features of each notation (members, multiplicities, notes, styles).
 - A translation gives a loss report: the elements, parts and attributes that the target cannot hold (L7).
-- The renderer menu can list the targets that the model can reach. At level S: the targets that print its notation (PlantUML class, Mermaid class). At level D: each target that draws a graph (Graphviz). The menu marks a target that loses information, and it shows the loss report.
+- The renderer menu can list the targets that the model can reach (M.13 gives the four outcomes of a change of the renderer). At level S: the targets that print its notation (PlantUML class, Mermaid class). At level D: each target that draws a graph (Graphviz). The menu marks a target that loses information, and it shows the loss report.
 - A PlantUML renderer needs a PlantUML engine: a JVM jar on the desktop, or a server. A server gets the text of the diagram, so that is a privacy decision. An export to a `.puml` file needs no engine.
 
 ### M.9 Edits at two levels
@@ -548,7 +548,7 @@ Status: proposed on 2026-12-02, from the answers of the user. The first answer t
 
 - The name of the overlay file: `<file name>.gx.json`.
 - One sidecar for each diagram. The layout file (ADR 0004) can become a section of the overlay, with sections such as `layout`, `look` and `meaning`. ADR 0004 already moved the layout files to a new name one time. This is not a part of the spike.
-- Question 16 below.
+- Question 16 below. M.13 answers it.
 
 ### M.12 Decision: the hub is H2, with H3 only for a notation that does not fit
 
@@ -567,9 +567,73 @@ Status: proposed on 2026-12-02, from the answer of the user to question 10. An A
 
 **The test in the spike.** The class diagram goes from Mermaid to the hub, to native JSON and back with no loss (L6), and to DOT and to PlantUML. The inspector form comes from the schema alone. When the round trip of a notation needs code outside its schema, its extractor and its printer, H2 does not fit that notation well.
 
+### M.13 Decision: the renderer decides what the person sees, and the file language is storage
+
+Status: proposed on 2026-12-02, from the answers of the user to question 16. An ADR follows with the ADRs of M.11 and M.12. It changes one rule of ADR 0002 (see below). The interactions of each renderer are a later discussion.
+
+**The input.** The person sees the drawing, and the renderer (the engine and its layout) decides the drawing. The file language matters less, when the file holds all the data that the renderer needs. A file in the home language of a notation guarantees that data, because its parser refuses a file with missing data. But that is not necessary. For example, a DOT file can hold a sequence diagram when it has the kinds of the sequence notation.
+
+**Three separate things.**
+
+- **The file language** stores the diagram: DOT, Mermaid, PlantUML, or the native format.
+- **The notation** gives the meaning: a class, a message in time order, an entity.
+- **The renderer** draws the diagram: Graphviz with a layout engine, or the Mermaid sequence renderer.
+
+**A renderer needs data at one level.** Graphviz needs level D: nodes, arrows, groups and attributes. The Mermaid sequence renderer needs level S of the sequence notation: participants, messages in order, and blocks (`alt`, `loop`). Each renderer names the notation that it draws, and the schema of that notation (M.12) lists the data that it needs. The app reads a file into the hub, reads the hub as that notation, and prints the input of the renderer. Thus a DOT file with `notation=sequence` and the kinds of the sequence notation can go to the Mermaid sequence renderer.
+
+**What the file language still decides.**
+
+- What other tools and agents see in the file.
+- The cost of each edit. For example, the order of messages in DOT needs a convention.
+- Whether the parser guarantees the data.
+
+**The home language of a notation (answer to question 16).**
+
+- A diagram with a notation is a specialized diagram. The schema of the notation names one home language: the language that holds the most of its meaning in its own syntax, so that the overlay stays small. When two languages are equal, the home language is the one that more tools can show.
+- A diagram with no notation is a general diagram. Its language is DOT, the most versatile language at level D (any attribute, clusters, HTML-like tables, ports, several layout engines). The app also supports DOT best today.
+- The home language is a default, not a requirement. A person or an agent can write any language that holds the data of the notation, and `gx` and the app keep that language.
+- "New diagram" makes a general DOT diagram, as today. Each notation gets its own entry, for example "New class diagram", which picks the notation, its default renderer and its home language. `gx` gets the same choice.
+- A diagram can change its notation. For example, the person adds class members to a general DOT diagram. The app then offers a change of the language to the home language of the new notation (question 12 (b)), but it does not force the change.
+
+The first proposal for the home languages:
+
+| Notation | Home language | Reason |
+|---|---|---|
+| General (no notation) | DOT | the most versatile language at level D |
+| Class diagram | Mermaid `classDiagram` | classes, members and relations are syntax; GitHub shows it |
+| Sequence diagram | Mermaid `sequenceDiagram` | Graphviz draws it badly; the app already shows it with Mermaid |
+| ER diagram | Mermaid `erDiagram` | entities and attributes are syntax |
+| State diagram | Mermaid `stateDiagram-v2` | the app already reads its graph |
+| Type hierarchy, call graph (extracted) | DOT with `notation` and `kind` | their look needs Graphviz (ADR 0006) |
+
+PlantUML can replace Mermaid for a notation later, when the answer to question 14 gives a PlantUML engine.
+
+**A change of the renderer: four outcomes.**
+
+| The data | What the app does | Example |
+|---|---|---|
+| Complete | It draws. | A Mermaid class file with the class renderer. |
+| Missing, with a default | It draws with the defaults, and it shows which values are defaults. | A general DOT graph with the sequence renderer: each node is a participant, and each arrow is a message, in the order of the file. |
+| Present, but the renderer cannot show it | It draws, and it lists what does not show (ADR 0005, L7). | HTML-like table cells with the Mermaid flowchart renderer. |
+| A structure that the renderer cannot hold | It refuses, and it gives the reason. | A mindmap needs a tree, and the graph has a cycle. |
+
+**The test for a structure that does not fit.** A default can add a value. A default never removes an element or a connection. When the change of renderer must remove one, the app refuses it. In its place, the app can offer an explicit conversion that names each element and connection that it drops.
+
+**The defaults.**
+
+- A change of the renderer writes nothing into the file. It is a choice of the view, and a locked file or a file of another person must not change when a person only looks at it in a different way.
+- Each notation defines a default reading of a plain graph, for example "a node with no kind is a participant". The app computes the defaults each time that it draws.
+- The inspector marks each such value as "default of the renderer", as the mock-up marks "default of Graphviz".
+- An edit of one value writes only that value into the file.
+- "Keep as a sequence diagram" (one name for each notation) writes the notation and the defaults that the drawing used into the file, as one step of the undo history.
+
+**The choice of the renderer.** The notation is in the file, so it travels with the file, and it gives the default renderer. A renderer that the person selects stays in the library metadata, as ADR 0002 says.
+
+**The change to ADR 0002.** ADR 0002 says that a kind of Mermaid diagram with no graph (a sequence diagram) works only with the Mermaid renderer and its raw source. With this decision, the Mermaid sequence renderer can also draw a sequence that the hub prints from another language.
+
 ## Questions for you
 
-These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit.
+These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram.
 
 1. **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
 2. **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
@@ -586,7 +650,7 @@ These decisions are yours. My recommendation is first in each item. Questions 10
 13. **The first notations and languages.** Is the class diagram (Mermaid and PlantUML) the right first case? Which notations come next: ER, state, component, sequence?
 14. **PlantUML output.** (a) Export to a `.puml` file only. (b) Also a live renderer with a local PlantUML jar on the desktop. (c) Also a PlantUML server, which gets the text of the diagram.
 15. **Sequence diagrams.** Are edits of a sequence diagram in scope? It is not a graph: it has an order in time, so it can need its own model (H3).
-16. **The language of a new diagram.** When the app or `gx` makes a new diagram, which primary file does it get? (a) The native file, when the app makes it, and the language that an agent writes, when an agent writes the text (agents write Mermaid and DOT well, and JSON less well). (b) Always the native file. (c) Always DOT or Mermaid, as today, with a conversion when necessary. The answer to question 11 makes (c) stronger, because the overlay of a foreign file can hold the complement.
+16. **Answered (M.13): the home language of the notation, and DOT for a diagram with no notation.** The renderer decides what the person sees, and the file language is storage. **The language of a new diagram.** When the app or `gx` makes a new diagram, which primary file does it get? (a) The native file, when the app makes it, and the language that an agent writes, when an agent writes the text (agents write Mermaid and DOT well, and JSON less well). (b) Always the native file. (c) Always DOT or Mermaid, as today, with a conversion when necessary. The answer to question 11 makes (c) stronger, because the overlay of a foreign file can hold the complement.
 
 ## Findings outside this task
 
