@@ -12,12 +12,13 @@ object DotExamples:
 
   /** The engine that draws an example. It is the first facet of the Examples tab. */
   enum ExampleEngine derives CanEqual:
-    case Graphviz, Mermaid
+    case Graphviz, Mermaid, PlantUML
 
   object ExampleEngine:
     def of(format: DiagramFormat): ExampleEngine = format match
-      case DiagramFormat.DOT     => Graphviz
-      case DiagramFormat.Mermaid => Mermaid
+      case DiagramFormat.DOT      => Graphviz
+      case DiagramFormat.Mermaid  => Mermaid
+      case DiagramFormat.PlantUML => PlantUML
 
   /** The kind of a Mermaid diagram, from the keyword on the first line of its source. The label is the layout type of
     * a Mermaid example. The word is the kind in one word, in lower case: the layout word of a Mermaid example.
@@ -176,6 +177,12 @@ object DotExamples:
   /** The examples of the Examples tab: all but the two empty graphs. */
   val shownExamples: VectorMap[String, ExampleSource] =
     examples.filterNot((_, e) => e.path == emptyGraph.path || e.path == emptyMermaidGraph.path)
+
+  /** The engines of the Engine facet: each engine with a shown example, in the order of [[ExampleEngine]]. PlantUML
+    * has no example, so the facet does not show it.
+    */
+  val shownEngines: Seq[ExampleEngine] =
+    ExampleEngine.values.toSeq.filter(engine => shownExamples.values.exists(_.engine == engine))
 
   /** The layout types of `examples`, in the order of the groups: the Graphviz layout types in the order of
     * [[graphvizLayoutTypes]], then the Mermaid kinds in the order of the examples.

@@ -199,7 +199,7 @@ class ImportOpsSpec extends FunSuite with TestHelpers:
 
       afterMicrotasks {
         assertEquals(state.sourceText.now(), before, "an SVG blob must not replace the diagram")
-        assertEquals(infos, List("The clipboard holds no DOT or Mermaid diagram"))
+        assertEquals(infos, List("The clipboard holds no DOT, Mermaid or PlantUML diagram"))
 
         // A real diagram still goes through, fence and all.
         state.pasteDiagramFromGesture(s"```dot\n$dot\n```")

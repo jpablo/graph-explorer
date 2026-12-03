@@ -53,6 +53,16 @@ class DrawingSpec extends ScalaCheckSuite:
     assertEquals(drawing(Mmd, noGraph = true, manual = true), Drawing(Drawer.Mermaid, Mode.Auto))
     assertEquals(drawing(Mmd, noGraph = true, threeD = true), Drawing(Drawer.Mermaid, Mode.Auto))
 
+  test("a PlantUML diagram draws with the PlantUML engine, whatever the person selects"):
+    assertEquals(drawing(DiagramFormat.PlantUML, noGraph = true), Drawing(Drawer.PlantUML, Mode.Auto))
+    assertEquals(drawing(DiagramFormat.PlantUML, noGraph = true, selected = Some("mermaid")), Drawing(Drawer.PlantUML, Mode.Auto))
+    assertEquals(drawing(DiagramFormat.PlantUML, noGraph = true, manual = true, threeD = true), Drawing(Drawer.PlantUML, Mode.Auto))
+
+  test("the PlantUML engine is not a selection, and it is not an engine that a fix offers"):
+    assertEquals(RendererChoice.byId("plantuml"), None)
+    assertEquals(drawing(selected = Some("plantuml")), Drawing(GraphvizPort, Mode.Auto))
+    assert(!Drawer.all.contains(Drawer.PlantUML))
+
   test("the 3D view draws a diagram with a graph"):
     assertEquals(drawing(threeD = true), Drawing(ThreeD, Mode.Auto))
     assertEquals(drawing(threeD = true, manual = true), Drawing(ThreeD, Mode.Auto))
@@ -78,7 +88,8 @@ class DrawingSpec extends ScalaCheckSuite:
   test("the language of a source"):
     assertEquals(Language.of(DOT, noGraph = false), Language.Dot)
     assertEquals(Language.of(Mmd, noGraph = false), Language.MermaidFlowchart)
-    assertEquals(Language.of(Mmd, noGraph = true), Language.MermaidRenderOnly)
+    assertEquals(Language.of(Mmd, noGraph = true), Language.RenderOnly)
+    assertEquals(Language.of(DiagramFormat.PlantUML, noGraph = false), Language.RenderOnly)
 
   test("each shape has one family, and each family has its representative"):
     ShapeFamily.values.foreach: f =>
@@ -120,10 +131,8 @@ class DrawingSpec extends ScalaCheckSuite:
     assertEquals(Contexts.element(port, Language.Dot, graph, NodeId("zz")), None)
 
 object DrawingSpec:
-  import DiagramFormat.{DOT, Mermaid as Mmd}
-
-  val genFormat   = Gen.oneOf(DOT, Mmd)
-  val genSelected = Gen.oneOf(None, Some("graphviz"), Some("mermaid"), Some("nope"))
+  val genFormat   = Gen.oneOf(DiagramFormat.values.toSeq)
+  val genSelected = Gen.oneOf(None, Some("graphviz"), Some("mermaid"), Some("plantuml"), Some("nope"))
   val genLayout   = Gen.oneOf(None +: Layout.values.toList.map(l => Some(l.toString)))
 
   val a = NodeId("a")

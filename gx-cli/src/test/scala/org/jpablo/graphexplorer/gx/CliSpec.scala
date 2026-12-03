@@ -314,6 +314,25 @@ class CliSpec extends FunSuite:
     assert(r.stderr.contains("could not parse"), r.stderr)
   }
 
+  tmp.test("a PlantUML file is exit 4 with a clear message, and the file stays (M.17)") { dir =>
+    val text = "' a header line\n@startuml\nAlice -> Bob : hello\n@enduml\n"
+    val file = write(dir, "flow.puml", text)
+    val r    = Run(dir)
+    assertEquals(r("nodes", "flow.puml"), ExitCode.InvalidPathOrPolicy)
+    assert(r.stderr.contains("PlantUML diagram"), r.stderr)
+    assert(!r.stderr.contains("could not parse"), r.stderr)
+    assertEquals(r("set", "flow.puml", "Alice", "color=red"), ExitCode.InvalidPathOrPolicy)
+    assert(r.stderr.contains("PlantUML diagram"), r.stderr)
+    assertEquals(Files.readString(file), text)
+  }
+
+  tmp.test("a .puml file with prose before its @startuml line gets the same message") { dir =>
+    write(dir, "notes.puml", "These notes come first.\n@startuml\nAlice -> Bob\n@enduml\n")
+    val r = Run(dir)
+    assertEquals(r("arrows", "notes.puml"), ExitCode.InvalidPathOrPolicy)
+    assert(r.stderr.contains("PlantUML diagram"), r.stderr)
+  }
+
   tmp.test("a command with no file is a usage error") { dir =>
     val r = Run(dir)
     assertEquals(r("nodes"), ExitCode.Usage)

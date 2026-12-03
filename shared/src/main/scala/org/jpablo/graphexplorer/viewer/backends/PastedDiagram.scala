@@ -26,7 +26,9 @@ object PastedDiagram:
     "mmd"      -> DiagramFormat.Mermaid,
     "dot"      -> DiagramFormat.DOT,
     "gv"       -> DiagramFormat.DOT,
-    "graphviz" -> DiagramFormat.DOT
+    "graphviz" -> DiagramFormat.DOT,
+    "plantuml" -> DiagramFormat.PlantUML,
+    "puml"     -> DiagramFormat.PlantUML
   )
 
   /** A whole line that is nothing but a fence marker and (optionally) its info

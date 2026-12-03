@@ -730,7 +730,7 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.pasteDiagram(),
       always,
       shortcut = Some(Shortcut("v", meta = true)),
-      description = Some("Replace the diagram with the DOT or Mermaid source on the clipboard")
+      description = Some("Replace the diagram with the DOT, Mermaid or PlantUML source on the clipboard")
     )
 
     val renameDiagram = Command(

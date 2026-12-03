@@ -16,7 +16,7 @@ class RendererChoiceSpec extends FunSuite with TestHelpers:
       val languages = DefaultDiagramLanguages(graphviz)
       for
         format   <- DiagramFormat.values.toList
-        selected <- List(None, Some("graphviz"), Some("mermaid"), Some("unknown"))
+        selected <- List(None, Some("graphviz"), Some("mermaid"), Some("plantuml"), Some("unknown"))
         noGraph  <- List(true, false)
         manual   <- List(true, false)
         layout   <- List(None, Some("dot"), Some("neato"))

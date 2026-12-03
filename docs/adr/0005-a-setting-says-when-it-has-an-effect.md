@@ -39,8 +39,9 @@ enum Drawer:                                // what draws, after the renderer ch
   case GraphvizViz(engine: Layout)          // neato, fdp, sfdp, twopi, circo, osage, patchwork (viz-js)
   case Mermaid
   case ThreeD
+  case PlantUML                             // draws only a PlantUML source (M.17); not in Drawer.all
 enum Mode:        case Auto, Manual
-enum Language:    case Dot, MermaidFlowchart, MermaidRenderOnly
+enum Language:    case Dot, MermaidFlowchart, RenderOnly
 enum Kind:        case Node, Arrow, Group, Diagram, Cell
 enum ShapeFamily: case Box, Polygon, Ellipse, Circle, Point, Plain, Record, Special   // see the node table
 

@@ -33,7 +33,7 @@ class DiagramDrawerRulesSpec extends FunSuite:
   private val flowPort     = ctx(Language.MermaidFlowchart, GraphvizPort)
   private val flowManual   = ctx(Language.MermaidFlowchart, neato, Mode.Manual)
   private val flow3D       = ctx(Language.MermaidFlowchart, ThreeD)
-  private val renderOnly   = ctx(Language.MermaidRenderOnly, Mermaid)
+  private val renderOnly   = ctx(Language.RenderOnly, Mermaid)
 
   private val mermaidRows = List(MermaidTheme, MermaidFontFamily, MermaidFontSize, MermaidBackground).map(_.attrId.value)
 

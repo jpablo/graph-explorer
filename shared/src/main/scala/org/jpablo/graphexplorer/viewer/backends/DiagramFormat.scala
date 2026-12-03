@@ -5,20 +5,27 @@ enum DiagramFormat derives CanEqual:
   case DOT
   case Mermaid
 
+  /** A PlantUML source (M.17). The app draws it with the PlantUML engine, and it has no graph of it. */
+  case PlantUML
+
   def displayName: String = this match
-    case DOT     => "DOT/Graphviz"
-    case Mermaid => "Mermaid"
+    case DOT      => "DOT/Graphviz"
+    case Mermaid  => "Mermaid"
+    case PlantUML => "PlantUML"
 
   /** The extension of a new file in this format. */
   def fileExtension: String = this match
-    case DOT     => ".dot"
-    case Mermaid => ".mmd"
+    case DOT      => ".dot"
+    case Mermaid  => ".mmd"
+    case PlantUML => ".puml"
 
 object DiagramFormat:
 
   /** Detect the diagram format from the input text.
     *
     * Detection rules, in order:
+    *   - PlantUML: a `@start` line (`@startuml`) in front of the content
+    *     (see [[plantuml.PlantUmlSourceScan]])
     *   - Mermaid: a known diagram-kind header, or a leading `%%{…}%%` directive
     *     (the catalogue lives with the rest of the Mermaid grammar knowledge in
     *     [[mermaid.MermaidSourceScan]])
@@ -43,17 +50,21 @@ object DiagramFormat:
     // ahead of the declaration for DOT. This used to pre-lowercase and hand
     // Mermaid a first-content-line it had guessed at, which meant the skipping
     // rules lived half here and half in the scanner.
-    if mermaid.MermaidSourceScan.looksLikeMermaid(text) then Some(Mermaid)
+    // A PlantUML text starts with `@start`, which neither DOT nor Mermaid can start with.
+    if plantuml.PlantUmlSourceScan.looksLikePlantUml(text) then Some(PlantUML)
+    else if mermaid.MermaidSourceScan.looksLikeMermaid(text) then Some(Mermaid)
     else Option.when(graphviz.DotSourceScan.diagramKind(text).isDefined)(DOT)
 
   /** The language of a file name: `.mmd` and `.mermaid` are Mermaid, `.dot`
-    * and `.gv` are DOT. `None` for each other name. [[DiagramFormat.fileExtension]]
+    * and `.gv` are DOT, `.puml` and `.plantuml` are PlantUML. `None` for each
+    * other name. [[DiagramFormat.fileExtension]]
     * gives the other direction.
     */
   def ofPath(path: String): Option[DiagramFormat] =
     val name = path.toLowerCase
     if name.endsWith(".mmd") || name.endsWith(".mermaid") then Some(Mermaid)
     else if name.endsWith(".dot") || name.endsWith(".gv") then Some(DOT)
+    else if name.endsWith(".puml") || name.endsWith(".plantuml") then Some(PlantUML)
     else None
 
   /** The language of a file: the language that its text declares, or else the

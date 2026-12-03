@@ -87,8 +87,10 @@ object RoundTripLoss:
 
   def scan(text: String, format: DiagramFormat): Set[UnmodeledContent] =
     format match
-      case DiagramFormat.DOT     => DotLoss.scan(text)
-      case DiagramFormat.Mermaid => MermaidLoss.scan(text)
+      case DiagramFormat.DOT      => DotLoss.scan(text)
+      case DiagramFormat.Mermaid  => MermaidLoss.scan(text)
+      // The app never prints a PlantUML source from a graph: a PlantUML source has no graph (M.17).
+      case DiagramFormat.PlantUML => Set.empty
 
   /** The DOT lexer rules that matter here, as the parsers apply them:
     *

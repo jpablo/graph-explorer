@@ -16,15 +16,22 @@ enum Drawer derives CanEqual:
   case Mermaid
   case ThreeD
 
+  /** The PlantUML engine (M.17). It draws only a PlantUML source, which has no graph. */
+  case PlantUML
+
   /** The name of the drawer in a reason: "The Radial engine", "Mermaid". */
   def name: String = this match
     case GraphvizPort        => "The Hierarchical engine"
     case GraphvizViz(engine) => s"The ${Drawer.engineLabel(engine)} engine"
     case Mermaid             => "Mermaid"
     case ThreeD              => "The 3D view"
+    case PlantUML            => "PlantUML"
 
 object Drawer:
-  /** Each drawer that the app has. viz-js `dot` is not one: the port draws `dot`. */
+  /** Each drawer that can draw a graph. A rule offers a change to one of them as a fix. viz-js `dot` is not one: the
+    * port draws `dot`. [[PlantUML]] is not one: it draws only its own source, so it cannot draw the graph of a
+    * diagram.
+    */
   val all: List[Drawer] =
     GraphvizPort :: Layout.values.toList.filter(_ != Layout.dot).map(GraphvizViz(_)) ::: List(Mermaid, ThreeD)
 
@@ -48,15 +55,19 @@ object Drawer:
 enum Mode derives CanEqual:
   case Auto, Manual
 
-/** The language of the source. A render-only kind of diagram (a Mermaid sequence diagram) has no graph. */
+/** The language of the source. A render-only kind of diagram (a Mermaid sequence diagram, each PlantUML diagram) has
+  * no graph.
+  */
 enum Language derives CanEqual:
-  case Dot, MermaidFlowchart, MermaidRenderOnly
+  case Dot, MermaidFlowchart, RenderOnly
 
 object Language:
   def of(format: DiagramFormat, noGraph: Boolean): Language = format match
     case DiagramFormat.DOT                => Dot
-    case DiagramFormat.Mermaid if noGraph => MermaidRenderOnly
+    case DiagramFormat.Mermaid if noGraph => RenderOnly
     case DiagramFormat.Mermaid            => MermaidFlowchart
+    // The app has no graph of a PlantUML source (M.17).
+    case DiagramFormat.PlantUML => RenderOnly
 
 /** The kind of element that a setting belongs to. */
 enum Kind derives CanEqual:
@@ -273,22 +284,34 @@ object Drawing:
     RendererChoice.forDiagram(format, selected, noGraph, manual) match
       case _ if threeD && !noGraph => Drawing(Drawer.ThreeD, Mode.Auto)
       case RendererChoice.Mermaid  => Drawing(Drawer.Mermaid, Mode.Auto)
+      case RendererChoice.PlantUML => Drawing(Drawer.PlantUML, Mode.Auto)
       case RendererChoice.Graphviz =>
         if manual then Drawing(Drawer.ofEngine(FreeLayoutAttributes.engine), Mode.Manual)
         else Drawing(Drawer.ofLayout(layout), Mode.Auto)
 
-/** The renderers of the app, by id (ADR 0002). */
-enum RendererChoice(val id: String) derives CanEqual:
-  case Graphviz extends RendererChoice("graphviz")
-  case Mermaid  extends RendererChoice("mermaid")
+/** The renderers of the app, by id (ADR 0002).
+  *
+  * @param drawsAGraph true for a renderer that can draw the graph of any diagram. A person can select only such a
+  *                    renderer for a diagram.
+  */
+enum RendererChoice(val id: String, val drawsAGraph: Boolean) derives CanEqual:
+  case Graphviz extends RendererChoice("graphviz", drawsAGraph = true)
+  case Mermaid  extends RendererChoice("mermaid", drawsAGraph = true)
+
+  /** The PlantUML engine (M.17). It draws only a PlantUML source: it has no graph to draw. */
+  case PlantUML extends RendererChoice("plantuml", drawsAGraph = false)
 
 object RendererChoice:
   /** The renderer of a language. */
   def of(format: DiagramFormat): RendererChoice = format match
-    case DiagramFormat.DOT     => Graphviz
-    case DiagramFormat.Mermaid => Mermaid
+    case DiagramFormat.DOT      => Graphviz
+    case DiagramFormat.Mermaid  => Mermaid
+    case DiagramFormat.PlantUML => PlantUML
 
-  def byId(id: String): Option[RendererChoice] = values.find(_.id == id)
+  /** The renderer that a person can select with this id. A renderer that cannot draw a graph is not a selection, as
+    * in `DiagramLanguages.rendererById` (viewer), which looks only in the renderers of the select.
+    */
+  def byId(id: String): Option[RendererChoice] = values.find(c => c.drawsAGraph && c.id == id)
 
   /** The rule of the renderer choice, for any type of renderer `R`. [[Drawing.of]] and `DiagramLanguages.rendererFor`
     * (viewer) both use it, so the two cannot drift.

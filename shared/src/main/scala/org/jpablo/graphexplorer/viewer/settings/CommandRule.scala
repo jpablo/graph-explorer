@@ -136,7 +136,7 @@ object CommandRule:
     * placeholder graph, and it refuses each edit of the graph.
     */
   val hasGraph: CommandRule =
-    when(On.Language, _.language != Language.MermaidRenderOnly, "This kind of diagram has no graph.") && sourceParses
+    when(On.Language, _.language != Language.RenderOnly, "This kind of diagram has no graph.") && sourceParses
 
   /** The last parse of the source did not fail. After a failed parse, the app keeps a placeholder graph, and it
     * refuses each edit of the graph until the source parses again.
