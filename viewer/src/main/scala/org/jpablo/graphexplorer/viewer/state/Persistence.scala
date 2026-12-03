@@ -19,7 +19,7 @@ enum LeaveIntent derives CanEqual:
 import org.jpablo.graphexplorer.gxcore.command.ElementRef
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.desktop.DesktopDocumentRegistry
-import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, SpecializedDiagram}
 import org.jpablo.graphexplorer.viewer.components.CanvasPattern
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, GroupId}
 import org.scalajs.dom
@@ -618,6 +618,13 @@ object DiagramSnapshot:
     * in its source, or else its file name.
     */
   val defaultDiagramName = "Untitled"
+
+  /** True when `name` is a name that the person did not give: `defaultDiagramName`, or the name of a new
+    * specialized diagram, for example "Untitled class diagram". The display then shows the title that the source
+    * declares.
+    */
+  def isDefaultName(name: String): Boolean =
+    name == defaultDiagramName || SpecializedDiagram.isDefaultName(name)
 
   val empty: DiagramSnapshot = minimal()
 

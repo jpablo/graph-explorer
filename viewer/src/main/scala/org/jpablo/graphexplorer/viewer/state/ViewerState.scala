@@ -410,7 +410,7 @@ case class ViewerState(
             languages.extractor(format).extractTitle(source).getOrElse(fileName)
       case _ =>
         storedName.signal.combineWithFn(sourceText.signal, formatSelection.signal): (name, source, format) =>
-          if name.trim.nonEmpty && name != DiagramSnapshot.defaultDiagramName then name
+          if name.trim.nonEmpty && !DiagramSnapshot.isDefaultName(name) then name
           else languages.extractor(format).extractTitle(source).getOrElse(name)
 
   /** Presentation metadata for every available format, in display order (drives the selector UI). */

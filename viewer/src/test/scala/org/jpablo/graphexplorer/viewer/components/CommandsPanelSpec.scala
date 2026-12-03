@@ -5,7 +5,8 @@ import com.raquo.laminar.api.L.render
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.router.{Route, Router}
-import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.backends.SpecializedDiagram
+import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.state.DiagramSnapshot.minimalGraphText
 import org.jpablo.graphexplorer.viewer.utils.{Platform, TestHelpers}
 import org.jpablo.graphexplorer.viewer.utils.KeyEvents.keyDown
@@ -182,6 +183,32 @@ class CommandsPanelSpec extends FunSuite with TestHelpers with LoggedChecks:
           Seq(Some(minimalGraphText)),
           "the new diagram does not open with the text that the Create Diagram buttons give"
         )
+
+  // ---------------------------------------------------------------------------
+  // The specialized diagrams (docs/structure-editor/analysis.md, M.13).
+  // ---------------------------------------------------------------------------
+
+  // The palette has one command for each entry of the menu of the Create
+  // Diagram button. A click on a row makes a new diagram in the home language
+  // of the notation, with the starter text, and opens it. The web app writes
+  // the payload, so the route has no source.
+  // Failure: a row is missing, or the click opens no diagram or a diagram with
+  // a different text.
+  test("each Create new <notation> row in the palette opens a new diagram with the starter text of the notation"):
+    withPalette(): palette =>
+      SpecializedDiagram.values.foreach: diagram =>
+        val rowId = s"#cmd-${diagram.commandLabel.replace(" ", "-").toLowerCase}"
+        val row   = palette.box.querySelector(rowId)
+        check(row != null, s"the palette has no row $rowId for ${diagram.commandLabel}: ${palette.labels}")
+        row.dispatchEvent(dom.MouseEvent("mousedown", new dom.MouseEventInit { bubbles = true; cancelable = true }))
+      afterMicrotasks:
+        same(palette.listenerErrors, Nil, "a Create new <notation> command threw when the palette ran it")
+        val opened = openedDiagrams(palette)
+        same(opened.map(_.source), SpecializedDiagram.values.toSeq.map(_ => None), s"the opened diagrams: $opened")
+        val sources = opened.map: route =>
+          Option(dom.window.localStorage.getItem(s"[StoredString]graph-explorer.project.${route.id}"))
+            .map(upickle.default.read[DiagramSnapshot](_).source)
+        same(sources, SpecializedDiagram.values.toSeq.map(d => Some(d.starterText)), "the texts of the new diagrams")
 
   // ---------------------------------------------------------------------------
   // Bug 3: the highlight shows on a row that Enter does not run.

@@ -5,7 +5,7 @@ import org.jpablo.graphexplorer.library.Library
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.components.Command.{and, selectionNonEmpty, single}
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, ElementIds}
-import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, SpecializedDiagram}
 import org.jpablo.graphexplorer.viewer.settings.{CommandContext, CommandEffects, CommandRule}
 import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, FitMode, NavDirection, RightPanelSection, SaveResult, UndoOps, ViewerState}
 import org.jpablo.graphexplorer.viewer.state.DiagramSnapshot.minimalGraphText
@@ -155,6 +155,31 @@ class RouterCommands(router: Router, reportError: String => Unit = message => Li
       always,
       description = Some("Create a new diagram and open it")
     )
+
+  /** A new specialized diagram (docs/structure-editor/analysis.md, M.13): a diagram in the home language of its
+    * notation, with the starter text of the notation. On the desktop, it is a new file with the extension of that
+    * language. In the web app, the payload is written at once: the route can only give the name "Untitled"
+    * (`BrowserLibrary.createDiagram`).
+    */
+  private def createSpecializedAndNavigate(diagram: SpecializedDiagram): Unit =
+    Library.desktop match
+      case Some(desktop) =>
+        navigateWhenReady(desktop.newDiagram(diagram.defaultName, diagram.starterText, diagram.homeFormat.fileExtension))
+      case None =>
+        val id = Library.createDiagram(diagram.defaultName, diagram.starterText)
+        router.navigateTo(Route.Diagram(id.value))
+
+  /** One command for each specialized diagram, in the order of [[SpecializedDiagram]]. The menu of the Create
+    * Diagram button and the ⌘K palette use these commands.
+    */
+  val createSpecializedDiagram: VectorMap[SpecializedDiagram, Command[Any]] =
+    VectorMap.from(SpecializedDiagram.values.map: diagram =>
+      diagram -> Command(
+        diagram.commandLabel,
+        () => createSpecializedAndNavigate(diagram),
+        always,
+        description = Some(s"${diagram.commandLabel} in ${diagram.homeFormat.displayName} and open it")
+      ))
 
   /** Copy the example that the person views into the library, with the name
     * that the gallery gives it, and with its layout. The `createDiagram` command above can only make
@@ -1130,10 +1155,10 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       all.toggleLayoutAnimation,
       all.deleteHiddenElements
     ),
-    document -> List(
+    document -> (List(
       all.renameDiagram,
       routerCmds.createDiagram
-    ),
+    ) ++ routerCmds.createSpecializedDiagram.values),
     importFrom -> List(
       all.pasteDiagram
     ),
