@@ -1,0 +1,26 @@
+@startuml
+title Checkout
+autonumber
+actor Customer
+participant "Web shop" as Shop
+participant "Payment service" as Pay
+database Orders
+
+Customer -> Shop : Check out the cart
+activate Shop
+Shop -> Orders : Save the order (pending)
+Shop -> Pay : Charge the card
+activate Pay
+alt the card is accepted
+  Pay --> Shop : Payment id
+  Shop -> Orders : Mark the order as paid
+  Shop --> Customer : Order confirmation
+else the card is refused
+  Pay --> Shop : Refusal
+  Shop -> Orders : Cancel the order
+  Shop --> Customer : Ask for another card
+end
+deactivate Pay
+deactivate Shop
+note over Customer, Shop : The shop sends an e-mail\nfor each confirmed order
+@enduml

@@ -33,6 +33,28 @@ private[backends] object PlantUmlSourceScan:
   /** A `title` line with its text. */
   private val TitleLine = """(?i)title\s+(.+)""".r
 
+  /** An icon `<&cart>`, a sprite `<$database>` or an emoji `<:1f600:>` of a creole text. A color can come first
+    * (`<#green:sunny:>`), and options can come last (`<&cart{scale=2}>`).
+    */
+  private val CreoleImage = """<(?:#\w+)?(?:&[-\w]+|\$[-\w/]+|:[0-9a-z][0-9_a-z]*:)[^<>]*>""".r
+
+  /** A style tag of a creole text, open or closed: `<b>`, `</b>`, `<color:red>`, `<font color="red">`. Only the
+    * names that PlantUML knows are tags, with the same letter case. Thus `Map<String, Int>` has no tag. The tags
+    * `<img:...>`, `<qrcode:...>` and `<space:...>` have no text.
+    */
+  private val CreoleTag =
+    """</?(?:[bBiIuUsSwW]|strike|STRIKE|del|DEL|[pP][lL][aA][iI][nN]|[bB][aA][cC][kK]|color|size|font|text|sub|sup|img|qrcode|space)(?:[\s:][^<>]*)?>""".r
+
+  /** A pair of style marks of a creole text, with its text: `**bold**`, `""mono""`, `__under__`, `--strike--`,
+    * `~~wave~~`.
+    */
+  private val CreoleMarks = List("""\*\*""", "\"\"", "__", "--", "~~").map(mark => s"$mark(.+?)$mark".r)
+
+  /** A pair of italic marks `//italic//`, with the character before it. A `//` after a `:` is a part of a URL
+    * (`https://`), so it does not start or end the pair.
+    */
+  private val CreoleItalic = """(^|[^:])//(.*?[^:])//""".r
+
   /** The kind of the diagram: the word of its `@start` line, in lower case. `None` when the text has no `@start`
     * line in front of its content.
     *
@@ -54,18 +76,38 @@ private[backends] object PlantUmlSourceScan:
   def diagramKind(text: String): Option[String] =
     startKind(text).filter(_ != "uml")
 
-  /** The title of the diagram: the text of the first `title` line outside each `{ }` block. A class body can have
-    * a member with the name `title`, so a line in a block is not a title. A `title` block over many lines
-    * (`title` ... `end title`) gives no title.
+  /** The title of the diagram: the text of the first `title` line outside each `{ }` block, as plain text. A class
+    * body can have a member with the name `title`, so a line in a block is not a title. A `title` block over many
+    * lines (`title` ... `end title`) gives no title.
+    *
+    * PlantUML reads the `title` line as creole text. The app shows the title as plain text (a library card, the
+    * breadcrumb). Thus the title has no icons (`<&cart>`), emoji (`<:1f600:>`), sprites (`<$database>`), style tags
+    * (`<b>`, `<color:red>`) and style marks (`**bold**`). The text in a tag or between two marks stays. A `\n` in
+    * the line becomes a space. When a `title` line has only markup, the next `title` line gives the title.
     */
   def diagramTitle(text: String): Option[String] =
     var depth = 0
     contentLines(text)
       .map: (_, line) =>
-        val title = if depth == 0 then Some(line).collect { case TitleLine(t) => t.trim } else None
+        val title = if depth == 0 then Some(line).collect { case TitleLine(t) => plainTitle(t) } else None
         depth = math.max(0, depth + line.count(_ == '{') - line.count(_ == '}'))
         title
       .collectFirst { case Some(t) if t.nonEmpty => t }
+
+  /** The plain text of the text of a `title` line (see [[diagramTitle]]).
+    *
+    * A `\n` (a backslash and an `n`) is a line break. PlantUML finds a pair of marks in one line only, so the function
+    * cleans each line alone, and then puts a space between the lines. Each sequence of spaces becomes one space.
+    */
+  private def plainTitle(text: String): String =
+    text
+      .split("""\\n""")
+      .map: line =>
+        val noTags = CreoleTag.replaceAllIn(CreoleImage.replaceAllIn(line, ""), "")
+        CreoleMarks.foldLeft(CreoleItalic.replaceAllIn(noTags, "$1$2"))((s, mark) => mark.replaceAllIn(s, "$1"))
+      .mkString(" ")
+      .replaceAll("""\s+""", " ")
+      .trim
 
   /** Each include of the text that names a URL, in the order of the text.
     *

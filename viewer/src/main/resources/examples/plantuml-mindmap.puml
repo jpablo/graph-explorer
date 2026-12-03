@@ -1,0 +1,17 @@
+@startmindmap
+* Release 2.0
+** Features
+*** PlantUML diagrams
+*** Board view
+*** Faster layout
+** Quality
+*** Tests in a real browser
+*** Desktop checks
+left side
+** Documentation
+*** User guide
+*** Examples
+** Release
+*** Binaries
+*** Change log
+@endmindmap

@@ -1,0 +1,17 @@
+@startwbs
+title Website project
+* Website
+** Plan
+*** Goals
+*** Budget
+** Design
+*** Wireframes
+*** Visual design
+** Build
+*** Front end
+*** Back end
+*** Content
+** Launch
+*** Tests
+*** Go live
+@endwbs

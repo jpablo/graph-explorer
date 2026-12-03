@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.backends
 import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{BundledExampleSources, DotExamples, GraphvizRenderer}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidRenderer
+import org.jpablo.graphexplorer.viewer.backends.plantuml.PlantUmlRenderer
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
 import org.scalajs.dom
@@ -55,6 +56,8 @@ class ExampleSelectionSmokeSpec extends FunSuite with TestHelpers:
     withGraphvizAsync: graphviz =>
       val dot     = GraphvizRenderer(graphviz)
       val mermaid = MermaidRenderer()
+      // A PlantUML drawing has no selectable element (M.17), so its examples only draw here.
+      val plantUml = PlantUmlRenderer()
       val runs = DotExamples.examples.toList.map: (name, example) =>
         (name, example.format, BundledExampleSources.byPath.get(example.path))
       val missing = runs.collect { case (name, _, None) => name }
@@ -63,7 +66,10 @@ class ExampleSelectionSmokeSpec extends FunSuite with TestHelpers:
       runs
         .foldLeft(Future.successful(List.empty[String])):
           case (done, (name, format, Some(source))) =>
-            val renderer = if format == DiagramFormat.DOT then dot else mermaid
+            val renderer = format match
+              case DiagramFormat.DOT      => dot
+              case DiagramFormat.Mermaid  => mermaid
+              case DiagramFormat.PlantUML => plantUml
             done.flatMap(before => exercise(name, renderer, source).map(before ++ _))
           case (done, _) => done
         .map: problems =>

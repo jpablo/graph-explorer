@@ -309,7 +309,7 @@ lazy val viewer =
             root / "examples" / "layouts",
             root / "examples" / "notations"
           )
-          val files = dirs.flatMap(d => (d * ("*.dot" || "*.mmd" || "*.layout.json")).get()).sortBy(_.getPath)
+          val files = dirs.flatMap(d => (d * ("*.dot" || "*.mmd" || "*.puml" || "*.layout.json")).get()).sortBy(_.getPath)
           def literal(text: String): String =
             text.flatMap {
               case '\\'                    => "\\\\"

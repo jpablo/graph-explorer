@@ -1,0 +1,33 @@
+@startuml
+title Blog
+hide circle
+skinparam linetype ortho
+entity Author {
+  * id : number <<PK>>
+  --
+  * name : text
+  email : text
+}
+entity Post {
+  * id : number <<PK>>
+  --
+  * author_id : number <<FK>>
+  * title : text
+  body : text
+  published_at : timestamp
+}
+entity Comment {
+  * id : number <<PK>>
+  --
+  * post_id : number <<FK>>
+  * body : text
+}
+entity Tag {
+  * id : number <<PK>>
+  --
+  * name : text
+}
+Author ||--o{ Post : writes
+Post ||--o{ Comment : has
+Post }o--o{ Tag : tagged
+@enduml

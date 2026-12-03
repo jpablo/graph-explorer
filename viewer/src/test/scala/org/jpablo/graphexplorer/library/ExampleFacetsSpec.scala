@@ -21,19 +21,20 @@ import scala.scalajs.js
   * the examples: filter and group by engine, layout type".
   *
   * The facets of an example:
-  *   - `engine`: Graphviz for a DOT example, Mermaid for a Mermaid example.
+  *   - `engine`: Graphviz for a DOT example, Mermaid for a Mermaid example, PlantUML for a PlantUML example.
   *   - `layoutType`: for Graphviz, the label of its layout in the Engine row (`Layout.valuesWithLabel`: "Hierarchical",
   *     "Spring model", "Radial", ...). A source with no `layout` attribute is "Hierarchical", because dot is the
-  *     default. An example with a layout file is "Manual". For Mermaid, the kind of the diagram: "Flowchart",
-  *     "Sequence", "Gantt", ...
+  *     default. An example with a layout file is "Manual". For Mermaid and PlantUML, the kind of the diagram:
+  *     "Flowchart", "Sequence", "Gantt", ... A kind of both engines is one group.
   *
   * The page:
   *   - The grid `#examples-grid` has one `section` for each group, with `data-example-section` = the name of the group
   *     and an `h2` heading. Each card (`.example-card`) has `data-example-name` = the name of the example.
   *   - `select[aria-label='Group examples by']` chooses the facet of the groups: "LayoutType" (the default) or "Engine".
-  *     The groups by layout type come in this order: Manual, then the order of the Engine row, then the Mermaid kinds.
-  *   - The Engine chips (`input[name='examples-engine-filter']`, one for Graphviz and one for Mermaid) keep only the
-  *     examples of one engine.
+  *     The groups by layout type come in this order: Manual, then the order of the Engine row, then the Mermaid and
+  *     PlantUML kinds.
+  *   - The Engine chips (`input[name='examples-engine-filter']`, one for each engine) keep only the examples of one
+  *     engine.
   *   - `select[aria-label='Layout type']` keeps only the examples of one layout type. Its first option has the value ""
   *     ("All layout types"). Its other options are the layout types of the examples that the Engine chip keeps.
   *   - The settings keep the three choices (`examplesGroupBy`, `examplesEngine`, `examplesLayoutType`).
@@ -61,7 +62,10 @@ class ExampleFacetsSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   test("each example has the engine of its format"):
     shown.foreach: (name, e) =>
-      val expected = if e.format == DiagramFormat.Mermaid then ExampleEngine.Mermaid else ExampleEngine.Graphviz
+      val expected = e.format match
+        case DiagramFormat.DOT      => ExampleEngine.Graphviz
+        case DiagramFormat.Mermaid  => ExampleEngine.Mermaid
+        case DiagramFormat.PlantUML => ExampleEngine.PlantUML
       check(e.engine == expected, s"$name has the engine ${e.engine}, not $expected")
 
   test("the layout type of a Graphviz example is a label of the Engine row, or Manual"):
@@ -95,6 +99,20 @@ class ExampleFacetsSpec extends FunSuite with TestHelpers with LoggedChecks:
       "Sequence Diagram"       -> "Sequence",
       "Gantt Chart"            -> "Gantt",
       "Class Diagram"          -> "Class"
+    )
+    expected.foreach: (name, t) =>
+      check(example(name).layoutType == t, s"$name has the layout type '${example(name).layoutType}', not '$t'")
+
+  test("the layout type of a PlantUML example is the kind of the diagram, with the label of the same Mermaid kind"):
+    val plantUml = shown.filter(_._2.engine == ExampleEngine.PlantUML)
+    check(plantUml.nonEmpty, "the tab shows no PlantUML example")
+    plantUml.foreach: (name, e) =>
+      check(e.format == DiagramFormat.PlantUML && e.path.endsWith(".puml"), s"$name is not a .puml file: ${e.path}")
+    val expected = Seq(
+      "PlantUML: Checkout sequence"      -> "Sequence",
+      "PlantUML: Online shop classes"    -> "Class",
+      "PlantUML: Release plan"           -> "Gantt",
+      "PlantUML: Website work breakdown" -> "Work breakdown"
     )
     expected.foreach: (name, t) =>
       check(example(name).layoutType == t, s"$name has the layout type '${example(name).layoutType}', not '$t'")
@@ -142,7 +160,7 @@ class ExampleFacetsSpec extends FunSuite with TestHelpers with LoggedChecks:
   private def layoutTypeOrder(examples: Seq[(String, ExampleSource)]): Seq[String] =
     val graphviz = "Manual" +: Layout.valuesWithLabel.map(_._1).toSeq
     val present  = examples.map(_._2.layoutType).distinct
-    graphviz.filter(present.contains) ++ examples.filter(_._2.engine == ExampleEngine.Mermaid).map(_._2.layoutType).distinct
+    graphviz.filter(present.contains) ++ examples.filter(_._2.engine != ExampleEngine.Graphviz).map(_._2.layoutType).distinct
 
   test("by default, the tab groups the examples by layout type, with a heading for each group"):
     withExamples(Var(ViewerSettings())): box =>
@@ -158,11 +176,11 @@ class ExampleFacetsSpec extends FunSuite with TestHelpers with LoggedChecks:
       check(all.sorted == shown.map(_._1).sorted, s"the tab shows ${all.size} cards, not the ${shown.size} examples")
       Future.unit
 
-  test("Group by Engine gives a Graphviz group and a Mermaid group"):
+  test("Group by Engine gives a Graphviz group, a Mermaid group and a PlantUML group"):
     withExamples(Var(ViewerSettings())): box =>
       choose(select(box, "Group examples by"), "Engine")
       after(50).map: _ =>
-        check(sectionNames(box) == Seq("Graphviz", "Mermaid"), s"the groups are ${sectionNames(box)}")
+        check(sectionNames(box) == Seq("Graphviz", "Mermaid", "PlantUML"), s"the groups are ${sectionNames(box)}")
         sections(box).foreach: s =>
           val group = s.getAttribute("data-example-section")
           cardNames(s).foreach: n =>
@@ -179,6 +197,25 @@ class ExampleFacetsSpec extends FunSuite with TestHelpers with LoggedChecks:
         check(options.headOption.contains(""), s"the first layout type option is not 'All layout types': $options")
         check(options.tail.toSet == mermaid.map(_._2.layoutType).toSet, s"the layout type options are ${options.tail}")
         check(!options.contains("Hierarchical"), "the layout type select offers Hierarchical with the Mermaid chip")
+
+  test("the PlantUML chip keeps only the PlantUML examples, and the Layout type select offers only their layout types"):
+    withExamples(Var(ViewerSettings())): box =>
+      engineChip(box, "PlantUML").click()
+      after(50).map: _ =>
+        val names    = cardNames(box)
+        val plantUml = shown.filter(_._2.engine == ExampleEngine.PlantUML)
+        check(names.sorted == plantUml.map(_._1).sorted, s"the PlantUML chip shows $names")
+        val options = select(box, "Layout type").options.toSeq.map(_.value)
+        check(options.tail.toSet == plantUml.map(_._2.layoutType).toSet, s"the layout type options are ${options.tail}")
+
+  test("a kind of both Mermaid and PlantUML is one group with the examples of both engines"):
+    withExamples(Var(ViewerSettings())): box =>
+      val sequence = sections(box).find(_.getAttribute("data-example-section") == "Sequence")
+        .getOrElse(throw AssertionError(s"[$checkPrefix] no Sequence group: ${sectionNames(box)}"))
+      val engines = cardNames(sequence).map(n => example(n).engine).toSet
+      check(engines == Set(ExampleEngine.Mermaid, ExampleEngine.PlantUML), s"the Sequence group has the engines $engines")
+      check(sectionNames(box).count(_ == "Sequence") == 1, s"the groups are ${sectionNames(box)}")
+      Future.unit
 
   test("the Layout type select keeps only the examples of one layout type"):
     withExamples(Var(ViewerSettings())): box =>

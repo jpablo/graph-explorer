@@ -1,0 +1,9 @@
+@startsalt
+{+
+  <b>Sign in | .
+  E-mail   | "jane@example.com"
+  Password | "********"
+  [X] Keep me signed in | .
+  [Cancel] | [Sign in]
+}
+@endsalt

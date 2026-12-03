@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.backends.plantuml
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat, RenderOnlyDiagram}
+import org.jpablo.graphexplorer.viewer.backends.graphviz.{BundledExampleSources, DotExamples}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.RealMermaid.{attempt, firstLine, oneByOne}
 import org.jpablo.graphexplorer.viewer.settings.RendererChoice
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
@@ -94,6 +95,23 @@ class PlantUmlRendererSpec extends FunSuite with LoggedChecks with TestHelpers:
           check(missing.isEmpty, s"the drawing does not show $missing: ${svg.textContent.take(300)}")
         case (Failure(e), _) =>
           check(false, s"the engine did not draw: ${firstLine(e)}")
+
+  test("each PlantUML example draws with no error"):
+    // PlantUML draws an error in place of the diagram: "Syntax Error?", or the text of a refused include or theme.
+    val errors   = Seq("Syntax Error", "cannot include", "Cannot load")
+    val examples = DotExamples.plantUmlExamples.toSeq
+    check(examples.nonEmpty, "there is no PlantUML example")
+    oneByOne(examples): (name, example) =>
+      BundledExampleSources.byPath.get(example.path) match
+        case None       => Future.successful(Seq(s"$name: no bundled source for ${example.path}"))
+        case Some(text) =>
+          attempt(draw(text)).map:
+            case Success(svg) =>
+              val shown = svg.textContent
+              errors.filter(shown.contains).map(e => s"$name: the drawing shows '$e': ${shown.take(200)}")
+            case Failure(e) => Seq(s"$name: the engine did not draw: ${firstLine(e)}")
+    .map: problems =>
+      same(problems.flatten, Nil, "the PlantUML examples with a problem")
 
   test("the engine lays out a class diagram with the Viz.js of the app, and the page has no second Viz.js"):
     draw(classDiagram).map: _ =>

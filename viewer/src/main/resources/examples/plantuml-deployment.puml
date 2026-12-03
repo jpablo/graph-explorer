@@ -1,0 +1,22 @@
+@startuml
+title Cloud deployment
+actor User
+cloud "CDN" as CDN
+node "Load balancer" as LB
+node "App cluster" {
+  node "app-1" as A1
+  node "app-2" as A2
+}
+database "Primary DB" as DB1
+database "Replica DB" as DB2
+storage "Object storage" as S3
+User --> CDN : HTTPS
+CDN --> LB
+LB --> A1
+LB --> A2
+A1 --> DB1
+A2 --> DB1
+DB1 ..> DB2 : replication
+A1 --> S3
+A2 --> S3
+@enduml

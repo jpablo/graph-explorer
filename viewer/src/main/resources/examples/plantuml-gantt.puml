@@ -1,0 +1,14 @@
+@startgantt
+title Release plan
+Project starts 2026-01-05
+saturday are closed
+sunday are closed
+[Design] lasts 5 days
+[Build the parser] lasts 10 days
+[Build the parser] starts at [Design]'s end
+[Build the renderer] lasts 8 days
+[Build the renderer] starts at [Design]'s end
+[Tests] lasts 6 days
+[Tests] starts at [Build the parser]'s end
+[Release] happens at [Tests]'s end
+@endgantt

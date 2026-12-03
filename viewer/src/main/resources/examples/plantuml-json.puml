@@ -1,0 +1,16 @@
+@startjson
+{
+  "name": "diagram-viewer",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@plantuml/core": "1.2026.10",
+    "@viz-js/viz": "3.14.0"
+  },
+  "keywords": ["graph", "diagram", "dot"]
+}
+@endjson

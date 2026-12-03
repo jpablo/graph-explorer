@@ -1,0 +1,18 @@
+@startuml
+title Order
+[*] --> Pending
+Pending --> Paid : payment accepted
+Pending --> Cancelled : timeout
+Paid --> Shipping : pack
+state Shipping {
+  [*] --> Packed
+  Packed --> InTransit : hand over to the carrier
+  InTransit --> Delivered : scan at the door
+  Delivered --> [*]
+}
+Shipping --> Returned : the customer returns it
+Shipping --> Closed
+Returned --> Closed : refund
+Cancelled --> [*]
+Closed --> [*]
+@enduml

@@ -1,0 +1,45 @@
+@startuml
+title Online shop
+package catalog {
+  class Product {
+    +sku : String
+    +name : String
+    +price : Money
+  }
+  class Category {
+    +name : String
+  }
+  Category "1" o-- "*" Product
+}
+package ordering {
+  class Order {
+    +id : Long
+    +placedAt : Instant
+    +total() : Money
+  }
+  class LineItem {
+    +quantity : Int
+  }
+  enum OrderStatus {
+    PENDING
+    PAID
+    SHIPPED
+    CANCELLED
+  }
+  Order "1" *-- "1..*" LineItem
+  Order --> OrderStatus
+}
+interface PaymentMethod {
+  +authorize(amount : Money) : Boolean
+}
+class CardPayment
+class BankTransfer
+abstract class Customer {
+  +email : String
+}
+PaymentMethod <|.. CardPayment
+PaymentMethod <|.. BankTransfer
+Customer "1" --> "*" Order : places
+LineItem --> Product
+Order ..> PaymentMethod : uses
+@enduml
