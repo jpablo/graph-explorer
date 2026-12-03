@@ -17,6 +17,9 @@ import scala.util.{Failure, Success, Try}
 case class GraphState(
     text:        String,
     viewerGraph: ViewerGraph,
+    // The selected language. `InternalPhases.formatSelection` is a view of this field. Thus a
+    // change of the text and a change of the language can be one update of this state, and
+    // no observer sees the new text with the old language.
     format:      DiagramFormat,
     lastOrigin:  ChangeOrigin,
     // True only when `viewerGraph` is the parse of `text` in `format`, or when `text` is the
@@ -106,7 +109,6 @@ class InternalPhases(
   // Initialize with the provided source or a minimal graph
   private val initialText   = initialSource.getOrElse("""digraph "G" {}""")
   private val initialFormat = DiagramFormat.detect(initialText)
-  val formatSelection       = Var(initialFormat)
 
   // Start with minimal graph; async parsing will populate it
   private val initialViewerGraph: ViewerGraph = ViewerGraph.minimalWithDirected
@@ -114,8 +116,8 @@ class InternalPhases(
   // Single unified state.
   // The placeholder graph is not the parse of the text, so the state starts out of sync.
   // Thus a format change before the first parse lands (the restore of a stored format)
-  // reinterprets the text. It does not take the empty-diagram branch of the format
-  // observer, which replaces the text with a template.
+  // reinterprets the text. It does not take the empty-diagram branch of the setter of
+  // `formatSelection` (`selectFormat`), which replaces the text with a template.
   private val state = Var(
     GraphState(
       text = initialText,
@@ -133,6 +135,23 @@ class InternalPhases(
     * the new viewer must also accept the source before `gx open` can report success.
     */
   val loadStatus: Var[DiagramLoadStatus] = Var(DiagramLoadStatus.Loading)
+
+  /** The selected language: a view of `GraphState.format`.
+    *
+    * Before, this was a `Var` of its own. Auto-detect then changed it in a
+    * transaction after the transaction of the edit. In the transaction of the
+    * edit, some observers saw the new text with the old language, and each
+    * queued a write with the values of the old language: the sync to the store
+    * and the `flatMapSwitch` of the toolbar title. Airstream runs those writes
+    * after the writes of the language change, so the old values stayed
+    * (`TitleFollowsLanguageSpec`). Now the setter of [[sourceText]] and
+    * [[replaceDocument]] set the text and the language in one update.
+    *
+    * A set of this `Var` is a selection of a language (by hand, by the restore,
+    * or by the selected extractor). Its setter is [[selectFormat]].
+    */
+  val formatSelection: Var[DiagramFormat] =
+    state.zoomLazy(_.format)(selectFormat).distinct
 
   // Handle async parsing results.
   // NOTE: all side effects (editorNotice included) happen in the guarded foreach below, NOT in
@@ -161,7 +180,8 @@ class InternalPhases(
     }
     .foreach { case (text, result, format, origin) =>
       // Only update if text and selected format haven't changed since we started parsing
-      if state.now().text == text && formatSelection.now() == format then
+      val current = state.now()
+      if current.text == text && current.format == format then
         result match
           case Right(graph) =>
             editorNotice.set(None)
@@ -235,16 +255,21 @@ class InternalPhases(
           refuse(InternalPhases.lockedTextEdit)
           currentState
         else if newText != currentState.text then
-          val selectedFormat = formatSelection.now()
+          // Auto-detect: the language goes with the text in this update, so
+          // that each observer of the edit sees the new text in its language.
+          val format = autoDetected(newText, currentState.format)
           // The text lands NOW (this is what persistence observes); the parse
           // it implies is paced.
           pacedParse.emit(())
+          // A change of the language is a discrete step, as a paste is. Thus
+          // its parse starts now, as in `replaceDocument`.
+          if format != currentState.format then parseTextToGraphAsync(newText, format, ChangeOrigin.CodeMirror)
           // The graph is still the parse of the OLD text. Until the paced parse
           // lands, the state is out of sync, so a canvas edit in the gap does not
           // print the old graph over the typed text.
           currentState.copy(
             text = newText,
-            format = selectedFormat,
+            format = format,
             lastOrigin = ChangeOrigin.CodeMirror,
             graphInSync = false
           )
@@ -492,13 +517,16 @@ class InternalPhases(
     * screen, but it costs a console full of errors and a discarded render per
     * replacement.
     *
-    * `Var.set` puts both in one transaction, which also disarms the format-change
-    * observer below: that observer reads `state.now()`, already updated by the
-    * time `formatSelection` propagates, so its `format != newFormat` guard is
-    * false and it leaves this switch alone. That matters beyond the wasted
-    * parse — its empty-diagram branch would otherwise overwrite the INCOMING
-    * text with the new backend's empty template, because the graph it judges
-    * emptiness by is still the outgoing one.
+    * One update of the state sets the text and the language. It does not go
+    * through the setter of [[formatSelection]] ([[selectFormat]]). That matters
+    * beyond the wasted parse — the empty-diagram branch of [[selectFormat]]
+    * would otherwise overwrite the INCOMING text with the new backend's empty
+    * template, because the graph it judges emptiness by is still the outgoing
+    * one.
+    *
+    * With auto-detect on, the language that `text` declares wins over `format`,
+    * as for a keystroke (see [[autoDetected]]). Before, an observer of the text
+    * made that change in a second transaction.
     *
     * `graphInSync = false` covers the gap until the parse lands, and is not
     * bookkeeping: the graph on hand still models the OUTGOING document, so a
@@ -506,13 +534,11 @@ class InternalPhases(
     * set here.
     */
   def replaceDocument(text: String, format: DiagramFormat): Unit =
-    val origin = ChangeOrigin.CodeMirror
-    simpleLog(s"[${format.displayName}] replaceDocument len=${text.length}", logLevel)
-    Var.set(
-      state -> state.now().copy(text = text, format = format, lastOrigin = origin, graphInSync = false),
-      formatSelection -> format
-    )
-    parseTextToGraphAsync(text, format, origin)
+    val origin   = ChangeOrigin.CodeMirror
+    val language = autoDetected(text, format)
+    simpleLog(s"[${language.displayName}] replaceDocument len=${text.length}", logLevel)
+    state.update(_.copy(text = text, format = language, lastOrigin = origin, graphInSync = false))
+    parseTextToGraphAsync(text, language, origin)
 
   /** No drawable content: nothing but (at most) the materialized root group. Graph-level
     * attributes are deliberately NOT part of the test — they live on the graph and survive
@@ -522,22 +548,44 @@ class InternalPhases(
     g.nodeIds.isEmpty && g.arrowIds.isEmpty &&
       g.groupIds.forall(_ == GroupId(ViewerGraphElements.defaultRootId.value))
 
+  /** The language of a new text `text`: with auto-detect on, the language that
+    * the text declares. Else, and for a text that declares no language,
+    * `fallback`.
+    *
+    * Auto-detect moves only on evidence: it consults `declared`, never
+    * `detect`. Thus a text that declares nothing keeps the language. A
+    * language that the person selected by hand turns auto-detect off (see
+    * `ViewerState.setDiagramFormat`), so this rule does not overrule it.
+    *
+    * The setter of [[sourceText]] and [[replaceDocument]] use this rule. Thus
+    * typing a `flowchart` header into a DOT document switches the language in
+    * the update of the text.
+    */
+  private def autoDetected(text: String, fallback: DiagramFormat): DiagramFormat =
+    if autoDetectFormat.now() then DiagramFormat.declared(text).getOrElse(fallback) else fallback
+
   /** Move the selection to whatever the text declares, if that is something else.
     *
     * Through `replaceDocument` rather than `formatSelection.set` so the switch
-    * stays atomic — the text is ALREADY the new one here, and setting the format
-    * on its own would leave the format-change observer to re-parse, including
-    * down its empty-diagram branch, which would overwrite the document.
+    * stays atomic — the text is ALREADY the new one here, and the setter of
+    * [[formatSelection]] would take its empty-diagram branch, which would
+    * overwrite the document.
+    *
+    * An edit of the text does not come here: the setter of [[sourceText]]
+    * applies the same rule in its update.
     */
   private def applyAutoDetect(text: String): Unit =
     if autoDetectFormat.now() then
       for actual <- DiagramFormat.declared(text) if actual != state.now().format do
         replaceDocument(text, actual)
 
-  // Typing a `flowchart` header into a DOT document switches the language under
-  // you. `sourceText` is distinct, so the no-op re-set inside replaceDocument
-  // cannot feed back into this.
-  sourceText.signal.changes.foreach(applyAutoDetect)
+  // `sourceText` and `formatSelection` are distinct views of the state. A stopped
+  // signal keeps its last value, so the `now()` of a distinct view is current only
+  // while its signal has a subscriber. Before, the observers of auto-detect and of
+  // the selection kept the two signals started. Now this class keeps one subscriber
+  // on each signal for its whole life. Thus each caller reads a current `now()`.
+  sourceText.signal.addObserver(Observer.empty)
+  formatSelection.signal.addObserver(Observer.empty)
 
   // Turning it on acts on the document already open, rather than waiting for the
   // next keystroke to prove itself.
@@ -551,10 +599,17 @@ class InternalPhases(
     */
   def applyAutoDetectNow(): Unit = applyAutoDetect(state.now().text)
 
-  // Re-parse the current text when the user switches the selected format.
-  formatSelection.signal.changes.foreach: newFormat =>
-    val currentState = state.now()
-    if currentState.format != newFormat then
+  /** The setter of [[formatSelection]]: the state after a selection of the language `newFormat`.
+    *
+    * The person selects a language by hand, the restore sets the stored
+    * language, or a different writer selects an extractor. The new state and
+    * the start of its parse are one step, in the transaction of the selection.
+    * Before, an observer of the selection made the new state in a second
+    * transaction.
+    */
+  private def selectFormat(currentState: GraphState, newFormat: DiagramFormat): GraphState =
+    if currentState.format == newFormat then currentState
+    else
       // An EMPTY diagram switches languages instead of reinterpreting its text: the text
       // is just the old format's empty template (`digraph G {}`), and re-parsing it as
       // the new language manufactures a syntax error over a document with nothing to
@@ -565,17 +620,24 @@ class InternalPhases(
       // placeholder before the first parse lands (the restore of a stored format), and
       // the graph of the text before a keystroke. Its emptiness says nothing about the text.
       // A locked diagram keeps its text, so it also takes the reinterpret path.
-      if currentState.graphInSync && currentState.text.trim.nonEmpty && hasNoElements(currentState.viewerGraph) && !sourceLocked() then
-        val newText = languages.printer(newFormat).graphToText(currentState.viewerGraph, omitInternal = true)
-        // The new text is the serialization of the graph, so the two agree.
-        state.set(GraphState(newText, currentState.viewerGraph, newFormat, currentState.lastOrigin, graphInSync = true))
-        parseTextToGraphAsync(newText, newFormat, currentState.lastOrigin)
-      else
-        // The graph is not the parse of the text in the NEW format, so the state is out
-        // of sync until that parse lands. A canvas edit in that gap would print the old
-        // graph in the new format over the text.
-        state.set(currentState.copy(format = newFormat, graphInSync = false))
-        parseTextToGraphAsync(currentState.text, newFormat, currentState.lastOrigin)
+      val emptyTemplate =
+        if currentState.graphInSync && currentState.text.trim.nonEmpty && hasNoElements(currentState.viewerGraph) && !sourceLocked() then
+          // The setter must not throw: Airstream puts the exception into the ROOT state
+          // Var as a Failure (see the setter of `fullGraphV`). A printer that throws
+          // gives the reinterpret path.
+          Try(languages.printer(newFormat).graphToText(currentState.viewerGraph, omitInternal = true)).toOption
+        else None
+      val next = emptyTemplate match
+        case Some(newText) =>
+          // The new text is the serialization of the graph, so the two agree.
+          GraphState(newText, currentState.viewerGraph, newFormat, currentState.lastOrigin, graphInSync = true)
+        case None =>
+          // The graph is not the parse of the text in the NEW format, so the state is out
+          // of sync until that parse lands. A canvas edit in that gap would print the old
+          // graph in the new format over the text.
+          currentState.copy(format = newFormat, graphInSync = false)
+      parseTextToGraphAsync(next.text, newFormat, currentState.lastOrigin)
+      next
 
 end InternalPhases
 
