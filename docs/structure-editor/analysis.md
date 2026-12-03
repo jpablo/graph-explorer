@@ -1,6 +1,6 @@
 # Structure editor: analysis and design exploration
 
-Status: proposal for discussion (2026-12-02). No code changes yet.
+Status: proposal (2026-12-02). Each question has an answer (2026-12-03): the decisions are in M.11 to M.18. ADRs follow. This branch has no code changes.
 Branch: `claude/structure-editor-design-7b88f5`.
 
 ## Summary
@@ -10,7 +10,7 @@ Branch: `claude/structure-editor-design-7b88f5`.
 - `gx` is not a third path. It runs the path of the UI actions (`SourceCommands`, the same printers, the same loss check) on the JVM. Its result reaches an open window through the path of the source editor (a file change, then `replaceDocument`).
 - A property panel on the current lens (D0) is cheap, but each friendly edit then rewrites the file of the person.
 - **First recommendation (part C):** build the inspector (D5) on one edit vocabulary (D1), with a text-patch back end (D2) first for the attribute edits of DOT.
-- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, first in Mermaid and then in PlantUML (M.14). M.15 records the answers about the inspector and the edits. A translation has three actions: Export, Save as, and Change the language in place (M.16). PlantUML draws in the app with `@plantuml/core`, with no Java and no server (M.17).
+- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, first in Mermaid and then in PlantUML (M.14). M.15 records the answers about the inspector and the edits. A translation has three actions: Export, Save as, and Change the language in place (M.16). PlantUML draws in the app with `@plantuml/core`, with no Java and no server (M.17). Sequence edits come last, with their own model (M.18).
 
 ## Terms
 
@@ -498,7 +498,7 @@ The new order of the work. It replaces the order of C.1:
 2. **The writers.** The fine DOT patches for attributes first (part C, step 2), then a statement splice for the Mermaid flowchart, then PlantUML. The spike gives the statement splice for the Mermaid class diagram (M.15, question 4).
 3. **The inspector on the schema** (D5). The focus path, the S fields, the look, and the scope of each value (D4).
 4. **Translation targets** in the renderer menu and in an export, with the loss report. M.16 gives the three actions: Export, Save as, and Change the language.
-5. **More notations:** ER, state, component, then the sequence diagram (with H3 if the spike shows that a graph does not fit). M.14 gives the reasons for this order.
+5. **More notations:** ER, state, component, then the sequence diagram (with H3 if the spike shows that a graph does not fit). M.14 gives the reasons for this order. M.18 gives the plan for the sequence diagram.
 
 M.15 adds two small fixes that do not depend on the hub: the DOT writer (question 3), and one rule for lossy edits (question 6). They can come at the same time as the spike.
 
@@ -560,7 +560,7 @@ Status: proposed on 2026-12-02, from the answer of the user to question 10. An A
 
 - The hub is one typed graph (H2). It has things (nodes), connections (arrows), groups, and parts in a thing (for example the rows of a table label, or the members of a class).
 - Each notation adds a schema: its kinds, the typed attributes of each kind, its parts, and the relation kinds that it permits. The inspector, the edits and the checks read the schema, so they work for each notation with a schema.
-- A notation gets its own model (H3) only when it does not fit the graph. The sequence diagram is the likely case: the order of its messages in time is its main information, and a block (`alt`, `loop`) covers a range of messages, not a group of things. The spike or later work shows each such case.
+- A notation gets its own model (H3) only when it does not fit the graph. The sequence diagram is the likely case: the order of its messages in time is its main information, and a block (`alt`, `loop`) covers a range of messages, not a group of things. The spike or later work shows each such case. M.18 plans a small spike for the sequence diagram.
 - A notation with its own model still lowers to level D when it can, and it translates at level S.
 
 **H2 grows from the code of today.** `Notation` (`shared/.../notation/Notation.scala`) already has the kinds of each type of element, with a meaning, modifiers and a look. `Notation.drawn` already applies the looks, and that is a first form of "lower". H2 adds three things: typed attributes on each kind, parts, and the rules for relations. "Lower" then also turns the parts into the rows of a label.
@@ -680,7 +680,7 @@ Status: proposed on 2026-12-03, from the answer of the user to question 13. It s
 | 2 | ER | It is small, and it uses the same parts. |
 | 3 | State | The app has its graph today. It adds nested states, and start and end states. |
 | 4 | Component | PlantUML is strongest here. Mermaid has no UML component diagram. |
-| 5 | Sequence | It is not a graph, so it can need H3 (M.12). The user parked sequence edits on 2026-11-14. |
+| 5 | Sequence | It is not a graph, so it can need H3 (M.12). The user parked sequence edits on 2026-11-14. M.18 gives the plan. |
 
 **What the spike gives.** A report with three parts: whether the class diagram fits H2 (M.12, "The test in the spike"), the core subset of each language, and the files of a small corpus of real class diagrams that the parsers refuse or read only in part.
 
@@ -785,11 +785,31 @@ Status: proposed on 2026-12-03, from the answer of the user to question 14. The 
 
 **Sources.** The README of `@plantuml/core` 1.2026.6 (`https://cdn.jsdelivr.net/npm/@plantuml/core@1.2026.6/README.md`), `https://github.com/plantuml/plantuml-core`, and the license builds on `https://plantuml.com/download`.
 
+### M.18 Decision: sequence edits are in scope, last, with their own model
+
+Status: proposed on 2026-12-03, from the answer of the user to question 15.
+
+**What exists today** (`viewer` at `ae4795a6`).
+
+- The app draws a Mermaid sequence diagram, but the diagram is view-only (`docs/mermaid-support.md`). No Scala code reads `sequenceDiagram`.
+- On 2026-11-14 the user parked "make Mermaid sequence diagrams editable on the canvas (design first)". That work has no code: no branch, worktree or vf task exists for it.
+
+**The decision.**
+
+1. **Not now.** The work stays parked until the hub works for graphs. The order of M.14 stays: class, ER, state, component, then sequence. Until then, the app draws a sequence diagram with Mermaid and, after M.17, also with PlantUML.
+2. **Its own model (H3).** The main data of a sequence diagram is the order of its messages in time. A block (`alt`, `loop`, `par`) covers a range of messages, not a group of things. A graph does not hold this data well. The model has participants, messages in order, activations, notes, blocks, and boxes of participants.
+3. **A small sequence spike first.** It has the shape of the class spike (M.14): the model, a Mermaid `sequenceDiagram` parser with statement ranges, a printer, the statement splice, and a round trip through PlantUML sequence (L6). The spike also gives the final answer about H3. If an order attribute and the block ranges fit H2, the sequence diagram uses H2.
+4. **Edits, step 1: the inspector and the text splice.** The person changes the S fields of the focus: the text of a message, its arrow kind, the name of a participant, or the condition of a block. The person also adds a message after the focus, and moves a message up or down. This step needs no canvas gestures. Thus it works in the same way with the Mermaid renderer and the PlantUML renderer.
+5. **Edits, step 2: canvas gestures.** A click selects a message, a drag changes the order of the messages, and a drag between two lifelines makes a new message. These gestures come with the later discussion about the interactions of each renderer (M.13), because each renderer gives a different SVG.
+6. **DOT holds a sequence only for storage (M.13).** It uses the kinds of the sequence notation and an order attribute. Graphviz does not draw a sequence diagram (M.5).
+
+The change to ADR 0002 of M.13 stays: the Mermaid sequence renderer can draw a sequence that the hub prints from another language.
+
 ## Questions for you
 
-These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place. M.17 answers question 14: a PlantUML renderer in the app with `@plantuml/core`, and an export to `.puml`.
+These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place. M.17 answers question 14: a PlantUML renderer in the app with `@plantuml/core`, and an export to `.puml`. M.18 answers question 15: sequence edits are in scope, last, with their own model.
 
-1. **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
+1. **Answered (M.11): one primary file for each diagram (T4), and text patches (D2).** **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
 2. **Answered (M.15): (a), on the focus, with "write to the group" and "write to the kind".** **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
 3. **Answered (M.15): (a), fix the order of the writer soon.** **The DOT writer topic.** With D2, the reprint stays only for structure edits (group, combine, ...). (a) Fix the order of the writer soon (keep the source order, and drop values that a cluster only inherits), because those edits still reprint. (b) Wait, and make the structure edits use region patches later.
 4. **Answered (M.15): DOT attribute patches first, then the Mermaid flowchart splice.** **The first language.** (a) DOT first, Mermaid flowchart after. (b) Both in the first version.
@@ -803,7 +823,7 @@ These decisions are yours. My recommendation is first in each item. Questions 10
 12. **Answered (M.16): (b), as three actions: Export, Save as, and Change the language.** **A translation.** Should it (a) make a new diagram file in the target language, or (b) also offer to change the language of the diagram in place?
 13. **Answered (M.14): the class diagram first, in Mermaid and then in PlantUML; then ER, state, component and sequence.** **The first notations and languages.** Is the class diagram (Mermaid and PlantUML) the right first case? Which notations come next: ER, state, component, sequence?
 14. **Answered (M.17): (d), a renderer in the app with `@plantuml/core`, and (a), an export to `.puml`.** **PlantUML output.** (a) Export to a `.puml` file only. (b) Also a live renderer with a local PlantUML jar on the desktop. (c) Also a PlantUML server, which gets the text of the diagram.
-15. **Sequence diagrams.** Are edits of a sequence diagram in scope? It is not a graph: it has an order in time, so it can need its own model (H3).
+15. **Answered (M.18): yes, last, with their own model; the inspector first, canvas gestures later.** **Sequence diagrams.** Are edits of a sequence diagram in scope? It is not a graph: it has an order in time, so it can need its own model (H3).
 16. **Answered (M.13): the home language of the notation, and DOT for a diagram with no notation.** The renderer decides what the person sees, and the file language is storage. **The language of a new diagram.** When the app or `gx` makes a new diagram, which primary file does it get? (a) The native file, when the app makes it, and the language that an agent writes, when an agent writes the text (agents write Mermaid and DOT well, and JSON less well). (b) Always the native file. (c) Always DOT or Mermaid, as today, with a conversion when necessary. The answer to question 11 makes (c) stronger, because the overlay of a foreign file can hold the complement.
 
 ## Findings outside this task
