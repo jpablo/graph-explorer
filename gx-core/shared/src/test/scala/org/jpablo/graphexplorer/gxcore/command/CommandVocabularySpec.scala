@@ -1,7 +1,8 @@
 package org.jpablo.graphexplorer.gxcore.command
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.viewer.models.{ArrowId, GroupId, NodeId}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
+import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttrStatus, GroupId, NodeId}
 
 /** The vocabulary as an interface: names, references, and the wire form.
   *
@@ -80,11 +81,43 @@ class CommandVocabularySpec extends FunSuite:
     assert(SourceCommand.GetAttributes(Set(NodeId("a"))).isQuery)
     assert(!SourceCommand.Ungroup(Set(GroupId("g"))).isQuery)
 
+  // ------------------------------------------- attribute edits at a focus (D1)
+
+  test("each attribute edit at a focus is a mutation, with its own name"):
+    val names = Vector(
+      SourceCommand.ChangeAttributes(Set(NodeId("a")), Vector(AttributeChange.Put("color", "red"))) -> "change-attributes",
+      SourceCommand.SetDiagramAttribute("rankdir", "LR")                     -> "set-diagram-attribute",
+      SourceCommand.RemoveDiagramAttribute("rankdir")                        -> "remove-diagram-attribute",
+      SourceCommand.SetCellAttribute(NodeId("t"), List(0, 1), "bgcolor", "red") -> "set-cell-attribute",
+      SourceCommand.RemoveCellAttribute(NodeId("t"), List(0, 1), "bgcolor")  -> "remove-cell-attribute"
+    )
+    for (command, name) <- names do
+      assertEquals(command.name, name)
+      assert(!command.isQuery, s"$name is a mutation")
+
+  test("a value of a command gives back the value of the model, also an HTML-like label"):
+    // The label dialogs write an HTML-like label as `AttrEq(markup, html = true)`. A command that kept only the
+    // text would print the label as a quoted string.
+    val values = Vector(AttrValue("red"), AttrValue(AttrEq("<b>T</b>", html = true)))
+    for value <- values do
+      assertEquals(AttributeChange.put("label", value).status, AttrStatus.Single(value))
+    assertEquals(AttributeChange.put("label", values(1)), AttributeChange.Put("label", "<b>T</b>", html = true))
+    assertEquals(AttributeChange.Remove("label").status, AttrStatus.Missing)
+
+  test("a diagram value and an element value read the html flag in the same way"):
+    assertEquals(AttributeChange.attrValue("<b>T</b>", html = true), AttrValue(AttrEq("<b>T</b>", html = true)))
+    assertEquals(AttributeChange.attrValue("<b>T</b>", html = false), AttrValue("<b>T</b>"))
+
 object CommandVocabularySpec:
   /** One value of each source command. */
   val EveryCommand: Vector[SourceCommand] = Vector(
     SourceCommand.SetAttribute(Set(NodeId("a")), "color", "red"),
     SourceCommand.RemoveAttribute(Set(NodeId("a")), "color"),
+    SourceCommand.ChangeAttributes(Set(NodeId("a")), Vector(AttributeChange.Put("color", "red"))),
+    SourceCommand.SetDiagramAttribute("rankdir", "LR"),
+    SourceCommand.RemoveDiagramAttribute("rankdir"),
+    SourceCommand.SetCellAttribute(NodeId("t"), List(0, 1), "bgcolor", "red"),
+    SourceCommand.RemoveCellAttribute(NodeId("t"), List(0, 1), "bgcolor"),
     SourceCommand.ResetAttributes(Set(NodeId("a"))),
     SourceCommand.Group(Set(NodeId("a")), "g"),
     SourceCommand.Ungroup(Set(GroupId("g"))),

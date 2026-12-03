@@ -4,13 +4,14 @@ import com.raquo.airstream.core.Signal
 import com.raquo.airstream.state.Var
 import org.jpablo.graphexplorer.graphviz.html.{HtmlTable, HtmlTableLayout}
 import org.jpablo.graphexplorer.graphviz.layout.{NodeSize, RecordLabel}
+import org.jpablo.graphexplorer.gxcore.command.AttributeForms
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.components.toSvgPoint
 import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, SvgPoint}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.RecordCellOverlay
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabelOps, HtmlLabels, RecordTree}
-import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrEq
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FontSize, Height, Width}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
@@ -736,63 +737,15 @@ trait RecordCellOps:
 
     // ── cell attributes (html cells) ──────────────────────────────────────
 
-    /** The selected html cell's markup attributes, as the same
-      * `AttributeUpdates` map element attributes use — so every attribute row
-      * (color picker, dropdown, number, reset dot) works on a `<td>` unchanged.
+    /** The rows of the selected html cell: its markup attributes, as the same `AttributeUpdates` map that the
+      * element rows use. Thus each attribute row (color picker, dropdown, number, reset dot) works on a `<td>`.
       *
-      * Reads ALL of the cell's attributes, not just the managed ones, so an
-      * attribute the editor has no row for (`sides`, `href`, …) survives an
-      * edit instead of being dropped by the write-back.
+      * The map has ALL the attributes of the cell, also an attribute with no row (`sides`, `href`), so a write keeps
+      * it. A write sends the cell commands (D1). The rules of a cell write are in `ViewerGraph.updateCellAttributes`.
       */
     def cellAttributeUpdates(cell: SelectedCell): Var[AttributeUpdates] =
-      phases.fullGraphV.zoomLazy(readCellAttrs(_, cell))((g, updates) => writeCellAttrs(g, cell, updates))
-
-    private def cellAttrsIn(g: ViewerGraph, cell: SelectedCell): Option[Map[String, String]] =
-      for
-        node <- g.getNode(cell.nodeId)
-        tbl  <- HtmlLabelOps.parseTable(node.label.toString)
-        c    <- HtmlLabelOps.cellAt(tbl, cell.path)
-      yield c.attrs
-
-    private def readCellAttrs(g: ViewerGraph, cell: SelectedCell): AttributeUpdates =
-      AttributeUpdates(
-        cellAttrsIn(g, cell)
-          .getOrElse(Map.empty)
-          .map((k, v) => AttributeId(k) -> AttrStatus.Single(AttrValue(v)))
-      )
-
-    private def writeCellAttrs(g: ViewerGraph, cell: SelectedCell, updates: AttributeUpdates): ViewerGraph =
-      (for
-        node <- g.getNode(cell.nodeId)
-        tbl  <- HtmlLabelOps.parseTable(node.label.toString)
-        old  <- HtmlLabelOps.cellAt(tbl, cell.path).map(_.attrs)
-      yield
-        val applied = updates
-          .applyTo(Attributes(old.map((k, v) => AttributeId(k) -> AttrValue(v))))
-          .values
-          .map((k, v) => k.value -> v.toString)
-          .filter((_, v) => v.nonEmpty)
-        // Colouring a cell whose effective border width is 0 paints NOTHING —
-        // the engine only strokes a border it has a width for (gv does the
-        // same). Setting a colour states intent to see a border, so mint the
-        // minimum width that makes it visible.
-        val newAttrs =
-          if applied.get("color").exists(c => !old.get("color").contains(c)) &&
-            HtmlLabelOps.effectiveCellBorder(tbl, applied) == 0
-          then applied + ("border" -> "1")
-          else applied
-        val newTbl = newAttrs.keySet
-          .union(old.keySet)
-          .foldLeft(tbl): (acc, key) =>
-            HtmlLabelOps.setCellAttr(acc, cell.path, key, newAttrs.get(key))
-        // A port rename must follow the edges that name it, or they silently
-        // fall back to the whole node (the cell they point at is gone).
-        val withLabel = g.withHtmlLabel(cell.nodeId, HtmlLabelOps.printTable(newTbl))
-        (old.get("port"), newAttrs.get("port")) match
-          case (Some(before), after) if !after.contains(before) =>
-            withLabel.renamePort(cell.nodeId, before, after)
-          case _ => withLabel
-      ).getOrElse(g)
+      commandForm(_.cellAttributesUpdates(cell.nodeId, cell.path).getOrElse(AttributeUpdates())): (graph, next) =>
+        AttributeForms.cell(graph, cell.nodeId, cell.path, next)
 
     // ── structure ─────────────────────────────────────────────────────────
 

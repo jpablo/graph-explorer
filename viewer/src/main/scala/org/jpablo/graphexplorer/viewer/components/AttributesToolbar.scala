@@ -43,7 +43,7 @@ def AttributesToolbar(diagramName: Signal[String], commands: Commands, state: Vi
     // `:focus-within` and a fresh subtree holding no focus.
     //
     // Nothing here needs the rebuild to stay current: the rows read `elementAttributesUpdates`,
-    // a zoomLens Var over the live graph, so they track edits on their own.
+    // a Var over the live graph (`commandForm`), so they track edits on their own.
     //
     // A flex row, not a plain block: the selection views were designed as
     // shrink-to-fit flex items of the navbar, and daisyUI's select resolves its

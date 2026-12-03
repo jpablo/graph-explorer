@@ -1,7 +1,9 @@
 package org.jpablo.graphexplorer.gxcore.command
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.viewer.graph.{RankAlignment, RankPlacement, ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabelOps
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
+import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, RankAlignment, RankPlacement, ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 
 import scala.collection.immutable.VectorMap
@@ -106,6 +108,100 @@ class SourceCommandsSpec extends FunSuite:
     val one  = updated(SourceCommand.RemoveRankAlignmentMember(id, b), two)
     assertEquals(one.rankAlignments, Map(id -> RankAlignment(RankPlacement.Last, Set(a))))
 
+  // ------------------------------------------- attribute edits at a focus (D1)
+
+  test("change-attributes does exactly what updateAttributes does, in one write"):
+    val targets = Set[ElementId](NodeId("a"), NodeId("b"))
+    val changes = Vector(AttributeChange.Put("color", "red"), AttributeChange.Remove("label"))
+    val viaCommand = updated(SourceCommand.ChangeAttributes(targets, changes))
+    val viaOps = graph.updateAttributes(
+      ElementIds(targets),
+      AttributeUpdates(Map(AttributeId("color") -> AttrStatus.Single(AttrValue("red")), AttributeId("label") -> AttrStatus.Missing))
+    )
+    assertEquals(viaCommand.elements, viaOps.elements)
+    assertEquals(attr(viaCommand, "a", "color"), Some("red"))
+    assertEquals(attr(viaCommand, "b", "label"), None)
+    // Only the named targets.
+    assertEquals(attr(viaCommand, "c", "color"), None)
+
+  test("change-attributes writes an HTML-like value as an HTML-like value"):
+    val change = AttributeChange.Put("label", "<b>Ay</b>", html = true)
+    val next   = updated(SourceCommand.ChangeAttributes(Set(NodeId("a")), Vector(change)))
+    assertEquals(next.nodes(NodeId("a")).attributes.get(AttributeId("label")), Some(AttrValue(AttrEq("<b>Ay</b>", html = true))))
+
+  test("change-attributes refuses a list that names one attribute two times"):
+    // Which of the two values wins would depend on the order of a map.
+    val changes = Vector(AttributeChange.Put("color", "red"), AttributeChange.Remove("color"))
+    run(SourceCommand.ChangeAttributes(Set(NodeId("a")), changes)) match
+      case Left(CommandError.BadArgument(command, detail)) =>
+        assertEquals(command, "change-attributes")
+        assert(detail.contains("color"), detail)
+      case other => fail(s"expected BadArgument, got $other")
+
+  test("change-attributes refuses an element that does not exist"):
+    assert(run(SourceCommand.ChangeAttributes(Set(NodeId("ghost")), Vector(AttributeChange.Remove("color")))).isLeft)
+
+  test("set-diagram-attribute and remove-diagram-attribute do what the lens of the Diagram panel does"):
+    val set     = updated(SourceCommand.SetDiagramAttribute("rankdir", "LR"))
+    val viaLens = AttributesOps.diagramAttributesUpdates.update(
+      graph,
+      AttributeUpdates(Map(AttributeId("rankdir") -> AttrStatus.Single(AttrValue("LR"))))
+    )
+    assertEquals(set.elements, viaLens.elements)
+    assertEquals(set.elements.graphAttributes.get(AttributeId("rankdir")), Some(AttrValue("LR")))
+    val removed = updated(SourceCommand.RemoveDiagramAttribute("rankdir"), set)
+    assertEquals(removed.elements.graphAttributes.get(AttributeId("rankdir")), None)
+    // The elements do not change.
+    assertEquals(removed.elements.nodes, graph.elements.nodes)
+
+  test("set-diagram-attribute with html gives an HTML-like title"):
+    val titled = updated(SourceCommand.SetDiagramAttribute("label", "<b>T</b>", html = true))
+    assertEquals(titled.elements.graphAttributes.get(AttributeId("label")), Some(AttrValue(AttrEq("<b>T</b>", html = true))))
+
+  test("a diagram command names no element, so it runs on an empty graph"):
+    assert(run(SourceCommand.SetDiagramAttribute("rankdir", "LR"), ViewerGraph()).isRight)
+
+  test("set-cell-attribute writes one attribute of one cell, and keeps the other cells"):
+    val next = updated(SourceCommand.SetCellAttribute(NodeId("t"), List(0, 1), "bgcolor", "red"), tableGraph)
+    assertEquals(cellAttrs(next, List(0, 1)), Map("bgcolor" -> "red", "align" -> "left"))
+    assertEquals(cellAttrs(next, List(0, 0)), Map("port" -> "p1"))
+
+  test("set-cell-attribute does what the write of the cell rows does"):
+    val updates = AttributeUpdates(Map(AttributeId("align") -> AttrStatus.Single(AttrValue("right"))))
+    val viaRows = tableGraph.updateCellAttributes(NodeId("t"), List(0, 1), updates).getOrElse(fail("no cell"))
+    val viaCommand = updated(SourceCommand.SetCellAttribute(NodeId("t"), List(0, 1), "align", "right"), tableGraph)
+    assertEquals(viaCommand.elements, viaRows.elements)
+
+  test("a new color on a cell with no border also gives the border 1"):
+    // The table has cellborder="0", and the engine draws no border with a width of 0.
+    val next = updated(SourceCommand.SetCellAttribute(NodeId("t"), List(0, 0), "color", "blue"), tableGraph)
+    assertEquals(cellAttrs(next, List(0, 0)), Map("port" -> "p1", "color" -> "blue", "border" -> "1"))
+
+  test("a new port name of a cell moves the arrows of the old port"):
+    val next  = updated(SourceCommand.SetCellAttribute(NodeId("t"), List(0, 0), "port", "q"), tableGraph)
+    val arrow = next.arrows.values.find(_.source == NodeId("a")).getOrElse(fail("no arrow"))
+    assertEquals(arrow.drawnTargetArrowPort.cell, Some("q"))
+
+  test("remove-cell-attribute and an empty value both remove the attribute"):
+    val removed = updated(SourceCommand.RemoveCellAttribute(NodeId("t"), List(0, 1), "align"), tableGraph)
+    assertEquals(cellAttrs(removed, List(0, 1)), Map.empty[String, String])
+    val emptied = updated(SourceCommand.SetCellAttribute(NodeId("t"), List(0, 1), "align", ""), tableGraph)
+    assertEquals(emptied.elements, removed.elements)
+
+  test("a cell command is refused when the node has no such cell"):
+    val noTable = SourceCommand.SetCellAttribute(NodeId("a"), List(0, 0), "bgcolor", "red")
+    val noCell  = SourceCommand.RemoveCellAttribute(NodeId("t"), List(5, 0), "align")
+    for command <- Vector(noTable, noCell) do
+      run(command, tableGraph) match
+        case Left(CommandError.NotApplicable(name, detail)) =>
+          assertEquals(name, command.name)
+          assert(detail.contains("cell"), detail)
+        case other => fail(s"expected NotApplicable, got $other")
+    // A node that does not exist gets the refusal of each command.
+    run(SourceCommand.SetCellAttribute(NodeId("ghost"), List(0, 0), "bgcolor", "red"), tableGraph) match
+      case Left(CommandError.NotApplicable(_, detail)) => assert(detail.contains("node:ghost"), detail)
+      case other                                       => fail(s"expected NotApplicable, got $other")
+
   // ---------------------------------------------------------------- queries
 
   test("list-nodes answers with references and labels, in a stable order"):
@@ -188,6 +284,31 @@ class SourceCommandsSpec extends FunSuite:
     assert(run(SourceCommand.RemoveAttribute(Set(ArrowId("nope")), "style")).isLeft)
     assert(run(SourceCommand.Ungroup(Set(GroupId("nope")))).isLeft)
     assert(run(SourceCommand.Ungroup(Set(GroupId("g1")))).isRight)
+
+  /** A node `t` with an HTML-like table label of one row, and an arrow from `a` to the port `p1` of its first cell. */
+  private def tableGraph: ViewerGraph =
+    val table =
+      """<table border="0" cellborder="0"><tr><td port="p1">A</td><td align="left">B</td></tr></table>"""
+    val label = Attributes(Map(AttributeId("label") -> AttrValue(AttrEq(table, html = true))))
+    ViewerGraph(
+      elements = ViewerGraphElements(
+        nodes = VectorMap(
+          NodeId("a") -> ViewerNode.nodeNoDefaults(NodeId("a"), Attributes.empty),
+          NodeId("t") -> ViewerNode.nodeNoDefaults(NodeId("t"), label)
+        ),
+        arrows = Map(ArrowId("a->t:p1") -> Arrow(NodeId("a"), NodeId("t"), targetPort = Some("p1"))),
+        memberships = VectorMap.empty,
+        groups = Map.empty,
+        graphAttributes = Attributes.empty
+      )
+    )
+
+  private def cellAttrs(g: ViewerGraph, path: List[Int]): Map[String, String] =
+    (for
+      node <- g.nodes.get(NodeId("t"))
+      tbl  <- HtmlLabelOps.parseTable(node.label.toString)
+      cell <- HtmlLabelOps.cellAt(tbl, path)
+    yield cell.attrs).getOrElse(fail(s"no cell at $path"))
 
   private def attr(g: ViewerGraph, node: String, name: String): Option[String] =
     g.nodes.get(NodeId(node)).flatMap(_.attributes.get(AttributeId(name)).map(_.toString)).filter(_.nonEmpty)

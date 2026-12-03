@@ -1,7 +1,9 @@
 package org.jpablo.graphexplorer.viewer.state
 
+import com.raquo.airstream.state.Var
 import org.jpablo.graphexplorer.gxcore.command.{SourceCommand, SourceCommands, SourceResult}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.models.AttributeUpdates
 
 /** The UI's door into the command vocabulary (D7.1).
   *
@@ -59,3 +61,34 @@ trait SourceCommandRunner:
         case Left(error) =>
           errorBus.emit(error.message)
           graph
+
+  /** A form of attribute rows whose writes are source commands (D1): the rows of the selection toolbar, of the
+    * Diagram panel, and of a table cell.
+    *
+    * The rows read the map `read` of the graph, as they did through a lens. A row write gives a new map, and `edit`
+    * gives the commands of the change (see `AttributeForms`). The form runs the commands in one update of the graph.
+    * Thus the edit is one undo step, and the rule for a lossy edit applies to it as to each canvas edit: the viewer
+    * refuses an edit that removes content from the source, with the offer "Apply and reformat". A refused command
+    * changes nothing, and its message goes to the person.
+    */
+  def commandForm(read: ViewerGraph => AttributeUpdates)(
+      edit: (ViewerGraph, AttributeUpdates) => Seq[SourceCommand]
+  ): Var[AttributeUpdates] =
+    phases.fullGraphV.zoomLazy(read)((graph, next) => runInUpdate(graph, edit(graph, next)))
+
+  /** The graph after `commands`, in order, for a caller that is inside an update of the graph. A query changes
+    * nothing. The first refusal stops the edit: its message goes to the person, and the graph stays as it was.
+    */
+  private def runInUpdate(graph: ViewerGraph, commands: Seq[SourceCommand]): ViewerGraph =
+    val result = commands.foldLeft[Either[String, ViewerGraph]](Right(graph)): (current, command) =>
+      current.flatMap: g =>
+        SourceCommands.run(g, command) match
+          case Right(SourceResult.Updated(next)) => Right(next)
+          case Right(SourceResult.Answered(_))   => Right(g)
+          case Left(error)                       => Left(error.message)
+    result match
+      case Right(next) => next
+      case Left(message) =>
+        errorBus.emit(message)
+        graph
+

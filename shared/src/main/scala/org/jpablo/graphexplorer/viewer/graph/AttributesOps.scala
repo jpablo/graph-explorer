@@ -1,8 +1,10 @@
 package org.jpablo.graphexplorer.viewer.graph
 
+import org.jpablo.graphexplorer.graphviz.html.{HtmlCell, HtmlTable}
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
 import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidShapes, MermaidStyleDeclarations}
+import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabelOps
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
@@ -124,10 +126,7 @@ trait AttributesOps:
   def getAttributesUpdatesById(elementIds: ElementIds): AttributeUpdates =
     val mermaidStyleIndex = AttributesOps.MermaidStyleIndex.fromGraphAttributes(elements.graphAttributes)
     val selected = elementIds.ids.toSeq.map: elementId =>
-      val baseAttrs = elementId match
-        case id: ArrowId => arrows.get(id).fold(Attributes.empty)(AttributesOps.readPortRows)
-        case _           => getAttributesById(elementId)
-      AttributesOps.withMermaidEffectiveAttrs(elementId, baseAttrs, mermaidStyleIndex)
+      AttributesOps.withMermaidEffectiveAttrs(elementId, ownRowValues(elementId), mermaidStyleIndex)
     AttributeUpdates(
       selected
         .flatMap(_.values.keys)
@@ -139,6 +138,63 @@ trait AttributesOps:
           attrId -> status
         .toMap
     )
+
+  /** The values of the element `id` that its rows read, with no value of a Mermaid class or style (see
+    * [[getAttributesUpdatesById]]). The values of an arrow include the compass points of its drawn ports (see
+    * [[AttributesOps.readPortRows]]). A write of these values changes nothing.
+    */
+  def ownRowValues(id: ElementId): Attributes =
+    id match
+      case arrowId: ArrowId => arrows.get(arrowId).fold(Attributes.empty)(AttributesOps.readPortRows)
+      case _                => getAttributesById(id)
+
+  /** The attributes of the cell at `path` of the HTML-like table label of `node`, as the cell rows read them.
+    *
+    * The map has all the attributes of the cell, also an attribute with no row (`sides`, `href`). Thus a write of
+    * the map keeps them. `None` when the label of `node` has no cell at `path`.
+    */
+  def cellAttributesUpdates(node: NodeId, path: HtmlLabelOps.Path): Option[AttributeUpdates] =
+    cellIn(node, path).map: (_, cell) =>
+      AttributeUpdates(cell.attrs.map((k, v) => AttributeId(k) -> Single(AttrValue(v))))
+
+  /** The graph after a write of `updates` to the cell at `path` of the HTML-like table label of `node`.
+    *
+    *   - An empty value removes the attribute.
+    *   - A new color on a cell with a border width of 0 also gives the border width 1. The engine draws no border
+    *     with a width of 0, and a person who sets a color wants to see the border. Graphviz does the same.
+    *   - A new port name moves the arrows of the old port to the new port. Else they attach to the whole node.
+    *
+    * `None` when the label of `node` has no cell at `path`.
+    */
+  def updateCellAttributes(node: NodeId, path: HtmlLabelOps.Path, updates: AttributeUpdates): Option[ViewerGraph] =
+    cellIn(node, path).map: (tbl, cell) =>
+      val old = cell.attrs
+      val applied = updates
+        .applyTo(Attributes(old.map((k, v) => AttributeId(k) -> AttrValue(v))))
+        .values
+        .map((k, v) => k.value -> v.toString)
+        .filter((_, v) => v.nonEmpty)
+      val newAttrs =
+        if applied.get("color").exists(c => !old.get("color").contains(c)) &&
+          HtmlLabelOps.effectiveCellBorder(tbl, applied) == 0
+        then applied + ("border" -> "1")
+        else applied
+      val newTbl = newAttrs.keySet
+        .union(old.keySet)
+        .foldLeft(tbl): (acc, key) =>
+          HtmlLabelOps.setCellAttr(acc, path, key, newAttrs.get(key))
+      val withLabel = withHtmlLabel(node, HtmlLabelOps.printTable(newTbl))
+      (old.get("port"), newAttrs.get("port")) match
+        case (Some(before), after) if !after.contains(before) => withLabel.renamePort(node, before, after)
+        case _                                                => withLabel
+
+  /** The table of the HTML-like label of `node`, and its cell at `path`. */
+  private def cellIn(node: NodeId, path: HtmlLabelOps.Path): Option[(HtmlTable, HtmlCell)] =
+    for
+      n    <- getNode(node)
+      tbl  <- HtmlLabelOps.parseTable(n.label.toString)
+      cell <- HtmlLabelOps.cellAt(tbl, path)
+    yield (tbl, cell)
 
   val defaultNodeTheme =
     Attributes.of(Sides -> 5, Shape -> Shape.box)
