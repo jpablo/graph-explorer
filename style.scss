@@ -613,8 +613,96 @@ svg {
 // ── The About section of the Diagram panel ───────────────────────────────────
 // The tags and the notes of the diagram. Each control takes the full width of the
 // panel, and the chips wrap, so the section fits a narrow panel.
-#diagram-about .gx-about-body {
+// The section shows in the Diagram panel and in the inspector, with different ids.
+.gx-about-body {
   @apply mx-2 pb-3 flex flex-col gap-3;
+}
+
+// ── The inspector (design D5) ────────────────────────────────────────────────
+// A pane under the source editor: the path of the focus, the identity of the focus,
+// and its attribute rows. The editor and the pane share the height of the Source tab,
+// and each one scrolls on its own.
+#source-tab .gx-source-editor {
+  flex: 1 1 45%;
+  min-height: 6rem;
+}
+
+#inspector {
+  @apply flex flex-col border-t border-base-300 bg-base-100 overflow-y-auto;
+  flex: 1 1 55%;
+  min-height: 10rem;
+
+  // `display: flex` above outranks Tailwind's `.hidden`.
+  &.hidden {
+    display: none;
+  }
+}
+
+// The path stays at the top while the rows scroll.
+.gx-focus-path {
+  @apply sticky top-0 z-10 flex flex-wrap items-center gap-0.5 px-1.5 py-1 text-xs bg-base-200 border-b border-base-300;
+}
+
+.gx-crumb {
+  @apply px-1 py-0.5 truncate max-w-[10rem] text-base-content/70;
+  border-radius: var(--radius-field);
+}
+
+button.gx-crumb {
+  @apply cursor-pointer;
+
+  &:hover {
+    @apply bg-base-300 text-base-content;
+  }
+}
+
+.gx-crumb-focus {
+  @apply font-semibold text-base-content;
+}
+
+// The steps below the focus: the way back down.
+.gx-crumb-below {
+  @apply text-base-content/40;
+}
+
+.gx-crumb-sep {
+  @apply text-base-content/40;
+}
+
+.gx-identity {
+  @apply flex items-start gap-2 px-2 pt-2;
+}
+
+.gx-kind-chip {
+  @apply uppercase tracking-wide mt-0.5 shrink-0;
+}
+
+.gx-identity-text {
+  @apply flex-1 min-w-0;
+}
+
+.gx-identity-id {
+  @apply block font-mono text-sm truncate;
+}
+
+.gx-identity-label {
+  @apply text-xs text-base-content/60 truncate;
+}
+
+.gx-identity-actions {
+  @apply flex items-center gap-0.5 shrink-0;
+}
+
+.gx-member-list {
+  @apply flex flex-wrap gap-1 px-2 pt-1;
+}
+
+.gx-member {
+  @apply cursor-pointer max-w-full truncate;
+}
+
+.gx-inspector-note {
+  @apply px-2 pt-2 text-xs text-base-content/60;
 }
 
 .gx-about-field {

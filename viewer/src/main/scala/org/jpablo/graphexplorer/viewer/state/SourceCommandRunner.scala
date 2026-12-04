@@ -83,6 +83,15 @@ trait SourceCommandRunner:
       // The same graph is no edit, and the setter of `fullGraphV` does not run for it.
       if updated eq graph then updated else phases.asAttributeEdit(updated)
 
+  /** Run `command`, a command that changes only the values of attributes (for example `ResetAttributes`), as an
+    * attribute edit: the source gets a text patch (design D2), as for a row write of [[commandForm]]. A refused command
+    * changes nothing, and its message goes to the person.
+    */
+  def runAttributeCommand(command: SourceCommand): Unit =
+    phases.fullGraphV.update: graph =>
+      val updated = runInUpdate(graph, Seq(command))
+      if updated eq graph then updated else phases.asAttributeEdit(updated)
+
   /** The graph after `commands`, in order, for a caller that is inside an update of the graph. A query changes
     * nothing. The first refusal stops the edit: its message goes to the person, and the graph stays as it was.
     */

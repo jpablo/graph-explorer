@@ -471,12 +471,13 @@ trait DiagramSelectionOps:
     /** Removes all attributes except 'label' from the selected elements.
       *
       * A box gives its group, so the reset is the reset of the expanded group.
-      * The edit goes through the command vocabulary, as `ungroup` does.
+      * The edit goes through the command vocabulary, as `ungroup` does. It
+      * changes only values, so on a DOT source it gets a text patch (D2).
       */
     def resetAttributes(): Unit =
       val selection = targets()
       if selection.nonEmpty then
-        runSourceCommand(SourceCommand.ResetAttributes(selection.ids.toSet))
+        runAttributeCommand(SourceCommand.ResetAttributes(selection.ids.toSet))
 
     /** Resets the layout-related attributes for the selected elements. Placeholder implementation.
       */

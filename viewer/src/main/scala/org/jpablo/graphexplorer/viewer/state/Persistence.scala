@@ -393,6 +393,7 @@ trait Persistence:
         dom.window.innerWidth
       ),
       wrapSourceLines -> restoredViewerSettings.wrapSourceLines,
+      inspectorVisible -> restoredViewerSettings.inspectorVisible,
       elementsPinned -> restoredViewerSettings.elementsPinned,
       mermaidSheet -> restoredViewerSettings.mermaidSheet,
       diagramDarkColors -> restoredViewerSettings.diagramDarkColors,
@@ -447,6 +448,7 @@ trait Persistence:
       .combineWith(diagramDarkColors.signal)
       .combineWith(orthographic3D.signal)
       .combineWith(canvasPattern.signal)
+      .combineWith(inspectorVisible.signal)
       .changes
       .distinct
       .foreach:
@@ -458,7 +460,8 @@ trait Persistence:
               sheet,
               darkColors,
               ortho3D,
-              pattern
+              pattern,
+              inspector
             ) =>
           // copy, not a fresh ViewerSettings: fields this page does not own (the library's
           // view mode) must survive a detail-page sync instead of resetting to defaults.
@@ -470,6 +473,7 @@ trait Persistence:
               promptLabelBeforeNewNode = promptBeforeNewNode,
               rightPanelWidth = Some(panelWidth),
               wrapSourceLines = wrapLines,
+              inspectorVisible = inspector,
               elementsPinned = pinned,
               view3D = in3D,
               layout3D = Some(layout3DId),
@@ -741,6 +745,8 @@ case class ViewerSettings(
     // the default — the restore path treats the two differently.
     rightPanelWidth:    Option[Int] = None,
     wrapSourceLines:    Boolean = false,
+    // The inspector pane under the source editor (design D5).
+    inspectorVisible:   Boolean = true,
     // Palette-first Elements list: false = floating card, true = docked in the panel.
     elementsPinned:     Boolean = false,
     // Experimental 3D canvas (three.js scene instead of the engine's SVG).
