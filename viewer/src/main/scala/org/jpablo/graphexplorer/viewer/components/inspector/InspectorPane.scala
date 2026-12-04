@@ -1,0 +1,164 @@
+package org.jpablo.graphexplorer.viewer.components.inspector
+
+import com.raquo.laminar.api.L.*
+import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.components.attributes.views.{DiagramAboutView, KindRows, VerticalAttributesView}
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
+import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.inspector.{Focus, FocusPath}
+import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds}
+import org.jpablo.graphexplorer.viewer.settings.Kind
+import org.jpablo.graphexplorer.viewer.state.ViewerState
+import org.jpablo.graphexplorer.viewer.widgets.IconButtonTitled
+
+/** The inspector of the focus (design D5 in `docs/structure-editor/analysis.md`): a pane next to the source editor.
+  *
+  *   - The path at the top shows the focus: `Diagram › group › node`, or `Diagram › arrow`. A click on a step above
+  *     the focus moves the focus up. The steps below the focus stay, and a click on one moves the focus down again.
+  *   - Under the path: the identity of the focus (its kind, its id and its label).
+  *   - Then the attribute rows of the kind of the focus ([[KindRows]]), with the rules of ADR 0005. A row with no
+  *     effect hides. Each write sends a source command (D1), and on a DOT source it changes only the text of the
+  *     statements that it touches (D2).
+  *
+  * The pane shows the model, not the syntax. Thus it is the same for a DOT source and for a Mermaid flowchart.
+  *
+  * A selection of several elements of one kind shows the rows of the kind, and a write goes to each element, as in
+  * the selection toolbar. A selection of elements of different kinds shows no rows: it lists the elements, and a click
+  * on one selects it.
+  */
+def InspectorPane(state: ViewerState): HtmlElement =
+  div(
+    idAttr     := "inspector",
+    cls        := "gx-inspector",
+    role       := "region",
+    aria.label := "Inspector",
+    navTag(
+      cls        := "gx-focus-path",
+      aria.label := "Focus path",
+      children <-- state.inspector.crumbs.map(crumbs => crumbViews(state, crumbs))
+    ),
+    // Keyed on the FOCUS alone, not on the graph. A row write changes the graph, and a rebuild at each write destroys
+    // the control that the person uses (see `AttributesToolbar`). The rows read the live graph on their own.
+    child <-- state.inspector.focus.map(focus => focusView(state, focus))
+  )
+
+/** The steps of the path, with a separator between two steps. */
+private def crumbViews(state: ViewerState, crumbs: Vector[FocusPath.Crumb]): Seq[HtmlElement] =
+  crumbs.zipWithIndex.flatMap: (crumb, i) =>
+    val separator = Option.when(i > 0)(span(cls := "gx-crumb-sep", aria.hidden := true, "›"))
+    separator.toSeq :+ crumbView(state, crumb)
+
+private def crumbView(state: ViewerState, crumb: FocusPath.Crumb): HtmlElement =
+  crumb.place match
+    case FocusPath.Place.Focus =>
+      span(cls := "gx-crumb gx-crumb-focus", aria.current := "location", title := crumb.name, crumb.name)
+    case place =>
+      val (move, below) = if place == FocusPath.Place.Above then ("up", false) else ("down", true)
+      button(
+        typ := "button",
+        cls := "gx-crumb",
+        cls("gx-crumb-below") := below,
+        title := s"Move the focus $move to ${crumb.name}",
+        onClick --> (_ => state.inspector.moveTo(crumb.step)),
+        crumb.name
+      )
+
+private def focusView(state: ViewerState, focus: Focus): HtmlElement =
+  focus match
+    case Focus.Diagram =>
+      div(
+        cls := "gx-inspector-body",
+        identityView(state, Kind.Diagram, child <-- state.fullGraph.combineWithFn(state.currentFormat)(diagramIdentity)),
+        VerticalAttributesView(id = "inspector-rows", rows = KindRows.diagram(state)),
+        // The tags and the notes of the diagram, as at the end of the Diagram panel.
+        DiagramAboutView(state, idPrefix = "inspector-")
+      )
+
+    case Focus.Element(id) =>
+      val kind = Focus.kindOf(id)
+      div(
+        cls := "gx-inspector-body",
+        identityView(
+          state,
+          kind,
+          child <-- state.fullGraph.map(g => elementIdentity(g, id)),
+          IconButtonTitled("bi-pencil", "Edit the label", cls := "gx-inspector-action")(state.editingElementV.set(Some(id))),
+          resetButton(state, focus)
+        ),
+        VerticalAttributesView(id = "inspector-rows", rows = KindRows.of(state, kind, ElementIds(Set(id))))
+      )
+
+    case Focus.Several(ids) =>
+      div(
+        cls := "gx-inspector-body",
+        focus.kind match
+          case Some(kind) =>
+            Seq(
+              identityView(state, kind, span(cls := "gx-identity-id", FocusPath.countText(ids)), resetButton(state, focus)),
+              memberList(state, ids),
+              VerticalAttributesView(id = "inspector-rows", rows = KindRows.of(state, kind, ElementIds(ids)))
+            )
+          case None =>
+            Seq(
+              div(cls := "gx-identity", span(cls := "gx-identity-id", FocusPath.countText(ids))),
+              memberList(state, ids),
+              p(
+                cls := "gx-inspector-note",
+                "The elements are of different kinds. Select elements of one kind to change their values."
+              )
+            )
+      )
+
+/** The line of the identity: a chip with the kind, the identity, and the actions of the focus. */
+private def identityView(state: ViewerState, kind: Kind, identity: Modifier[HtmlElement], actions: HtmlElement*) =
+  div(
+    cls := "gx-identity",
+    dataAttr("gx-kind") := kind.noun,
+    span(cls := "badge badge-xs badge-soft badge-primary gx-kind-chip", kind.noun),
+    div(cls := "gx-identity-text", identity),
+    div(cls := "gx-identity-actions", actions)
+  )
+
+/** The id of an element, and its label when the label is not the id. */
+private def elementIdentity(graph: ViewerGraph, id: ElementId): HtmlElement =
+  val idText = FocusPath.idText(graph, id)
+  val name   = FocusPath.elementName(graph, id)
+  div(
+    span(cls := "gx-identity-id", title := idText, idText),
+    Option.when(name != idText)(div(cls := "gx-identity-label", title := name, name))
+  )
+
+/** The name of the diagram in the source (`digraph payments`), and its title. A diagram with neither shows
+  * "Untitled".
+  *
+  * Only a DOT source gives a name. The graph of a Mermaid flowchart has an id that the app gives, not the person.
+  */
+private def diagramIdentity(graph: ViewerGraph, format: DiagramFormat): HtmlElement =
+  val name = Some(graph.id).filter: id =>
+    format == DiagramFormat.DOT && id.nonEmpty && id != ViewerGraphElements.defaultRootId.value
+  val heading = LabelSummary.short(graph.elements.graphAttributes.values.get(Label.attrId).fold("")(_.toString))
+  div(
+    span(cls := "gx-identity-id", name.orElse(Option.when(heading.nonEmpty)(heading)).getOrElse("Untitled")),
+    Option.when(name.isDefined && heading.nonEmpty)(div(cls := "gx-identity-label", title := heading, heading))
+  )
+
+/** The elements of a selection of several elements. A click on one selects only it. */
+private def memberList(state: ViewerState, ids: Set[ElementId]): HtmlElement =
+  div(
+    cls := "gx-member-list",
+    children <-- state.fullGraph.map: graph =>
+      ids.toSeq.sortBy(id => FocusPath.idText(graph, id)).map: id =>
+        val name = FocusPath.elementName(graph, id)
+        button(
+          typ   := "button",
+          cls   := "badge badge-sm badge-soft gx-member",
+          title := s"Select only ${name}",
+          onClick --> (_ => state.inspector.moveTo(Focus.Element(id))),
+          name
+        )
+  )
+
+/** The button that removes each value of the focus except the label (`ResetAttributes`). */
+private def resetButton(state: ViewerState, focus: Focus): HtmlElement =
+  IconButtonTitled("bi-eraser", "Reset all attributes", cls := "gx-inspector-action")(state.inspector.reset(focus))

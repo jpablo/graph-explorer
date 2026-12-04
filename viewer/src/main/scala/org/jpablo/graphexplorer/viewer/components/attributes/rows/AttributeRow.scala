@@ -62,6 +62,33 @@ object AttributeRow:
 
   case class InputElement(element: ReactiveElement.Base, hidden: Signal[Boolean] = Signal.fromValue(false)) extends AttributeRow
 
+  /** Rows that the toolbar puts in a card behind one trigger, for example the border rows or "More attributes".
+    *
+    * The card is a part of the list of rows, not of the toolbar. Thus one list serves two layouts: the toolbar shows a
+    * trigger that opens the card, and a column of rows (the inspector) shows the rows of the card in their place, under
+    * `title` when it is defined. The card hides with its rows (ADR 0005).
+    *
+    * @param id the id of the card in the toolbar
+    */
+  case class Card(id: String, trigger: CardTrigger, rows: Seq[AttributeRow], title: Option[String] = None) extends AttributeRow:
+    def hidden: Signal[Boolean] = allConcealed(rows)
+
+  /** What opens a card in the toolbar. */
+  enum CardTrigger derives CanEqual:
+    /** The current values of the rows of the card, for example "solid 1". */
+    case Preview
+
+    /** A button with this face, for example the overflow glyph. */
+    case Button(face: () => Modifier.Base)
+
+  /** The rows of `rows`, with the rows of each card in the place of the card. A card with a title gets a section
+    * header. A column of rows shows this list.
+    */
+  def inline(rows: Seq[AttributeRow]): Seq[AttributeRow] =
+    rows.flatMap:
+      case card: Card => card.title.map(SectionHeader(_)).toSeq ++ inline(card.rows)
+      case row        => Seq(row)
+
   /** True when the view hides each row of `rows`. A card of rows hides with them (ADR 0005): a trigger that opens an
     * empty card reads as a broken control.
     */

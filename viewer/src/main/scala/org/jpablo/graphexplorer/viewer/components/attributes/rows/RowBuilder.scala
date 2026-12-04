@@ -11,7 +11,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{DotAttribute, Dot
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.*
 import org.jpablo.graphexplorer.viewer.models.{AttributeId, AttributeUpdates, AttrValueWithStatus}
 import org.jpablo.graphexplorer.viewer.notation.LookValues
-import org.jpablo.graphexplorer.viewer.settings.{Context, Kind, SelectionEffect, Settings}
+import org.jpablo.graphexplorer.viewer.settings.{Context, Drawer, Kind, SelectionEffect, Settings}
 import org.jpablo.graphexplorer.viewer.widgets.InputType
 
 /** Builds the rows of a panel for the elements of one kind.
@@ -44,6 +44,10 @@ class RowBuilder(
             case attr: DotAttributeSimple[?]            => (attr, InputType.text)
             case (attr: DotAttribute[?], it: InputType) => (attr, it)
         row(attr, inputType)
+
+  /** True when `drawer` draws at least one element of the selection. */
+  def drawnBy(drawer: Drawer): Signal[Boolean] =
+    contexts.map(_.exists(_.drawer == drawer)).distinct
 
   /** The effect of the attribute on the selection: the rule of the registry (`Settings`), in each context. */
   def effectOf(attr: DotAttribute[?]): Signal[SelectionEffect] =

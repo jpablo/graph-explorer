@@ -94,6 +94,9 @@ trait UIState:
     */
   val wrapSourceLines = Var(false)
 
+  /** True when the Source tab shows the inspector under the editor (design D5). */
+  val inspectorVisible = Var(true)
+
   /** The 3D settings of this view. A workspace of diagrams can give one value
     * to each view that it makes. Thus the values outlive each view.
     */

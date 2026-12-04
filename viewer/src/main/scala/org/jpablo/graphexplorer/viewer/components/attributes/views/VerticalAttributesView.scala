@@ -2,15 +2,22 @@ package org.jpablo.graphexplorer.viewer.components.attributes.views
 
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.widgets.{InputVariant}
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow, RowBuilder}
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputAttribute, InputElement, SectionHeader}
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{Card, CardTrigger, InputAttribute, InputElement, SectionHeader}
 import org.jpablo.graphexplorer.viewer.widgets.*
 
-def VerticalCardWithPreview(builder: RowBuilder, id: String, iAttrs: InputAttribute*) =
+/** The toolbar form of a card of rows ([[AttributeRow.Card]]): a trigger that opens the rows of the card. */
+def CardView(card: Card): HtmlElement =
+  card.trigger match
+    case CardTrigger.Preview      => VerticalCardWithPreview(card.id, card.rows)
+    case CardTrigger.Button(face) => VerticalCardWithButton(card.id, face(), card.rows)
+
+/** A card whose trigger shows the current value of each of its rows. */
+def VerticalCardWithPreview(id: String, rows: Seq[AttributeRow]) =
   DropdownHeader(
     div(
       cls := "flex gap-4 bg-base-100 rounded-box px-3",
-      iAttrs.map(ia => child <-- ia.selectedOption)
+      rows.collect { case ia: InputAttribute => child <-- ia.selectedOption }
     ),
     body =
       div(
@@ -19,7 +26,7 @@ def VerticalCardWithPreview(builder: RowBuilder, id: String, iAttrs: InputAttrib
           cls := "card-body",
           VerticalAttributesView(
             id = id,
-            rows = builder.rows(iAttrs*)
+            rows = rows
           )
         )
       )
@@ -103,6 +110,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
   attRow match
     case _: InputElement  => Seq.empty
     case _: SectionHeader => Seq.empty
+    case _: Card          => Seq.empty
     case row: InputAttribute =>
       row.inputType match
         case InputType.multiText(_) =>
@@ -170,7 +178,8 @@ private def AttributesViewRow(attRow: AttributeRow) =
   * attributes did not apply to the current layout.
   */
 def buildFieldSets(rows: Seq[AttributeRow]): Seq[HtmlElement] =
-  val sections = splitIntoSections(rows)
+  // A column shows the rows of a card in the place of the card.
+  val sections = splitIntoSections(AttributeRow.inline(rows))
   sections.flatMap: (header, sectionRows) =>
     val inputs = sectionRows.filter { case _: SectionHeader => false; case _ => true }
     // An InputElement is a row that draws itself, for example the Engine row of a Mermaid flowchart.
@@ -218,6 +227,8 @@ private def splitIntoSections(rows: Seq[AttributeRow]): Seq[(Option[SectionHeade
 private def buildInputCell(row: InputAttribute): HtmlElement =
   val cell = row.inputType match
     case InputType.menuWithExtra(initial, dir, cardClass) => MenuWithExtraDropdown(row, initial, dir, cardClass)
+    // A row of the toolbar that the inspector shows: a color or a shape, with its current value as the trigger.
+    case InputType.currentValueWithSelector(dir, cardClass, open) => DropdownWithCurrentValue(row, dir, cardClass, open)
     case InputType.dropdown                               => DropdownForRow(row)
     case InputType.select                                 => SelectWithValue(row)
     case InputType.checkbox                               => Checked(row)

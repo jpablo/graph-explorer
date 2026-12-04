@@ -20,31 +20,34 @@ object DiagramAboutView:
   /** The notes box saves after this pause in the typing, or when it loses the focus. */
   val NotesPauseMs = 600
 
-  def apply(state: ViewerState): HtmlElement =
+  /** @param idPrefix the start of the ids of the elements of the section. Two views of the section (the Diagram panel
+    *                 and the inspector) must not give an element the same id.
+    */
+  def apply(state: ViewerState, idPrefix: String = ""): HtmlElement =
     div(
-      idAttr := "diagram-about",
+      idAttr := s"${idPrefix}diagram-about",
       cls    := "flex-none",
       div(cls := "attributes-section", span("About")),
       div(
         cls := "gx-about-body",
-        tagEditor(state.metadata),
-        notesBox(state.metadata)
+        tagEditor(state.metadata, s"${idPrefix}diagram-tag-input"),
+        notesBox(state.metadata, s"${idPrefix}diagram-notes")
       )
     )
 
   /** The tags as chips, and a box that adds a tag on Enter. */
-  private def tagEditor(ops: MetadataOps): HtmlElement =
+  private def tagEditor(ops: MetadataOps, inputId: String): HtmlElement =
     val draft = Var("")
     div(
       cls := "gx-about-field",
-      label(cls := "gx-about-label", forId := "diagram-tag-input", "Tags"),
+      label(cls := "gx-about-label", forId := inputId, "Tags"),
       div(
         cls := "gx-tag-list",
         children <-- ops.tags.signal.split(identity)((tag, _, _) => chip(ops, tag))
       ),
       InputField(
         InputVariant.xs,
-        idAttr      := "diagram-tag-input",
+        idAttr      := inputId,
         cls         := "gx-tag-input",
         typ         := "text",
         placeholder := "Add a tag, then press Enter",
@@ -81,15 +84,15 @@ object DiagramAboutView:
     * While the box has the focus, a change of the notes from a different writer (`gx notes`) does
     * not replace the text in the box: the person is typing. The next save of the box wins.
     */
-  private def notesBox(ops: MetadataOps): HtmlElement =
+  private def notesBox(ops: MetadataOps, boxId: String): HtmlElement =
     val focused = Var(false)
     val typed   = EventBus[String]()
     div(
       cls := "gx-about-field",
-      label(cls := "gx-about-label", forId := "diagram-notes", "Notes"),
+      label(cls := "gx-about-label", forId := boxId, "Notes"),
       // `amend` keeps the type of the element, so the handlers below can read the text.
       TextAreaField(TextAreaVariant.xs).amend(
-        idAttr      := "diagram-notes",
+        idAttr      := boxId,
         cls         := "gx-notes",
         rows        := 3,
         placeholder := "Notes about this diagram",

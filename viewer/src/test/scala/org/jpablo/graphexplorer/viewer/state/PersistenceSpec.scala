@@ -82,6 +82,19 @@ class PersistenceSpec extends FunSuite with TestHelpers:
     val settings = read[ViewerSettings](write(ViewerSettings(mermaidSheet = false)))
     assertEquals(settings.mermaidSheet, false)
 
+  /** The inspector pane (design D5) shows by default. Settings that were stored before the field existed must load
+    * with the pane shown, and must keep each other field.
+    */
+  test("settings stored before inspectorVisible existed load with the inspector shown and keep the other fields"):
+    val old = read[ViewerSettings]("""{"leftPanelVisible":false,"wrapSourceLines":true,"schemaVersion":2}""")
+    assertEquals(old.inspectorVisible, true)
+    assertEquals(old.leftPanelVisible, false)
+    assertEquals(old.wrapSourceLines, true)
+
+  test("the inspector setting off round-trips"):
+    val settings = read[ViewerSettings](write(ViewerSettings(inspectorVisible = false)))
+    assertEquals(settings.inspectorVisible, false)
+
   test("a stored width round-trips"):
     val settings = read[ViewerSettings](write(ViewerSettings(rightPanelWidth = Some(512))))
     assertEquals(settings.rightPanelWidth, Some(512))

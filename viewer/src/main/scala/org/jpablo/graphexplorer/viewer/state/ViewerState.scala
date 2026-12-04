@@ -95,6 +95,7 @@ case class ViewerState(
 ) extends SvgTransformOps,
       SourceCommandRunner,
       DiagramSelectionOps,
+      InspectorOps,
       RecordCellOps,
       KeyboardNavOps,
       LayoutStabilityOps,

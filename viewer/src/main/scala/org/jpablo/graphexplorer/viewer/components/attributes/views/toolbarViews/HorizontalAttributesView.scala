@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.Command
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.*
-import org.jpablo.graphexplorer.viewer.components.attributes.views.RowEffect
+import org.jpablo.graphexplorer.viewer.components.attributes.views.{CardView, RowEffect}
 import org.jpablo.graphexplorer.viewer.widgets.*
 import org.jpablo.graphexplorer.viewer.widgets.Icons.bigXIcon
 import org.jpablo.graphexplorer.viewer.widgets.InputType.number
@@ -50,6 +50,7 @@ private def buildFieldSets(rows: Seq[AttributeRow]) =
     case ia: InputAttribute =>
       child(fieldSet(cls := "fieldset", RowEffect.rowMods(ia), AttributesViewRow(ia))) <-- row.concealed.map(!_)
     case ie: InputElement => child(fieldSet(cls := "fieldset", ie.element)) <-- row.concealed.map(!_)
+    case card: Card       => child(fieldSet(cls := "fieldset", CardView(card))) <-- row.concealed.map(!_)
     // A section break IS the cluster boundary here: one rule between groups of
     // related controls, instead of the rule after every single one that made six
     // controls read as six equal blocks.
