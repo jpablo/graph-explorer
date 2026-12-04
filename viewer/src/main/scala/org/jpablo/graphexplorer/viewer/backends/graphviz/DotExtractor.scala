@@ -5,6 +5,7 @@ import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 
 import scala.concurrent.Future
+import scala.util.Try
 
 /** The extractor that reads a DOT source.
   *
@@ -23,8 +24,11 @@ class DotExtractor(graphviz: Graphviz) extends Extractor:
     documentationTitle = "Visit the Graphviz documentation for more information"
   )
 
-  override def textToGraph(text: String): Future[ViewerGraph] =
-    Future.fromTry(graphviz.textToSimpleGraph(text).map(simplegraph.toViewerGraph))
+  override def textToGraph(text: String): Future[ViewerGraph] = Future.fromTry(parseNow(text))
+
+  /** The parse of [[textToGraph]], with no Future. The DOT patcher uses it to check a patch (see [[DotPatcher]]). */
+  def parseNow(text: String): Try[ViewerGraph] =
+    graphviz.textToSimpleGraph(text).map(simplegraph.toViewerGraph)
 
   override def extractTitle(text: String): Option[String] = DotSourceScan.graphTitle(text)
 

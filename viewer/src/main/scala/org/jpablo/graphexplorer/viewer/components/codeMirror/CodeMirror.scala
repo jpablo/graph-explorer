@@ -96,16 +96,20 @@ def CodeMirror(state: ViewerState, mods: Mods*) =
       })
 
 
-    // Source -> editor
+    // Source -> editor. A small change, not a replace of the whole document: thus the cursor, the selection and the
+    // scroll position stay outside the changed text. An attribute edit gives its text patch (design D2).
     for newSource <- state.sourceText.signal.distinct do
       val existingSource = editorView.state.doc.toString
       if newSource != existingSource then
+        val edits = SourceChanges.between(existingSource, newSource, state.phases.textPatch(existingSource, newSource))
         editorView.dispatch(new TransactionSpec {
-          changes = new ChangeSpec {
-            from   = 0
-            to     = existingSource.length
-            insert = newSource
-          }
+          changes = js.Array(edits.map(e =>
+            new ChangeSpec {
+              from   = e.span.start
+              to     = e.span.end
+              insert = e.replacement
+            }
+          )*)
         })
 
     editorView
