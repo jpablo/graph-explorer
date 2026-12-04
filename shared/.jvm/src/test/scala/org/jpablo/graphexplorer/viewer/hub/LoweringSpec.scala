@@ -7,9 +7,11 @@ import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.viewerGraphToText
 import org.jpablo.graphexplorer.viewer.hub.mermaid.MermaidClass
 import org.jpablo.graphexplorer.viewer.models.NodeId
-import org.jpablo.graphexplorer.viewer.notation.ClassDiagram
+import org.jpablo.graphexplorer.viewer.notation.{ClassDiagram, Value}
 import org.scalacheck.Prop.{forAll, propBoolean}
 import upickle.default.read
+
+import scala.collection.immutable.VectorMap
 
 /** "Lower" to level D and "lift" back (law L6): directly, and through the DOT text that the app saves and loads. */
 class LoweringSpec extends ScalaCheckSuite:
@@ -31,6 +33,25 @@ class LoweringSpec extends ScalaCheckSuite:
         val back = Lowering.lift(n, Lowering.lower(n, m))
         (back == Right(m)) :| back.fold(_.mkString("; "), HubDiff(_, m))
       }
+
+  // The model of the CI seed `YCi__OhiBL_5TgPqUc7g-kwQ01xfh0bJYFKy-RJv15C=`: a group look has a value of the graph.
+  test("L6 keeps a group look value that is the same as a graph value"):
+    val sameLook = SGraph(
+      ClassDiagram.Id,
+      look = VectorMap("tooltip" -> "red"),
+      groups = VectorMap(
+        "BaseShapes" -> Group("BaseShapes", "namespace", look = VectorMap("fillcolor" -> "#AABBCC", "tooltip" -> "red"))
+      ),
+      things = VectorMap("Kshape" -> Thing("Kshape", "class", group = Some("BaseShapes")))
+    )
+    // `direction` lowers to the graph attribute `rankdir`.
+    val sameAttr = sameLook.copy(
+      attrs = VectorMap("direction" -> Value.Text("LR")),
+      groups = VectorMap("BaseShapes" -> Group("BaseShapes", "namespace", look = VectorMap("rankdir" -> "LR")))
+    )
+    for m <- Seq(sameLook, sameAttr) do
+      assertEquals(Schema.check(n, m), Vector.empty)
+      assertEquals(Lowering.lift(n, Lowering.lower(n, m)), Right(m))
 
   /** True when a group has a value of the graph: Graphviz gives each cluster the values of the graph, so the DOT path
     * cannot tell this value from an inherited one, and drops it.

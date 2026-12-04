@@ -130,9 +130,10 @@ object Lowering:
       errors += s"the graph does not have the notation `${n.id}`"
     val diagramUsed = n.diagramAttrs.map(_.dot).toSet + Notation.NotationAttribute.value
     val groups = e.groups.toVector.map: (id, vg) =>
-      // Graphviz gives a cluster each value of the graph that the cluster does not set. The app drops a value that a
-      // cluster only inherits, and so does "lift". A cluster value that is the same as the graph value is thus lost.
-      val attrs = str(vg.attributes).filterNot((k, v) => graphAttrs.get(k).contains(v))
+      // "Lift" keeps each value of a group, also a value that is the same as the graph value: "lower" writes only the
+      // values of the group. On the DOT path, Graphviz gives a cluster each value of the graph that the cluster does
+      // not set. The DOT reader of the app (`toViewerGraph`) drops these inherited values, so "lift" does not.
+      val attrs = str(vg.attributes)
       val kind  = attrs.getOrElse(KindKey, "")
       val k     = n.groups.kind(kind)
       if k.isEmpty then errors += s"group `$id`: the notation has no group kind `$kind`"
