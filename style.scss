@@ -625,6 +625,88 @@ svg {
 #source-tab .gx-source-editor {
   flex: 1 1 45%;
   min-height: 6rem;
+  min-width: 0;
+}
+
+.gx-source-text,
+#source-tree {
+  @apply h-full overflow-auto;
+}
+
+.gx-source-mode {
+  @apply shrink-0 cursor-pointer rounded px-1.5 py-0.5 text-xs font-medium hover:bg-base-300;
+
+  &[aria-pressed="true"] {
+    @apply bg-base-300 text-base-content;
+  }
+}
+
+#source-tree {
+  @apply bg-base-100 px-1 py-1 text-xs;
+}
+
+.gx-source-tree-heading {
+  @apply px-2 py-1 font-mono font-semibold;
+  overflow-wrap: anywhere;
+}
+
+.gx-source-tree-row {
+  @apply rounded px-1.5 py-0.5 font-mono;
+
+  &:hover {
+    @apply bg-base-200;
+  }
+}
+
+div.gx-source-tree-row {
+  @apply flex min-w-0 items-baseline gap-1.5;
+}
+
+summary.gx-source-tree-row {
+  @apply cursor-pointer;
+}
+
+.gx-source-tree-label {
+  @apply whitespace-pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gx-source-tree-attribute {
+  @apply max-w-[50%] shrink-0;
+}
+
+.gx-source-tree-children {
+  @apply ml-3 border-l border-base-300 pl-1;
+}
+
+.gx-source-tree-equals {
+  @apply text-base-content/55;
+}
+
+.gx-source-tree-value {
+  @apply min-w-0 cursor-pointer truncate rounded bg-base-200 px-1 text-left text-primary hover:bg-base-300 disabled:cursor-default;
+}
+
+.gx-source-tree-match,
+.gx-source-tree-match:hover {
+  @apply bg-primary/15 text-primary;
+}
+
+.gx-source-tree-message,
+.gx-source-tree-edit {
+  @apply p-2;
+}
+
+.gx-source-tree-edit {
+  @apply flex flex-col gap-1;
+
+  textarea {
+    @apply w-full font-mono;
+  }
+
+  [role="alert"] {
+    @apply text-error;
+  }
 }
 
 #inspector {

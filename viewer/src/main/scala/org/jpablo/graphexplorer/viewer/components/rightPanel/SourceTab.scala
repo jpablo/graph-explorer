@@ -22,6 +22,10 @@ import org.jpablo.graphexplorer.viewer.widgets.{
 def SourceTab(state: ViewerState) =
   // Presentation metadata for the currently selected format, resolved via the backend registry.
   val currentInfo = state.formatSelection.signal.map(state.formatInfo)
+  val treeMode    = Var(false)
+  val isDot       = state.currentFormat.map(_ == DiagramFormat.DOT).distinct
+  val showTree    = treeMode.signal.combineWithFn(isDot)(_ && _).distinct
+  lazy val tree   = SourceTreeView(state)
 
   div(
     idAttr := "source-tab",
@@ -63,7 +67,19 @@ def SourceTab(state: ViewerState) =
           TooltipPos.bottomEnd,
           idAttr := "source-lock"
         ),
-        IconToggle("bi-text-wrap", "Wrap long lines", state.wrapSourceLines, TooltipPos.bottomEnd),
+        button(
+          idAttr := "source-tree-toggle",
+          typ    := "button",
+          cls    := "gx-source-mode",
+          cls("hidden") <-- isDot.not,
+          aria.pressed <-- showTree.map(_.toString),
+          title := "Switch between DOT text and tree",
+          onClick --> (_ => treeMode.update(!_)),
+          "Tree"
+        ),
+        child.maybe <-- showTree.map(active =>
+          Option.unless(active)(IconToggle("bi-text-wrap", "Wrap long lines", state.wrapSourceLines, TooltipPos.bottomEnd))
+        ),
         // The inspector of the focus (design D5): the text and the form of the focus, together.
         IconToggle(
           "bi-layout-split",
@@ -85,22 +101,27 @@ def SourceTab(state: ViewerState) =
           text = "Documentation",
           cls := TooltipPos.bottomEnd,
           a(
-            cls    := "gx-icon-btn",
-            href   <-- currentInfo.map(_.documentationUrl),
+            cls := "gx-icon-btn",
+            href <-- currentInfo.map(_.documentationUrl),
             target := "_blank",
-            title  <-- currentInfo.map(_.documentationTitle),
+            title <-- currentInfo.map(_.documentationTitle),
             i(cls := "bi-question-circle")
           )
         )
       )
     ),
     div(
-      cls := "flex-grow overflow-y-auto gx-source-editor",
-      CodeMirror(
-        state,
-        idAttr      := "nodes-source",
-        placeholder <-- currentInfo.map(_.editorPlaceholder)
-      )
+      cls := "gx-source-editor",
+      div(
+        cls := "gx-source-text",
+        cls("hidden") <-- showTree,
+        CodeMirror(
+          state,
+          idAttr := "nodes-source",
+          placeholder <-- currentInfo.map(_.editorPlaceholder)
+        )
+      ),
+      child.maybe <-- showTree.map(active => Option.when(active)(tree))
     ),
     child.maybe <-- state.editorNotice.signal.map:
       _.map: notice =>
@@ -129,7 +150,8 @@ def SourceTab(state: ViewerState) =
                 ).tiny
               )
           )
-        ),
+        )
+    ,
     // Under the editor, so the person sees the text and the form of the focus together. The pane stays mounted while
     // it hides: its path keeps the steps below the focus.
     InspectorPane(state).amend(cls("hidden") <-- state.inspectorVisible.signal.not)
