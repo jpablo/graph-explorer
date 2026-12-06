@@ -111,8 +111,10 @@ jobs:
       - name: Install npm modules
         run: npm install
 
+      # The same heap and the same fail-fast flag as ci.yml (see the note on
+      # its step "Run tests"). `npm run build` below uses this sbt server too.
       - name: Compile Scala.js (optimized)
-        run: sbt -J-Xmx2G viewer/fullLinkJS
+        run: sbt -J-Xmx4G -J-XX:+ExitOnOutOfMemoryError viewer/fullLinkJS
 
       - name: Build frontend bundle
         run: npm run build

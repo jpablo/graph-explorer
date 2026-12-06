@@ -95,15 +95,24 @@ jobs:
       # 1 called testQuick, now an alias for it) and only runs what failed
       # before or whose dependencies changed. A cold CI checkout makes the two
       # equivalent today, but a gate should not depend on the cache being empty.
+      # The heap: the first sbt call starts one sbt server, and the later calls
+      # (also the call of the Vite plugin in `npm run build`) use it, with this
+      # heap. 2 GB was not sufficient: run 47686416554 stopped with an
+      # OutOfMemoryError in `npm run build`, and run 47688232975 passed with
+      # only 0.04 GB free. ubuntu-latest has 16 GB, and `vite build` uses 4 GB
+      # maximum (NODE_OPTIONS in package.json).
+      # ExitOnOutOfMemoryError: after an OutOfMemoryError the server stayed up
+      # but did not answer, and the step waited 37 minutes for the job limit.
+      # With the flag, the server stops at once, and the step fails at once.
       - name: Run tests
-        run: sbt -J-Xmx2G testFull
+        run: sbt -J-Xmx4G -J-XX:+ExitOnOutOfMemoryError testFull
 
       # Then the build the release depends on, reusing the compilation above.
       # fullLinkJS breakage is otherwise invisible until a tag is already
       # pushed and the release is already public.
       - name: Build frontend bundle (optimized)
         run: |
-          sbt -J-Xmx2G "viewer/fullLinkJS"
+          sbt -J-Xmx4G -J-XX:+ExitOnOutOfMemoryError "viewer/fullLinkJS"
           npm run build
 
   # The desktop/gx crates ship in every release, but nothing verified them on
