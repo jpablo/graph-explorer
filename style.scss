@@ -2094,8 +2094,9 @@ button.gx-crumb {
       }
     }
 
+    // The filter row is the first row: the list has no title.
     #elements-list {
-      @apply mx-2 mb-2 min-h-0;
+      @apply m-2 min-h-0;
 
       .el-tools {
         @apply pb-1.5;
@@ -2316,13 +2317,6 @@ button.gx-crumb {
       .source-format::picker(select) {
         @apply bg-base-100 border border-base-300 shadow-lg p-1;
         border-radius: var(--radius-box);
-      }
-    }
-
-    .attributes-title {
-      @apply m-2 flex justify-between;
-      h2 {
-        @apply text-lg font-semibold;
       }
     }
 

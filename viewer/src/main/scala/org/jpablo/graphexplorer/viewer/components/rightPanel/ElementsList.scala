@@ -498,9 +498,12 @@ def ElementsList(state: ViewerState): Div =
 
   val summary = state.fullGraph.map(_.summary)
 
+  // No visible title: the Elements button of the panel bar shows the mode. The region has the name for a screen reader.
   div(
-    idAttr := "elements-list",
-    cls    := "flex flex-col min-h-0",
+    idAttr     := "elements-list",
+    cls        := "flex flex-col min-h-0",
+    role       := "region",
+    aria.label := "Elements",
     // "Find elements" focuses the filter. Deferred a tick: when the command opens
     // the mode, the `hidden` class of the mode has not been lifted yet, and a
     // hidden input silently refuses focus.
@@ -518,10 +521,6 @@ def ElementsList(state: ViewerState): Div =
       knownGroupsV.set(currentGroups)
       expandedGroupsV.update(set => (set intersect currentGroups) ++ newlyAdded)
     },
-    div(
-      cls := "attributes-title flex-none flex items-center justify-between",
-      h2("Elements")
-    ),
     div(
       cls := "el-tools flex-none flex items-center gap-1",
       searchBox.amend(cls := "grow"),

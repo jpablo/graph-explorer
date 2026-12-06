@@ -23,6 +23,7 @@ import scala.scalajs.js
 /** The two modes of the right panel (design M.19 in `docs/structure-editor/analysis.md`).
   *
   *   - Elements: the Elements list, a divider, and the inspector under them. Source: the editor, with no inspector.
+  *   - The Elements list has no title. The button of the mode in the panel bar shows the mode.
   *   - The divider moves with the arrow keys and goes back to the default at a double-click.
   *   - "Find elements" opens the Elements mode and puts the focus in the filter.
   *   - While the Elements mode shows, the selection strip does not repeat the rows of the inspector. It keeps the controls that the
@@ -113,6 +114,17 @@ class RightPanelModesSpec extends FunSuite with TestHelpers:
         view.open(RightPanelSection.sources)
         assert(view.hidden("#elements-mode"))
         assert(!view.hidden("#source-tab"))
+
+  test("the Elements list has no title: the filter row is its first row, and the region has the name Elements"):
+    withPanel("modes-no-title"): view =>
+      Future:
+        view.open(RightPanelSection.elements)
+        val list = view.find("#elements-list").get
+        assertEquals(view.count("#elements-list h1, #elements-list h2, #elements-list h3"), 0, "the list has a title")
+        val first = list.firstElementChild
+        assert(first.classList.contains("el-tools"), s"the first row is not the filter row: ${first.getAttribute("class")}")
+        assert(first.querySelector("input[placeholder='Filter elements']") != null, "the first row has no filter")
+        assertEquals((list.getAttribute("role"), list.getAttribute("aria-label")), ("region", "Elements"))
 
   test("the divider: the arrow keys move it in steps between its bounds, and a double-click puts back the default"):
     withPanel("modes-divider"): view =>
