@@ -22,7 +22,7 @@ import org.jpablo.graphexplorer.viewer.widgets.{
 def SourceTab(state: ViewerState) =
   // Presentation metadata for the currently selected format, resolved via the backend registry.
   val currentInfo = state.formatSelection.signal.map(state.formatInfo)
-  val treeMode    = Var(false)
+  val treeMode    = Var(true)
   val isDot       = state.currentFormat.map(_ == DiagramFormat.DOT).distinct
   val showTree    = treeMode.signal.combineWithFn(isDot)(_ && _).distinct
   lazy val tree   = SourceTreeView(state)

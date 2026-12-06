@@ -37,14 +37,29 @@ class SourceTreeSpec extends FunSuite with TestHelpers:
     assertEquals(rows(0).children.map(_.label), Vector("fontname", "fontsize"))
     assertEquals(rows(2).children.map(_.label), Vector("a", "a -> b -> c"))
     assertEquals(rows(3).children.map(_.label), Vector("b"))
-    assertEquals(rows(4).children.map(_.children.head.value.get.text(source)), Vector("red", "black"))
+    assertEquals(rows(4).children.map(_.children.head.field.get.span.text(source)), Vector("red", "black"))
 
   test("a change targets only one value occurrence and rejects a statement in place of a value"):
-    val value = tree.rows.last.children.head.children.head.value.get
-    assertEquals(DotSourceTree.replaceValue(source, value, "\"gray50\""), Right(source.replace("color=red", "color=\"gray50\"")))
-    assert(DotSourceTree.replaceValue(source, value, "green, color=yellow").isLeft)
+    val row = tree.rows.last.children.head.children.head
+    assertEquals(tree.replace(row, row.field.get, "\"gray50\""), Right(source.replace("color=red", "color=\"gray50\"")))
+    assert(tree.replace(row, row.field.get, "green, color=yellow").isLeft)
 
-  test("the Source tab switches views, reveals canvas selections, and saves an undoable value"):
+  test("structural edits change the chosen source occurrence and keep its attributes and body"):
+    val document = tree
+    val group    = document.rows(2)
+    val node     = group.children.head
+    val arrow    = group.children(1)
+    assertEquals(document.replace(node, node.field.get, "\"alpha\""), Right(source.replace("a [label", "\"alpha\" [label")))
+    assertEquals(document.replace(arrow, arrow.field.get, "a -> b -> d:n"), Right(source.replace("a -> b -> c", "a -> b -> d:n")))
+    assertEquals(
+      document.replace(group, group.field.get, "subgraph cluster_new"),
+      Right(source.replace("subgraph cluster_back {\n", "subgraph cluster_new {\n"))
+    )
+    assert(document.replace(node, node.field.get, "other; extra").isLeft)
+    assert(document.replace(arrow, arrow.field.get, "a").isLeft)
+    assert(document.replace(group, group.field.get, "other").isLeft)
+
+  test("the Source tab starts in Tree, synchronizes selection in both directions, and saves an undoable edit"):
     val owner = ManualOwner()
     val box   = dom.document.createElement("div")
     dom.document.body.appendChild(box)
@@ -53,7 +68,7 @@ class SourceTreeSpec extends FunSuite with TestHelpers:
       Option(box.querySelector(selector)).getOrElse(fail(s"Missing $selector"))
     def click(selector: String): Unit = element(selector).asInstanceOf[dom.html.Element].click()
     def highlights: Vector[dom.Element] =
-      val list = box.querySelectorAll(".gx-source-tree-match")
+      val list = box.querySelectorAll(".gx-source-tree-match .gx-source-tree-select")
       Vector.tabulate(list.length)(list(_))
 
     TestHelpers.sharedGraphviz.flatMap: graphviz =>
@@ -63,15 +78,12 @@ class SourceTreeSpec extends FunSuite with TestHelpers:
         scala.concurrent.Future:
           val text      = element("#nodes-source")
           val inspector = element("#inspector")
-          assertEquals(box.querySelector("#source-tree"), null)
-          click("#source-tree-toggle")
-          assert(element("#nodes-source") eq text)
-          assert(element("#inspector") eq inspector)
+          assertEquals(element("#source-tree-toggle").getAttribute("aria-pressed"), "true")
           assertEquals(highlights.size, 0)
 
           state.selection.set(ElementIds(Set(NodeId("a"))))
           assertEquals(highlights.map(_.textContent), Vector("a", "a -> b -> c", "a"))
-          assert(highlights.head.closest("details").hasAttribute("open"))
+          assert(highlights.head.closest(".gx-source-tree-children.hidden") == null)
 
           val arrow = state.fullGraphNow().arrows.values.find(_.target == NodeId("c")).get
           state.selection.set(ElementIds(Set(arrow.id)))
@@ -79,15 +91,27 @@ class SourceTreeSpec extends FunSuite with TestHelpers:
           state.selection.set(ElementIds(Set(GroupId("back"))))
           assertEquals(highlights.map(_.textContent), Vector.fill(2)("subgraph cluster_back {…}"))
 
-          click("button[aria-label='Edit fontsize']")
+          def clickRow(label: String): Unit =
+            val buttons = box.querySelectorAll(".gx-source-tree-select")
+            val found   = (0 until buttons.length).iterator.map(buttons(_)).find(_.textContent == label)
+            found.getOrElse(fail(s"Missing tree row $label")).asInstanceOf[dom.html.Element].click()
+
+          clickRow("a")
+          assertEquals(state.selection.now(), ElementIds(Set(NodeId("a"))))
+          clickRow("a -> b -> c")
+          assertEquals(state.selection.now(), ElementIds(state.fullGraphNow().arrowIds.toSet))
+          clickRow("subgraph cluster_back {…}")
+          assertEquals(state.selection.now(), ElementIds(Set(GroupId("back"))))
+
+          click("button[aria-label='Edit arrow endpoints']")
           val field = element("#source-tree textarea").asInstanceOf[dom.html.TextArea]
-          field.value = "\"24\""
+          field.value = "a -> b -> d"
           field.dispatchEvent(new dom.Event("input"))
           element("#source-tree form").dispatchEvent(new dom.Event(
             "submit",
             js.Dynamic.literal(cancelable = true).asInstanceOf[dom.EventInit]
           ))
-          assertEquals(state.sourceText.now(), source.replace("\"20\"", "\"24\""))
+          assertEquals(state.sourceText.now(), source.replace("a -> b -> c", "a -> b -> d"))
           click("#source-tree-toggle")
           assert(element("#nodes-source") eq text)
           assert(element("#inspector") eq inspector)
