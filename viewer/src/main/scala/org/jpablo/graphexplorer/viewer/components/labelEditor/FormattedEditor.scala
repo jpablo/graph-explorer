@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.labelEditor.LabelSchema.*
 import org.jpablo.graphexplorer.viewer.components.proseMirror.*
 import org.jpablo.graphexplorer.viewer.components.proseMirror.Node as PMNode
-import org.jpablo.graphexplorer.viewer.color.Srgb
+import org.jpablo.graphexplorer.viewer.color.{Oklab, Srgb}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.ElementId
@@ -17,8 +17,10 @@ import scala.scalajs.js
 /** The "Formatted" mode of the label dialogs: a ProseMirror editor on
   * [[LabelSchema]], with a toolbar for the formats.
   *
-  * The editor shows the label as the canvas does: the base font is the font
-  * of the element, and each run has its own font. The editor and `text` show
+  * The editor shows the text of the label as the canvas does: the base font
+  * is the font of the element, and each run has its own font. It does not
+  * show the drawing: the box has a neutral background, and the preview of the
+  * dialog shows the drawing (see `Style.base`). The editor and `text` show
   * the same label:
   *
   *   - An edit in the editor goes into `text` through
@@ -188,8 +190,8 @@ object FormattedEditor:
       act(view => cmd(view.state, dispatchTo(view), view))
 
     val baseFont = graph
-      .combineWith(element, dark)
-      .map((g, e, d) => Style.base(LabelPreview.elementFont(g, e), LabelPreview.elementFill(g, e), d))
+      .combineWith(element, dark, text.signal.map(Style.runColors).distinct)
+      .map((g, e, d, runs) => Style.base(LabelPreview.elementFont(g, e), LabelPreview.elementFill(g, e), d, runs))
 
     div(
       cls := "gx-label-formatted flex flex-col gap-1",
@@ -212,27 +214,54 @@ object FormattedEditor:
 
   // ---- the base font -----------------------------------------------------------
 
-  private object Style:
+  private[labelEditor] object Style:
 
     final case class Base(css: String, dark: Boolean)
 
-    /** The CSS of the editor box: the font of the element, its color, and the
-      * fill of the element. Without the fill, a white text on a dark node was
-      * white on the white box. On a dark theme the colors change as in the
-      * preview (`DiagramColors`).
+    /** The smallest contrast (WCAG 2) of a text color with the neutral box. 3 is the level of WCAG for large text. */
+    val minContrast = 3.0
+
+    /** The CSS of the editor box: the font of the element and its color.
+      *
+      * The box is an editor, not a drawing: the style sheet gives it a neutral
+      * background (white, or base-100 on a dark theme). The preview under it
+      * shows the drawing. The box takes the fill of the element only when a
+      * text color has too little contrast with the neutral background
+      * ([[needsFill]]): without the fill, a white text on a dark node was
+      * white on the white box. The text colors are the color of the element
+      * and `runColors`. On a dark theme the colors change as in the preview
+      * (`DiagramColors`).
       */
-    def base(font: LabelPreview.ElementFont, fill: Option[String], darkColors: Boolean): Base =
+    def base(font: LabelPreview.ElementFont, fill: Option[String], darkColors: Boolean, runColors: List[String]): Base =
       val remap = if darkColors then DiagramColors.themeRemap() else None
-      def css(color: String) = DiagramColors.resolve(color).map(c => remap.fold(c)(_.apply(c)).css)
-      val color      = css(font.color.getOrElse("black"))
-      val background = fill.flatMap(css)
+      def resolve(color: String) = DiagramColors.resolve(color).map(c => remap.fold(c)(_.apply(c)))
+      val color = resolve(font.color.getOrElse("black"))
+      // The neutral background of the style sheet: white, or the paper of the dark theme (base-100).
+      val paper      = remap.fold(Srgb(1, 1, 1))(r => Oklab.toSrgb(r.paper).clamped)
+      val texts      = color.toList ++ runColors.flatMap(resolve)
+      val background = fill.flatMap(resolve).filter(_ => needsFill(texts, paper))
       val rules = List(
         Some(s"font-family: ${family(font.face.getOrElse("Times-Roman"))}"),
         Some(s"font-size: ${number(font.size.getOrElse(14.0) * 4 / 3)}px"),
-        color.map(c => s"color: $c"),
-        background.map(c => s"background-color: $c")
+        color.map(c => s"color: ${c.css}"),
+        background.map(c => s"background-color: ${c.css}")
       ).flatten.map(_ + ";").mkString(" ")
       Base(rules, remap.isDefined)
+
+    /** True when a color of `texts` has too little contrast with `paper` to read. */
+    private[labelEditor] def needsFill(texts: List[Srgb], paper: Srgb): Boolean =
+      texts.exists(c => Srgb.contrast(c, paper) < minContrast)
+
+    private val fontTag   = "(?i)<FONT\\b[^>]*>".r
+    private val colorAttr = "(?i)\\bCOLOR\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')".r
+
+    /** The text colors of the runs of `label`: the `COLOR` of each `<FONT>` tag. */
+    private[labelEditor] def runColors(label: String): List[String] =
+      fontTag
+        .findAllIn(label)
+        .flatMap(tag => colorAttr.findFirstMatchIn(tag).map(m => Option(m.group(1)).getOrElse(m.group(2))))
+        .toList
+        .distinct
 
     /** The CSS family of a Graphviz face, with a fallback for the PostScript
       * names of Graphviz. The browser does not know "Times-Roman", for example.

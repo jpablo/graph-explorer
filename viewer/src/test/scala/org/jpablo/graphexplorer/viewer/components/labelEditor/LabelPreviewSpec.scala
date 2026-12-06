@@ -35,10 +35,12 @@ class LabelPreviewSpec extends FunSuite:
       |  split -> left [label="left: Range[0, 0]"];
       |}""".stripMargin
 
-  private val graph: ViewerGraph =
-    ScalaGraphviz.structureJson(diagram) match
+  private def graphOf(dot: String): ViewerGraph =
+    ScalaGraphviz.structureJson(dot) match
       case Right(json) => dotToViewerGraph(read[SimpleGraph](json))
       case Left(err)   => throw AssertionError(s"setup: the fixture does not parse: $err")
+
+  private val graph: ViewerGraph = graphOf(diagram)
 
   private def arrowId: ArrowId =
     graph.arrows.keys.headOption.getOrElse(throw AssertionError("setup: the fixture has no arrow"))
@@ -47,11 +49,45 @@ class LabelPreviewSpec extends FunSuite:
     graph.groups.keys.headOption.getOrElse(throw AssertionError("setup: the fixture has no group"))
 
   /** The SVG of the preview DOT. */
-  private def svg(element: ElementId, label: String): String =
-    val dot = LabelPreview.previewDot(graph, element, label)
+  private def svg(element: ElementId, label: String, in: ViewerGraph = graph): String =
+    val dot = LabelPreview.previewDot(in, element, label)
     val r   = ScalaGraphviz.renderFormats(dot, Seq("svg"))
     check(r.status == "success", s"the preview DOT does not render: ${r.errors}\n$dot")
     r.output("svg")
+
+  private val number = """-?\d+(?:\.\d+)?""".r
+
+  private def attribute(element: String, name: String): Option[String] =
+    s"""\\b$name="([^"]*)"""".r.findFirstMatchIn(element).map(_.group(1))
+
+  /** The box (left, top, right, bottom) that the outline of the first node covers with its stroke, and the box of the
+    * viewBox. Both are in the coordinates of the viewBox. Graphviz draws the graph in a group with `translate(x y)`,
+    * and the outline of a node is a `<path>` (a rounded box) or a `<polygon>`.
+    */
+  private def outlineAndViewBox(out: String): (List[Double], List[Double]) =
+    val viewBox =
+      attribute(out, "viewBox").map(number.findAllIn(_).map(_.toDouble).toList) match
+        case Some(List(x, y, w, h)) => List(x, y, x + w, y + h)
+        case other                  => throw AssertionError(s"the preview SVG has no viewBox ($other):\n$out")
+    val (dx, dy) =
+      """class="graph" transform="scale\(1 1\) rotate\(0\) translate\((-?[\d.]+) (-?[\d.]+)\)"""".r
+        .findFirstMatchIn(out)
+        .map(m => (m.group(1).toDouble, m.group(2).toDouble))
+        .getOrElse(throw AssertionError(s"the preview SVG has no plain translate on the graph:\n$out"))
+    val node = out.indexOf("class=\"node\"")
+    check(node >= 0, s"the preview SVG has no node:\n$out")
+    val outline = "<(path|polygon)\\b[^>]*>".r
+      .findFirstIn(out.substring(node))
+      .getOrElse(throw AssertionError(s"the preview node has no outline:\n$out"))
+    val points = attribute(outline, "d")
+      .orElse(attribute(outline, "points"))
+      .map(number.findAllIn(_).map(_.toDouble).toList.grouped(2).collect { case List(x, y) => (x + dx, y + dy) }.toList)
+      .getOrElse(Nil)
+    check(points.nonEmpty, s"the outline has no points: $outline")
+    val half = attribute(outline, "stroke-width").flatMap(_.toDoubleOption).getOrElse(1.0) / 2
+    val xs   = points.map(_._1)
+    val ys   = points.map(_._2)
+    (List(xs.min - half, ys.min - half, xs.max + half, ys.max + half), viewBox)
 
   /** The `<text>` elements of an SVG. */
   private def texts(svgText: String): List[String] =
@@ -69,6 +105,33 @@ class LabelPreviewSpec extends FunSuite:
     check(t.exists(_.contains(">NEW<")), s"the preview does not show the new label: $t")
     check(!t.exists(_.contains("Range.split")), s"the preview still shows the old label: $t")
     check(t.exists(_.contains("Menlo,monospace")), s"the preview does not use the font of the label: $t")
+
+  test("the drawing of a node holds the whole border of the node, also a thick border"):
+    // The SVG clips its content at the viewBox. A border on the edge of the viewBox lost the outer half of its line.
+    for
+      style    <- List("rounded,filled", "filled")
+      penwidth <- List(1, 5)
+    do
+      val g = graphOf(
+        s"""digraph G { node [shape=box, style="$style", fontname=Menlo, fillcolor=lightblue, penwidth=$penwidth];
+           |  e1r_nil [label="nil"]; }""".stripMargin
+      )
+      val (border, view) = outlineAndViewBox(svg(NodeId("e1r_nil"), "nil", in = g))
+      val inside =
+        border(0) >= view(0) && border(1) >= view(1) && border(2) <= view(2) && border(3) <= view(3)
+      check(
+        inside,
+        s"style=$style, penwidth=$penwidth: the border (left, top, right, bottom) $border is not inside the viewBox $view"
+      )
+
+  test("the drawing of a node holds the whole border, also when the node size is not a whole number of points"):
+    // Graphviz rounds the size of the drawing to whole points. A label of four lines makes a node 75.2 points high,
+    // and the rounding takes 0.2 points from the bottom side of the drawing.
+    val label          = "a\nb\nc\nd"
+    val g              = graphOf("""digraph G { node [shape=box, style=filled, fontname=Menlo]; n [label="a\nb\nc\nd"]; }""")
+    val (border, view) = outlineAndViewBox(svg(NodeId("n"), label, in = g))
+    val inside         = border(0) >= view(0) && border(1) >= view(1) && border(2) <= view(2) && border(3) <= view(3)
+    check(inside, s"the border (left, top, right, bottom) $border is not inside the viewBox $view")
 
   test("a node gets the node defaults of the diagram"):
     // The node `left` has no attributes of its own. Its shape comes from `node [...]`.

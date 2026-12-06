@@ -4,6 +4,7 @@ import com.raquo.laminar.api.L.*
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotToViewerGraph}
+import org.jpablo.graphexplorer.viewer.color.Srgb
 import org.jpablo.graphexplorer.viewer.components.proseMirror.{EditorView, TextSelection}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
@@ -37,6 +38,8 @@ class FormattedEditorSpec extends FunSuite:
       |  plain [label="hello world"];
       |  styled [fontname="Courier", fontsize=21, fontcolor="#ff0000", label="styled"];
       |  dark [style=filled, fillcolor="#123456", fontcolor="#ffffff", label="dark"];
+      |  pale [style=filled, fillcolor=lightblue, label="nil"];
+      |  navy [style=filled, fillcolor="#123456", label="x"];
       |}""".stripMargin
 
   private val graph: ViewerGraph =
@@ -182,6 +185,7 @@ class FormattedEditorSpec extends FunSuite:
         check(f.prose.isEmpty, "the formatted editor shows")
         check(f.tab("formatted").getAttribute("aria-disabled") == "true", "the Formatted tab is not disabled")
         check(Option(f.tab("formatted").getAttribute("title")).exists(_.contains("Mermaid")), "no reason")
+        check(f.find(".gx-label-preview-caption").isEmpty, "a Mermaid label has no preview, but it has a caption")
 
   test("Formatted → Source → Formatted without an edit does not change the text"):
     val markup = """<FONT COLOR="red" FACE="Menlo"><B><B>x</B></B></FONT>"""
@@ -446,6 +450,30 @@ class FormattedEditorSpec extends FunSuite:
     withFormatted("white text", element = NodeId("dark")): f =>
       val box = f.find(".gx-label-formatted-box").getOrElse(throw AssertionError("no editor box"))
       check(background(box) == "rgb(18, 52, 86)", s"the editor background is ${background(box)}, not the fill of the node")
+
+  test("a filled node with a dark text keeps the neutral background: the editor does not look like the node"):
+    withFormatted("nil", element = NodeId("pale")): f =>
+      val box = f.find(".gx-label-formatted-box").getOrElse(throw AssertionError("no editor box"))
+      val own = box.style.backgroundColor
+      check(own == "", s"the editor has the background $own, but a black text reads on the neutral box")
+
+  test("a light run on a dark node takes the fill, and a dark text on the same node does not"):
+    withFormatted("""<FONT COLOR="white">x</FONT>""", element = NodeId("navy")): f =>
+      val box = f.find(".gx-label-formatted-box").getOrElse(throw AssertionError("no editor box"))
+      check(background(box) == "rgb(18, 52, 86)", s"the editor background is ${background(box)}, not the fill of the node")
+      f.text.set("x")
+      check(box.style.backgroundColor == "", s"a black text has the background ${box.style.backgroundColor}")
+
+  test("the run colors are the COLOR of each FONT tag, not the border color of a cell"):
+    val label = """<FONT COLOR="white">a</FONT><font color='#ff0'>b</font><TABLE><TR><TD COLOR="red">c</TD></TR></TABLE>"""
+    val runs  = FormattedEditor.Style.runColors(label)
+    check(runs == List("white", "#ff0"), s"the run colors are $runs")
+
+  test("the fill is for a text color with a contrast below 3 with the neutral box"):
+    val white = Srgb(1, 1, 1)
+    check(!FormattedEditor.Style.needsFill(List(Srgb(0, 0, 0)), white), "black on white needs the fill")
+    check(FormattedEditor.Style.needsFill(List(Srgb(0, 0, 0), Srgb(1, 1, 0)), white), "yellow on white does not need it")
+    check(!FormattedEditor.Style.needsFill(Nil, white), "no text color needs the fill")
 
   test("a node with no fill keeps the background of the style sheet"):
     withFormatted("text"): f =>

@@ -99,3 +99,12 @@ class DarkRemapSpec extends FunSuite:
   test("remapValue keeps a url reference, also when its id looks like a hex color"):
     assertEquals(remapCss("url(#abc)"), "url(#abc)")
     assertEquals(remapCss("url(#face) #fff"), "url(#face) #1d232a")
+
+  // ---- contrast ----
+
+  test("the contrast of WCAG 2: 21 for black and white, 1 for one color, and the same in both orders"):
+    assertClose(Srgb.contrast(css("#000"), css("#fff")), 21.0, 1e-9, "black and white")
+    assertClose(Srgb.contrast(css("#123456"), css("#123456")), 1.0, 1e-9, "one color")
+    assertClose(Srgb.contrast(css("#777"), css("#fff")), Srgb.contrast(css("#fff"), css("#777")), 1e-12, "the order")
+    // The reference value of WCAG for #777 on white is 4.48.
+    assertClose(Srgb.contrast(css("#777"), css("#fff")), 4.48, 0.01, "#777 on white")

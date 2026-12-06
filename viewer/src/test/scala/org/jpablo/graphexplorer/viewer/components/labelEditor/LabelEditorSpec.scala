@@ -109,6 +109,19 @@ class LabelEditorSpec extends FunSuite:
     withEditor("<B>Hello</B>"): f =>
       eventually(3000, s"the preview does not show Hello: '${f.previewText}'")(f.previewText.contains("Hello"))
 
+  test("the hint is under the editor, and the caption Preview is over the drawing at the bottom"):
+    withEditor("<B>Hello</B>"): f =>
+      eventually(3000, "the preview does not draw")(f.preview.isDefined).map: _ =>
+        val parts   = f.box.querySelector(".gx-label-editor").children.toList.map(_.getAttribute("class"))
+        val editor  = parts.indexWhere(c => c.contains("gx-label-formatted") || c.contains("gx-label-source"))
+        val hint    = parts.indexWhere(_.contains("gx-label-hint"))
+        val preview = parts.indexWhere(_.contains("gx-label-preview-part"))
+        check(editor >= 0 && hint == editor + 1, s"the hint does not follow the editor: $parts")
+        check(preview == parts.size - 1, s"the preview is not the last part: $parts")
+        val caption = Option(f.box.querySelector(".gx-label-preview-part > :first-child")).map(_.textContent)
+        check(caption.contains("Preview"), s"the caption of the preview is $caption")
+        check(f.box.querySelector(".gx-label-preview-part > .gx-label-preview") != null, "the drawing is not in the part")
+
   test("the preview follows the text"):
     withEditor("<B>Hello</B>"): f =>
       eventually(3000, "the first preview does not come")(f.previewText.contains("Hello")).flatMap: _ =>

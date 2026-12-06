@@ -15,6 +15,11 @@ import scala.util.Try
 /** The editor of the label dialogs: two tabs, a live preview, and the parse
   * error of the label.
   *
+  * The editor shows the text, and the preview shows the drawing. Thus the
+  * editor is on top with its hint under it, and the preview is at the bottom
+  * with the caption "Preview". The editor does not look like a drawing (see
+  * [[FormattedEditor]]).
+  *
   * The tab "Formatted" shows the label with its fonts and a toolbar for the
   * formats ([[FormattedEditor]]). The tab "Source" shows the text of the label
   * (CodeMirror). Formatted is available only for a label that
@@ -73,6 +78,14 @@ def LabelEditor(
 
   lazy val preview = LabelEditorParts.preview(settledText.signal, graph, element, render, darkColors, previewAsText)
 
+  // The caption tells that the drawing is the result. The part is one element, so that a change of `graphviz` mounts
+  // the same element again.
+  lazy val previewPart = div(
+    cls := "gx-label-preview-part flex flex-col gap-1",
+    span(cls := "gx-label-preview-caption text-xs font-medium text-base-content/60", "Preview"),
+    preview
+  )
+
   div(
     cls := "gx-label-editor flex flex-col gap-1",
     // The signal, not its changes: a mount also gives the current text.
@@ -91,13 +104,14 @@ def LabelEditor(
       case Tab.Formatted => FormattedEditor(text, origin, graph, element, darkColors, onSave, onCancel, startCell)
       case Tab.Source    => LabelEditorParts.source(text, origin, onSave, onCancel, hint)
     ,
+    // The hint is about the keys of the editor, so it is under the editor.
+    p(cls := "gx-label-hint text-xs text-base-content/60", "Press Shift+Enter to add a new line"),
     div(
       cls := "gx-label-error text-xs text-error min-h-4",
       child.text <-- settledText.signal.combineWithFn(graphviz): (label, isGraphviz) =>
         if isGraphviz then LabelEditorParts.htmlError(label) else ""
     ),
-    child.maybe <-- graphviz.distinct.map(Option.when(_)(preview)),
-    p(cls := "text-xs text-base-content/60", "Press Shift+Enter to add a new line")
+    child.maybe <-- graphviz.distinct.map(Option.when(_)(previewPart))
   )
 
 /** The parts of [[LabelEditor]]. */

@@ -21,8 +21,21 @@ final case class Srgb(r: Double, g: Double, b: Double, alpha: Double = 1.0) deri
       val a = math.round(c.alpha * 1000) / 1000.0
       s"rgba(${byte(c.r)}, ${byte(c.g)}, ${byte(c.b)}, $a)"
 
+  /** The relative luminance of WCAG 2: 0 for black and 1 for white. The alpha is not used. */
+  def relativeLuminance: Double =
+    def linear(v: Double) =
+      val c = Srgb.clamp01(v)
+      if c <= 0.04045 then c / 12.92 else math.pow((c + 0.055) / 1.055, 2.4)
+    0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+
 object Srgb:
   def clamp01(v: Double): Double = math.max(0.0, math.min(1.0, v))
+
+  /** The contrast ratio of WCAG 2 of two colors: 1 for two colors with the same luminance, 21 for black and white. */
+  def contrast(a: Srgb, b: Srgb): Double =
+    val la = a.relativeLuminance
+    val lb = b.relativeLuminance
+    (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05)
 
 /** A color in the Oklab space. `l` is the perceived lightness (0 to 1). `a` and
   * `b` give the hue and the chroma.

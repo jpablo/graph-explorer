@@ -1,8 +1,10 @@
 package org.jpablo.graphexplorer.viewer.components.labelEditor
 
+import org.jpablo.graphexplorer.graphviz.layout.Coord
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, FillStyle, FontColor, FontName, FontSize, Label, Pad, Shape}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, BoldStyle, FillStyle, FontColor, FontName, FontSize, Label}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Pad, PenWidth, Shape, Style}
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, TextUtils}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
@@ -170,12 +172,48 @@ object LabelPreview:
 
   /** The DOT text of a graph with one node. The DOT printer of the model
     * writes it, so the quotes, the HTML labels and the style attributes are
-    * the same as on the canvas.
+    * the same as on the canvas. The `pad` of the graph is [[padOf]].
     */
   private def previewText(graph: ViewerGraph, nodeDefaults: Attributes, attributes: Attributes): String =
+    val graphAttributes = Attributes(
+      VectorMap(Pad.attrId -> AttrValue(padOf(nodeDefaults ++ attributes)), BgColor.attrId -> AttrValue("transparent"))
+    )
     val elements = ViewerGraphElements(
       nodes = VectorMap(previewId -> ViewerNode.nodeNoDefaults(previewId, attributes)),
-      graphAttributes = Attributes(VectorMap(Pad.attrId -> AttrValue("0"), BgColor.attrId -> AttrValue("transparent"))),
+      graphAttributes = graphAttributes,
       defaultNodeAttributes = nodeDefaults
     )
     ViewerGraph.viewerGraphToText(ViewerGraph(elements, id = "preview", tpe = graph.tpe), omitInternal = true)
+
+  /** The `pad` of the preview graph, in inches, for a node with the
+    * attributes `attributes`. The pad is the space around the node.
+    *
+    * Graphviz draws the border of a node on the edge of the node box, and
+    * the line has the same width on the two sides of that edge. The SVG
+    * does not show what is outside the drawing. Thus the pad holds half the
+    * width of the border (see [[borderWidth]]).
+    *
+    * Graphviz makes the drawing a whole number of points wide and high. It
+    * rounds the size of the node plus the two pads. This can take up to
+    * half a point from the right side and from the bottom side. Thus the
+    * pad has half a point more.
+    */
+  private def padOf(attributes: Attributes): String =
+    val points = borderWidth(attributes) / 2 + 0.5
+    // Round up to 4 decimals: the DOT text stays short, and the pad does not become smaller.
+    (math.ceil(points / 72 * 10000) / 10000).toString
+
+  /** The width of the border of a node in points, as Graphviz gets it: the
+    * `penwidth`, else the width that the style gives (`bold` is 2,
+    * `setlinewidth(N)` is N), else 1. The model keeps `bold` of `style` in
+    * the synthetic attribute `BoldStyle`, and the printer writes it before
+    * the other tokens of `style`.
+    */
+  private def borderWidth(attributes: Attributes): Double =
+    val bold  = Option.when(attributes.get(BoldStyle.attrId).exists(_.isTrue))(BoldStyle.bold)
+    val style = (bold ++ attributes.get(Style.attrId).map(_.toString)).mkString(",")
+    val width =
+      Coord.penwidthOptM(name =>
+        if name == Style.attrId.value then Some(style) else attributes.get(AttributeId(name)).map(_.toString)
+      )
+    math.max(0.0, width.getOrElse(PenWidth.default))
