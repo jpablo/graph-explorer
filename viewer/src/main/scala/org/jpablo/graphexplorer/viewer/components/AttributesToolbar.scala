@@ -9,9 +9,9 @@ import org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews.
   ToolbarNodesAttributesView
 }
 import org.jpablo.graphexplorer.viewer.formats.dot.RecordTree
-import org.jpablo.graphexplorer.viewer.models.{ElementIds, IdsByKind}
+import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementIds, IdsByKind}
 import org.jpablo.graphexplorer.viewer.selection.{ElementKind, SelectByKind}
-import org.jpablo.graphexplorer.viewer.state.{SelectedCell, ViewerState}
+import org.jpablo.graphexplorer.viewer.state.{RightPanelSection, SelectedCell, ViewerState}
 import org.jpablo.graphexplorer.viewer.widgets.*
 import org.scalajs.dom
 
@@ -20,21 +20,33 @@ import org.scalajs.dom
   * while elements are hidden. When neither applies, the row is gone and the
   * canvas starts right under the toolbar (see the top-bar design study: an
   * always-on second bar reads as two half-empty bars).
+  *
+  * The strip does not repeat the inspector (design M.19). While the Elements
+  * mode of the right panel shows, the inspector has the attribute rows of the
+  * selection, so the strip hides them. It keeps the controls that the inspector
+  * does not have ([[selectionHasOwnControls]]) and the chip of the hidden
+  * elements.
   */
 def AttributesToolbar(diagramName: Signal[String], commands: Commands, state: ViewerState) =
   import commands.all
 
-  val hiddenCount  = state.hiddenElements.signal.map(_.size)
-  val hasSelection = state.selection.signal.map(_.nonEmpty)
-  val stripVisible = hasSelection.combineWithFn(hiddenCount)(_ || _ > 0)
+  val hiddenCount    = state.hiddenElements.signal.map(_.size)
+  val hasSelection   = state.selection.signal.map(_.nonEmpty)
+  val inspectorShown = state.rightPanelActiveSection.signal.map(_ == RightPanelSection.elements).distinct
+  val ownControls =
+    state.selection.signal.combineWithFn(state.selectedCellV.signal, state.activeBends)(selectionHasOwnControls).distinct
+  // True when the strip shows something for the selection.
+  val selectionShown =
+    hasSelection.combineWithFn(inspectorShown, ownControls)((has, inspector, own) => has && (!inspector || own)).distinct
+  val stripVisible = selectionShown.combineWithFn(hiddenCount)(_ || _ > 0)
 
   div(
     idAttr := "selection-toolbar",
     cls    := "navbar",
     cls("hidden") <-- stripVisible.not,
     // What the controls apply to, named: "2 nodes", "3 objects".
-    child.maybe <-- state.selection.signal.distinct.map: sel =>
-      Option.when(sel.nonEmpty)(span(cls := "gx-selection-count", selectionSummary(sel))),
+    child.maybe <-- state.selection.signal.distinct.combineWithFn(selectionShown): (sel, shown) =>
+      Option.when(sel.nonEmpty && shown)(span(cls := "gx-selection-count", selectionSummary(sel))),
     // Keyed on the SELECTION alone. Keying it on the graph too rebuilt this whole subtree on
     // every attribute write — and the write comes from a control inside the subtree, so the
     // bar destroyed the control being used. A slider could not be dragged at all: the first
@@ -58,7 +70,7 @@ def AttributesToolbar(diagramName: Signal[String], commands: Commands, state: Vi
         .combineWithFn(state.selectedCellV.signal.distinct): (sel, cellOpt) =>
           cellOpt match
             case Some(cell) => recordCellView(state, commands, cell)
-            case None       => selectionView(state, commands, sel)
+            case None       => selectionView(state, commands, sel, rowsHidden = inspectorShown)
     ),
     // Hidden elements are invisible by definition — this chip is their one
     // visible trace, and the way back. Lives here (not in the toolbar) because
@@ -72,6 +84,20 @@ def AttributesToolbar(diagramName: Signal[String], commands: Commands, state: Vi
       ).tiny.soft.primary.toTooltip(all.showAll.labelWithShortcut)
     )
   )
+
+/** True when the strip has controls for the selection that the inspector does not have: the controls of a selected
+  * cell, "Straighten" for an arrow with bend points, and the kind filter of a selection of several kinds.
+  */
+private[components] def selectionHasOwnControls(
+    sel:   ElementIds,
+    cell:  Option[SelectedCell],
+    bends: Map[ArrowId, ?]
+): Boolean =
+  cell.isDefined || {
+    val IdsByKind(clusterIds, nodeIds, arrowIds) = sel.classify
+    val kinds = Seq(clusterIds, nodeIds, arrowIds).count(_.nonEmpty)
+    kinds > 1 || (kinds == 1 && arrowIds.exists(bends.contains))
+  }
 
 private def selectionSummary(sel: ElementIds): String =
   val IdsByKind(clusterIds, nodeIds, arrowIds) = sel.classify
@@ -193,7 +219,8 @@ private def cellPortNameField(state: ViewerState) =
       )
   )
 
-private def selectionView(state: ViewerState, commands: Commands, selectedNodes: ElementIds) =
+/** The controls of the selection. `rowsHidden` hides the attribute rows, because the inspector shows them. */
+private def selectionView(state: ViewerState, commands: Commands, selectedNodes: ElementIds, rowsHidden: Signal[Boolean]) =
   import commands.all
   val IdsByKind(clusterIds, nodeIds, arrowIds) = selectedNodes.classify
 
@@ -210,7 +237,7 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
           updates = state.elementAttributesUpdates(ElementIds(arrowIds)),
           contexts = state.elementContexts(ElementIds(arrowIds)),
           look = state.notationLook(ElementIds(arrowIds))
-        ),
+        ).amend(cls("hidden") <-- rowsHidden),
         child.maybe <-- bent.map: show =>
           Option.when(show):
             Button(
@@ -231,7 +258,7 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
         updates = state.elementAttributesUpdates(ElementIds(nodeIds)),
         contexts = state.elementContexts(ElementIds(nodeIds)),
         look = state.notationLook(ElementIds(nodeIds))
-      )
+      ).amend(cls("hidden") <-- rowsHidden)
 
     case (false, false, true) =>
       ToolbarGroupAttributesView(
@@ -240,7 +267,7 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
         updates = state.elementAttributesUpdates(ElementIds(clusterIds)),
         contexts = state.elementContexts(ElementIds(clusterIds)),
         look = state.notationLook(ElementIds(clusterIds))
-      )
+      ).amend(cls("hidden") <-- rowsHidden)
 
     case (false, false, false) =>
       // Nothing selected: the strip is only visible for the hidden-elements

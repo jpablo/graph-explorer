@@ -9,7 +9,7 @@ import org.jpablo.graphexplorer.viewer.widgets.*
 def PanelSectionToggles(state: ViewerState): Div =
   PanelSectionToggles(Val(state))
 
-/** The right panel's section toggles: Diagram, Elements, Source. Formerly a
+/** The right panel's section toggles: Elements and Source (design M.19). Formerly a
   * vertical bar pinned to the right edge (#right-toolbar); now a boxed cluster
   * in the main toolbar's right zone — a fully collapsed workspace shows no
   * rail at all and the canvas owns the right edge.
@@ -28,8 +28,7 @@ def PanelSectionToggles(views: Signal[ViewerState]): Div =
     idAttr := "panel-toggles",
     cls    := "flex items-center gap-0.5 shrink-0 print:hidden",
     List(
-      diagramAttributes -> ("bi-sliders", "Diagram", TooltipPos.bottom),
-      elements          -> ("bi-list-ul", "Elements", TooltipPos.bottom),
+      elements -> ("bi-list-ul", "Elements", TooltipPos.bottom),
       // The last toggle sits by the window edge; an end-aligned bubble stays on screen.
       sources -> ("bi-code-square", "Source", TooltipPos.bottomEnd)
     ).map:

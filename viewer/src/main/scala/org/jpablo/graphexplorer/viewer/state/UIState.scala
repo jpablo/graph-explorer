@@ -6,18 +6,29 @@ import com.raquo.airstream.state.Var
 import org.jpablo.graphexplorer.viewer.components.CanvasPattern
 import org.jpablo.graphexplorer.viewer.models.ElementId
 
-/** Persisted by `ordinal` (see Persistence), NOT by any hand-assigned number. */
-enum RightPanelSection derives CanEqual:
-  case none, diagramAttributes, elements, sources
+/** The mode of the right panel (design M.19 in `docs/structure-editor/analysis.md`): the Elements list with the
+  * inspector, or the source.
+  *
+  * The settings store `stored`, not the `ordinal`. Each section keeps the number that it had when the order of the
+  * cases was the stored number, so a change of the cases does not change the meaning of a stored value.
+  */
+enum RightPanelSection(val stored: Int) derives CanEqual:
+  case none     extends RightPanelSection(0)
+  case elements extends RightPanelSection(2)
+  case sources  extends RightPanelSection(3)
 
   def isVisible = this != none
 
 object RightPanelSection:
-  /** The section of a stored index (`ViewerSettings.rightPanelTabIndex`). An
-    * unknown index gives `none`.
+  /** The number of the Diagram panel, which M.19 removed. Its rows are now the diagram focus of the inspector. */
+  private val diagramPanel = 1
+
+  /** The section of a stored index (`ViewerSettings.rightPanelTabIndex`). The old Diagram panel gives the Elements
+    * mode, because the inspector there shows the diagram when nothing is selected. An unknown index gives `none`.
     */
   def fromStored(index: Int): RightPanelSection =
-    scala.util.Try(fromOrdinal(index)).getOrElse(none)
+    if index == diagramPanel then elements
+    else values.find(_.stored == index).getOrElse(none)
 
 /** The 3D settings of a view. They are viewer settings, as the panels are.
   *
@@ -84,18 +95,20 @@ trait UIState:
   /** Width of the right panel in px, set by dragging its left edge. Persisted in ViewerSettings. */
   val rightPanelWidth = Var(ViewerSettings.defaultRightPanelWidth)
 
-  /** The Elements list is palette-first: it opens as a floating card by the right
-    * rail, and PINNING docks it into the panel. Persisted in ViewerSettings.
+  /** The part of the height of the Elements mode that the Elements list gets. The inspector gets the rest. The person
+    * moves the divider between them. Persisted in ViewerSettings.
     */
-  val elementsPinned = Var(false)
+  val elementsListShare = Var(ViewerSettings.defaultElementsListShare)
+
+  /** An event here puts the keyboard focus in the filter of the Elements list (the command "Find elements"). Only this
+    * command does it: a click on the Elements button does not take the keys from the canvas.
+    */
+  val elementsFilterFocus = EventBus[Unit]()
 
   /** Soft-wrap long lines in the source editor. Off by default: DOT and Mermaid are
     * line-oriented, so wrapping trades a scrollbar for a shifting line count.
     */
   val wrapSourceLines = Var(false)
-
-  /** True when the Source tab shows the inspector under the editor (design D5). */
-  val inspectorVisible = Var(true)
 
   /** The 3D settings of this view. A workspace of diagrams can give one value
     * to each view that it makes. Thus the values outlive each view.

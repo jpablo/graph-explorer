@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.{div, render}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
-import org.jpablo.graphexplorer.viewer.components.attributes.views.DiagramAttributesViews
+import org.jpablo.graphexplorer.viewer.components.inspector.InspectorPane
 import org.jpablo.graphexplorer.viewer.models.NodeId
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
@@ -78,7 +78,7 @@ class EngineChoiceSpec extends FunSuite with TestHelpers with LoggedChecks:
         val state = ViewerState(ViewTarget.diagram(name), graphviz, initialSource = Some(source))(using owner)
         ready(state)
           .flatMap: _ =>
-            val root = render(box, div(DiagramAttributesViews.forFormat(format, state)))
+            val root = render(box, div(InspectorPane(state)))
             body(Panel(state, box)).transform(outcome => { root.unmount(); outcome })
       .transform: outcome =>
         box.remove()

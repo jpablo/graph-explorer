@@ -7,31 +7,27 @@ import org.scalajs.dom
 
 import scala.scalajs.js
 
-/** The section "About" at the end of the Diagram panel: the tags and the notes of the diagram.
+/** The section "About" at the end of the diagram focus of the inspector: the tags and the notes of the diagram.
   *
   * The tags and the notes are metadata, not text (`DiagramMetadata`). They survive a pull from a
   * file that a tool writes again. The section writes them through `MetadataOps`, as a hide or a
   * fold does. Thus a browser diagram keeps them in `localStorage`, and a file keeps them in its
-  * library entry, where `gx tag` and `gx notes` write too. The DOT panel and the Mermaid panel
-  * show the same section.
+  * library entry, where `gx tag` and `gx notes` write too. Each language shows the same section.
   */
 object DiagramAboutView:
 
   /** The notes box saves after this pause in the typing, or when it loses the focus. */
   val NotesPauseMs = 600
 
-  /** @param idPrefix the start of the ids of the elements of the section. Two views of the section (the Diagram panel
-    *                 and the inspector) must not give an element the same id.
-    */
-  def apply(state: ViewerState, idPrefix: String = ""): HtmlElement =
+  def apply(state: ViewerState): HtmlElement =
     div(
-      idAttr := s"${idPrefix}diagram-about",
+      idAttr := "diagram-about",
       cls    := "flex-none",
       div(cls := "attributes-section", span("About")),
       div(
         cls := "gx-about-body",
-        tagEditor(state.metadata, s"${idPrefix}diagram-tag-input"),
-        notesBox(state.metadata, s"${idPrefix}diagram-notes")
+        tagEditor(state.metadata, "diagram-tag-input"),
+        notesBox(state.metadata, "diagram-notes")
       )
     )
 

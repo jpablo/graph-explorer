@@ -77,7 +77,6 @@ class SourceTreeSpec extends FunSuite with TestHelpers:
         val root = render(box, SourceTab(state))
         scala.concurrent.Future:
           val text      = element("#nodes-source")
-          val inspector = element("#inspector")
           assertEquals(element("#source-tree-toggle").getAttribute("aria-pressed"), "true")
           assertEquals(highlights.size, 0)
 
@@ -114,7 +113,6 @@ class SourceTreeSpec extends FunSuite with TestHelpers:
           assertEquals(state.sourceText.now(), source.replace("a -> b -> c", "a -> b -> d"))
           click("#source-tree-toggle")
           assert(element("#nodes-source") eq text)
-          assert(element("#inspector") eq inspector)
           assertEquals(box.querySelector("#source-tree"), null)
           state.history.undo()
           assertEquals(state.sourceText.now(), source)

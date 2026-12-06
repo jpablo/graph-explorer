@@ -10,7 +10,7 @@ Branch: `claude/structure-editor-design-7b88f5`.
 - `gx` is not a third path. It runs the path of the UI actions (`SourceCommands`, the same printers, the same loss check) on the JVM. Its result reaches an open window through the path of the source editor (a file change, then `replaceDocument`).
 - A property panel on the current lens (D0) is cheap, but each friendly edit then rewrites the file of the person.
 - **First recommendation (part C):** build the inspector (D5) on one edit vocabulary (D1), with a text-patch back end (D2) first for the attribute edits of DOT.
-- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, first in Mermaid and then in PlantUML (M.14). M.15 records the answers about the inspector and the edits. A translation has three actions: Export, Save as, and Change the language in place (M.16). PlantUML draws in the app with `@plantuml/core`, with no Java and no server (M.17). Sequence edits come last, with their own model (M.18).
+- **Revised recommendation (part M), after the first review:** the app must read and write more languages at several levels (Mermaid types, PlantUML), lower a semantic diagram to the diagram level without loss, and print a semantic format. So the hub gets two levels: a typed graph with a schema for each notation (H2). A notation that does not fit the graph, such as the sequence diagram, gets its own model (H3, M.12). Each diagram has one primary file: a foreign file that `gx` and the app open in place, or a native JSON file that holds the full model (T4, M.11). A foreign file can have an overlay file next to it, in the native format, for the values that its language cannot say. The renderer decides what the person sees, and the file language is storage: a new diagram gets the home language of its notation, or DOT with no notation (M.13). The first step is a spike of the hub with the class diagram, first in Mermaid and then in PlantUML (M.14). M.15 records the answers about the inspector and the edits. A translation has three actions: Export, Save as, and Change the language in place (M.16). PlantUML draws in the app with `@plantuml/core`, with no Java and no server (M.17). Sequence edits come last, with their own model (M.18). The right panel has two modes, Elements and Source, and the inspector moves into Elements (M.19).
 
 ## Terms
 
@@ -696,6 +696,8 @@ Status: proposed on 2026-12-03. The user accepted the eight recommendations toge
 
 **5. The place of the inspector.** A pane next to the source editor. The selection toolbar stays for quick edits. When the inspector holds all the rows of the Diagram panel, the Diagram panel becomes the "diagram" focus at the root of the path, and the separate panel goes away. Reason: the person keeps the known controls while the inspector grows, and sees the text and the form together.
 
+**Changed by M.19.** The inspector moves into the Elements mode of the right panel, and the Diagram panel goes.
+
 **6. Lossy edits in the web app.** One rule for the web app and the desktop app.
 
 - Today only a file-backed diagram refuses a canvas edit that removes content (`keepTextWhole = isFileBacked`, `InternalPhases.lossyEditRefusal`). The web app removes the comments with no message.
@@ -805,15 +807,39 @@ Status: proposed on 2026-12-03, from the answer of the user to question 15.
 
 The change to ADR 0002 of M.13 stays: the Mermaid sequence renderer can draw a sequence that the hub prints from another language.
 
+### M.19 Decision: the right panel has two modes, Elements and Source
+
+Status: accepted on 2026-12-05. It changes decision 5 of M.15. The facts come from `viewer` at `761c8721`.
+
+**The problem.** Four surfaces change the attributes of an element: the selection toolbar, the DOT source tree (the "Tree" of the Source panel), the inspector under the source editor, and the source text. They are on two layers:
+
+- The source layer: the text and the Tree. They show the statements, the `node [...]` defaults, the order of the statements, and the place where a value is written. The Tree works for DOT only.
+- The model layer: the toolbar, the inspector and the Elements list. They show the elements, with their values as controls. They are the same for each language.
+
+The Source panel showed the Tree and the inspector together, so the same values showed two times.
+
+**The decision.**
+
+1. **Two modes.** The right panel has two modes: Elements and Source. Only one mode shows at a time.
+2. **Elements mode.** The Elements tree is on top and the inspector is below it, with a divider that the person can move. The tree holds the structure: groups, nodes, arrows, and the parts of a label. The inspector holds the values of the focus. The tree shows no attribute values. Figma, Xcode and Unity use this layout.
+3. **The Elements list always docks.** The floating palette and its pin go, because an inspector cannot work in a card that closes after a click. The `/` key opens the Elements mode with the filter focused.
+4. **The Diagram panel goes.** Its rows are the "Diagram" focus at the root of the path of the inspector. With no selection, the inspector shows the diagram.
+5. **The toolbar does not repeat the inspector.** While the Elements mode shows, the selection toolbar hides the attribute rows of the selection. It keeps the controls that the inspector does not have: the controls of a table cell or a record cell, "Straighten", the kind filter of a mixed selection, and the chip of the hidden elements. In Source mode, and when the right panel is closed, the toolbar shows all its rows.
+6. **The raw Tree goes later.** First the inspector shows the `node [...]` and `edge [...]` defaults of the diagram or of a group, the source of each value ("own", "from the group Front", "Graphviz default"), and a "Show in source" action. Then the Tree goes. The statement order and forms such as `a -> {b c}` stay in the text only: they are syntax, and they are rare.
+
+**The cost.** The person does not see the text and the controls together. In Source mode, the toolbar edits the focus, and the text shows each patch.
+
+**Stored settings.** The settings store the section of the right panel as a number. Each section keeps its number: 0 for none, 2 for Elements, 3 for Source. The old number 1 (the Diagram panel) opens the Elements mode, which shows the diagram when nothing is selected. The settings of the pin and of the inspector toggle go. An old stored value with these keys still loads. A new setting, `elementsListShare`, keeps the place of the divider: the part of the height that the Elements list gets (0.45 by default, from 0.15 to 0.85).
+
 ## Questions for you
 
-These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place. M.17 answers question 14: a PlantUML renderer in the app with `@plantuml/core`, and an export to `.puml`. M.18 answers question 15: sequence edits are in scope, last, with their own model.
+These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place. M.17 answers question 14: a PlantUML renderer in the app with `@plantuml/core`, and an export to `.puml`. M.18 answers question 15: sequence edits are in scope, last, with their own model. M.19 changes the answer to question 5.
 
 1. **Answered (M.11): one primary file for each diagram (T4), and text patches (D2).** **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
 2. **Answered (M.15): (a), on the focus, with "write to the group" and "write to the kind".** **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
 3. **Answered (M.15): (a), fix the order of the writer soon.** **The DOT writer topic.** With D2, the reprint stays only for structure edits (group, combine, ...). (a) Fix the order of the writer soon (keep the source order, and drop values that a cluster only inherits), because those edits still reprint. (b) Wait, and make the structure edits use region patches later.
 4. **Answered (M.15): DOT attribute patches first, then the Mermaid flowchart splice.** **The first language.** (a) DOT first, Mermaid flowchart after. (b) Both in the first version.
-5. **Answered (M.15): (a) now; later the Diagram panel becomes the "diagram" focus.** **The place of the inspector.** (a) A pane next to the source editor, and the selection toolbar stays for quick edits. (b) The inspector replaces the rows of the toolbar. (c) The inspector replaces the Diagram panel and the toolbar rows.
+5. **Answered (M.15): (a) now; later the Diagram panel becomes the "diagram" focus. Changed (M.19): the inspector is in the Elements mode, and the Diagram panel goes.** **The place of the inspector.** (a) A pane next to the source editor, and the selection toolbar stays for quick edits. (b) The inspector replaces the rows of the toolbar. (c) The inspector replaces the Diagram panel and the toolbar rows.
 6. **Answered (M.15): one rule for both apps, a refusal with "Apply and reformat".** **The web app.** Until patches cover an edit, should the web app refuse a lossy edit as the desktop does, or keep the silent loss of today?
 7. **Answered (M.15): (b), the file only; later a hint with the name of the command.** **`gx` and the live view.** When the desktop shows the diagram, should `gx set` send the `Edit` to the view (a named undo step, no reload), or keep the write to the file only?
 8. **Answered (M.15): yes, this order.** **Label parts.** HTML-like table rows and cells first, record fields later, nested tables last. Is this order right?

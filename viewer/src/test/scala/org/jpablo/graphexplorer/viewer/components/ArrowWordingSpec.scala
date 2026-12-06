@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.router.Router
-import org.jpablo.graphexplorer.viewer.components.attributes.views.DiagramAttributesView
+import org.jpablo.graphexplorer.viewer.components.inspector.InspectorPane
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{CellPort, SameHead, SameTail, TailTooltip, TailURL}
 import org.jpablo.graphexplorer.viewer.layout3d.ForceLayout3D
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
@@ -48,7 +48,7 @@ class ArrowWordingSpec extends FunSuite with TestHelpers with LoggedChecks:
       val state = ViewerState(ViewTarget.diagram("arrow-wording"), graphviz)
       val root = render(
         container,
-        div(HelpDialog(Var(true), Commands(state, RouterCommands(Router()))), DiagramAttributesView(state))
+        div(HelpDialog(Var(true), Commands(state, RouterCommands(Router()))), InspectorPane(state))
       )
       after(100).map: _ =>
         val text = container.textContent

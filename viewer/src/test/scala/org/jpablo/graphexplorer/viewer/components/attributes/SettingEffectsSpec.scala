@@ -5,9 +5,8 @@ import com.raquo.laminar.api.L.{Signal, div, render}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.router.Router
-import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.components.{AttributesToolbar, Commands, RouterCommands}
-import org.jpablo.graphexplorer.viewer.components.attributes.views.DiagramAttributesViews
+import org.jpablo.graphexplorer.viewer.components.inspector.InspectorPane
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
@@ -76,7 +75,7 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
   private def settled(condition: => Boolean): Future[Unit] = Waits.settle(condition, timeoutMs = 10000)
 
   test("the Manual mode hides Direction, Rank gap and Routing, also a set rankdir, and keeps Background"):
-    withView("effects-manual", diagram)(s => div(DiagramAttributesViews.forFormat(DiagramFormat.DOT, s))): view =>
+    withView("effects-manual", diagram)(s => div(InspectorPane(s))): view =>
       check(view.shown("rankdir"), "Direction is hidden before the Manual mode")
       view.state.freezeLayout()
       settled(!view.shown("rankdir")).flatMap: _ =>
@@ -113,7 +112,7 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
           check(view.note("orientation").isEmpty, "a box and a hexagon have a note")
 
   test("a neato diagram shows Overlap with the values that work; the Hierarchical engine and the Manual mode hide it"):
-    withView("effects-overlap", neato)(s => div(DiagramAttributesViews.forFormat(DiagramFormat.DOT, s))): view =>
+    withView("effects-overlap", neato)(s => div(InspectorPane(s))): view =>
       settled(view.shown("overlap")).flatMap: _ =>
         check(view.shown("overlap"), "Overlap is hidden in a neato diagram")
         val options = view.row("overlap").querySelectorAll("option").toList.map(_.textContent.trim)
@@ -133,7 +132,7 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
               check(!view.shown("overlap"), "Overlap shows in the Manual mode")
 
   test("with no Overlap value, the row shows what the engine does: neato allows the overlaps, and fdp removes them"):
-    withView("effects-overlap-default", neato)(s => div(DiagramAttributesViews.forFormat(DiagramFormat.DOT, s))): view =>
+    withView("effects-overlap-default", neato)(s => div(InspectorPane(s))): view =>
       def selected: String =
         Option(view.row("overlap").querySelector("select")).map(_.asInstanceOf[dom.html.Select]).flatMap: sel =>
           Option.when(sel.selectedIndex >= 0)(sel.options(sel.selectedIndex).textContent.trim)

@@ -12,7 +12,8 @@ import org.jpablo.graphexplorer.viewer.settings.Kind
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.IconButtonTitled
 
-/** The inspector of the focus (design D5 in `docs/structure-editor/analysis.md`): a pane next to the source editor.
+/** The inspector of the focus (design D5 in `docs/structure-editor/analysis.md`): the lower part of the Elements mode
+  * of the right panel, under the Elements list (design M.19).
   *
   *   - The path at the top shows the focus: `Diagram › group › node`, or `Diagram › arrow`. A click on a step above
   *     the focus moves the focus up. The steps below the focus stay, and a click on one moves the focus down again.
@@ -22,6 +23,9 @@ import org.jpablo.graphexplorer.viewer.widgets.IconButtonTitled
   *     statements that it touches (D2).
   *
   * The pane shows the model, not the syntax. Thus it is the same for a DOT source and for a Mermaid flowchart.
+  *
+  * With no selection, the focus is the diagram: the rows of the diagram (the rows of the old Diagram panel) and the
+  * section "About".
   *
   * A selection of several elements of one kind shows the rows of the kind, and a write goes to each element, as in
   * the selection toolbar. A selection of elements of different kinds shows no rows: it lists the elements, and a click
@@ -71,8 +75,8 @@ private def focusView(state: ViewerState, focus: Focus): HtmlElement =
         cls := "gx-inspector-body",
         identityView(state, Kind.Diagram, child <-- state.fullGraph.combineWithFn(state.currentFormat)(diagramIdentity)),
         VerticalAttributesView(id = "inspector-rows", rows = KindRows.diagram(state)),
-        // The tags and the notes of the diagram, as at the end of the Diagram panel.
-        DiagramAboutView(state, idPrefix = "inspector-")
+        // The tags and the notes of the diagram.
+        DiagramAboutView(state)
       )
 
     case Focus.Element(id) =>

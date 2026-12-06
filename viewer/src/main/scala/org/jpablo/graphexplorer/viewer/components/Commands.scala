@@ -821,12 +821,14 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
 
     val findElements = Command(
       "Find elements",
-      // Setting the section (even when it is already active) re-fires the
-      // palette's focus-the-filter reaction, so `/` is open-or-refocus.
-      () => state.rightPanelActiveSection.set(RightPanelSection.elements),
+      // Open or refocus: the mode opens if it is closed, and the filter gets the focus each time.
+      () => {
+        state.rightPanelActiveSection.set(RightPanelSection.elements)
+        state.elementsFilterFocus.emit(())
+      },
       always,
       shortcut = Some(Shortcut("/")),
-      description = Some("Open the Elements palette with the filter focused")
+      description = Some("Open the Elements panel with the filter focused")
     )
 
     val helpKeyboardShortcuts = Command(

@@ -393,8 +393,7 @@ trait Persistence:
         dom.window.innerWidth
       ),
       wrapSourceLines -> restoredViewerSettings.wrapSourceLines,
-      inspectorVisible -> restoredViewerSettings.inspectorVisible,
-      elementsPinned -> restoredViewerSettings.elementsPinned,
+      elementsListShare -> ViewerSettings.clampElementsListShare(restoredViewerSettings.elementsListShare),
       mermaidSheet -> restoredViewerSettings.mermaidSheet,
       diagramDarkColors -> restoredViewerSettings.diagramDarkColors,
       canvasPattern -> CanvasPattern.fromStored(restoredViewerSettings.canvasPattern)
@@ -433,7 +432,7 @@ trait Persistence:
         promptLabelBeforeNewNode.signal,
         rightPanelWidth.signal,
         wrapSourceLines.signal,
-        elementsPinned.signal,
+        elementsListShare.signal,
         view3D.signal,
         layout3D.signal
       )
@@ -448,33 +447,30 @@ trait Persistence:
       .combineWith(diagramDarkColors.signal)
       .combineWith(orthographic3D.signal)
       .combineWith(canvasPattern.signal)
-      .combineWith(inspectorVisible.signal)
       .changes
       .distinct
       .foreach:
         case (
-              (leftVisible, tabIndex, theme, promptBeforeNewNode, panelWidth, wrapLines, pinned, in3D, layout3DId,
+              (leftVisible, tabIndex, theme, promptBeforeNewNode, panelWidth, wrapLines, listShare, in3D, layout3DId,
                 navTrackpad),
               en3D,
               billboard3D,
               sheet,
               darkColors,
               ortho3D,
-              pattern,
-              inspector
+              pattern
             ) =>
           // copy, not a fresh ViewerSettings: fields this page does not own (the library's
           // view mode) must survive a detail-page sync instead of resetting to defaults.
           viewerSettings.update(
             _.copy(
               leftPanelVisible = leftVisible,
-              rightPanelTabIndex = tabIndex.ordinal,
+              rightPanelTabIndex = tabIndex.stored,
               currentTheme = theme,
               promptLabelBeforeNewNode = promptBeforeNewNode,
               rightPanelWidth = Some(panelWidth),
               wrapSourceLines = wrapLines,
-              inspectorVisible = inspector,
-              elementsPinned = pinned,
+              elementsListShare = listShare,
               view3D = in3D,
               layout3D = Some(layout3DId),
               nav3DTrackpad = navTrackpad,
@@ -745,10 +741,10 @@ case class ViewerSettings(
     // the default — the restore path treats the two differently.
     rightPanelWidth:    Option[Int] = None,
     wrapSourceLines:    Boolean = false,
-    // The inspector pane under the source editor (design D5).
-    inspectorVisible:   Boolean = true,
-    // Palette-first Elements list: false = floating card, true = docked in the panel.
-    elementsPinned:     Boolean = false,
+    // The part of the height of the Elements mode that the Elements list gets; the inspector gets the rest (M.19).
+    // The settings of the pin of the Elements palette and of the inspector toggle were here. upickle ignores their
+    // keys in an old stored value.
+    elementsListShare:  Double = ViewerSettings.defaultElementsListShare,
     // Experimental 3D canvas (three.js scene instead of the engine's SVG).
     view3D:             Boolean = false,
     // Feature gate for 3D, set in Preferences: until true, the 3D toggle and
@@ -834,5 +830,17 @@ object ViewerSettings:
       if viewportWidth > 0 then math.max(minRightPanelWidth.toDouble, viewportWidth * maxRightPanelWidthFraction)
       else Double.MaxValue
     math.round(math.min(math.max(px, minRightPanelWidth.toDouble), upper)).toInt
+
+  /** The part of the height of the Elements mode that the Elements list gets when the person has not moved the divider. */
+  val defaultElementsListShare = 0.45
+
+  /** The smallest and the largest part for the Elements list. Each side of the divider keeps some rows. */
+  val minElementsListShare = 0.15
+  val maxElementsListShare = 0.85
+
+  /** A part that the divider can have. A value that is not a number gives the default. */
+  def clampElementsListShare(share: Double): Double =
+    if share.isNaN then defaultElementsListShare
+    else math.min(math.max(share, minElementsListShare), maxElementsListShare)
 
   val empty = ViewerSettings()

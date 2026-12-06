@@ -84,7 +84,7 @@
 
   // ── Attribute form columns ─────────────────────────────────────────────────
   // The two column widths every attribute row uses, wherever it is rendered: the
-  // side panel, the floating panel, and the toolbar's popup cards. They live at the
+  // inspector of the side panel, and the toolbar's popup cards. They live at the
   // root rather than on #right-panel because a popup card is not inside the panel —
   // it hangs off the toolbar — and the whole point is that both size to the same
   // pair, so a row is the same shape in both. Containers derive their width from
@@ -132,6 +132,12 @@ body > div[id^="dmermaid-render-"] {
 // selecting the editor's text.
 html.resizing-h, html.resizing-h * {
   cursor: col-resize !important;
+  user-select: none !important;
+}
+
+// The divider between the Elements list and the inspector (ElementsMode).
+html.resizing-v, html.resizing-v * {
+  cursor: row-resize !important;
   user-select: none !important;
 }
 
@@ -464,6 +470,11 @@ svg {
 
   @apply flex flex-row items-center gap-1;
 
+  // `display: flex` above outranks Tailwind's `.hidden`. The strip hides its rows while the inspector shows them (M.19).
+  &.hidden {
+    display: none;
+  }
+
   > .fieldset {
     // items-center: the label cell centers its text but .fieldset-input does not,
     // so any group taller than one line (the Label textarea) left every input cell
@@ -618,12 +629,12 @@ svg {
   @apply mx-2 pb-3 flex flex-col gap-3;
 }
 
-// ── The inspector (design D5) ────────────────────────────────────────────────
-// A pane under the source editor: the path of the focus, the identity of the focus,
-// and its attribute rows. The editor and the pane share the height of the Source tab,
-// and each one scrolls on its own.
+// ── The Source mode, and the inspector (design D5) ──────────────────────────
+// The editor fills the Source mode. The inspector is in the Elements mode, under
+// the Elements list (M.19): the path of the focus, the identity of the focus, and
+// its attribute rows. It scrolls on its own.
 #source-tab .gx-source-editor {
-  flex: 1 1 45%;
+  flex: 1 1 0;
   min-height: 6rem;
   min-width: 0;
 }
@@ -719,9 +730,7 @@ button.gx-source-tree-disclosure,
 }
 
 #inspector {
-  @apply flex flex-col border-t border-base-300 bg-base-100 overflow-y-auto;
-  flex: 1 1 55%;
-  min-height: 10rem;
+  @apply flex flex-col bg-base-100 overflow-y-auto;
 
   // `display: flex` above outranks Tailwind's `.hidden`.
   &.hidden {
@@ -994,8 +1003,8 @@ button.gx-crumb {
   @apply justify-start w-full;
 }
 
-// A popup card is a form, and a form is as wide as its rows — the same reasoning, and
-// the same arithmetic, as the floating panel. Replaces a flat w-48: 192px was narrower
+// A popup card is a form, and a form is as wide as its rows: two columns and a margin.
+// Replaces a flat w-48: 192px was narrower
 // than the two columns it had to hold, which is what forced sliders to stack and text
 // values to truncate mid-word.
 .attr-card {
@@ -1029,8 +1038,7 @@ button.gx-crumb {
 // longest label used ("Merge parallel") and --gx-attr-value fits the widest control.
 // Nothing here forces a container wide — measured, the panel shrinks to its 240px
 // minimum without overflowing — so these widths exist only to keep a label and its
-// control reading as one pair. The floating panel and the popup cards derive their own
-// width from them.
+// control reading as one pair. The popup cards derive their own width from them.
 .attributes-view .attr-row {
   @apply grid;
   grid-template-columns: minmax(0, var(--gx-attr-label)) minmax(0, var(--gx-attr-value));
@@ -1367,12 +1375,6 @@ button.gx-crumb {
     .dropdown-content {
       will-change: transform;
     }
-  }
-
-  // The floating cards anchor to the same top edge the strip overlays; while the
-  // strip is showing they start below it instead of underneath it.
-  &:has(#selection-toolbar:not(.hidden)) #right-panel.floating {
-    @apply top-14;
   }
 
   // The View-only chip also anchors to that top edge. While the strip shows,
@@ -2012,42 +2014,18 @@ button.gx-crumb {
   #right-panel {
     @apply border-base-300 border print:hidden relative;
 
-    // --gx-attr-label / --gx-attr-value come from :root; the floating panel below
-    // sizes itself from them instead of repeating a magic number.
-
-    // right-2: the floating cards hug the window edge now that the vertical
-    // toggle bar is gone (right-11 existed only to clear it).
-    &.floating {
-      @apply absolute right-2 top-2 bg-base-100;
-    }
-
     flex-shrink: 0;
 
-    // The DOCKED panel is the source editor, and its width is the user's to drag:
-    // more width means more code visible, so it remembers what they chose.
-    &.visible:not(.floating) {
+    // Both modes dock (M.19), and the width is the user's to drag: more width
+    // means more code or longer names visible, so it remembers what they chose.
+    &.visible {
       @apply visible flex flex-col;
       width: var(--right-panel-width, 20rem);
-    }
-
-    // The FLOATING panel is a form, and a form is as wide as its rows — no wider.
-    // It used to inherit the editor's dragged width, so the attributes card was
-    // 445px for someone who had once widened the code panel and 320px for someone
-    // who had not. Nothing about editing attributes justified either number.
-    &.visible.floating {
-      @apply visible flex flex-col;
-      width: calc(var(--gx-attr-label) + var(--gx-attr-value) + 2.5rem);
-    }
-
-    // The Elements PALETTE: unpinned, the list floats by the rail like the
-    // attributes card, but sized as a palette — fixed width, capped height,
-    // rows scrolling inside. Pinning docks this same content into the panel.
-    // overflow-hidden is the card honoring its own border: without it the
-    // max-height clamps the box but the row list paints right past it.
-    &.visible.floating.elements-palette {
-      width: 22rem;
-      max-height: min(70vh, 34rem);
-      overflow: hidden;
+      // The panel opens with a transition, and closes at once (the closed panel
+      // has no `.visible`). Visibility is not in the transition: the panel is
+      // visible at the start of the open, so a control in it can take the focus
+      // at once. "Find elements" puts the focus in the filter of the list.
+      transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s;
     }
 
     // Drag target for resizing: sits ON the panel's left border and straddles it, so the
@@ -2078,9 +2056,42 @@ button.gx-crumb {
 
     #right-panel-content {
       // min-h-0: a flex child's min-height defaults to its content size, so the
-      // palette's max-height clamped the CARD while this column refused to
-      // shrink — the rows painted past the border instead of scrolling.
+      // column refused to shrink, and the rows painted past the border instead of
+      // scrolling.
       @apply flex flex-col h-full flex-grow min-h-0;
+    }
+
+    // The Elements mode (M.19): the list on top, the divider, and the inspector
+    // under it. The list gets its share of the height (`--elements-list-share`,
+    // set by the divider), and the inspector gets the rest.
+    #elements-mode > #elements-list {
+      flex: 0 0 var(--elements-list-share, 45%);
+    }
+
+    #elements-mode > #inspector {
+      flex: 1 1 0;
+      min-height: 0;
+      border-top: none;
+    }
+
+    .elements-divider {
+      @apply flex-none relative cursor-row-resize bg-base-300 outline-none;
+      height: 1px;
+
+      // The grab area is taller than the line that it shows.
+      &::before {
+        content: "";
+        @apply absolute inset-x-0;
+        top: -3px;
+        bottom: -3px;
+      }
+
+      &:hover,
+      &:focus-visible,
+      &.dragging {
+        @apply bg-primary/60;
+        height: 3px;
+      }
     }
 
     #elements-list {

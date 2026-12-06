@@ -5,7 +5,8 @@ import com.raquo.laminar.api.L.{div, render}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
-import org.jpablo.graphexplorer.viewer.components.attributes.views.{DiagramAboutView, DiagramAttributesViews}
+import org.jpablo.graphexplorer.viewer.components.attributes.views.DiagramAboutView
+import org.jpablo.graphexplorer.viewer.components.inspector.InspectorPane
 import org.jpablo.graphexplorer.viewer.models.NodeId
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
@@ -69,7 +70,7 @@ class DiagramAboutSpec extends FunSuite with TestHelpers with LoggedChecks:
           .settle(state.fullGraphNow().nodeIds.contains(NodeId("a")), timeoutMs = 10000)
           .flatMap: _ =>
             check(state.fullGraphNow().nodeIds.contains(NodeId("a")), "precondition: the diagram did not load")
-            val root = render(box, div(DiagramAttributesViews.forFormat(format, state)))
+            val root = render(box, div(InspectorPane(state)))
             body(Panel(state, box)).transform(outcome => { root.unmount(); outcome })
       .transform: outcome =>
         box.remove()

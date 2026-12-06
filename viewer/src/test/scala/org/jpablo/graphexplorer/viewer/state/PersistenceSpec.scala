@@ -82,18 +82,40 @@ class PersistenceSpec extends FunSuite with TestHelpers:
     val settings = read[ViewerSettings](write(ViewerSettings(mermaidSheet = false)))
     assertEquals(settings.mermaidSheet, false)
 
-  /** The inspector pane (design D5) shows by default. Settings that were stored before the field existed must load
-    * with the pane shown, and must keep each other field.
+  /** M.19 removed the pin of the Elements palette and the toggle of the inspector. Settings that have their keys must
+    * still load, and must keep each other field. A failed read resets each setting to `empty`.
     */
-  test("settings stored before inspectorVisible existed load with the inspector shown and keep the other fields"):
-    val old = read[ViewerSettings]("""{"leftPanelVisible":false,"wrapSourceLines":true,"schemaVersion":2}""")
-    assertEquals(old.inspectorVisible, true)
+  test("settings stored with the keys of the pin and of the inspector toggle load and keep the other fields"):
+    val old = read[ViewerSettings](
+      """{"leftPanelVisible":false,"rightPanelTabIndex":2,"wrapSourceLines":true,"inspectorVisible":false,"elementsPinned":true,"schemaVersion":2}"""
+    )
     assertEquals(old.leftPanelVisible, false)
+    assertEquals(old.rightPanelTabIndex, 2)
     assertEquals(old.wrapSourceLines, true)
+    assertEquals(old.elementsListShare, ViewerSettings.defaultElementsListShare)
 
-  test("the inspector setting off round-trips"):
-    val settings = read[ViewerSettings](write(ViewerSettings(inspectorVisible = false)))
-    assertEquals(settings.inspectorVisible, false)
+  test("the share of the Elements list round-trips"):
+    val settings = read[ViewerSettings](write(ViewerSettings(elementsListShare = 0.3)))
+    assertEquals(settings.elementsListShare, 0.3)
+
+  test("the share of the Elements list stays between its bounds, and a value that is not a number gives the default"):
+    import ViewerSettings.{clampElementsListShare, defaultElementsListShare, maxElementsListShare, minElementsListShare}
+    assertEquals(clampElementsListShare(0.5), 0.5)
+    assertEquals(clampElementsListShare(0.0), minElementsListShare)
+    assertEquals(clampElementsListShare(-3.0), minElementsListShare)
+    assertEquals(clampElementsListShare(1.0), maxElementsListShare)
+    assertEquals(clampElementsListShare(Double.NaN), defaultElementsListShare)
+
+  /** The settings store the section of the right panel as a number. A change of the cases of the enum must not change
+    * the meaning of a stored number (M.19).
+    */
+  test("each section of the right panel keeps its stored number, and the old Diagram panel opens the Elements mode"):
+    assertEquals(RightPanelSection.values.map(s => s -> s.stored).toList,
+      List(RightPanelSection.none -> 0, RightPanelSection.elements -> 2, RightPanelSection.sources -> 3))
+    RightPanelSection.values.foreach(s => assertEquals(RightPanelSection.fromStored(s.stored), s))
+    assertEquals(RightPanelSection.fromStored(1), RightPanelSection.elements, "the number of the old Diagram panel")
+    assertEquals(RightPanelSection.fromStored(4), RightPanelSection.none, "an unknown number")
+    assertEquals(RightPanelSection.fromStored(-1), RightPanelSection.none, "an unknown number")
 
   test("a stored width round-trips"):
     val settings = read[ViewerSettings](write(ViewerSettings(rightPanelWidth = Some(512))))

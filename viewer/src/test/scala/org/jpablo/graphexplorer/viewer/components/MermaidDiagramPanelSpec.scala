@@ -7,8 +7,7 @@ import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.{MermaidBackgroundAttr, MermaidFontFamilyAttr}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidInitDirective
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
-import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
-import org.jpablo.graphexplorer.viewer.components.attributes.views.DiagramAttributesViews
+import org.jpablo.graphexplorer.viewer.components.inspector.InspectorPane
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.{Missing, Single}
 import org.jpablo.graphexplorer.viewer.models.NodeId
@@ -61,7 +60,7 @@ class MermaidDiagramPanelSpec extends FunSuite with TestHelpers with LoggedCheck
           .settle(parsed, timeoutMs = 10000)
           .flatMap: _ =>
             check(parsed, s"precondition: the Mermaid parse did not end. The status is ${state.loadStatus.now()}")
-            val root = render(box, div(DiagramAttributesViews.forFormat(DiagramFormat.Mermaid, state)))
+            val root = render(box, div(InspectorPane(state)))
             body(Panel(state, box)).transform(outcome => { root.unmount(); outcome })
       .transform: outcome =>
         box.remove()

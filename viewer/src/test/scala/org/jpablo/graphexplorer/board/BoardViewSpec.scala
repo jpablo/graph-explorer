@@ -204,9 +204,9 @@ class BoardViewSpec extends FunSuite with TestHelpers with TimerHelpers:
   test("an item that does not parse does not change the viewer settings of the window"):
     // An earlier suite can leave any panel in the stored settings. Start from a known panel that is not the Source panel.
     val stored = Library.loadViewerSettings()
-    stored.set(stored.now().copy(rightPanelTabIndex = RightPanelSection.none.ordinal))
+    stored.set(stored.now().copy(rightPanelTabIndex = RightPanelSection.none.stored))
     val before = Library.readViewerSettings().rightPanelTabIndex
-    assertEquals(before, RightPanelSection.none.ordinal, "precondition: the stored panel is the panel of the test")
+    assertEquals(before, RightPanelSection.none.stored, "precondition: the stored panel is the panel of the test")
     val broken = Library.createDiagram("Broken", brokenDot)
     onBoard(Board(Vector(BoardItem("broken", location(broken), 0, 0)))): page =>
       waitFor("the frame of the item")(page.frames.size == 1)

@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, FillColor}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.state.{HiddenElements, RecordCellBox, RightPanelSection, SelectedCell, ViewerState}
+import org.jpablo.graphexplorer.viewer.state.{HiddenElements, RecordCellBox, SelectedCell, ViewerState}
 import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconButton, IconToggle, Search}
 
 /** Which kind the segmented filter narrows to; `None` in the Var means All. */
@@ -17,10 +17,10 @@ private enum ElementKind derives CanEqual:
 
 /** The unified Elements list — nodes and arrows in ONE scannable outline.
   *
-  * Palette-first: this component is the body of both postures. Unpinned it
-  * floats as a card by the right rail (RightPanel's floating mode) with the
-  * search focused, Enter selecting every match and Escape dismissing; pinned it
-  * docks into the panel and stays. Same rows, same actions, either way.
+  * The top part of the Elements mode of the right panel ([[ElementsMode]]); the
+  * inspector of the focus is under it. The list always docks (design M.19). The
+  * command "Find elements" (`/`) puts the focus in the filter, and Enter in the
+  * filter selects every match.
   *
   * Row anatomy (the legibility work): the node's canvas fill as a swatch, a dim
   * id tag when two labels collide, and an EYE control that replaces the old
@@ -172,9 +172,6 @@ def ElementsList(state: ViewerState): Div =
         state.hiddenElements.now()
       )
     )
-
-  def closePalette(): Unit =
-    if !state.elementsPinned.now() then state.rightPanelActiveSection.set(RightPanelSection.none)
 
   // ── rows ───────────────────────────────────────────────────────────────────
 
@@ -503,16 +500,17 @@ def ElementsList(state: ViewerState): Div =
 
   div(
     idAttr := "elements-list",
-    cls    := "h-full max-h-full flex flex-col",
-    // Palette posture: opening the section focuses the query — it IS the point.
-    // Deferred a tick: at observation time the section's `hidden` class has not
-    // been lifted yet, and a hidden input silently refuses focus.
-    state.rightPanelActiveSection.signal.changes
-      .filter(_ == RightPanelSection.elements) --> { _ =>
-      scala.scalajs.js.timers.setTimeout(0) { searchBox.ref.focus() }
+    cls    := "flex flex-col min-h-0",
+    // "Find elements" focuses the filter. Deferred a tick: when the command opens
+    // the mode, the `hidden` class of the mode has not been lifted yet, and a
+    // hidden input silently refuses focus.
+    // preventScroll: the filter is at the top of the list, so it needs no scroll. At this time the panel has only
+    // started to open, and a scroll to the filter moved the row of the panels to the side.
+    state.elementsFilterFocus.events --> { _ =>
+      scala.scalajs.js.timers.setTimeout(0) {
+        searchBox.ref.focus(new dom.FocusOptions { preventScroll = true })
+      }
     },
-    // Escape dismisses the palette (a pinned panel stays; that is what pinning means).
-    onKeyDown --> { e => if e.key == "Escape" then closePalette() },
     // Track known groups; new ones default to expanded (same policy NodesList had).
     state.fullGraph --> { g =>
       val currentGroups = g.groupIds - ViewerGraphElements.defaultRootId
@@ -522,12 +520,7 @@ def ElementsList(state: ViewerState): Div =
     },
     div(
       cls := "attributes-title flex-none flex items-center justify-between",
-      h2("Elements"),
-      IconToggle(
-        "bi-pin-angle",
-        "Pin: keep this list docked in the panel",
-        state.elementsPinned
-      )
+      h2("Elements")
     ),
     div(
       cls := "el-tools flex-none flex items-center gap-1",

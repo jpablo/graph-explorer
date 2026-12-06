@@ -4,7 +4,7 @@ import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.{div, render}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
-import org.jpablo.graphexplorer.viewer.components.attributes.views.DiagramAttributesView
+import org.jpablo.graphexplorer.viewer.components.inspector.InspectorPane
 import org.jpablo.graphexplorer.viewer.components.labelEditor.FormattedEditor
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.models.NodeId
@@ -42,12 +42,12 @@ class EditTitleDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
   final class Panel(val state: ViewerState, val box: dom.html.Element):
     def find(selector: String): Option[dom.html.Element] =
       Option(box.querySelector(selector)).map(_.asInstanceOf[dom.html.Element])
-    def editButton: Option[dom.html.Element] = find("#diagram-attributes-view [aria-label='Edit the title']")
+    def editButton: Option[dom.html.Element] = find("#inspector [aria-label='Edit the title']")
     def dialogOpen: Boolean                  = find("#edit-title-dialog dialog").isDefined
     def title: Option[String] = state.fullGraphNow().elements.graphAttributes.get(Label.attrId).map(_.toString)
     def previewText: String = find("#edit-title-dialog .gx-label-preview svg").map(_.textContent).getOrElse("")
     /** The control of the Title row that shows the title. */
-    def shown: Option[dom.html.Element] = find("#diagram-attributes-view .gx-title-shown")
+    def shown: Option[dom.html.Element] = find("#inspector .gx-title-shown")
 
   private def withPanel(body: Panel => Future[Unit]): Future[Unit] = withPanelOf(dot)(body)
 
@@ -62,7 +62,7 @@ class EditTitleDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
           .settle(state.fullGraphNow().nodeIds.contains(NodeId("a")), timeoutMs = 10000)
           .flatMap: _ =>
             check(state.fullGraphNow().nodeIds.contains(NodeId("a")), "precondition: the diagram did not load")
-            val root = render(box, div(DiagramAttributesView(state), EditTitleDialog(state)))
+            val root = render(box, div(InspectorPane(state), EditTitleDialog(state)))
             body(Panel(state, box)).transform(outcome => { root.unmount(); outcome })
       .transform: outcome =>
         box.remove()
@@ -112,7 +112,7 @@ class EditTitleDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
           val text = p.shown.flatMap(s => Option(s.querySelector("svg"))).map(_.textContent).getOrElse("")
           check(text.contains("Big title") && text.contains("subtitle"), s"the Title row shows '$text'")
           // The attribute rows only: the About section at the end of the panel has a notes box.
-          val raw = p.find("#root-graph-attributes textarea").map(_.asInstanceOf[dom.html.TextArea].value)
+          val raw = p.find("#inspector-rows textarea").map(_.asInstanceOf[dom.html.TextArea].value)
           check(raw.isEmpty, s"the Title row still shows the markup: $raw")
 
   test("a click on the title in the Title row opens the dialog"):

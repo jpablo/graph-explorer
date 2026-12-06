@@ -2,7 +2,6 @@ package org.jpablo.graphexplorer.viewer.components.rightPanel
 
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.codeMirror.CodeMirror
-import org.jpablo.graphexplorer.viewer.components.inspector.InspectorPane
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{
@@ -80,14 +79,6 @@ def SourceTab(state: ViewerState) =
         child.maybe <-- showTree.map(active =>
           Option.unless(active)(IconToggle("bi-text-wrap", "Wrap long lines", state.wrapSourceLines, TooltipPos.bottomEnd))
         ),
-        // The inspector of the focus (design D5): the text and the form of the focus, together.
-        IconToggle(
-          "bi-layout-split",
-          "Show the inspector",
-          state.inspectorVisible,
-          TooltipPos.bottomEnd,
-          idAttr := "inspector-toggle"
-        ),
         IconButton("bi-clipboard", "Copy source", TooltipPos.bottomEnd)(state.copySourceText()),
         // Paste's home is next to Copy, on the panel that owns the text: the
         // format selector to its left is what this button overwrites, so the
@@ -151,8 +142,4 @@ def SourceTab(state: ViewerState) =
               )
           )
         )
-    ,
-    // Under the editor, so the person sees the text and the form of the focus together. The pane stays mounted while
-    // it hides: its path keeps the steps below the focus.
-    InspectorPane(state).amend(cls("hidden") <-- state.inspectorVisible.signal.not)
   )
