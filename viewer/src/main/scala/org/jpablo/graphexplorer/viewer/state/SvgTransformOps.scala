@@ -167,7 +167,8 @@ trait SvgTransformOps:
       translateXY -> target.pan
     )
 
-  /** Fit: all of the drawing, inside the margins [[CanvasTransform.FitMarginsPx]] (see [[CanvasTransform.fit]]).
+  /** Fit: all of the drawing, inside the margins [[CanvasTransform.FitMarginsPx]], and clear of the open legend card
+    * (see [[CanvasTransform.fitClearOf]]).
     *
     * The canvas measures the drawing (see [[measureFitWith]]). Without a measure (no canvas, a canvas with no size,
     * the 3D view), the fit is [[CanvasTransform.fallback]]. Auto stays as it is.
@@ -409,6 +410,75 @@ object CanvasTransform:
           axisPan(boxH, availH, margins.top, margins.bottom, d.y, d.height, viewBox.y + viewBox.height / 2)
         )
       )
+
+  /** The space between the drawing and the card of [[fitClearOf]], in px. */
+  val CardGapPx = 16.0
+
+  /** The smallest zoom of a fit that goes around the card, as a part of the zoom of the plain fit. */
+  val MinClearZoom = 1.0 / 3
+
+  /** The fit of the drawing, clear of a card that covers a part of the SVG box (the legend of the notation).
+    *
+    * The plain fit is [[fit]] with the margins [[FitMarginsPx]]. When it keeps the drawing clear of the card, it is the
+    * result. Else the result is the larger of these two fits:
+    *
+    *   - the drawing in the space at the left of the card
+    *   - the drawing in the space above the card
+    *
+    * The card is at the bottom-right corner of the box, so these two are the only large spaces. The function keeps the
+    * plain fit when no space is good:
+    *
+    *   - The drawing goes under the card in the space. Fit width and Fit height can do this, because they can show only
+    *     a part of the drawing.
+    *   - Fit width or Fit height makes the drawing smaller than Fit does. With no card, they never do.
+    *   - The zoom is less than [[MinClearZoom]] of the zoom of the plain fit. On a small canvas, the card leaves almost
+    *     no space, and the person cannot see a very small drawing.
+    *
+    * The function compares the bounds of the drawing with the card, and not each mark.
+    *
+    * @param card the box of the card, in px from the top-left corner of the SVG box. None: no card shows.
+    */
+  def fitClearOf(
+      card:    Option[BBox],
+      mode:    FitMode,
+      boxW:    Double,
+      boxH:    Double,
+      viewBox: BBox,
+      drawing: BBox,
+      maxZoom: Double = Double.PositiveInfinity
+  ): CanvasTransform =
+    def fitWith(margins: FitMargins) = fit(mode, boxW, boxH, viewBox, drawing, margins, maxZoom)
+    val plain = fitWith(FitMarginsPx)
+    card.fold(plain): c =>
+      // A drawing that touches the gap is clear: the tolerance is for the rounding of the numbers.
+      val gap = CardGapPx - 0.01
+      def isClear(t: CanvasTransform): Boolean =
+        val d = onScreen(t, boxW, boxH, viewBox, drawing)
+        d.x + d.width <= c.x - gap || d.x >= c.x + c.width + gap ||
+        d.y + d.height <= c.y - gap || d.y >= c.y + c.height + gap
+      if isClear(plain) then plain
+      else
+        val pageZoom   = if mode == FitMode.Page then 0.0 else fitClearOf(card, FitMode.Page, boxW, boxH, viewBox, drawing, maxZoom).zoom
+        val smallest   = pageZoom max plain.zoom * MinClearZoom
+        val leftOfCard = FitMarginsPx.copy(right = boxW - c.x + CardGapPx)
+        val aboveCard  = FitMarginsPx.copy(bottom = boxH - c.y + CardGapPx)
+        Seq(leftOfCard, aboveCard)
+          .map(fitWith)
+          .filter(t => isClear(t) && t.zoom >= smallest * (1 - 1e-9))
+          .maxByOption(_.zoom)
+          .getOrElse(plain)
+
+  /** The box of the drawing on the screen with the transform `t`, in px from the top-left corner of the SVG box (see
+    * the formula of [[fit]]).
+    */
+  def onScreen(t: CanvasTransform, boxW: Double, boxH: Double, viewBox: BBox, drawing: BBox): BBox =
+    val k = t.zoom * math.min(boxW / viewBox.width, boxH / viewBox.height)
+    BBox(
+      boxW / 2 + k * (drawing.x + t.pan.x - (viewBox.x + viewBox.width / 2)),
+      boxH / 2 + k * (drawing.y + t.pan.y - (viewBox.y + viewBox.height / 2)),
+      k * drawing.width,
+      k * drawing.height
+    )
 
 /** The space between the drawing and each edge of the SVG box after a fit, in CSS px (see [[CanvasTransform.fit]]). */
 final case class FitMargins(top: Double, right: Double, bottom: Double, left: Double) derives CanEqual

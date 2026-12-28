@@ -33,6 +33,8 @@ final class MountMeasure private (
     val plainGroupCtm: Option[dom.SVGMatrix],
     /** The bounds of the drawing, in the user space inside the drawing group (see `CanvasFit.drawingBounds`). */
     val drawing: Option[BBox],
+    /** The box of the open legend card over the canvas (see `CanvasFit.legendCardOver`). */
+    val legendCard: Option[BBox],
     private val scale:   ScreenConstant.CanvasScale,
     private val boxes:   ElementWeakMap[dom.SVGRect],
     private val toGroup: ElementWeakMap[dom.SVGMatrix],
@@ -99,6 +101,7 @@ object MountMeasure:
       val svgBox   = svg.getBoundingClientRect()
       val groupCtm = screenCtm(group).filter(m => m.a != 0 && m.d != 0)
       val drawing  = CanvasFit.drawingBoundsNow(svg, group)
+      val card     = CanvasFit.legendCardOver(svg, svgBox)
       val boxes    = new ElementWeakMap[dom.SVGRect]()
       val toGroup  = new ElementWeakMap[dom.SVGMatrix]()
       val strokes  = new ElementWeakMap[(Double, Boolean)]()
@@ -113,7 +116,7 @@ object MountMeasure:
         boxes.set(el, el.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect])
         SelectionCasing.strokeShapeOf(el).foreach(s => strokes.set(s, SelectionCasing.readStroke(s)))
       val result  = extra
-      val measure = MountMeasure(svg, group, svgBox, groupCtm, drawing, scale, boxes, toGroup, strokes)
+      val measure = MountMeasure(svg, group, svgBox, groupCtm, drawing, card, scale, boxes, toGroup, strokes)
       current = Some(measure)
       // The values are valid in this task only. A microtask runs after the task, before the next event or frame.
       js.Dynamic.global.queueMicrotask((() => if current.exists(_ eq measure) then current = None): js.Function0[Unit])

@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.state
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.library.SortOption
+import org.jpablo.graphexplorer.library.{Library, SortOption}
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
@@ -81,6 +81,26 @@ class PersistenceSpec extends FunSuite with TestHelpers:
   test("the sheet setting off round-trips"):
     val settings = read[ViewerSettings](write(ViewerSettings(mermaidSheet = false)))
     assertEquals(settings.mermaidSheet, false)
+
+  test("settings stored before legendOpen existed load with the legend open and keep the other fields"):
+    val old = read[ViewerSettings]("""{"currentTheme":"drafting","mermaidSheet":false,"schemaVersion":2}""")
+    assertEquals(old.legendOpen, true)
+    assertEquals(old.currentTheme, Some("drafting"))
+    assertEquals(old.mermaidSheet, false)
+
+  test("the choice to close the legend goes to the stored settings, and the next diagram starts with it"):
+    withGraphvizAsync: graphviz =>
+      val first = ViewerState(ViewTarget.diagram("legend-first"), graphviz)
+      afterMicrotasks:
+        try
+          assertEquals(first.legendOpen.now(), true, "the legend is open at the first visit")
+          first.legendOpen.set(false)
+          assertEquals(Library.readViewerSettings().legendOpen, false)
+          val second = ViewerState(ViewTarget.diagram("legend-second"), graphviz)
+          assertEquals(second.legendOpen.now(), false, "the next diagram opened the legend again")
+        finally
+          // The specs share the stored settings, and the next spec must find the legend open.
+          Library.loadViewerSettings().update(_.copy(legendOpen = true))
 
   /** M.19 removed the pin of the Elements palette and the toggle of the inspector. Settings that have their keys must
     * still load, and must keep each other field. A failed read resets each setting to `empty`.
