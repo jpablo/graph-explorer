@@ -396,7 +396,8 @@ trait Persistence:
       elementsListShare -> ViewerSettings.clampElementsListShare(restoredViewerSettings.elementsListShare),
       mermaidSheet -> restoredViewerSettings.mermaidSheet,
       diagramDarkColors -> restoredViewerSettings.diagramDarkColors,
-      canvasPattern -> CanvasPattern.fromStored(restoredViewerSettings.canvasPattern)
+      canvasPattern -> CanvasPattern.fromStored(restoredViewerSettings.canvasPattern),
+      legendOpen -> restoredViewerSettings.legendOpen
     )
     Var.set((leftPanel ++ rightPanel ++ threeD ++ settings)*)
 
@@ -447,6 +448,7 @@ trait Persistence:
       .combineWith(diagramDarkColors.signal)
       .combineWith(orthographic3D.signal)
       .combineWith(canvasPattern.signal)
+      .combineWith(legendOpen.signal)
       .changes
       .distinct
       .foreach:
@@ -458,7 +460,8 @@ trait Persistence:
               sheet,
               darkColors,
               ortho3D,
-              pattern
+              pattern,
+              isLegendOpen
             ) =>
           // copy, not a fresh ViewerSettings: fields this page does not own (the library's
           // view mode) must survive a detail-page sync instead of resetting to defaults.
@@ -480,6 +483,7 @@ trait Persistence:
               diagramDarkColors = darkColors,
               orthographic3D = ortho3D,
               canvasPattern = Option.when(pattern != CanvasPattern.Theme)(pattern.toString),
+              legendOpen = isLegendOpen,
               schemaVersion = ViewerSettings.currentSchemaVersion
             )
           )
@@ -798,6 +802,10 @@ case class ViewerSettings(
     // like librarySort: None = the pattern of the theme, and an unknown name
     // reads as the pattern of the theme (CanvasPattern.fromStored).
     canvasPattern:       Option[String] = None,
+    // The card of the legend of a notation shows (NotationLegend). It is open
+    // at the first visit, because a new reader does not know the symbols. A
+    // stored value with no such field loads with this default.
+    legendOpen:         Boolean = true,
     schemaVersion:      Int = ViewerSettings.currentSchemaVersion // Add default for loading potentially older states
 ) derives ReadWriter
 

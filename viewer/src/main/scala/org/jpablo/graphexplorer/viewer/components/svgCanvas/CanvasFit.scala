@@ -2,13 +2,14 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
+import org.jpablo.graphexplorer.viewer.components.LegendPlacement
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
 import org.jpablo.graphexplorer.viewer.state.{CanvasTransform, FitMode}
 import org.jpablo.graphexplorer.viewer.utils.BBox
 import org.scalajs.dom
 
-/** The measures of the 2D canvas for Fit, Fit width and Fit height (see [[CanvasTransform.fit]]). */
+/** The measures of the 2D canvas for Fit, Fit width and Fit height (see [[CanvasTransform.fitClearOf]]). */
 object CanvasFit:
 
   /** The elements that put marks on the screen. A label is a `text` (Graphviz, Mermaid) or a `foreignObject`
@@ -112,11 +113,35 @@ object CanvasFit:
         val b = toUser(right, bottom)
         BBox(a.x min b.x, a.y min b.y, (b.x - a.x).abs, (b.y - a.y).abs)
 
-  /** The transform of the fit `mode` of the drawing of `svg`, with a zoom of `maxZoom` or less.
+  /** The box of the open legend card (`NotationLegend`) over the canvas of `svg`, in px from the top-left corner of the
+    * box `svgBox` of the svg. The function only reads the DOM.
+    *
+    * It is empty when the card is closed, and when the page has no legend. The legend is next to the canvas container
+    * of the svg. Thus an svg with no canvas container (an item of a board) has no card.
+    */
+  private[svgCanvas] def legendCardOver(svg: dom.svg.SVG, svgBox: dom.DOMRect): Option[BBox] =
+    for
+      container <- Option(svg.closest("#canvas-container").asInstanceOf[dom.html.Element])
+      area      <- Option(container.parentElement)
+      card      <- Option(area.querySelector(s".${LegendPlacement.cardClass}"))
+      r = card.getBoundingClientRect()
+      if r.width > 0 && r.height > 0
+    yield BBox(r.left - svgBox.left, r.top - svgBox.top, r.width, r.height)
+
+  /** The transform of the fit `mode` of the drawing of `svg`, with a zoom of `maxZoom` or less. The fit keeps the
+    * drawing clear of the open legend card (see [[CanvasTransform.fitClearOf]]).
     *
     * It is empty when the svg has no size on the screen: it is not in the document, or the canvas is hidden.
+    *
+    * @param known the bounds of the drawing (see [[drawingBounds]]), when the caller has them. Else the function
+    *              measures them.
     */
-  def transform(svg: dom.svg.SVG, mode: FitMode, maxZoom: Double = Double.PositiveInfinity): Option[CanvasTransform] =
+  def transform(
+      svg:     dom.svg.SVG,
+      mode:    FitMode,
+      maxZoom: Double = Double.PositiveInfinity,
+      known:   Option[BBox] = None
+  ): Option[CanvasTransform] =
     // A new svg has its box and its bounds in the batch of its mount (see `MountMeasure`). A read here, after the
     // writes of the mount, made the browser compute the layout of the new drawing again.
     val measured = MountMeasure.of(svg)
@@ -126,5 +151,6 @@ object CanvasFit:
       .when(box.width > 0 && box.height > 0 && vb != null && vb.width > 0 && vb.height > 0):
         BBox(vb.x, vb.y, vb.width, vb.height)
       .map: viewBox =>
-        val drawing = measured.fold(drawingBounds(svg))(_.drawing).getOrElse(viewBox)
-        CanvasTransform.fit(mode, box.width, box.height, viewBox, drawing, maxZoom = maxZoom)
+        val card    = measured.fold(legendCardOver(svg, box))(_.legendCard)
+        val drawing = known.orElse(measured.fold(drawingBounds(svg))(_.drawing)).getOrElse(viewBox)
+        CanvasTransform.fitClearOf(card, mode, box.width, box.height, viewBox, drawing, maxZoom)

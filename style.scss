@@ -1234,20 +1234,38 @@ button.gx-crumb {
 }
 
 // The legend of the notation of the diagram (NotationLegend.scala), at the
-// bottom-right corner of the canvas area. It sits above the zoom bar, on the
-// line of the link strip at the bottom-left corner.
+// bottom-right corner of the canvas area. The button is on the line of the zoom
+// bar, and the card is above the button. This box takes no pointer events,
+// because its empty part beside the button covers the canvas.
 .gx-notation-legend {
-  @apply absolute bottom-14 right-2 z-10 flex flex-col print:hidden;
-  @apply rounded-box border border-base-300 bg-base-100 shadow-md text-xs;
+  @apply absolute bottom-2 right-2 z-10 flex flex-col items-end gap-2 text-xs print:hidden pointer-events-none;
   width: min(18rem, calc(100% - 1rem));
-  max-height: calc(100% - 8rem);
+  // The top of the canvas stays free for the selection strip.
+  max-height: calc(100% - 5rem);
 
-  .gx-legend-head {
-    @apply flex items-center justify-between gap-2 px-2.5 py-1.5 font-semibold cursor-pointer rounded-box;
+  // The zoom bar leaves no room for the button (LegendPlacement). The button
+  // goes to the line above it, as the link strip at the bottom-left corner.
+  &.gx-legend-raised {
+    @apply bottom-14;
+    max-height: calc(100% - 8rem);
+  }
 
-    &:hover {
-      @apply bg-base-200;
-    }
+  // The same box as `.floating-toolbar`, so the button has the look of the zoom
+  // bar. They also have the same height: see `.gx-legend-bar` below.
+  .gx-legend-bar, .gx-legend-card {
+    @apply rounded-box border border-base-300 bg-base-100 shadow-md pointer-events-auto;
+  }
+
+  .gx-legend-bar {
+    @apply flex-none flex items-center p-1.5;
+  }
+
+  .gx-legend-card {
+    @apply w-full min-h-0 flex flex-col;
+  }
+
+  .gx-legend-title {
+    @apply flex-none px-2.5 py-1.5 font-semibold;
   }
 
   .gx-legend-rows {
@@ -1274,6 +1292,12 @@ button.gx-crumb {
   .gx-legend-meaning {
     @apply leading-snug text-base-content/70;
   }
+}
+
+// The zoom bar and the legend button are on one line, so they have one height.
+// Without this rule, the select of the zoom bar makes it 1.3px higher.
+#zoom-toolbar, .gx-legend-bar {
+  min-height: 2.5rem;
 }
 
 #top-level {

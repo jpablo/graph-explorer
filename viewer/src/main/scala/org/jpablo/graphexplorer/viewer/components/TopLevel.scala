@@ -107,7 +107,7 @@ object DiagramParts:
         canvasArea,
         AttributesToolbar(state.displayTitle, commands, state),
         CanvasContainer(state, commands),
-        NotationLegend(state.legend, state.diagramDarkColors.signal)
+        NotationLegend(state.legend, state.legendOpen, state.diagramDarkColors.signal, () => state.fitSpaceChanged())
       ),
       rest = Seq(
         RightPanel(state),
