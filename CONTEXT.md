@@ -72,6 +72,10 @@ _Avoid_: diagram kind, diagram type, style (alone)
 The role of one element in the notation of its diagram, for example a `trait` node or a `call` arrow.
 _Avoid_: role, element type, stereotype
 
+**Stack**:
+A set of nodes that a notation draws as one node until a person opens it, for example the overrides of one method in a call graph. It is not in the source. A group that a person collapses is not a stack.
+_Avoid_: bundle, cluster, collapsed nodes
+
 ## Where a change lives
 
 **Source**:
@@ -79,7 +83,7 @@ The DOT or Mermaid text of a diagram. It holds the nodes, the arrows, the groups
 _Avoid_: document, text, document tier
 
 **Metadata**:
-What Graph Explorer keeps about a diagram outside its source: the tags, the notes, the hidden elements, and the collapsed groups. Any diagram can have metadata.
+What Graph Explorer keeps about a diagram outside its source: the tags, the notes, the hidden elements, the collapsed groups, and the open stacks. Any diagram can have metadata.
 _Avoid_: record, record tier, diagram state
 
 **Layout**:

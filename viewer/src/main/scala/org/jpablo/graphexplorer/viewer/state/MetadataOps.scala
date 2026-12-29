@@ -4,7 +4,7 @@ import com.raquo.airstream.ownership.Owner
 import com.raquo.airstream.state.{StrictSignal, Var}
 import org.jpablo.graphexplorer.gxcore.command.{ElementRef, MetadataView}
 import org.jpablo.graphexplorer.gxcore.model.DiagramMetadata
-import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId}
+import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId, NodeId}
 
 /** The metadata of the diagram on the screen, and the typed views over it.
   *
@@ -41,6 +41,12 @@ final class MetadataOps(val metadata: Var[DiagramMetadata])(using owner: Owner):
     */
   val collapsedGroups: Var[Set[GroupId]] =
     metadata.zoomLazy(MetadataOps.collapsedIn)(MetadataOps.withCollapsed).distinct
+
+  /** The bases of the stacks that the person opened (`NodeStack.base`). A stack
+    * that is not here is one node. The setter keeps each ref that is not a node.
+    */
+  val openStacks: Var[Set[NodeId]] =
+    metadata.zoomLazy(MetadataOps.openStacksIn)(MetadataOps.withOpenStacks).distinct
 
   /** `None` is the value in each diagram from before the mode existed, and the
     * viewer reads it as "on". A setter always writes `Some`.
@@ -80,7 +86,7 @@ final class MetadataOps(val metadata: Var[DiagramMetadata])(using owner: Owner):
   def removeTag(tag: String): Unit = tags.update(_.filterNot(_ == tag))
 
   // Keep each view running, so that its `now()` is fresh (see the class comment).
-  List[Var[?]](hiddenElements, collapsedGroups, autoDetectFormat, renderer, extractor, locked, tags, notes)
+  List[Var[?]](hiddenElements, collapsedGroups, openStacks, autoDetectFormat, renderer, extractor, locked, tags, notes)
     .foreach(_.signal.foreach(_ => ()))
 
 end MetadataOps
@@ -104,6 +110,15 @@ object MetadataOps:
   def withCollapsed(metadata: DiagramMetadata, groups: Set[GroupId]): DiagramMetadata =
     metadata.copy(
       collapsedGroups = groups.map(ElementRef.render) ++ metadata.collapsedGroups.filterNot(ref => parse(ref).exists(_.isGroupId))
+    )
+
+  /** The bases of the open stacks that this build can parse ([[MetadataView]], the rule of `gx export` too). */
+  def openStacksIn(metadata: DiagramMetadata): Set[NodeId] = MetadataView.openStacksIn(metadata)
+
+  /** Write `bases` as the open stacks, and keep each ref that is not a node. */
+  def withOpenStacks(metadata: DiagramMetadata, bases: Set[NodeId]): DiagramMetadata =
+    metadata.copy(
+      openStacks = bases.map(ElementRef.render) ++ metadata.openStacks.filterNot(ref => parse(ref).exists(_.isNodeId))
     )
 
   /** True when the view of the diagram is not the drawing of its source: an element is hidden, or a group is

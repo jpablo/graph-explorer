@@ -6,7 +6,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.gxcore.layout.{BendPath, FreeLayout, FreePlacement}
 import org.jpablo.graphexplorer.gxcore.layout.BendPath.Vec
 import org.jpablo.graphexplorer.gxcore.layout.FreePlacement.Box
-import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint, NodePlace}
+import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint, NodePlace}
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.graphviz.html.ImageDim
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{BendRender, Graphviz, SvgWithPositions}
@@ -385,7 +385,14 @@ class ManualDrawingSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   test("C9: the cache key of a thumbnail has the version of this drawing rule"):
     val key = ThumbnailRenderer.cacheKeyOf("digraph { a }")
-    check(key.startsWith("thumb-v7\u0000"), s"the key has an old version: ${key.takeWhile(_ != '\u0000')}")
+    check(key.startsWith("thumb-v8\u0000"), s"the key has an old version: ${key.takeWhile(_ != '\u0000')}")
+    Future.unit
+
+  test("a card draws again when the person opens a stack"):
+    val closed = ThumbnailView.of(DiagramMetadata(), DiagramLayout.empty)
+    val open   = ThumbnailView.of(DiagramMetadata(openStacks = Set("node:base")), DiagramLayout.empty)
+    check(closed.key != open.key, s"one key for two drawings: ${open.key}")
+    check(open.metadata.openStacks == Set("node:base"), "the view of the card has no open stack")
     Future.unit
 
 object ManualDrawingSpec:

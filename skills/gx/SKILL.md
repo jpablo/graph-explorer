@@ -288,7 +288,11 @@ gx extract calls.dot --focus evolve,decide   # two foci in one view
 - `--tasty` takes one or more class folders, with the path separator between them (`a:b`).
 - The default view is the focus, all its callers, and its direct callees. `--callers N` and
   `--callees N` change the depths (`all` for no limit). A member at the end of a depth with
-  more callers or callees has a red border.
+  more callers or callees has the mark `⋯` after its name.
+- The app draws the callers of the focus in blue and the callees in amber. The color gets lighter
+  with the distance. Each node shows its type above its name.
+- More than four overrides of one method draw as one node, "N overrides". The person opens it in
+  the app. `gx export` draws the stacks as the app does, and `gx export --all` draws each override.
 - The focus is an id or the end of a name (`evolve`, `SessionState.evolve`). When two members
   have the name, the error lists them: give more of the name.
 - `--focus` takes more members, with a comma between them (`--focus evolve,decide`). The view

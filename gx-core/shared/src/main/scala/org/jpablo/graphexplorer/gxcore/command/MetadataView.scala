@@ -2,11 +2,11 @@ package org.jpablo.graphexplorer.gxcore.command
 
 import org.jpablo.graphexplorer.gxcore.model.DiagramMetadata
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId}
+import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.notation.Notation
 
-/** The parts of the metadata that change the drawing of a diagram: the hidden elements and the collapsed groups. The
-  * app, its thumbnails and `gx export` use this one rule, so they draw the same graph.
+/** The parts of the metadata that change the drawing of a diagram: the hidden elements, the collapsed groups, and the
+  * open stacks. The app, its thumbnails and `gx export` use this one rule, so they draw the same graph.
   */
 object MetadataView:
 
@@ -20,18 +20,22 @@ object MetadataView:
   def collapsedIn(metadata: DiagramMetadata): Set[GroupId] =
     known(metadata.collapsedGroups).collect { case g: GroupId => g }
 
-  /** `graph` with no hidden element, and with each collapsed group as one node. */
-  def visible(graph: ViewerGraph, metadata: DiagramMetadata): ViewerGraph =
-    graph.toVisibleGraph(hiddenIn(metadata), collapsedIn(metadata))
+  /** The bases of the open stacks that this build can parse ([[org.jpablo.graphexplorer.viewer.graph.NodeStack.base]]). */
+  def openStacksIn(metadata: DiagramMetadata): Set[NodeId] =
+    known(metadata.openStacks).collect { case n: NodeId => n }
 
-  /** The graph that a renderer draws: the visible graph, with the looks of its notation (ADR 0006).
+  /** The metadata of a view that shows each element of `graph`: nothing hidden, nothing collapsed, each stack open. */
+  def showingAll(graph: ViewerGraph): DiagramMetadata =
+    DiagramMetadata(openStacks = Notation.stacksOf(graph).map(s => ElementRef.render(s.base)).toSet)
+
+  /** The graph that a renderer draws: the visible graph, with the looks of its notation (ADR 0006,
+    * [[Notation.drawnView]]).
     *
-    * The notation applies first, to the full graph, and then the hide and the collapse apply. Thus the box of a
-    * collapsed group gets the drawn attributes of its group (its label, color and fill), as the panel shows them. The
-    * box has no kind, so a notation that applies after the collapse gives the box no look.
+    * @param freeLayout
+    *   true when the layout of the diagram is manual (ADR 0004)
     */
-  def drawn(graph: ViewerGraph, metadata: DiagramMetadata): ViewerGraph =
-    visible(Notation.drawn(graph), metadata)
+  def drawn(graph: ViewerGraph, metadata: DiagramMetadata, freeLayout: Boolean = false): ViewerGraph =
+    Notation.drawnView(Notation.drawn(graph), hiddenIn(metadata), collapsedIn(metadata), openStacksIn(metadata), freeLayout)
 
   private def known(refs: Set[String]): Set[ElementId] =
     refs.flatMap(ElementRef.parse(_).toOption)

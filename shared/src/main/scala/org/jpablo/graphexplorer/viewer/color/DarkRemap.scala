@@ -201,6 +201,29 @@ object DarkRemap:
   /** The theme is dark when its paper is darker than its ink. */
   def isDark(paper: Oklab, ink: Oklab): Boolean = paper.l < ink.l
 
+  /** The color of a label with the lightness difference `least` from its fill `on`.
+    *
+    * A label that has the difference stays the same. Each other label moves toward the choice with the most contrast.
+    * When the label is already on that side of the fill, it moves only as far as it must, so a quiet label does not get
+    * brighter than the labels next to it. When it is on the other side, it takes the choice itself.
+    *
+    * `None` when no choice gives more contrast than the label has.
+    */
+  def readable(label: Srgb, on: Srgb, choices: Seq[Srgb], least: Double): Option[Srgb] =
+    val from     = Oklab.fromSrgb(label)
+    val fill     = Oklab.fromSrgb(on).l
+    val contrast = math.abs(from.l - fill)
+    def distance(c: Srgb) = math.abs(Oklab.fromSrgb(c).l - fill)
+    choices.maxByOption(distance).filter(best => contrast < least && distance(best) > contrast).map: best =>
+      val to       = Oklab.fromSrgb(best)
+      val sameSide = math.signum(from.l - fill) == math.signum(to.l - fill)
+      if !sameSide || distance(best) <= least then best
+      else
+        val k = (least - contrast) / (distance(best) - contrast)
+        def between(a: Double, b: Double) = a + (b - a) * k
+        val mixed = Oklab(between(from.l, to.l), between(from.a, to.a), between(from.b, to.b), label.alpha)
+        intoGamut(mixed, mixed.copy(a = 0, b = 0))
+
   /** Decrease the chroma of `c` toward `base` until `c` is in the sRGB gamut.
     * The lightness and the hue stay.
     */

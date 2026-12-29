@@ -143,12 +143,13 @@ trait VisibilityOps:
     * the raw full graph (where proxies don't exist).
     */
   private def collapsedViewNow(): CollapseOps.CollapsedView =
-    fullGraphNow().collapsedView(metadata.collapsedGroups.now(), hiddenElements.now())
+    fullGraphNow().collapsedView(metadata.collapsedGroups.now(), hiddenElements.now(), metadata.openStacks.now())
 
   /** The full-graph spelling of hiding/unhiding VIEW nodes: a real node is
     * itself; a collapsed box is its GROUP plus everything the box swallowed —
     * the shell alone would merely ungroup (removeElements re-parents
-    * surviving members), leaving them all visible.
+    * surviving members), leaving them all visible. The node of a stack is each
+    * member of the stack.
     */
   private def boxAwareIds(viewNodes: Set[NodeId]): Set[ElementId] =
     // The boxes named by THIS view, not a set reconstructed from collapsedGroups:
@@ -157,9 +158,10 @@ trait VisibilityOps:
     val view = collapsedViewNow().graph
     val g    = fullGraphNow()
     viewNodes.flatMap { n =>
-      view.proxyOrigin(n) match
-        case Some(grp) => g.getAllChildren(Set(grp)).toSet[ElementId] + grp
-        case None      => Set[ElementId](n)
+      (view.proxyOrigin(n), view.stackAt(n)) match
+        case (Some(grp), _)      => g.getAllChildren(Set(grp)).toSet[ElementId] + grp
+        case (None, Some(stack)) => stack.members.toSet[ElementId]
+        case (None, None)        => Set[ElementId](n)
     }
 
   /** Expandable check for `ids` (or the selection): any concealed direct
@@ -196,4 +198,5 @@ trait VisibilityOps:
     body
 
   private def updateHiddenFromSelection(f: (HiddenElements, ElementIds, ViewerGraph) => HiddenElements) =
-    hiddenElements.update(f(_, selection.now(), fullGraphNow()))
+    // The node of a stack is not in the full graph: its members are.
+    hiddenElements.update(f(_, resolveCollapsed(selection.now()), fullGraphNow()))

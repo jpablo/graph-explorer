@@ -21,7 +21,7 @@ import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, La
 import org.jpablo.graphexplorer.viewer.desktop.DesktopDocumentRegistry
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, SpecializedDiagram}
 import org.jpablo.graphexplorer.viewer.components.CanvasPattern
-import org.jpablo.graphexplorer.viewer.models.{ElementIds, GroupId}
+import org.jpablo.graphexplorer.viewer.models.{ElementIds, GroupId, NodeId}
 import org.scalajs.dom
 import upickle.default.*
 
@@ -677,7 +677,9 @@ object DiagramSnapshot:
       // The text of a layout file (ADR 0004), as a desktop diagram has it next
       // to its file. Empty for an automatic diagram with no layout, so that an
       // older payload and a diagram with no layout keep the same JSON.
-      layout: String = ""
+      layout: String = "",
+      // The bases of the stacks that the person opened. Empty in each older payload.
+      openStacks: Set[NodeId] = Set.empty
   ) derives ReadWriter
 
   given ReadWriter[DiagramSnapshot] = readwriter[Stored].bimap[DiagramSnapshot](toStored, fromStored)
@@ -698,7 +700,8 @@ object DiagramSnapshot:
       notes = m.notes,
       layout =
         if snapshot.layout != DiagramLayout.empty then DiagramLayout.render(snapshot.layout)
-        else snapshot.unreadLayout.getOrElse("")
+        else snapshot.unreadLayout.getOrElse(""),
+      openStacks = MetadataOps.openStacksIn(m)
     )
 
   /** The layout of a stored text, and the text when this build cannot read it. A text that this build cannot read (a
@@ -728,7 +731,8 @@ object DiagramSnapshot:
         extractor = stored.extractor,
         locked = stored.locked,
         tags = stored.tags,
-        notes = stored.notes
+        notes = stored.notes,
+        openStacks = stored.openStacks.map(ElementRef.render)
       ),
       name = stored.projectName,
       layout = layout,

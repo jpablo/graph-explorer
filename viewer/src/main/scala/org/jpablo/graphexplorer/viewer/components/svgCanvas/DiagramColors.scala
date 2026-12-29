@@ -195,25 +195,22 @@ object DiagramColors:
   /** A remap keeps the order of the lightness, but it compresses the range from
     * white to black into the range from the paper to the ink. Thus white text
     * on a red fill becomes dark text on a red fill of mid lightness, with less
-    * contrast. Each label with less than [[MinContrast]] on its fill gets the
-    * ink or the paper, whichever has more contrast.
+    * contrast. Each label with less than [[MinContrast]] on its fill moves
+    * toward the ink or the paper, whichever has more contrast (see
+    * [[DarkRemap.readable]]).
     */
   private def fixContrast(root: dom.Element, r: DarkRemap): Unit =
-    def l(c: Srgb) = Oklab.fromSrgb(c).l
-    val choices    = List(r(Srgb(1, 1, 1)), r(Srgb(0, 0, 0)))
+    val choices = List(r(Srgb(1, 1, 1)), r(Srgb(0, 0, 0)))
     for
       group   <- all(root, "g.node, g.cluster")
       bg      <- shapeFill(group).toList
       text    <- all(group, "text")
       current <- fillOf(text).toList
-      contrast = math.abs(l(current) - l(bg))
-      if contrast < MinContrast
-      best = choices.maxBy(c => math.abs(l(c) - l(bg)))
-      if math.abs(l(best) - l(bg)) > contrast
+      better  <- DarkRemap.readable(current, bg, choices, MinContrast).toList
     do
       text.setAttribute(ContrastMarker, "")
       if text.hasAttribute("fill") then text.setAttribute(ContrastPrev, text.getAttribute("fill"))
-      text.setAttribute("fill", best.css)
+      text.setAttribute("fill", better.css)
 
   /** Put back the label colors that [[fixContrast]] changed. */
   private def undoContrast(root: dom.Element): Unit =

@@ -241,10 +241,11 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
     classified.groups.size == 1 && classified.nodes.isEmpty && classified.arrows.isEmpty
 
   /** A group is selected — or the proxy box standing for a collapsed one, which
-    * the DOM reports as a node (see ViewerState.resolveCollapsed). */
+    * the DOM reports as a node (see ViewerState.resolveCollapsed). A stack of
+    * nodes opens and closes with the same commands. */
   private def groupOrCollapsedBox(selection: ElementIds): Boolean =
     val resolved = state.resolveCollapsed(selection).classify
-    resolved.groups.nonEmpty && resolved.arrows.isEmpty
+    resolved.arrows.isEmpty && (resolved.groups.nonEmpty || state.selection.hasStack(selection))
 
   private def singleNodeSelected(selection: ElementIds): Boolean =
     val classified = selection.classify

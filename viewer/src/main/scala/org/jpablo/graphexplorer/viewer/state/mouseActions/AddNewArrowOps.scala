@@ -113,8 +113,9 @@ trait AddNewArrowOps:
         case _                    => false
 
     // A box is a collapsed group. An expanded group has no new-arrow control,
-    // and an arrow cannot end on a group. Thus a box has no control either.
-    val isBox = selectedElem.nodeId.exists(id => visibleGraphNow().proxyOrigin(id).isDefined)
+    // and an arrow cannot end on a group. Thus a box has no control either. The
+    // node of a stack stands for more than one node, so it has no control.
+    val isBox = selectedElem.nodeId.exists(visibleGraphNow().standInIds.contains)
 
     selectedElem match
       case elem: NodeElement if showControl && !isBox =>

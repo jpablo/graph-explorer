@@ -46,6 +46,8 @@ def SvgCanvas(
     onToggleCollapsed: org.jpablo.graphexplorer.viewer.models.NodeId => Unit = _ => (),
     /** The fold badge's action on an EXPANDED group (collapse it). */
     onCollapseGroup: org.jpablo.graphexplorer.viewer.models.GroupId => Unit = _ => (),
+    /** The bases of the open stacks. Each has a badge that closes the stack, with `onToggleCollapsed`. */
+    openStacks: Set[org.jpablo.graphexplorer.viewer.models.NodeId] = Set.empty,
     /** The action of a click on a link icon: open the URL (see `ViewerState.openLink`). */
     openLink: String => Unit = url => org.jpablo.graphexplorer.viewer.desktop.ExternalLink.open(url),
     /** Runs once the svg is MOUNTED (viewport anchoring, transitions — anything
@@ -560,7 +562,7 @@ def SvgCanvas(
           val (badges, links) =
             MountMeasure.take(rawSvg.ref, mainGroup, scale, queryElements(selection.now()).map(_.ref)):
               (
-                CountBadges.measure(mainGroup, strategy, concealedCounts, onToggleConcealed, collapsedCounts, onToggleCollapsed, onCollapseGroup),
+                CountBadges.measure(mainGroup, strategy, concealedCounts, onToggleConcealed, collapsedCounts, onToggleCollapsed, onCollapseGroup, openStacks),
                 LinkBadges.measure(mainGroup, strategy)
               )
           val layerUpp = scale.userPerPx(CountBadges.layerOf(mainGroup)).getOrElse(1.0)
