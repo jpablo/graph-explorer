@@ -75,6 +75,26 @@ class RoundedBorderSpec extends FunSuite:
     assertEquals(RoundedBorder.endMove(line, Vec(50, 0.2), Vec(0, 1)), None, "inside")
     assertEquals(RoundedBorder.endMove(line, Vec(50, -0.2), Vec(0, 1)), None, "within the tolerance")
 
+  // Found on 2026-12-28: a node of 36 points in a layout from top to bottom. An arrow from its port `s` started at the
+  // top of the node. The ray from an end on the outline met the opposite side, and that side is within `maxMove`.
+  test("an end on any side of a small box does not move to the opposite side"):
+    val small = RoundedBorder.polyline(RoundedBorder.roundedRect(0, 0, 30, 36))
+    val ends = Seq(
+      "top"    -> (Vec(15, 0), Vec(0, 1)),
+      "bottom" -> (Vec(15, 36), Vec(0, -1)),
+      "left"   -> (Vec(0, 18), Vec(1, 0)),
+      "right"  -> (Vec(30, 18), Vec(-1, 0))
+    )
+    ends.foreach: (side, end) =>
+      val (tip, dir) = end
+      // The SVG has two decimals, so an end can be a little inside or outside.
+      Seq(-0.01, 0.0, 0.01).foreach: off =>
+        assertEquals(RoundedBorder.endMove(small, tip + dir * off, dir), None, s"$side, $off points into the node")
+        assertEquals(RoundedBorder.endMove(small, tip + dir * off, dir, gap = 1.5), None, s"$side, $off points into the node, with a gap")
+    // An arrow that goes along the side: the ray does not cross that side, and it must not move the end to the corner.
+    assertEquals(RoundedBorder.endMove(small, Vec(15, 36), Vec(-1, 0)), None, "bottom, along the side")
+    assertEquals(RoundedBorder.endMove(small, Vec(30, 18), Vec(0, -1)), None, "right, along the side")
+
   test("an end does not move when its ray meets the outline too far away, or not at all"):
     assertEquals(RoundedBorder.endMove(line, Vec(50, -100), Vec(0, 1)), None, "too far")
     assertEquals(RoundedBorder.endMove(line, Vec(2, 0), Vec(-1, -1)), None, "away from the node")
