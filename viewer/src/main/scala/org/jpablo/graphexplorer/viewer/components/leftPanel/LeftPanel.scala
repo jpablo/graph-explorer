@@ -103,7 +103,8 @@ def LeftPanel(
     )
 
   div(
-    cls := "border-r border-base-300",
+    cls := "gx-library-pane border-r border-base-300",
+    cls("gx-pane-closed") <-- visible.map(!_),
     // Panel content
     div(
       idAttr := "left-panel",

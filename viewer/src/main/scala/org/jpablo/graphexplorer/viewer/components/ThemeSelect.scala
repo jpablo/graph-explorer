@@ -25,6 +25,11 @@ val defaultTheme = "drafting"
   *                        `@plugin "daisyui/theme"`, style.scss carries their
   *                        beyond-token treatments: canvas surface, chrome
   *                        typeface, hard shadows)
+  *   - `islands` / `islands-dark`
+  *                        app-native too, with their treatments in a file of their
+  *                        own (theme-islands.scss): panels as rounded blocks on a
+  *                        darker frame, and fields that show their value. One
+  *                        direction in a light and a dark version
   *   - `cupcake`          soft pastel light
   *   - `nord`             muted cool light
   *   - `retro`            warm cream light
@@ -48,6 +53,8 @@ val daisyThemes = Seq(
   "workbench",
   "drafting",
   "signal",
+  "islands",
+  "islands-dark",
   "cupcake",
   "nord",
   "retro",

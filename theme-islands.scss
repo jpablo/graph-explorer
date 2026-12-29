@@ -1,0 +1,1950 @@
+// ── The theme "islands" ──────────────────────────────────────────────────────
+// Each panel is a rounded block on one darker frame, and the title bar is a part
+// of the frame. The gaps between the blocks replace the lines. A field of the
+// inspector is one gray shape that shows its value.
+//
+// The theme has a light version, `islands`, and a dark version, `islands-dark`. The
+// two have the same rules, and the values of the tokens are different. Thus a rule has
+// no fixed color: a color that is not in style.css is a token in the two blocks "The
+// tokens" below. Only the notes have a rule of the dark version.
+//
+// The color tokens of daisyUI are in style.css. This file has only what a token of
+// daisyUI cannot say. It comes after style.scss, and each rule is under the theme
+// attribute, so the other themes stay as they are. Remove this file and its import in
+// main.js, and the theme keeps its colors with the usual layout.
+
+// The arrow of a menu. An image cannot read a custom property, so each version has its
+// own arrow. `$color` is the value of --gx-muted with no `#`.
+@function menu-arrow($color) {
+  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' fill='none' stroke='%23#{$color}' stroke-width='1.2'%3E%3Cpath d='m1 .8 3 3 3-3'/%3E%3C/svg%3E");
+}
+
+// A control that holds one value: a gray shape, which has the color of an island in use.
+@mixin field($height: var(--gx-field-height)) {
+  height: $height;
+  min-height: $height;
+  border: 1px solid transparent;
+  border-radius: var(--radius-field);
+  background-color: var(--gx-field);
+  box-shadow: none;
+  font-weight: 400;
+  color: var(--color-base-content);
+
+  &:hover {
+    background-color: var(--gx-field-hover);
+  }
+
+  // `:focus-within`, and not `:focus`: a field keeps its look when the window is not
+  // in front.
+  &:is(:focus-visible, input:focus-within, select:focus-within, textarea:focus-within) {
+    @include field-in-use;
+  }
+}
+
+@mixin field-in-use {
+  border-color: var(--color-primary);
+  background-color: var(--color-base-100);
+  outline: none;
+}
+
+@mixin focus-ring {
+  outline: 2px solid color-mix(in oklab, var(--color-primary) 22%, transparent);
+  outline-offset: 0;
+}
+
+// A native menu shows the same arrow as a picker.
+@mixin select-arrow {
+  padding-right: 24px;
+  background-image: var(--gx-menu-arrow);
+  background-position: right 9px center;
+  background-size: 8px 5px;
+  background-repeat: no-repeat;
+}
+
+// A choice with some options: one track, and a raised tile for the active option.
+@mixin track($color: var(--gx-field)) {
+  padding: 2px;
+  border-radius: calc(var(--radius-field) + 2px);
+  background-color: $color;
+}
+
+@mixin tile-on {
+  background-color: var(--gx-tile);
+  box-shadow: var(--gx-tile-shadow);
+  color: var(--color-base-content);
+}
+
+@mixin track-buttons {
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gx-muted);
+
+  &:hover {
+    color: var(--color-base-content);
+  }
+}
+
+// A filter: each option stays in the track when one is active. (daisyUI hides the
+// other options.) The reset button is at the end, and it takes no space at rest.
+@mixin filter-track($height, $padding) {
+  gap: 0;
+  @include track;
+
+  .btn {
+    @include track-buttons;
+
+    & {
+      width: auto;
+      height: $height;
+      min-height: $height;
+      padding: 0 $padding;
+      opacity: 1;
+      scale: 1;
+    }
+
+    &:checked {
+      @include tile-on;
+    }
+  }
+
+  [type="reset"] {
+    flex: none;
+    order: 1;
+    width: $height;
+    padding: 0;
+    font-size: 15px;
+  }
+
+  &:not(:has(:checked)) [type="reset"] {
+    width: 0;
+    height: 0;
+    min-height: 0;
+  }
+}
+
+@mixin key {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--gx-key);
+  font-family: inherit;
+  font-size: 11px;
+  opacity: 1;
+  color: var(--gx-muted);
+}
+
+@mixin island {
+  border: 0;
+  border-radius: var(--radius-box);
+  background-color: var(--color-base-100);
+  box-shadow: var(--gx-island-shadow);
+}
+
+// ── The tokens ───────────────────────────────────────────────────────────────
+// The light version and the dark version give a value to the same names
+// (ThemeStylesSpec compares the two lists).
+//
+// Light goes up with white and with a shadow. A shadow does not show on a dark
+// surface, so the dark version goes up with a lighter gray: the frame, an island, a
+// menu or a dialog, and a tile.
+[data-theme="islands"] {
+  // The surface under the islands, and the search field on it.
+  --gx-frame: #e6e8ec;
+  --gx-frame-hover: #d9dce2;
+  --gx-frame-field: color-mix(in oklab, var(--color-base-100) 62%, transparent);
+  --gx-frame-field-hover: color-mix(in oklab, var(--color-base-100) 82%, transparent);
+
+  // A menu, a dialog, or a bar above the islands.
+  --gx-float: var(--color-base-100);
+
+  // A field at rest, under the pointer, and the active tile in it. A thin line has the
+  // color of a field under the pointer.
+  --gx-field: var(--color-base-200);
+  --gx-field-hover: #e9ebef;
+  --gx-tile: var(--color-base-100);
+  --gx-key: rgb(24 32 44 / 0.07);
+
+  // Text with less weight than the content. 5.4:1 on an island, 4.5:1 on the frame.
+  --gx-muted: #5c6673;
+  --gx-menu-arrow: #{menu-arrow("5c6673")};
+
+  // A surface with white text, and a switch that is on or off. The gray has 3:1 on an island.
+  --gx-primary-fill: var(--color-primary);
+  --gx-error-fill: var(--color-error);
+  --gx-switch-on: var(--color-primary);
+  --gx-switch-off: #868f9b;
+  --gx-handle: var(--color-base-100);
+
+  // A selected row, and the ring of a node with no fill color.
+  --gx-row-selected: color-mix(in oklab, var(--color-primary) 11%, var(--color-base-100));
+  --gx-swatch-empty: #bcc3cc;
+
+  // The red, green and blue of each thin edge and of each shadow.
+  --gx-edge-rgb: 24 32 44;
+  --gx-shade-rgb: 24 32 44;
+  --gx-island-shadow: 0 0 0 1px rgb(24 32 44 / 0.05), 0 1px 2px rgb(24 32 44 / 0.05);
+  --gx-tile-shadow: 0 0 0 0.5px rgb(24 32 44 / 0.1), 0 1px 2px rgb(24 32 44 / 0.12);
+  --gx-float-shadow: 0 0 0 1px rgb(24 32 44 / 0.07), 0 2px 5px rgb(24 32 44 / 0.07),
+    0 12px 28px -10px rgb(24 32 44 / 0.22);
+  --gx-dialog-shadow: 0 0 0 1px rgb(24 32 44 / 0.06), 0 24px 60px -16px rgb(24 32 44 / 0.4);
+  --gx-dialog-backdrop: rgb(24 32 44 / 0.3);
+
+  --gx-canvas-bg: #ffffff;
+  --gx-canvas-ink: #dfe2e7;
+
+  // The wash in a selected element has the blue of its border.
+  --gx-select-fill: rgba(44, 112, 255, 0.08);
+}
+
+[data-theme="islands-dark"] {
+  --gx-frame: #111316;
+  --gx-frame-hover: #23272d;
+  --gx-frame-field: rgb(214 226 245 / 0.08);
+  --gx-frame-field-hover: rgb(214 226 245 / 0.12);
+
+  --gx-float: #24282f;
+
+  // A part of white and not one gray, because a field is on an island and in a dialog.
+  --gx-field: rgb(214 226 245 / 0.08);
+  --gx-field-hover: rgb(214 226 245 / 0.12);
+  --gx-tile: #434a55;
+  --gx-key: rgb(214 226 245 / 0.1);
+
+  // 7.0:1 on an island, 5.0:1 on a field in a dialog.
+  --gx-muted: #a0a9b6;
+  --gx-menu-arrow: #{menu-arrow("a0a9b6")};
+
+  // The blue of a text is too light for white text on it, so a surface has a darker blue.
+  // The gray of a switch has 3:1 on a group of Preferences.
+  --gx-primary-fill: #2f6bea;
+  --gx-error-fill: #c8403a;
+  --gx-switch-on: #4a83f7;
+  --gx-switch-off: #77818f;
+  --gx-handle: #ffffff;
+
+  --gx-row-selected: color-mix(in oklab, #2f6bea 32%, var(--color-base-100));
+  --gx-swatch-empty: #6b7482;
+
+  --gx-edge-rgb: 214 226 245;
+  --gx-shade-rgb: 0 0 0;
+  --gx-island-shadow: 0 0 0 1px rgb(214 226 245 / 0.06);
+  --gx-tile-shadow: 0 0 0 0.5px rgb(214 226 245 / 0.1), 0 1px 2px rgb(0 0 0 / 0.3);
+  --gx-float-shadow: 0 0 0 1px rgb(214 226 245 / 0.1), 0 2px 5px rgb(0 0 0 / 0.3),
+    0 12px 28px -10px rgb(0 0 0 / 0.6);
+  --gx-dialog-shadow: 0 0 0 1px rgb(214 226 245 / 0.1), 0 24px 60px -16px rgb(0 0 0 / 0.8);
+  --gx-dialog-backdrop: rgb(0 0 0 / 0.5);
+
+  // White in a diagram becomes --color-base-100 (DiagramColors.scala), so the canvas and the
+  // previews have the same color.
+  --gx-canvas-bg: #1b1e23;
+  --gx-canvas-ink: #30353d;
+
+  --gx-select-fill: rgba(44, 112, 255, 0.2);
+}
+
+// The tokens that are the same in the two versions.
+[data-theme^="islands"] {
+  --gx-gap: 8px;
+  --gx-field-height: 26px;
+
+  // The text on --gx-primary-fill and on --gx-error-fill.
+  --gx-on-fill: #ffffff;
+
+  --gx-theme-canvas-img: radial-gradient(circle, var(--gx-canvas-ink) 0.9px, transparent 1.2px);
+  --gx-theme-canvas-size: 20px 20px;
+
+  // The longest label of a row ("Horizontal alignment") fits at 12px.
+  --gx-attr-label: 7.375rem;
+
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+}
+
+// `#top-level` is in the selector, because the rules of style.scss have it too.
+:root[data-theme^="islands"] #top-level {
+  background-color: var(--gx-frame);
+  font-size: 13px;
+
+  // ── The frame and the islands ──────────────────────────────────────────────
+  // The gaps are margins of the side panels. The closed dialogs are in this row
+  // too, and a flex `gap` adds space for each of them.
+  .gx-panes {
+    padding: 0 var(--gx-gap) var(--gx-gap);
+    // The islands scroll, and the row does not.
+    overflow: hidden;
+  }
+
+  // The zoom bar is a sibling of the canvas. This name lets the bar find the
+  // center of the canvas.
+  .gx-canvas-pane {
+    anchor-name: --gx-canvas;
+  }
+
+  .gx-library-pane,
+  #canvas-container,
+  #elements-mode > #elements-list,
+  #elements-mode > #inspector,
+  #source-tab {
+    @include island;
+  }
+
+  // A closed panel has no width, and its gap goes with it.
+  .gx-library-pane {
+    overflow: hidden;
+    margin-right: var(--gx-gap);
+    transition: margin 200ms;
+
+    &.gx-pane-closed {
+      margin-right: 0;
+      box-shadow: none;
+    }
+  }
+
+  #right-panel {
+    margin-left: var(--gx-gap);
+    border: 0;
+
+    &.not-visible {
+      margin-left: 0;
+    }
+
+    // The edge is the gap itself. A short bar in the gap shows that it moves.
+    .right-panel-resizer {
+      left: calc(-1 * var(--gx-gap));
+      width: var(--gx-gap);
+      margin-left: 0;
+
+      &:hover, &.dragging {
+        background: none;
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 50% 2.5px auto;
+        height: 36px;
+        margin-top: -18px;
+        border-radius: 2px;
+        background-color: var(--color-primary);
+        opacity: 0;
+        transition: opacity 120ms;
+      }
+
+      &:hover::after, &.dragging::after {
+        opacity: 0.7;
+      }
+    }
+
+    .elements-divider {
+      height: var(--gx-gap);
+      background: none;
+
+      &:hover, &:focus-visible, &.dragging {
+        height: var(--gx-gap);
+        background: none;
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 2.5px auto auto 50%;
+        width: 36px;
+        height: 3px;
+        margin-left: -18px;
+        border-radius: 2px;
+        background-color: var(--color-primary);
+        opacity: 0;
+        transition: opacity 120ms;
+      }
+
+      &:hover::after, &:focus-visible::after, &.dragging::after {
+        opacity: 0.7;
+      }
+    }
+
+    #elements-mode > #elements-list {
+      margin: 0;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    #source-tab {
+      overflow: hidden;
+    }
+
+    .source-toolbar {
+      height: 36px;
+      padding: 0 6px;
+      border-color: var(--gx-field-hover);
+      background-color: var(--color-base-100);
+
+      .source-format {
+        background-color: var(--color-base-100);
+      }
+    }
+  }
+
+  // ── The title bar ──────────────────────────────────────────────────────────
+  // It has the color of the frame, and a control has no box until the pointer is
+  // on it. Two things keep a surface: the search field and the panel switch.
+  #toolbar {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+
+    .btn {
+      height: 28px;
+      min-height: 28px;
+      padding: 0 8px;
+      margin-left: 0;
+      gap: 4px;
+      border-color: transparent;
+      background: none;
+      box-shadow: none;
+      font-size: 13px;
+      font-weight: 500;
+
+      &:hover, &:focus-visible {
+        background-color: var(--gx-frame-hover);
+      }
+
+      .bi-chevron-down {
+        font-size: 9px;
+        opacity: 0.55;
+      }
+    }
+
+    .navbar-start {
+      gap: 8px;
+    }
+
+    .navbar-center {
+      gap: 2px;
+    }
+
+    .navbar-end {
+      gap: 6px;
+    }
+
+    .breadcrumbs {
+      font-size: 13px;
+
+      li, a {
+        font-size: 13px;
+      }
+
+      li > a {
+        opacity: 1;
+        color: var(--gx-muted);
+      }
+
+      li:last-child {
+        font-weight: 600;
+      }
+    }
+
+    // The pencil shows when the pointer is on the title. The title is a button too.
+    .breadcrumbs .gx-icon-btn {
+      opacity: 0;
+      transition: opacity 120ms;
+    }
+
+    .breadcrumbs li:hover .gx-icon-btn,
+    .breadcrumbs .gx-icon-btn:focus-visible {
+      opacity: 1;
+    }
+
+    .gx-icon-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      font-size: 15px;
+      color: var(--gx-muted);
+
+      &:hover, &.active {
+        background-color: var(--gx-frame-hover);
+        color: var(--color-base-content);
+      }
+
+      &:disabled {
+        background: none;
+        color: color-mix(in oklab, var(--gx-muted) 45%, transparent);
+      }
+    }
+
+    .breadcrumbs .gx-icon-btn {
+      width: 22px;
+      height: 22px;
+    }
+
+    .gx-tool-group {
+      gap: 0;
+      padding: 0;
+      background: none;
+    }
+
+    // Elements | Source: one track, and the open mode is a raised tile.
+    #panel-toggles {
+      @include track(var(--gx-frame-hover));
+
+      .gx-icon-btn {
+        width: 30px;
+        height: 24px;
+
+        &.active {
+          @include tile-on;
+        }
+      }
+    }
+
+    // The search field is wide enough for its hint and its keys. On a narrow window
+    // it gives space to the buttons at its right.
+    label.input {
+      width: clamp(10rem, 18.5vw, 15.5rem);
+      height: 28px;
+      margin-top: 0;
+      padding: 0 6px 0 9px;
+      border-color: transparent;
+      border-radius: var(--radius-field);
+      background-color: var(--gx-frame-field);
+      box-shadow: none;
+      font-size: 13px;
+
+      &:hover {
+        background-color: var(--gx-frame-field-hover);
+      }
+
+      &:focus-within {
+        @include field-in-use;
+        @include focus-ring;
+      }
+    }
+
+    .kbd {
+      @include key;
+    }
+  }
+
+  // The banner of an example is a quiet line of the frame.
+  .example-banner {
+    padding: 0 12px 8px 16px;
+    border: 0;
+    background: none;
+    font-size: 12.5px;
+  }
+
+  // ── Menus and floating parts ───────────────────────────────────────────────
+  .floating-toolbar,
+  .gx-notation-legend,
+  .dropdown-content.menu,
+  .popup-card,
+  .attr-card,
+  .gx-command-list {
+    border-color: transparent;
+    border-radius: var(--radius-box);
+    background-color: var(--gx-float);
+    box-shadow: var(--gx-float-shadow);
+  }
+
+  #zoom-toolbar {
+    bottom: calc(var(--gx-gap) + 12px);
+    padding: 4px;
+    gap: 2px;
+
+    .btn, .select {
+      height: 28px;
+      min-height: 28px;
+      font-size: 12.5px;
+      font-weight: 500;
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .btn-active {
+      background-color: var(--gx-field);
+    }
+
+    // The center of the canvas. A browser with no anchors uses the center of the row.
+    @supports (left: anchor(--gx-canvas center)) {
+      left: anchor(--gx-canvas center);
+    }
+  }
+
+  #selection-toolbar {
+    inset: 8px 8px auto;
+    max-width: calc(100% - 16px);
+    border-radius: var(--radius-box);
+    background-color: color-mix(in oklab, var(--gx-float) 92%, transparent);
+    box-shadow: var(--gx-float-shadow);
+
+    .input {
+      padding: 0 8px;
+      font-size: 12px;
+      @include field;
+    }
+  }
+
+  // The rows of the command search: a small title, and a line above the group.
+  .gx-command-list {
+    .menu-title {
+      padding: 10px 8px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gx-muted);
+
+      hr {
+        display: none;
+      }
+    }
+
+    li > a {
+      padding: 5px 8px;
+      border-radius: var(--radius-field);
+      font-size: 13px;
+    }
+  }
+
+  .gx-notation-legend {
+    // Above the zoom bar, also on a narrow canvas.
+    right: 12px;
+    bottom: 60px;
+
+    .gx-legend-name {
+      font-family: inherit;
+    }
+  }
+
+  // ── The library ────────────────────────────────────────────────────────────
+  .gx-library-pane {
+    h2 {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .header-section > :first-child {
+      padding: 6px 8px 2px;
+      border: 0;
+    }
+
+    .menu {
+      padding: 4px 8px;
+
+      li > a {
+        padding: 5px 8px;
+        border-radius: var(--radius-field);
+        font-size: 13px;
+        color: var(--gx-muted);
+
+        &:hover {
+          background-color: var(--gx-field);
+          color: var(--color-base-content);
+        }
+      }
+
+      .gx-row-active {
+        background-color: var(--gx-field-hover);
+        color: var(--color-base-content);
+      }
+    }
+  }
+
+  // ── The elements list ──────────────────────────────────────────────────────
+  #right-panel #elements-list {
+    .el-tools {
+      padding-bottom: 8px;
+    }
+
+    .el-tools .input {
+      font-size: 12.5px;
+      @include field;
+    }
+
+    // One track with a tile for the active kind.
+    .filter {
+      width: 100%;
+      @include filter-track(22px, 4px);
+
+      [type="radio"] {
+        flex: 1 1 auto;
+      }
+    }
+
+    .el-row {
+      min-height: 26px;
+      padding: 0 8px;
+      border-radius: var(--radius-field);
+      font-size: 13px;
+
+      &:hover {
+        background-color: var(--gx-field);
+      }
+
+      .el-id {
+        color: var(--gx-muted);
+        opacity: 1;
+      }
+
+      // The fill color of a node is a round mark. A square looks like a check box.
+      .el-swatch .bi-square, .el-swatch .bi-square-fill {
+        display: block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background-color: currentColor;
+        opacity: 1;
+
+        &::before {
+          content: none;
+        }
+      }
+
+      .el-swatch .bi-square {
+        border: 1.5px solid var(--gx-swatch-empty);
+        background: none;
+      }
+
+      &.el-selected {
+        background-color: var(--gx-row-selected);
+
+        &::before {
+          content: none;
+        }
+      }
+    }
+
+    .el-section {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .el-footer {
+      padding: 8px 8px 0;
+      border-color: var(--gx-field-hover);
+      color: var(--gx-muted);
+    }
+  }
+
+  // ── The inspector ──────────────────────────────────────────────────────────
+  // One grid for all the rows: 16px of margin, the label, the field. The mark of
+  // a changed value is in the margin, so it never cuts a label.
+  #inspector {
+    .gx-focus-path {
+      padding: 8px 12px 6px;
+      border: 0;
+      background-color: var(--color-base-100);
+      font-size: 12px;
+    }
+
+    .gx-crumb {
+      color: var(--gx-muted);
+    }
+
+    .gx-crumb-focus {
+      font-weight: 500;
+      color: var(--color-base-content);
+    }
+
+    .gx-identity {
+      align-items: center;
+      padding: 6px 12px 10px 16px;
+    }
+
+    .gx-identity-id {
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .gx-kind-chip {
+      order: 1;
+      margin: 0;
+      height: 20px;
+      padding: 0 7px;
+      border: 0;
+      background-color: var(--gx-field);
+      font-size: 11px;
+      letter-spacing: 0;
+      text-transform: capitalize;
+      color: var(--gx-muted);
+    }
+
+    .gx-identity-text {
+      flex: 0 1 auto;
+    }
+
+    .gx-identity-actions {
+      order: 2;
+      margin-left: auto;
+    }
+
+    // A section has one bold title. A line above it, and no line in it.
+    .attributes-section {
+      margin-top: 8px;
+      padding: 12px 16px 6px;
+      border-top: 1px solid var(--gx-field-hover);
+
+      span {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--color-base-content);
+      }
+
+      &::after {
+        content: none;
+      }
+    }
+
+    .fieldset {
+      padding: 0;
+    }
+
+    .attr-row {
+      position: relative;
+      min-height: 32px;
+      padding: 0 12px 0 16px;
+
+      > :first-child {
+        font-size: 12px;
+        color: var(--gx-muted);
+
+        // The name of the row. A changed value makes it dark, not bold.
+        > .font-bold {
+          font-weight: 500;
+          color: var(--color-base-content);
+        }
+
+        // The mark of the row.
+        > :nth-child(2) {
+          position: absolute;
+          left: 0;
+          width: 16px;
+        }
+      }
+    }
+
+    // The title and the other rows with the label above the control.
+    .fieldset-label {
+      margin: 0 12px 4px 16px;
+      min-height: 24px;
+      position: relative;
+      font-size: 12px;
+      color: var(--gx-muted);
+
+      > :first-child > .font-bold {
+        font-weight: 500;
+        color: var(--color-base-content);
+      }
+
+      > :first-child > :nth-child(2) {
+        position: absolute;
+        left: -16px;
+        width: 16px;
+      }
+    }
+
+    .fieldset-input {
+      margin: 0 12px 4px 16px;
+    }
+
+    .gx-title-shown .gx-label-preview {
+      border-color: transparent;
+      border-radius: var(--radius-field);
+      background-color: var(--gx-field);
+    }
+
+    .gx-title-shown:hover .gx-label-preview {
+      background-color: var(--gx-field-hover);
+    }
+
+    .gx-about-body {
+      padding: 0 12px 16px 16px;
+    }
+
+    .attr-changed::before, .attr-from-notation::before {
+      width: 6px;
+      height: 6px;
+      border-width: 0;
+    }
+
+    .attr-from-notation::before {
+      border-width: 1.5px;
+    }
+
+    .attributes-view .attr-row:not(.attr-row-stacked) {
+      grid-template-columns: minmax(0, var(--gx-attr-label)) minmax(0, 14rem);
+    }
+
+    // ---- The field ----
+    // Each control that holds one value has this shape: a menu, a text, a picker.
+    .select,
+    .textarea,
+    .input:not([type="number"]):not([type="range"]),
+    .attr-value > .dropdown > .btn {
+      width: 100%;
+      margin: 0;
+      padding: 0 8px;
+      font-size: 12px;
+      @include field;
+    }
+
+    .textarea {
+      height: auto;
+      padding: 6px 8px;
+      line-height: 1.45;
+    }
+
+    .select {
+      @include select-arrow;
+    }
+
+    // A field ends near the right edge of the panel, so its card ends there too.
+    .attr-value > .dropdown > .dropdown-content {
+      right: 0;
+      left: auto;
+      translate: none;
+    }
+
+    .attr-value {
+      // The picture of the value, its name, and the arrow of the menu.
+      > .dropdown > .btn {
+        justify-content: flex-start;
+        gap: 7px;
+
+        &::after {
+          content: "";
+          flex: none;
+          width: 8px;
+          height: 5px;
+          margin-left: auto;
+          background: var(--gx-menu-arrow) center no-repeat;
+        }
+
+        > :not(.gx-trigger-name) {
+          flex: none;
+        }
+      }
+
+      .gx-trigger-name {
+        display: block;
+        flex: 0 1 auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &::first-letter {
+          text-transform: uppercase;
+        }
+      }
+
+      // A color is a tile with its real color. The label names what it paints.
+      .gx-color-trigger {
+        width: 14px;
+
+        > :not(.gx-color-bar) {
+          display: none;
+        }
+
+        .gx-color-bar {
+          width: 14px;
+          height: 14px;
+          margin: 0;
+          border-radius: 4px;
+          box-shadow: inset 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.16);
+        }
+      }
+
+      > .dropdown {
+        padding: 0;
+        margin: 0;
+      }
+
+      // Three options in a track. The active option is a raised tile.
+      > .menu-with-extra-dropdown {
+        flex-wrap: nowrap;
+        height: var(--gx-field-height);
+        padding: 2px;
+        border-radius: var(--radius-field);
+        background-color: var(--gx-field);
+
+        // A row with no more options has an empty menu at its end.
+        > li:has(> .dropdown:empty) {
+          display: none;
+        }
+
+        > li {
+          flex: 1 1 0;
+
+          > div {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 22px;
+            padding: 0 4px;
+            border-radius: 4px;
+            background: none;
+          }
+
+          > .gx-option-on {
+            background-color: var(--gx-tile);
+            box-shadow: var(--gx-tile-shadow);
+          }
+        }
+      }
+
+      // A thin track with a white handle. The number at its right is a field.
+      > .range {
+        height: 16px;
+        border-radius: 8px;
+        background: linear-gradient(var(--color-base-300) 0 0) center / 100% 4px no-repeat;
+        overflow: visible;
+
+        &::-webkit-slider-runnable-track {
+          background: none;
+        }
+
+        &::-moz-range-track {
+          background: none;
+        }
+
+        @mixin handle {
+          width: 14px;
+          height: 14px;
+          border: 0;
+          border-radius: 50%;
+          background: var(--gx-handle);
+          box-shadow: 0 0 0 1px rgb(var(--gx-shade-rgb) / 0.16), 0 1px 3px rgb(var(--gx-shade-rgb) / 0.2);
+        }
+
+        &::-webkit-slider-thumb {
+          @include handle;
+        }
+
+        &::-moz-range-thumb {
+          @include handle;
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--color-primary);
+          outline-offset: 1px;
+        }
+      }
+
+      > input[type="number"] {
+        width: 3.75rem; // four decimals, for example the margin 0.0555
+        padding: 0 6px;
+        font-size: 12px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        @include field;
+      }
+
+      .attr-unit {
+        font-size: 11px;
+        color: var(--gx-muted);
+      }
+    }
+  }
+}
+
+// ── The parts of all pages ───────────────────────────────────────────────────
+:root[data-theme^="islands"] {
+  .dropdown-content.menu {
+    padding: 5px;
+    border-color: transparent;
+    border-radius: var(--radius-box);
+    background-color: var(--gx-float);
+    box-shadow: var(--gx-float-shadow);
+
+    li > a {
+      padding: 5px 8px;
+      font-size: 13px;
+    }
+  }
+
+  // The hint in an empty field.
+  ::placeholder {
+    color: var(--gx-muted);
+    opacity: 1;
+  }
+
+  // daisyUI paints a button with these two.
+  .btn-primary {
+    --btn-color: var(--gx-primary-fill);
+    --btn-fg: var(--gx-on-fill);
+  }
+
+  .btn-error {
+    --btn-color: var(--gx-error-fill);
+    --btn-fg: var(--gx-on-fill);
+  }
+
+  // Off is gray and on is blue, with a white handle.
+  .toggle {
+    width: 30px;
+    height: 18px;
+    padding: 2px;
+    border: 0;
+    border-radius: 9px;
+    background-color: var(--gx-switch-off);
+    box-shadow: none;
+    color: var(--gx-handle);
+
+    &::before {
+      border-radius: 50%;
+      background-color: var(--gx-handle);
+      box-shadow: 0 1px 2px rgb(var(--gx-shade-rgb) / 0.25);
+    }
+
+    &:checked {
+      background-color: var(--gx-switch-on);
+    }
+  }
+}
+
+// The fill of a note is the light color of a text in the dark version, so a note is the
+// brightest object of the page. A dark tint keeps its color and its rank.
+:root[data-theme="islands-dark"] .alert {
+  background-color: color-mix(in oklab, var(--alert-color, var(--color-base-content)) 18%, var(--color-base-100));
+  color: var(--color-base-content);
+}
+
+// ── The library page ─────────────────────────────────────────────────────────
+// The same frame as the editor: a title bar, and one island with the list. The
+// island scrolls, and the page does not.
+:root[data-theme^="islands"] #projects-view {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  background-color: var(--gx-frame);
+  font-size: 13px;
+
+  > .navbar {
+    flex: none;
+    min-height: 44px;
+    padding: 0 12px 0 16px;
+    background: none;
+
+    > div {
+      margin: 0;
+    }
+
+    img {
+      width: 18px;
+      height: 18px;
+    }
+
+    span {
+      font-size: 13px;
+    }
+
+    .btn {
+      width: 28px;
+      height: 28px;
+      min-height: 28px;
+      padding: 0;
+      border-color: transparent;
+      background: none;
+      box-shadow: none;
+      font-size: 15px;
+      color: var(--gx-muted);
+
+      &:hover, &:focus-visible {
+        background-color: var(--gx-frame-hover);
+        color: var(--color-base-content);
+      }
+    }
+  }
+
+  #projects-body {
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0 var(--gx-gap) var(--gx-gap);
+    padding: 0;
+    overflow-y: auto;
+    @include island;
+
+    // ---- The bar of the list ----
+    // It stays at the top of the island when the list scrolls.
+    > .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      min-height: 52px;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--gx-field-hover);
+      border-radius: var(--radius-box) var(--radius-box) 0 0;
+      background-color: var(--color-base-100);
+    }
+
+    .tabs {
+      display: inline-flex;
+      height: auto;
+      @include track;
+
+      .tab {
+        padding: 0 12px;
+        gap: 7px;
+        @include track-buttons;
+
+        &, &:hover {
+          height: 28px;
+          font-size: 13px;
+        }
+
+        // daisyUI draws the line under a tab here.
+        &::before {
+          content: none;
+        }
+
+        &.tab-active {
+          @include tile-on;
+        }
+      }
+    }
+
+    > .navbar {
+      label.input {
+        flex: 0 0 13rem;
+        padding: 0 10px;
+        font-size: 13px;
+        @include field(30px);
+
+        &:focus-within {
+          @include field-in-use;
+          @include focus-ring;
+        }
+
+        .bi-search {
+          color: var(--gx-muted);
+        }
+      }
+
+      .select {
+        flex: none;
+        width: auto;
+        padding: 0 10px;
+        font-size: 13px;
+        @include field(30px);
+        @include select-arrow;
+      }
+
+      .filter {
+        display: inline-flex;
+        @include filter-track(26px, 10px);
+      }
+
+      .join:not(#create-diagram) {
+        display: inline-flex;
+        @include track;
+
+        .btn {
+          @include track-buttons;
+
+          & {
+            width: 28px;
+            height: 26px;
+          }
+        }
+
+        .btn-active {
+          @include tile-on;
+        }
+      }
+    }
+
+    // A narrow window has no place for one row: the tabs and the blue button stay in
+    // the first row, and the controls of the list go to the second row.
+    @media (max-width: 68rem) {
+      > .navbar {
+        flex-wrap: wrap;
+
+        > :last-child {
+          display: contents;
+        }
+
+        #create-diagram {
+          order: 1;
+        }
+
+        > :last-child > :not(#create-diagram) {
+          order: 2;
+          flex: 1 1 100%;
+          flex-wrap: wrap;
+          justify-content: flex-start;
+        }
+      }
+    }
+
+    // On a phone, the bar scrolls with the list.
+    @media (max-width: 40rem) {
+      > .navbar {
+        position: static;
+        padding: 10px 12px;
+
+        label.input {
+          flex: 1 1 100%;
+        }
+      }
+    }
+
+    // The arrow is a part of the button, with a thin line between the two.
+    #create-diagram .dropdown {
+      border: 0;
+    }
+
+    #create-diagram .btn {
+      height: 30px;
+      min-height: 30px;
+      border: 0;
+      box-shadow: none;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    #create-diagram #create-diagram-menu {
+      margin: 0;
+      border-radius: 0 var(--radius-field) var(--radius-field) 0;
+      box-shadow: inset 1px 0 0 color-mix(in oklab, currentcolor 30%, transparent);
+      font-size: 10px;
+    }
+
+    // ---- The grids ----
+    #projects-grid {
+      padding: 20px;
+      gap: 28px 20px;
+      grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+
+      // The band under the pointer joins the name and the button at the end of a row,
+      // so a row can have the full width.
+      &.list-mode {
+        gap: 0;
+        max-width: none;
+        padding: 8px 12px;
+      }
+    }
+
+    #boards-grid {
+      margin: 0;
+      padding: 20px;
+      border-top: 1px solid var(--gx-field-hover);
+    }
+
+    #examples-grid {
+      gap: 28px;
+      padding: 20px;
+    }
+
+    #boards-grid > .grid,
+    #examples-grid .grid {
+      gap: 20px;
+      grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    }
+
+    // The title of a group of cards.
+    #boards-grid h1,
+    #examples-grid h2 {
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 600;
+
+      > .font-normal {
+        color: var(--gx-muted);
+      }
+    }
+
+    #boards-grid h1 {
+      margin: 0;
+    }
+
+    #new-board {
+      height: 26px;
+      min-height: 26px;
+      padding: 0 8px;
+      border-color: transparent;
+      background-color: var(--gx-field);
+      box-shadow: none;
+      font-weight: 500;
+
+      &:hover {
+        background-color: var(--gx-field-hover);
+      }
+    }
+
+    // ---- A card ----
+    // The preview is a small canvas with a thin edge. The text under it has no box.
+    #projects-grid .project-card,
+    #examples-grid .example-card {
+      max-width: none;
+      border: 0;
+      background: none;
+      box-shadow: none;
+
+      figure {
+        border-radius: 8px;
+        background-color: var(--gx-canvas-bg);
+        background-image: var(--gx-canvas-img);
+        background-size: var(--gx-canvas-size);
+        box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.1);
+        transition: box-shadow 120ms;
+
+        > div {
+          padding: 10px;
+          background: none;
+        }
+
+        // The preview has the pattern, so the drawing on it has none.
+        svg {
+          background: none;
+        }
+      }
+
+      &:hover figure {
+        box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.22), 0 4px 12px -4px rgb(var(--gx-shade-rgb) / 0.2);
+      }
+
+      &:focus-within figure {
+        box-shadow: 0 0 0 2px var(--color-primary);
+      }
+
+      .card-badges {
+        gap: 4px;
+      }
+
+      .badge {
+        height: 18px;
+        padding: 0 6px;
+        border: 0;
+        border-radius: 4px;
+        background-color: var(--gx-field);
+        font-size: 11px;
+        color: var(--gx-muted);
+      }
+    }
+
+    #projects-grid .project-card {
+      figure > div {
+        height: 11.5rem;
+      }
+
+      // The name and the kind are on one line. A long name takes a second line, and
+      // the kind keeps its place.
+      .card-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 8px;
+        padding: 9px 2px 0;
+
+        > :first-child {
+          min-width: 0;
+        }
+
+        // The dates.
+        > :last-child {
+          grid-column: 1 / -1;
+          flex-flow: row wrap;
+          gap: 0 14px;
+          font-size: 11.5px;
+          color: var(--gx-muted);
+
+          span {
+            display: none;
+          }
+        }
+      }
+
+      .card-title {
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      // The remove button is on the preview, and it shows when the card is in use.
+      .card-body > :first-child > .shrink-0 {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        opacity: 0;
+        transition: opacity 120ms;
+
+        .gx-icon-btn {
+          width: 28px;
+          height: 28px;
+          background-color: var(--gx-tile);
+          box-shadow: var(--gx-tile-shadow);
+          font-size: 14px;
+
+          &:hover {
+            background-color: color-mix(in oklab, var(--color-error) 12%, var(--gx-tile));
+          }
+        }
+      }
+
+      &:hover .card-body > :first-child > .shrink-0,
+      &:focus-within .card-body > :first-child > .shrink-0 {
+        opacity: 1;
+      }
+
+      // A touch screen has no pointer over a card, so the button always shows.
+      @media (hover: none) {
+        .card-body > :first-child > .shrink-0 {
+          opacity: 1;
+        }
+      }
+    }
+
+    #examples-grid .example-card {
+      figure > div {
+        height: 9rem;
+      }
+
+      .card-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 8px;
+        padding: 9px 2px 0;
+        text-align: left;
+      }
+
+      h3 {
+        font-size: 13px;
+        line-height: 1.4;
+        text-align: left;
+      }
+    }
+
+    // ---- A row of the list ----
+    #projects-grid .project-row {
+      padding: 7px 8px;
+      border: 0;
+      border-radius: var(--radius-field);
+      background: none;
+      box-shadow: none;
+
+      &:hover {
+        background-color: var(--gx-field);
+      }
+
+      // The line between two rows.
+      & + .project-row {
+        background-image: linear-gradient(var(--gx-field-hover) 0 0);
+        background-position: center top;
+        background-size: calc(100% - 16px) 1px;
+        background-repeat: no-repeat;
+      }
+
+      .row-thumb {
+        width: 64px;
+        height: 40px;
+        border-radius: 5px;
+        background-color: var(--gx-canvas-bg);
+        box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.1);
+
+        svg {
+          background: none;
+        }
+      }
+
+      .badge {
+        height: 18px;
+        padding: 0 6px;
+        border: 0;
+        border-radius: 4px;
+        background-color: var(--gx-field-hover);
+        font-size: 11px;
+        color: var(--gx-muted);
+      }
+
+      &:hover .badge {
+        color: var(--color-base-content);
+      }
+
+      .row-date {
+        font-size: 12px;
+        color: var(--gx-muted);
+      }
+    }
+
+    #boards-grid .board-card {
+      max-width: none;
+      border: 0;
+      border-radius: 8px;
+      box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.1);
+
+      &:hover {
+        box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.22), 0 4px 12px -4px rgb(var(--gx-shade-rgb) / 0.2);
+      }
+
+      .card-body {
+        padding: 10px 12px;
+      }
+
+      .bi-easel {
+        color: var(--gx-muted);
+      }
+    }
+  }
+}
+
+// ── The page of a board ──────────────────────────────────────────────────────
+:root[data-theme^="islands"] #board-view {
+  background-color: var(--gx-frame);
+  font-size: 13px;
+
+  .board-bar {
+    min-height: 44px;
+    padding: 0 12px;
+    gap: 4px;
+    border: 0;
+
+    .board-name {
+      margin-left: 6px;
+      font-weight: 600;
+    }
+
+    .btn {
+      height: 28px;
+      min-height: 28px;
+      padding: 0 8px;
+      border-color: transparent;
+      background: none;
+      box-shadow: none;
+      font-size: 13px;
+      font-weight: 500;
+
+      &:hover, &:focus-visible {
+        background-color: var(--gx-frame-hover);
+      }
+    }
+  }
+
+  .board-canvas {
+    margin: 0 var(--gx-gap) var(--gx-gap);
+    border-radius: var(--radius-box);
+    box-shadow: var(--gx-island-shadow);
+
+    .board-message {
+      border: 0;
+      background-color: var(--gx-float);
+      font-size: 13px;
+      color: var(--gx-muted);
+      box-shadow: var(--gx-float-shadow);
+    }
+  }
+
+  .board-item {
+    border-color: transparent;
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.1), 0 2px 6px -2px rgb(var(--gx-shade-rgb) / 0.14);
+
+    &.selected {
+      border-color: var(--color-primary);
+    }
+
+    &.missing {
+      border-color: var(--color-warning);
+    }
+
+    .board-item-title {
+      border-color: var(--gx-field-hover);
+      border-radius: 7px 7px 0 0;
+      background-color: var(--color-base-100);
+      font-size: 12px;
+    }
+
+    .board-item-body svg {
+      border-radius: 0 0 7px 7px;
+      background-color: var(--gx-canvas-bg);
+    }
+  }
+}
+
+// ── The dialogs ──────────────────────────────────────────────────────────────
+// `:not(#_)` gives the rule the weight of an id: some rules of style.scss start
+// with the id of a dialog.
+:root[data-theme^="islands"] .modal:not(#_) {
+  background-color: var(--gx-dialog-backdrop);
+  font-size: 13px;
+
+  .modal-box {
+    padding: 18px 20px 20px;
+    border-radius: 12px;
+    background-color: var(--gx-float);
+    box-shadow: var(--gx-dialog-shadow);
+  }
+
+  // A question or one field: a small box.
+  .modal-box:not(.gx-preferences, .gx-help, :has(.gx-label-editor)) {
+    width: calc(100vw - 2rem);
+    max-width: 25rem;
+  }
+
+  h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+
+    // The heading of Preferences has the first focus, and it is not a control.
+    &:focus {
+      outline: none;
+    }
+  }
+
+  p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .input, .textarea {
+    padding: 0 10px;
+    font-size: 13px;
+    @include field(32px);
+
+    &:focus-within {
+      @include focus-ring;
+    }
+  }
+
+  .textarea {
+    height: auto;
+    padding: 8px 10px;
+  }
+
+  // ---- The label editor ----
+  .modal-box:has(.gx-label-editor) {
+    // One line for the format buttons.
+    width: min(38rem, calc(100vw - 2rem));
+  }
+
+  .gx-label-editor {
+    .tabs {
+      @include track;
+
+      .tab {
+        padding: 0 10px;
+        @include track-buttons;
+
+        &.tab-active {
+          @include tile-on;
+        }
+      }
+    }
+
+    .gx-label-format-toolbar {
+      padding: 4px 0;
+
+      .select, .input {
+        padding: 0 8px;
+        font-size: 12px;
+        @include field;
+      }
+
+      .select {
+        margin-right: 4px;
+        @include select-arrow;
+      }
+    }
+
+    .gx-label-source, .gx-label-formatted-box, .gx-label-preview {
+      border-radius: var(--radius-field);
+    }
+
+    .gx-label-hint, .gx-label-preview-caption {
+      font-size: 11.5px;
+      color: var(--gx-muted);
+    }
+  }
+
+  // The buttons have one height. The blue one or the red one is the answer, and
+  // the others are gray.
+  .modal-action {
+    margin-top: 18px;
+
+    form > div {
+      margin: 0;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 30px;
+      min-height: 30px;
+      padding: 0 14px;
+      border-color: transparent;
+      border-radius: var(--radius-field);
+      box-shadow: none;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .btn-ghost, .btn-soft {
+      background-color: var(--gx-field);
+
+      &:hover {
+        background-color: var(--gx-field-hover);
+      }
+    }
+  }
+
+  // ---- Preferences ----
+  // The rows are in two gray groups, with a line between the rows.
+  .gx-preferences {
+    width: calc(100vw - 2rem);
+    min-width: 0;
+    max-width: 31rem;
+  }
+
+  .gx-preference-group {
+    margin: 0 0 12px;
+    border-radius: 8px;
+    background-color: var(--gx-field);
+
+    > * {
+      min-height: 44px;
+      margin: 0;
+      padding: 6px 12px;
+
+      + * {
+        border-top: 1px solid var(--color-base-300);
+      }
+    }
+
+    .text-sm {
+      font-size: 13px;
+    }
+
+    .text-xs {
+      font-size: 11.5px;
+      color: var(--gx-muted);
+    }
+
+    > .flex > .dropdown > .btn {
+      height: 28px;
+      min-height: 28px;
+      padding: 0 10px;
+      border: 0;
+      background-color: var(--gx-tile);
+      box-shadow: var(--gx-tile-shadow);
+      font-size: 13px;
+
+      .bi-chevron-down {
+        font-size: 9px;
+        opacity: 0.55;
+      }
+    }
+
+    // The tiles go to a second line in a narrow window.
+    > .flex > [role="group"] {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .gx-canvas-swatch {
+      width: 34px;
+      height: 26px;
+      border-color: rgb(var(--gx-edge-rgb) / 0.16);
+
+      &:hover {
+        transform: none;
+        border-color: rgb(var(--gx-edge-rgb) / 0.36);
+      }
+    }
+  }
+
+  // ---- The keyboard shortcuts, and the box "About" ----
+  // The tables scroll, and the button stays in its place.
+  .gx-help {
+    display: flex;
+    flex-direction: column;
+    width: calc(100vw - 2rem);
+    max-width: 38rem;
+    max-height: min(44rem, calc(100dvh - 4rem));
+    padding: 18px 0 16px;
+    overflow: hidden;
+
+    > :first-child {
+      flex: 0 1 auto;
+      min-height: 0;
+      padding: 0 20px;
+      overflow-y: auto;
+    }
+
+    > .modal-action {
+      flex: none;
+      margin: 0;
+      padding: 14px 20px 0;
+      border-top: 1px solid var(--gx-field-hover);
+    }
+
+    h3 {
+      margin-bottom: 4px;
+    }
+
+    .table {
+      font-size: 13px;
+
+      th {
+        padding: 6px 0;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--gx-muted);
+      }
+
+      td {
+        padding: 6px 0;
+        vertical-align: middle;
+      }
+
+      :is(th, td):first-child {
+        width: 34%;
+        padding-right: 16px;
+      }
+
+      tr {
+        border-color: var(--gx-field-hover);
+      }
+    }
+
+    .kbd {
+      @include key;
+    }
+  }
+
+  .gx-about {
+    h3 {
+      margin: 0;
+      color: var(--color-base-content);
+    }
+
+    td {
+      padding: 3px 0;
+      font-size: 13px;
+      color: var(--color-base-content);
+
+      &:first-child {
+        width: 8rem;
+        font-weight: 400;
+        color: var(--gx-muted);
+      }
+    }
+
+    p {
+      font-size: 12px;
+      color: var(--gx-muted);
+    }
+  }
+}

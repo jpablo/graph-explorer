@@ -209,7 +209,7 @@ def Menu[A](
 def popupCardMenuButton(row: InputAttribute, rowOption: RowOption) =
   div(
     cls := "p-1",
-    cls("bg-base-200") <-- row.isSelected(rowOption),
+    cls("gx-option-on bg-base-200") <-- row.isSelected(rowOption),
     rowOption.title.fold(title := rowOption.name)(t => title <-- t),
     dataAttr("gx-option") := rowOption.value.toString,
     rowOption.elem.fold(span(rowOption.name))(elem => elem()),
@@ -307,11 +307,20 @@ def DropdownWithCurrentValue(row: InputAttribute, dir: MenuDirection, cardClass:
                   }
                 )
               )
-            case None => child <-- row.selectedOption
+            case None => child <-- row.selectedOption,
+          TriggerName(row)
         ),
         PopupCard(row, row.options, cardClass)
       )
   )
+
+/** The name of the current value in the trigger of a row, beside its picture.
+  *
+  * Only a theme whose fields are wide enough shows it (`islands`). The other themes hide it (`.gx-trigger-name` in
+  * style.scss), and the trigger stays an icon.
+  */
+private def TriggerName(row: InputAttribute): Modifier.Base =
+  child.maybe <-- row.selectedName.distinct.map(_.map(name => span(cls := "gx-trigger-name", title := name, name)))
 
 def DropdownForRow(row: InputAttribute) =
   Dropdown(
@@ -334,7 +343,7 @@ def DropdownForRow(row: InputAttribute) =
         )
       )),
     onClickHandler = _ --> (attrValue => row.inputVar.set(attrValue)),
-    icon = child <-- row.selectedOption,
+    icon = Seq[Modifier.Base](child <-- row.selectedOption, TriggerName(row)),
     menuCls = "items-center",
     optionKey = Some(_.toString)
   ).amend(cls := "dropdown-center")

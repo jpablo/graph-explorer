@@ -182,7 +182,7 @@ def CommandsPanel(views: Signal[DiagramView], isMac: Boolean): Div =
 
     // Dropdown content
     div(
-      cls := "dropdown-content bg-base-100 rounded-box z-1 shadow-lg border-4 border-base-100",
+      cls := "gx-command-list dropdown-content bg-base-100 rounded-box z-1 shadow-lg border-4 border-base-100",
       cls := MenuSize.panel,
       ul(
         tabIndex := 0,

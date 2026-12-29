@@ -525,6 +525,13 @@ svg {
   --range-thumb-size: calc(var(--size-selector, 0.25rem) * 3);
 }
 
+// The name of the current value in the trigger of a row (TriggerName, Inputs.scala).
+// The trigger is an icon in most themes. A theme with wide fields shows the name
+// (theme-islands.scss).
+.gx-trigger-name {
+  display: none;
+}
+
 .no-outline:focus, .no-outline:focus-within {
   @apply outline-0 border-1 border-base-300;
 }

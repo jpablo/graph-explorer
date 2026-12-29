@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import com.raquo.laminar.api.L.*
-import com.raquo.laminar.nodes.ReactiveSvgElement
+import com.raquo.laminar.nodes.ReactiveElement
 import org.jpablo.graphexplorer.viewer.color.{CssColor, DarkRemap, Oklab, Srgb}
 import org.scalajs.dom
 
@@ -19,6 +19,10 @@ import scala.scalajs.js
   * theme does not change the colors of the first theme. [[paint]] with `None`
   * puts the original values back. An export uses [[lightCopy]], so an exported
   * SVG has the original colors.
+  *
+  * Each place that shows a diagram uses [[follow]] or [[followDrawing]]: the
+  * canvas of the editor, the previews of the library page, and the items of a
+  * board. Thus a preview has the same colors as the canvas.
   */
 object DiagramColors:
 
@@ -312,18 +316,27 @@ object DiagramColors:
   /** Keep the colors of `svg` in step with the theme of the page and with the
     * setting. The theme is the `data-theme` attribute of the document.
     */
-  def follow(svg: dom.svg.SVG, enabled: Signal[Boolean]): Modifier[ReactiveSvgElement[dom.svg.SVG]] =
+  def follow(svg: dom.svg.SVG, enabled: Signal[Boolean]): Modifier[ReactiveElement.Base] =
+    followDrawing(Signal.fromValue(Some(svg)), enabled)
+
+  /** As [[follow]], for an element that shows one drawing after another (an
+    * item of a board). `drawing` is the drawing of now, and `None` before the
+    * first render.
+    */
+  def followDrawing(drawing: Signal[Option[dom.svg.SVG]], enabled: Signal[Boolean]): Modifier[ReactiveElement.Base] =
     val themeChanges = Var(0)
     val observer     = new dom.MutationObserver((_, _) => themeChanges.update(_ + 1))
     val options      = new dom.MutationObserverInit:
       attributes = true
       attributeFilter = js.Array("data-theme")
-    Seq(
+    Seq[Modifier[ReactiveElement.Base]](
       onMountUnmountCallback(
         mount = _ => observer.observe(dom.document.documentElement, options),
         unmount = _ => observer.disconnect()
       ),
-      enabled.combineWith(themeChanges.signal) --> { (on, _) =>
-        paint(svg, if on then themeRemap() else None)
+      drawing.combineWith(enabled, themeChanges.signal) --> { (shown, on, _) =>
+        val remap = if on then themeRemap() else None
+        // A drawing with its original colors needs no work on a light theme.
+        shown.filter(svg => remap.isDefined || svg.hasAttribute(DarkAttr)).foreach(paint(_, remap))
       }
     )

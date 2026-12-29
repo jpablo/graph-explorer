@@ -42,7 +42,8 @@ def TopLevelFrame(
     idAttr := "top-level",
     header,
     div(
-      cls := "flex flex-1 overflow-y-auto relative",
+      // `gx-panes` names the row of the panes for a theme (theme-islands.scss).
+      cls := "gx-panes flex flex-1 overflow-y-auto relative",
       leftPanel,
       body
     )
@@ -103,7 +104,7 @@ object DiagramParts:
       // the push-down/snap-back on every selection was genuinely annoying. Scoped
       // to the canvas area, so it never covers the library panel.
       canvas = div(
-        cls := "relative flex flex-1 min-w-0",
+        cls := "gx-canvas-pane relative flex flex-1 min-w-0",
         canvasArea,
         AttributesToolbar(state.displayTitle, commands, state),
         CanvasContainer(state, commands),

@@ -4,7 +4,7 @@
  * pastel; the curated set lives in ThemeSelect.daisyThemes and these two lists
  * must agree — a name here that is missing there is dead CSS, a name there that
  * is missing here selects but does not paint. The app-native themes
- * (workbench / drafting / signal) are declared below via `daisyui/theme` and
+ * (workbench / drafting / signal / islands / islands-dark) are declared below via `daisyui/theme` and
  * are not affected by this list. */
 @plugin "daisyui" {
     themes: light, dark, cupcake, nord, retro, night, synthwave;
@@ -131,6 +131,87 @@
     --size-selector: 0.25rem;
     --size-field: 0.25rem;
     --border: 2px;
+    --depth: 0;
+    --noise: 0;
+}
+
+/* Islands — each panel is a rounded block on one darker frame. The gaps between
+ * the blocks replace the lines. The chrome is neutral, and its one color is the
+ * blue of a selected element on the canvas (--gx-select), in a darker tone that
+ * has sufficient contrast for text. Thus blue has one meaning: the thing that is
+ * selected, or changed. The layout and the shape of the controls are in
+ * theme-islands.scss. The dark version is below it. */
+@plugin "daisyui/theme" {
+    name: "islands";
+    default: false;
+    prefersdark: false;
+    color-scheme: light;
+    --color-base-100: #ffffff;
+    --color-base-200: #f3f4f6;
+    --color-base-300: #dfe2e7;
+    --color-base-content: #1c2229;
+    --color-primary: #1f5fe0;
+    --color-primary-content: #ffffff;
+    --color-secondary: #56616e;
+    --color-secondary-content: #ffffff;
+    --color-accent: #8250b5;
+    --color-accent-content: #ffffff;
+    --color-neutral: #2a313a;
+    --color-neutral-content: #f3f4f6;
+    --color-info: #1f5fe0;
+    --color-info-content: #ffffff;
+    --color-success: #1d7a46;
+    --color-success-content: #ffffff;
+    --color-warning: #a85b00;
+    --color-warning-content: #ffffff;
+    --color-error: #c4312b;
+    --color-error-content: #ffffff;
+    --radius-selector: 0.375rem;
+    --radius-field: 0.375rem;
+    --radius-box: 0.625rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+/* Islands, dark version. It has the same rules in theme-islands.scss. The blocks
+ * are lighter than the frame, so base-200 (a field) and base-300 (a line) are
+ * lighter than base-100 (a block). The semantic colors are light, because the app
+ * uses them for text. The surface of a blue or a red button is darker, with white
+ * text (--gx-primary-fill, --gx-error-fill). */
+@plugin "daisyui/theme" {
+    name: "islands-dark";
+    default: false;
+    prefersdark: false;
+    color-scheme: dark;
+    --color-base-100: #1b1e23;
+    --color-base-200: #2a2e34;
+    --color-base-300: #3a4049;
+    --color-base-content: #e3e7ed;
+    --color-primary: #7ea9ff;
+    --color-primary-content: #10141a;
+    --color-secondary: #a3afbd;
+    --color-secondary-content: #10141a;
+    --color-accent: #bd9bec;
+    --color-accent-content: #10141a;
+    --color-neutral: #434a55;
+    --color-neutral-content: #e3e7ed;
+    --color-info: #7ea9ff;
+    --color-info-content: #10141a;
+    --color-success: #63c78f;
+    --color-success-content: #10141a;
+    --color-warning: #e2a84e;
+    --color-warning-content: #10141a;
+    --color-error: #f3918a;
+    --color-error-content: #10141a;
+    --radius-selector: 0.375rem;
+    --radius-field: 0.375rem;
+    --radius-box: 0.625rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
     --depth: 0;
     --noise: 0;
 }
