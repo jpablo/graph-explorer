@@ -2258,17 +2258,23 @@ object Spline:
     val nodeIx = g.nodes.iterator.map(_.id).zipWithIndex.toMap
     // Coord.yInfo bakes the translate_drawing shift (and a bottom root label
     // pad) into the rank y. dot routes before that shift, and htrack rounds
-    // its result, so the router gets the rank y of the C frame (rawYOf).
-    // `dy` takes the result back to the frame of the port.
+    // its result, so the router gets the rank y of the C frame (rawYOf). The
+    // clip runs in that frame too: arrowOrthoClip compares two y with `==`, and
+    // the way to the node center and back rounds as in C only there (313j).
+    // `dy` takes the clipped spline back to the frame of the port.
     val yi = Coord.yInfo(g)
     val rankOfN = yi.ranks
     def rawY(id: String, cy: Double): Double =
       rankOfN.get(id).flatMap(yi.rawYOf.get).getOrElse(cy)
     val dy = orthoFrameDy(g)
+    def cCenterOf(id: String): XY =
+      val c = centerOf(id)
+      XY(c.x, rawY(id, c.y))
+    def toPortFrame(p: XY): XY = XY(p.x, p.y - dy)
     val nodes = g.nodes.map { n =>
-      val c  = centerOf(n.id)
+      val c  = cCenterOf(n.id)
       val sz = NodeSize.layoutSize(n, g)
-      Ortho.Node(c.x, rawY(n.id, c.y), sz.map(_.widthPt.value).getOrElse(0.0), sz.map(_.heightPt.value).getOrElse(0.0))
+      Ortho.Node(c.x, c.y, sz.map(_.widthPt.value).getOrElse(0.0), sz.map(_.heightPt.value).getOrElse(0.0))
     }
     // agfstout order (cgraph agedgeseqcmpf): the out-edges of each node by
     // the sequence of the head node, then by the edge sequence
@@ -2288,11 +2294,12 @@ object Spline:
         val i  = order(k)
         val e  = g.edges(i)
         val (tp, hp) = endPorts(i)
-        out(i) = clipInstall(g, pts.map(p => XY(p.x, p.y - dy)), e, byId, centerOf,
+        val sp = clipInstall(g, pts.map(p => XY(p.x, p.y)), e, byId, cCenterOf,
           tailClip = tp.forall(_.clip), headClip = hp.forall(_.clip),
           tailBp = tp.filter(_.defined).flatMap(_.bp),
           headBp = hp.filter(_.defined).flatMap(_.bp),
           ortho = true, oppE = Concentrate.opposite(g, i))
+        out(i) = sp.copy(pts = sp.pts.map(toPortFrame), ep = sp.ep.map(toPortFrame), sp = sp.sp.map(toPortFrame))
       }
     }
     out.toMap
@@ -3235,6 +3242,7 @@ object Spline:
     // symmetric poly ⇒ scalex=scaley=1 ⇒ inside ⇔ hypot(P.x/URx,P.y/URy)<1;
     // for a box-family shape (poly_inside on the rectangle) it's the plain
     // axis-aligned bound |px|<URx ∧ |py|<URy.
+    // As in gv, the query point is relative to the node center (`atNode`).
     def insideFn(id: String): Option[XY => Boolean] =
       byId.get(id).flatMap { n =>
         val shapeName = n.attrs.get("shape").getOrElse("")
@@ -3250,7 +3258,6 @@ object Spline:
         NodeSize.polyDescOf(n).filter(d => Polygon.descOf(shapeName).isDefined || !d.isBox) match
           case Some(_) =>
             NodeSize.polygon(n, g).map { poly =>
-              val cen = centerOf(id)
               val rd  = Rank.rankdir(g)
               val ol  = poly.outline
               val m   = ol.length
@@ -3269,7 +3276,7 @@ object Spline:
                 // ring is stored in the final orientation. Identity for TB;
                 // load-bearing for LR/RL/BT with a non-symmetric polygon
                 // (rotated invtriangle, 168).
-                val (px, py) = PortAnchor.ccwrot((p.x - cen.x) * sx, p.y - cen.y, rd)
+                val (px, py) = PortAnchor.ccwrot(p.x * sx, p.y, rd)
                 if math.abs(px) > boxURx || math.abs(py) > boxURy then false
                 else
                   var i  = last % m
@@ -3301,7 +3308,6 @@ object Spline:
               bpInsideFn(id, (root.llx, root.lly, root.urx, root.ury)))
           case None =>
             NodeSize.layoutSize(n, g).map { sz =>
-              val cen = centerOf(id)
               // plaintext/none/plain are box shapes (sides=4) with NO border
               // ⇒ box clip using the node size directly (peripheries=0, no
               // penwidth inflation). Other box-family shapes add penwidth.
@@ -3330,7 +3336,7 @@ object Spline:
               // against their FIELD-TREE root box (the case above).
               val boxLike = !ellipse
               (p: XY) =>
-                var px = (p.x - cen.x) * sx; var py = p.y - cen.y
+                var px = p.x * sx; var py = p.y
                 // poly_inside's normalizing scale (shapes.c:2472): scalex =
                 // n_width / xsize, applied to the query — with a ZERO-size
                 // axis the division is SKIPPED and scalex stays 0, collapsing
@@ -3350,11 +3356,17 @@ object Spline:
             }
       }
 
-    def shapeClip0(seg: Int, inside: XY => Boolean, leftInside: Boolean): Unit =
-      val w = Array(ps(seg), ps(seg + 1), ps(seg + 2), ps(seg + 3))
+    /** A page point, relative to the center of a node. */
+    def atNode(p: XY, center: XY): XY = XY(p.x - center.x, p.y - center.y)
+
+    /** shape_clip0 (splines.c:161): the cut runs in the coordinates of the
+      * node. In page coordinates, the last bit of a point can differ, and it
+      * decides when a cut falls exactly on the outline (473). */
+    def shapeClip0(seg: Int, center: XY, inside: XY => Boolean, leftInside: Boolean): Unit =
+      val w = Array.tabulate(4)(k => atNode(ps(seg + k), center))
       bezierClip(w, leftInside, inside)
       var k = 0
-      while k < 4 do { ps(seg + k) = w(k); k += 1 }
+      while k < 4 do { ps(seg + k) = XY(w(k).x + center.x, w(k).y + center.y); k += 1 }
 
     def approxEq(a: XY, b: XY): Boolean =
       math.abs(a.x - b.x) < 0.001 && math.abs(a.y - b.y) < 0.001
@@ -3365,7 +3377,6 @@ object Spline:
     // poly_inside with a bp (shapes.c:2419, an HTML cell port of a polygon
     // shape) tests the plain box: no penwidth extension.
     def bpInsideFn(id: String, bp: (Double, Double, Double, Double)): XY => Boolean =
-      val cen = centerOf(id)
       val rd  = Rank.rankdir(g)
       val isRecord = byId.get(id).exists(n =>
         Set("record", "mrecord").contains(n.attrs.get("shape").getOrElse("").toLowerCase))
@@ -3375,7 +3386,7 @@ object Spline:
           .map(math.max(0.0, _)).getOrElse(NodePenwidth) / 2.0
       val (bllx, blly, burx, bury) = bp
       (p: XY) =>
-        val (tx, ty) = PortAnchor.ccwrot(p.x - cen.x, p.y - cen.y, rd)
+        val (tx, ty) = PortAnchor.ccwrot(p.x, p.y, rd)
         bllx - pw <= tx && tx <= burx + pw && blly - pw <= ty && ty <= bury + pw
 
     // index-0 end of the working list: the orig tail normally, the orig HEAD
@@ -3393,22 +3404,24 @@ object Spline:
     // port point IS the endpoint; cf. beginpath `ED_*_port.clip = false`).
     var start = 0
     if tailClip && !noStartClip then tailBp.map(bp => Some(bpInsideFn(startNodeId, bp))).getOrElse(insideFn(startNodeId)).foreach { ins =>
+      val center = centerOf(startNodeId)
       var s = 0
       var stop = false
       while !stop && s < pn - 4 do
-        if !ins(ps(s + 3)) then stop = true else s += 3
+        if !ins(atNode(ps(s + 3), center)) then stop = true else s += 3
       start = s
-      shapeClip0(start, ins, true)
+      shapeClip0(start, center, ins, true)
     }
     // head node clip — likewise skipped for a clip=false port.
     var end = pn - 4
     if headClip && !noEndClip then headBp.map(bp => Some(bpInsideFn(endNodeId, bp))).getOrElse(insideFn(endNodeId)).foreach { ins =>
+      val center = centerOf(endNodeId)
       var en = pn - 4
       var stop = false
       while !stop && en > 0 do
-        if !ins(ps(en)) then stop = true else en -= 3
+        if !ins(atNode(ps(en), center)) then stop = true else en -= 3
       end = en
-      shapeClip0(end, ins, false)
+      shapeClip0(end, center, ins, false)
     }
     while start < pn - 4 && approxEq(ps(start), ps(start + 3)) do start += 3
     while end > 0 && approxEq(ps(end), ps(end + 3)) do end -= 3

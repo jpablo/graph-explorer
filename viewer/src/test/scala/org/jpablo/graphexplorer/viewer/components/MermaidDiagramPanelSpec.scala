@@ -126,3 +126,19 @@ class MermaidDiagramPanelSpec extends FunSuite with TestHelpers with LoggedCheck
     withPanel("---\ntitle: \"C:\\\\logs\"\n---\n" + source): p =>
       def drawn = p.find(".gx-title-shown").toList.flatMap(_.querySelectorAll("svg text").toList).map(_.textContent.trim)
       Waits.settle(drawn.nonEmpty).map(_ => same(drawn, List("C:\\logs"), "the drawing of the title"))
+
+  // Mermaid draws the title as plain text, and the canvas shows the tag.
+  test("the Title row draws a tag of the title as text"):
+    withPanel("---\ntitle: \"C:\\\\new<br/>x\"\n---\n" + source): p =>
+      def drawn = p.find(".gx-title-shown").toList.flatMap(_.querySelectorAll("svg text").toList).map(_.textContent.trim)
+      Waits.settle(drawn.nonEmpty).map(_ => same(drawn, List("C:\\new<br/>x"), "the drawing of the title"))
+
+  // The heading of the panel reads the label of the graph, where `\n` is a line break.
+  test("the heading of the panel shows a backslash of the title as text"):
+    withPanel("---\ntitle: \"C:\\\\new\"\n---\n" + source): p =>
+      Future(same(p.find(".gx-identity-id").map(_.textContent), Some("C:\\new"), "the heading"))
+
+  // Mermaid draws the title as plain text, and the canvas shows the tag.
+  test("the heading of the panel shows a tag of the title as text"):
+    withPanel("---\ntitle: \"C:\\\\new<br/>x\"\n---\n" + source): p =>
+      Future(same(p.find(".gx-identity-id").map(_.textContent), Some("C:\\new<br/>x"), "the heading"))

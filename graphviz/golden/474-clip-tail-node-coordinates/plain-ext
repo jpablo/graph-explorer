@@ -1,0 +1,12 @@
+graph 1 2.0556 6.4384
+node b 1.375 2.0735 0.75 1.1471 "x\ny\nz" solid ellipse black lightgrey
+node c 1.6806 5.9962 0.75 0.88442 "b\nb" solid octagon black lightgrey
+node d 0.375 0.25 0.75 0.5 d solid plaintext black lightgrey
+node e 1.6806 4.1005 0.75 0.90691 "b\nb" solid septagon black lightgrey
+node a 1.375 0.25 0.75 0.5 a solid ellipse black lightgrey
+edge b:se e 4 1.694 1.7684 2.222 1.2404 1.9776 2.6955 1.803 3.5365 solid black
+edge d a 4 0.75 0.42578 0.80793 0.43664 0.86587 0.43995 0.9238 0.43571 solid black
+edge d a 4 0.75 0.074219 0.80793 0.063356 0.86587 0.060045 0.9238 0.064286 solid black
+edge e c 4 1.6806 4.72 1.6806 4.9361 1.6806 5.1791 1.6806 5.3937 solid black
+edge a b 4 1.375 0.66572 1.375 0.86384 1.375 1.1089 1.375 1.3381 solid black
+stop

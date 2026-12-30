@@ -1,8 +1,15 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
-import munit.FunSuite
+import munit.ScalaCheckSuite
+import org.scalacheck.{Arbitrary, Gen}
+import org.scalacheck.Prop.forAll
 
-class MermaidLabelTextSpec extends FunSuite:
+class MermaidLabelTextSpec extends ScalaCheckSuite:
+
+  /** A text with many backslashes, line breaks and `<br/>` tags, or any text. */
+  private val genTitle: Gen[String] =
+    val piece = Gen.oneOf("\\", "\n", "\r", "n", "l", "r", "N", "\"", " ", "<br/>", "<BR>")
+    Gen.oneOf(Gen.listOf(piece).map(_.mkString), Arbitrary.arbitrary[String])
 
   // Stored form is DOT-escaped: the 2-char sequence \n is a line break, \\ a literal backslash.
 
@@ -31,6 +38,24 @@ class MermaidLabelTextSpec extends FunSuite:
   test("toStored and fromStored are inverses on stored labels"):
     for stored <- List("a\\nb", "a\\\\nb", "plain", "x\\ny\\\\z", "\\n") do
       assertEquals(MermaidLabelText.toStored(MermaidLabelText.fromStored(stored)), stored, s"stored: $stored")
+
+  // The title has its own pair of functions, because Mermaid draws the title as plain text.
+
+  property("titleFromStored is the inverse of titleToStored, for each text"):
+    forAll(genTitle): title =>
+      assertEquals(MermaidLabelText.titleFromStored(MermaidLabelText.titleToStored(title)), title)
+
+  test("titleToStored writes a backslash as `\\\\` and a line break as `\\n`"):
+    assertEquals(MermaidLabelText.titleToStored("C:\\logs\nb"), "C:\\\\logs\\nb")
+
+  test("titleToStored keeps `<br/>`, because it is text in a title"):
+    assertEquals(MermaidLabelText.titleToStored("a<br/>b"), "a<br/>b")
+
+  test("titleFromStored gives a real line break for `\\n`, `\\l` and `\\r`"):
+    assertEquals(MermaidLabelText.titleFromStored("a\\nb\\lc\\rd"), "a\nb\nc\nd")
+
+  test("titleFromStored keeps an unknown pair, and a backslash at the end"):
+    assertEquals(MermaidLabelText.titleFromStored("a\\Nb\\"), "a\\Nb\\")
 
   // Real Mermaid changes `#name;` into `ﬂ°name¶ß` and `#123;` into `ﬂ°°123¶ß`
   // before it parses (`encodeEntities`), and the parser results keep that code.

@@ -159,7 +159,7 @@ object ViewerGraphElements:
     val styleForElement =
       if elementHasExplicitStyle then
         // Use effective (element + defaults) to simulate inheritance when emitting DOT.
-        // If no tokens result but the element had explicit style sub-attributes, emit an explicit reset: style="".
+        // With no token of the parts, the text is empty here. Then `addStyle` writes the tokens with no part, or `solid`.
         effectiveSubAttr.toStyleStrings.orElse(keptStyle(expandedAttrs)).orElse(Some(""))
       else None
 
@@ -170,9 +170,10 @@ object ViewerGraphElements:
 
   /** The style to print for an element with style parts but no token to print, or None.
     *
-    * The reader reads `style=""` as no style. Under a notation, an element with no style gets the style of its look,
-    * so a style with only default parts must stay a style after a save and a load (ADR 0006). For an element with a
-    * `kind`, the printer thus writes the default border, `solid`.
+    * Under a notation, an element with no style gets the style of its look, so a style with only default parts must stay
+    * a style after a save and a load (ADR 0006). For an element with a `kind`, the printer thus writes the default
+    * border, `solid`. It writes `solid` also before a token that has no part, for example `solid,tapered`. For a node or
+    * an arrow with no `kind`, [[addStyle]] writes `solid` only when the text has no other token.
     */
   private def keptStyle(expandedAttrs: Attributes): Option[String] =
     Option.when(hasKind(expandedAttrs))(BorderStyle.default.toString)
@@ -186,6 +187,9 @@ object ViewerGraphElements:
     *   - With the style `styleOpt` of the parts, the `style` attribute gets that style and then each token of the old
     *     `style` attribute that has no part, for example `tapered` (see [[StyleSubAttributes.withTokensWithoutPart]]).
     *     The load keeps these tokens in the `style` attribute.
+    *   - When that text is empty, the `style` attribute gets the default border, `solid`. The structure JSON has no empty
+    *     `style`, so the next load of an empty text gives no style, and the next print is different. `solid` gives the
+    *     same drawing as an empty text, and it also replaces a default style, for example `node [style=filled]`.
     *   - With no style of the parts, the `style` attribute stays as it is.
     */
   private def addStyle(expandedAttrs: Attributes, styleOpt: Option[String]): Attributes =
@@ -193,4 +197,5 @@ object ViewerGraphElements:
       case None        => expandedAttrs -- subAttributeIds
       case Some(style) =>
         val written = StyleSubAttributes.withTokensWithoutPart(style, expandedAttrs.get(Style.attrId).map(_.toString))
-        expandedAttrs -- subAttributeIds + (Style.attrId -> AttrValue(written))
+        val text    = if written.isEmpty then BorderStyle.default.toString else written
+        expandedAttrs -- subAttributeIds + (Style.attrId -> AttrValue(text))

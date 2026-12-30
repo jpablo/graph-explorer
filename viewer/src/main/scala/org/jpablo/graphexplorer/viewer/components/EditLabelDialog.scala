@@ -62,11 +62,12 @@ def EditTitleDialog(state: ViewerState) =
     open     = state.editingTitleV.signal,
     close    = () => state.editingTitleV.set(false),
     labelVar = () =>
-      val syntax = LabelSyntax.notRecord(state.currentFormatNow())
+      val syntax = LabelSyntax.title(state.currentFormatNow())
       Some(toRawText(RowBuilder.simpleInputVar(Label.attrId, state.diagramAttributesUpdates), "", syntax)),
     // A group that is not in the graph gets the font of the graph (`LabelPreview.elementFont`).
     element  = Signal.fromValue(ViewerGraphElements.defaultRootId),
-    hint     = "Enter the title..."
+    hint     = "Enter the title...",
+    syntax   = Some(state.currentFormat.map(LabelSyntax.title))
   )
 
 /** The dialog of the external label (`xlabel`) of a node or an arrow.
@@ -99,6 +100,7 @@ def EditXLabelDialog(state: ViewerState) =
   * @param labelVar the label text of the dialog with the form of the label, while the dialog is open. The open and the
   *                 save each call it, so the text has the syntax of the current format.
   * @param element  the element of the label, for the preview and the font
+  * @param syntax   see [[DiagramLabelEditor]]
   */
 private def LabelDialog(
     state:    ViewerState,
@@ -110,7 +112,8 @@ private def LabelDialog(
     element:  Signal[ElementId],
     hint:     String,
     previewAsText: Boolean = false,
-    startCell: () => Option[List[Int]] = () => None
+    startCell: () => Option[List[Int]] = () => None,
+    syntax:   Option[Signal[LabelSyntax]] = None
 ) =
   val modalText: Var[LabelText] = Var(LabelText.empty)
 
@@ -133,7 +136,8 @@ private def LabelDialog(
     onCancel = () => close(),
     hint     = hint,
     previewAsText = previewAsText,
-    startCell = startCell
+    startCell = startCell,
+    syntax   = syntax
   )
 
   div(

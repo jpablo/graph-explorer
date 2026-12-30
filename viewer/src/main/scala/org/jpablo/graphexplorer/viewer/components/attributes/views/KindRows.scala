@@ -327,7 +327,7 @@ object KindRows:
           else DiagramLabelDrawing(state, titleLabel, ViewerGraphElements.defaultRootId)
       )
 
-    val titleInput = multiText(state.currentFormat.map(LabelSyntax.notRecord))
+    val titleInput = multiText(state.currentFormat.map(LabelSyntax.title))
     val labelRow =
       row(Label, titleInput, onReset = Some(""), label = Some("Title"), placeholder = Some("Enter diagram title"))
         .copy(labelAction = Some(editTitle), customCell = Some(shownTitle))

@@ -25,8 +25,9 @@ object LabelText:
   * The dialog, the preview and the save must use one rule. With the rule of a Mermaid label, a Graphviz label loses its
   * escapes: `a\lb` becomes `a\\lb`, and Graphviz then draws one line.
   *
-  * The text of an HTML-like label is the same in the label and in the dialog, for each syntax: the `<...>` form of DOT
-  * keeps real line breaks, and an escape would change the markup.
+  * The text of an HTML-like Graphviz label ([[Plain]] and [[Record]]) is the same in the label and in the dialog: the
+  * `<...>` form of DOT keeps real line breaks, and an escape would change the markup. A Mermaid source has no such form.
+  * The Mermaid reader and printer convert the text of each label, also with markup, so the dialog converts it too.
   */
 enum LabelSyntax derives CanEqual:
   /** A Graphviz label that is not a record. The dialog shows each escape (`\l`, `\N`, `\\`, …) as it is in the source,
@@ -44,29 +45,40 @@ enum LabelSyntax derives CanEqual:
     */
   case Mermaid
 
-  /** The text that a dialog shows for the stored label `label` (DOT -> UI). It has the form of `label`. */
+  /** The title of a Mermaid diagram. Its text converts as the text of a [[Mermaid]] label. The title is always a string,
+    * because Mermaid draws its tags as text. The Mermaid reader gives the same form.
+    */
+  case MermaidTitle
+
+  /** True when Graphviz draws the label. Only then a dialog can show the preview and the error of the markup. */
+  def isGraphviz: Boolean =
+    this match
+      case Plain | Record         => true
+      case Mermaid | MermaidTitle => false
+
+  /** The text that a dialog shows for the stored label `label` (DOT -> UI). It has the form of `label`, but a
+    * [[MermaidTitle]] is always a string.
+    */
   def toText(label: AttrValue): LabelText =
     val stored = label.toString
     val html   = HtmlLabels.isHtml(label)
-    val text =
-      if html then stored
-      else
-        this match
-          case Plain   => TextUtils.showEscapes(stored, keepsControls = true)
-          case Record  => RecordTree.displayLabel(stored)
-          case Mermaid => TextUtils.unescape(stored)
-    LabelText(text, html)
+    this match
+      case Plain | Record if html => LabelText(stored, html)
+      case Plain                  => LabelText(TextUtils.showEscapes(stored, keepsControls = true), html)
+      case Record                 => LabelText(RecordTree.displayLabel(stored), html)
+      case Mermaid                => LabelText(TextUtils.unescape(stored), html)
+      case MermaidTitle           => LabelText(TextUtils.unescape(stored), html = false)
 
-  /** The label that a dialog stores for its text `label` (UI -> DOT). It has the form of `label`. */
+  /** The label that a dialog stores for its text `label` (UI -> DOT). It has the form of `label`, but a
+    * [[MermaidTitle]] is always a string.
+    */
   def toLabel(label: LabelText): AttrValue =
-    val stored =
-      if label.html then label.text
-      else
-        this match
-          case Plain   => TextUtils.storeEscapes(label.text, keepsControls = true)
-          case Record  => RecordTree.storedLabel(label.text)
-          case Mermaid => TextUtils.escape(label.text)
-    HtmlLabels.labelValue(stored, label.html)
+    this match
+      case Plain | Record if label.html => HtmlLabels.labelValue(label.text, label.html)
+      case Plain        => HtmlLabels.labelValue(TextUtils.storeEscapes(label.text, keepsControls = true), label.html)
+      case Record       => HtmlLabels.labelValue(RecordTree.storedLabel(label.text), label.html)
+      case Mermaid      => HtmlLabels.labelValue(TextUtils.escape(label.text), label.html)
+      case MermaidTitle => HtmlLabels.labelValue(TextUtils.escape(label.text), html = false)
 
   /** The text `text` that a person typed, with its form. The label dialogs and the text boxes of a label use this rule.
     *
@@ -77,14 +89,14 @@ enum LabelSyntax derives CanEqual:
     *   - Else the content gives the form. Thus typed markup in a plain label makes an HTML-like label, and markup with
     *     no tag left becomes a string.
     *
-    * In a Mermaid diagram, the content always gives the form.
+    * In a Mermaid diagram, the content always gives the form. But the title is always a string.
     *
     * @param base the label at the START of the edit, not after the last key. A person can delete the `b` of the string
     *             `Map<b> k` and type it again. With the last key as `base`, that string becomes an HTML-like label.
     *             [[LabelText.empty]] when there is no label.
     */
   def typed(text: String, base: LabelText): LabelText =
-    val contentIsGuide = this == Mermaid || looksHtml(base.text) == base.html
+    val contentIsGuide = !isGraphviz || looksHtml(base.text) == base.html
     val html =
       if text.isBlank then false
       else if contentIsGuide then looksHtml(text)
@@ -98,6 +110,7 @@ enum LabelSyntax derives CanEqual:
     this match
       case Plain | Mermaid => HtmlLabels.isHtml(text)
       case Record          => HtmlLabels.isHtml(text) && HtmlParser.parseOrError(text).isRight
+      case MermaidTitle    => false
 
 object LabelSyntax:
 
@@ -113,11 +126,17 @@ object LabelSyntax:
       case id: NodeId if format == DiagramFormat.DOT && graph.isRecordNode(id) => Record
       case _                                                                   => notRecord(format)
 
-  /** The syntax of a label that is never a record, in a diagram in `format`: the label of an arrow or a group, the title,
-    * and each external label (`xlabel`), also of a record node.
+  /** The syntax of a label that is never a record, in a diagram in `format`: the label of an arrow or a group, and each
+    * external label (`xlabel`), also of a record node. For the title, see [[title]].
     */
   def notRecord(format: DiagramFormat): LabelSyntax =
     format match
       case DiagramFormat.DOT => Plain
       // The app has no graph of a PlantUML source, and thus no label of it.
       case DiagramFormat.Mermaid | DiagramFormat.PlantUML => Mermaid
+
+  /** The syntax of the title of a diagram in `format`. */
+  def title(format: DiagramFormat): LabelSyntax =
+    format match
+      case DiagramFormat.DOT                              => Plain
+      case DiagramFormat.Mermaid | DiagramFormat.PlantUML => MermaidTitle

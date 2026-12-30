@@ -7,7 +7,8 @@ import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.components.codeMirror.{ChangeSpec, EditorView, TransactionSpec}
 import org.jpablo.graphexplorer.viewer.components.labelEditor.FormattedEditor
-import org.jpablo.graphexplorer.viewer.formats.dot.DotText
+import org.jpablo.graphexplorer.viewer.formats.dot.{DotText, HtmlLabels}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, Attributes, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
@@ -309,11 +310,50 @@ class EditEscapedLabelDialogSpec extends FunSuite with TestHelpers with LoggedCh
   mermaid("the label of a node", "flowchart TD\n  a[\"C:\\logs\"]\n", """C:\logs""", """C:\logs\lX"""):
     _.editingElementV.set(Some(NodeId("a")))
 
+  mermaid("a node label with markup", "flowchart TD\n  a[\"<b>C:\\logs</b>\"]\n", """<b>C:\logs</b>""", """<b>C:\logs</b>\lX"""):
+    _.editingElementV.set(Some(NodeId("a")))
+
   mermaid("the label of an arrow", "flowchart TD\n  a -->|\"C:\\logs\"| b\n", """C:\logs""", """C:\logs\lX"""): s =>
     s.editingElementV.set(s.fullGraphNow().arrows.keys.headOption)
 
   mermaid("the label of a group", "flowchart TD\n  subgraph g [\"C:\\logs\"]\n    a\n  end\n", """C:\logs""", """C:\logs\lX"""): s =>
     s.editingElementV.set(s.fullGraphNow().groups.keys.headOption)
+
+  // The title is in the YAML front matter, where `\\` is one backslash.
+  for diagram <- List("flowchart TD\n  a\n", "stateDiagram-v2\n  a --> b\n") do
+    val kind     = diagram.takeWhile(_.isLetter)
+    val yaml     = """title: "C:\\logs""""
+    val source   = s"---\n$yaml\n---\n$diagram"
+    def openTitle(s: ViewerState) = s.editingTitleV.set(true)
+
+    mermaid(s"the title of a $kind", source, """C:\logs""", """title: "C:\\logs\\lX"""")(openTitle)
+
+    // Mermaid draws `<br/>` in a title as text.
+    val markup = source.replace("logs", "logs<br/>x")
+    mermaid(s"a title with markup of a $kind", markup, """C:\logs<br/>x""", """title: "C:\\logs<br/>x\\lX"""")(openTitle)
+
+    // The state keeps the edited graph, and does not read the source again. Thus the edit must give the form that the
+    // reader gives. Else the heading and the Title row change with the next read.
+    test(s"Mermaid: an edit of a title with markup of a $kind gives the title of the reader"):
+      withDialog(markup, DiagramFormat.Mermaid)(openTitle): d =>
+        def title = d.state.fullGraphNow().elements.graphAttributes.get(Label)
+        d.show(Tab.Source)
+          .flatMap: _ =>
+            d.append("X")
+            d.ok()
+            Waits.settle(d.source.contains("X"), timeoutMs = 1000)
+          .map: _ =>
+            val want = Some(HtmlLabels.labelValue("""C:\\logs<br/>xX""", html = false))
+            check(title == want, s"the title is $title, not $want. HTML-like: ${title.map(HtmlLabels.isHtml)}")
+
+    test(s"Mermaid: Ok with no change in the title of a $kind writes nothing"):
+      withDialog(source, DiagramFormat.Mermaid)(openTitle): d =>
+        d.show(Tab.Source)
+          .flatMap: _ =>
+            d.ok()
+            Waits.settle(!d.isOpen, timeoutMs = 1000)
+          .flatMap(_ => Waits.after(100))
+          .map(_ => check(d.source == source, s"the source changed:\n${d.source}"))
 
   mermaid("a new node", "flowchart TD\n  a\n", "", """\lX""")(newNode)
   mermaid("a new group", "flowchart TD\n  a\n", "", """\lX""")(newGroup)

@@ -750,6 +750,25 @@ class CliSpec extends FunSuite:
     assertEquals(combine("combine-record", "r.dot", "a"), ExitCode.InvalidPathOrPolicy)
   }
 
+  // The owner decided on 2026-12-30: a Mermaid title has the rule of a node label. Mermaid writes a line break as
+  // `<br/>` in the label of a node, and as `\n` in the YAML of the title.
+  for (value, title, label) <- List(
+      ("""C:\\logs""", """title: "C:\\logs"""", """A[C:\logs]"""),
+      ("""C:\logs""", """title: "C:\nogs"""", """A["C:<br/>ogs"]"""),
+      ("""a\nb\rc""", """title: "a\nb\nc"""", """A["a<br/>b<br/>c"]"""),
+      ("""a\Nb""", """title: "a\\Nb"""", """A[a\Nb]""")
+    )
+  do
+    tmp.test(s"set gives the escapes of `$value` one meaning in a Mermaid title and in a node label") { dir =>
+      val f = write(dir, "flow.mmd", "---\ntitle: Plan\n---\nflowchart LR\n  A --> B\n")
+      for target <- List("--diagram", "A") do
+        val r = Run(dir)
+        assertEquals(r("set", "flow.mmd", target, s"label=$value"), ExitCode.Ok, r.stderr)
+      val lines = Files.readString(f).linesIterator.map(_.trim).toList
+      assert(lines.contains(title), s"no $title in $lines")
+      assert(lines.contains(label), s"no $label in $lines")
+    }
+
   tmp.test("a Mermaid file stays Mermaid after a change") { dir =>
     val f = write(dir, "flow.mmd", "flowchart LR\n  A --> B\n")
     val r = Run(dir)

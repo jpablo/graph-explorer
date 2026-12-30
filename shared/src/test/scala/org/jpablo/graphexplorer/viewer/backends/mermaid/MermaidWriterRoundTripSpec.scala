@@ -109,14 +109,15 @@ class MermaidWriterRoundTripSpec extends FunSuite:
   // double-quoted YAML title when a plain title is not safe (`MermaidSourceScan.titleToYaml`), and the app's reader
   // reads it back (`MermaidSourceScan.titleFromYaml`).
   test("bug 2: the title keeps a colon, quotes, a hash sign, and a line break"):
-    // A double-quoted YAML title keeps a line break as `\n`.
+    // A double-quoted YAML title keeps a line break as `\n`. The reader gives the title in the DOT form, where a line
+    // break is also `\n`.
     val titles = Vector(
       "Plan: Q1"      -> "Plan: Q1",
       "\"Draft\" plan" -> "\"Draft\" plan",
       "Release #2"    -> "Release #2",
       "\"Core\""      -> "\"Core\"",
       "it's"          -> "it's",
-      "Plan\nQ1"      -> "Plan\nQ1"
+      "Plan\nQ1"      -> "Plan\\nQ1"
     )
     val changed = titles.flatMap { (title, expected) =>
       val g = fromDot(s"digraph { label=${dotQuoted(title)}; a -> b }")
