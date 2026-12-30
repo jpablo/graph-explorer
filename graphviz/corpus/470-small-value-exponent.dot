@@ -1,0 +1,11 @@
+// json0 prints a value less than 0.0001 with an exponent (C "%.5g"). The
+// arrow d:s -> b ends 0.0000995 points above the bottom of the drawing, and gv
+// prints 9.9509e-05.
+digraph G {
+  splines=line
+  {rank=same c b a e d}
+  c -> b -> a -> e -> d
+  b:s -> d
+  e -> a
+  d:s -> b
+}

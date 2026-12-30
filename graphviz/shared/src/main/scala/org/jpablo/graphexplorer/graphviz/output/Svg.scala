@@ -99,29 +99,13 @@ object Svg:
   private val ArrowLen     = 10.0  // ARROW_LENGTH (× arrowsize)
   private val GvVersion    = "13.0.1 (20250615.1724)"
 
-  /** C `printf("%g")` with the default precision 6 (used for `<image>` attrs —
-    * `gvloadimage_core.c` prints them raw, not through `gvprintdouble`). Chooses
-    * `%f`-style for exponent ∈ [−4, 6) and strips trailing zeros; `%e`-style
-    * otherwise. Rounds the exact binary value half-to-even, as musl does
-    * ([[Output.cFixed]]). */
+  /** C `printf("%g")`, thus with the default precision 6 ([[Output.cGeneral]]).
+    * `gvloadimage_core.c` prints the `<image>` attributes with it, and
+    * `svg_begin_page` prints the scale with it. They do not use
+    * `gvprintdouble`. If 0 < |x| < 1e-11, the result is "0" here, but C
+    * prints an exponent. */
   private[output] def g6(x: Double): String =
-    if x == 0.0 || (x > -1e-11 && x < 1e-11) then "0"
-    else
-      val a   = math.abs(x)
-      var exp = math.floor(math.log10(a)).toInt          // ⌊log10|x|⌋
-      if math.pow(10, exp) > a then exp -= 1             // fix log10 fp error
-      if math.pow(10, exp + 1) <= a then exp += 1
-      if exp < -4 || exp >= 6 then
-        // %e style: mantissa to 5 decimals, strip zeros, e±NN (rare here).
-        // The decimal point move is exact, so C's rounding of the exact
-        // value stays correct.
-        val m  = new java.math.BigDecimal(x).movePointLeft(exp)
-        val ms = stripZeros(Output.cFixed(m, 5))
-        val es = (if exp < 0 then "-" else "+") + f"${math.abs(exp)}%02d"
-        s"${ms}e$es"
-      else
-        val frac = math.max(0, 5 - exp)                   // 6 sig figs ⇒ 5−exp decimals
-        stripZeros(Output.cFixed(x, frac))
+    if x > -1e-11 && x < 1e-11 then "0" else Output.cGeneral(x, 6)
 
   /** `gvrender_usershape` (gvrender.c): place an image inside a target box
     * `[bllx,burx]×[blly,bury]` (world y-up), scaled per the `SCALE`/`imagescale`
@@ -243,16 +227,6 @@ object Svg:
       j += 1
     sb.toString
 
-  /** Drop a trailing fractional-zero run and a dangling decimal point. */
-  private def stripZeros(s: String): String =
-    if !s.contains('.') then s
-    else
-      var e = s.length
-      while e > 0 && s.charAt(e - 1) == '0' do e -= 1
-      if e > 0 && s.charAt(e - 1) == '.' then e -= 1
-      val r = s.substring(0, e)
-      if r == "-0" || r.isEmpty then "0" else r
-
   /** gvprintdouble: %.2f, trim trailing zeros & point, snap near-zero to 0.
     * The %.2f rounds as musl does ([[Output.cFixed]]): 92.625 gives
     * "92.62". */
@@ -263,6 +237,13 @@ object Svg:
       if s.contains('.') then
         s = s.reverse.dropWhile(_ == '0').dropWhile(_ == '.').reverse
       if s == "-0" then "0" else s
+
+  /** The `stroke-width` attribute of a pen width, as `svg_grstyle`
+    * (gvrender_core_svg.c) writes it. The value goes through `gvprintdouble`
+    * ([[d2]]), so it has two decimals at most. A width that is less than
+    * 0.005 from 1 gives no attribute. */
+  private[output] def strokeWidth(pw: Double): String =
+    if math.abs(pw - 1.0) < 0.005 then "" else s""" stroke-width="${d2(pw)}""""
 
   /** `dotneato_closest` (utils.c:342): the point on a spline nearest `pt`.
     * The nearest CONTROL point picks which bezier to search, then a bisection
@@ -782,7 +763,7 @@ object Svg:
             case Some("dashed") => """ stroke-dasharray="5,2""""
             case Some("dotted") => """ stroke-dasharray="1,5""""
             case _              => ""
-          val sw  = (if cpw != 1.0 then s""" stroke-width="${Output.g5(cpw)}"""" else "") + cDash
+          val sw  = strokeWidth(cpw) + cDash
           val rounded = styleToks.contains("rounded")
           // late_int(sg, G_peripheries, 1, 0): 0 draws no outline.
           val cPeris = MultiFill.lateInt(a.get("peripheries"), 1, 0)
@@ -805,7 +786,7 @@ object Svg:
               // (LL.x, UR.y) with a thin pen, then the box with no fill.
               val pen = if cPeris == 0 then "none" else penC
               val thinPw = if cpw > 0.5 then 0.5 else cpw
-              val thinSw = (if thinPw != 1.0 then s""" stroke-width="${Output.g5(thinPw)}"""" else "") + cDash
+              val thinSw = strokeWidth(thinPw) + cDash
               val af = Vector((llx, lly), (urx, lly), (urx, ury), (llx, ury))
               MultiFill.stripes(af, fillC, rotate = false).foreach(_.foreach { (sc, sp) =>
                 sb ++= s"""<polygon fill="${fillPaint(sc)}" stroke="$pen"$thinSw points="${svgPts(sp :+ sp.head)}"/>\n"""
@@ -1316,7 +1297,7 @@ object Svg:
               if styles.contains("dashed") then """ stroke-dasharray="5,2""""
               else if styles.contains("dotted") then """ stroke-dasharray="1,5""""
               else ""
-            val rSw = (if rPw != 1.0 then s""" stroke-width="${Output.g5(rPw)}"""" else "") + rDash + strokeOp
+            val rSw = strokeWidth(rPw) + rDash + strokeOp
             val (llx, lly) = (x + root.llx, cy + root.lly)
             val (urx, ury) = (x + root.urx, cy + root.ury)
             val mrecord = n.attrs.get("shape").map(_.toLowerCase).contains("mrecord")
@@ -1395,7 +1376,7 @@ object Svg:
               else if styles.contains("dotted") then """ stroke-dasharray="1,5""""
               else ""
             val swAttr =
-              (if nodePw != 1.0 then s""" stroke-width="${Output.g5(nodePw)}"""" else "") + nodeDash + strokeOp
+              strokeWidth(nodePw) + nodeDash + strokeOp
             // checkStyle: `wedged` needs isEllipse and `striped` needs isBox,
             // both of the shape descriptor (not of the node attributes).
             val baseDesc = {
@@ -1431,7 +1412,7 @@ object Svg:
               case None => polyFill
             val thinPw = if nodePw > 0.5 then 0.5 else nodePw
             val thinSw =
-              (if thinPw != 1.0 then s""" stroke-width="${Output.g5(thinPw)}"""" else "") + nodeDash + strokeOp
+              strokeWidth(thinPw) + nodeDash + strokeOp
             // `image` (a usershape) still draws as a rectangle <polygon>
             // (corners UR,UL,LL,LR,UR in flipped-y). Every builtin polygon
             // shape (the box family included) goes through [[polyGencode]].
@@ -1707,7 +1688,7 @@ object Svg:
             else if eStyles.contains("dotted") then """ stroke-dasharray="1,5""""
             else ""
           val ePw = Coord.penwidthOpt(e.attrs).getOrElse(1.0)
-          val eSw = if ePw != 1.0 then s""" stroke-width="${Output.g5(ePw)}"""" else ""
+          val eSw = strokeWidth(ePw)
           // emit_edge_graphics `numc` branch (emit.c:2244): a ':'-separated
           // color list (no ';' weights) draws PARALLEL beziers, one per
           // color: perpendicular offsets per control point (computeoffset_p
@@ -1788,7 +1769,7 @@ object Svg:
               // arrow_gen keeps the edge's penwidth (svg stroke-width, before
               // stroke-opacity) but resets the dash style to solid.
               val aPenOp =
-                (if pw != 1.0 then s""" stroke-width="${Output.g5(pw)}"""" else "") + aPenOp0
+                strokeWidth(pw) + aPenOp0
               // The geometry knows nothing about SVG; it hands back the same
               // gvrender_* primitives the C emits, in the same order.
               Arrow.gen(flag, (tip.x, tip.y), (base.x, base.y), as, pw).foreach {

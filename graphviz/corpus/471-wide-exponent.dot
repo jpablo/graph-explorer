@@ -1,0 +1,15 @@
+// A drawing wider than 100000 points. json0 prints each value of 100000 or
+// more with an exponent (C "%.5g"): the boxes, the positions, the fields of
+// a record and each kind of label. dot_json prints the box with C "%.0f",
+// thus without an exponent.
+digraph G {
+  rankdir=LR
+  label="root"
+  a [width=1388.88]
+  a -> r [label=x, taillabel=t, headlabel=h]
+  subgraph cluster_x {
+    label=y
+    r [shape=record, label="p|q"]
+    c [xlabel=e]
+  }
+}

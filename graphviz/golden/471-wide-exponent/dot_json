@@ -1,0 +1,48 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 100112 186",
+  "label": "root",
+  "rankdir": "LR",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_x",
+      "label": "y",
+      "rankdir": "LR",
+      "_gvid": 0,
+      "nodes": [
+        2,3
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "a",
+      "label": "\\N",
+      "width": "1388.88"
+    },
+    {
+      "_gvid": 2,
+      "name": "r",
+      "label": "p|q",
+      "shape": "record"
+    },
+    {
+      "_gvid": 3,
+      "name": "c",
+      "label": "\\N",
+      "xlabel": "e"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 2,
+      "headlabel": "h",
+      "label": "x",
+      "taillabel": "t"
+    }
+  ]
+}

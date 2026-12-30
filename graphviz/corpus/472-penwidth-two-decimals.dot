@@ -1,0 +1,23 @@
+// The svg prints a pen width with two decimals and no trailing zeros
+// (gvprintdouble): 2.675 gives 2.67. A width less than 0.005 from 1 gives no
+// attribute, and 0.001 gives 0. One case for each element with a pen: a
+// node, a record, stripes, a cluster, an edge and its arrow.
+digraph G {
+  a [penwidth=1.234]
+  b [penwidth=1.004]
+  z [penwidth=0.001]
+  a -> b [penwidth=2.345]
+  b -> r [penwidth=0.996]
+  r -> s [style="setlinewidth(1.006)"]
+  s -> z [penwidth=0.004]
+  subgraph cluster_x {
+    penwidth=2.675
+    r [shape=record, label="p", penwidth=0.625]
+  }
+  subgraph cluster_y {
+    style=striped
+    fillcolor="red:blue"
+    penwidth=0.125
+    s [shape=box, style=striped, fillcolor="red:blue", penwidth=0.333]
+  }
+}

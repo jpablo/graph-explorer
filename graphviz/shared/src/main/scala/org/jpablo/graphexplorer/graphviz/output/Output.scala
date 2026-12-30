@@ -36,27 +36,40 @@ object Output:
     * gives "0.00" here, but C gives "-0.00": the callers keep their own
     * zero rules. */
   private[output] def cFixed(x: Double, n: Int): String =
-    cFixed(new java.math.BigDecimal(x), n)
+    new java.math.BigDecimal(x).setScale(n, java.math.RoundingMode.HALF_EVEN).toPlainString
 
-  /** [[cFixed]] of a decimal value that is already exact (for example the
-    * mantissa of a `%e` conversion). */
-  private[output] def cFixed(x: java.math.BigDecimal, n: Int): String =
-    x.setScale(n, java.math.RoundingMode.HALF_EVEN).toPlainString
+  /** The general format of C `printf("%.<p>g")`, as viz-js (musl) does it.
+    * The function rounds the EXACT binary value to `p` significant digits,
+    * and an exact tie goes to the even digit. `exp` is the decimal exponent
+    * of the ROUNDED value: 99999.6 with p = 5 has the exponent 5, not 4. If
+    * exp < -4 or exp >= p, the result is `d.ddde±NN`, with two exponent
+    * digits or more. Else the result is a plain decimal. The two forms have
+    * no trailing zeros and no trailing point.
+    *
+    * Assumption: `x` is finite, because each caller gives a layout value.
+    * `BigDecimal` throws for a NaN or an infinity. -0.0 gives "0" here, but
+    * C gives "-0".
+    *
+    * The function rounds the absolute value and then adds the sign. On
+    * Scala.js 1.22, `BigDecimal(x)` is wrong for x < -2^63: -1e25 gives
+    * 3.96e28. */
+  private[output] def cGeneral(x: Double, p: Int): String =
+    val mc   = new java.math.MathContext(p, java.math.RoundingMode.HALF_EVEN)
+    val r    = new java.math.BigDecimal(math.abs(x)).round(mc)
+    val exp  = r.precision - r.scale - 1
+    val sign = if x < 0 then "-" else ""
+    if exp < -4 || exp >= p then
+      val mantissa = r.movePointLeft(exp).stripTrailingZeros.toPlainString
+      val expSign  = if exp < 0 then "-" else "+"
+      f"$sign${mantissa}e$expSign${math.abs(exp)}%02d"
+    else sign + r.stripTrailingZeros.toPlainString
 
-  /** Graphviz number format ≈ C `printf("%.5g")`: 5 significant digits,
-    * trailing zeros and a trailing point trimmed, no exponent in our range. */
-  private[output] def g5(x0: Double): String =
-    val x = if x0 == 0.0 then 0.0 else x0 // normalise -0.0
-    if x == 0.0 then "0"
-    else
-      val neg = x < 0
-      val a   = math.abs(x)
-      val exp = math.floor(math.log10(a)).toInt
-      val dec = math.max(0, 4 - exp) // 5 sig figs
-      var s   = cFixed(a, dec)
-      if s.contains('.') then
-        s = s.reverse.dropWhile(_ == '0').dropWhile(_ == '.').reverse
-      if neg && s != "0" then "-" + s else s
+  /** C `printf("%.5g")`: the format of each layout value that
+    * `attach_attrs` (lib/common/output.c) writes, thus of json0. The result
+    * has an exponent if 0 < |x| < 0.0001 or |x| >= 100000, after the
+    * rounding ([[cGeneral]]). -0.0 gives "0", but C gives "-0". No golden
+    * has a "-0". */
+  private[output] def g5(x: Double): String = cGeneral(x, 5)
 
   /** stoj (gvrender_core_json.c): a JSON string. For `charset=latin1`
     * (`sp->isLatin`), stoj first calls latin1ToUTF8: then each name and each
@@ -302,6 +315,8 @@ object Output:
     // from-zero); json0 keeps the exact float. (Earlier floor/ceil only ever
     // matched because no corpus max had a fractional in (0, 0.5) until the
     // polygon shapes — triangle 61.291 → 61, not ceil's 62.)
+    // gvLayout (lib/gvc/gvc.c) prints each corner with `%.0f`, not with
+    // `%.5g`: the wide graph 471 gives "100112", with no exponent.
     val (lx, ly, ux, uy) =
       if org.jpablo.graphexplorer.graphviz.layout.DrawTransform.rotated(g) then
         org.jpablo.graphexplorer.graphviz.layout.GraphBB.finalBBox(g)
@@ -310,7 +325,7 @@ object Output:
     // spline overhangs the node/cluster box — see json0).
     val (blx, bly, bux, buy) =
       (gvRound(0.0), gvRound(0.0), gvRound(ux - lx), gvRound(uy - ly))
-    s"${g5(blx)} ${g5(bly)} ${g5(bux)} ${g5(buy)}"
+    Vector(blx, bly, bux, buy).map(cFixed(_, 0)).mkString(" ")
 
   private def dotJsonWith(g: RGraph, bb: String): String =
     val d = doc(g)

@@ -1,0 +1,109 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,86,325",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "cluster_x",
+      "bb": "8,136,78,189",
+      "penwidth": "2.675",
+      "_gvid": 0,
+      "nodes": [
+        5
+      ]
+    },
+    {
+      "name": "cluster_y",
+      "bb": "8,64,78,116",
+      "fillcolor": "red:blue",
+      "penwidth": "0.125",
+      "style": "striped",
+      "_gvid": 1,
+      "nodes": [
+        6
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "penwidth": "1.234",
+      "pos": "43,307",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "penwidth": "1.004",
+      "pos": "43,235",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "z",
+      "height": "0.5",
+      "label": "\\N",
+      "penwidth": "0.001",
+      "pos": "43,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 5,
+      "name": "r",
+      "height": "0.51389",
+      "label": "p",
+      "penwidth": "0.625",
+      "pos": "43,162.5",
+      "rects": "16,144.5,70,180.5",
+      "shape": "record",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 6,
+      "name": "s",
+      "fillcolor": "red:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "penwidth": "0.333",
+      "pos": "43,90",
+      "shape": "box",
+      "style": "striped",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 2,
+      "head": 3,
+      "penwidth": "2.345",
+      "pos": "e,43,253.1 43,288.7 43,282 43,274.13 43,266.54"
+    },
+    {
+      "_gvid": 1,
+      "tail": 3,
+      "head": 5,
+      "penwidth": "0.996",
+      "pos": "e,43,180.73 43,216.57 43,209.15 43,200.29 43,191.95"
+    },
+    {
+      "_gvid": 2,
+      "tail": 5,
+      "head": 6,
+      "pos": "e,43,107.91 43,144.43 43,136.9 43,127.84 43,119.34",
+      "style": "setlinewidth(1.006)"
+    },
+    {
+      "_gvid": 3,
+      "tail": 6,
+      "head": 4,
+      "penwidth": "0.004",
+      "pos": "e,43,35.789 43,72.055 43,64.145 43,54.54 43,45.688"
+    }
+  ]
+}
