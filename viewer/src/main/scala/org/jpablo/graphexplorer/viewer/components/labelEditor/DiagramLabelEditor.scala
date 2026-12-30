@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.labelEditor
 
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
-import org.jpablo.graphexplorer.viewer.formats.dot.DotText
+import org.jpablo.graphexplorer.viewer.formats.dot.{DotText, LabelSyntax}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{ElementId, GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
@@ -74,6 +74,15 @@ def DiagramLabelDrawing(
     state.diagramDarkColors.signal,
     asText
   )
+
+/** The syntax of the label of `element` in `graph`, a graph of the diagram of `state`. The label dialogs read and write
+  * the label with it.
+  *
+  * Only Graphviz reads record syntax. A Mermaid node can keep the DOT shape `record`, but Mermaid draws its label as
+  * plain text.
+  */
+def labelSyntaxNow(state: ViewerState, graph: ViewerGraph, element: ElementId): LabelSyntax =
+  if state.currentFormatNow() == DiagramFormat.DOT then LabelSyntax.of(graph, element) else LabelSyntax.Plain
 
 /** The ids of new elements in the label dialogs. */
 object NewLabelIds:

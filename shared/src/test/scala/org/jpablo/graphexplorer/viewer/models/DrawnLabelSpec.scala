@@ -68,12 +68,21 @@ class DrawnLabelSpec extends ScalaCheckSuite:
     )
 
   // The Edit Label dialog shows the label of a record as record syntax. With no escapes, `<String>` is a port.
-  test("a record gets the name in record syntax"):
+  test("a record with no label draws its name in record syntax"):
+    for shape <- List("record", "Mrecord") do
+      assertEquals(drawn("List<String>", own = Attributes.of("shape" -> shape)), """List\<String\>""", shape)
+    assertEquals(drawn("List<String>", own = Attributes.of("shape" -> "box")), "List<String>")
+
+  // The dialog shows each escape of a record label. With the name in place of `\N`, an edit removes the escape.
+  test("a record keeps each `\\N` of its own label and of the default label"):
     for shape <- List("record", "Mrecord") do
       val record = Attributes.of("shape" -> shape)
-      assertEquals(drawn("List<String>", own = record), """List\<String\>""", shape)
-      assertEquals(drawn("a|b", own = record ++ label("""{\N | c}""")), """{a\|b | c}""", shape)
-    assertEquals(drawn("List<String>", own = Attributes.of("shape" -> "box")), "List<String>")
+      assertEquals(drawn("a|b", own = record ++ label("""{\N | c}""")), """{\N | c}""", shape)
+      assertEquals(drawn("a|b", own = record, defaults = label("""\N | c""")), """\N | c""", shape)
+
+  test("an HTML-like label of a record gets the name with character entities"):
+    val own = Attributes.of("shape" -> "record") ++ label("""<B>\N</B> | c""")
+    assertEquals(drawn("a&b", own), "<B>a&amp;b</B> | c")
 
   test("a Mermaid state with a kind draws no name, but it draws its own label"):
     for kind <- MermaidStateKind.values.flatMap(_.keyword) do

@@ -3,8 +3,8 @@ package org.jpablo.graphexplorer.viewer.components.attributes.rows
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveElement
 import com.raquo.laminar.nodes.ReactiveElement.Base
-import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, TextUtils}
-import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttrValueWithStatus, AttributeId}
 import org.jpablo.graphexplorer.viewer.settings.SelectionEffect
 import org.jpablo.graphexplorer.viewer.widgets.InputType
@@ -109,32 +109,30 @@ object AttributeRow:
   def _combineDefault(row: InputAttribute): Signal[(AttrValueWithStatus, String)] =
     row.inputVar.signal.combineWith(row.default)
 
-  def isHtml(s: String) = HtmlLabels.isHtml(s)
-
   /** Converts a Var[AttrValueWithStatus] to a String, escaping HTML entities.
     *
     * Html markup passes through VERBATIM in both directions: DOT's `<...>`
     * form keeps real newlines, so running the `\n` escaping over a multi-line
     * `<table>` label corrupted it (the old newline-blind regex never detected
     * it as html in the first place).
+    *
+    * @param syntax the syntax of the label (see [[LabelSyntax.of]]). Only the label of a record node is not plain.
     */
-  def toRawText(inputVar: Var[AttrValueWithStatus], default: String) = inputVar
+  def toRawText(inputVar: Var[AttrValueWithStatus], default: String, syntax: LabelSyntax = LabelSyntax.Plain) = inputVar
     .bimap(
       // DOT -> UI
-      getThis = dotText =>
-        val raw = dotText.getOrElse(default).toString
-        if isHtml(raw) then raw else TextUtils.unescape(raw)
+      getThis = dotText => syntax.toText(dotText.getOrElse(default).toString)
     )(
       // UI -> DOT
-      getParent = uiText => AttrStatus.Single(labelValue(uiText))
+      getParent = uiText => AttrStatus.Single(labelValue(uiText, syntax))
     )
 
   /** The label of a dialog text (UI -> DOT). HTML-like markup stays as it is,
-    * with its real line breaks. Plain text gets the escapes of a DOT string.
+    * with its real line breaks. Other text gets the escapes of `syntax`.
     * Each label dialog uses this rule.
     */
-  def labelValue(uiText: String): AttrValue =
-    AttrValue(if isHtml(uiText) then AttrEq(uiText, true) else TextUtils.escape(uiText))
+  def labelValue(uiText: String, syntax: LabelSyntax = LabelSyntax.Plain): AttrValue =
+    syntax.toLabel(uiText)
 
   extension (row: InputAttribute)
 

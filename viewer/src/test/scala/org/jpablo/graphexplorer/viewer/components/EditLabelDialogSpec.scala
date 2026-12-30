@@ -149,6 +149,16 @@ class EditLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
   test("`\\\\N` in a label is the text `\\N`, not the name"):
     showsTheCanvasLabel("""digraph G { A [label="\\N"] }""", id = "A", text = """\N""")
 
+  test("a record with no label shows its name in record syntax"):
+    showsTheCanvasLabel(
+      """digraph G { "List<a|b>" [shape=record] }""",
+      id = "List<a|b>",
+      text = """List\<a\|b\>"""
+    )
+
+  test("a record with a default label shows the default label, and keeps `\\N`"):
+    showsTheCanvasLabel("""digraph G { node [shape=record, label="\N | c"]; A }""", id = "A", text = """\N | c""")
+
   test("a node with an empty label shows no text"):
     showsTheCanvasLabel("""digraph G { A [label=""] }""", id = "A", text = "")
 

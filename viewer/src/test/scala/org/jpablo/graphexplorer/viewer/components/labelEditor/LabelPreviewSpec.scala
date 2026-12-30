@@ -158,3 +158,21 @@ class LabelPreviewSpec extends FunSuite:
     check(label.isDefined, s"the preview does not show the group label: $t")
     check(label.exists(_.contains("Georgia")), s"the group label does not use the group font: $label")
     check(label.exists(_.contains("font-size=\"18.00\"")), s"the group label does not use the group font size: $label")
+
+  test("\\N and \\G of a record draw the same names as the canvas, also for a name with quotes and with no name"):
+    // The preview graph takes its name and the id of its node from the diagram, so its DOT text must stay correct.
+    def drawn(out: String): List[String] = texts(out).map(_.replaceAll("<[^>]*>", ""))
+    for (name, node) <- List(""" "my \"g\"" """ -> "a \"b\"", """ "" """ -> "r", " " -> "r") do
+      val dot = s"""digraph$name{ "${node.replace("\"", "\\\"")}" [shape=record, label="node \\N | graph \\G."] }"""
+      val g   = graphOf(dot)
+      // The canvas draws the text that the printer writes for the graph.
+      val canvas = ScalaGraphviz.renderFormats(ViewerGraph.viewerGraphToText(g, omitInternal = false), Seq("svg"))
+      check(canvas.status == "success", s"setup: the canvas does not draw $dot: ${canvas.errors}")
+      val expected = drawn(canvas.output("svg"))
+      val preview  = drawn(svg(NodeId(node), "node \\N | graph \\G.", in = g))
+      check(expected.length == 2 && preview == expected, s"the preview of $dot draws $preview, not $expected")
+
+  test("an external label of a record node is plain text"):
+    val g   = graphOf("""digraph G { r [shape=record, label="a"] }""")
+    val dot = LabelPreview.previewDot(g, NodeId("r"), "a\\<b | c", asText = true)
+    check(dot.contains("""label="a\\<b | c""""), s"the external label does not have the escapes of plain text:\n$dot")

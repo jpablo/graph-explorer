@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.formats.dot
 import munit.ScalaCheckSuite
 import org.jpablo.graphexplorer.viewer.formats.dot.RecordTree.{Group, Leaf}
 import org.scalacheck.Gen
-import org.scalacheck.Prop.forAll
+import org.scalacheck.Prop.{forAll, forAllNoShrink}
 
 class RecordTreeSpec extends ScalaCheckSuite:
 
@@ -58,6 +58,32 @@ class RecordTreeSpec extends ScalaCheckSuite:
         6 -> Gen.alphaNumChar,
         3 -> Gen.oneOf('{', '}', '|', '<', '>', '\\', ' '),
         1 -> Gen.oneOf('\n', '\t')
+      )
+    ).map(_.mkString)
+
+  // A label that a DOT source can give. The DOT reader turns `\"` into `"`, and
+  // a backslash at the end escapes the closing quote. Thus the generator makes
+  // a backslash only as a part of a pair, and no pair has a quote. A source
+  // can have real line breaks and tabs in a label.
+  private val genDotLabel: Gen[String] =
+    val single = Gen.frequency(
+      6 -> Gen.alphaNumChar,
+      3 -> Gen.oneOf('{', '}', '|', '<', '>', ' '),
+      1 -> Gen.const('"'),
+      1 -> Gen.oneOf('\n', '\r', '\t')
+    )
+    val escaped = Gen.oneOf('{', '}', '|', '<', '>', ' ', '\\', 'n', 'l', 'r', 'N', 'G', 'x', '\t')
+    Gen.listOf(Gen.frequency(3 -> single.map(_.toString), 1 -> escaped.map(c => s"\\$c"))).map(_.mkString)
+
+  // The text that a person types or pastes in the dialog of the whole label.
+  private val genTypedLabel: Gen[String] =
+    Gen.listOf(
+      Gen.frequency(
+        6 -> Gen.alphaNumChar,
+        2 -> Gen.oneOf('{', '}', '|', '<', '>', ' '),
+        3 -> Gen.const('\\'),
+        2 -> Gen.const('"'),
+        2 -> Gen.oneOf('\n', '\r', '\t', '\u0001')
       )
     ).map(_.mkString)
 
@@ -248,6 +274,45 @@ class RecordTreeSpec extends ScalaCheckSuite:
     assertEquals(RecordTree.unescapeSpecials("a\\nb"), "a\\nb")
     assertEquals(RecordTree.unescapeSpecials("a\\{b\\}"), "a{b}")
 
+  // ── whole label ⇄ dialog text ────────────────────────────────────────────
+
+  test("displayLabel: record syntax and each escape stay as they are"):
+    for label <- Vector("<f0> a | {b | <p> c}", "\\{ \\} \\| \\< \\>", "a\\ \\ b", "\\N \\G", "a\\lb\\r", "say \"a\"") do
+      assertEquals(RecordTree.displayLabel(label), label)
+
+  test("displayLabel: \\n becomes a real line break, and \\\\ is one pair"):
+    assertEquals(RecordTree.displayLabel("a\\nb"), "a\nb")
+    assertEquals(RecordTree.displayLabel("a\\\\nb"), "a\\\\nb")
+    assertEquals(RecordTree.displayLabel("a\\\\\\nb"), "a\\\\\nb")
+
+  test("displayLabel: a control character of the source drops, with the backslash that escapes it"):
+    assertEquals(RecordTree.displayLabel("{\n  a |\r\n\tb\n}"), "{  a |b}")
+    assertEquals(RecordTree.displayLabel("a\\\tb"), "ab")
+    // `\\` is one pair. It does not escape the control character.
+    assertEquals(RecordTree.displayLabel("a\\\\\tb"), "a\\\\b")
+
+  test("storedLabel: record syntax and each escape stay as they are"):
+    for text <- Vector("<f0> a | {b | <p> c}", "\\{ \\} \\| \\< \\>", "a\\ \\ b", "\\N \\G", "a\\lb\\r", "a\\nb", "a\\\\b", "say \"a\"") do
+      assertEquals(RecordTree.storedLabel(text), text)
+
+  test("storedLabel: a line break becomes \\n, and another control character drops"):
+    assertEquals(RecordTree.storedLabel("a\nb\r\nc\rd"), "a\\nb\\nc\\nd")
+    assertEquals(RecordTree.storedLabel("a\tb\u0001c"), "abc")
+
+  test("storedLabel: \\\" becomes a quote"):
+    // The DOT printer writes a stored `\"` as `\\"`, and that quote closes the string.
+    assertEquals(RecordTree.storedLabel("say \\\"a\\\""), "say \"a\"")
+    // `\\` is one pair. It does not escape the quote.
+    assertEquals(RecordTree.storedLabel("a\\\\\""), "a\\\\\"")
+
+  test("storedLabel: a backslash with no character to escape becomes \\\\"):
+    assertEquals(RecordTree.storedLabel("a\\"), "a\\\\")
+    assertEquals(RecordTree.storedLabel("a\\\nb"), "a\\\\\\nb")
+    assertEquals(RecordTree.storedLabel("a\\\r\nb"), "a\\\\\\nb")
+    assertEquals(RecordTree.storedLabel("a\\\tb"), "a\\\\b")
+    // The two backslashes at the end are one pair, and they stay.
+    assertEquals(RecordTree.storedLabel("a\\\\"), "a\\\\")
+
   // ── navigation ───────────────────────────────────────────────────────────
 
   test("leafPaths in field order"):
@@ -277,6 +342,27 @@ class RecordTreeSpec extends ScalaCheckSuite:
     forAll(genAnyLabel): label =>
       for leaf <- RecordTree.leaves(RecordTree.parse(label)) do
         assertEquals(RecordTree.storedText(RecordTree.displayText(leaf.text)), leaf.text)
+
+  property("a label that a person opens and saves in the dialog keeps its fields, its ports and its texts"):
+    // No shrink: a shorter String can have a backslash with no pair, and a DOT
+    // source cannot give such a label.
+    forAllNoShrink(genDotLabel): label =>
+      val saved = RecordTree.storedLabel(RecordTree.displayLabel(label))
+      assertEquals(RecordTree.parse(saved), RecordTree.parse(label))
+
+  property("a typed label is safe in a DOT string"):
+    // Each backslash of the label starts a pair, and no pair has a quote. Thus
+    // the printer can escape each quote, and the string ends at its last quote.
+    val pairs = """(?:[^\\]|\\[^"])*""".r
+    forAll(genTypedLabel): text =>
+      val stored = RecordTree.storedLabel(text)
+      assert(!stored.exists(_ < ' '), s"a control character in the label of [$text]")
+      assert(pairs.matches(stored), s"an unpaired backslash, or an escaped quote, in [$stored]")
+
+  property("a second read and write of a typed label changes nothing"):
+    forAll(genTypedLabel): text =>
+      val stored = RecordTree.storedLabel(text)
+      assertEquals(RecordTree.storedLabel(RecordTree.displayLabel(stored)), stored)
 
   property("serialize ∘ parse reaches a fixed point after one pass"):
     forAll(genAnyLabel): label =>

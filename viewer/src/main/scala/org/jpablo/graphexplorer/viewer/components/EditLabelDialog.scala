@@ -8,7 +8,8 @@ import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, XLabel}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, ElementId, ElementIds, NodeId}
-import org.jpablo.graphexplorer.viewer.components.labelEditor.DiagramLabelEditor
+import org.jpablo.graphexplorer.viewer.components.labelEditor.{DiagramLabelEditor, labelSyntaxNow}
+import org.jpablo.graphexplorer.viewer.notation.Notation
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{Dialog, PrimaryAction, QuietAction}
 
@@ -25,7 +26,9 @@ def EditLabelDialog(state: ViewerState) =
   def elementLabelVar(elementId: ElementId): Var[String] =
     val elementIds = ElementIds(Set(elementId))
     val labelVar   = RowBuilder.simpleInputVar(Label.attrId, state.elementAttributesUpdates(elementIds))
-    toRawText(labelVar.bimap(own => nodeLabel(elementIds).fold(own)(AttrStatus.Single(_)))(identity), "")
+    // The shape as the canvas draws it, as for the preview: a notation can give it (ADR 0006).
+    val syntax = labelSyntaxNow(state, Notation.drawn(state.fullGraphNow()), elementId)
+    toRawText(labelVar.bimap(own => nodeLabel(elementIds).fold(own)(AttrStatus.Single(_)))(identity), "", syntax)
 
   // The dialog shows only while an element is in `editingElementV`. The
   // empty node id is for the closed dialog, which shows no preview.

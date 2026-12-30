@@ -63,8 +63,10 @@ case class ViewerNode private (
     *
     * `defaults` are the `node [...]` attributes of the graph. The label is the own label, else the default label, else
     * `\N`. Each `\N` becomes the name of the node ([[TextUtils.withNodeName]]). A plain label gets the raw name,
-    * because Graphviz reads the escapes of the name. An HTML-like label gets the name with character entities. The label
-    * of a record is record syntax, so it gets the name with the escapes of that syntax.
+    * because Graphviz reads the escapes of the name. An HTML-like label gets the name with character entities.
+    *
+    * The label of a record is record syntax, and the dialog shows each escape of that syntax. Thus a record keeps the
+    * `\N` of its own label and of the default label. A record with neither gets its name with the escapes of the syntax.
     *
     * [[shownLabel]] and [[shownText]] are the rule of Combine, and they differ from this one:
     *   - Here, an empty label is a label: the canvas draws no text for it. For Combine, it counts as no label.
@@ -75,14 +77,12 @@ case class ViewerNode private (
     */
   def drawnLabel(defaults: Attributes): AttrValue =
     def withName(text: String, html: Boolean) =
-      val name =
-        if html then HtmlLabelOps.escText(id.value)
-        else if isRecord then RecordTree.storedText(id.value)
-        else id.value
-      TextUtils.withNodeName(text, name)
+      if html then TextUtils.withNodeName(text, HtmlLabelOps.escText(id.value))
+      else if isRecord then text
+      else TextUtils.withNodeName(text, id.value)
     val label = attributes.get(Label).getOrElse:
       if attributes.contains(MermaidStateTypeAttr) then AttrValue.empty
-      else defaults.get(Label).getOrElse(AttrValue("\\N"))
+      else defaults.get(Label).getOrElse(AttrValue(if isRecord then RecordTree.storedText(id.value) else "\\N"))
     label.value match
       case s: String  => AttrValue(withName(s, HtmlLabels.isHtml(s)))
       case eq: AttrEq => AttrValue(eq.copy(value = withName(eq.value, eq.html || HtmlLabels.isHtml(eq.value))))
@@ -92,7 +92,7 @@ case class ViewerNode private (
     * `defaults` are the `node [...]` attributes of the graph. The label is the own label, also when it is empty, else
     * the default label. A record with neither shows its name in one cell, so `|`, `<` and `{` of the name get escapes.
     *
-    * In contrast to [[drawnLabel]], an explicit `\N` stays, because the cell text shows it ([[RecordTree.displayText]]).
+    * An explicit `\N` stays, because the cell text shows it ([[RecordTree.displayText]]).
     * A missing label gives the name and not `\N`, because Mermaid does not know `\N`.
     */
   def recordLabel(defaults: Attributes): String =
