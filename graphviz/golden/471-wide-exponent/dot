@@ -1,0 +1,39 @@
+digraph G {
+	graph [bb="0,0,1.0011e+05,185.8",
+		label=root,
+		lheight=0.23,
+		lp="50056,12.4",
+		lwidth=0.31,
+		rankdir=LR
+	];
+	node [label="\N"];
+	subgraph cluster_x {
+		graph [bb="1.0003e+05,32.8,1.001e+05,177.8",
+			label=y,
+			lheight=0.23,
+			lp="1.0007e+05,165.4",
+			lwidth=0.10
+		];
+		r	[height=0.70278,
+			label="p|q",
+			pos="1.0007e+05,65.8",
+			rects="1.0004e+05,65.8,1.001e+05,90.6 1.0004e+05,41,1.001e+05,65.8",
+			shape=record,
+			width=0.75];
+		c	[height=0.5,
+			pos="1.0007e+05,126.8",
+			width=0.75,
+			xlabel=e,
+			xlp="1.0004e+05,100.4"];
+	}
+	a	[height=0.5,
+		pos="50000,65.8",
+		width=1388.9];
+	a -> r	[head_lp="1.0004e+05,57.4",
+		headlabel=h,
+		label=x,
+		lp="1.0002e+05,74.2",
+		pos="e,1.0004e+05,65.8 1e+05,65.8 1.0001e+05,65.8 1.0002e+05,65.8 1.0003e+05,65.8",
+		tail_lp="1e+05,57.4",
+		taillabel=t];
+}

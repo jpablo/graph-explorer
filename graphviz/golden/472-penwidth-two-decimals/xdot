@@ -1,0 +1,75 @@
+digraph G {
+	graph [_draw_="c 9 -#fffffe00 C 7 -#ffffff P 4 0 0 0 325 86 325 86 0 ",
+		bb="0,0,86,325",
+		xdotversion=1.7
+	];
+	node [label="\N"];
+	subgraph cluster_x {
+		graph [_draw_="S 19 -setlinewidth(2.675) c 7 -#000000 p 4 8 136 8 189 78 189 78 136 ",
+			bb="8,136,78,189",
+			penwidth=2.675
+		];
+		r	[_draw_="S 19 -setlinewidth(0.625) c 7 -#000000 p 4 16 144.5 16 180.5 70 180.5 70 144.5 ",
+			_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 43 158.3 0 7 1 -p ",
+			height=0.51389,
+			label=p,
+			penwidth=0.625,
+			pos="43,162.5",
+			rects="16,144.5,70,180.5",
+			shape=record,
+			width=0.75];
+	}
+	subgraph cluster_y {
+		graph [_draw_="S 19 -setlinewidth(0.125) c 7 -#000000 C 7 -#ff0000 P 4 8 64 43 64 43 116 8 116 c 7 -#000000 C 7 -#0000ff P 4 43 64 78 64 78 116 \
+43 116 c 7 -#000000 p 4 8 64 8 116 78 116 78 64 ",
+			bb="8,64,78,116",
+			fillcolor="red:blue",
+			penwidth=0.125,
+			style=striped
+		];
+		s	[_draw_="S 19 -setlinewidth(0.333) c 7 -#000000 C 7 -#ff0000 P 4 16 72 43 72 43 108 16 108 c 7 -#000000 C 7 -#0000ff P 4 43 72 70 72 70 108 \
+43 108 c 7 -#000000 p 4 70 108 16 108 16 72 70 72 ",
+			_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 43 85.8 0 5.45 1 -s ",
+			fillcolor="red:blue",
+			height=0.5,
+			penwidth=0.333,
+			pos="43,90",
+			shape=box,
+			style=striped,
+			width=0.75];
+	}
+	a	[_draw_="S 19 -setlinewidth(1.234) c 7 -#000000 e 43 307 27 18 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 43 302.8 0 6.21 1 -a ",
+		height=0.5,
+		penwidth=1.234,
+		pos="43,307",
+		width=0.75];
+	b	[_draw_="S 19 -setlinewidth(1.004) c 7 -#000000 e 43 235 27 18 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 43 230.8 0 7 1 -b ",
+		height=0.5,
+		penwidth=1.004,
+		pos="43,235",
+		width=0.75];
+	a -> b	[_draw_="S 19 -setlinewidth(2.345) c 7 -#000000 B 4 43 288.7 43 282 43 274.13 43 266.54 ",
+		_hdraw_="S 19 -setlinewidth(2.345) S 5 -solid c 7 -#000000 C 7 -#000000 P 3 46.5 266.65 43 256.65 39.5 266.65 ",
+		penwidth=2.345,
+		pos="e,43,253.1 43,288.7 43,282 43,274.13 43,266.54"];
+	b -> r	[_draw_="S 19 -setlinewidth(0.996) c 7 -#000000 B 4 43 216.57 43 209.15 43 200.29 43 191.95 ",
+		_hdraw_="S 19 -setlinewidth(0.996) S 5 -solid c 7 -#000000 C 7 -#000000 P 3 46.5 192.23 43 182.23 39.5 192.23 ",
+		penwidth=0.996,
+		pos="e,43,180.73 43,216.57 43,209.15 43,200.29 43,191.95"];
+	z	[_draw_="S 19 -setlinewidth(0.001) c 7 -#000000 e 43 18 27 18 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 43 13.8 0 6.21 1 -z ",
+		height=0.5,
+		penwidth=0.001,
+		pos="43,18",
+		width=0.75];
+	r -> s	[_draw_="S 19 -setlinewidth(1.006) c 7 -#000000 B 4 43 144.43 43 136.9 43 127.84 43 119.34 ",
+		_hdraw_="S 19 -setlinewidth(1.006) S 5 -solid c 7 -#000000 C 7 -#000000 P 3 46.5 119.43 43 109.43 39.5 119.43 ",
+		pos="e,43,107.91 43,144.43 43,136.9 43,127.84 43,119.34",
+		style="setlinewidth(1.006)"];
+	s -> z	[_draw_="S 19 -setlinewidth(0.004) c 7 -#000000 B 4 43 72.05 43 64.14 43 54.54 43 45.69 ",
+		_hdraw_="S 19 -setlinewidth(0.004) S 5 -solid c 7 -#000000 C 7 -#000000 P 3 46.5 45.8 43 35.8 39.5 45.8 ",
+		penwidth=0.004,
+		pos="e,43,35.789 43,72.055 43,64.145 43,54.54 43,45.688"];
+}

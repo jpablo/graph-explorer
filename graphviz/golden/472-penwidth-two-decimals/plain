@@ -1,0 +1,11 @@
+graph 1 1.1944 4.5139
+node a 0.59722 4.2639 0.75 0.5 a solid ellipse black lightgrey
+node b 0.59722 3.2639 0.75 0.5 b solid ellipse black lightgrey
+node z 0.59722 0.25 0.75 0.5 z solid ellipse black lightgrey
+node r 0.59722 2.2569 0.75 0.51389 p solid record black lightgrey
+node s 0.59722 1.25 0.75 0.5 s striped box black red:blue
+edge a b 4 0.59722 4.0097 0.59722 3.9167 0.59722 3.8074 0.59722 3.702 solid black
+edge b r 4 0.59722 3.008 0.59722 2.9048 0.59722 2.7817 0.59722 2.666 solid black
+edge r s 4 0.59722 2.006 0.59722 1.9014 0.59722 1.7756 0.59722 1.6575 setlinewidth(1.006) black
+edge s z 4 0.59722 1.0008 0.59722 0.8909 0.59722 0.7575 0.59722 0.63455 solid black
+stop
