@@ -546,7 +546,8 @@
 
   // ── Menus and floating parts ───────────────────────────────────────────────
   .floating-toolbar,
-  .gx-notation-legend,
+  .gx-legend-bar,
+  .gx-legend-card,
   .dropdown-content.menu,
   .popup-card,
   .attr-card,
@@ -557,8 +558,8 @@
     box-shadow: var(--gx-float-shadow);
   }
 
-  #zoom-toolbar {
-    bottom: calc(var(--gx-gap) + 12px);
+  // The zoom bar and the button of the legend are on one line, so they have one shape.
+  #zoom-toolbar, .gx-legend-bar {
     padding: 4px;
     gap: 2px;
 
@@ -574,6 +575,10 @@
     .btn-active {
       background-color: var(--gx-field);
     }
+  }
+
+  #zoom-toolbar {
+    bottom: calc(var(--gx-gap) + 12px);
 
     // The center of the canvas. A browser with no anchors uses the center of the row.
     @supports (left: anchor(--gx-canvas center)) {
@@ -615,10 +620,16 @@
     }
   }
 
+  // The box of the button and the card. It has no surface, because it is wider than the
+  // button. The zoom bar has the same distance from the edge of the canvas.
   .gx-notation-legend {
-    // Above the zoom bar, also on a narrow canvas.
     right: 12px;
-    bottom: 60px;
+    bottom: 12px;
+
+    // No room beside the zoom bar: the button is above it.
+    &.gx-legend-raised {
+      bottom: 60px;
+    }
 
     .gx-legend-name {
       font-family: inherit;
