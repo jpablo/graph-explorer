@@ -4,13 +4,14 @@ import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.widgets.{Dropdown, MenuEntry}
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.MenuOption
 
-/** The theme applied when nothing is stored — the app's own drafting-paper
-  * direction rather than daisyUI's plain `light`. Also what a stored theme we
-  * no longer offer falls back to; see [[resolveTheme]]. `style.css` marks the
-  * same theme `default: true` and index.html seeds `data-theme` with it, so the
-  * first paint doesn't flash a different palette before Scala.js boots.
+/** The theme applied when nothing is stored: `islands`, or `islands-dark` on a
+  * dark system. Also what a stored theme we no longer offer falls back to; see
+  * [[resolveTheme]]. `style.css` marks the same two themes (`default: true` and
+  * `prefersdark: true`), and index.html names no theme. Thus the first paint,
+  * before Scala.js boots, has the same colors (DefaultThemeSpec).
   */
-val defaultTheme = "drafting"
+private def defaultTheme(systemIsDark: Boolean): String =
+  if systemIsDark then "islands-dark" else "islands"
 
 /** The themes offered by the theme selector. Shared by the detail toolbar and
   * the library navbar, so the two lists cannot drift.
@@ -25,6 +26,11 @@ val defaultTheme = "drafting"
   *                        `@plugin "daisyui/theme"`, style.scss carries their
   *                        beyond-token treatments: canvas surface, chrome
   *                        typeface, hard shadows)
+  *   - `islands` / `islands-dark`
+  *                        app-native too, with their treatments in a file of their
+  *                        own (theme-islands.scss): panels as rounded blocks on a
+  *                        darker frame, and fields that show their value. One
+  *                        direction in a light and a dark version
   *   - `cupcake`          soft pastel light
   *   - `nord`             muted cool light
   *   - `retro`            warm cream light
@@ -48,6 +54,8 @@ val daisyThemes = Seq(
   "workbench",
   "drafting",
   "signal",
+  "islands",
+  "islands-dark",
   "cupcake",
   "nord",
   "retro",
@@ -59,9 +67,10 @@ val daisyThemes = Seq(
   * dropped from [[daisyThemes]] no longer has CSS compiled for it, so honoring
   * an old preference for one would leave the app with no palette at all —
   * every call site resolves through here instead of reading the raw Option.
+  * `systemIsDark` (see [[SystemScheme]]) counts only when no theme is stored.
   */
-def resolveTheme(stored: Option[String]): String =
-  stored.filter(daisyThemes.contains).getOrElse(defaultTheme)
+def resolveTheme(stored: Option[String], systemIsDark: Boolean): String =
+  stored.filter(daisyThemes.contains).getOrElse(defaultTheme(systemIsDark))
 
 /** A theme's palette at a glance: a chip painted in the theme's OWN tokens.
   * daisyUI scopes `data-theme` per element, so the chip's base-100 background
@@ -79,14 +88,14 @@ private def themeSwatch(theme: String): HtmlElement =
     span(cls := "w-1 h-3 rounded-full bg-accent")
   )
 
-private def themeRow(theme: String, current: Signal[Option[String]]): HtmlElement =
+private def themeRow(theme: String, current: Signal[String]): HtmlElement =
   span(
     cls := "flex items-center gap-2 w-full",
     themeSwatch(theme),
     span(theme),
     span(
       cls := "ml-auto",
-      child.maybe <-- current.map(c => Option.when(resolveTheme(c) == theme)(i(cls := "bi bi-check-lg")))
+      child.maybe <-- current.map(c => Option.when(c == theme)(i(cls := "bi bi-check-lg")))
     )
   )
 
@@ -97,7 +106,7 @@ private def themeRow(theme: String, current: Signal[Option[String]]): HtmlElemen
   * itself in a bar full of actions.
   */
 def ThemeSelect(current: Signal[Option[String]], onSelect: String => Unit) =
-  val currentName = current.map(resolveTheme)
+  val currentName = current.combineWithFn(SystemScheme.isDark)(resolveTheme)
   Dropdown(
     title = span(
       cls := "flex items-center gap-1.5 font-normal",
@@ -107,7 +116,7 @@ def ThemeSelect(current: Signal[Option[String]], onSelect: String => Unit) =
     options = Signal.fromValue(
       daisyThemes.map[MenuEntry[String]](theme =>
         MenuOption(
-          elem = themeRow(theme, current),
+          elem = themeRow(theme, currentName),
           value = theme,
           description = Some(s"Switch to the $theme theme"),
           shortcut = None

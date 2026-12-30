@@ -30,7 +30,7 @@ def PreferencesDialog(
     // On the modal box itself: room for the rows, and overflow-visible so the
     // theme picker's menu can drop past the box edge instead of being clipped
     // by the modal's default overflow-y auto.
-    cls := "min-w-[26rem] overflow-visible",
+    cls := "gx-preferences min-w-[26rem] overflow-visible",
     div(
       cls := "space-y-4",
       // `showModal()` focuses the first focusable descendant unless something
@@ -42,31 +42,38 @@ def PreferencesDialog(
       // put the caret in their text input, so moving focus for everyone would
       // break opening one and typing straight into it.
       h3(cls := "text-lg font-semibold", tabIndex := -1, autoFocus := true, "Preferences"),
+      // The look of the app, then how it works. The class `gx-preference-group` is for a theme that draws the groups.
       div(
-        cls := "flex items-center justify-between gap-6",
-        span(cls := "text-sm", "Theme"),
-        ThemeSelect(currentTheme, onSelectTheme)
+        cls := "gx-preference-group space-y-4",
+        div(
+          cls := "flex items-center justify-between gap-6",
+          span(cls := "text-sm", "Theme"),
+          ThemeSelect(currentTheme, onSelectTheme)
+        ),
+        CanvasPatternRow(canvasPattern)
       ),
-      CanvasPatternRow(canvasPattern),
-      label(
-        cls := "flex items-center justify-between gap-6 cursor-pointer",
-        span(cls := "text-sm", "Ask for a label when creating a node"),
-        Toggle(promptLabelBeforeNewNode)
-      ),
-      label(
-        cls := "flex items-center justify-between gap-6 cursor-pointer",
-        span(cls := "text-sm", "3D view (experimental)"),
-        Toggle(enable3D)
-      ),
-      label(
-        cls := "flex items-center justify-between gap-6 cursor-pointer",
-        span(cls := "text-sm", "Sheet behind Mermaid drawings"),
-        Toggle(mermaidSheet)
-      ),
-      label(
-        cls := "flex items-center justify-between gap-6 cursor-pointer",
-        span(cls := "text-sm", "Adapt diagram colors to dark themes"),
-        Toggle(diagramDarkColors)
+      div(
+        cls := "gx-preference-group space-y-4",
+        label(
+          cls := "flex items-center justify-between gap-6 cursor-pointer",
+          span(cls := "text-sm", "Ask for a label when creating a node"),
+          Toggle(promptLabelBeforeNewNode)
+        ),
+        label(
+          cls := "flex items-center justify-between gap-6 cursor-pointer",
+          span(cls := "text-sm", "3D view (experimental)"),
+          Toggle(enable3D)
+        ),
+        label(
+          cls := "flex items-center justify-between gap-6 cursor-pointer",
+          span(cls := "text-sm", "Sheet behind Mermaid drawings"),
+          Toggle(mermaidSheet)
+        ),
+        label(
+          cls := "flex items-center justify-between gap-6 cursor-pointer",
+          span(cls := "text-sm", "Adapt diagram colors to dark themes"),
+          Toggle(diagramDarkColors)
+        )
       )
     )
   )

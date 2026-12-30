@@ -22,6 +22,7 @@
     "@types/node": "^22.8.2",
     "@viz-js/lang-dot": "1.0.4",
     "@viz-js/viz": "3.14.0",
+    "bootstrap-icons": "1.11.3",
     "codemirror": "6.0.1",
     "dot-parser": "file:./dot-parser",
     "jsdom": "24.1.0",

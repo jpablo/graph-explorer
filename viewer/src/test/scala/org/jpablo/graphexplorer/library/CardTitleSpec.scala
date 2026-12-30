@@ -85,7 +85,7 @@ class CardTitleSpec extends FunSuite with TestHelpers with LoggedChecks:
     withGraphvizAsync: graphviz =>
       val summary = DiagramSummary(DiagramId("card-title-spec"), "card-title-spec", 1L, 1L)
       val info    = DiagramCardInfo(DiagramFormat.DOT, longName, Some("digraph"))
-      val root    = render(box, diagramCard(graphviz, Router(), Some(info), summary))
+      val root    = render(box, diagramCard(graphviz, Router(), Val(true), Some(info), summary))
       after(50).map: _ =>
         try
           val title = Option(box.querySelector("[data-card-title]"))

@@ -90,6 +90,44 @@ class CodeMirrorThemeSpec extends FunSuite with TestHelpers with LoggedChecks:
     )
   )
 
+  private val islands = AppTheme(
+    "islands",
+    "light",
+    Seq(
+      "--color-base-100"     -> "#ffffff",
+      "--color-base-200"     -> "#f3f4f6",
+      "--color-base-300"     -> "#dfe2e7",
+      "--color-base-content" -> "#1c2229",
+      "--color-primary"      -> "#1f5fe0",
+      "--color-secondary"    -> "#56616e",
+      "--color-accent"       -> "#8250b5",
+      "--color-neutral"      -> "#2a313a",
+      "--color-info"         -> "#1f5fe0",
+      "--color-success"      -> "#1d7a46",
+      "--color-warning"      -> "#a85b00",
+      "--color-error"        -> "#c4312b"
+    )
+  )
+
+  private val islandsDark = AppTheme(
+    "islands-dark",
+    "dark",
+    Seq(
+      "--color-base-100"     -> "#1b1e23",
+      "--color-base-200"     -> "#2a2e34",
+      "--color-base-300"     -> "#3a4049",
+      "--color-base-content" -> "#e3e7ed",
+      "--color-primary"      -> "#7ea9ff",
+      "--color-secondary"    -> "#a3afbd",
+      "--color-accent"       -> "#bd9bec",
+      "--color-neutral"      -> "#434a55",
+      "--color-info"         -> "#7ea9ff",
+      "--color-success"      -> "#63c78f",
+      "--color-warning"      -> "#e2a84e",
+      "--color-error"        -> "#f3918a"
+    )
+  )
+
   /** A source with each kind of token that the DOT grammar colors: a comment,
     * a keyword, a name, an operator, an attribute name, a string and a number.
     */
@@ -237,7 +275,7 @@ class CodeMirrorThemeSpec extends FunSuite with TestHelpers with LoggedChecks:
         f"$where: '$text' has the color ${color.hex} on ${behind.hex}. The contrast is $ratio%.2f, the minimum is $minimum%.1f"
       )
 
-  for theme <- Seq(workbench, drafting) do
+  for theme <- Seq(workbench, drafting, islands, islandsDark) do
 
     // Failure before the fix, in the dark theme: the gutter has the light
     // default background of CodeMirror (#f5f5f5) in a dark panel.

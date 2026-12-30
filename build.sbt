@@ -346,10 +346,15 @@ lazy val viewer =
         val prevInput = (Test / jsEnvInput).value
         val bundleDir = (Test / crossTarget).value / "test-bundled"
         bundleDir.mkdirs()
-        prevInput.map {
+        import scala.sys.process._
+        // The compiled styles of the app, for the tests that check the look (`AppStyles` in the test sources).
+        val styles = bundleDir / "app-styles.js"
+        val stylesExit =
+          Process(Seq("node", "scripts/test-app-css.mjs", styles.getAbsolutePath), baseDirectory.value / "..").!
+        if (stylesExit != 0) sys.error(s"scripts/test-app-css.mjs failed with exit code $stylesExit")
+        org.scalajs.jsenv.Input.Script(styles.toPath) +: prevInput.map {
           case org.scalajs.jsenv.Input.ESModule(path) =>
             val outFile = bundleDir / path.getFileName.toString
-            import scala.sys.process._
             val cmd = Seq(
               "npx",
               "esbuild",

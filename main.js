@@ -1,5 +1,4 @@
-import './style.css'
-import './style.scss'
+import './styles.js'
 // Before the viewer: it defines the factory of the layout worker.
 import './layout-worker-client.js'
 // `scalajs:` is defined by vite-plugin-scalajs

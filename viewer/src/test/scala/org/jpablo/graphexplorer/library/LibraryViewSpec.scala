@@ -61,8 +61,8 @@ class LibraryViewSpec extends FunSuite with TestHelpers with LoggedChecks:
             container,
             div(
               libraryNotice,
-              summaries.map(d => diagramCard(graphviz, router, info(d), d)),
-              summaries.map(d => diagramRow(graphviz, router, info(d), d))
+              summaries.map(d => diagramCard(graphviz, router, Val(true), info(d), d)),
+              summaries.map(d => diagramRow(graphviz, router, Val(true), info(d), d))
             )
           )
           after(400).map: _ =>

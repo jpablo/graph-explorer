@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.library.{DesktopStartup, Library, LibraryNavigation}
 import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
-import org.jpablo.graphexplorer.viewer.components.{CanvasPattern, RouterCommands, resolveTheme}
+import org.jpablo.graphexplorer.viewer.components.{CanvasPattern, RouterCommands, SystemScheme, resolveTheme}
 import org.jpablo.graphexplorer.viewer.desktop.{DesktopBridge, DesktopIpc, DesktopOpenRequests, LiveViewCommands}
 import org.jpablo.graphexplorer.viewer.logging.Level
 import org.scalajs.dom.{document, window, URLSearchParams}
@@ -62,7 +62,11 @@ object Viewer:
     // Unconditionally, not `foreach`: with nothing stored the app has to land on
     // the default theme, and a stored theme we no longer ship has to fall back
     // to it rather than leaving `data-theme` pointing at absent CSS.
-    setTheme(resolveTheme(viewerSettings.now().currentTheme))
+    setTheme(resolveTheme(viewerSettings.now().currentTheme, SystemScheme.isDark.now()))
+    // A person who chose no theme follows the system, also when it changes while the app runs. Read the settings from
+    // storage: the page of a diagram writes the theme through its own Var.
+    SystemScheme.isDark.changes.foreach: dark =>
+      setTheme(resolveTheme(Library.readViewerSettings().currentTheme, dark))
     // The canvas pattern also goes on the document element at the start. Thus
     // the library page shows it before a view of a diagram exists.
     CanvasPattern.applyTo(document.documentElement, CanvasPattern.fromStored(viewerSettings.now().canvasPattern))

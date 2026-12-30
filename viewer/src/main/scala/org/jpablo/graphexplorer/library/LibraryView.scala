@@ -2,9 +2,11 @@ package org.jpablo.graphexplorer.library
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
+import com.raquo.laminar.nodes.ReactiveSvgElement
 import org.jpablo.graphexplorer.gxcore.model.DiagramMetadata
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, Command, PreferencesDialog, RouterCommands}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
 import org.jpablo.graphexplorer.viewer.state.ViewerSettings
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
@@ -19,6 +21,8 @@ import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.state.{ThumbnailRenderer, ThumbnailView}
 import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
 import org.jpablo.graphexplorer.viewer.models.DiagramId
+
+import org.scalajs.dom
 
 import scala.scalajs.js
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -219,35 +223,7 @@ def LibraryView(
     ,
     onUnmountCallback: _ =>
       Telemetry.log("home.unmount"),
-    div(
-      cls := "navbar bg-base-100",
-      div(
-        cls := "flex-1 flex items-center gap-2 ml-2",
-        img(src := "/favicon.svg", cls := "h-6 w-6"),
-        // The app's name, not a control: it carried `btn btn-ghost` and lit up on hover
-        // while having no href and no click handler — an affordance promising nothing.
-        span(cls := "text-xl font-semibold", "Graph Explorer")
-      ),
-      div(
-        cls := "flex-none mr-2 flex items-center gap-2",
-        // The detail toolbar's gear, mirrored here — same entries, same order.
-        // Previously this was two loose icons plus a theme select sitting in the
-        // bar, which is the arrangement the detail page had already abandoned
-        // ("one gear instead of five loose icons + a theme select", Toolbar):
-        // the theme was a page-level control here and a preference there, so the
-        // same setting lived in two unrelated places. Behind the gear on both.
-        Dropdown(
-          // The trigger is a bare glyph, so without this it announces as
-          // "button" — and the two controls it replaced here (info, source) both
-          // had names. Same label on the detail toolbar's gear.
-          title = aria.label := "Settings",
-          options = gearMenu,
-          onClickHandler = _ --> (action => action()),
-          icon = i(cls := "bi bi-gear"),
-          menuCls = "w-56"
-        ).amend(cls := "dropdown-end")
-      )
-    ),
+    libraryNavbar(gearMenu),
     AboutDialog(aboutDialogOpen),
     // The question before a removal of a diagram or a board.
     ConfirmDialog(),
@@ -265,6 +241,38 @@ def LibraryView(
       canvasPattern = canvasPatternVar
     ),
     libraryBody(graphviz, router, routerCmds, viewerSettings)
+  )
+
+/** The title bar of the home page: the name of the app, and the settings menu. */
+private[library] def libraryNavbar(gearMenu: Signal[Seq[MenuEntry[() => Unit]]]): HtmlElement =
+  div(
+    cls := "navbar bg-base-100",
+    div(
+      cls := "flex-1 flex items-center gap-2 ml-2",
+      img(src := "/favicon.svg", cls := "h-6 w-6"),
+      // The app's name, not a control: it carried `btn btn-ghost` and lit up on hover
+      // while having no href and no click handler — an affordance promising nothing.
+      span(cls := "text-xl font-semibold", "Graph Explorer")
+    ),
+    div(
+      cls := "flex-none mr-2 flex items-center gap-2",
+      // The detail toolbar's gear, mirrored here — same entries, same order.
+      // Previously this was two loose icons plus a theme select sitting in the
+      // bar, which is the arrangement the detail page had already abandoned
+      // ("one gear instead of five loose icons + a theme select", Toolbar):
+      // the theme was a page-level control here and a preference there, so the
+      // same setting lived in two unrelated places. Behind the gear on both.
+      Dropdown(
+        // The trigger is a bare glyph, so without this it announces as
+        // "button" — and the two controls it replaced here (info, source) both
+        // had names. Same label on the detail toolbar's gear.
+        title = aria.label := "Settings",
+        options = gearMenu,
+        onClickHandler = _ --> (action => action()),
+        icon = i(cls := "bi bi-gear"),
+        menuCls = "w-56"
+      ).amend(cls := "dropdown-end")
+    )
   )
 
 /** The part of the home page under the top navbar: the notice, the tab strip,
@@ -304,6 +312,8 @@ private[library] def libraryBody(
       s.copy(libraryTab = Option.when(t != LibraryTab.default)(t.toString))
     )
   val tabSignal = tabVar.signal.distinct
+  // The previews adapt their colors to a dark theme with the setting of the canvas.
+  val darkColors: Signal[Boolean] = viewerSettings.signal.map(_.diagramDarkColors).distinct
   // The three choices of the Examples tab, with the same zoom.
   val examplesGroupByVar: Var[ExamplesGroupBy] =
     viewerSettings.zoomLazy(s => ExamplesGroupBy.parse(s.examplesGroupBy))((s, g) =>
@@ -477,8 +487,8 @@ private[library] def libraryBody(
                     case SortOption.CreationDate => filteredDiagrams.sortBy(-_.creationTime)
                 Telemetry.log("home.projects.cardsReady", "projectsShown" -> sorted.size)
                 val render = viewMode match
-                  case LibraryViewMode.Cards => diagramCard(graphviz, router, _, _)
-                  case LibraryViewMode.Rows  => diagramRow(graphviz, router, _, _)
+                  case LibraryViewMode.Cards => diagramCard(graphviz, router, darkColors, _, _)
+                  case LibraryViewMode.Rows  => diagramRow(graphviz, router, darkColors, _, _)
                 sorted.map(d => render(infos.get(d.id), d))
       }
     )
@@ -492,7 +502,7 @@ private[library] def libraryBody(
       children <-- examplesGroupByVar.signal
         .combineWithFn(examplesEngineVar.signal, examplesLayoutTypeVar.signal)(ExampleFacets.groups)
         .split(_._1): (group, _, groupSignal) =>
-          exampleSection(graphviz, routerCmds, group, groupSignal.map(_._2))
+          exampleSection(graphviz, routerCmds, darkColors, group, groupSignal.map(_._2))
     )
 
   div(
@@ -598,6 +608,7 @@ private val openExampleTitle = "Open this example (it is not added to your libra
 private def exampleSection(
     graphviz:   Graphviz,
     routerCmds: RouterCommands,
+    darkColors: Signal[Boolean],
     group:      String,
     examples:   Signal[Seq[(String, ExampleSource)]]
 ) =
@@ -611,13 +622,14 @@ private def exampleSection(
     ),
     div(
       cls := "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4",
-      children <-- examples.split(_._1)((name, initial, _) => exampleCard(graphviz, routerCmds, name, initial._2))
+      children <-- examples.split(_._1)((name, initial, _) => exampleCard(graphviz, routerCmds, darkColors, name, initial._2))
     )
   )
 
 private def exampleCard(
     graphviz:   Graphviz,
     routerCmds: RouterCommands,
+    darkColors: Signal[Boolean],
     name:       String,
     example:    ExampleSource
 ) = {
@@ -665,19 +677,7 @@ private def exampleCard(
                         )
                       )
                   .map: svgElement =>
-                    div(
-                      cls := "w-full h-full p-1 flex items-center justify-center",
-                      div(
-                        cls := "w-full h-full relative",
-                        div(
-                          cls := "absolute inset-0 w-full h-full",
-                          svgElement.amend(
-                            svg.width               := "100%",
-                            svg.height              := "100%",
-                            svg.preserveAspectRatio := "xMidYMid meet"
-                          )
-                        )
-                      ),
+                    previewDrawing(svgElement, darkColors).amend(
                       title := openExampleTitle,
                       onClick --> routerCmds.openExample.execute(Some(DotExamples.slugFor(name)))
                     )
@@ -711,7 +711,7 @@ private def exampleCard(
   * the box of the caller. The card and the list row both use it, so the two
   * modes show a diagram preview in the same way.
   */
-private def diagramThumbnail(graphviz: Graphviz, diagram: DiagramSummary): Signal[Div] =
+private def diagramThumbnail(graphviz: Graphviz, darkColors: Signal[Boolean], diagram: DiagramSummary): Signal[Div] =
   Library.diagramSource(diagram.id)
     .combineWith(Library.diagramView(diagram.id))
     .distinct
@@ -731,21 +731,28 @@ private def diagramThumbnail(graphviz: Graphviz, diagram: DiagramSummary): Signa
           "name"      -> diagram.name
         )
       )
-    .map: svgElement =>
+    .map(previewDrawing(_, darkColors))
+
+/** The drawing of a preview, which fills the box of the caller. Its colors
+  * follow the theme and the setting `darkColors`, as on the canvas of the
+  * editor.
+  */
+private def previewDrawing(drawing: ReactiveSvgElement[dom.svg.SVG], darkColors: Signal[Boolean]): Div =
+  div(
+    cls := "w-full h-full p-1 flex items-center justify-center",
+    div(
+      cls := "w-full h-full relative",
       div(
-        cls := "w-full h-full p-1 flex items-center justify-center",
-        div(
-          cls := "w-full h-full relative",
-          div(
-            cls := "absolute inset-0 w-full h-full",
-            svgElement.amend(
-              svg.width               := "100%",
-              svg.height              := "100%",
-              svg.preserveAspectRatio := "xMidYMid meet"
-            )
-          )
+        cls := "absolute inset-0 w-full h-full",
+        drawing.amend(
+          svg.width               := "100%",
+          svg.height              := "100%",
+          svg.preserveAspectRatio := "xMidYMid meet",
+          DiagramColors.follow(drawing.ref, darkColors)
         )
       )
+    )
+  )
 
 private def logThumbVisible(diagram: DiagramSummary): Unit =
   Telemetry.log("home.thumb.visible", "projectId" -> diagram.id.value, "name" -> diagram.name)
@@ -855,7 +862,13 @@ private def problemPlaceholder(problem: String) =
     problem
   )
 
-private[library] def diagramCard(graphviz: Graphviz, router: Router, info: Option[DiagramCardInfo], diagram: DiagramSummary) =
+private[library] def diagramCard(
+    graphviz:   Graphviz,
+    router:     Router,
+    darkColors: Signal[Boolean],
+    info:       Option[DiagramCardInfo],
+    diagram:    DiagramSummary
+) =
   val previewEnabled = Var(false)
   val problem        = info.flatMap(_.problem)
   val shownName      = info.map(_.displayName).getOrElse(diagram.name)
@@ -885,7 +898,7 @@ private[library] def diagramCard(graphviz: Graphviz, router: Router, info: Optio
                     )
                   )
                 case true =>
-                  diagramThumbnail(graphviz, diagram)
+                  diagramThumbnail(graphviz, darkColors, diagram)
               ,
               onClick.preventDefault --> openDiagram(router, diagram)
             )
@@ -944,7 +957,13 @@ private[library] def diagramCard(graphviz: Graphviz, router: Router, info: Optio
   * the dates in columns. It shows the same information as the card, without
   * the date icons. The remove control works the same as on the card.
   */
-private[library] def diagramRow(graphviz: Graphviz, router: Router, info: Option[DiagramCardInfo], diagram: DiagramSummary) =
+private[library] def diagramRow(
+    graphviz:   Graphviz,
+    router:     Router,
+    darkColors: Signal[Boolean],
+    info:       Option[DiagramCardInfo],
+    diagram:    DiagramSummary
+) =
   val previewEnabled = Var(false)
   val problem        = info.flatMap(_.problem)
 
@@ -963,7 +982,7 @@ private[library] def diagramRow(graphviz: Graphviz, router: Router, info: Option
       child.maybe <-- previewEnabled.signal.flatMapSwitch:
         case _ if problem.isDefined => Signal.fromValue(None)
         case false                  => Signal.fromValue(None)
-        case true                   => diagramThumbnail(graphviz, diagram).map(Some(_))
+        case true                   => diagramThumbnail(graphviz, darkColors, diagram).map(Some(_))
     ),
     div(
       cls := "flex-1 min-w-0 flex items-center gap-2",

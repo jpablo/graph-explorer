@@ -78,7 +78,7 @@ class ConfirmRemoveSpec extends FunSuite with TestHelpers with LoggedChecks:
   private def diagramCardOf(graphviz: org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz, name: String) =
     val id      = BrowserLibrary.createEmptyDiagram(name)
     val summary = BrowserLibrary.indexNow().diagrams.find(_.id == id).get
-    (id, diagramCard(graphviz, Router(), None, summary))
+    (id, diagramCard(graphviz, Router(), Val(true), None, summary))
 
   private def removeControl(box: dom.Element): dom.html.Element =
     button(box, s"[aria-label='${LibraryNavigation.removeLabel}']")

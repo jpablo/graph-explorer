@@ -95,7 +95,7 @@ class ThumbnailLayoutSpec extends FunSuite with TestHelpers with LoggedChecks:
       val router    = Router()
       val languages = DefaultDiagramLanguages(graphviz)
       val summaries = ids.map(id => Library.indexNow().diagrams.find(_.id == id).get)
-      val cards     = summaries.map(d => diagramCard(graphviz, router, Library.diagramCardInfo(d.id, languages), d))
+      val cards     = summaries.map(d => diagramCard(graphviz, router, Val(true), Library.diagramCardInfo(d.id, languages), d))
       val root      = render(container, div(cards))
       def ready = container.querySelectorAll("g.node").length >= 2 * ids.size
       def wait(left: Int): Future[Unit] =
