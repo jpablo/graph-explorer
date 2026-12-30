@@ -72,9 +72,9 @@ private val LegendCardId = "gx-legend-card"
   *
   * The button is on the line of the zoom bar, or on the line above it.
   *
-  * The zoom bar is at the center of the row of the panels and the canvas, and not at the center of the canvas. Its
-  * width also changes, for example with the 3D controls. Thus the width of the canvas alone does not tell if the two
-  * parts have room on one line, and a CSS container query cannot decide it.
+  * The zoom bar is at the left of the canvas, and the button is at the right. They have room on one line, but not on a
+  * very narrow canvas. The widths of the two depend on the font of the theme. Thus the width of the canvas alone does
+  * not tell if they have room, and a CSS container query cannot decide it.
   */
 object LegendPlacement:
   val raisedClass = "gx-legend-raised"

@@ -13,8 +13,8 @@ import org.jpablo.graphexplorer.viewer.settings.Kind
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.IconButtonTitled
 
-/** The inspector of the focus (design D5 in `docs/structure-editor/analysis.md`): the lower part of the Elements mode
-  * of the right panel, under the Elements list (design M.19).
+/** The inspector of the focus (design D5 in `docs/structure-editor/analysis.md`): a section of the right panel, with
+  * the full height of the panel. The Elements list is in the left panel (design M.20).
   *
   *   - The path at the top shows the focus: `Diagram › group › node`, or `Diagram › arrow`. A click on a step above
   *     the focus moves the focus up. The steps below the focus stay, and a click on one moves the focus down again.

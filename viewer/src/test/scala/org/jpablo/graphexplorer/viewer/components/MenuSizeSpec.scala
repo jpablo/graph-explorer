@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.airstream.ownership.ManualOwner
-import com.raquo.laminar.api.L.{Val, render}
+import com.raquo.laminar.api.L.{Val, div, render}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.router.Router
@@ -20,8 +20,9 @@ import scala.concurrent.duration.*
   * the layout of the app. It was also narrow (`w-48`), so many rows used two lines. The ⌘K palette has a maximum
   * height and scrolls, but it was short (`max-h-80`) and narrow too.
   *
-  * Now the menus Add, Select and Actions are wider, and have the same maximum height as the palette, and scroll. The
-  * palette is taller than before, and as wide as the menus.
+  * Now the menus Add, Select and Actions are wider, and have a maximum height, and scroll. The palette is taller than
+  * before, and as wide as the menus. The menu of the diagram has the size of the palette. The menus Add, Select and
+  * Actions open above the bar of the canvas, so in a small window they leave more space than the palette.
   *
   * The test page has no stylesheet of the app, so these tests read the size classes. A real check in a small window
   * is in the browser.
@@ -47,7 +48,7 @@ class MenuSizeSpec extends FunSuite with TestHelpers with LoggedChecks:
       .flatMap: graphviz =>
         val state    = ViewerState(ViewTarget.diagram("menu-size-spec"), graphviz, initialSource = Some("digraph { a -> b }"))(using owner)
         val commands = Commands(state, RouterCommands(Router()))
-        val root     = render(box, Toolbar(Val("Diagram"), commands, state))
+        val root     = render(box, div(Toolbar(Val("Diagram"), commands, state), CreateToolbar(Val(DiagramView(state, commands)))))
         def loaded = state.loadStatus.now() == DiagramLoadStatus.Ready && state.fullGraphNow().nodeIds.contains(NodeId("a"))
         Waits
           .settle(loaded, timeoutMs = 20000)
@@ -61,7 +62,7 @@ class MenuSizeSpec extends FunSuite with TestHelpers with LoggedChecks:
         outcome
 
   /** The size classes of the panel of a dropdown: its width (`w-…`), its maximum height (`max-h-…`), and the scroll. */
-  private final case class Size(width: Option[String], maxHeight: Option[String], scrolls: Boolean)
+  private final case class Size(width: Option[String], maxHeight: Option[String], scrolls: Boolean) derives CanEqual
 
   private def sizeOf(panel: dom.Element): Size =
     val classes = panel.classList.toSeq
@@ -82,14 +83,16 @@ class MenuSizeSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   private val menus = Seq("Add", "Select", "Actions")
 
-  test("Add, Select and Actions have a maximum height, the same as the palette, and scroll"):
+  test("Add, Select, Actions and the menu of the diagram have a maximum height, and scroll"):
     withToolbar: box =>
       val palette = sizeOf(palettePanel(box))
       check(palette.maxHeight.isDefined, s"the palette has no maximum height: $palette")
       menus.foreach: m =>
         val size = sizeOf(menuPanel(box, m))
-        check(size.maxHeight == palette.maxHeight, s"$m: the maximum height is ${size.maxHeight}, the palette has ${palette.maxHeight}")
+        check(size.maxHeight.exists(_.startsWith("max-h-[min(28rem,")), s"$m: the maximum height is ${size.maxHeight}")
         check(size.scrolls, s"$m does not scroll: $size")
+      val diagram = sizeOf(box.querySelector("#diagram-menu .dropdown-content"))
+      check(diagram == palette, s"the menu of the diagram has the size $diagram, and the palette has $palette")
 
   test("Add, Select, Actions and the palette are wider than before, and have the same width"):
     withToolbar: box =>

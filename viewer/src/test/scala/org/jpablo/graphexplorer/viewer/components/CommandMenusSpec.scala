@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.airstream.ownership.ManualOwner
-import com.raquo.laminar.api.L.{Val, render}
+import com.raquo.laminar.api.L.{Val, div, render}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.router.Router
@@ -16,11 +16,14 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 import scala.concurrent.duration.*
 
-/** The menus of the toolbar and the ⌘K palette offer only the commands that have an effect (ADR 0005, "Commands").
+/** The menus of the title bar and of the bar of the canvas, and the ⌘K palette, offer only the commands that have an effect (ADR 0005, "Commands").
   *
   * A command with no effect in the context of now hides. The menus recompute when the context changes (the mode, the
   * language, the structure of the graph), not only when the selection changes. Before, a menu recomputed only on a
   * change of the selection: after Freeze, the Actions menu still offered Freeze and not Arrange.
+  *
+  * The menus of the two bars together offer each command of the sections of `Commands`. Thus no command gets lost when
+  * a menu moves from one bar to the other.
   */
 class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
 
@@ -48,11 +51,17 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
       check(found.isDefined, s"the toolbar has no menu $title")
       labelsIn(found.get.querySelector("ul.menu"))
 
-    /** The group of the New node button ("+") and its menu of shapes, in the center of the toolbar. */
+    /** The labels of the menu of the diagram, beside its title. */
+    def diagramMenu: Seq[String] =
+      val menu = box.querySelector("#diagram-menu ul.menu")
+      check(menu != null, "the title bar has no menu of the diagram")
+      labelsIn(menu)
+
+    /** The group of the New node button ("+") and its menu of shapes, in the bar of the canvas. */
     def newNodeGroup: dom.html.Element =
-      val plus = box.querySelector("#toolbar .navbar-center i.bi-plus")
-      check(plus != null, "the toolbar has no New node button")
-      plus.closest(".flex-nowrap").asInstanceOf[dom.html.Element]
+      val plus = box.querySelector("#create-toolbar i.bi-plus")
+      check(plus != null, "the bar of the canvas has no New node button")
+      plus.closest(".gx-new-node").asInstanceOf[dom.html.Element]
 
     /** True when the toolbar shows the New node button. */
     def newNodeShows: Boolean = newNodeGroup.style.display != "none"
@@ -71,7 +80,7 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
       .flatMap: graphviz =>
         val state    = ViewerState(ViewTarget.diagram("command-menus-spec"), graphviz, initialSource = Some(source))(using owner)
         val commands = Commands(state, RouterCommands(Router()))
-        val root     = render(box, Toolbar(Val("Diagram"), commands, state))
+        val root     = render(box, div(Toolbar(Val("Diagram"), commands, state), CreateToolbar(Val(DiagramView(state, commands)))))
         Waits
           .settle(loaded(state), timeoutMs = 20000)
           .flatMap: _ =>
@@ -111,6 +120,23 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
           check(actions.contains(freeze), s"after Arrange, Actions has no Freeze: $actions")
           check(!actions.contains(arrange), s"after Arrange, Actions still has Arrange: $actions")
           check(p.palette.contains(freeze) && !p.palette.contains(arrange), s"after Arrange, the palette: ${p.palette}")
+
+  test("the menus of the two bars offer each command of the sections, for each selection"):
+    withPage("digraph { subgraph cluster_x { a; b } a -> b }", hasNode("a")): p =>
+      Future:
+        for selection <- List(Set.empty[NodeId], Set(NodeId("a")), Set(NodeId("a"), NodeId("b"))) do
+          p.state.selection.set(ElementIds(selection))
+          val sections = p.commands.sections
+          val context  = p.state.commandContextNow()
+          val expected =
+            (sections.add ++ sections.select ++ sections.actions ++ sections.importFrom ++ sections.exportAs)
+              .filter(_.offered(p.state.selection.now(), context))
+              .map(_.shortLabel)
+              .toSet
+          val offered = (p.menu("Add") ++ p.menu("Select") ++ p.menu("Actions") ++ p.diagramMenu).toSet
+          check(expected.size > 10, s"precondition: the sections offer only $expected")
+          check((expected -- offered).isEmpty, s"with $selection, no menu has ${expected -- offered}")
+          check(p.diagramMenu.contains("Rename diagram"), s"the menu of the diagram has no Rename diagram: ${p.diagramMenu}")
 
   test("the nudge shows in the palette only in the Manual mode, with a selected node"):
     withPage("digraph { a -> b }", hasNode("a")): p =>

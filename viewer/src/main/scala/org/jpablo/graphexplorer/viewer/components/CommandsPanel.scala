@@ -129,13 +129,14 @@ def CommandsPanel(views: Signal[DiagramView], isMac: Boolean): Div =
     // intended home for every occasional action, so it has to read as one.
     InputBox(
       InputVariant.xs,
-      cls := "px-1.5 w-44 transition-all duration-200 ease-in-out mt-[-3px] no-outline",
+      cls := "px-1.5 w-36 transition-all duration-200 ease-in-out no-outline",
       i(cls := "bi bi-search opacity-40 text-xs"),
       inContext { thisNode =>
         input(
           typ         := "search",
           cls         := "grow",
-          placeholder := "Search commands…",
+          placeholder := "Search",
+          aria.label  := "Search commands",
           onFocus.mapTo(true) --> searchHasFocus,
           onBlur.mapTo(false) --> searchHasFocus,
           onFocus --> thisNode.ref.classList.add("w-60"),

@@ -20,6 +20,7 @@ import scala.concurrent.Future
   *   - Only the button and the card have a surface. The box around them shows nothing.
   *   - The button is on the line of the zoom bar when the two have room, and it has the height of that bar.
   *   - Else the button is above the zoom bar, and they do not touch.
+  *   - The bars of the canvas do not cover the button or the card, at each width of the canvas.
   */
 class LegendLookSpec extends FunSuite with TestHelpers with TimerHelpers with LoggedChecks:
 
@@ -32,8 +33,12 @@ class LegendLookSpec extends FunSuite with TestHelpers with TimerHelpers with Lo
     def card: dom.DOMRect                   = part(".gx-legend-card").getBoundingClientRect()
     def zoomBar: dom.DOMRect                = part("#zoom-toolbar").getBoundingClientRect()
     def canvas: dom.DOMRect                 = part("#canvas-container").getBoundingClientRect()
+    def bars: Seq[(String, dom.DOMRect)] =
+      Seq("#zoom-toolbar", "#create-toolbar", "#render-toolbar").map(id => id -> part(id).getBoundingClientRect())
 
-  /** The page of a diagram, `width` px wide: the row of the panels with only the canvas, and the zoom bar over it. */
+  /** The page of a diagram, `width` px wide: the row of the panels with only the canvas, and the bars over it.
+    * The bars have the widths of the app: 225 px for the zoom, 290 px for the actions, and 150 px for the renderer.
+    */
   private def withPage(theme: String, width: Int)(body: Page => Unit): Future[Unit] =
     AppStyles.withTheme(Some(theme)):
       val box = dom.document.createElement("div").asInstanceOf[dom.html.Element]
@@ -47,11 +52,22 @@ class LegendLookSpec extends FunSuite with TestHelpers with TimerHelpers with Lo
           div(
             cls := "gx-panes flex flex-1 min-h-0 relative",
             div(
-              cls := "gx-canvas-pane relative flex flex-1 min-w-0",
-              div(idAttr := "canvas-container"),
-              NotationLegend(Val(Some(Legend.full(TypeHierarchy.notation))), Var(true), Val(false), () => ())
-            ),
-            div(idAttr := "zoom-toolbar", cls := "floating-toolbar", button(cls := "btn btn-xs", styleAttr := "width: 300px", "Fit"))
+              cls := "gx-stage relative flex flex-1 min-w-0",
+              div(
+                cls := "gx-canvas-pane relative flex flex-1 min-w-0",
+                div(idAttr := "canvas-container"),
+                NotationLegend(Val(Some(Legend.full(TypeHierarchy.notation))), Var(true), Val(false), () => ())
+              ),
+              div(
+                cls := "gx-canvas-bars",
+                div(
+                  cls := "gx-canvas-bars-row",
+                  div(cls := "gx-bar-start", bar("zoom-toolbar", 225)),
+                  div(cls := "gx-bar-center", bar("create-toolbar", 290)),
+                  div(cls := "gx-bar-end", bar("render-toolbar", 150))
+                )
+              )
+            )
           )
         )
       )
@@ -59,6 +75,12 @@ class LegendLookSpec extends FunSuite with TestHelpers with TimerHelpers with Lo
         root.unmount()
         box.remove()
         outcome
+
+  private def bar(id: String, width: Int): Div =
+    div(idAttr := id, cls := "floating-toolbar", styleAttr := s"width: ${width}px", button(cls := "btn btn-xs", "Fit"))
+
+  private def overlap(a: dom.DOMRect, b: dom.DOMRect): Boolean =
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
   private def surface(element: dom.Element): (String, String) =
     val style = dom.window.getComputedStyle(element)
@@ -82,7 +104,15 @@ class LegendLookSpec extends FunSuite with TestHelpers with TimerHelpers with Lo
         check(page.card.bottom < page.button.top, s"$theme: the card touches the button")
 
     test(s"$theme: with no room on that line, the button of the legend is above the zoom bar"):
-      withPage(theme, width = 420): page =>
+      withPage(theme, width = 310): page =>
         check(page.button.left < page.zoomBar.right, "precondition: the button has room beside the zoom bar")
         check(page.button.bottom < page.zoomBar.top, s"$theme: the button ends at ${page.button.bottom}, and the bar starts at ${page.zoomBar.top}")
         check(page.card.top > page.canvas.top, s"$theme: the card is higher than the canvas")
+
+    for width <- Seq(1200, 800, 700, 500, 380) do
+      test(s"$theme: on a canvas of $width px, no bar covers the legend"):
+        withPage(theme, width): page =>
+          for (id, bar) <- page.bars do
+            check(!overlap(bar, page.button), s"$theme, $width px: $id covers the button of the legend")
+            check(!overlap(bar, page.card), s"$theme, $width px: $id covers the card of the legend")
+          check(page.card.top > page.canvas.top, s"$theme, $width px: the card is higher than the canvas")

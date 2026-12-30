@@ -7,7 +7,7 @@ import org.jpablo.graphexplorer.viewer.components.Command.{and, selectionNonEmpt
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, ElementIds}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, SpecializedDiagram}
 import org.jpablo.graphexplorer.viewer.settings.{CommandContext, CommandEffects, CommandRule}
-import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, FitMode, NavDirection, RightPanelSection, SaveResult, UndoOps, ViewerState}
+import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, FitMode, NavDirection, LeftPanelSection, SaveResult, UndoOps, ViewerState}
 import org.jpablo.graphexplorer.viewer.state.DiagramSnapshot.minimalGraphText
 import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
 import com.raquo.airstream.core.Signal
@@ -822,14 +822,15 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
 
     val findElements = Command(
       "Find elements",
-      // Open or refocus: the mode opens if it is closed, and the filter gets the focus each time.
+      // Open or refocus: the panel opens if it is closed, and the filter gets the focus each time.
       () => {
-        state.rightPanelActiveSection.set(RightPanelSection.elements)
+        state.leftPanelSection.set(LeftPanelSection.elements)
+        state.leftPanelVisible.set(true)
         state.elementsFilterFocus.emit(())
       },
       always,
       shortcut = Some(Shortcut("/")),
-      description = Some("Open the Elements panel with the filter focused")
+      description = Some("Open the list of the elements with the filter focused")
     )
 
     val helpKeyboardShortcuts = Command(

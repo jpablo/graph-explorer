@@ -289,9 +289,9 @@ trait LayoutStabilityOps:
       case Some(zoom) => naturalFit(svg, zoom, known)
       case None       => CanvasFit.transform(svg, FitMode.Page, known = known)
 
-  /** The space for the drawing changed with no new layout: the legend card opened, closed or changed its size, or the
-    * canvas changed its size under an open card. With Auto on, fit the drawing again. With Auto off, the view of the
-    * person stays.
+  /** The space for the drawing changed with no new layout: the legend card opened, closed or changed its size, the
+    * canvas changed its size under an open card, or the bars of the canvas got more or fewer lines. With Auto on, fit
+    * the drawing again. With Auto off, the view of the person stays.
     *
     * The bounds of the drawing come from its mount. A layout transition moves the marks for a moment after the mount,
     * and a measure in that time gives the bounds of a frame of the transition.

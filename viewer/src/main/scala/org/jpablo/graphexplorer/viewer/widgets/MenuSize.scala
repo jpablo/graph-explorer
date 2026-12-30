@@ -22,3 +22,8 @@ object MenuSize:
     * maximum height, it put the rows that did not fit into a second column. `flex-nowrap` keeps one column.
     */
   val menu = s"$panel flex-nowrap"
+
+  /** The classes of a menu that opens above the bar at the bottom of the canvas. Its height leaves space for that bar
+    * and for the title bar.
+    */
+  val menuAbove = s"$width max-h-[min(28rem,calc(100dvh-8rem))] overflow-y-auto flex-nowrap"
