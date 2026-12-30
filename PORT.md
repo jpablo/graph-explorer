@@ -4238,7 +4238,8 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   - **Open**:
     - Labels. 83 graphs differ. gv gives an error or `nan` for 28 of them.
       The other 55 also differ without `samehead` and `sametail`.
-    - The clip of a usual arrow runs in absolute coordinates in the port, and
+    - (Closed by 473–474.)
+      The clip of a usual arrow runs in absolute coordinates in the port, and
       in node coordinates in gv (`shape_clip0`). Thus the last digit in the
       svg can differ. An experiment with node coordinates in
       `clipInstall.shapeClip0` makes four of the 6 graphs exact. Example:
@@ -4248,4 +4249,36 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
       error. This does not change, and the table does not show that set.
   Corpus 404/412. graphvizJVM 1712/1712, sharedJVM 1512/1512,
   viewer 1700/1700.
+- **2026-12-30 (473–474)** — **The cut of an arrow at a node runs in the
+  coordinates of the node.**
+  - **Cause**: `shape_clip0` (splines.c:161) subtracts `ND_coord` from the four
+    points, runs `bezier_clip`, and adds `ND_coord` again. The port ran
+    `bezierClip` on the page points, and each inside test subtracted the
+    center. The two orders round differently. When a point of the search falls
+    exactly on the outline, the last bit decides between inside and outside.
+  - **473-clip-head-node-coordinates**: the head end. A digit of an arrow head
+    in the svg was different. **474-clip-tail-node-coordinates**: the tail end.
+    A number in json0 was different. Each file fails without its half of the
+    change.
+  - **Fix**: in `Spline.clipInstall`, the inside tests take a point relative to
+    the node center (`atNode`), as `insidefn` does. `shapeClip0` moves the
+    curve to the node and back.
+  - **Ortho (313j)**: the move to the node and back must give the same bits as
+    in C, because `arrowOrthoClip` compares two y with `==`. The port gave the
+    clip the y of its own frame (after the `translate_drawing` shift), and a
+    vertical segment became a horizontal one. Thus `orthoSplines` now runs the
+    clip in the C frame, and takes the result back with `dy`. The golden of
+    313j is the test for this.
+  - **Checks**: random graphs against viz-js, in svg and json0. In 13,600
+    graphs with node shapes, records, separations, compass ports and the four
+    directions, 5 more are exact and none got worse. The change moved one more
+    arrow there, between two adjacent record nodes. gv draws no such arrow. In
+    2798 graphs with `splines=ortho` and HTML ports, the exact ones go from
+    2529 to 2567: 41 better, 3 worse.
+  - **Open**: in those 3 graphs, viz-js prints `0` in json0 and the port prints
+    `3.5527e-15`. The native `dot` 14.1.5 prints `3.5527e-15` too, at the same
+    points. This was tested on one of the 3 graphs, with fixed node sizes. The
+    cause of the `0` in viz-js is not known.
+  Corpus 406/414. graphvizJVM 1718/1718, sharedJVM 1536/1536,
+  viewer 1805/1805.
 - _(append dated entries as milestones land)_

@@ -1,0 +1,13 @@
+// The cut of an arrow at its head node. shape_clip0 (splines.c:161) moves the
+// curve so that the node center is at (0, 0), cuts it there, and moves it back.
+// In page coordinates, the last bit of a point was different, and one digit of
+// an arrow head in the svg changed.
+digraph G {
+  nodesep=0.1
+  ranksep=1
+  a [shape=point, label="aaa"]
+  b [shape=diamond, label="b\nb"]
+  {rank=same d c e a b}
+  d -> c -> e -> a -> b
+  a -> c:ne
+}
