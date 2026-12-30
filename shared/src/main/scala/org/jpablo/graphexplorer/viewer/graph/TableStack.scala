@@ -69,7 +69,7 @@ object TableStack:
     HtmlLabelOps.parseTable(raw).fold(raw)(HtmlLabelOps.printTable)
 
   /** The style of a plain node: no fill, no line style, no corners. The values are explicit, so the DOT printer writes
-    * `style=""`, and a `filled` style of the `node [...]` defaults does not paint a box behind the table.
+    * `style="solid"`, and a `filled` style of the `node [...]` defaults does not paint a box behind the table.
     */
   private val plainStyle =
     StyleSubAttributes(Single(false), Single(false), Single(false), Single(BorderStyle.default), Single(CornerStyle.default))

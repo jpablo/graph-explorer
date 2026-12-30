@@ -88,7 +88,7 @@ class TableStackSpec extends FunSuite:
     val id       = newNodeOf(graph, combined)
     val node     = combined.getNode(id).get
     assertEquals(node.attributes.get(AttributeId("shape")).map(_.toString), Some("plain"))
-    // Explicit and empty: the printer writes style="", so a filled default paints no box behind the table.
+    // Explicit, with no token: the printer writes style="solid", so a filled default paints no box behind the table.
     val style = StyleSubAttributes.fromExpandedAttributes(node.attributes)
     assertNotEquals(style, StyleSubAttributes.missing)
     assertEquals(style.toStyleStrings, None)
@@ -212,7 +212,7 @@ class TableStackSpec extends FunSuite:
     assertEquals(TableStack.order(Seq(eufy, dyson), Map.empty, leftToRight = true), (Vector(eufy, dyson), true))
     assertEquals(TableStack.order(Seq(eufy, dyson), Map.empty, leftToRight = false), (Vector(eufy, dyson), false))
 
-  test("the DOT text of a combine and of a split prints: style=\"\" on the table node, and each fill with its fillcolor"):
+  test("the DOT text of a combine and of a split prints: style=\"solid\" on the table node, and each fill with its fillcolor"):
     // The viewer's form, with a filled default: the printer refuses a fillcolor with no fill.
     def styled(style: String, more: (String, String)*) =
       Attributes.of(more*) ++ StyleSubAttributes.fromStyleString(Some(style)).toAttributes
@@ -230,7 +230,7 @@ class TableStackSpec extends FunSuite:
     val text     = ViewerGraph.viewerGraphToText(combined, omitInternal = true)
     val lines     = text.linesIterator.toVector.dropWhile(!_.contains(s"\"${id.value}\" ["))
     val tableLine = lines.take(lines.indexWhere(_.trim.endsWith("];")) + 1).mkString("\n")
-    assert(tableLine.contains("style=\"\""), tableLine)
+    assert(tableLine.contains("style=\"solid\""), tableLine)
     assert(tableLine.contains("shape=\"plain\""), tableLine)
     val back = ViewerGraph.viewerGraphToText(combined.splitTableNode(id), omitInternal = true)
     assert(back.contains("fillcolor=\"#ffffff\""), back)

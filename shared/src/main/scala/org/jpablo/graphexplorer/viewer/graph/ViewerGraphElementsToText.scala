@@ -278,6 +278,32 @@ def viewerGraphElementsToText(
   val arrowsByOwner: Map[GroupId, List[Arrow]] =
     elements.arrows.values.toList.flatMap(a => elements.arrowMemberships.get(a.id).map(_ -> a)).groupMap(_._1)(_._2)
 
+  // Sort groups by their _gvid attribute to preserve original order
+  def inGvidOrder(groupIds: Iterable[GroupId]): List[GroupId] =
+    groupIds.toList.sortBy(groupId => gvidOrder(elements.groups(groupId).attributes))
+
+  // The nested groups of a group. memberships is an unordered Map — sort by the groups' _gvid so nested
+  // clusters serialize in DECLARATION order (fdp layouts are order-sensitive;
+  // an arbitrary order here swapped G and H in "wrong ownership of arrows").
+  def childGroups(groupId: GroupId): List[GroupId] =
+    inGvidOrder(childGroupsByParent.getOrElse(groupId, Nil))
+
+  // The nodes that belong to a group, sorted by _gvid to preserve original order
+  def ownNodes(groupId: GroupId): List[NodeId] =
+    nodesByParent.getOrElse(groupId, Nil).sortBy(nodeId => gvidOrder(elements.nodes(nodeId).attributes))
+
+  // The arrows DECLARED in a group (innermost owner), in seq order
+  def ownArrows(groupId: GroupId): List[Arrow] =
+    arrowsByOwner.getOrElse(groupId, Nil).sortBy(_.seq)
+
+  // A rank subgraph can list nodes declared in other scopes. The text has these
+  // references as well as the declarations owned by the subgraph.
+  def references(groupId: GroupId): List[ViewerNode] =
+    (elements.rankMembers.getOrElse(groupId, Set.empty) -- nodesByParent.getOrElse(groupId, Nil)).iterator
+      .flatMap(elements.nodes.get)
+      .toList
+      .sortBy(node => (gvidOrder(node.attributes), node.id.value))
+
   // Emit one arrow statement at the given nesting level. Arrows live in the
   // subgraph they were DECLARED in (elements.arrowMemberships) — fdp lays
   // clusters out separately, so re-serializing an intra-cluster edge at top
@@ -332,6 +358,38 @@ def viewerGraphElementsToText(
     }
   }
 
+  // The groups to write at the root: the top-level groups (those not referenced as members of any other group), then
+  // each other group. A group whose parent is not written is not top level, and no written group holds it: its parent
+  // does not exist, or the memberships make a cycle. Such a group goes to the top level, as in the Mermaid writer.
+  // Without this step, the group and its members went away from the text. The writer does nothing for a group that it
+  // wrote before.
+  val rootGroups: List[GroupId] =
+    inGvidOrder(elements.groups.keys.filterNot(elements.memberships.contains)) ++ inGvidOrder(elements.groups.keys)
+
+  // A node that no written group owns. A node whose group does not exist is one of them.
+  def isRootNode(nodeId: NodeId): Boolean =
+    !elements.memberships.get(nodeId).exists(elements.groups.contains)
+
+  // The nodes to write before each group, so that the text names the nodes in the order of the source.
+  val nodesBefore: Map[GroupId, List[NodeId]] =
+    if elements.groups.isEmpty then Map.empty
+    else
+      nodesBeforeGroups(
+        sourceOrder = elements.nodes.toVector
+          .map((nodeId, node) => nodeId -> gvidOrder(node.attributes))
+          .filter((_, order) => order != NoGvid)
+          .sortBy(_._2)
+          .map(_._1),
+        topLevel = rootGroups,
+        rootNodes = elements.nodes.keysIterator.filter(isRootNode).toList,
+        body = groupId =>
+          GroupBody(
+            groups = childGroups(groupId),
+            nodes = ownNodes(groupId),
+            otherMentions = ownArrows(groupId).flatMap(a => List(a.source, a.target)) ++ references(groupId).map(_.id)
+          )
+      )
+
   // Helper to process clusters recursively with proper nesting (using ViewerGraphElements directly).
   // `inherited` has the graph attribute values that the parent scope gives to this subgraph.
   def processCluster(
@@ -356,76 +414,44 @@ def viewerGraphElementsToText(
     var values             = inherited ++ unplaced
     emitClusterGraphStatement(unplaced, level + 1)
 
-    // Process nested subgraphs first (groups that are members of this group).
-    // memberships is an unordered Map — sort by the groups' _gvid so nested
-    // clusters serialize in DECLARATION order (fdp layouts are order-sensitive;
-    // an arbitrary order here swapped G and H in "wrong ownership of arrows").
-    childGroupsByParent
-      .getOrElse(groupId, Nil)
-      .sortBy(childGroupId => gvidOrder(elements.groups(childGroupId).attributes))
-      .foreach { childGroupId =>
-        if (!processedGroups.contains(childGroupId)) {
-          val due = pending.before(gvidOrder(elements.groups(childGroupId).attributes))
-          emitClusterGraphStatement(due, level + 1)
-          values = values ++ due
-          processCluster(childGroupId, level + 1, processedGroups, values)
-        }
+    // Process nested subgraphs first (groups that are members of this group). A node of this group that
+    // comes before the nodes of a nested subgraph in the source goes before that subgraph.
+    childGroups(groupId).foreach { childGroupId =>
+      if (!processedGroups.contains(childGroupId)) {
+        nodesBefore.getOrElse(childGroupId, Nil).foreach(nodeId => emitNode(elements.nodes(nodeId), level + 1))
+        val due = pending.before(gvidOrder(elements.groups(childGroupId).attributes))
+        emitClusterGraphStatement(due, level + 1)
+        values = values ++ due
+        processCluster(childGroupId, level + 1, processedGroups, values)
       }
+    }
     emitClusterGraphStatement(pending.rest(), level + 1)
 
-    // Add nodes that belong to this cluster, sorted by _gvid to preserve original order
-    nodesByParent
-      .getOrElse(groupId, Nil)
-      .sortBy(nodeId => gvidOrder(elements.nodes(nodeId).attributes))
-      .foreach(nodeId => emitNode(elements.nodes(nodeId), level + 1))
-
-    // Add arrows DECLARED in this cluster (innermost owner), in seq order
-    arrowsByOwner
-      .getOrElse(groupId, Nil)
-      .sortBy(_.seq)
-      .foreach(emitArrow(_, level + 1))
-
-    // A rank subgraph can list nodes declared in other scopes. Emit
-    // references as well as the declarations owned by this subgraph.
-    val references = elements.rankMembers.getOrElse(groupId, Set.empty) -- nodesByParent.getOrElse(groupId, Nil)
-    references.iterator
-      .flatMap(elements.nodes.get)
-      .toList
-      .sortBy(node => (gvidOrder(node.attributes), node.id.value))
-      .foreach(node => lines += s"${padding(level + 1)}${quoted(node.id.value)};")
+    ownNodes(groupId).filterNot(emittedNodes).foreach(nodeId => emitNode(elements.nodes(nodeId), level + 1))
+    ownArrows(groupId).foreach(emitArrow(_, level + 1))
+    references(groupId).foreach(node => lines += s"${padding(level + 1)}${quoted(node.id.value)};")
 
     lines += s"${padding(level)}}"
   }
 
-  // Process top-level clusters (those not referenced as members of any other group)
+  // Write one top-level group. Before it, write the nodes that the source has
+  // before the nodes of the group, and the root attributes with a place at or
+  // below the `_gvid` of the group (see AttributePlaces).
   val processedGroups = scala.collection.mutable.Set[GroupId]()
-  val topLevelGroups = elements.groups.keys.filter { groupId =>
-    !elements.memberships.contains(groupId)
-  }
-
-  // Sort groups by their _gvid attribute to preserve original order
-  def inGvidOrder(groupIds: Iterable[GroupId]): List[GroupId] =
-    groupIds.toList.sortBy(groupId => gvidOrder(elements.groups(groupId).attributes))
-
-  // Write one top-level group. Before it, write the root attributes with a
-  // place at or below its `_gvid` (see AttributePlaces).
   val rootPending = PlacedAttributes(rootPlaced, elements.attributePlaces.root)
   var rootValues  = rootUnplaced.toMap
   def processTopLevel(groupId: GroupId): Unit =
     if !processedGroups.contains(groupId) then
+      nodesBefore.getOrElse(groupId, Nil).foreach: nodeId =>
+        // A node of a group gets only its name here. Its statement is in its group.
+        if isRootNode(nodeId) then emitNode(elements.nodes(nodeId), 1)
+        else lines += s"${padding(1)}${quoted(nodeId.value)};"
       val due = rootPending.before(gvidOrder(elements.groups(groupId).attributes))
       emitAttrStatement("graph", due)
       rootValues = rootValues ++ due
       processCluster(groupId, 1, processedGroups, rootValues)
 
-  inGvidOrder(topLevelGroups).foreach(processTopLevel)
-
-  // A group whose parent is not written is not top level, and no written group
-  // holds it: its parent does not exist, or the memberships make a cycle. Write
-  // each such group at the top level, as the Mermaid writer does. Without this
-  // step, the group and its members went away from the text. This pass visits
-  // each group, because processCluster does nothing for a group that it wrote.
-  inGvidOrder(elements.groups.keys).foreach(processTopLevel)
+  rootGroups.foreach(processTopLevel)
 
   // The root attributes with a place after the last subgraph.
   emitAttrStatement("graph", rootPending.rest())
@@ -439,8 +465,9 @@ def viewerGraphElementsToText(
   }
 
   // Add remaining top-level arrows (anything not already emitted inside its
-  // declaring cluster — includes arrows whose recorded group no longer exists)
-  elements.arrows.values.toList.filterNot(a => emittedArrows.contains(a.id)).foreach(emitArrow(_, 1))
+  // declaring cluster — includes arrows whose recorded group no longer exists).
+  // `arrows` is an unordered Map — sort by seq, as the arrows of a group.
+  elements.arrows.values.toList.filterNot(a => emittedArrows.contains(a.id)).sortBy(_.seq).foreach(emitArrow(_, 1))
 
   lines += "}"
   lines.mkString("\n")
@@ -499,4 +526,7 @@ def dotSubgraphNames(groups: Iterable[ViewerGroup]): Map[GroupId, String] =
   * `_gvid` comes last.
   */
 private def gvidOrder(attrs: ViewerAttributes): Double =
-  attrs.values.get(GvId.attrId).map(_.toString.toDouble).getOrElse(Double.MaxValue)
+  attrs.values.get(GvId.attrId).map(_.toString.toDouble).getOrElse(NoGvid)
+
+/** The declaration order of an element with no `_gvid`. */
+private val NoGvid = Double.MaxValue

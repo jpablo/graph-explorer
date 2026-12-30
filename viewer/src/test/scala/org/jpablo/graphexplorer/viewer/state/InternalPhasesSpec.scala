@@ -387,7 +387,7 @@ class InternalPhasesSpec extends FunSuite with TestHelpers:
              |    id="node:n3",
              |    label="n3: Explicitly 'solid'",
              |    shape="box",
-             |    style=""
+             |    style="solid"
              |  ];
              |  "n1" -> "n2" [id="arrow:n1->n2/0"];
              |  "n2" -> "n3" [id="arrow:n2->n3/1"];
