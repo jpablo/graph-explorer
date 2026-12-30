@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.graphviz.layout
 
-import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlLayout, HtmlParser, ImageDim}
+import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlLayout, ImageDim}
 import org.jpablo.graphexplorer.graphviz.metrics.FontMetrics
 import org.jpablo.graphexplorer.graphviz.units.Length
 import org.jpablo.graphexplorer.graphviz.units.Length.In
@@ -157,7 +157,7 @@ object RecordLabel:
       // record PAD/margin treatment is unchanged (size_reclbl).
       val (tw, th) =
         if html then
-          HtmlParser.parse(f.text.getOrElse(" ")) match
+          NodeSize.htmlLabel(f.text.getOrElse(" "), ctx) match
             case Some(lbl) =>
               f.htmlLbl = Some(lbl)
               HtmlLayout.size(lbl, fontSizePt, fontName, imgs)

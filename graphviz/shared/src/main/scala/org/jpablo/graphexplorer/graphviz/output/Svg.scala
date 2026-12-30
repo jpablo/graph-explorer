@@ -681,7 +681,7 @@ object Svg:
       val glx = org.jpablo.graphexplorer.graphviz.layout.Coord.graphLabelX(g, lx, ux)
       val html =
         if g.rootAttrs.isHtml("label") then
-          htmlLabel(glx, ly2, lbl, gfc, gfs, gfn, labelPenColor(g.rootAttrs.get))
+          htmlLabel(glx, ly2, lbl, gfc, labelCtx, gfs, gfn, labelPenColor(g.rootAttrs.get))
         else None
       sb ++= html.getOrElse(textLines(glx, ly2, lbl, gfc, labelCtx, gfn, gfs))
     }
@@ -825,7 +825,7 @@ object Svg:
             val (lpx, lpy) = tf.tupled(c.labelLp(cbbs(i), Rank.flip(g)))
             val html =
               if c.labelHtml then
-                htmlLabel(lpx, lpy, c.label, c.fontColor, c.fontSize, c.fontName,
+                htmlLabel(lpx, lpy, c.label, c.fontColor, cCtx, c.fontSize, c.fontName,
                   labelPenColor(a.get))
               else None
             // A plain cluster label goes through make_label too: the
@@ -1011,7 +1011,9 @@ object Svg:
           val ty    = -(baseline + yoffC)
           // svg_textspan: html spans escape with {raw, dash, nbsp} too
           // (' → &#39;, 2nd+ space of a run → &#160; — psg's quoted tokens).
-          out ++= s"""<text xml:space="preserve" text-anchor="start" x="${d2(xi)}" y="${d2(ty)}"${svgFontAttrs(nm)}$wgt$sty$dec$bsh font-size="${f2(fs)}"$f>${xmlTooltip(it.str)}</text>\n"""
+          // gvrender_textspan draws no run with an empty text: `\N` of a node
+          // with the name "".
+          if it.str.nonEmpty then out ++= s"""<text xml:space="preserve" text-anchor="start" x="${d2(xi)}" y="${d2(ty)}"${svgFontAttrs(nm)}$wgt$sty$dec$bsh font-size="${f2(fs)}"$f>${xmlTooltip(it.str)}</text>\n"""
           xi += w
         }
       }
@@ -1187,10 +1189,10 @@ object Svg:
       * the same code as a node label: a text block (bold, font, `<br/>`
       * lines) or a table. `None` when the markup does not parse; then the
       * caller draws the raw string as plain text, as Graphviz does. */
-    def htmlLabel(cx: Double, cyc: Double, raw: String, color: String,
+    def htmlLabel(cx: Double, cyc: Double, raw: String, color: String, ctx: NodeSize.LabelCtx,
                   fontSize: Double, fontName: String, defPen: String): Option[String] =
-      import org.jpablo.graphexplorer.graphviz.html.{HtmlParser, HtmlLabel, HtmlLayout, HtmlAlign}
-      HtmlParser.parse(raw).map {
+      import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlLayout, HtmlAlign}
+      NodeSize.htmlLabel(raw, ctx).map {
         case HtmlLabel.Text(block) =>
           val bw = HtmlLayout.textSize(block, fontSize, fontName)._1
           htmlText(cx, cyc, block, color, bw, HtmlAlign.Center, fontSize, fontName)
@@ -1571,8 +1573,8 @@ object Svg:
               }
             // HTML-like label ⇒ render the parsed content; else the plain text.
             if n.attrs.isHtml("label") then
-              import org.jpablo.graphexplorer.graphviz.html.{HtmlParser, HtmlLabel}
-              HtmlParser.parse(n.attrs.getOrElse("label", "")) match
+              import org.jpablo.graphexplorer.graphviz.html.HtmlLabel
+              NodeSize.htmlLabel(n.attrs.getOrElse("label", ""), NodeSize.LabelCtx.of(g, Some(n.id))) match
                 case Some(HtmlLabel.Text(block)) =>
                   val nfs = n.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0)
                   val nfn = n.attrs.getOrElse("fontname", "Times-Roman")
@@ -1610,7 +1612,8 @@ object Svg:
             val col  = n.attrs.get("fontcolor").getOrElse("")
             val html =
               if n.attrs.isHtml("xlabel") then
-                htmlLabel(lx, ly, xl, col, n.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0),
+                htmlLabel(lx, ly, xl, col, NodeSize.LabelCtx.of(g, Some(n.id)),
+                  n.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0),
                   n.attrs.getOrElse("fontname", "Times-Roman"), "black")
               else None
             sb ++= html.getOrElse(textLines(lx, ly, xl, col, NodeSize.LabelCtx.of(g, Some(n.id)),
@@ -1842,8 +1845,8 @@ object Svg:
               val (lpx, lpy) = tf(lp.x, lp.y)
               val col = e.attrs.get("fontcolor").getOrElse("")
               if e.attrs.isHtml("label") then
-                import org.jpablo.graphexplorer.graphviz.html.{HtmlParser, HtmlLabel, HtmlLayout, HtmlAlign}
-                HtmlParser.parse(lbl) match
+                import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlLayout, HtmlAlign}
+                NodeSize.htmlLabel(lbl, labelCtx) match
                   case Some(HtmlLabel.Text(block)) =>
                     val efs = e.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0)
                     val efn = e.attrs.getOrElse("fontname", "Times-Roman")
@@ -1873,7 +1876,7 @@ object Svg:
               val col  = e.attrs.get("fontcolor").getOrElse("")
               val html =
                 if e.attrs.isHtml("xlabel") then
-                  htmlLabel(lx, ly, xl, col, e.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0),
+                  htmlLabel(lx, ly, xl, col, labelCtx, e.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0),
                     e.attrs.getOrElse("fontname", "Times-Roman"), "black")
                 else None
               sb ++= html.getOrElse(textLines(lx, ly, xl, col, labelCtx, e.attrs.getOrElse("fontname", "Times-Roman")))
@@ -1901,7 +1904,7 @@ object Svg:
                   expTip.map(tooltipText(_, eEsc)).orElse(Some(if l.html then l.text else NodeSize.plainLabelText(l.text, labelCtx))), tgt)
                 val (lx, ly) = tf(p.cx, p.cy)
                 val html =
-                  if l.html then htmlLabel(lx, ly, l.text, l.fontColor, l.fontSize, l.fontName, "black")
+                  if l.html then htmlLabel(lx, ly, l.text, l.fontColor, labelCtx, l.fontSize, l.fontName, "black")
                   else None
                 sb ++= html.getOrElse(textLines(lx, ly, l.text, l.fontColor, labelCtx, l.fontName, l.fontSize))
                 if anchored then sb ++= "</a>\n</g>\n"

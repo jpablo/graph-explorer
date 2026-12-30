@@ -1,0 +1,12 @@
+graph 1 4.8218 4.4004
+node host 0.92388 3.4252 0.7836 0.5 <<B>\N</B>> solid ellipse black lightgrey
+node "a&b" 2.3128 3.4252 1.4905 0.8171 <\N<BR/>\\N \\\N \n> solid ellipse black lightgrey
+node "<init>" 4.0628 3.4252 1.5181 0.5 <\N of \G> solid ellipse black lightgrey
+node "a\nb" 4.0628 1.8278 0.75 0.5 <&#92;N> solid box black lightgrey
+node tablenode 1.0072 1.8278 1.8004 0.91111 <<TABLE><TR><TD PORT="p">\N</TD><TD PORT="q"><I>\N</I></TD></TR><TR><TD COLSPAN="2"><TABLE><TR><TD PORT="r">in \N</TD><TD PORT="s">s</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node recordnode 0.84054 0.60139 1.6811 0.51389 <<B>\N</B>|x \G> solid record black lightgrey
+edge host tablenode 7 1.0114 3.1769 1.0803 2.9981 1.1816 2.747 1.285 2.5333 1.3158 2.4696 1.3547 2.4356 1.3859 2.3997 "\G \N \\" 1.528 2.65 solid black
+edge "a&b" tablenode 7 2.3565 3.0115 2.3802 2.5675 2.3393 1.865 1.9074 1.4972 1.8696 1.465 1.8177 1.4365 1.7686 1.4212 solid black
+edge "<init>" "a\nb" 4 4.0628 3.1729 4.0628 2.9252 4.0628 2.5331 4.0628 2.2385 solid black
+edge tablenode recordnode 4 0.83268 1.4833 0.83268 1.3289 0.83394 1.1591 0.83545 1.0109 solid black
+stop

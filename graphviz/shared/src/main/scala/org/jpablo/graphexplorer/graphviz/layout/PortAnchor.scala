@@ -98,7 +98,7 @@ object PortAnchor:
             root <- NodeSize.recordLayout(n, g)
             box  <- RecordLabel.fieldBox(root, name)
           yield fromBox(box._1, box._2, box._3, box._4, compass)
-        record.orElse(htmlCellPort(n, name, compass))
+        record.orElse(htmlCellPort(n, g, name, compass))
 
   // ── full gv `port` struct for the SPLINE phase ───────────────────────────
   // shapes.c `record_port` → `compassPort` (initial resolution, possibly
@@ -300,14 +300,14 @@ object PortAnchor:
     * centred on the table — and the table on the node — so it doubles as the
     * node-local port box. Non-html labels / unknown port names → None. */
   def gvHtmlPort(n: RNode, g: RGraph, port: org.jpablo.graphexplorer.graphviz.dotlang.Port): Option[GvPort] =
-    import org.jpablo.graphexplorer.graphviz.html.{HtmlParser, HtmlLabel, HtmlTableLayout}
+    import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlTableLayout}
     val rd = Rank.rankdir(g)
     port.name.map(_.value).filter(_.nonEmpty).flatMap { name =>
       if !n.attrs.isHtml("label") then None
       else
         val fs = n.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0)
         val fn = n.attrs.getOrElse("fontname", "Times")
-        HtmlParser.parse(n.attrs.getOrElse("label", ""))
+        NodeSize.htmlLabel(n.attrs.getOrElse("label", ""), NodeSize.LabelCtx.of(g, Some(n.id)))
           .collect { case HtmlLabel.Table(tbl) => tbl }
           .flatMap(tbl => HtmlTableLayout.cellPortBoxSides(tbl, name, fs, fn, g.images))
           .map { (box, sides) =>
@@ -443,11 +443,11 @@ object PortAnchor:
   /** HTML table cell port: `<td port="name">`. The cell box is table-local,
     * y-up, centred on the table — and the table is centred on the node — so it
     * doubles as the node-local field box. */
-  private def htmlCellPort(n: RNode, name: String, compass: Option[Compass]): Option[Anchor] =
-    import org.jpablo.graphexplorer.graphviz.html.{HtmlParser, HtmlLabel, HtmlTableLayout}
+  private def htmlCellPort(n: RNode, g: RGraph, name: String, compass: Option[Compass]): Option[Anchor] =
+    import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlTableLayout}
     if !n.attrs.isHtml("label") then None
     else
-      HtmlParser.parse(n.attrs.getOrElse("label", "")) match
+      NodeSize.htmlLabel(n.attrs.getOrElse("label", ""), NodeSize.LabelCtx.of(g, Some(n.id))) match
         case Some(HtmlLabel.Table(tbl)) =>
           // The cell boxes MUST be laid out in the node's own font — a row's
           // height is `fontsize*LINESPACING + 2*cellpadding + 2*cellborder`,
