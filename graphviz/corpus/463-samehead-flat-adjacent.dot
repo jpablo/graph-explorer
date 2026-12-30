@@ -1,0 +1,26 @@
+// The port of a group is defined, so make_flat_adj_edges makes its auxiliary
+// graph for two adjacent nodes, also without other ports.
+digraph G {
+  {rank=same a b c d}
+  a -> b
+  a -> b [samehead=z]
+  e -> b [samehead=z]
+  b -> c
+  c -> b [sametail=y]
+  c -> b [sametail=y]
+  c -> d [samehead=x]
+  c -> d [samehead=x, label=two]
+  // edgecmp does not compare the labels: q -> p stays first.
+  {rank=same p q}
+  q -> p [label=one]
+  p -> q [samehead=v, sametail=v]
+  p -> q [samehead=v, sametail=v]
+  // The two directions of `samehead` at t cancel out. The port
+  // is nan, and portcmp says that it is equal to each other port.
+  {rank=same r s t u}
+  r -> s -> t -> u
+  t -> r [samehead=z, sametail=z]
+  s -> t [samehead=z]
+  u -> t [samehead=z]
+  t -> s [samehead=z, sametail=z]
+}

@@ -1,0 +1,8 @@
+// orthoEdges reads the ports after dot_sameports.
+digraph G {
+  splines=ortho
+  a -> b:n [samehead=z]
+  c -> b:n [samehead=z]
+  a -> d [sametail=y]
+  a -> e [sametail=y]
+}

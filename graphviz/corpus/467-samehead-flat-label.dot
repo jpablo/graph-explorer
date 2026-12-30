@@ -1,0 +1,9 @@
+// A labelled flat edge that passes a node starts at the port of its group.
+digraph G {
+  {rank=same a b c d}
+  a -> b -> c -> d
+  a -> c [label=one, sametail=z]
+  a -> d [label=two, sametail=z]
+  d -> b [label=three, samehead=y]
+  e -> b [samehead=y]
+}

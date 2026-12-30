@@ -1,0 +1,12 @@
+// The main edge a -> b is in the way of two groups. The last group of the
+// node wins. The groups follow agfstedge: b comes before d.
+digraph G {
+  a; b; c; d
+  a -> d [sametail=z]
+  a -> b
+  a -> b [sametail=y]
+  a -> b [sametail=z]
+  a -> c [sametail=y]
+  b -> a [samehead=x]
+  c -> a [samehead=x]
+}

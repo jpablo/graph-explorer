@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.graphviz.output
 
 import org.jpablo.graphexplorer.graphviz.model.RGraph
-import org.jpablo.graphexplorer.graphviz.layout.{Arrow, Coord, GraphBB, NodeSize, Polygon, Rank, RoundCorners, Spline, XCoord}
+import org.jpablo.graphexplorer.graphviz.layout.{Arrow, Coord, GraphBB, NodeSize, Polygon, Rank, RoundCorners, SamePort, Spline, XCoord}
 import org.jpablo.graphexplorer.graphviz.metrics.FontMetrics
 
 /** Phase 5 of the `dot` pipeline: the `svg` output writer (M7 increment 2).
@@ -1623,15 +1623,20 @@ object Svg:
         if anchored then sb ++= "</a>\n</g>\n" // svg_end_anchor
         sb ++= "</g>\n"
 
+    // The port of a `samehead` or `sametail` group has no name (sameport.c:157).
+    lazy val sameEnds = SamePort.ends(g)
     def emitEdge(ix: Int, ei: Int): Unit =
       val e = g.edges(ix)
+      // The ports of the title: `ED_tail_port(e).name` and `ED_head_port(e).name`.
+      def titlePort(id: String, name: Option[String]): String =
+        name.filterNot(_ => sameEnds((ix, id))).fold("")(":" + _)
+      val tp = titlePort(e.tail, e.tailPortName)
+      val hp = titlePort(e.head, e.headPortName)
       // splines=none: no edge has a spline, and no label is set. edge_in_box
       // (emit.c:2375) still passes an edge with a label, because the unset
       // label at (0,0) overlaps the page. emit_edge then writes the comment
       // and a group with the title only (emit_edge_label skips an unset label).
       if !spl.contains(ix) && Spline.edgeTypeNone(g) && e.attrs.get("label").exists(_.nonEmpty) then
-        val tp = e.tailPortName.fold("")(":" + _)
-        val hp = e.headPortName.fold("")(":" + _)
         sb ++= s"<!-- ${xml(s"${e.tail}$op${e.head}")} -->\n"
         if !e.attrs.get("style").exists(_.split(",").iterator.map(_.trim).contains("invis")) then
           val edgeObjId = e.attrs.get("id").filter(_.nonEmpty).getOrElse(s"${idPrefix}edge$ei")
@@ -1646,8 +1651,6 @@ object Svg:
           // where port = chkPort `.name` (after the first ':' if any, else
           // whole) = compass when a field+compass was given (`f2:s` ⇒ `s`).
           val comment = s"${e.tail}$op${e.head}"
-          val tp = e.tailPortName.fold("")(":" + _)
-          val hp = e.headPortName.fold("")(":" + _)
           val label = s"${e.tail}$tp$op${e.head}$hp"
           sb ++= s"<!-- ${xml(comment)} -->\n"
           // style=invis: the edge ranks/routes normally (json0 keeps its pos)

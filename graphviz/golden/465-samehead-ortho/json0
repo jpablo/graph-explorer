@@ -1,0 +1,82 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,198,108",
+  "splines": "ortho",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "99,90",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,90",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "99,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "e",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "171,18",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "headport": "n",
+      "pos": "e,34,18 71.715,90 66.694,90 63,90 63,90 63,90 63,18 63,18 63,18 45.514,18 45.514,18",
+      "samehead": "z"
+    },
+    {
+      "_gvid": 3,
+      "tail": 2,
+      "head": 1,
+      "headport": "n",
+      "pos": "e,27,36 27,71.718 27,71.718 27,47.514 27,47.514",
+      "samehead": "z"
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 3,
+      "pos": "e,99,36.282 99,72 99,72 99,47.795 99,47.795",
+      "sametail": "y"
+    },
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 4,
+      "pos": "e,171,36.169 106,90 106,90 171,90 171,90 171,90 171,47.682 171,47.682",
+      "sametail": "y"
+    }
+  ]
+}

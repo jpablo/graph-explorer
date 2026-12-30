@@ -1,0 +1,100 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 270 143",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "%1",
+      "rank": "same",
+      "_gvid": 0,
+      "nodes": [
+        1,2,3,4
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 2,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "e",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 2
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3
+    },
+    {
+      "_gvid": 5,
+      "tail": 3,
+      "head": 4
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 3,
+      "headport": "n",
+      "tailport": "n"
+    },
+    {
+      "_gvid": 3,
+      "tail": 3,
+      "head": 1
+    },
+    {
+      "_gvid": 4,
+      "tail": 3,
+      "head": 1,
+      "sametail": "z"
+    },
+    {
+      "_gvid": 6,
+      "tail": 3,
+      "head": 5,
+      "sametail": "z"
+    },
+    {
+      "_gvid": 7,
+      "tail": 4,
+      "head": 2
+    },
+    {
+      "_gvid": 8,
+      "tail": 4,
+      "head": 2,
+      "samehead": "y"
+    },
+    {
+      "_gvid": 9,
+      "tail": 5,
+      "head": 2,
+      "samehead": "y"
+    }
+  ]
+}

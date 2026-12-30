@@ -825,15 +825,9 @@ enforce the deferral halves of it):
       (`LabelCtx.of`). Example: `digraph { a [label="x\G"] }`.
   The work on flat arrows with ports (2026-12-29, 449–458) found two more
   gaps:
-  33. **`samehead` and `sametail` with merged edges.** `sameport`
-      (sameport.c:160) follows `ED_to_virt`, so the main edge also gets the
-      port, although it does not have the attribute. The port gives it only
-      to the edges with the attribute. Example: `{rank=same a b c d} a -> b
-      -> c -> d; c -> a; c:e -> a:n [sametail=z]; c:e -> a:n [sametail=z]`:
-      `c -> a` starts at x = 144 in gv and at 156.78 in the port. Also, the
-      svg title of such an edge has no port at the common end in gv
-      (`c:n->b`), and the port keeps it (`c:n->b:n`). Of 199 random graphs
-      with compass ports and these attributes, 39 differ.
+  33. ~~**`samehead` and `sametail` with merged edges.**~~ CLOSED (459–469):
+      see the §7 entry "459–469". `SamePort` follows `ED_to_virt` as
+      `sameport` does, and the svg title has no port at the common end.
   34. **`%.5g` with an exponent.** C prints an exponent when the value is
       less than 0.0001, or when it is 100000 or more. `Output.g5` never
       prints one: `9.9509e-05` in gv is `0.000099509` in the port. A route
@@ -4128,4 +4122,84 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   viewer 1673/1673.
   With the entry "440" (`440-html-label-escapes`): corpus 390/398,
   graphvizJVM 1661/1661.
+- **2026-12-30 (459–469)** — **`samehead` and `sametail`: the port of a
+  group reaches the merged edges** (§0, item 33). Each new file fails with
+  the code before this change.
+  - **The rule** (`sameport`, sameport.c:160): the port goes to each edge of
+    the group, and then along `ED_to_virt`. From each of these edges it goes
+    down and up. It continues only from an edge of the type VIRTUAL, and only
+    through a virtual node with one way. `SamePort` finds these ends. The
+    later group of a node wins: all `samehead` groups, then all `sametail`
+    groups (466).
+  - **A regular arrow** (459): the way goes to the chain, and not to the main
+    edge of the chain. Thus `chainPorts` is apart from `samePorts`. The route
+    reads the port of the chain. The clip and the title read the port of the
+    main edge.
+  - **A chain between clusters** (464): `interclrep` gives the type
+    CLUSTER_EDGE to its segments, so the port does not go to the far end.
+    That end keeps its own port (`EdgeMerge.clusterSegment`).
+  - **A flat arrow** (460, 462, 467): the way goes to the first edge of its
+    direction. If `flat_rev` turned that edge, the way then goes to the
+    opposite edge (`EdgeMerge.flatWay`).
+  - **The svg title** (461, 468): the port of a group has no name. The title
+    and `\E` do not show the port at that end, also with `splines=none`.
+  - **`splines=ortho`** (465): `orthoEdges` reads the ports of the group.
+  - **`concentrate=true`** (469): `mergevirtual` and `merge_oneway` also set
+    `ED_to_virt`, so `Concentrate.FE` has `virt`. Two more rules of gv came
+    from this file. `edgecmp` compares the ports of a piece after
+    `dot_sameports`, or the ports of the main edge if the piece has none. A
+    piece that starts at a merged node reads the clip flag of the tail port
+    for its head end (splines.c:262).
+  - **Neighbor nodes** (463): the port of a group is defined, so
+    `make_flat_adj_edges` makes its auxiliary graph. `edgecmp` does not
+    compare the labels there. The port put the edges without a label first,
+    and that was also wrong for two of 294 graphs without a group.
+  - **Three small facts**:
+    - If the directions of a group cancel out, gv gives it the point
+      `(nan, nan)`. `portcmp` then says that it is equal to each other port
+      (`GvPort.nan`, 463). For the route, this project uses the node center.
+    - `lb` of `adjustregularpath` is a `size_t`. After an empty tail box it
+      can be less than zero, and then each box is in its range (464).
+    - `shape_clip0` clips in the coordinates of the node. A cut can fall
+      exactly on a vertex, and then the last bit decides (460).
+  - **Checks**: random graphs against viz-js, in dot_json, json0 and svg. All
+    these sets have `samehead` and `sametail`. The table gives the number of
+    exact graphs. No graph got worse.
+
+    | Set | Graphs | Before | After |
+    |---|---|---|---|
+    | no ports | 900 | 620 | 898 |
+    | compass ports | 1,798 | 1,233 | 1,792 |
+    | compass ports, clusters | 900 | 541 | 899 |
+    | compass ports, LR/RL/BT | 1,498 | 886 | 1,496 |
+    | compass ports, line | 899 | 532 | 895 |
+    | compass ports, polyline | 899 | 530 | 892 |
+    | compass ports, `dir` | 300 | 173 | 300 |
+    | compass ports, node shapes and separations | 600 | 335 | 592 |
+    | HTML nodes | 897 | 540 | 894 |
+    | `splines=ortho` | 238 | 138 | 237 |
+    | `concentrate=true` | 606 | 503 | 606 |
+    | labels | 874 | 471 | 791 |
+
+    In 3,176 graphs without `samehead` and `sametail`, two more agree and
+    none got worse. A mutation test shows that the corpus pins the last five
+    corrections: 460, 463, 464 or 469 fails without them.
+  - **The graphs that still differ**: 34 graphs without a label.
+    - 25 graphs have a group with directions that cancel out. gv writes `nan`
+      in their coordinates, and the port draws a line. This difference stays.
+    - 3 polyline graphs have the cause of §0, item 34.
+    - 6 graphs also differ without `samehead` and `sametail` (see Open).
+  - **Open**:
+    - Labels. 83 graphs differ. gv gives an error or `nan` for 28 of them.
+      The other 55 also differ without `samehead` and `sametail`.
+    - The clip of a usual arrow runs in absolute coordinates in the port, and
+      in node coordinates in gv (`shape_clip0`). Thus the last digit in the
+      svg can differ. An experiment with node coordinates in
+      `clipInstall.shapeClip0` makes four of the 6 graphs exact. Example:
+      `nodesep=0.1; ranksep=1; a [shape=point]; b [shape=diamond,
+      label="b\nb"]; {rank=same d c e a b} d -> c -> e -> a -> b; a -> c:ne`.
+    - Adjacent nodes with a record shape: gv draws no arrow and gives an
+      error. This does not change, and the table does not show that set.
+  Corpus 401/409. graphvizJVM 1694/1694, sharedJVM 1509/1509,
+  viewer 1696/1696.
 - _(append dated entries as milestones land)_

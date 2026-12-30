@@ -1,0 +1,10 @@
+// The port of a group has no name, so \E and the svg title do not show it.
+digraph G {
+  {rank=same a b c e d}
+  c:n -> b:n [samehead=z]
+  c:n -> b:n [samehead=z]
+  c -> e
+  c:s -> f:n
+  c:s -> f:n [samehead=y, tooltip="\E"]
+  e:s -> f:nw [samehead=y, URL="http://x/\E"]
+}

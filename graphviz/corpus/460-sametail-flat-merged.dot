@@ -1,0 +1,16 @@
+// The two edges with sametail are merged into c -> a, so c -> a also gets the
+// port of the group.
+digraph G {
+  ranksep=0.7
+  // The clip of the port at x falls exactly on the vertex of the outline.
+  {rank=same x y}
+  x [shape=hexagon]
+  x -> y
+  y -> x:s [samehead=z]
+  y -> x:s [samehead=z]
+  {rank=same a b c d}
+  a -> b -> c -> d
+  c -> a
+  c:e -> a:n [sametail=z]
+  c:e -> a:n [sametail=z]
+}
