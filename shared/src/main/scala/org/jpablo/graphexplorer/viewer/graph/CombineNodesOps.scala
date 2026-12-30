@@ -207,12 +207,7 @@ trait CombineNodesOps:
 
   /** Checks if a node is a record node (has shape=record or shape=Mrecord). */
   def isRecordNode(nodeId: NodeId): Boolean =
-    getNode(nodeId).exists { node =>
-      node.attributes.values.get(Shape.attrId).exists { shape =>
-        val shapeStr = shape.toString
-        shapeStr == "record" || shapeStr == "Mrecord"
-      }
-    }
+    getNode(nodeId).exists(_.isRecord)
 
   /** Checks if the given node can be split (is a record node). */
   def canSplitRecord(nodeId: NodeId): Boolean = isRecordNode(nodeId)
@@ -343,7 +338,7 @@ trait CombineNodesOps:
       getNode(nodeId) match
         case None => this  // Node not found
         case Some(recordNode) =>
-          val currentLabel = recordNode.label.toString
+          val currentLabel = recordNode.recordLabel(elements.defaultNodeAttributes)
 
           // Toggle the outer {} through the parsed tree — string slicing would
           // corrupt labels like "{a}|{b}" whose braces don't span the whole label.

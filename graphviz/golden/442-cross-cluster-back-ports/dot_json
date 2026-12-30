@@ -1,0 +1,50 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 158 124",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_x",
+      "_gvid": 0,
+      "nodes": [
+        1,2
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "a",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 2,
+      "name": "a2",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 3,
+      "name": "b",
+      "label": "\\N",
+      "shape": "box"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 3,
+      "headport": "n",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 1,
+      "tail": 3,
+      "head": 1,
+      "headport": "s",
+      "tailport": "n"
+    }
+  ]
+}

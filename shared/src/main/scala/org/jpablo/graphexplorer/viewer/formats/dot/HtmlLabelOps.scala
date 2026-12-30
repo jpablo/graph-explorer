@@ -120,7 +120,8 @@ object HtmlLabelOps:
     case HtmlAlign.Right  => "right"
     case HtmlAlign.Text_  => "text"
 
-  private def escText(s: String): String =
+  /** `s` as the text of an HTML-like label: `&`, `<` and `>` become character entities. */
+  def escText(s: String): String =
     s.flatMap:
       case '&' => "&amp;"
       case '<' => "&lt;"

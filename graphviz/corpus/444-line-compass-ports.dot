@@ -1,0 +1,14 @@
+// splines=line over two ranks. makeLineEdge (dotsplines.c:1700) draws a line from
+// port to port. clip_and_install reads ED_*_port.clip, which is false for a
+// compass port, so the line starts and ends at the port. The port of a record
+// field has clip = true, so that end is clipped at the box of the field.
+digraph G {
+  splines=line
+  node [shape=box]
+  a -> b -> c
+  a:e -> c:w
+  c:e -> a:se
+  r [shape=record, label="<f0> x|<f1> y"]
+  a -> r:f0
+  b -> r
+}

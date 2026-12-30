@@ -182,8 +182,14 @@ trait RecordCellOps:
     /** The record tree of a RECORD node (record ops only). */
     def cellTreeOf(nodeId: NodeId): Option[RecordTree.Group] =
       if kindOf(nodeId).contains(CellKind.Record) then
-        getNodeNow(nodeId).map(node => RecordTree.parse(node.label.toString))
+        getNodeNow(nodeId).map(recordTreeIn(fullGraphNow(), _))
       else None
+
+    /** The record tree of the record node `node` of `g`. A record with no label has one cell with its name
+      * (see [[ViewerNode.recordLabel]]).
+      */
+    private def recordTreeIn(g: ViewerGraph, node: ViewerNode): RecordTree.Group =
+      RecordTree.parse(node.recordLabel(g.elements.defaultNodeAttributes))
 
     private def htmlTableOf(nodeId: NodeId): Option[HtmlTable] =
       if kindOf(nodeId).contains(CellKind.Html) then
@@ -196,7 +202,7 @@ trait RecordCellOps:
     def cellChoicesIn(g: ViewerGraph, nodeId: NodeId): Vector[CellChoice] =
       (kindIn(g, nodeId), g.getNode(nodeId)) match
         case (Some(CellKind.Record), Some(node)) =>
-          val root = RecordTree.parse(node.label.toString)
+          val root = recordTreeIn(g, node)
           RecordTree.leafPaths(root).flatMap: p =>
             RecordTree.at(root, p).collect:
               case l: RecordTree.Leaf => CellChoice(p, l.port.map(_.trim).filter(_.nonEmpty), RecordTree.displayText(l.text).trim)
@@ -223,7 +229,7 @@ trait RecordCellOps:
             case _             => None
         val fixed = nodeAttr(node, "fixedsize").map(_.toLowerCase).exists(v => v == "true" || v == "shape")
         val (_, _, root) = RecordLabel.layout(
-          nodeAttr(node, "label").getOrElse("\\N"),
+          node.recordLabel(fullGraphNow().elements.defaultNodeAttributes),
           topLRNow(),
           nodeAttr(node, "fontsize").flatMap(_.toDoubleOption).getOrElse(DefFontSize),
           nodeAttr(node, "fontname").getOrElse(DefFontName),
@@ -343,7 +349,7 @@ trait RecordCellOps:
         node:   ViewerNode,
         p:      RecordTree.Path
     ): (ViewerGraph, Option[String]) =
-      val root = RecordTree.parse(node.label.toString)
+      val root = recordTreeIn(g, node)
       RecordTree.at(root, p) match
         case Some(l: RecordTree.Leaf) =>
           l.port match
@@ -671,7 +677,7 @@ trait RecordCellOps:
           yield p
         else if g.isRecordNode(cell.nodeId) then
           RecordTree
-            .at(RecordTree.parse(node.label.toString), cell.path)
+            .at(recordTreeIn(g, node), cell.path)
             .collect { case l: RecordTree.Leaf => l }
             .flatMap(_.port)
         else None
@@ -716,7 +722,7 @@ trait RecordCellOps:
     /** All the port names of the cells of the node `nodeId`. */
     private def usedPortsIn(g: ViewerGraph, nodeId: NodeId): Set[String] =
       (kindIn(g, nodeId), g.getNode(nodeId)) match
-        case (Some(CellKind.Record), Some(node)) => RecordTree.ports(RecordTree.parse(node.label.toString))
+        case (Some(CellKind.Record), Some(node)) => RecordTree.ports(recordTreeIn(g, node))
         case (Some(CellKind.Html), Some(node)) =>
           HtmlLabelOps.parseTable(node.label.toString).fold(Set.empty[String])(HtmlLabelOps.ports)
         case _ => Set.empty
@@ -726,7 +732,7 @@ trait RecordCellOps:
       val relabelled =
         (kindIn(g, cell.nodeId), g.getNode(cell.nodeId)) match
           case (Some(CellKind.Record), Some(node)) =>
-            val root = RecordTree.setPort(RecordTree.parse(node.label.toString), cell.path, newPort)
+            val root = RecordTree.setPort(recordTreeIn(g, node), cell.path, newPort)
             g.withRecordLabel(cell.nodeId, RecordTree.serialize(root))
           case (Some(CellKind.Html), Some(node)) =>
             HtmlLabelOps.parseTable(node.label.toString).fold(g): tbl =>

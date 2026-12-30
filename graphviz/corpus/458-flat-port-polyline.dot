@@ -1,0 +1,13 @@
+// splines=polyline: routepolylines gives the shortest path itself, for the
+// routes above and below the rank, with ports and without ports.
+digraph G {
+  splines=polyline
+  {rank=same a b c d}
+  a -> b -> c -> d
+  a -> c
+  a:n -> d:ne
+  b:s -> d:s
+  b:s -> d:s
+  d:e -> b:sw
+  c -> e
+}

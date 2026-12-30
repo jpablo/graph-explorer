@@ -1,0 +1,13 @@
+// ports_eq (position.c:1008) compares `defined` for the two head ports only. When
+// the tail port of the later arrow is not defined, it does not read the tail port
+// of the first arrow. Thus class2 merges a -> c into the chain of a:s -> c. For
+// the opposite sequence (d -> f, then d:s -> f) it makes two chains.
+digraph G {
+  node [shape=box]
+  a -> b -> c
+  a:s -> c
+  a -> c
+  d -> e -> f
+  d -> f
+  d:s -> f
+}

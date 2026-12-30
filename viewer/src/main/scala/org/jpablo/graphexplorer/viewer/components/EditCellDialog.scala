@@ -25,8 +25,12 @@ def EditCellDialog(state: ViewerState) =
   def closeDialog() =
     state.editingCellV.set(None)
 
+  // An OK with no change writes nothing. A write gives the canonical form of the whole label, so it can change the
+  // source also when the text is the same.
   def saveAndClose(): Unit =
-    state.editingCellV.now().foreach(cell => state.recordCells.setCellText(cell, modalText.now()))
+    state.editingCellV.now().foreach: cell =>
+      val text = modalText.now()
+      if text != state.recordCells.cellDisplayText(cell) then state.recordCells.setCellText(cell, text)
     closeDialog()
 
   val textAreaElement = DialogTextArea(

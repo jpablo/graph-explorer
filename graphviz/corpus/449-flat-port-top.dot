@@ -1,0 +1,7 @@
+// A flat arrow with a top port, and a node between its two nodes.
+// make_flat_edge routes it above the rank, from the port point.
+digraph G {
+  {rank=same a b c}
+  a -> b -> c
+  a:n -> c
+}

@@ -4,17 +4,28 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.toRawText
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, XLabel}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
-import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{AttrStatus, ElementId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.components.labelEditor.DiagramLabelEditor
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{Dialog, PrimaryAction, QuietAction}
 
 def EditLabelDialog(state: ViewerState) =
+  // The label of a node as the canvas draws it. A node with no `label` shows its name. None for an arrow or a group,
+  // also for the box of a collapsed group.
+  def nodeLabel(elementIds: ElementIds): Option[AttrValue] =
+    val graph = state.fullGraphNow()
+    state.editTargets(elementIds).ids.collectFirst { case id: NodeId => id }
+      .flatMap(graph.getNode)
+      .map(_.drawnLabel(graph.elements.defaultNodeAttributes))
+
+  // The read gives the drawn label, and a write goes to the `label` attribute as it is.
   def elementLabelVar(elementId: ElementId): Var[String] =
-    val attrUpdates = state.elementAttributesUpdates(ElementIds(Set(elementId)))
-    toRawText(RowBuilder.simpleInputVar(Label.attrId, attrUpdates), "")
+    val elementIds = ElementIds(Set(elementId))
+    val labelVar   = RowBuilder.simpleInputVar(Label.attrId, state.elementAttributesUpdates(elementIds))
+    toRawText(labelVar.bimap(own => nodeLabel(elementIds).fold(own)(AttrStatus.Single(_)))(identity), "")
 
   // The dialog shows only while an element is in `editingElementV`. The
   // empty node id is for the closed dialog, which shows no preview.

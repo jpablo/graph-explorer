@@ -301,6 +301,12 @@ class CombineNodesOpsSpec extends FunSuite:
     )
     assertEquals(graph.renamePort(b, "f0", Some("z")).arrows.values.head.sourcePort, Some("f0"))
 
+  // The default label of Graphviz is `\N`: a record with no label shows its name (found on 2026-12-29).
+  test("transposeRecord keeps the name of a record with no label"):
+    val record = ViewerNode.nodeNoDefaults(a, Attributes.of("shape" -> "record"))
+    val graph  = ViewerGraph(ViewerGraphElements(nodes = VectorMap(a -> record)), nodeCounter = 1)
+    assertEquals(graph.transposeRecord(a).getNode(a).map(_.label.toString), Some("{a}"))
+
   test("transposeRecord does nothing for non-record nodes"):
     val graph = ViewerGraph(
       ViewerGraphElements(

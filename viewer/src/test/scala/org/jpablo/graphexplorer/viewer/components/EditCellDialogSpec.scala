@@ -77,17 +77,20 @@ class EditCellDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
       yield (row, col)).headOption
 
   /** Mount the label dialog and the cell dialog for the diagram. */
-  private def withDialogs(body: Dialogs => Future[Unit]): Future[Unit] =
+  private def withDialogs(body: Dialogs => Future[Unit]): Future[Unit] = withDialogs(dot, r)(body)
+
+  /** The same for the diagram `source`, after the load of its node `loaded`. */
+  private def withDialogs(source: String, loaded: NodeId)(body: Dialogs => Future[Unit]): Future[Unit] =
     val owner = ManualOwner()
     val box   = dom.document.createElement("div").asInstanceOf[dom.html.Element]
     dom.document.body.appendChild(box)
     TestHelpers.sharedGraphviz
       .flatMap: graphviz =>
-        val state = ViewerState(ViewTarget.diagram("edit-cell-spec"), graphviz, initialSource = Some(dot))(using owner)
+        val state = ViewerState(ViewTarget.diagram("edit-cell-spec"), graphviz, initialSource = Some(source))(using owner)
         Waits
-          .settle(state.fullGraphNow().nodeIds.contains(r), timeoutMs = 10000)
+          .settle(state.fullGraphNow().nodeIds.contains(loaded), timeoutMs = 10000)
           .flatMap: _ =>
-            check(state.fullGraphNow().nodeIds.contains(r), "precondition: the diagram did not load")
+            check(state.fullGraphNow().nodeIds.contains(loaded), "precondition: the diagram did not load")
             val root = render(box, div(EditLabelDialog(state), EditCellDialog(state)))
             body(Dialogs(state, box)).transform(outcome => { root.unmount(); outcome })
       .transform: outcome =>
@@ -142,5 +145,83 @@ class EditCellDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
           check(d.cellDialogOpen, "the Edit Cell dialog did not open for a record field")
           check(!d.labelDialogOpen, "the Edit Label dialog opened for a record field")
           check(d.find("#edit-cell-dialog [data-gx-tab]").isEmpty, "the record field has the tabs of the label editor")
+
+  // ---- a record with no label ----------------------------------------------------------------
+  // Found on 2026-12-29. The default label of Graphviz is `\N`, so a record with no `label` attribute shows its name in
+  // one cell. The cell operations read the missing label as an empty text. Thus the Edit Cell dialog was empty, and Ok,
+  // a new cell or a new port wrote a label without the name.
+
+  private val bare = NodeId("bare")
+
+  private def withBare(body: Dialogs => Future[Unit]): Future[Unit] =
+    withDialogs("""digraph G { bare [shape=record] }""", bare)(body)
+
+  private def cellText(d: Dialogs): dom.html.TextArea =
+    d.find("#edit-cell-dialog textarea").get.asInstanceOf[dom.html.TextArea]
+
+  private def openCell(d: Dialogs, id: NodeId, path: List[Int]): Future[Unit] =
+    d.state.recordCells.editCell(SelectedCell(id, path))
+    Waits
+      .settle(d.find("#edit-cell-dialog textarea").isDefined)
+      .map(_ => check(d.cellDialogOpen, "the Edit Cell dialog did not open"))
+
+  /** The dialog of the cell at `path` shows `text`, and Ok changes nothing. */
+  private def showsTheCell(source: String, id: String, path: List[Int], text: String): Future[Unit] =
+    withDialogs(source, NodeId(id)): d =>
+      val before = d.state.sourceText.now()
+      openCell(d, NodeId(id), path).flatMap: _ =>
+        check(cellText(d).value == text, s"the dialog shows '${cellText(d).value}', not '$text'")
+        enter(cellText(d))
+        // A write goes to the source after the turn of the key.
+        Waits.after(100).map: _ =>
+          check(!d.cellDialogOpen, "Ok did not close the dialog")
+          val after = d.state.sourceText.now()
+          check(after == before, s"Ok with no change wrote the source:\n$after")
+
+  test("the cell of a record with no label shows the name of the node"):
+    showsTheCell("""digraph G { bare [shape=record] }""", "bare", List(0), "bare")
+
+  test("a name with record syntax is one cell, as Graphviz draws it"):
+    showsTheCell("""digraph G { "x|<y>" [shape=record] }""", "x|<y>", List(0), "x|<y>")
+
+  test("the cell of a record with an empty label stays empty"):
+    showsTheCell("""digraph G { bare [shape=record, label=""] }""", "bare", List(0), "")
+
+  test("Ok with no change in a cell of a record with a label writes nothing"):
+    showsTheCell(dot, "r", List(0, 1), "b")
+
+  test("an edit of the cell of a record with no label writes the label"):
+    withBare: d =>
+      openCell(d, bare, List(0)).map: _ =>
+        cellText(d).value = "other"
+        cellText(d).dispatchEvent(new dom.Event("input", new dom.EventInit { bubbles = true }))
+        enter(cellText(d))
+        check(d.label(bare) == "other", s"the label is '${d.label(bare)}'")
+
+  test("a new cell next to the cell of a record with no label keeps the name"):
+    withBare: d =>
+      d.state.selection.set(ElementIds(Set(bare)))
+      d.state.recordCells.selectCell(bare, List(0))
+      d.state.recordCells.insertSibling(after = true)
+      check(d.label(bare).trim == "bare |", s"the label is '${d.label(bare)}'")
+      Future.unit
+
+  test("a port on the cell of a record with no label keeps the name"):
+    withBare: d =>
+      val (graph, port) = d.state.recordCells.resolvePortIn(d.state.fullGraphNow(), bare, Some(List(0)))
+      val label         = graph.getNode(bare).map(_.label.toString)
+      check(port.contains("f0"), s"the port is $port")
+      check(label.contains("<f0> bare"), s"the label is $label")
+      d.state.selection.set(ElementIds(Set(bare)))
+      d.state.recordCells.selectCell(bare, List(0))
+      check(d.state.recordCells.renameSelectedCellPort("p").isRight, "the port name was refused")
+      check(d.label(bare) == "<p> bare", s"the label is '${d.label(bare)}'")
+      Future.unit
+
+  test("the cell choices of a record with no label have the name"):
+    withBare: d =>
+      val texts = d.state.recordCells.cellChoicesIn(d.state.fullGraphNow(), bare).map(_.text)
+      check(texts == Vector("bare"), s"the choices are $texts")
+      Future.unit
 
 end EditCellDialogSpec

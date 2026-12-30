@@ -1,0 +1,12 @@
+// The end box of a flat arrow has a half in its x (maximal_bbox). gv makes the
+// layout around x = 0, so this x is negative. C round() rounds a half away
+// from zero, and not up.
+digraph G {
+  nodesep=0.6
+  {rank=same e a b g d}
+  e -> a -> b -> g -> d
+  f -> a
+  b -> c
+  d -> c
+  e -> b:n
+}

@@ -1,0 +1,13 @@
+// Three groups of flat arrows between a and c. edgecmp sorts the arrows by
+// their ports, and dot_splines_ stops a group at an arrow with other ports.
+// The two arrows of one group get two channels (stepx, stepy).
+digraph G {
+  {rank=same a b c}
+  a -> b -> c
+  a:s -> c:s
+  a -> c
+  a:s -> c:s
+  c -> a
+  c:n -> a:n
+  a:n -> c:n
+}

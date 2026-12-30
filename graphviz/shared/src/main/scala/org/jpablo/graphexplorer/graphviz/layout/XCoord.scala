@@ -117,22 +117,7 @@ object XCoord:
       (d: Int) =>
         val cls = byPair((dedgeVec(d).tail, dedgeVec(d).head))
         if cls.min == d then cls.map(wOf).sum else wOf(d)
-    // `merge_chain` (class2.c:147) calls `incr_width` on EVERY intermediate
-    // vnode of the rep's chain once per merged multi-edge, so a class of k
-    // parallel edges leaves each vnode `1 + k·(nodesep/2)` wide, not
-    // `1 + nodesep/2`: 192 declares `start_worker_if_fits -> worker_table`
-    // twice, and gv gives that chain half-width 19 where one edge gives 10. A
-    // LABEL vnode widens the same way, from `nodesep` to `nodesep + (k-1)·incr`.
-    // Intra-cluster chains are unaffected — `incr_width` reads GD_nodesep(subg),
-    // which is 0 (the same quirk that leaves them at 1 in the first place).
-    val Incr = (NodeSep.toInt / 2).toDouble // incr_width: C integer division
-    val classSize: Array[Int] =
-      val a = Array.fill(math.max(1, dedgeVec.length))(0)
-      res.mergedInto.foreach(r => if r >= 0 && r < a.length then a(r) += 1)
-      a
-    def mergeExtra(d: Int): Double =
-      if intraVEdge(d) || d < 0 || d >= classSize.length then 0.0
-      else math.max(0, classSize(d) - 1) * Incr
+    val mergeExtra = Coord.mergeExtra(g, res.mergedInto)
     def half(n: LayoutNode): Double = n match
       case LayoutNode.FlatLabel(d)  => Coord.flatLabelDim(dedgeVec(d), g)._1
       case LayoutNode.Virtual(d, _) if intraVEdge(d) => 1.0
@@ -613,7 +598,9 @@ object XCoord:
       // The ED_weight of an original segment (t, h, owner) of res0. With
       // concentrate=true, a merged fast edge carries the sum of the weights
       // of the segments in segContrib (new_virtual_edge + merge_oneway).
-      def segW(t: LayoutNode, h: LayoutNode, owner: Int): Int = {
+      // With `own = false`, only the edges that class2 merged into `owner`
+      // count (WeightPart.MergedOnly).
+      def segW(t: LayoutNode, h: LayoutNode, owner: Int, own: Boolean = true): Int = {
       val owned = if owner >= 0 && owner < realEdges.length then Some(realEdges(owner)) else None
       // make_edge_pairs slack weight = the SEGMENT's ED_weight, and a merged
       // multi-edge class builds that in two unequal halves:
@@ -678,17 +665,22 @@ object XCoord:
         case _                   => 0
       val reborn = math.max(rebornAt(t), rebornAt(h))
       val omega  = if reborn > 0 then 1 else NSClass.weight(cls(t, chainCi), cls(h, chainCi))
-      omega * wtRep + (mergePasses - reborn) * wtMerged
+      (if own then omega * wtRep else 0) + (mergePasses - reborn) * wtMerged
       }
       val w = res.segContrib.lift(i) match
         case Some(cs) => cs.iterator.map(j => segW(res0.segments(j)._1, res0.segments(j)._2, res0.segOwner(j))).sum
         case None =>
-          res.fastWeightSegs.get(i) match
+          def partW(j: Int, own: Boolean) =
+            segW(res.segments(j)._1, res.segments(j)._2, res.segOwner(j), own)
+          res.fastWeightParts.get(i) match
             // the ED_weight of a fast edge with several edges: its maker
             // (virtual_edge copies ED_weight of the edge) plus each edge that
-            // merge_oneway added; an edge that only raised ED_count adds 0.
-            case Some(ws) if exactOut =>
-              ws.iterator.map(j => segW(res.segments(j)._1, res.segments(j)._2, res.segOwner(j))).sum
+            // merge_oneway or merge_chain added.
+            case Some(ps) if exactOut =>
+              ps.iterator.map {
+                case Order.WeightPart.Whole(j)      => partW(j, own = true)
+                case Order.WeightPart.MergedOnly(j) => partW(j, own = false)
+              }.sum
             case _ => segW(t, h, owner)
       val (m0, m1) =
         owned match

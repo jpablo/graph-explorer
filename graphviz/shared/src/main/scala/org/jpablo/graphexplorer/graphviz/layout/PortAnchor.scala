@@ -130,9 +130,32 @@ object PortAnchor:
     port.flatMap(p => gvRecordPort(n, g, p).orElse(gvHtmlPort(n, g, p)).orElse(gvPolyPort(n, g, p)))
       .getOrElse(GvPort.center)
 
+  /** The ports of one edge: ED_tail_port and ED_head_port. */
+  final case class EdgePorts(tail: GvPort, head: GvPort):
+    /** `ports_eq(this, f)` (position.c:1008). Each edge keeps its own
+      * direction: the tail port of a back edge is at its own tail.
+      * The relation is not symmetric. The head ports need the same `defined`
+      * flag. But when the tail port of THIS edge is not defined, C does not
+      * read the tail port of `f`. */
+    def portsEq(f: EdgePorts): Boolean =
+      def samePoint(p: GvPort, q: GvPort): Boolean = p.px == q.px && p.py == q.py
+      head.defined == f.head.defined &&
+        (!head.defined || samePoint(head, f.head)) &&
+        (!tail.defined || samePoint(tail, f.tail))
+
+  /** The [[EdgePorts]] of each edge of `edges`, by index. Each distinct port of
+    * a node is resolved once, because an HTML port parses the label. */
+  def edgePorts(g: RGraph, edges: Vector[org.jpablo.graphexplorer.graphviz.model.REdge]): Int => EdgePorts =
+    import org.jpablo.graphexplorer.graphviz.dotlang.Port
+    val byId = g.nodes.iterator.map(n => n.id -> n).toMap
+    val memo = scala.collection.mutable.HashMap.empty[(String, Port), GvPort]
+    def at(id: String, port: Option[Port]): GvPort =
+      port.fold(GvPort.center)(p =>
+        memo.getOrElseUpdate((id, p), byId.get(id).fold(GvPort.center)(gvPort(_, g, port))))
+    i => EdgePorts(at(edges(i).tail, edges(i).tailPort), at(edges(i).head, edges(i).headPort))
+
   /** portcmp (dotsplines.c:132): a port that is not defined comes first, then
-    * the order of the points. `ports_eq` (position.c:1008) is `portcmp == 0`
-    * for the two tail ports and for the two head ports. */
+    * the order of the points. See [[EdgePorts.portsEq]] for `ports_eq`. */
   def portcmp(p0: GvPort, p1: GvPort): Int =
     if !p1.defined then (if p0.defined then 1 else 0)
     else if !p0.defined then -1

@@ -1,0 +1,11 @@
+// Two equal arrows and one opposite arrow across a cluster border. interclexp
+// (cluster.c) walks c -> a first, and it makes the fast edge a -> c. The first
+// a -> c joins that edge and adds only 1 to ED_count. The second a -> c goes
+// through merge_chain, and it adds its ED_weight and ED_xpenalty.
+digraph G {
+  subgraph cluster_0 { c }
+  a -> c
+  a -> c
+  c -> a
+  a -> b
+}
