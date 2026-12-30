@@ -1,0 +1,16 @@
+// The cut of an arrow at its tail node, in the coordinates of the node (see
+// 473). Here a number in the json0 output changed.
+digraph G {
+  rankdir=BT
+  ranksep=1
+  b [shape=ellipse, label="x\ny\nz"]
+  c [shape=octagon, label="b\nb"]
+  d [shape=plaintext]
+  e [shape=septagon, label="b\nb"]
+  {rank=same a d}
+  a -> b [dir=both]
+  b:se -> e
+  e -> c [dir=both]
+  d -> a
+  d -> a
+}
