@@ -1,0 +1,16 @@
+graph 1 3.2917 2.5
+node a 1.2639 2.25 0.75 0.5 a solid box black lightgrey
+node b 0.375 1.25 0.75 0.5 b solid box black lightgrey
+node c 1.2639 0.25 0.75 0.5 c solid box black lightgrey
+node d 2.9167 2.25 0.75 0.5 d solid box black lightgrey
+node e 2.1528 1.25 0.75 0.5 e solid box black lightgrey
+node f 2.9167 0.25 0.75 0.5 f solid box black lightgrey
+edge a b 4 1.0442 1.9958 0.93975 1.8816 0.81288 1.7428 0.6978 1.617 solid black
+edge a c 4 1.2639 2 1.1896 1.5415 1.1595 1.015 1.1735 0.66307 solid black
+edge a c 4 1.2646 1.9955 1.3385 1.5375 1.3683 1.0124 1.3543 0.66167 solid black
+edge b c 4 0.59473 0.99579 0.69914 0.88158 0.82601 0.74282 0.94109 0.61695 solid black
+edge d e 4 2.7278 1.9958 2.64 1.8839 2.5336 1.7485 2.4363 1.6248 solid black
+edge d f 4 2.9167 1.9943 2.9167 1.6613 2.9167 1.0575 2.9167 0.65859 solid black
+edge d f 10 2.9167 2 2.9167 1.7616 3.0671 1.7343 3.1111 1.5 3.1521 1.2816 3.1397 1.2204 3.1111 1 3.0965 0.88727 3.0697 0.76721 3.0407 0.65746 solid black
+edge e f 4 2.3416 0.99579 2.4295 0.88394 2.5359 0.74853 2.6331 0.62476 solid black
+stop

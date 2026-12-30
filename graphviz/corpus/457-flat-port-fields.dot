@@ -1,0 +1,26 @@
+// Flat arrows between record fields and HTML cells, with a node between the
+// two ends. beginpath gives a field without a compass its nearest side. A
+// center port keeps side 0, so record_path gives its box, and the arrow is
+// clipped at the field. The second arrow of a group has its own clip flag.
+// The rank of t0..t4 keeps the node between the ends.
+digraph G {
+  node [shape=ellipse]
+  {rank=same t0 t1 t2 t3 t4}
+  t0 -> t1 -> t2 -> t3 -> t4
+  a [shape=record, label="<i> a|{<p> x|<m> mid|<q> qq}|w"]
+  c [shape=record, label="<i> c|{<p> x|<m> mid|<q> qq}|w"]
+  e [shape=plain, label=<<table><tr><td port="i">e</td><td port="p">xx</td></tr><tr><td port="q" colspan="2">qqq</td></tr></table>>]
+  t0 -> a
+  t1 -> b
+  t2 -> c
+  t3 -> d
+  t4 -> e
+  {rank=same a b c d e}
+  a:p -> c:p
+  a:p -> c:p
+  a:m:c -> c:i
+  a:q:s -> c:q
+  c:q -> e:q
+  e:p:n -> c:i
+  e:q:s -> c:i:s
+}

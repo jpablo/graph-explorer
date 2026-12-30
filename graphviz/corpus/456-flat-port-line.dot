@@ -1,0 +1,13 @@
+// splines=line, and all the arrows between a and c go from right to left.
+// flat_rev turns only the first one. makeSimpleFlat thus puts the ports of
+// the first arrow at their own nodes, and it changes the places of the ports
+// of each other arrow.
+digraph G {
+  splines=line
+  {rank=same a b c}
+  a -> b -> c
+  c:s -> a:n
+  c:n -> a:s
+  c -> a
+  c:n -> a:s
+}

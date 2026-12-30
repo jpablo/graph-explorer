@@ -1,0 +1,13 @@
+// Two equal arrows over two ranks, with the tail in a cluster. interclexp
+// makes the first segment of the chain again (map_path), with the ED_xpenalty
+// of one edge. Then merge_chain adds the second edge to each segment. Thus the
+// segments have the xpenalties 2 and 3, and the crossings decide the order.
+digraph G {
+  subgraph cluster_0 { b }
+  d -> f
+  b:w -> f:ne
+  b:w -> f:ne
+  d -> g
+  b -> d
+  b -> d
+}

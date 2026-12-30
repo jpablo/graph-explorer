@@ -1,0 +1,10 @@
+// As 442, but each arrow starts at a port e and ends at a port w. ports_eq then
+// finds the points equal, so map_path puts the two arrows on one fast edge, also
+// when they use different ports of each node.
+digraph G {
+  node [shape=box]
+  subgraph cluster_x { a a2 }
+  a:e -> b:w
+  b:e -> a:w
+  a2 -> b
+}
