@@ -49,6 +49,12 @@ Internal attribute names used in code:
   - For `BorderStyle` and `CornerStyle`, the combined `style` string of an element has only the values that are not the default. The export omits the defaults (`solid`, `normal`) to keep the DOT text short.
   - A node or an arrow can have style sub‑attributes and an empty combined `style` string. Then the export writes `style="solid"`.
   - An element with a `kind` also gets `solid` when its style sub‑attributes give no other value.
+- The export does not merge the style of a group with the style of its parent. In Graphviz, a subgraph copies the full `style` of its parent, and its own `style` replaces that copy:
+  - A group with only default sub‑attributes stops the copy. The model keeps it as `BorderStyle=solid`, also when the source has `style=""`.
+  - The export writes `style="solid"` for such a group only when the group inherits a style that `solid` changes, for example `filled`. A group with a `kind` always gets it.
+  - The place of the statement of the parent has an effect: a group before that statement does not inherit it.
+  - The root graph inherits no style, so the export writes no `solid` for it.
+  - A text patch (`DotPatches`) uses the same rule when an edit gives a group only default sub‑attributes. A `solid` that the text already has stays in the text.
 
 Key point about Graphviz behavior:
 - Graphviz only paints a fill if `filled` appears in the element’s effective `style` list. A `fillcolor` alone (default or local) has no effect without `filled`.
@@ -136,4 +142,5 @@ Order within `style` is deterministic from our combiner (`filled`, `bold`, `corn
 **References in Code**
 - Expand/import: `VizViewerGraphElements.expandStyleAttributes`, `StyleSubAttributes.fromStyleString`, `StyleSubAttributes.removeIncorrectCombos`.
 - Combine/export: `ViewerGraphElements.combineStyleAttributes`, `StyleSubAttributes.toStyleStrings`.
+- A `solid` of a group that changes nothing: `ViewerGraphElements.isNeedlessSolid`.
 - Normalization at updates: `AttributesOps.normalizeFill` (applied via `updateAttributes`).

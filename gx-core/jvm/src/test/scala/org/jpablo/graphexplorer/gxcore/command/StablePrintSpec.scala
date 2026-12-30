@@ -127,6 +127,13 @@ class StablePrintSpec extends ScalaCheckSuite:
     val first = checkedPrint("digraph G { a -> b [style=\"solid,tapered\"] }")
     assert(first.contains("style=\"tapered\""), first)
 
+  /** The first print gives `solid` to `b`, which has no style in the source. The reader compares the styles of `b` and
+    * `c` to find the place of the style of `a`. Thus `solid` and no style must be equal there (see `ownGraphValues`).
+    */
+  test("the solid style that a print gives to a cluster does not move the style statement of its parent"):
+    val _ = checkedPrint(
+      "digraph G { subgraph cluster_a { subgraph cluster_b { b } style=invis; subgraph cluster_c { c } style=solid } style=invis }")
+
   // ------------------------------------------------- generated texts
 
   property("the two laws hold for each generated text, and a print keeps the groups and the arrows"):

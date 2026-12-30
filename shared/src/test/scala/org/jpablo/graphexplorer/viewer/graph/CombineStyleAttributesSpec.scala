@@ -148,3 +148,17 @@ class CombineStyleAttributesSpec extends FunSuite:
 
     assertEquals(resultNode.attributes, expectedAttributes)
   }
+
+  test("combineStyleAttributes gives `solid` to a group with only default values, and no style to the root graph") {
+    val defaults = Attributes.of(FillStyle -> false, BorderStyle -> BorderStyle.solid)
+    val groupId  = GroupId("g")
+    val elements = ViewerGraphElements(
+      groups = Map(groupId -> ViewerGroup.groupNoDefaults(groupId, defaults)),
+      graphAttributes = defaults
+    )
+    val result = elements.combineStyleAttributes
+
+    // A group can inherit a style from its parent, and `solid` stops it. The root graph has no parent.
+    assertEquals(result.groups(groupId).attributes, Attributes(Map(Style.attrId -> AttrValue("solid"))))
+    assertEquals(result.graphAttributes, Attributes.empty)
+  }

@@ -8,6 +8,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{
   ArrowSize,
   ArrowTail,
   BgColor,
+  BorderStyle,
   Class,
   Cluster,
   ClusterLabelLoc,
@@ -124,9 +125,12 @@ private def graphValues(attrs: Attributes): GraphValues =
   * root), and the child subgraphs C_1..C_n in `_gvid` order:
   *   - The own values of S are the values of E that are not equal to B. A label with the same text and a different
   *     form (`"<b>x</b>"` and `<<b>x</b>>`) is not equal.
+  *   - A subgraph with no `style` that inherits one resets it. Its own `style` is then `solid`, not "": the two give the
+  *     same drawing, and the model keeps no empty `style`.
   *   - The statement of an own key goes at the place p (0..n) that gives the fewest children with an effective value
   *     that is not equal to the inherited value. A child before p inherits B, and a child at or after p inherits E. A
-  *     tie goes to the smallest p. Only a place p > 0 is recorded.
+  *     tie goes to the smallest p. Only a place p > 0 is recorded. Here, a child with no `style` is equal to an
+  *     inherited `solid`: the writer can give `solid` to this child, and the next read must find the same p.
   *   - Each child inherits the values of S at its place, and the walk continues into the child.
   *
   * @param rootValues
@@ -154,13 +158,23 @@ private def ownGraphValues(
   val groupPlaces = mutable.Map[GroupId, Map[AttributeId, Int]]()
   var rootPlaces  = Map.empty[AttributeId, Int]
 
+  val solid = AttrValue(BorderStyle.default.toString)
+
+  // The values of a child, with `solid` for a reset of the `style` of its parent.
+  def withStyleReset(values: GraphValues, inherited: GraphValues): GraphValues =
+    val resets = valueOf(values, Style.attrId).toString.isEmpty && valueOf(inherited, Style.attrId).toString.nonEmpty
+    if resets then values + (Style.attrId -> solid) else values
+
   // The place p (0..n) of the statement of `key` among the children: the place with the fewest changed children.
   def placeIndex(key: AttributeId, values: GraphValues, inherited: GraphValues, children: Vector[GraphValues]): Int =
     val before = valueOf(inherited, key)
     val after  = valueOf(values, key)
-    val costs = children.scanLeft(children.count(child => valueOf(child, key) != after)): (cost, child) =>
+    def isChanged(value: AttrValue, from: AttrValue): Boolean =
+      val sameDrawing = key.value == Style.attrId.value && value.toString.isEmpty && from == solid
+      value != from && !sameDrawing
+    val costs = children.scanLeft(children.count(child => isChanged(valueOf(child, key), after))): (cost, child) =>
       val value = valueOf(child, key)
-      cost + (if value != before then 1 else 0) - (if value != after then 1 else 0)
+      cost + (if isChanged(value, before) then 1 else 0) - (if isChanged(value, after) then 1 else 0)
     costs.indices.minBy(costs)
 
   def walk(
@@ -185,15 +199,17 @@ private def ownGraphValues(
       case ((child, id), i) if !own.contains(id) =>
         val childInherited = keys.iterator.map: k =>
           k -> (if index.get(k).exists(i < _) then valueOf(inherited, k) else valueOf(values, k))
-        walk(Some(id), childValues(i), childInherited.toMap, childrenOf(child))
+        .toMap
+        walk(Some(id), withStyleReset(childValues(i), childInherited), childInherited, childrenOf(child))
       case _ => ()
 
   walk(None, rootValues, Map.empty, subgraphs.filterNot((cluster, _) => nested(cluster._gvid)))
   (own.toMap, AttributePlaces(rootPlaces, groupPlaces.toMap))
 
 /** The attributes of a group from the DOT reader: `_gvid`, `name` and the own values in the order of `effective`, then
-  * the cluster flag. An own value that `effective` does not have is "": the subgraph removes an inherited value. With
-  * no own values (the walk did not find the subgraph), the group keeps all its effective values.
+  * the cluster flag. An own value that `effective` does not have removes an inherited value: it is `solid` for `style`,
+  * and "" for each other key. With no own values (the walk did not find the subgraph), the group keeps all its
+  * effective values.
   */
 private def ownAttributes(effective: Attributes, own: Option[GraphValues]): Attributes =
   own.fold(effective): values =>
