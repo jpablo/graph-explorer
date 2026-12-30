@@ -33,6 +33,10 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
   // The stylesheet then shows the link icon of each linked element
   // (LinkBadges), and gives a linked element the hand pointer.
   val linksRevealed = Var(false)
+  // True from a press of the Tab key until the next press of the pointer. The app gives the focus to the canvas after a
+  // selection and after a dialog, and the browser then shows its focus frame around the full canvas. Only a person who
+  // moves with the Tab key needs that frame, so the stylesheet shows it only while this is true.
+  val tabNavigation = Var(false)
   // The last client point of the pointer over the canvas, or None when the pointer is not over the canvas.
   var pointer = Option.empty[ClientPoint]
   div(
@@ -157,6 +161,10 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
     // key-up. A blur ends the state, and each mouse move gives the real state.
     windowEvents(_.onBlur) --> linksRevealed.set(false),
     onMouseMove --> { e => linksRevealed.set(Platform.commandKey(e.metaKey, e.ctrlKey, Platform.isMac)) },
+    // In the capture phase, because a control can stop the event.
+    cls("gx-tab-navigation") <-- tabNavigation.signal.distinct,
+    documentEvents(_.onKeyDown.useCapture).filter(_.key == "Tab") --> { _ => tabNavigation.set(true) },
+    documentEvents(_.onMouseDown.useCapture) --> { _ => tabNavigation.set(false) },
     // we need a way to move the focus here after certain events
     focus <-- state.canvasContainerFocus,
     // abort ongoing mouse actions when the focus is lost

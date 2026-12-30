@@ -1,0 +1,11 @@
+// concentrate=true: a merged virtual node has more than one way, so sameport
+// stops there.
+digraph G {
+  concentrate=true
+  a -> m -> n -> b
+  a -> b [samehead=z]
+  c -> b [samehead=z]
+  c -> n
+  a -> n [sametail=y]
+  a -> b [sametail=y]
+}

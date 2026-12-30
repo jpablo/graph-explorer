@@ -8,6 +8,7 @@ import scala.scalajs.js.Date
 def AboutDialog(isOpen: Var[Boolean]): HtmlElement =
   SimpleDialog(
     isOpen,
+    cls := "gx-about",
     div(
       cls := "space-y-4",
       // Wrap title and icon in a flex container

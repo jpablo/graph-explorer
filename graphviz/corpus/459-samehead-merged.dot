@@ -1,0 +1,17 @@
+// class2 merges the parallel edges into one chain. The main edge has no
+// samehead, but its chain gets the port of the group (sameport.c:162).
+digraph G {
+  a -> b
+  a -> b [samehead=z]
+  c -> b [samehead=z]
+  a -> m -> n -> d
+  a -> d
+  a -> d [samehead=y]
+  c -> d [samehead=y]
+  b -> e:n
+  b -> e:n [samehead=x]
+  n -> e [samehead=x]
+  e -> f
+  f -> e [sametail=w]
+  f -> b [sametail=w]
+}

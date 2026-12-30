@@ -1,0 +1,22 @@
+// sameport goes down a chain only through VIRTUAL edges. The middle edges of
+// a chain between clusters are CLUSTER_EDGE, so its far end keeps its port.
+digraph G {
+  subgraph cluster_0 { a; a2 }
+  subgraph cluster_1 { y }
+  a -> b1 -> b2 -> x
+  a -> x [samehead=z]
+  a2 -> x [samehead=z]
+  a -> b2 [samehead=w]
+  a2 -> b2 [samehead=w]
+  c -> c1 -> y
+  c -> y [samehead=v]
+  c2 -> c1
+  c2 -> y [samehead=v]
+  // The port is at the bottom of r, and the rank of r has no cluster. Thus the
+  // tail box is empty, and `lb` of adjustregularpath is less than zero. It is
+  // a size_t.
+  subgraph cluster_2 { p; q }
+  c -> r
+  r -> p:s [sametail=u]
+  r -> p:s [sametail=u]
+}

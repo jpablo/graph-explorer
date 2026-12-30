@@ -9,11 +9,14 @@ import org.scalajs.dom.KeyValue
 def HelpDialog(open: Var[Boolean], commands: Commands) =
   SimpleDialog(
     open = open,
+    cls := "gx-help",
     div(
       cls := "p-4 space-y-6",
       // Keyboard Shortcuts Section
       div(
-        h3(cls := "text-lg font-bold mb-4", "Keyboard Shortcuts"),
+        // The heading has the first focus, as in the Preferences dialog. Else the browser gives it to the scroll area,
+        // with a frame around the table. The arrow keys still scroll the table.
+        h3(cls := "text-lg font-bold mb-4", tabIndex := -1, autoFocus := true, "Keyboard Shortcuts"),
         table(
           cls := "table table-xs min-w-full border-collapse",
           thead(

@@ -23,20 +23,26 @@ object Concentrate:
     * (None when the port is not defined). `contrib` holds the indices of the
     * segments of [[Order.Result.segments]] whose `ED_weight` this edge
     * carries: `new_virtual_edge` copies the weight and `merge_oneway` adds
-    * the weight of the merged edge. */
+    * the weight of the merged edge. `clusterEdge` is true for the type
+    * CLUSTER_EDGE ([[EdgeMerge.clusterSegment]]). */
   final class FE(val tail: LayoutNode, val head: LayoutNode, val owner: Int,
                  val tp: Option[(Double, Double)], val hp: Option[(Double, Double)],
-                 val contrib: Vector[Int]):
+                 val contrib: Vector[Int], val clusterEdge: Boolean = false):
     var merged: Vector[Int] = contrib
+    /** `ED_to_virt`: the edge that replaced this one. */
+    var virt: Option[FE] = None
     override def toString: String = s"FE(${tail.name}->${head.name}, owner=$owner, w=$merged)"
 
   /** The fast graph after the merge: the rank arrays, `ND_out`/`ND_in` in
-    * list order, and the virtual nodes that `delete_fast_node` removed. */
+    * list order, and the virtual nodes that `delete_fast_node` removed.
+    * `first` is `ED_to_virt` of each dedge with a chain: the first segment
+    * that class2 made. The merge can have removed it. */
   final case class Fast(
       order:   Map[Int, Vector[LayoutNode]],
       out:     Map[LayoutNode, Vector[FE]],
       in:      Map[LayoutNode, Vector[FE]],
-      deleted: Set[LayoutNode]
+      deleted: Set[LayoutNode],
+      first:   Map[Int, FE]
   )
 
   def enabled(g: RGraph): Boolean = NodeSize.mapBool(g.rootAttrs.get("concentrate"))
@@ -113,6 +119,8 @@ object Concentrate:
     def outL(n: LayoutNode) = out.getOrElseUpdate(n, mutable.ArrayBuffer.empty)
     def inL(n: LayoutNode)  = in.getOrElseUpdate(n, mutable.ArrayBuffer.empty)
     def fastEdge(e: FE): FE = { outL(e.tail) += e; inL(e.head) += e; e }
+    val first          = mutable.HashMap.empty[Int, FE]
+    val clusterSegment = EdgeMerge.clusterSegment(g)
     res.segments.indices.foreach { i =>
       val (t, h) = res.segments(i)
       val d  = res.segOwner(i)
@@ -122,7 +130,12 @@ object Concentrate:
         case LayoutNode.Real(id) if id == re.tail => portP(re.tail, re.tailPort)
         case LayoutNode.Real(id) if id == re.head => portP(re.head, re.headPort)
         case _                                    => None
-      fastEdge(FE(t, h, d, portAt(t), portAt(h), Vector(i)))
+      val top    = math.min(res.rank(re.tail), res.rank(re.head))
+      val atRank = t match
+        case LayoutNode.Virtual(_, r) => r
+        case _                        => top
+      val fe = fastEdge(FE(t, h, d, portAt(t), portAt(h), Vector(i), clusterSegment(d, atRank - top)))
+      if atRank == top then first(d) = fe
     }
 
     // fastgr.c zapinlist: the last element fills the hole.
@@ -137,8 +150,11 @@ object Concentrate:
       val tp = if u == orig.tail then orig.tp else if u == orig.head then orig.hp else None
       val hp = if v == orig.head then orig.hp else if v == orig.tail then orig.tp else None
       val f  = FE(u, v, orig.owner, tp, hp, orig.merged)
+      if orig.virt.isEmpty then orig.virt = Some(f)
       fastEdge(f)
-    def mergeOneway(e: FE, rep: FE): Unit = rep.merged = rep.merged ++ e.merged
+    def mergeOneway(e: FE, rep: FE): Unit =
+      rep.merged = rep.merged ++ e.merged
+      e.virt = Some(rep)
 
     // ── the rank arrays (flat-label vnodes come later in gv: flat_edges) ──
     val ranks = mutable.TreeMap.empty[Int, mutable.ArrayBuffer[LayoutNode]]
@@ -237,4 +253,4 @@ object Concentrate:
     Fast(order,
       out.iterator.filterNot((n, _) => deleted(n)).map((n, l) => n -> l.toVector).toMap,
       in.iterator.filterNot((n, _) => deleted(n)).map((n, l) => n -> l.toVector).toMap,
-      deleted.toSet)
+      deleted.toSet, first.toMap)

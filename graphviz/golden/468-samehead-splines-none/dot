@@ -1,0 +1,19 @@
+digraph G {
+	graph [bb="0,0,126,124.8",
+		splines=none
+	];
+	node [label="\N"];
+	a	[height=0.5,
+		pos="27,106.8",
+		width=0.75];
+	b	[height=0.5,
+		pos="63,18",
+		width=0.75];
+	a -> b:n	[label=x,
+		samehead=z];
+	c	[height=0.5,
+		pos="99,106.8",
+		width=0.75];
+	c -> b:n	[label=y,
+		samehead=z];
+}

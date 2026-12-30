@@ -184,6 +184,17 @@ object AttributeRow:
           .orElse(row.missingRowOption.map(_(attrValueStr)))
           .getOrElse(span(attrValueStr))
 
+    /** The name of the current value, when the trigger of the row shows a picture for it (a preview or a color).
+      *
+      * The value is `None` when [[selectedOption]] already shows text, so a trigger never shows the name two times. A
+      * color with no option in the palette gives its raw value, for example "#dbe9f6".
+      */
+    def selectedName: Signal[Option[String]] =
+      row.combineDefaultString.map: value =>
+        row.options.find(_.value.toString == value) match
+          case Some(option) => Option.when(option.elem.isDefined || row.triggerGlyph.isDefined)(option.name)
+          case None         => Option.when(row.missingRowOption.isDefined || row.triggerGlyph.isDefined)(value).filter(_.nonEmpty)
+
   /** One option of a choice row.
     *
     * @param shown false when the option has no effect on the selection (ADR 0005): the menu hides it. The trigger of

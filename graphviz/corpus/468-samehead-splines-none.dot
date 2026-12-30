@@ -1,0 +1,6 @@
+// dot_sameports runs also when the edges get no spline.
+digraph G {
+  splines=none
+  a -> b:n [samehead=z, label=x]
+  c -> b:n [samehead=z, label=y]
+}

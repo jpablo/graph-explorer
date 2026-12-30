@@ -8,12 +8,13 @@ import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.components.{Commands, RouterCommands}
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, DiagramSnapshot, ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.TestHelpers
+import org.jpablo.graphexplorer.viewer.utils.{AppStyles, TestHelpers}
 import org.jpablo.graphexplorer.viewer.utils.Waits.{after, settle}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
+import scala.scalajs.js
 
 /** The library list of the left panel in the web app: one row for each
   * diagram of the browser library.
@@ -166,6 +167,30 @@ class LeftPanelSpec extends FunSuite with TestHelpers with LoggedChecks:
           Nil,
           "a keystroke in the open diagram replaced the rows of other diagrams with new DOM nodes"
         )
+
+  // A long name made its row wider than the panel, and the edge of the panel cut
+  // the name with no mark. The name must end with "…" inside its row.
+  for theme <- Seq("islands", "islands-dark", "drafting", "light") do
+    test(s"$theme: a long name stays on one line in the panel, and ends with an ellipsis"):
+      val longName = "Type hierarchy: Cats type classes and all their instances"
+      withPanel: panel =>
+        AppStyles.withTheme(Some(theme)):
+          panel.state.sourceText.set(openSource(longName))
+          afterMicrotasks:
+            val row  = panel.row(longName).getOrElse(throw AssertionError("precondition: no row with the long name"))
+            val name = row.querySelector(".truncate")
+            val list = panel.box.querySelector("#left-panel ul.menu").getBoundingClientRect()
+            check(
+              row.getBoundingClientRect().right <= list.right,
+              s"$theme: the row ends at ${row.getBoundingClientRect().right}, and the list at ${list.right}"
+            )
+            check(
+              name.scrollWidth > name.clientWidth,
+              s"$theme: the box of the name is as wide as its text (${name.scrollWidth}), so the name has no ellipsis"
+            )
+            same(dom.window.getComputedStyle(name).asInstanceOf[js.Dynamic].textOverflow.toString, "ellipsis")
+            val lines = name.getBoundingClientRect().height / dom.window.getComputedStyle(name).fontSize.stripSuffix("px").toDouble
+            check(lines < 2, s"$theme: the name has more than one line")
 
   // The rows keep the order of the creation time, the newest first. A new
   // diagram gets a new row at the top, and a deleted diagram loses its row.

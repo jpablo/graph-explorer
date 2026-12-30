@@ -9,6 +9,7 @@ import org.jpablo.graphexplorer.viewer.backends.RenderState
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.ErrorAlert
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
 import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.MenuOption
 import org.jpablo.graphexplorer.viewer.widgets.{Button, Dropdown, IconButton, MenuEntry, TooltipPos, ghost, small}
@@ -207,9 +208,12 @@ private def itemFrame(
       case ItemContent.Shown(target, _) => BoardStore.routeOf(target).foreach(router.navigateTo)
       case _                            => ()
 
-  val title: Signal[String] = content.signal.flatMapSwitch:
-    case ItemContent.Shown(_, viewer) => viewer.displayTitle
-    case _                            => Val(initial.location)
+  /** A value of the viewer of the item, or `otherwise` while the item has no viewer. */
+  def ofViewer[A](value: ViewerState => Signal[A], otherwise: A): Signal[A] = content.signal.flatMapSwitch:
+    case ItemContent.Shown(_, viewer) => value(viewer)
+    case _                            => Val(otherwise)
+
+  val title: Signal[String] = ofViewer(_.displayTitle, otherwise = initial.location)
 
   /** The drawing with the size that the item gives it. `last` is true when no
     * render comes after this drawing. Then the size of the frame goes to the
@@ -334,12 +338,14 @@ private def itemFrame(
     ),
     div(
       cls := "board-item-body",
-      // The item follows the setting for the sheet behind a Mermaid drawing.
-      // The embedded viewer reads the settings when the board opens.
-      cls(MermaidBackend.noSheetClass) <-- content.signal.flatMapSwitch:
-        case ItemContent.Shown(_, viewer) => viewer.mermaidSheet.signal.map(!_)
-        case _                            => Val(false)
-      ,
+      // The item follows two settings, as the canvas does: the sheet behind a
+      // Mermaid drawing, and the diagram colors on a dark theme. The embedded
+      // viewer reads the settings when the board opens.
+      cls(MermaidBackend.noSheetClass) <-- ofViewer(_.mermaidSheet.signal.map(!_), otherwise = false),
+      DiagramColors.followDrawing(
+        ofViewer(_.drawing.map(_.map(_.ref)), otherwise = None),
+        ofViewer(_.diagramDarkColors.signal, otherwise = true)
+      ),
       child <-- content.signal.flatMapSwitch(bodyOf),
       onDblClick --> (_ => open())
     ),

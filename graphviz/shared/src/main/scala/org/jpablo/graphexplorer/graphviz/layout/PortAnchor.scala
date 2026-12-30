@@ -115,7 +115,8 @@ object PortAnchor:
       side: Int,                  // canonical side bits; a dyna port keeps RAW true-frame sides
       defined: Boolean,
       dyna: Boolean,
-      bp: Option[(Double, Double, Double, Double)]) // TRUE-frame field box (node-local)
+      bp: Option[(Double, Double, Double, Double)], // TRUE-frame field box (node-local)
+      nan: Boolean = false)       // gv has p = (nan, nan) here (see portcmp)
 
   object GvPort:
     /** `Center` (shapes.c:36) — the portless default: clip to the node. */
@@ -155,10 +156,15 @@ object PortAnchor:
     i => EdgePorts(at(edges(i).tail, edges(i).tailPort), at(edges(i).head, edges(i).headPort))
 
   /** portcmp (dotsplines.c:132): a port that is not defined comes first, then
-    * the order of the points. See [[EdgePorts.portsEq]] for `ports_eq`. */
+    * the order of the points. See [[EdgePorts.portsEq]] for `ports_eq`.
+    *
+    * If the directions of a same* group cancel out, sameport gives the point
+    * (nan, nan). Each comparison with it is false in C, so it is equal to each
+    * defined port. The port keeps the centre (0, 0) for the route. */
   def portcmp(p0: GvPort, p1: GvPort): Int =
     if !p1.defined then (if p0.defined then 1 else 0)
     else if !p0.defined then -1
+    else if p0.nan || p1.nan then 0
     else if p0.px != p1.px then (if p0.px < p1.px then -1 else 1)
     else if p0.py != p1.py then (if p0.py < p1.py then -1 else 1)
     else 0
