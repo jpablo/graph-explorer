@@ -1,0 +1,15 @@
+// Parallel arrows between record fields over two ranks, in both directions.
+// The first virtual edge of a chain has no head port, so the parallel arrows
+// split into two groups (dotsplines.c:386). class2 makes no second chain for an
+// opposite edge that is merged already (ED_to_virt is not NULL). With hackflag
+// (dotsplines.c:1787), endpath gets a copy, so the head port still clips.
+digraph G {
+  node [shape=record]
+  a [label="<f0> x|<f1> y"]
+  c [label="<f0> x|<f1> y"]
+  a -> b -> c
+  a:f0 -> c:f1
+  a:f0 -> c:f1
+  c:f0 -> a:f0
+  c:f1 -> a:f0
+}

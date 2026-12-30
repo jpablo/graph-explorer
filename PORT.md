@@ -3902,4 +3902,56 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     out (§0).
   Corpus 359/367, total gate 373/381. graphvizJVM 1543/1543, viewer
   1478/1478.
+- **2026-12-29 (429–439)** — **A 2-cycle with compass ports: each arrow
+  starts and ends at its own ports.**
+  - **429-two-cycle-ports** (equal nodes), **430** (different heights),
+    **431** (a chain over two ranks), **432** (parallel arrows), **433**
+    (rankdir=LR, in a cluster). For `a:s -> b:n; b:s -> a:n`, gv draws
+    `b -> a` from the bottom of b, round the nodes, to the top of a. The
+    port drew the two arrows as one bundle, so `b -> a` went from the top of
+    b to the bottom of a.
+  - **434–439** hold the details that 429–433 do not need: ports with one name
+    at different points (434), record ports and an opposite edge that is merged
+    already (435), back edges with only a tail port over two ranks (436), a
+    center port (437), two arrows in each direction between clusters (438),
+    and a group of back edges over two ranks (439). Each one failed before.
+  - **Cause 1, the groups**: the loop of `dot_splines_` (dotsplines.c:358)
+    stops a group at an edge with other ports (`portcmp`). Before that test,
+    `MAKEFWDEDGE` swaps the ports of a back edge. `edgecmp`
+    (dotsplines.c:629) sorts by the same ports. `make_regular_edge` then
+    routes each group along the chain of the main edge, from the ports of the
+    first edge of the group. The port copied the route of the main edge for
+    each merged edge. Over more than one rank, the chain is in the list as
+    its first virtual edge, which has no head port. Thus two parallel edges
+    `a:s -> c:n` also make two groups there.
+  - **Cause 2, the merge**: `ports_eq` (position.c:1008) compares `defined`
+    and the points of the ports. The port compared the names. In 430 the
+    points differ, so class2 makes two chains.
+  - **Fix**: `Spline.regularGroups` gives the groups, and `Job` holds the main
+    edge (the path) and the group (the ports). `Order.portsEq` compares
+    `PortAnchor.gvPort` with `PortAnchor.portcmp`. A center port (`a:c`) on a
+    polygon node is not `defined` (`compassPort`, shapes.c). The class2 step
+    makes no second chain for an opposite edge that is merged already.
+    `XCoord` reads `mergedInto`, so it did not change.
+  - **Checks**: 19 small graphs against viz-js in svg and json0. Before, 3
+    agreed, and now all 19 agree. Of 300 random graphs with 2-cycles and
+    compass ports, 40 agreed before and 249 agree now. No graph got worse.
+  - **Different from gv on purpose**: `splines=curved`. `dot_splines_` puts
+    `getmainedge` at the start of the group for `makeStraightEdges`
+    (dotsplines.c:399), also when the main edge is in another group. Thus gv
+    draws `a -> b` two times and gives `b -> a` no path. The port keeps one
+    bundle, so the two arrows have a path.
+  - **Open** (older gaps that this work found):
+    - `Spline.vHalf` does not add the `incr_width` of `merge_chain`
+      (class2.c) to the vnodes of a merged chain. It also shows for parallel
+      edges without ports (`a -> d; a -> d; a -> c; a -> c` over three and
+      two ranks).
+    - `map_path` (cluster.c:89) calls `ports_eq` with the back edge in its own
+      direction. `mapPathFE` compares the two edges in the direction of the
+      chain. Thus the nodes can differ when a 2-cycle with ports crosses a
+      cluster border.
+    - `splines=line` over more than one rank (`makeLineEdge`): the Scala code
+      clips an end with a compass port. It also gives a merged edge the line
+      of its main edge.
+  Corpus 370/378. graphvizJVM 1587/1587, sharedJVM 1491/1491.
 - _(append dated entries as milestones land)_

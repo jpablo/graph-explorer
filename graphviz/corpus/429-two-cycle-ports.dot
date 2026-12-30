@@ -1,0 +1,11 @@
+// A 2-cycle whose two arrows have the same compass ports. The ports are equal
+// points, so class2 merges b -> a into the chain of a -> b. dot_splines_ then
+// compares the ports in the working direction (portcmp after MAKEFWDEDGE), and
+// they differ, so each arrow is its own group: b -> a leaves b at the bottom,
+// goes round, and arrives at the top of a. The port drew the two arrows as one
+// bundle, and b -> a started at the top of b and ended at the bottom of a.
+digraph G {
+  node [shape=box]
+  a:s -> b:n
+  b:s -> a:n
+}

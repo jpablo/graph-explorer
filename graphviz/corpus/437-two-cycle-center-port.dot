@@ -1,0 +1,9 @@
+// A center port (a:c) on a polygon node. compassPort does not set `defined`
+// for it, so ports_eq and portcmp see a:c as a node with no port.
+digraph G {
+  node [shape=box]
+  a:c -> b
+  a -> b
+  b -> a:c
+  b -> a
+}

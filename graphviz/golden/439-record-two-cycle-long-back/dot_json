@@ -1,0 +1,102 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 414 256",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "label": "<f0> xxxx|<f1> xxx|<f2> xxxx|<f3> xx|<f4> xxxx",
+      "shape": "record"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "label": "<f0> xxxx|<f1> xxxxxx|<f2> xxxxxx|<f3> xxx|<f4> xx",
+      "shape": "record"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "label": "<f0> x|<f1> xxx|<f2> xxx|<f3> xxx|<f4> xxxxxx",
+      "shape": "record"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "label": "<f0> xxxxxx|<f1> xxxxx|<f2> xxx|<f3> x|<f4> xx",
+      "shape": "record"
+    },
+    {
+      "_gvid": 4,
+      "name": "z0",
+      "label": "\\N",
+      "shape": "record"
+    },
+    {
+      "_gvid": 5,
+      "name": "z1",
+      "label": "\\N",
+      "shape": "record"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2
+    },
+    {
+      "_gvid": 4,
+      "tail": 2,
+      "head": 3
+    },
+    {
+      "_gvid": 7,
+      "tail": 4,
+      "head": 3,
+      "headport": "f0"
+    },
+    {
+      "_gvid": 8,
+      "tail": 5,
+      "head": 3,
+      "headport": "f4"
+    },
+    {
+      "_gvid": 2,
+      "tail": 1,
+      "head": 3,
+      "headport": "f0",
+      "tailport": "f2"
+    },
+    {
+      "_gvid": 3,
+      "tail": 1,
+      "head": 3,
+      "headport": "f0",
+      "tailport": "f2"
+    },
+    {
+      "_gvid": 5,
+      "tail": 3,
+      "head": 1,
+      "headport": "f2",
+      "tailport": "f0"
+    },
+    {
+      "_gvid": 6,
+      "tail": 3,
+      "head": 1,
+      "headport": "f2",
+      "tailport": "f0"
+    }
+  ]
+}

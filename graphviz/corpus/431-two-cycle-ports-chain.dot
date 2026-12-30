@@ -1,0 +1,8 @@
+// As 429, across two ranks: the 2-cycle a <-> c has a chain with a virtual node.
+digraph G {
+  node [shape=box]
+  a:s -> b:n
+  b:s -> c:n
+  a:s -> c:n
+  c:s -> a:n
+}

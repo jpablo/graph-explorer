@@ -122,6 +122,24 @@ object PortAnchor:
     val center: GvPort = GvPort(0.0, 0.0, -1.0, constrained = false, clip = true,
                                 side = 0, defined = false, dyna = false, bp = None)
 
+  /** The port struct of one end of an edge before the route: `chkPort`
+    * (utils.c) calls the `portfn` of the node shape (record_port or
+    * poly_port). It is `Center` without a port. */
+  def gvPort(n: RNode, g: RGraph,
+             port: Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]): GvPort =
+    port.flatMap(p => gvRecordPort(n, g, p).orElse(gvHtmlPort(n, g, p)).orElse(gvPolyPort(n, g, p)))
+      .getOrElse(GvPort.center)
+
+  /** portcmp (dotsplines.c:132): a port that is not defined comes first, then
+    * the order of the points. `ports_eq` (position.c:1008) is `portcmp == 0`
+    * for the two tail ports and for the two head ports. */
+  def portcmp(p0: GvPort, p1: GvPort): Int =
+    if !p1.defined then (if p0.defined then 1 else 0)
+    else if !p0.defined then -1
+    else if p0.px != p1.px then (if p0.px < p1.px then -1 else 1)
+    else if p0.py != p1.py then (if p0.py < p1.py then -1 else 1)
+    else 0
+
   // geom.h side bits (same values as RecordLabel's)
   private val SBottom = 1
   private val SRight  = 2
@@ -312,7 +330,11 @@ object PortAnchor:
       NodeSize.nodeSize(n, g).map { sz =>
         val w2 = sz.widthPt.value / 2.0
         val h2 = sz.heightPt.value / 2.0
-        val base = compassPortFull((-w2, -h2, w2, h2), SAll, Some(c), rd).copy(bp = None)
+        // compassPort with no box: only a side or a corner makes the port
+        // `defined`, so `a:c` and `a:_` are as `a`. A record has a box.
+        val full = compassPortFull((-w2, -h2, w2, h2), SAll, Some(c), rd)
+        val base = full.copy(bp = None,
+          defined = full.constrained || NodeSize.recordLayout(n, g).isDefined)
         // Non-box shapes pass an inside context: the compass point comes
         // from compassPoint (shapes.c:2648) — a degenerate bezier from the
         // centre toward the ray target, trimmed by bezier_clip against the

@@ -127,6 +127,26 @@ class CallGraphFlowSpec extends ScalaCheckSuite:
     assertEquals(ports(draw(source(Types), free = true)), Set((Option.empty[String], Option.empty[String])))
     assertEquals(ports(draw(source("layout=neato;" + Types))), Set((Option.empty[String], Option.empty[String])))
 
+  // Found on 2026-12-29 in the desktop app: the arrow from a stack back to its base started on the left of the stack and
+  // ended on the right of the base.
+  // For each direction: how far the point `(x, y)` is from the center of a node, toward the callees.
+  Seq[(String, (Double, Double) => Double)]("LR" -> ((x, _) => x), "RL" -> ((x, _) => -x), "TB" -> ((_, y) => -y), "BT" -> ((_, y) => y)).foreach: (rankdir, toCallees) =>
+    test(s"rankdir=$rankdir: when two members call each other, each arrow leaves on the side of the callees and arrives on the side of the callers"):
+      val calls  = """f [kind="function" focus="true"]; g [label="a longer name" kind="function"]; f -> g [kind="call"]; g -> f [kind="call"];"""
+      val text   = viewerGraphToText(draw(source(s"rankdir=$rankdir; $calls")), omitInternal = true)
+      val json   = ujson.read(ScalaGraphviz.renderFormats(text, Seq("json0")).output("json0"))
+      val nodes  = json("objects").arr.toVector
+      def along(node: ujson.Value, end: String): Double =
+        val Seq(at, center) = Seq(end, node("pos").str).map(_.split(",").takeRight(2).map(_.toDouble)): @unchecked
+        toCallees(at(0) - center(0), at(1) - center(1))
+      val arrows = json("edges").arr.toVector
+      assertEquals(arrows.size, 2)
+      for a <- arrows do
+        val (tail, head)  = (nodes(a("tail").num.toInt), nodes(a("head").num.toInt))
+        val (tips, curve) = a("pos").str.split(" ").toVector.partition(_.startsWith("e,"))
+        assert(along(tail, curve.head) > 0, s"the arrow from ${tail("name").str} leaves on the wrong side: ${a("pos").str}")
+        assert(along(head, tips.head) < 0, s"the arrow to ${head("name").str} arrives on the wrong side: ${a("pos").str}")
+
   // ------------------------------------------------------------ the stacks
 
   /** `base` with `n` overrides. Each override calls the focus F. */
