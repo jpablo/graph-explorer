@@ -6,6 +6,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.components.labelEditor.FormattedEditor
 import org.jpablo.graphexplorer.viewer.components.proseMirror.EditorView
+import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{SelectedCell, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
@@ -223,5 +224,46 @@ class EditCellDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
       val texts = d.state.recordCells.cellChoicesIn(d.state.fullGraphNow(), bare).map(_.text)
       check(texts == Vector("bare"), s"the choices are $texts")
       Future.unit
+
+  // ---- a typed backslash -----------------------------------------------------------------------
+  // Found on 2026-12-30. The DOT printer escapes only the quote. Thus a stored `\"` became `\\"` in the source, and
+  // that quote closed the string: Graphviz refused the source. A backslash before a line break changed the line break
+  // into the text `\n`.
+
+  /** Type `typed` in the first cell of `{a|b}`, and press Enter. The label becomes `label`, and the cell shows `shown`.
+    * Graphviz draws the new source, and a second load of that source gives the same two cells.
+    */
+  private def savesTheCell(typed: String, label: String, shown: String): Future[Unit] =
+    val first = SelectedCell(r, List(0, 0))
+    def cells(d: Dialogs) =
+      List(first, SelectedCell(r, List(0, 1))).map(d.state.recordCells.cellDisplayText)
+    var saved = ""
+    withDialogs(dot, r): d =>
+      val before = d.state.sourceText.now()
+      openCell(d, r, first.path).flatMap: _ =>
+        cellText(d).value = typed
+        cellText(d).dispatchEvent(new dom.Event("input", new dom.EventInit { bubbles = true }))
+        enter(cellText(d))
+        // A write goes to the source after the turn of the key.
+        Waits.settle(d.state.sourceText.now() != before, timeoutMs = 1000).map: _ =>
+          saved = d.state.sourceText.now()
+          val svg = d.state.graphviz.textToSvgOnly(DotText(saved))
+          check(svg.isSuccess, s"Graphviz refuses the source:\n$saved")
+          check(d.label(r) == label, s"the label is '${d.label(r)}', not '$label'")
+          check(cells(d) == List(shown, "b"), s"the cells show ${cells(d)}, not '$shown' and 'b'")
+    .flatMap: _ =>
+      withDialogs(saved, r): d =>
+        openCell(d, r, first.path).map: _ =>
+          check(cellText(d).value == shown, s"after a second load, the dialog shows '${cellText(d).value}', not '$shown'")
+          check(cells(d) == List(shown, "b"), s"after a second load, the cells show ${cells(d)}")
+
+  test("a typed \\\" in a cell is a quote, and the source stays correct"):
+    savesTheCell("""say \"hi\"""", """{say "hi" | b}""", """say "hi"""")
+
+  test("a typed backslash before a line break in a cell is a backslash, and the line break stays"):
+    savesTheCell("up\\\ndown", """{up\\\ndown | b}""", "up\\\\\ndown")
+
+  test("a typed backslash at the end of a cell is a backslash, and the source stays correct"):
+    savesTheCell("""C:\""", """{C:\\ | b}""", """C:\\""")
 
 end EditCellDialogSpec

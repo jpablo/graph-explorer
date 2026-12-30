@@ -16,7 +16,7 @@ class RecordTreeSpec extends ScalaCheckSuite:
     Gen.option(Gen.identifier.map(_.take(8)))
 
   // The text that a person types in the cell dialog. A person can type a
-  // backslash and a tab too, so the generator makes them.
+  // backslash, a quote and a tab too, so the generator makes them.
   private val genDisplayText: Gen[String] =
     Gen.listOf(
       Gen.frequency(
@@ -24,7 +24,8 @@ class RecordTreeSpec extends ScalaCheckSuite:
         2 -> Gen.oneOf('{', '}', '|', '<', '>', '.', ',', '-', '(', ')'),
         2 -> Gen.const(' '),
         2 -> Gen.const('\\'),
-        1 -> Gen.oneOf('\n', '\t')
+        1 -> Gen.const('"'),
+        1 -> Gen.oneOf('\n', '\r', '\t')
       )
     ).map(_.mkString)
 
@@ -75,7 +76,8 @@ class RecordTreeSpec extends ScalaCheckSuite:
     val escaped = Gen.oneOf('{', '}', '|', '<', '>', ' ', '\\', 'n', 'l', 'r', 'N', 'G', 'x', '\t')
     Gen.listOf(Gen.frequency(3 -> single.map(_.toString), 1 -> escaped.map(c => s"\\$c"))).map(_.mkString)
 
-  // The text that a person types or pastes in the dialog of the whole label.
+  // The text that a person types or pastes in the dialog of the whole label, or
+  // in the dialog of one cell. It has many backslashes and quotes.
   private val genTypedLabel: Gen[String] =
     Gen.listOf(
       Gen.frequency(
@@ -207,15 +209,28 @@ class RecordTreeSpec extends ScalaCheckSuite:
     assertEquals(RecordTree.storedText("a|b"), "a\\|b")
     assertEquals(RecordTree.storedText("a\nb"), "a\\nb")
     assertEquals(RecordTree.storedText("  a   b  "), "a b")
-    assertEquals(RecordTree.storedText("a\\"), "a")
     assertEquals(RecordTree.storedText("a\\lb"), "a\\lb")
 
-  test("storedText: a backslash before a control character goes with it"):
-    // The same rule as for a parsed label (see below). If only the control
-    // character goes, the backslash joins the next character: `n` becomes
-    // the line break `\n`.
-    assertEquals(RecordTree.storedText("\\\tn"), "n")
-    assertEquals(RecordTree.storedText("a\\\u0001b"), "ab")
+  test("storedText: \\\" becomes a quote"):
+    // The DOT printer writes a stored `\"` as `\\"`, and that quote closes the string.
+    assertEquals(RecordTree.storedText("say \\\"hi\\\""), "say \"hi\"")
+    assertEquals(RecordTree.storedText("say \"hi\""), "say \"hi\"")
+    // `\\` is one pair. It does not escape the quote.
+    assertEquals(RecordTree.storedText("a\\\\\""), "a\\\\\"")
+
+  test("storedText: a backslash with no character to escape becomes \\\\"):
+    // The same rule as storedLabel. The backslash stays visible, and the line
+    // break after it stays a line break.
+    assertEquals(RecordTree.storedText("a\\\nb"), "a\\\\\\nb")
+    assertEquals(RecordTree.storedText("a\\\r\nb"), "a\\\\\\nb")
+    assertEquals(RecordTree.storedText("a\\"), "a\\\\")
+    // The two backslashes at the end are one pair, and they stay.
+    assertEquals(RecordTree.storedText("a\\\\"), "a\\\\")
+
+  test("storedText: a control character drops, and a backslash before it does not join the next character"):
+    // If the backslash joins the next character, `n` becomes the line break `\n`.
+    assertEquals(RecordTree.storedText("\\\tn"), "\\\\n")
+    assertEquals(RecordTree.storedText("a\\\u0001b"), "a\\\\b")
     // A pair of backslashes is one escaped backslash. It does not escape the
     // control character after it, so only the control character goes.
     assertEquals(RecordTree.storedText("a\\\\\tb"), "a\\\\b")
@@ -258,7 +273,8 @@ class RecordTreeSpec extends ScalaCheckSuite:
     val inputs = Vector(
       "\\ \\", "\\ \n", "\\ \r", "\\ a", "\\<", "\\>", "\\{", "\\|", "\\}",
       "\\\\\\ \\", "\\\\\\ a", "\\\\\\<", "\\\\\\{", "\\\\\\|", "\\\\\\}",
-      "\\\\\\\\\\ a", "\\\\\\\\\\{", "\\\\\\\\\\|", "\\\\\\\\\\}", "\\\\\\\\\\\\\\>"
+      "\\\\\\\\\\ a", "\\\\\\\\\\{", "\\\\\\\\\\|", "\\\\\\\\\\}", "\\\\\\\\\\\\\\>",
+      "say \\\"hi\\\"", "a\\\nb", "a\\"
     )
     for display <- inputs do
       val tree = Group(None, Vector(Leaf(None, RecordTree.storedText(display)), Leaf(None, "z")))
@@ -342,6 +358,27 @@ class RecordTreeSpec extends ScalaCheckSuite:
     forAll(genAnyLabel): label =>
       for leaf <- RecordTree.leaves(RecordTree.parse(label)) do
         assertEquals(RecordTree.storedText(RecordTree.displayText(leaf.text)), leaf.text)
+
+  property("a typed cell text is safe in a DOT string"):
+    // Each backslash starts a pair, and no pair has a quote (see the same
+    // property of a whole label below).
+    val pairs = """(?:[^\\]|\\[^"])*""".r
+    forAll(genTypedLabel): text =>
+      val stored = RecordTree.storedText(text)
+      assert(!stored.exists(_ < ' '), s"a control character in the cell of [$text]")
+      assert(pairs.matches(stored), s"an unpaired backslash, or an escaped quote, in [$stored]")
+
+  property("a second read and write of a typed cell text changes nothing"):
+    forAll(genTypedLabel): text =>
+      val stored = RecordTree.storedText(text)
+      assertEquals(RecordTree.storedText(RecordTree.displayText(stored)), stored)
+
+  property("a typed cell text keeps each of its line breaks"):
+    // A typed pair `\n` is a line break too. `\\` is one pair, and an `n` after it is a letter.
+    forAll(genTypedLabel): text =>
+      val typed  = text.replace("\r\n", "\n").replace('\r', '\n').replace("\\\\", "")
+      val breaks = """\\n|\n""".r.findAllIn(typed).size
+      assertEquals(RecordTree.displayText(RecordTree.storedText(text)).count(_ == '\n'), breaks)
 
   property("a label that a person opens and saves in the dialog keeps its fields, its ports and its texts"):
     // No shrink: a shorter String can have a backslash with no pair, and a DOT

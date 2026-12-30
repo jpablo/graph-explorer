@@ -16,8 +16,9 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Rankdir
   *     and collapsed (exactly what the parser would do anyway);
   *   - leaf `text` never ends in an unpaired backslash (it would swallow
   *     the following separator when serialized);
-  *   - leaf `text` holds no control character, and no backslash that
-  *     escaped one (see [[dropControlChars]]);
+  *   - leaf `text` holds no control character. [[parse]] also drops a
+  *     backslash that escapes one (see [[dropControlChars]]), and
+  *     [[storedText]] keeps that backslash as `\\`;
   *   - `port` is `None` rather than `Some("")`, and empty text is `""`
   *     rather than the parser's internal `" "`;
   *   - groups are never empty.
@@ -253,46 +254,41 @@ object RecordTree:
         i += 1
     sb.result()
 
-  /** Dialog text → canonical stored form (exactly what the parser would do).
+  /** Dialog text → canonical stored form: [[parse]] keeps it as it is.
     *
-    * In the dialog, as in a plain DOT label, a backslash escapes the next
-    * character. Thus the scan reads a backslash and its next character as
-    * one unit:
+    * The first step is [[storedLabel]], the rule for the text of a whole
+    * label. In its result, each backslash starts a pair, no pair is `\"`, and
+    * there is no control character. Then the scan reads a backslash and its
+    * next character as one pair:
     *   - `\` and a record special stay as they are: `\{` gives `\{`, the
     *     same result as `{` alone;
     *   - `\\` is one escaped backslash. It does not escape the next
     *     character, so `\\{` gives `\\\{`;
     *   - `\ ` gives a plain space. The parser turns `\ ` into a plain space
     *     too, so `\ ` is not canonical;
-    *   - `\` and a newline keep the backslash, and the newline becomes `\n`;
-    *   - `\` and a different character (`\l`, `\N`, …) stay as they are.
+    *   - each other pair (`\n`, `\l`, `\N`, …) stays as it is.
     *
-    * A newline with no backslash before it becomes `\n`. A record special
-    * with no backslash before it gets one. Then the control characters drop
-    * (with a backslash that escapes one), and the spaces collapse and trim.
-    * A trailing unpaired backslash drops, because it would escape the
-    * separator after it.
+    * A record special with no backslash before it gets one. Then the spaces
+    * collapse and trim.
     */
   def storedText(display: String): String =
-    val normalized = display.replace("\r\n", "\n").replace('\r', '\n')
-    val sb         = StringBuilder()
-    var i          = 0
-    while i < normalized.length do
-      val c = normalized.charAt(i)
-      if c == '\\' && i + 1 < normalized.length then
-        val n = normalized.charAt(i + 1)
-        if n == ' ' then sb += ' '
-        else if n == '\n' then sb ++= "\\\\n"
-        else { sb += c; sb += n } // dropControlChars removes `\` and a control character
+    val label = storedLabel(display)
+    val sb    = StringBuilder()
+    var i     = 0
+    while i < label.length do
+      val c = label.charAt(i)
+      if c == '\\' && i + 1 < label.length then
+        val n = label.charAt(i + 1)
+        if n != ' ' then sb += c
+        sb += n
         i += 2
       else
-        if c == '\n' then sb ++= "\\n"
-        else if Specials(c) then { sb += '\\'; sb += c }
-        else sb += c
+        if Specials(c) then sb += '\\'
+        sb += c
         i += 1
     // No `\ ` gets to the result, so the trim and the collapse see only
     // plain spaces.
-    dropUnpairedTrailingBackslash(dropControlChars(sb.result()).trim.replaceAll(" {2,}", " "))
+    sb.result().trim.replaceAll(" {2,}", " ")
 
   // ── whole label ⇄ dialog text ──────────────────────────────────────────
 
@@ -377,6 +373,10 @@ object RecordTree:
     * backslash joins the next character and changes its meaning: `n`
     * becomes the line break `\n`.
     *
+    * This rule is for stored text ([[parse]] and [[displayLabel]]). In typed
+    * text, a person sees the backslash, so [[storedLabel]] and [[storedText]]
+    * keep it as `\\`.
+    *
     * Escape-aware: `\\` is one escaped backslash. It does not escape the
     * next character, so a control character there goes alone.
     */
@@ -456,9 +456,8 @@ object RecordTree:
     * A ScalaCheck seed found it; the literal case is pinned in RecordTreeSpec.
     *
     * Escape-aware: a space after an odd number of backslashes stays. No caller
-    * gives such a space now. The parser turns each `\ ` into a plain space, and
-    * [[storedText]] does the same with dialog text. Thus the check is only a
-    * guard.
+    * gives such a space now, because the parser turns each `\ ` into a plain
+    * space. Thus the check is only a guard.
     */
   private def trimTrailingUnescapedSpaces(s: String): String =
     var end = s.length
