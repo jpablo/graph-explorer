@@ -4,6 +4,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.toRawText
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, XLabel}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
@@ -60,7 +61,9 @@ def EditTitleDialog(state: ViewerState) =
     heading  = "Edit Title",
     open     = state.editingTitleV.signal,
     close    = () => state.editingTitleV.set(false),
-    labelVar = () => Some(toRawText(RowBuilder.simpleInputVar(Label.attrId, state.diagramAttributesUpdates), "")),
+    labelVar = () =>
+      val syntax = LabelSyntax.notRecord(state.currentFormatNow())
+      Some(toRawText(RowBuilder.simpleInputVar(Label.attrId, state.diagramAttributesUpdates), "", syntax)),
     // A group that is not in the graph gets the font of the graph (`LabelPreview.elementFont`).
     element  = Signal.fromValue(ViewerGraphElements.defaultRootId),
     hint     = "Enter the title..."
@@ -75,7 +78,7 @@ def EditTitleDialog(state: ViewerState) =
 def EditXLabelDialog(state: ViewerState) =
   def xlabelVar(elementId: ElementId): Var[String] =
     val attrUpdates = state.elementAttributesUpdates(ElementIds(Set(elementId)))
-    toRawText(RowBuilder.simpleInputVar(XLabel.attrId, attrUpdates), "")
+    toRawText(RowBuilder.simpleInputVar(XLabel.attrId, attrUpdates), "", LabelSyntax.notRecord(state.currentFormatNow()))
 
   LabelDialog(
     state         = state,
@@ -93,7 +96,8 @@ def EditXLabelDialog(state: ViewerState) =
   *
   * @param open     true while the dialog shows
   * @param close    closes the dialog
-  * @param labelVar the label text of the dialog, while it is open
+  * @param labelVar the label text of the dialog, while it is open. The open and the save each call it, so the text has
+  *                 the syntax of the current format.
   * @param element  the element of the label, for the preview and the font
   */
 private def LabelDialog(

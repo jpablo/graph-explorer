@@ -2,11 +2,12 @@ package org.jpablo.graphexplorer.viewer.components.labelEditor
 
 import org.jpablo.graphexplorer.graphviz.layout.Coord
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
+import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, BoldStyle, FillStyle, FontColor, FontName, FontSize, Label}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Pad, PenWidth, Shape, Style}
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, dotSubgraphNames}
 import org.jpablo.graphexplorer.viewer.models.*
 
 import scala.annotation.tailrec
@@ -15,8 +16,13 @@ import scala.collection.immutable.VectorMap
 /** The preview of a label in the label dialogs. */
 object LabelPreview:
 
-  /** The preview node of an arrow or a group. A node keeps its own id. */
-  private val previewId = NodeId("preview")
+  /** The preview node of an arrow, a group or the title. A node keeps its own id.
+    *
+    * In a label of these, the canvas does not replace `\N`: a plain label then shows `N`, and markup shows `\N`. The
+    * preview is a node, and Graphviz replaces the `\N` of a node with its id. Thus the id is `\N`: the text does not
+    * change.
+    */
+  private val previewId = NodeId("\\N")
 
   /** The attributes of a node that the preview does not keep.
     *
@@ -40,10 +46,15 @@ object LabelPreview:
   /** A small DOT graph that draws `label` as the element `element` of `graph`
     * draws it: with the same shape, style, colors and font.
     *
-    * `label` is the text of the dialog: HTML markup, plain text with real
-    * line breaks, or the record syntax of a record node (see
-    * [[LabelSyntax]]). In a record, `\N` draws the id of the node and `\G`
-    * draws the name of the graph. Thus the preview has the same id and name.
+    * `label` is the text of a dialog for a Graphviz label: HTML markup, plain
+    * text, or the record syntax of a record node (see [[LabelSyntax]]).
+    *
+    * Each `\N` and `\G` draws the same text as on the canvas. `\N` is the id
+    * of a node (for an arrow, a group and the title, see [[previewId]]). `\G`
+    * is the name of the graph, and in the label of a group it is the name of
+    * the group (see [[nameOf]]). A new element has no name before the save.
+    * Thus `\N` of a new node draws the id that the dialog gives, and `\G` of a
+    * new group draws the name of the graph.
     *
     * A node keeps its visual attributes over the node defaults that the
     * canvas uses. An arrow label and a group label have no box: the
@@ -53,10 +64,10 @@ object LabelPreview:
     *
     * With `asText`, the preview draws `label` as an external label
     * (`xlabel`): as text with the font of the element, and with no shape. An
-    * external label is plain text, also on a record node.
+    * external label is not record syntax, also on a record node.
     */
   def previewDot(graph: ViewerGraph, element: ElementId, label: String, asText: Boolean = false): String =
-    val syntax    = if asText then LabelSyntax.Plain else LabelSyntax.of(graph, element)
+    val syntax    = if asText then LabelSyntax.Plain else LabelSyntax.of(DiagramFormat.DOT, graph, element)
     val drawnText = Label.attrId -> syntax.toLabel(label)
     val nodeId =
       element match
@@ -69,14 +80,14 @@ object LabelPreview:
           case id: NodeId  => (defaults(graph, element) ++ nodeAttributes(graph, id).values).filterKeys(fontAttributes)
           case id: ArrowId => arrowAttributes(graph, id)
           case id: GroupId => groupAttributes(graph, id)
-      previewText(graph, nodeId, Attributes.empty, font + plaintext + drawnText)
+      previewText(graph, nameOf(graph, element), nodeId, Attributes.empty, font + plaintext + drawnText)
     else
       val attributes =
         element match
           case id: NodeId  => nodeAttributes(graph, id)
           case id: ArrowId => arrowAttributes(graph, id) + plaintext
           case id: GroupId => groupAttributes(graph, id) + plaintext
-      previewText(graph, nodeId, defaults(graph, element), attributes + drawnText)
+      previewText(graph, nameOf(graph, element), nodeId, defaults(graph, element), attributes + drawnText)
 
   /** The font of an element: the Graphviz attributes `fontname`, `fontsize`
     * (points) and `fontcolor`. None is the default of Graphviz.
@@ -178,12 +189,27 @@ object LabelPreview:
     val own   = chain.flatMap(graph.groups.get).map(_.attributes)
     own.foldLeft(graph.elements.graphAttributes)(_ ++ _).filterKeys(fontAttributes)
 
-  /** The DOT text of a graph with the one node `id`, and with the name and
-    * the type of `graph`. The DOT printer of the model writes it, so the
+  /** The name that `\G` draws in the label of `element`: the name of a group
+    * of `graph`, as the DOT printer writes it for the canvas, else the name of
+    * `graph`.
+    */
+  private def nameOf(graph: ViewerGraph, element: ElementId): String =
+    element match
+      case id: GroupId => dotSubgraphNames(graph.groups.values).getOrElse(id, graph.id)
+      case _           => graph.id
+
+  /** The DOT text of a graph with the name `name`, the type of `graph`, and
+    * the one node `id`. The DOT printer of the model writes it, so the
     * quotes, the HTML labels and the style attributes are the same as on the
     * canvas. The `pad` of the graph is [[padOf]].
     */
-  private def previewText(graph: ViewerGraph, id: NodeId, nodeDefaults: Attributes, attributes: Attributes): String =
+  private def previewText(
+      graph:        ViewerGraph,
+      name:         String,
+      id:           NodeId,
+      nodeDefaults: Attributes,
+      attributes:   Attributes
+  ): String =
     val graphAttributes = Attributes(
       VectorMap(Pad.attrId -> AttrValue(padOf(nodeDefaults ++ attributes)), BgColor.attrId -> AttrValue("transparent"))
     )
@@ -192,7 +218,7 @@ object LabelPreview:
       graphAttributes = graphAttributes,
       defaultNodeAttributes = nodeDefaults
     )
-    ViewerGraph.viewerGraphToText(ViewerGraph(elements, id = graph.id, tpe = graph.tpe), omitInternal = true)
+    ViewerGraph.viewerGraphToText(ViewerGraph(elements, id = name, tpe = graph.tpe), omitInternal = true)
 
   /** The `pad` of the preview graph, in inches, for a node with the
     * attributes `attributes`. The pad is the space around the node.

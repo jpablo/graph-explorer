@@ -8,6 +8,7 @@ import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.toRawText
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
 import org.jpablo.graphexplorer.viewer.components.labelEditor.FormattedEditor
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, XLabel}
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttributeId, ElementId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
@@ -225,7 +226,7 @@ class EditXLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
         .flatMap: _ =>
           // A plain label again gives the text box again.
           val updates = s.state.elementAttributesUpdates(ElementIds(Set(b)))
-          toRawText(RowBuilder.simpleInputVar(XLabel.attrId, updates), "").set("plain again")
+          toRawText(RowBuilder.simpleInputVar(XLabel.attrId, updates), "", LabelSyntax.Plain).set("plain again")
           Waits.settle(s.boxValues(card).contains("plain again"))
         .map: _ =>
           check(s.boxValues(card).contains("plain again"), s"the XLabel row has no text box after a plain label: ${s.boxValues(card)}")

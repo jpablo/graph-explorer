@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveElement
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputAttribute, toRawText}
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.InputAttribute
 import org.jpablo.graphexplorer.viewer.components.labelEditor.DiagramLabelDrawing
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.models.ElementId
@@ -35,13 +35,14 @@ def xlabelRow(state: ViewerState, row: InputAttribute): InputAttribute =
   row.copy(labelAction = Some(xlabelAction(state)), customCell = Some(() => xlabelCell(state, row)))
 
 private def xlabelCell(state: ViewerState, row: InputAttribute): HtmlElement =
-  val text = toRawText(row.inputVar, "").signal
+  // The stored label. Markup is the same in the stored label and in a dialog.
+  val label = row.inputVar.signal.map(_.getOrElse("").toString)
   // True while the text box of the row has the focus.
   val boxFocused = Var(false)
   // The element whose external label the row draws. None gives the text box.
   val drawn: Signal[Option[ElementId]] =
     state.selection.signal
-      .combineWith(text, boxFocused.signal)
+      .combineWith(label, boxFocused.signal)
       .map: (selection, label, focused) =>
         Option.when(!focused && selection.size == 1 && HtmlLabels.isHtml(label))(selection.head)
       .distinct
@@ -55,7 +56,7 @@ private def xlabelCell(state: ViewerState, row: InputAttribute): HtmlElement =
           title      := "Edit the external label",
           aria.label := "The external label; click to edit it",
           onClick --> (_ => state.editingXLabelV.set(Some(element))),
-          DiagramLabelDrawing(state, text, element, asText = true)
+          DiagramLabelDrawing(state, label, element, asText = true)
         )
       case None =>
         InputWithValue(row).amend(

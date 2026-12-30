@@ -137,17 +137,18 @@ class EditLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
   test("a node with no label shows the default label of the `node` statement"):
     showsTheCanvasLabel("""digraph G { node [label="Default"]; A }""", id = "A", text = "Default")
 
-  test("`\\N` in the default label is the name of the node"):
-    showsTheCanvasLabel("""digraph G { node [label="\N (type)"]; A }""", id = "A", text = "A (type)")
+  // The dialog shows each escape as it is in the source, so that an edit keeps it. The preview draws the name.
+  test("`\\N` in the default label stays, and the preview draws the name"):
+    showsTheCanvasLabel("""digraph G { node [label="\N (type)"]; A }""", id = "A", text = """\N (type)""")
 
-  test("`\\N` in an HTML-like default label is the name of the node"):
-    showsTheCanvasLabel("""digraph G { node [label=<<B>\N</B>>]; "a&b" }""", id = "a&b", text = "<B>a&amp;b</B>")
+  test("`\\N` in an HTML-like default label stays, and the preview draws the name"):
+    showsTheCanvasLabel("""digraph G { node [label=<<B>\N</B>>]; "a&b" }""", id = "a&b", text = """<B>\N</B>""")
 
-  test("`\\N` in the label of the node is the name of the node"):
-    showsTheCanvasLabel("""digraph G { A [label="[\N]"] }""", id = "A", text = "[A]")
+  test("`\\N` in the label of the node stays, and the preview draws the name"):
+    showsTheCanvasLabel("""digraph G { A [label="[\N]"] }""", id = "A", text = """[\N]""")
 
   test("`\\\\N` in a label is the text `\\N`, not the name"):
-    showsTheCanvasLabel("""digraph G { A [label="\\N"] }""", id = "A", text = """\N""")
+    showsTheCanvasLabel("""digraph G { A [label="\\N"] }""", id = "A", text = """\\N""")
 
   test("a record with no label shows its name in record syntax"):
     showsTheCanvasLabel(

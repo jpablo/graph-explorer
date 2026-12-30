@@ -1,10 +1,11 @@
 package org.jpablo.graphexplorer.viewer.components.attributes.views
 
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{Card, CardTrigger, SectionHeader, toRawText}
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{Card, CardTrigger, SectionHeader}
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow, RowBuilder}
 import org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews.{arrowEndCellRow, xlabelRow}
 import org.jpablo.graphexplorer.viewer.components.labelEditor.DiagramLabelDrawing
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementIds}
@@ -309,8 +310,9 @@ object KindRows:
     val editTitle = () =>
       IconButtonTitled("bi-pencil", "Edit the title", cls := "gx-row-action")(state.editingTitleV.set(true))
 
-    val titleText: Signal[String] =
-      toRawText(RowBuilder.simpleInputVar(Label.attrId, state.diagramAttributesUpdates), "").signal
+    // The stored label of the diagram.
+    val titleLabel: Signal[String] =
+      RowBuilder.simpleInputVar(Label.attrId, state.diagramAttributesUpdates).signal.map(_.getOrElse("").toString)
 
     val shownTitle = () =>
       button(
@@ -319,13 +321,14 @@ object KindRows:
         title      := "Edit the title",
         aria.label := "The title; click to edit it",
         onClick --> (_ => state.editingTitleV.set(true)),
-        child <-- titleText.map(_.trim.isEmpty).distinct.map: empty =>
+        child <-- titleLabel.map(_.trim.isEmpty).distinct.map: empty =>
           if empty then span(cls := "gx-title-empty", "Add a title")
-          else DiagramLabelDrawing(state, titleText, ViewerGraphElements.defaultRootId)
+          else DiagramLabelDrawing(state, titleLabel, ViewerGraphElements.defaultRootId)
       )
 
+    val titleInput = multiText(state.currentFormat.map(LabelSyntax.notRecord))
     val labelRow =
-      row(Label, multiText(), onReset = Some(""), label = Some("Title"), placeholder = Some("Enter diagram title"))
+      row(Label, titleInput, onReset = Some(""), label = Some("Title"), placeholder = Some("Enter diagram title"))
         .copy(labelAction = Some(editTitle), customCell = Some(shownTitle))
 
     // "Layout" inside a section called LAYOUT says nothing; this row picks the engine.

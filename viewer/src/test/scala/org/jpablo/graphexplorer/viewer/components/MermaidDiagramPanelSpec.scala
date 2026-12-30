@@ -120,3 +120,9 @@ class MermaidDiagramPanelSpec extends FunSuite with TestHelpers with LoggedCheck
         same(p.variable("fontFamily"), Some("Verdana"), s"the font in the source:\n${p.text}")
         same(p.config.flatMap(_.value.get("theme")).flatMap(_.strOpt), Some("dark"), s"the theme is lost:\n${p.text}")
         check(p.config.exists(_.value.contains("flowchart")), s"the flowchart key is lost:\n${p.text}")
+
+  // Mermaid draws a backslash of the title as text. The Title row draws the title with Graphviz, where `\l` ends a line.
+  test("the Title row draws a backslash of the title as text"):
+    withPanel("---\ntitle: \"C:\\\\logs\"\n---\n" + source): p =>
+      def drawn = p.find(".gx-title-shown").toList.flatMap(_.querySelectorAll("svg text").toList).map(_.textContent.trim)
+      Waits.settle(drawn.nonEmpty).map(_ => same(drawn, List("C:\\logs"), "the drawing of the title"))

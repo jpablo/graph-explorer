@@ -33,7 +33,7 @@ def NewNodeLabelDialog(state: ViewerState) =
     state.pendingNewNodeV.now().foreach: pending =>
       val text        = modalText.now()
       val (graph, id) = withNewNode(state.fullGraphNow(), pending.attributes)
-      // The rule of the Edit Label dialog: HTML-like markup stays HTML.
+      // The rule of the Edit Label dialog: markup stays markup, and each escape of a Graphviz label stays.
       val attrs = pending.attributes + (Label.attrId -> AttributeRow.labelValue(text, labelSyntaxNow(state, graph, id)))
       val dir   = pending.direction
       // Create node with provided label, then select/focus continues as usual. In a free layout, the node goes to

@@ -109,16 +109,18 @@ object AttributeRow:
   def _combineDefault(row: InputAttribute): Signal[(AttrValueWithStatus, String)] =
     row.inputVar.signal.combineWith(row.default)
 
-  /** Converts a Var[AttrValueWithStatus] to a String, escaping HTML entities.
+  /** The text of a label dialog for the label `inputVar`. A write stores the label of the text.
     *
     * Html markup passes through VERBATIM in both directions: DOT's `<...>`
     * form keeps real newlines, so running the `\n` escaping over a multi-line
     * `<table>` label corrupted it (the old newline-blind regex never detected
     * it as html in the first place).
     *
-    * @param syntax the syntax of the label (see [[LabelSyntax.of]]). Only the label of a record node is not plain.
+    * @param syntax the syntax of the label in the current format of the diagram (see [[LabelSyntax.of]] and
+    *               [[LabelSyntax.notRecord]]). The result keeps it, so a view that lives longer than one format uses
+    *               [[LabelSyntax]] with a signal of the format.
     */
-  def toRawText(inputVar: Var[AttrValueWithStatus], default: String, syntax: LabelSyntax = LabelSyntax.Plain) = inputVar
+  def toRawText(inputVar: Var[AttrValueWithStatus], default: String, syntax: LabelSyntax) = inputVar
     .bimap(
       // DOT -> UI
       getThis = dotText => syntax.toText(dotText.getOrElse(default).toString)
@@ -128,10 +130,10 @@ object AttributeRow:
     )
 
   /** The label of a dialog text (UI -> DOT). HTML-like markup stays as it is,
-    * with its real line breaks. Other text gets the escapes of `syntax`.
+    * with its real line breaks. Other text gets the stored form of `syntax`.
     * Each label dialog uses this rule.
     */
-  def labelValue(uiText: String, syntax: LabelSyntax = LabelSyntax.Plain): AttrValue =
+  def labelValue(uiText: String, syntax: LabelSyntax): AttrValue =
     syntax.toLabel(uiText)
 
   extension (row: InputAttribute)

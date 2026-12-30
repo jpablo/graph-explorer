@@ -1,9 +1,10 @@
 package org.jpablo.graphexplorer.viewer.widgets
 
 import org.jpablo.graphexplorer.Mods
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputAttribute, RowOption, toRawText}
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputAttribute, RowOption}
 import org.jpablo.graphexplorer.viewer.domUtils.autocomplete
 import org.jpablo.graphexplorer.viewer.color.ColorFormat
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
@@ -442,19 +443,20 @@ def InputWithValue(
 
 def isHtml(s: String) = org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels.isHtml(s)
 
+/** The text of the label of `row`, in more than one line. Each read and each write uses the current `syntax`. */
 def TextAreaWithValue(
     row:      InputAttribute,
+    syntax:   Signal[LabelSyntax],
     default:  String = "",
     setFocus: Boolean = false
 ) =
-
-  val rawText = toRawText(row.inputVar, default)
-
   textArea(
     cls         := "textarea textarea-xs min-h-[2rem] h-auto w-full p-1",
     placeholder := row.placeholder,
-    value <-- rawText.signal,
-    onInput.mapToValue(_.debounce(300)) --> rawText.set,
+    value <-- row.inputVar.signal.combineWithFn(syntax)((label, current) => current.toText(label.getOrElse(default).toString)),
+    onInput.mapToValue(_.debounce(300).withCurrentValueOf(syntax)) --> { (text, current) =>
+      row.inputVar.set(Single(current.toLabel(text)))
+    },
     if setFocus then onMountFocus else emptyMod
   )
 

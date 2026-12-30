@@ -5,12 +5,15 @@ import org.jpablo.graphexplorer.viewer.components.labelEditor.LabelSchema.*
 import org.jpablo.graphexplorer.viewer.components.proseMirror.{Mark, Node}
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 
+import scala.annotation.tailrec
 import scala.scalajs.js
 
 /** The converters between a label and a document of [[LabelSchema]].
   *
-  * A label is the text of a label dialog: HTML-like markup, or plain text with
-  * real line breaks. `HtmlLabels.isHtml` tells which, as in the dialogs.
+  * A label is the text of a label dialog for a Graphviz label: HTML-like
+  * markup, or plain text with real line breaks and with each other escape as it
+  * is in the source (see `LabelSyntax`). `HtmlLabels.isHtml` tells which, as in
+  * the dialogs. The document of a plain text shows each escape as text.
   */
 object ProseLabel:
 
@@ -161,7 +164,10 @@ object ProseLabel:
     *     the lines with "\n" between them.
     *   - When `doc` is a table, the result is `original` with the content of
     *     each changed cell written again (see [[tableText]]).
-    *   - Else the result is the markup of `HtmlWriter.write`.
+    *   - Else the result is the markup of `HtmlWriter.write`. When `original` is
+    *     plain text, the escapes of `doc` are escapes of a plain label, and the
+    *     markup draws the same (see [[plainToMarkup]]). In the document of
+    *     markup, `\l` is text, so it stays.
     *
     * The dialog reads a text as markup when `HtmlLabels.isHtml` is true. A plain
     * text such as "a <b>c</b>" looks like markup. Thus that text is written
@@ -177,8 +183,53 @@ object ProseLabel:
       val plain     = text.spans.map(_.items.map(_.str).mkString).mkString("\n")
       if !formatted && !HtmlLabels.isHtml(plain) then plain
       else
-        val markup = HtmlWriter.write(text)
+        val markup = HtmlWriter.write(if HtmlLabels.isHtml(original) then text else plainToMarkup(text))
         if HtmlLabels.isHtml(markup) then markup else s"<FONT>$markup</FONT>"
+
+  /** The lines of a plain text, with the escapes of a plain label in the form
+    * of markup. Graphviz then draws the same lines:
+    *   - `\l` and `\r` end an aligned line, and `\n` ends a line. Markup has only
+    *     `<BR/>` for them.
+    *   - `\N`, `\G`, `\E`, `\T`, `\H`, `\L` and `\\` have the same meaning in
+    *     markup, so they stay. Graphviz reads them in one run at a time, so the
+    *     two characters go into one run.
+    *   - Each other pair becomes its character. Markup shows the backslash.
+    *   - A backslash with no character to escape is one backslash, as in
+    *     `LabelSyntax.toLabel`.
+    *   - An empty last line goes away. Graphviz draws no line after the last
+    *     line break of a plain label, but `HtmlWriter.write` writes a `<BR/>`
+    *     for such a line.
+    *
+    * The font of a pair is the font of its second character.
+    *
+    * One difference stays. Graphviz does not replace each name escape in each
+    * label, for example `\E` of a node and `\N` of an arrow. A plain label then
+    * shows `E` or `N`, and markup shows `\E` or `\N`.
+    */
+  private def plainToMarkup(text: HtmlText): HtmlText =
+    val lines = text.spans.flatMap(splitAtEscapes)
+    HtmlText(if lines.size > 1 && lines.last.items.isEmpty then lines.init else lines)
+
+  /** The lines that Graphviz makes from one line of a plain text. An escape that gives no alignment keeps the
+    * alignment of `line`.
+    */
+  private def splitAtEscapes(line: HtmlSpan): List[HtmlSpan] =
+    @tailrec
+    def loop(rest: List[HtmlItem], current: List[HtmlItem], done: List[HtmlSpan]): List[HtmlSpan] =
+      def ended(align: Option[HtmlAlign]) = HtmlSpan(current.reverse, align) :: done
+      rest match
+        case HtmlItem("\\", _) :: (second @ HtmlItem(c, font)) :: after =>
+          c match
+            case "l"                                      => loop(after, Nil, ended(Some(HtmlAlign.Left)))
+            case "r"                                      => loop(after, Nil, ended(Some(HtmlAlign.Right)))
+            case "n"                                      => loop(after, Nil, ended(line.align))
+            case "N" | "G" | "E" | "T" | "H" | "L" | "\\" => loop(after, HtmlItem(s"\\$c", font) :: current, done)
+            case _                                        => loop(after, second :: current, done)
+        case HtmlItem("\\", font) :: Nil => loop(Nil, HtmlItem("\\\\", font) :: current, done)
+        case character :: after          => loop(after, character :: current, done)
+        case Nil                         => ended(line.align).reverse
+    // One item for each character: a pair can have two runs. `HtmlWriter.write` joins the items of one font.
+    loop(line.items.flatMap(run => run.str.map(c => HtmlItem(c.toString, run.font))), Nil, Nil)
 
   // ---- tables ------------------------------------------------------------------
 

@@ -265,14 +265,16 @@ class EditRecordLabelDialogSpec extends FunSuite with TestHelpers with LoggedChe
 
   // ---- the other labels ----------------------------------------------------------------------
 
-  test("a node that is not a record keeps the rule of a plain label"):
+  test("a typed `\\<` in a label that is not a record is a pair, and the canvas draws `<`"):
     withDialog("""digraph G { r [shape=box, label="a"] }"""): d =>
       d.show(Tab.Source)
         .flatMap: _ =>
           d.append("""\<b""")
           d.press("Enter")
           Waits.settle(d.label.exists(_ != "a"), timeoutMs = 1000)
-        .map(_ => check(d.label.contains("""a\\<b"""), s"the label is ${d.label}"))
+        .map: _ =>
+          check(d.label.contains("""a\<b"""), s"the label is ${d.label}")
+          check(d.canvas.map(_.texts).contains(Seq("a<b")), s"the canvas draws ${d.canvas}")
 
   test("a new record node uses the rule of a record label"):
     withState("digraph G { a }")(state =>

@@ -326,7 +326,7 @@ object LabelEditorParts:
         case scala.util.Success(svgElement) =>
           // Graphviz writes a <title> for the graph and for the node. The
           // browser shows a title as a tooltip, so the preview showed the
-          // text "preview" under the pointer. Remove the titles.
+          // id of the preview node under the pointer. Remove the titles.
           svgElement.querySelectorAll("title").foreach(_.remove())
           drawing.set(Some(svgElement))
           stale.set(false)

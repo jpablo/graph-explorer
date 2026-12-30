@@ -293,70 +293,26 @@ object RecordTree:
   // ── whole label ⇄ dialog text ──────────────────────────────────────────
 
   /** Stored label → the text of a label dialog. The text is record
-    * syntax: `|`, `{}`, `<port>` and each escape show as they are.
+    * syntax: `|`, `{}`, `<port>` and each escape show as they are, and
+    * `\n` is a real line break (see [[TextUtils.showEscapes]]).
     *
-    * The scan reads a backslash and its next character as one pair:
-    *   - `\n` becomes a real line break;
-    *   - `\` and a control character drop (the rule of [[dropControlChars]]);
-    *   - each other pair (`\\`, `\<`, `\ `, `\N`, `\l`, …) stays.
-    *
-    * A control character with no backslash before it drops, because the
-    * parser ignores it. Many sources have real line breaks between the
-    * fields, and these are not line breaks of the drawing.
+    * Each control character drops, with the backslash that escapes it (the
+    * rule of [[dropControlChars]]). Many sources have real line breaks
+    * between the fields, and these are not line breaks of the drawing.
     *
     * For the text of ONE cell, see [[displayText]].
     */
   def displayLabel(stored: String): String =
-    val sb = StringBuilder()
-    var i  = 0
-    while i < stored.length do
-      val c = stored.charAt(i)
-      if c == '\\' && i + 1 < stored.length then
-        val n = stored.charAt(i + 1)
-        if n == 'n' then sb += '\n'
-        else if n >= ' ' then { sb += c; sb += n }
-        i += 2
-      else
-        if c >= ' ' then sb += c
-        i += 1
-    sb.result()
+    TextUtils.showEscapes(stored, keepsControls = false)
 
-  /** The text of a label dialog → stored label. [[displayLabel]] gives the
-    * text back, and a second save gives the same label.
-    *
-    *   - A real line break (also `\r\n` and `\r`) becomes `\n`. Each other
-    *     control character drops.
-    *   - `\"` becomes `"`. The DOT printer escapes only the quote, so a
-    *     stored `\"` becomes `\\"` in the source, and that quote closes the
-    *     DOT string too early. Graphviz draws `\"` as `"`.
-    *   - A backslash with no character to escape becomes `\\`. Such a
-    *     backslash is at the end of the text, or before a line break or
-    *     another control character. Thus it stays visible, and it does not
-    *     escape the closing quote.
-    *   - Each other pair and each other character stays.
+  /** The text of a label dialog → stored label (see
+    * [[TextUtils.storeEscapes]]). [[displayLabel]] gives the text back, and
+    * a second save gives the same label.
     *
     * For the text of ONE cell, see [[storedText]].
     */
   def storedLabel(display: String): String =
-    val text = display.replace("\r\n", "\n").replace('\r', '\n')
-    val sb   = StringBuilder()
-    var i    = 0
-    while i < text.length do
-      val c = text.charAt(i)
-      if c == '\\' then
-        if i + 1 < text.length && text.charAt(i + 1) >= ' ' then
-          val n = text.charAt(i + 1)
-          if n != '"' then sb += c
-          sb += n
-          i += 2
-        else
-          sb ++= "\\\\"
-          i += 1
-      else
-        if c == '\n' then sb ++= "\\n"
-        else if c >= ' ' then sb += c
-        i += 1
-    sb.result()
+    TextUtils.storeEscapes(display, keepsControls = false)
 
   /** Remove every control character, and the backslash that escapes one.
     *

@@ -113,6 +113,6 @@ private def buildInputCell(row: InputAttribute) =
     case InputType.dropdown                                       => DropdownForRow(row)
     case InputType.select                                         => SelectWithValue(row).amend(cls := "ml-1")
     case InputType.checkbox                                       => Checked(row)
-    case InputType.multiText(setFocus)                            => TextAreaWithValue(row, setFocus = setFocus)
+    case InputType.multiText(syntax, setFocus)                    => TextAreaWithValue(row, syntax, setFocus = setFocus)
     case _: number => InputWithValue(row).amend(cls := "horizontal-attribute-input no-outline")
     case _         => InputWithValue(row)

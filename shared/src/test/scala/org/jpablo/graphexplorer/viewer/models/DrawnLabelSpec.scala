@@ -1,23 +1,17 @@
 package org.jpablo.graphexplorer.viewer.models
 
-import munit.ScalaCheckSuite
+import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.layout.{NodeSize, RecordLabel}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidStateTypeAttr
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidStateKind
-import org.jpablo.graphexplorer.viewer.formats.dot.{RecordTree, TextUtils}
+import org.jpablo.graphexplorer.viewer.formats.dot.RecordTree
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
-import org.scalacheck.Gen
-import org.scalacheck.Prop.forAll
 
-/** The label that the canvas draws for a node ([[ViewerNode.drawnLabel]]), the scan for `\N`
-  * ([[TextUtils.withNodeName]]), and the label of a record for its cells ([[ViewerNode.recordLabel]]).
+/** The label that the canvas draws for a node ([[ViewerNode.drawnLabel]]), and the label of a record for its cells
+  * ([[ViewerNode.recordLabel]]).
   */
-class DrawnLabelSpec extends ScalaCheckSuite:
-
-  // The characters of the escapes come often, so that they meet.
-  private val genText: Gen[String] =
-    Gen.listOf(Gen.frequency(3 -> Gen.oneOf('\\', 'N', 'n', '\n'), 2 -> Gen.asciiPrintableChar)).map(_.mkString)
+class DrawnLabelSpec extends FunSuite:
 
   private def label(text: String): Attributes = Attributes.of(Label -> text)
 
@@ -36,7 +30,7 @@ class DrawnLabelSpec extends ScalaCheckSuite:
 
   test("a node with no label draws the default label"):
     assertEquals(drawn("A", defaults = label("Default")), "Default")
-    assertEquals(drawn("A", defaults = label("""\N (type)""")), "A (type)")
+    assertEquals(drawn("A", defaults = label("""\N (type)""")), """\N (type)""")
     assertEquals(drawn("A", defaults = label("")), "")
 
   test("the own label wins over the default label, also when it is empty"):
@@ -44,28 +38,18 @@ class DrawnLabelSpec extends ScalaCheckSuite:
     assertEquals(drawn("A", own = label(""), defaults = label("Default")), "")
     assertEquals(drawn("A", own = label("")), "")
 
-  test("each `\\N` becomes the name"):
-    assertEquals(drawn("A", own = label("""[\N]""")), "[A]")
-    assertEquals(drawn("A", own = label("""\N, \N\N""")), "A, AA")
+  // The dialog shows each escape of a label. With the name in place of `\N`, an edit removes the escape.
+  test("a label keeps each escape, also `\\N`"):
+    for text <- List("""[\N]""", """\N, \N\N""", """\\N""", """\\\N""", """a\nb\lc\G""", """\N\""") do
+      assertEquals(drawn("A", own = label(text)), text)
 
-  test("`\\\\N` stays, and a `\\N` after an escaped backslash becomes the name"):
-    assertEquals(drawn("A", own = label("""\\N""")), """\\N""")
-    assertEquals(drawn("A", own = label("""\\\N""")), """\\A""")
+  test("an HTML-like label keeps each escape, also `\\N`"):
+    assertEquals(drawn("a&b<c>", own = label("""<B>\N</B> &amp; x""")), """<B>\N</B> &amp; x""")
+    assertEquals(drawn("a&b", defaults = label("""<B>\N</B>""")), """<B>\N</B>""")
 
-  test("each other escape and a backslash at the end stay"):
-    assertEquals(drawn("A", own = label("""a\nb\lc\G""")), """a\nb\lc\G""")
-    assertEquals(drawn("A", own = label("""\N\""")), """A\""")
-
-  test("an HTML-like label gets the name with character entities, and its other text stays"):
-    assertEquals(drawn("a&b<c>", own = label("""<B>\N</B> &amp; x""")), "<B>a&amp;b&lt;c&gt;</B> &amp; x")
-    assertEquals(drawn("a&b", defaults = label("""<B>\N</B>""")), "<B>a&amp;b</B>")
-
-  test("a label with the HTML flag keeps the flag, and gets the name with character entities"):
-    val own = Attributes(Map(Label.attrId -> AttrValue(AttrEq("""\N""", html = true))))
-    assertEquals(
-      ViewerNode.nodeNoDefaults(NodeId("a&b"), own).drawnLabel(Attributes.empty),
-      AttrValue(AttrEq("a&amp;b", html = true))
-    )
+  test("a label with the HTML flag keeps the flag"):
+    val own = AttrValue(AttrEq("""\N""", html = true))
+    assertEquals(ViewerNode.nodeNoDefaults(NodeId("a&b"), Attributes(Map(Label.attrId -> own))).drawnLabel(Attributes.empty), own)
 
   // The Edit Label dialog shows the label of a record as record syntax. With no escapes, `<String>` is a port.
   test("a record with no label draws its name in record syntax"):
@@ -73,16 +57,15 @@ class DrawnLabelSpec extends ScalaCheckSuite:
       assertEquals(drawn("List<String>", own = Attributes.of("shape" -> shape)), """List\<String\>""", shape)
     assertEquals(drawn("List<String>", own = Attributes.of("shape" -> "box")), "List<String>")
 
-  // The dialog shows each escape of a record label. With the name in place of `\N`, an edit removes the escape.
   test("a record keeps each `\\N` of its own label and of the default label"):
     for shape <- List("record", "Mrecord") do
       val record = Attributes.of("shape" -> shape)
       assertEquals(drawn("a|b", own = record ++ label("""{\N | c}""")), """{\N | c}""", shape)
       assertEquals(drawn("a|b", own = record, defaults = label("""\N | c""")), """\N | c""", shape)
 
-  test("an HTML-like label of a record gets the name with character entities"):
+  test("an HTML-like label of a record keeps each escape"):
     val own = Attributes.of("shape" -> "record") ++ label("""<B>\N</B> | c""")
-    assertEquals(drawn("a&b", own), "<B>a&amp;b</B> | c")
+    assertEquals(drawn("a&b", own), """<B>\N</B> | c""")
 
   test("a Mermaid state with a kind draws no name, but it draws its own label"):
     for kind <- MermaidStateKind.values.flatMap(_.keyword) do
@@ -116,11 +99,3 @@ class DrawnLabelSpec extends ScalaCheckSuite:
       (root.flds.size, root.sx, root.sy)
     for id <- List("A", "a long name of a node", "{x|<y>}", """a\nlonger line\lb""", "R&amp;D", """a\\b""") do
       assertEquals(size(id, record(id)), size(id, "\\N"), id)
-
-  property("a text with no backslash does not change"):
-    forAll(genText.map(_.filter(_ != '\\')), genText): (text, name) =>
-      assertEquals(TextUtils.withNodeName(text, name), text)
-
-  property("the stored form of a text does not change: only the escape `\\N` gives the name"):
-    forAll(genText, genText): (text, name) =>
-      assertEquals(TextUtils.withNodeName(TextUtils.escape(text), name), TextUtils.escape(text))

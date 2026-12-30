@@ -113,7 +113,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
     case _: Card          => Seq.empty
     case row: InputAttribute =>
       row.inputType match
-        case InputType.multiText(_) =>
+        case _: InputType.multiText =>
           Seq(
             div(
               cls := "fieldset-label flex items-center justify-between",
@@ -232,7 +232,7 @@ private def buildInputCell(row: InputAttribute): HtmlElement =
     case InputType.dropdown                               => DropdownForRow(row)
     case InputType.select                                 => SelectWithValue(row)
     case InputType.checkbox                               => Checked(row)
-    case InputType.multiText(setFocus)                    => TextAreaWithValue(row, setFocus = setFocus)
+    case InputType.multiText(syntax, setFocus)            => TextAreaWithValue(row, syntax, setFocus = setFocus)
     // The fallthrough builds an <input type={the input type}>, so an input type this match
     // does not name renders as a text box with a nonsense `type` rather than failing. Add
     // the case; do not rely on the default.

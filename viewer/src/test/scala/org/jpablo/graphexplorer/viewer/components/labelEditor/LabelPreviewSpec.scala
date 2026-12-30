@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.labelEditor
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotToViewerGraph}
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 import upickle.default.read
 
@@ -172,7 +172,25 @@ class LabelPreviewSpec extends FunSuite:
       val preview  = drawn(svg(NodeId(node), "node \\N | graph \\G.", in = g))
       check(expected.length == 2 && preview == expected, s"the preview of $dot draws $preview, not $expected")
 
+  test("\\N and \\G of an arrow, a group and the title draw the same texts as the canvas"):
+    // `clusterB` and `cluster_B` give one group id, so the name of the group is not its id. An entity can make an escape.
+    def dot(label: String) =
+      s"""digraph Gr { label=$label; subgraph clusterB { label=$label; a } subgraph cluster_B { label=$label; b } a -> b [label=$label] }"""
+    def drawn(out: String): List[String] = texts(out).map(_.replaceAll("<[^>]*>", "")).filter(_.contains("|"))
+    val text = """\G|\N|\\N|&#92;N"""
+    for (label, shown) <- List(s"\"$text\"" -> text, s"<<B>$text</B>>" -> s"<B>$text</B>") do
+      val g      = graphOf(dot(label))
+      val canvas = ScalaGraphviz.renderFormats(ViewerGraph.viewerGraphToText(g, omitInternal = false), Seq("svg"))
+      check(canvas.status == "success", s"setup: the canvas does not draw the diagram: ${canvas.errors}")
+      val elements = g.groups.keys.toList ++ g.arrows.keys ++ List(ViewerGraphElements.defaultRootId)
+      val preview  = elements.flatMap(id => drawn(svg(id, shown, in = g)))
+      val expected = drawn(canvas.output("svg"))
+      check(expected.length == 4 && preview.sorted == expected.sorted, s"the preview draws $preview, not $expected")
+
   test("an external label of a record node is plain text"):
     val g   = graphOf("""digraph G { r [shape=record, label="a"] }""")
     val dot = LabelPreview.previewDot(g, NodeId("r"), "a\\<b | c", asText = true)
-    check(dot.contains("""label="a\\<b | c""""), s"the external label does not have the escapes of plain text:\n$dot")
+    check(dot.contains("""label="a\<b | c""""), s"the external label does not have the escapes of plain text:\n$dot")
+    val out = ScalaGraphviz.renderFormats(dot, Seq("svg"))
+    check(out.status == "success", s"the preview DOT does not render: ${out.errors}\n$dot")
+    check(texts(out.output("svg")).exists(_.contains("a&lt;b | c")), s"the preview draws ${texts(out.output("svg"))}")

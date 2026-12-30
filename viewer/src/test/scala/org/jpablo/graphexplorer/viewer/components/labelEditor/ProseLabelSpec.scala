@@ -188,6 +188,37 @@ class ProseLabelSpec extends FunSuite:
     val out   = ProseLabel.toLabelText(tr.doc, "first\nsecond")
     check(out == """first<BR ALIGN="LEFT"/>second""", s"got $out")
 
+  // HTML-like markup has no `\l` and `\r`: Graphviz draws them as text there. The alignment is in the `<BR/>`.
+  // `\N`, `\G`, `\E`, `\T`, `\H`, `\L` and `\\` have the same meaning in markup.
+  for
+    (what, text, markup) <- List(
+      ("\\l and \\r", """first\lsecond\rthird""", """<B>first</B><BR ALIGN="LEFT"/>second<BR ALIGN="RIGHT"/>third"""),
+      ("\\l at the end", """first\l""", """<B>first</B><BR ALIGN="LEFT"/>"""),
+      ("\\l before a line break", "first\\l\nsecond", """<B>first</B><BR ALIGN="LEFT"/><BR/>second"""),
+      ("the name escapes and \\\\", """first \N \G \E \\l""", """<B>first</B> \N \G \E \\l"""),
+      ("a pair that draws its character", """first \x\|""", """<B>first</B> x|"""),
+      ("\\n", """first\nsecond""", """<B>first</B><BR/>second"""),
+      ("a backslash at the end", """first\""", """<B>first</B>\\"""),
+      ("a line break at the end, which draws no line", "first\n", """<B>first</B>""")
+    )
+  do
+    test(s"bold in a plain text keeps the drawing of $what"):
+      val tr  = stateOf(ProseLabel.fromPlain(text)).tr.addMark(1, 6, schema.mark("bold", null))
+      val out = ProseLabel.toLabelText(tr.doc, text)
+      check(out == markup, s"got $out")
+
+  test("a pair with bold only on its second character is one pair"):
+    val text = """a\lb"""
+    val tr   = stateOf(ProseLabel.fromPlain(text)).tr.addMark(3, 5, schema.mark("bold", null))
+    val out  = ProseLabel.toLabelText(tr.doc, text)
+    check(out == """a<BR ALIGN="LEFT"/><B>b</B>""", s"got $out")
+
+  test("an edit of markup keeps the text `\\l` of the markup"):
+    val markup = """<B>a\lb</B>"""
+    val tr     = stateOf(ProseLabel.fromMarkup(markup).get).tr.insertText("X", 1)
+    val out    = ProseLabel.toLabelText(tr.doc, markup)
+    check(out == """<B>Xa\lb</B>""", s"got $out")
+
   test("a plain text that looks like markup saves as markup with the same text"):
     val doc = ProseLabel.fromPlain("a <b>c</b>")
     val out = ProseLabel.toLabelText(doc, "")

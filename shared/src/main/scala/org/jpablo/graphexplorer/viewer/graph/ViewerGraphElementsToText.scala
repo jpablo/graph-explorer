@@ -44,9 +44,9 @@ def viewerGraphElementsToText(
     if (hasNestedSubgraphs || hasComplexHtmlLabels) "    " * level else "  " * level
 
   // Escape a raw string for embedding inside a DOT double-quoted string.
-  // Only the double-quote delimiter is escaped here: backslashes/newlines in
-  // label values are already escaped upstream (formats.dot.TextUtils.escape),
-  // so escaping them again would double them.
+  // Only the double-quote delimiter is escaped here: a label value is already
+  // in the DOT form (see formats.dot.LabelSyntax), so escaping its backslashes
+  // again would double them.
   def escapeDotString(value: String): String = value.replace("\"", "\\\"")
 
   // The ONE way to emit a DOT double-quoted string — every quoted id, name, port and

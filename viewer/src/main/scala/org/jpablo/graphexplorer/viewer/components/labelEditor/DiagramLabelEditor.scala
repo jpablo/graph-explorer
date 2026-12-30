@@ -52,10 +52,12 @@ def DiagramLabelEditor(
     startCell   = startCell
   )
 
-/** The drawing of `label` as the canvas draws the label of `element`, with
-  * the Graphviz engine and the dark-color setting of the canvas. The Title
-  * row of the Diagram panel shows the title with it.
+/** The drawing of the stored label `label` as the canvas draws it for
+  * `element`, with the Graphviz engine and the dark-color setting of the
+  * canvas. The Title row of the Diagram panel shows the title with it.
   *
+  * @param label  the title, or an external label with `asText`. The two are
+  *               never record syntax.
   * @param asText true draws `label` as an external label: text with the font
   *               of `element` and with no shape. The XLabel row uses it.
   */
@@ -65,8 +67,13 @@ def DiagramLabelDrawing(
     element: ElementId,
     asText:  Boolean = false
 ): HtmlElement =
+  // The preview reads the text of a Graphviz label, also for a Mermaid diagram. The title of a Mermaid diagram can have
+  // a backslash with no escape. Thus the label first gets the stored form of its own format.
+  val text = label.combineWithFn(state.currentFormat): (stored, format) =>
+    val own = LabelSyntax.notRecord(format)
+    LabelSyntax.Plain.toText(own.toLabel(own.toText(stored)).toString)
   LabelEditorParts.preview(
-    label,
+    text,
     // As the canvas: with the look of the notation (ADR 0006).
     state.drawnFullGraph,
     Signal.fromValue(element),
@@ -75,14 +82,11 @@ def DiagramLabelDrawing(
     asText
   )
 
-/** The syntax of the label of `element` in `graph`, a graph of the diagram of `state`. The label dialogs read and write
-  * the label with it.
-  *
-  * Only Graphviz reads record syntax. A Mermaid node can keep the DOT shape `record`, but Mermaid draws its label as
-  * plain text.
+/** The syntax of the label of `element` in `graph`, a graph of the diagram of `state`, for the current format of the
+  * diagram. The label dialogs read and write the label with it.
   */
 def labelSyntaxNow(state: ViewerState, graph: ViewerGraph, element: ElementId): LabelSyntax =
-  if state.currentFormatNow() == DiagramFormat.DOT then LabelSyntax.of(graph, element) else LabelSyntax.Plain
+  LabelSyntax.of(state.currentFormatNow(), graph, element)
 
 /** The ids of new elements in the label dialogs. */
 object NewLabelIds:
