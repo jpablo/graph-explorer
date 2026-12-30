@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.graph
 
-import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabelGaps, HtmlLabels}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, GraphType, GvId, HeadPort, Id, Label, Name, TailPort}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
@@ -66,8 +66,8 @@ def viewerGraphElementsToText(
   // Helper to format an attribute: a label key (see `HtmlLabels.labelKeys`) with an HTML-like value uses the <>
   // notation, and each other value uses quotes.
   def formatAttribute(key: String, value: AttrValue): String =
-    // Remove leading/trailing whitespace and format HTML labels
-    if HtmlLabels.isHtmlFor(key, value) then s"$key=<${value.toString.trim}>"
+    // Graphviz draws the spaces of a text. Thus only the blanks that it ignores go away.
+    if HtmlLabels.isHtmlFor(key, value) then s"$key=<${HtmlLabelGaps.oneLine(value.toString)}>"
     else s"${attributeKey(key)}=${quoted(value.toString)}"
 
   // The text for the layout gives each element an `id` of its own: `node:a`,
@@ -212,12 +212,10 @@ def viewerGraphElementsToText(
         val comma = if (isLast) "" else if (hasComplexHtmlLabels) ", " else ","
 
         if (isMultiLineHtml(key, value)) {
-          // Special formatting for multi-line HTML labels - each line of HTML on its own line
-          val lines = value.toString.trim.split("\n").map(_.trim).filter(_.nonEmpty)
-          // Use extra indentation for HTML content
+          // The tags of a table get extra indentation. A text keeps its lines, because Graphviz draws each space.
           val htmlPadding = if (hasComplexHtmlLabels) "              " else s"${padding(level + 2)}"
-          val htmlLines   = lines.map(line => s"$htmlPadding$line").mkString("\n")
-          s"${padding(level + 1)}$key=<\n$htmlLines\n${padding(level + 1)}>$comma"
+          val html        = HtmlLabelGaps.multiLine(value.toString, htmlPadding, padding(level + 1))
+          s"${padding(level + 1)}$key=<$html>$comma"
         } else {
           s"${padding(level + 1)}${formatAttribute(key, value)}$comma"
         }

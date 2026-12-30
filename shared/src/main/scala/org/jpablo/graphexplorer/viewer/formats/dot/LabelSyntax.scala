@@ -70,8 +70,8 @@ enum LabelSyntax derives CanEqual:
 
   /** The text `text` that a person typed, with its form. The label dialogs and the text boxes of a label use this rule.
     *
-    *   - An empty text is a string (see [[LabelText.empty]]). A blank text is also a string, because the DOT printer
-    *     removes the blanks at the ends of an HTML-like label.
+    *   - An empty text is a string (see [[LabelText.empty]]). A blank text is also a string, because Graphviz
+    *     refuses an HTML-like label with only line breaks.
     *   - When the content of `base` does not agree with the form of `base`, the content is no guide for this label. The
     *     text then keeps the form of `base`. Examples are the string `Map<b> k` and the HTML-like label `<hello>`.
     *   - Else the content gives the form. Thus typed markup in a plain label makes an HTML-like label, and markup with

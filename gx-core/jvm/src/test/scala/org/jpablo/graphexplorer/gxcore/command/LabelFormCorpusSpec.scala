@@ -27,7 +27,8 @@ class LabelFormCorpusSpec extends FunSuite:
   private val keys = Vector("label", "xlabel", "headlabel", "taillabel")
 
   /** A label with a value. `what` is the kind of its owner and its key. It has no name of an owner, because the printer
-    * can change a name (`g1` becomes `cluster_g1`). `text` has no blanks, because the printer indents the markup.
+    * can change a name (`g1` becomes `cluster_g1`). `text` has no blanks, because the printer indents the tags of a
+    * table.
     */
   private final case class Label(what: String, text: String, html: Boolean) derives CanEqual
 
