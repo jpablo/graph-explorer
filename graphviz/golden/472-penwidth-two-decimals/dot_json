@@ -1,0 +1,87 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 86 325",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "cluster_x",
+      "penwidth": "2.675",
+      "_gvid": 0,
+      "nodes": [
+        5
+      ]
+    },
+    {
+      "name": "cluster_y",
+      "fillcolor": "red:blue",
+      "penwidth": "0.125",
+      "style": "striped",
+      "_gvid": 1,
+      "nodes": [
+        6
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "a",
+      "label": "\\N",
+      "penwidth": "1.234"
+    },
+    {
+      "_gvid": 3,
+      "name": "b",
+      "label": "\\N",
+      "penwidth": "1.004"
+    },
+    {
+      "_gvid": 4,
+      "name": "z",
+      "label": "\\N",
+      "penwidth": "0.001"
+    },
+    {
+      "_gvid": 5,
+      "name": "r",
+      "label": "p",
+      "penwidth": "0.625",
+      "shape": "record"
+    },
+    {
+      "_gvid": 6,
+      "name": "s",
+      "fillcolor": "red:blue",
+      "label": "\\N",
+      "penwidth": "0.333",
+      "shape": "box",
+      "style": "striped"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 2,
+      "head": 3,
+      "penwidth": "2.345"
+    },
+    {
+      "_gvid": 1,
+      "tail": 3,
+      "head": 5,
+      "penwidth": "0.996"
+    },
+    {
+      "_gvid": 2,
+      "tail": 5,
+      "head": 6,
+      "style": "setlinewidth(1.006)"
+    },
+    {
+      "_gvid": 3,
+      "tail": 6,
+      "head": 4,
+      "penwidth": "0.004"
+    }
+  ]
+}

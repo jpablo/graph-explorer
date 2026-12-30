@@ -1,0 +1,50 @@
+digraph G {
+	graph [bb="0,0,86,325"];
+	node [label="\N"];
+	subgraph cluster_x {
+		graph [bb="8,136,78,189",
+			penwidth=2.675
+		];
+		r	[height=0.51389,
+			label=p,
+			penwidth=0.625,
+			pos="43,162.5",
+			rects="16,144.5,70,180.5",
+			shape=record,
+			width=0.75];
+	}
+	subgraph cluster_y {
+		graph [bb="8,64,78,116",
+			fillcolor="red:blue",
+			penwidth=0.125,
+			style=striped
+		];
+		s	[fillcolor="red:blue",
+			height=0.5,
+			penwidth=0.333,
+			pos="43,90",
+			shape=box,
+			style=striped,
+			width=0.75];
+	}
+	a	[height=0.5,
+		penwidth=1.234,
+		pos="43,307",
+		width=0.75];
+	b	[height=0.5,
+		penwidth=1.004,
+		pos="43,235",
+		width=0.75];
+	a -> b	[penwidth=2.345,
+		pos="e,43,253.1 43,288.7 43,282 43,274.13 43,266.54"];
+	b -> r	[penwidth=0.996,
+		pos="e,43,180.73 43,216.57 43,209.15 43,200.29 43,191.95"];
+	z	[height=0.5,
+		penwidth=0.001,
+		pos="43,18",
+		width=0.75];
+	r -> s	[pos="e,43,107.91 43,144.43 43,136.9 43,127.84 43,119.34",
+		style="setlinewidth(1.006)"];
+	s -> z	[penwidth=0.004,
+		pos="e,43,35.789 43,72.055 43,64.145 43,54.54 43,45.688"];
+}

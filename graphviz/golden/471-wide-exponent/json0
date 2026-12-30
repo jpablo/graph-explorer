@@ -1,0 +1,69 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,1.0011e+05,185.8",
+  "label": "root",
+  "lheight": "0.23",
+  "lp": "50056,12.4",
+  "lwidth": "0.31",
+  "rankdir": "LR",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_x",
+      "bb": "1.0003e+05,32.8,1.001e+05,177.8",
+      "label": "y",
+      "lheight": "0.23",
+      "lp": "1.0007e+05,165.4",
+      "lwidth": "0.10",
+      "rankdir": "LR",
+      "_gvid": 0,
+      "nodes": [
+        2,3
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "50000,65.8",
+      "width": "1388.9"
+    },
+    {
+      "_gvid": 2,
+      "name": "r",
+      "height": "0.70278",
+      "label": "p|q",
+      "pos": "1.0007e+05,65.8",
+      "rects": "1.0004e+05,65.8,1.001e+05,90.6 1.0004e+05,41,1.001e+05,65.8",
+      "shape": "record",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "1.0007e+05,126.8",
+      "width": "0.75",
+      "xlabel": "e",
+      "xlp": "1.0004e+05,100.4"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 2,
+      "head_lp": "1.0004e+05,57.4",
+      "headlabel": "h",
+      "label": "x",
+      "lp": "1.0002e+05,74.2",
+      "pos": "e,1.0004e+05,65.8 1e+05,65.8 1.0001e+05,65.8 1.0002e+05,65.8 1.0003e+05,65.8",
+      "tail_lp": "1e+05,57.4",
+      "taillabel": "t"
+    }
+  ]
+}

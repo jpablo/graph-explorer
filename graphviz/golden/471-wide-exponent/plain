@@ -1,0 +1,6 @@
+graph 1 1390.4 2.5806
+node a 694.44 0.91389 1388.9 0.5 a solid ellipse black lightgrey
+node r 1389.9 0.91389 0.75 0.70278 "p|q" solid record black lightgrey
+node c 1389.9 1.7611 0.75 0.5 c solid ellipse black lightgrey
+edge a r 4 1388.9 0.91389 1389 0.91389 1389.2 0.91389 1389.3 0.91389 x 1389.2 1.0306 solid black
+stop
