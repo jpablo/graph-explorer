@@ -114,7 +114,7 @@ object AttributeRow:
     *
     * The text of an HTML-like label passes VERBATIM in both directions: DOT's `<...>`
     * form keeps real newlines, so running the `\n` escaping over a multi-line
-    * `<table>` label corrupted it.
+    * `<table>` label corrupted it. The text of a Mermaid label always converts, as the Mermaid reader and printer do.
     *
     * @param syntax the syntax of the label in the current format of the diagram (see [[LabelSyntax.of]] and
     *               [[LabelSyntax.notRecord]]). The result keeps it, so a view that lives longer than one format uses

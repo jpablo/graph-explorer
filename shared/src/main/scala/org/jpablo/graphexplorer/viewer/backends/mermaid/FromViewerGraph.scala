@@ -37,7 +37,7 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
   // Get title from graph attributes (Label attribute)
   val titleOpt = graph.elements.graphAttributes.values
     .get(Label.attrId)
-    .map(_.toString)
+    .map(label => MermaidLabelText.titleFromStored(label.toString))
     .filter(_.nonEmpty)
 
   // Add front matter with title if present

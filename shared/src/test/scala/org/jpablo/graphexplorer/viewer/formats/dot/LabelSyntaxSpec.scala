@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.formats.dot
 
 import munit.ScalaCheckSuite
 import org.jpablo.graphexplorer.graphviz.layout.NodeSize
+import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.scalacheck.Gen
 import org.scalacheck.Prop.forAll
@@ -44,20 +45,20 @@ class LabelSyntaxSpec extends ScalaCheckSuite:
 
   private val syntaxes = List(LabelSyntax.Plain, LabelSyntax.Record, LabelSyntax.Mermaid)
 
-  test("HTML-like markup is the same in the label and in the dialog, for each syntax"):
-    val markup = "<table>\n  <tr><td>a\\nb \\\"c\\\"</td></tr>\n</table>"
-    for syntax <- LabelSyntax.values do
+  test("HTML-like markup is the same in the label and in the dialog, for each Graphviz syntax"):
+    val markup = "<table>\n  <tr><td>a\\nb \\\"c\\\" C:\\\\logs \\N</td></tr>\n</table>"
+    for syntax <- List(LabelSyntax.Plain, LabelSyntax.Record) do
       assertEquals(syntax.toText(AttrValue(markup)), html(markup), s"$syntax")
       assertEquals(syntax.toLabel(html(markup)), AttrValue(AttrEq(markup, html = true)), s"$syntax")
 
   // ---- the form of the label: a string or an HTML-like label ----
 
   test("the text of a stored label has the form of the label, and the content does not count"):
-    for syntax <- LabelSyntax.values do
+    for syntax <- syntaxes do
       assertEquals(syntax.toText(AttrValue(AttrEq("Map<b> k", html = false))), string("Map<b> k"), s"$syntax")
-      assertEquals(syntax.toText(AttrValue(AttrEq("a\\nb", html = true))), html("a\\nb"), s"$syntax")
+      assertEquals(syntax.toText(AttrValue(AttrEq("hello", html = true))), html("hello"), s"$syntax")
       assertEquals(syntax.toLabel(string("Map<b> k")), AttrValue(AttrEq("Map<b> k", html = false)), s"$syntax")
-      assertEquals(syntax.toLabel(html("a\nb")), AttrValue(AttrEq("a\nb", html = true)), s"$syntax")
+      assertEquals(syntax.toLabel(html("hello")), AttrValue(AttrEq("hello", html = true)), s"$syntax")
 
   /** The form of the typed text for each start of the edit, for the syntaxes `in`. */
   private def typedForm(what: String, in: List[LabelSyntax])(cases: (LabelText, LabelText)*): Unit =
@@ -213,3 +214,29 @@ class LabelSyntaxSpec extends ScalaCheckSuite:
   // reader does not give such a value for a quoted string.
   property("the text of a one-line box means the same as the value that the DOT reader gives"):
     forAll(genLabelLines)(v => assertEquals(text(TextUtils.oneLineEscapes(v)), text(v)))
+
+  // ---- Mermaid: the reader and the printer convert each label, also one with markup. Thus the dialog converts it. ----
+
+  for (stored, shown) <- List(
+      """<b>C:\\logs</b>""" -> """<b>C:\logs</b>""",
+      """C:\\new<br/>x"""   -> """C:\new<br/>x""",
+      """<b>a</b>\nb"""     -> "<b>a</b>\nb"
+    )
+  do
+    test(s"Mermaid: `$stored` shows each backslash one time, and each line break, for each form"):
+      for isHtml <- List(true, false) do
+        val label = HtmlLabels.labelValue(stored, isHtml)
+        assertEquals(LabelSyntax.Mermaid.toText(label), LabelText(shown, isHtml))
+        assertEquals(LabelSyntax.Mermaid.toLabel(LabelText(shown, isHtml)), label)
+
+  test("the title of a Mermaid diagram is always a string"):
+    val syntax = LabelSyntax.title(DiagramFormat.Mermaid)
+    for text <- List("""C:\logs<br/>x""", "<b>a</b>\nb", "Map<b> k", "hello") do
+      val stored = TextUtils.escape(text)
+      for isHtml <- List(true, false) do
+        assertEquals(syntax.toText(AttrValue(AttrEq(stored, isHtml))), string(text))
+        assertEquals(syntax.toLabel(LabelText(text, isHtml)), HtmlLabels.labelValue(stored, html = false))
+      for start <- List(LabelText.empty, html("hello"), html("<b>x</b>")) do assertEquals(syntax.typed(text, start), string(text))
+
+  test("the title of a Graphviz diagram has the syntax of a plain label"):
+    assertEquals(LabelSyntax.title(DiagramFormat.DOT), LabelSyntax.Plain)

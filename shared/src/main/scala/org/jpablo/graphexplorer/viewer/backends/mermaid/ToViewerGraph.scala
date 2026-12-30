@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
+import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, CornerStyle, GraphType, Label, Rankdir, Shape, Style, Target, Tooltip, URL}
 import org.jpablo.graphexplorer.viewer.graph.{ImageNode, ViewerGraph, ViewerGraphElements}
@@ -33,6 +34,12 @@ def flowchartArrowSeqs(ends: List[(String, String)]): List[Int] =
         (seq :: seqs, counts.updated(key, seq))
     ._1
     .reverse
+
+/** The stored label for the title `title` of a diagram. It is a string, because Mermaid draws the tags of a title as
+  * text (see `LabelSyntax.MermaidTitle`).
+  */
+private def titleValue(title: String): AttrValue =
+  HtmlLabels.labelValue(MermaidLabelText.titleToStored(title), html = false)
 
 /** Converts a MermaidGraph to ViewerGraphElements.
   */
@@ -117,7 +124,7 @@ def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
   // Build graph attributes from direction, title, and classDefs
   val graphAttrs = scala.collection.mutable.ListBuffer[(AttributeId, AttrValue)]()
   mermaidGraph.direction.foreach(d => graphAttrs += Rankdir.attrId -> AttrValue(d))
-  mermaidGraph.title.foreach(t => graphAttrs += Label.attrId -> AttrValue(t))
+  mermaidGraph.title.foreach(t => graphAttrs += Label.attrId -> titleValue(t))
   mermaidGraph.classDefs.foreach { case (name, classDef) =>
     if classDef.styles.nonEmpty then
       graphAttrs += AttributeId(MermaidClassDefPrefix + name) -> AttrValue(classDef.styles.mkString(","))
@@ -204,7 +211,7 @@ def stateDiagramToViewerGraphElements(diagram: MermaidStateGraph): ViewerGraphEl
   val graphAttrs = scala.collection.mutable.ListBuffer[(AttributeId, AttrValue)]()
   graphAttrs += MermaidDiagramAttr -> AttrValue(StateDiagramHeader)
   diagram.direction.foreach(d => graphAttrs += Rankdir.attrId -> AttrValue(d))
-  diagram.title.foreach(t => graphAttrs += Label.attrId -> AttrValue(t))
+  diagram.title.foreach(t => graphAttrs += Label.attrId -> titleValue(t))
   diagram.classDefs.foreach { (name, styles) =>
     if styles.nonEmpty then graphAttrs += AttributeId(MermaidClassDefPrefix + name) -> AttrValue(styles.mkString(","))
   }

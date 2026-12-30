@@ -37,7 +37,7 @@ import scala.util.Try
   * @param onCancel    Escape
   * @param hint        the text of the empty editor
   * @param syntax      the syntax of the label. It gives the form of a text
-  *                    that the person types in the source. The syntax of
+  *                    that the person types in the source. A syntax of
   *                    Mermaid hides the preview and the HTML error, because
   *                    these use the rules of Graphviz.
   * @param darkColors  true changes the colors of the preview for a dark theme,
@@ -62,7 +62,7 @@ def LabelEditor(
   val origin = LabelEditorParts.EditOrigin()
 
   // True when the canvas draws the label with Graphviz.
-  val graphviz = syntax.map(_ != LabelSyntax.Mermaid).distinct
+  val graphviz = syntax.map(_.isGraphviz).distinct
 
   // The error line and the preview use this text. An edit in the editor gets
   // there after a pause of the person, so the two do not change at each key.

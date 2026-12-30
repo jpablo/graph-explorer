@@ -26,6 +26,8 @@ import scala.annotation.tailrec
   *                the notation (ADR 0006)
   * @param element the element of the label in `graph`
   * @param startCell the cell of a table label where the cursor starts
+  * @param syntax  the syntax of the label. None gives the syntax of the label
+  *                of `element`, or of its external label with `previewAsText`
   */
 def DiagramLabelEditor(
     state:    ViewerState,
@@ -36,10 +38,11 @@ def DiagramLabelEditor(
     onCancel: () => Unit,
     hint:     String,
     previewAsText: Boolean = false,
-    startCell: () => Option[List[Int]] = () => None
+    startCell: () => Option[List[Int]] = () => None,
+    syntax:    Option[Signal[LabelSyntax]] = None
 ): HtmlElement =
   // An external label is never record syntax, also of a record node.
-  val syntax = state.currentFormat.combineWithFn(graph, element): (format, g, e) =>
+  def elementSyntax = state.currentFormat.combineWithFn(graph, element): (format, g, e) =>
     if previewAsText then LabelSyntax.notRecord(format) else LabelSyntax.of(format, g, e)
   LabelEditor(
     text        = text,
@@ -49,7 +52,7 @@ def DiagramLabelEditor(
     onSave      = onSave,
     onCancel    = onCancel,
     hint        = hint,
-    syntax      = syntax,
+    syntax      = syntax.getOrElse(elementSyntax),
     darkColors  = state.diagramDarkColors.signal,
     previewAsText = previewAsText,
     startCell   = startCell
@@ -70,13 +73,9 @@ def DiagramLabelDrawing(
     element: ElementId,
     asText:  Boolean = false
 ): HtmlElement =
-  // The preview reads the text of a Graphviz label, also for a Mermaid diagram. The title of a Mermaid diagram can have
-  // a backslash with no escape. Thus the label first gets the stored form of its own format.
-  val text = label.combineWithFn(state.currentFormat): (stored, format) =>
-    val own = LabelSyntax.notRecord(format)
-    LabelSyntax.Plain.toText(own.toLabel(own.toText(stored)))
   LabelEditorParts.preview(
-    text,
+    // The preview reads the text of a Graphviz label. The stored label has the DOT form in each format.
+    label.map(LabelSyntax.Plain.toText),
     // As the canvas: with the look of the notation (ADR 0006).
     state.drawnFullGraph,
     Signal.fromValue(element),
