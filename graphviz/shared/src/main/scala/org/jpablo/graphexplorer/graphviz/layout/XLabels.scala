@@ -154,7 +154,7 @@ object XLabels:
   private type Rect = (Double, Double, Double, Double) // llx, lly, urx, ury
 
   /** C round(): half away from zero (Scala's math.round is half-up). */
-  private def cRound(v: Double): Double =
+  private[layout] def cRound(v: Double): Double =
     if v < 0 then -math.round(-v).toDouble else math.round(v).toDouble
 
   private def objp2rect(o: Obj): Rect =

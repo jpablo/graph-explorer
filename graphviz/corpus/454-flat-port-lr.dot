@@ -1,0 +1,13 @@
+// rankdir=LR: the sides of the ports turn with the drawing (invflip_side).
+// The east side of a node is the bottom side of its rank in the layout, so
+// make_flat_bottom_edges routes a:e -> c:e. The arrow a:w -> c:w goes on the
+// top side. A south port and a north port are side ports.
+digraph G {
+  rankdir=LR
+  {rank=same a b c}
+  a -> b -> c
+  a:e -> c:e
+  a:w -> c:w
+  a:s -> c:n
+  a -> d
+}

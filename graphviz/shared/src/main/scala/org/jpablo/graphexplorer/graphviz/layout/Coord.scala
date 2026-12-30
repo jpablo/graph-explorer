@@ -214,7 +214,10 @@ object Coord:
       clHt2:   Vector[Double],
       /** The rank y of set_ycoords in the C frame, before translate_drawing
         * and without the bottom root label pad. splines=ortho routes here. */
-      rawYOf:  Map[Int, Double] = Map.empty
+      rawYOf:  Map[Int, Double] = Map.empty,
+      /** `rank[r].pht1` = `rank[r].pht2`: the tallest node half-height of
+        * the rank, without the cluster inflation. */
+      pht:     Map[Int, Double] = Map.empty
   ) derives CanEqual
 
   private val yInfoMemo = GraphMemo[YInfo]()
@@ -499,7 +502,8 @@ object Coord:
       ht2.toMap.withDefaultValue(0.0),
       rootHt1, rootHt2,
       clHt1.toVector, clHt2.toVector,
-      yOf.toMap
+      yOf.toMap,
+      pht.toMap
     ))
 
   def yCoords(g: RGraph): Map[String, Pt] =

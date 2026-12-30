@@ -60,6 +60,11 @@ object Spline:
     def beziers: Vector[ESpline] = if rest.isEmpty then Vector(this) else this +: rest
   private final case class Box(var llx: Double, var lly: Double, var urx: Double, var ury: Double)
 
+  /** The way of a flat edge that passes a node: above the rank (makeFlatEnd,
+    * `sidemask = TOP`) or below it (makeBottomFlatEnd, `sidemask = BOTTOM`). */
+  private enum FlatVia derives CanEqual:
+    case Above, Below
+
   /** Declared-edge index (position in `g.edges`) → piecewise-cubic control
     * points. Keyed by edge **identity**, not `(tail,head)`, so parallel /
     * port-distinguished multi-edges (04's two `struct1→struct2`) do not
@@ -394,6 +399,8 @@ object Spline:
         i += dir
       ans
 
+    import XLabels.cRound // gv makes the layout around x = 0, so an x can be negative
+
     // maximal_bbox(vn): widest box up to in-rank neighbours (legacy
     // ownPath-neighbour form — HTML branch, topBoxes, flat ends).
     def maximalBbox(vn: String, ownPath: Set[String]): Box =
@@ -427,8 +434,8 @@ object Spline:
                 // neighbour would let this box creep in, shortening the spline).
                 cx(left) + mvalRw(left) + (if isVirtualN(left) then Splinesep else NodeSep / 2.0)
             if nb < b then b = nb
-            math.round(b).toDouble
-          case None => math.min(math.round(b).toDouble, leftBound)
+            cRound(b)
+          case None => math.min(cRound(b), leftBound)
       // "we have to leave room for our own label" (maximal_bbox, dotsplines.c:
       // 2276): a label vnode routes its edge to the LEFT of the label text, so
       // the right bound starts at x+10 (not x+rw) and — after the neighbour
@@ -442,8 +449,8 @@ object Spline:
               case None =>
                 cx(right) - lw(right) - (if isVirtualN(right) then Splinesep else NodeSep / 2.0)
             if nb > b2 then b2 = nb
-            math.round(b2).toDouble
-          case None => math.max(math.round(b2).toDouble, rightBound)
+            cRound(b2)
+          case None => math.max(cRound(b2), rightBound)
       if labelVn then
         urx -= rw(vn)
         if urx < llx then urx = cx(vn)
@@ -587,9 +594,7 @@ object Spline:
           val probe = org.jpablo.graphexplorer.graphviz.model.REdge(u, u,
             org.jpablo.graphexplorer.graphviz.model.Attrs(Map("dir" -> "none")))
           val c0 = clipInstall(g, curve, probe, byId, centerOf, headClip = false).pts.head
-          // C round() rounds half away from zero.
-          def cround(d: Double): Double = if d < 0 then -math.floor(-d + 0.5) else math.floor(d + 0.5)
-          val prt = PortAnchor.GvPort(cround(c0.x - cx(u)), cround(c0.y - cy(u)), 0.0,
+          val prt = PortAnchor.GvPort(cRound(c0.x - cx(u)), cRound(c0.y - cy(u)), 0.0,
             constrained = false, clip = false, side = 0, defined = true, dyna = false, bp = None)
           l.foreach((_, ix) => acc((ix, u)) = prt)
         g.nodes.foreach { n =>
@@ -761,54 +766,80 @@ object Spline:
             sy -= 1
             (XY(sx, sy), th, Vector(b), false)
 
-    /** `makeFlatEnd` (dotsplines.c:1344) + `beginpath`/`endpath`'s FLATEDGE
-      * branch (splines.c:483 / 681). A flat edge leaves and enters through the
-      * TOP of the rank (`sidemask = TOP`), so every case here is the
-      * `sidemask == TOP` one. Returns the (nudged) endpoint and the end's box
-      * list, already carrying `makeregularend`'s extension up to the rank top —
-      * which is dropped when it comes out degenerate, as it does whenever the
-      * node's own maximal_bbox already reaches `y + ht2`. */
-    def flatEnd(id: String, gp: PortAnchor.GvPort, isBegin: Boolean,
+    /** `makeFlatEnd` / `makeBottomFlatEnd` (dotsplines.c:1340) and the FLATEDGE
+      * branch of `beginpath`/`endpath` (splines.c:483 / 681). `via` gives the
+      * `sidemask`. `pathStart` is None for beginpath. For endpath it is
+      * `P->start.p`, which beginpath has set. Returns the end point after its
+      * move of 1 pt, and the box list of the end. The last box of the list
+      * comes from `makeregularend`: it goes up to the rank top or down to the
+      * rank bottom, and it is dropped when it has no area. */
+    def flatEnd(id: String, gp: PortAnchor.GvPort, via: FlatVia, pathStart: Option[XY],
                 oe: Option[(String, String)]): (XY, Vector[Box]) =
       // gv passes `maximal_bbox(g, sp, n, NULL, e)` — the flat edge itself as
       // `oe`, so `neighbor`'s pathscross can see past a virtual whose chain
       // crosses this one. SignatureIO's right neighbour is such a vnode: gv
       // skips it, finds nothing beyond, and falls back to `sp->RightBound`.
-      val nb  = maximalBboxGv(id, None, oe)
-      val ncx = cx(id); val ncy = cy(id)
-      val hh  = halfH(id) // HT2(n)
-      var ex  = ncx + gp.px
-      var ey  = ncy + gp.py
-      var boxes: Vector[Box] =
+      val nb    = maximalBboxGv(id, None, oe)
+      val ncx   = cx(id); val ncy = cy(id)
+      val hh    = halfH(id) // HT2(n)
+      val above = via == FlatVia.Above
+      var ex    = ncx + gp.px
+      var ey    = ncy + gp.py
+      val boxes: Vector[Box] =
         if gp.side == 0 then
-          // no port ⇒ pboxfn declines ⇒ boxes[0] = nb, then FLATEDGE/TOP
-          // pulls its floor down to the endpoint.
-          Vector(Box(nb.llx, ey, nb.urx, nb.ury))
+          // record_path gives the field of a record port. Without it,
+          // boxes[0] = nb, and its inner side moves to the end point.
+          (if gp.defined then recordPathBox(id, gp.px) else None) match
+            case Some(field) => Vector(field)
+            case None =>
+              if above then Vector(Box(nb.llx, ey, nb.urx, nb.ury))
+              else Vector(Box(nb.llx, nb.lly, nb.urx, ey))
         else if (gp.side & RecordLabel.Top) != 0 then
           val b = Box(nb.llx, math.min(nb.lly, ey), nb.urx, nb.ury); ey += 1; Vector(b)
         else if (gp.side & RecordLabel.Bottom) != 0 then
-          val cut  = ncy - hh
-          val half = (Coord.gdRanksep(g) / 2).toDouble // C integer division
           val bs =
-            if isBegin then Vector(
-              Box(ex, cut - half, nb.urx + 1, cut),
-              Box(ncx + rw(id) + (BpFudge - 2), cut, nb.urx + 1, ncy + hh))
-            else Vector(
-              Box(nb.llx - 1, cut - half, ex, cut),
-              Box(nb.llx - 1, cut, ncx - lw(id) - 2, ncy + hh))
+            if above then
+              // The path goes round the node: out at the bottom, then up on
+              // the far side of the other end.
+              val cut  = ncy - hh
+              val half = (Coord.gdRanksep(g) / 2).toDouble // C integer division
+              if pathStart.isEmpty then Vector(
+                Box(ex, cut - half, nb.urx + 1, cut),
+                Box(ncx + rw(id) + (BpFudge - 2), cut, nb.urx + 1, ncy + hh))
+              else Vector(
+                Box(nb.llx - 1, cut - half, ex, cut),
+                Box(nb.llx - 1, cut, ncx - lw(id) - 2, ncy + hh))
+            else
+              // endpath reads P->start.p here, not P->end.p (splines.c:694).
+              Vector(Box(nb.llx, nb.lly, nb.urx, math.max(nb.ury, pathStart.fold(ey)(_.y))))
           ey -= 1; bs
         else if (gp.side & RecordLabel.Left) != 0 then
-          val b = Box(nb.llx, ey - 1, ex + 1, ncy + hh); ex -= 1; Vector(b)
+          val b =
+            if above then Box(nb.llx, ey - 1, ex + 1, ncy + hh)
+            else Box(nb.llx, ncy - hh, ex + 1, ey + 1)
+          ex -= 1; Vector(b)
         else
-          val b = if isBegin then Box(ex, ey, nb.urx, ncy + hh)
-                  else Box(ex - 1, ey - 1, nb.urx, ncy + hh)
+          val b = (above, pathStart.isEmpty) match
+            case (true, true)   => Box(ex, ey, nb.urx, ncy + hh)
+            case (true, false)  => Box(ex - 1, ey - 1, nb.urx, ncy + hh)
+            case (false, true)  => Box(ex, ncy - hh, nb.urx, ey + 1)
+            case (false, false) => Box(ex - 1, ncy - hh, nb.urx, ey)
           ex += 1; Vector(b)
-      // makeregularend(b, TOP, y + ht2) over nb's x-range, from the last box's
-      // top; kept only when non-degenerate.
+      // makeregularend over the x-range of nb, from the last box. Both cases
+      // read ht2 of the rank, also the one at the rank bottom.
       val lastB = boxes.last
-      val extra = Box(nb.llx, lastB.ury, nb.urx, ncy + ht2(rankOf(id)))
-      if extra.llx < extra.urx && extra.lly < extra.ury then boxes = boxes :+ extra
-      (XY(ex, ey), boxes)
+      val fill  =
+        if above then Box(nb.llx, lastB.ury, nb.urx, ncy + ht2(rankOf(id)))
+        else Box(nb.llx, ncy - ht2(rankOf(id)), nb.urx, lastB.lly)
+      (XY(ex, ey), if hasArea(fill) then boxes :+ fill else boxes)
+
+    /** `add_box` (splines.c:345) keeps only such a box. */
+    def hasArea(b: Box): Boolean = b.llx < b.urx && b.lly < b.ury
+
+    /** The tangent of the route at an end (routespl.c:470): `evs[0]` is the
+      * direction of a constrained port, and `evs[1]` is its opposite. */
+    def flatTangent(gp: PortAnchor.GvPort, sign: Double): XY =
+      if gp.constrained then XY(sign * math.cos(gp.theta), sign * math.sin(gp.theta)) else XY(0, 0)
 
     /** endpath (splines.c:584), REGULAREDGE — the head-side mirror. */
     def endPathR(id: String, gp: PortAnchor.GvPort, nb: Box): (XY, Option[Double], Vector[Box], Boolean) =
@@ -936,6 +967,11 @@ object Spline:
     // — which for a merged member lands on the REP. So every member of a flat
     // class labels the rep's vnode and they share an `lp`.
     val flatDedges = g.edges.filter(e => e.tail != e.head)
+    /** The port struct of dedge d at its end `id`, after dot_sameports. */
+    def portAt(d: Int, id: String): PortAnchor.GvPort =
+      val e = flatDedges(d)
+      samePorts.getOrElse((dedgeOrigIdx(d), id),
+        rawPort(id, if e.tail == id then e.tailPort else e.headPort).getOrElse(PortAnchor.GvPort.center))
     def hasLabel(e: REdge): Boolean = e.attrs.get("label").exists(_.nonEmpty)
     def hasPorts(e: REdge): Boolean = e.tailPort.isDefined || e.headPort.isDefined
     def isFlatE(e: REdge): Boolean =
@@ -1008,15 +1044,17 @@ object Spline:
       (orderIdx.getOrElse(x.tail, 0) < orderIdx.getOrElse(x.head, 0)) != flip
 
     /** The tail, head and ports of `edges[ind]`, the first edge of a flat
-      * group, as gv has it after flat_reorder. flat_rev turns a wrong-way
-      * edge of one cluster: if the pair has no edge in the kept direction,
-      * a new virtual edge goes in the kept direction, with the ports of its
-      * own ends. Else the wrong-way edge stays as it is (in ND_other). */
+      * group, as gv has it after flat_reorder. class2 merges the edges of one
+      * direction into the first one, and flat_rev turns that first edge if it
+      * has the wrong way and is inside one cluster: if the pair has no edge in
+      * the kept direction, a new virtual edge goes in the kept direction, with
+      * the ports of its own ends. Each other wrong-way edge stays as it is
+      * (in ND_other). */
     def flatIndEdge(d: Int): (String, String, Option[org.jpablo.graphexplorer.graphviz.dotlang.Port],
                               Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]) =
       val e = flatDedges(d)
       val turned = !flatKept(e) && flatSameClust(e.tail, e.head) &&
-        !pairOf(d).exists(k => flatDedges(k).tail == e.head && flatKept(flatDedges(k)))
+        pairOf(d).head == d && !pairOf(d).exists(k => flatKept(flatDedges(k)))
       if turned then (e.head, e.tail, e.headPort, e.tailPort)
       else (e.tail, e.head, e.tailPort, e.headPort)
 
@@ -1286,69 +1324,117 @@ object Spline:
           }
         }
 
-    /** make_flat_edge (dotsplines.c:1567), the box loop: `cnt` unlabelled
-      * edges without ports between the non-adjacent nodes tn (left) and hn
-      * (right). Each edge arches over the nodes between them. Edge i gets
-      * the boxes of the two ends plus three boxes. The side boxes widen by
-      * (i+1)·Multisep/(cnt+1), and the top box rises by
+    /** The flat group of dedge d when its two nodes are not adjacent
+      * (dotsplines.c:358). `pair` holds the edges of one main edge
+      * (getmainedge), by AGSEQ. edgecmp sorts them by the ports (portcmp of
+      * the left end, then of the right end), and the loop stops at an edge
+      * with other ports or with another label pointer. Thus each labelled edge
+      * is alone, and a run of equal unlabelled edges is one group. */
+    def flatGroup(d: Int, ln: String, rn: String, pair: Vector[Int]): Vector[Int] =
+      val main = pair.find(k => flatKept(flatDedges(k)) || !flatSameClust(ln, rn)).getOrElse(pair.head)
+      val me   = flatDedges(main)
+      def cmpPorts(k: Int): (PortAnchor.GvPort, PortAnchor.GvPort) =
+        val own = (portAt(k, ln), portAt(k, rn))
+        if own._1.defined || own._2.defined then own
+        // An edge without ports compares the ports of the main edge. A main
+        // edge that flat_rev turned is not in the list, so it has no BWDEDGE
+        // flag, and its ports stay in its own direction.
+        else if !flatKept(me) && flatSameClust(ln, rn) then (portAt(main, me.tail), portAt(main, me.head))
+        else (portAt(main, ln), portAt(main, rn))
+      val ports = pair.iterator.map(k => k -> cmpPorts(k)).toMap
+      def cmp(a: Int, b: Int): Int =
+        val c = PortAnchor.portcmp(ports(a)._1, ports(b)._1)
+        if c != 0 then c else PortAnchor.portcmp(ports(a)._2, ports(b)._2)
+      unlabelledRun(d, pair.filter(cmp(_, d) == 0))
+
+    /** make_flat_edge and make_flat_bottom_edges (dotsplines.c:1478): the
+      * unlabelled group `group` between the nodes tn (left) and hn (right),
+      * with a node between them on rank r. The ports of the first edge give
+      * the way: a bottom port without a top port at the other end goes below
+      * the rank, and all others go above it. Edge i gets the boxes of the two
+      * ends plus three boxes. The side boxes become wider by
+      * (i+1)·Multisep/(cnt+1), and the middle box moves away from the rank by
       * (i+1)·vspace/(cnt+1). */
-    def makeFlatArch(tn: String, hn: String, run: Vector[Int], rt: Int): Unit =
-      val tmb = maximalBbox(tn, Set(tn))
-      val hmb = maximalBbox(hn, Set(hn))
-      // makeFlatEnd: the flat-end box is `maximal_bbox` with LL.y pulled up
-      // to node.y (its `makeregularend` extension to node.y+ht2 comes out
-      // degenerate and is dropped), so a single box per end. UR.y already
-      // equals node.y+ht2 from maximal_bbox.
-      // A dot_sameports port (side 0) moves the end point, and with it the
-      // floor of the end box (beginpath/endpath FLATEDGE, sidemask TOP).
-      // The boxes come from edges[ind], the first edge of the run.
-      val ix0   = dedgeOrigIdx(run.head)
-      val tSame = samePorts.get((ix0, tn))
-      val hSame = samePorts.get((ix0, hn))
-      val tpt   = XY(cx(tn) + tSame.fold(0.0)(_.px), cy(tn) + tSame.fold(0.0)(_.py))
-      val hpt   = XY(cx(hn) + hSame.fold(0.0)(_.px), cy(hn) + hSame.fold(0.0)(_.py))
-      val tend    = Box(tmb.llx, tpt.y, tmb.urx, tmb.ury)
-      val hend    = Box(hmb.llx, hpt.y, hmb.urx, hmb.ury)
-      val cnt     = run.length
-      val stepx   = NodeSep / (cnt + 1) // sp->Multisep / (cnt + 1)
-      // dotsplines.c:1610. gv tests `r > 0`, not the lowest rank: a rank 0
-      // under the `abomination` rank −1 also takes GD_ranksep (288). With
-      // edge labels, gv measures vspace to rank r−2 (prevr), not to r−1.
-      val vspace  =
-        if rt > 0 then
-          val pr0 = if Rank.hasEdgeLabel(g) then rt - 2 else rt - 1
-          // For r = 1 with edge labels, gv reads GD_rank(g)[-1]. That rank
-          // exists only after `abomination` (282). Without it, gv reads out
-          // of bounds: viz-js drops the edge or stops with "memory access
-          // out of bounds". No golden can pin that value, so keep rank r−1.
-          val pr = if orderByRank.contains(pr0) then pr0 else rt - 1
-          (yOf(pr).value - ht1(pr)) - (yOf(rt).value + ht2(rt))
-        else Coord.flatVspaceTopRank(g)
+    def makeFlatRoute(tn: String, hn: String, group: Vector[Int], r: Int): Unit =
+      val (tRaw, hRaw) = (portAt(group.head, tn), portAt(group.head, hn))
+      // make_flat_edge reads the sides before beginpath resolves a `dyna` port.
+      val via =
+        import RecordLabel.{Bottom, Top}
+        if (tRaw.side == Bottom && hRaw.side != Top) || (hRaw.side == Bottom && tRaw.side != Top)
+        then FlatVia.Below else FlatVia.Above
+      // resolvePort, as in beginpath and endpath
+      def resolved(p: PortAnchor.GvPort, id: String, other: String): PortAnchor.GvPort =
+        if p.dyna then PortAnchor.resolveDyna(p, rd, (cx(id), cy(id)), (cx(other), cy(other))) else p
+      val tp     = resolved(tRaw, tn, hn)
+      val hp     = resolved(hRaw, hn, tn)
+      val cnt    = group.length
+      val vspace = via match
+        case FlatVia.Below =>
+          if r < ranksSorted.last then
+            yOf(r).value - yiHt.pht(r) - (yOf(r + 1).value + yiHt.pht(r + 1))
+          else Coord.flatVspaceTopRank(g)
+        case FlatVia.Above =>
+          // dotsplines.c:1610. gv tests `r > 0`, not the lowest rank: a rank 0
+          // under the `abomination` rank −1 also takes GD_ranksep (288). With
+          // edge labels, gv measures vspace to rank r−2 (prevr), not to r−1.
+          if r > 0 then
+            val pr0 = if Rank.hasEdgeLabel(g) then r - 2 else r - 1
+            // For r = 1 with edge labels, gv reads GD_rank(g)[-1]. That rank
+            // exists only after `abomination` (282). Without it, gv reads out
+            // of bounds: viz-js drops the edge or stops with "memory access
+            // out of bounds". No golden can pin that value, so keep rank r−1.
+            val pr = if orderByRank.contains(pr0) then pr0 else r - 1
+            (yOf(pr).value - ht1(pr)) - (yOf(r).value + ht2(r))
+          else Coord.flatVspaceTopRank(g)
+      val stepx = NodeSep / (cnt + 1) // sp->Multisep / (cnt + 1)
       val stepy = vspace / (cnt + 1)
-      run.iterator.zipWithIndex.foreach { (k, i) =>
-        val ek  = flatDedges(k)
-        val cb0 = Box(tend.llx, tend.ury, tend.urx + (i + 1) * stepx, tend.ury + (i + 1) * stepy)
-        val cb1 = Box(tend.llx, cb0.ury, hend.urx, cb0.ury + stepy)
-        val cb2 = Box(hend.llx - (i + 1) * stepx, hend.ury, hend.urx, cb1.lly)
-        // add_box copies each box, so checkpath does not change tend/hend
-        // for the next edge.
-        val boxes = mutable.ArrayBuffer(tend.copy(), cb0, cb1, cb2, hend.copy())
-        val st    = Array(tpt.x, tpt.y)
-        val en    = Array(hpt.x, hpt.y)
-        val ctrl  =
-          if checkpath(boxes, st, en) then Vector(XY(st(0), st(1)), XY(en(0), en(1)))
-          else
-            val poly = buildPolygon(boxes)
-            val sp   = funnelGeneral(boxes, XY(st(0), st(1)), XY(en(0), en(1)))
-            proutespline(poly, sp)
-        // gv routes AND clips tn→hn (left→right, the working direction) and
-        // swap_spline's at install — clipInstall(reversedWork) does both.
-        // Each edge clips with the clip flag of its own orig port.
-        val ok = dedgeOrigIdx(k)
-        out(ok) = clipInstall(g, ctrl, ek, byId, centerOf,
-          tailClip = !samePorts.contains((ok, tn)), headClip = !samePorts.contains((ok, hn)),
-          reversedWork = ek.tail != tn)
+      val oe    = Some((tn, hn))
+      val (start, tBoxes) = flatEnd(tn, tp, via, None, oe)
+      val (end, hBoxes)   = flatEnd(hn, hp, via, Some(start), oe)
+      // P->start.p and P->end.p: checkpath can move them, and the next edge of
+      // the group then uses the moved points.
+      val st = Array(start.x, start.y)
+      val en = Array(end.x, end.y)
+      group.iterator.zipWithIndex.foreach { (k, i) =>
+        val (t, h)   = (tBoxes.last, hBoxes.last)
+        val (dx, dy) = ((i + 1) * stepx, (i + 1) * stepy)
+        val middle = via match
+          case FlatVia.Above =>
+            val b0 = Box(t.llx, t.ury, t.urx + dx, t.ury + dy)
+            val b1 = Box(t.llx, b0.ury, h.urx, b0.ury + stepy)
+            Vector(b0, b1, Box(h.llx - dx, h.ury, h.urx, b1.lly))
+          case FlatVia.Below =>
+            val b0 = Box(t.llx, t.lly - dy, t.urx + dx, t.lly)
+            val b1 = Box(t.llx, b0.lly - stepy, h.urx, b0.lly)
+            Vector(b0, b1, Box(h.llx - dx, b1.ury, h.urx, h.lly))
+        val ek = flatDedges(k)
+        val (tc, hc) = (portAt(k, tn), portAt(k, hn))
+        routeFlat(tBoxes ++ middle ++ hBoxes.reverse, st, en, flatTangent(tp, 1), flatTangent(hp, -1))
+          .foreach { ctrl =>
+            // gv routes AND clips tn→hn (left→right, the working direction)
+            // and swap_spline's at install — clipInstall(reversedWork) does
+            // both. Each edge has the clip flag and the box of its own ports.
+            // beginpath and endpath clear the flag of a side port, but only
+            // on the first edge of the group.
+            out(dedgeOrigIdx(k)) = clipInstall(g, ctrl, ek, byId, centerOf,
+              tailClip = tc.clip && !(i == 0 && tp.side != 0),
+              headClip = hc.clip && !(i == 0 && hp.side != 0),
+              reversedWork = ek.tail != tn,
+              tailBp = if tc.defined then tc.bp else None,
+              headBp = if hc.defined then hc.bp else None)
+          }
       }
+
+    /** routesplines / routepolylines (routespl.c:289) for the box list of a
+      * flat edge. None when Pshortestpath fails: then gv draws no line. */
+    def routeFlat(parts: Vector[Box], st: Array[Double], en: Array[Double], ev0: XY, ev1: XY): Option[Vector[XY]] =
+      // add_box copies each box, so checkpath does not change `parts`.
+      val boxes = mutable.ArrayBuffer.from(parts.iterator.filter(hasArea).map(_.copy()))
+      if checkpath(boxes, st, en) then Some(Vector(XY(st(0), st(1)), XY(en(0), en(1))))
+      else
+        val poly = buildPolygon(boxes)
+        pshortestpath(poly, XY(st(0), st(1)), XY(en(0), en(1))).map(pl =>
+          if polylineMode then makePolyline(pl) else proutespline(poly, pl, ev0, ev1))
 
     // ── splines=curved (dot_splines_, dotsplines.c:397) ─────────────────────
     // Each group of equivalent edges goes to makeStraightEdges (routespl.c:945)
@@ -1494,11 +1580,6 @@ object Spline:
       }
 
     // ── regular edge groups (the dot_splines_ group loop) ───────────────────
-    /** The port struct of dedge d at its end `id`, after dot_sameports. */
-    def portAt(d: Int, id: String): PortAnchor.GvPort =
-      val e = flatDedges(d)
-      samePorts.getOrElse((dedgeOrigIdx(d), id),
-        rawPort(id, if e.tail == id then e.tailPort else e.headPort).getOrElse(PortAnchor.GvPort.center))
     /** The groups of the edges of one main edge (getmainedge): `cls` has the
       * main edge first, which stands for its chain, then the edges that
       * class2 or map_path merged into that chain, by AGSEQ. edgecmp
@@ -1858,10 +1939,10 @@ object Spline:
         // ── flat edge (rt == rh): same-rank edge (rank=same / minlen=0) ─────
         // make_flat_edge gets a group of edges of one pair. Adjacent nodes
         // without ports: makeSimpleFlat (no labels) or makeSimpleFlatLabels.
-        // Non-adjacent nodes: an arch per unlabelled edge, or
-        // make_flat_labeled_edge for a labelled edge. Adjacent nodes with
-        // ports: the auxiliary graph (makeFlatAdjPorts). The port has no
-        // make_flat_bottom_edges.
+        // Non-adjacent nodes: a route above or below the rank for each
+        // unlabelled edge (makeFlatRoute), or make_flat_labeled_edge for a
+        // labelled edge. Adjacent nodes with ports: the auxiliary graph
+        // (makeFlatAdjPorts).
         val row      = orderByRank.getOrElse(rt, Vector.empty)
         // checkFlatAdjacent (flat.c:209): the endpoints count as ADJACENT
         // when every node strictly between them in the rank order is a
@@ -1898,34 +1979,14 @@ object Spline:
           // (make_flat_edge), also before the bottom-port test.
           flatDone ++= pair
           makeFlatAdjPorts(ln, rn, pair)
-        else if lineMode && !adjacent && !labelled then
-          // make_flat_edge (dotsplines.c:1599): EDGETYPE_LINE makes a
-          // straight spindle (makeSimpleFlat), not an arch. This test comes
-          // before the bottom-port test (make_flat_bottom_edges).
-          //
-          // The group (dotsplines.c:370): class2 merges all the flat edges
-          // of the pair into one main edge (merge_oneway, flat_rev). An
-          // edge with ports compares its own ports, an edge without ports
-          // compares the ports of the main edge (portcmp after MAKEFWDEDGE).
-          // edgecmp sorts by these ports and then by AGSEQ, and the group
-          // stops at a different label pointer.
-          def portsLR(k: Int) =
-            val ek = flatDedges(k)
-            if ek.tail == ln then (ek.tailPort, ek.headPort) else (ek.headPort, ek.tailPort)
-          val main =
-            pair.find(k => flatKept(flatDedges(k)) || !flatSameClust(ln, rn)).getOrElse(pair.head)
-          def cmpPorts(k: Int) = if hasPorts(flatDedges(k)) then portsLR(k) else portsLR(main)
-          val run = unlabelledRun(i, pair.filter(k => cmpPorts(k) == cmpPorts(i)))
-          flatDone ++= run
-          makeSimpleFlat(ln, rn, run)
-        else if !adjacent && !pairPorts && !labelled then
-          // ── non-adjacent flat edges (make_flat_edge): up-and-over arches ──
-          // They skip ≥1 node in the rank, so they cannot run straight. gv
-          // arches them over the nodes between, one widened channel per edge
-          // of the group.
-          val run = unlabelledRun(i, pair)
-          flatDone ++= run
-          makeFlatArch(ln, rn, run, rt)
+        else if !adjacent && !labelled then
+          // make_flat_edge: the edges skip one node or more of the rank, so
+          // they cannot run straight. EDGETYPE_LINE makes a straight spindle
+          // (makeSimpleFlat, dotsplines.c:1599). This test comes before the
+          // test for a bottom port.
+          val group = flatGroup(i, ln, rn, pair)
+          flatDone ++= group
+          if lineMode then makeSimpleFlat(ln, rn, group) else makeFlatRoute(ln, rn, group, rt)
         else if member && !labelled then
           () // the post-pass gives it the spline of its rep (no corpus)
         else if adjacent && !ports then
@@ -1933,8 +1994,6 @@ object Spline:
           // group. The port does not copy this, so the edge routes alone.
           if labelled then makeSimpleFlatLabels(ln, rn, Vector(i))
           else makeSimpleFlat(ln, rn, Vector(i))
-        else if !ports && !labelled then
-          makeFlatArch(ln, rn, Vector(i), rt) // a sibling has ports
         else if labelled then
           // ── labelled non-adjacent flat edge (make_flat_labeled_edge) ──────
           // The label already has a node: `flat_node` seated a vnode for it in
@@ -1959,8 +2018,8 @@ object Spline:
             val tGp = endPort(tn, tPort, XY(cx(hn), cy(hn)))
             val hGp = endPort(hn, hPort, XY(cx(tn), cy(tn)))
             val flatOe = Some((tn, hn))
-            val (tStart, tBoxes) = flatEnd(tn, tGp, isBegin = true,  flatOe)
-            val (hEnd,   hBoxes) = flatEnd(hn, hGp, isBegin = false, flatOe)
+            val (tStart, tBoxes) = flatEnd(tn, tGp, FlatVia.Above, None, flatOe)
+            val (hEnd,   hBoxes) = flatEnd(hn, hGp, FlatVia.Above, Some(tStart), flatOe)
             val lx = cx(lnName); val ly = cy(lnName)
             val (lhw, lht) = Coord.flatLabelDim(flatDedges(lnIdx), g) // ND_lw=ND_rw, ND_ht
             labelPos(origIdx) = XY(lx, ly)
@@ -2009,8 +2068,8 @@ object Spline:
               tailClip = tGp.side == 0 && tGp.clip,
               headClip = hGp.side == 0 && hGp.clip,
               reversedWork = e.tail != tn)
-        // else: an unlabelled ported flat edge between non-adjacent nodes,
-        // or with a record end, stays deferred (no corpus).
+        // else: an unlabelled edge with a port between adjacent nodes with a
+        // record end. gv routes nothing for it (PORT.md §0).
     }
 
     // edge_normalize (dotsplines.c:177): swap_spline reverses the bezier
@@ -2344,8 +2403,16 @@ object Spline:
     else if j0 <= i0 && i0 <= j1 then j1 - i0
     else i1 - j0
 
-  /** Channel outline polygon — `routesplines_` box→polygon walk (down-only). */
+  /** The outline polygon of the box channel (`routesplines_`,
+    * routespl.c:341). The walk accepts a path that goes up only, or up, to
+    * the side and down. gv turns a path that starts downwards upside down for
+    * the walk: a regular edge, or a flat edge below its rank. */
   private def buildPolygon(boxes: mutable.ArrayBuffer[Box]): Array[XY] =
+    if boxes.length > 1 && boxes(0).lly > boxes(1).lly then
+      outlineWalk(boxes.map(b => Box(b.llx, -b.ury, b.urx, -b.lly))).map(p => XY(p.x, -p.y))
+    else outlineWalk(boxes)
+
+  private def outlineWalk(boxes: mutable.ArrayBuffer[Box]): Array[XY] =
     val n   = boxes.length
     val pts = mutable.ArrayBuffer.empty[XY]
     def prevNext(bi: Int): (Int, Int) =
@@ -2399,7 +2466,8 @@ object Spline:
     funnelCore(gates.toArray, e)
 
   /** Same taut-string geodesic, but for a corridor that is NOT y-monotone
-    * (`make_flat_edge`'s up-and-over arch). gv routes both shapes through the
+    * (the up-and-over route of `make_flat_labeled_edge`; `make_flat_edge` uses
+    * `routeFlat`). gv routes both shapes through the
     * one general `Pshortestpath`; the monotone [[funnel]] can't, because it
     * pins each gate to `y = a.lly` and to a fixed "west = left" winding, which
     * both break once the path turns back down. Here each gate is the actual
@@ -2408,7 +2476,7 @@ object Spline:
     * boundary chains stay coherent through the U-turn. For a strictly
     * descending channel this reduces to [[funnel]]'s gates bit-for-bit (a
     * horizontal edge at `y = a.lly`, `_1 = smaller x`), so regular edges are
-    * untouched — but the flat branch below is the only caller. */
+    * untouched — but the labelled flat branch is the only caller. */
   private def funnelGeneral(boxes: mutable.ArrayBuffer[Box], s: XY, e: XY): Vector[XY] =
     val gates = mutable.ArrayBuffer.empty[(XY, XY)]
     gates += ((s, s))

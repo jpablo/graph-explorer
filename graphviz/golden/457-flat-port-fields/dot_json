@@ -1,0 +1,181 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 399 177",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "%1",
+      "rank": "same",
+      "_gvid": 0,
+      "nodes": [
+        2,3,4,5,6
+      ]
+    },
+    {
+      "name": "%21",
+      "rank": "same",
+      "_gvid": 1,
+      "nodes": [
+        7,8,9,10,11
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "t0",
+      "label": "\\N",
+      "shape": "ellipse"
+    },
+    {
+      "_gvid": 3,
+      "name": "t1",
+      "label": "\\N",
+      "shape": "ellipse"
+    },
+    {
+      "_gvid": 4,
+      "name": "t2",
+      "label": "\\N",
+      "shape": "ellipse"
+    },
+    {
+      "_gvid": 5,
+      "name": "t3",
+      "label": "\\N",
+      "shape": "ellipse"
+    },
+    {
+      "_gvid": 6,
+      "name": "t4",
+      "label": "\\N",
+      "shape": "ellipse"
+    },
+    {
+      "_gvid": 7,
+      "name": "a",
+      "label": "<i> a|{<p> x|<m> mid|<q> qq}|w",
+      "shape": "record"
+    },
+    {
+      "_gvid": 8,
+      "name": "c",
+      "label": "<i> c|{<p> x|<m> mid|<q> qq}|w",
+      "shape": "record"
+    },
+    {
+      "_gvid": 9,
+      "name": "e",
+      "label": "<table><tr><td port=\"i\">e<\/td><td port=\"p\">xx<\/td><\/tr><tr><td port=\"q\" colspan=\"2\">qqq<\/td><\/tr><\/table>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 10,
+      "name": "b",
+      "label": "\\N",
+      "shape": "ellipse"
+    },
+    {
+      "_gvid": 11,
+      "name": "d",
+      "label": "\\N",
+      "shape": "ellipse"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 2,
+      "head": 3
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 4
+    },
+    {
+      "_gvid": 4,
+      "tail": 4,
+      "head": 5
+    },
+    {
+      "_gvid": 6,
+      "tail": 5,
+      "head": 6
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 7
+    },
+    {
+      "_gvid": 3,
+      "tail": 3,
+      "head": 10
+    },
+    {
+      "_gvid": 5,
+      "tail": 4,
+      "head": 8
+    },
+    {
+      "_gvid": 7,
+      "tail": 5,
+      "head": 11
+    },
+    {
+      "_gvid": 8,
+      "tail": 6,
+      "head": 9
+    },
+    {
+      "_gvid": 9,
+      "tail": 7,
+      "head": 8,
+      "headport": "p",
+      "tailport": "p"
+    },
+    {
+      "_gvid": 10,
+      "tail": 7,
+      "head": 8,
+      "headport": "p",
+      "tailport": "p"
+    },
+    {
+      "_gvid": 11,
+      "tail": 7,
+      "head": 8,
+      "headport": "i",
+      "tailport": "m:c"
+    },
+    {
+      "_gvid": 12,
+      "tail": 7,
+      "head": 8,
+      "headport": "q",
+      "tailport": "q:s"
+    },
+    {
+      "_gvid": 13,
+      "tail": 8,
+      "head": 9,
+      "headport": "q",
+      "tailport": "q"
+    },
+    {
+      "_gvid": 14,
+      "tail": 9,
+      "head": 8,
+      "headport": "i",
+      "tailport": "p:n"
+    },
+    {
+      "_gvid": 15,
+      "tail": 9,
+      "head": 8,
+      "headport": "i:s",
+      "tailport": "q:s"
+    }
+  ]
+}

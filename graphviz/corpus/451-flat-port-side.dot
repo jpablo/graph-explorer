@@ -1,0 +1,12 @@
+// Flat arrows with side ports, and a node between the two nodes. A side port
+// keeps the route above the rank, but its end box starts at the port point.
+// A bottom port and a top port together also give the route above the rank.
+digraph G {
+  {rank=same a b c}
+  {rank=same d e f}
+  a -> b -> c
+  a:w -> c:e
+  b -> e
+  d -> e -> f
+  d:s -> f:n
+}

@@ -1,0 +1,9 @@
+// A flat arrow with a bottom port, and a node between its two nodes.
+// make_flat_bottom_edges routes it below the rank. The back arrow is
+// normalized: it goes from left to right for the route.
+digraph G {
+  {rank=same a b c}
+  a -> b -> c
+  c:s -> a
+  a -> d
+}

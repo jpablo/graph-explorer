@@ -654,16 +654,8 @@ enforce the deferral halves of it):
 - **Older gaps** (found 2026-11-09 by the probes of 204–222; no corpus case
   yet; the clean `3f78a5a5` has each of them). Item 1 (`rank=same` inside a
   cluster) is closed: see the §7 entry "207–222".
-  2. **An unlabelled flat edge with a port is not drawn**, when a node is
-     between its two nodes. The port can be at each side of the node. Of 200
-     random graphs with clusters and compass ports, 16 have such an arrow
-     (2026-12-29). Example: `subgraph cluster_0 { a; b } b -> c; d -> c;
-     a -> d; d -> a:s`. For
-     `a2:s -> b2:s [constraint=false]` on the bottom rank, with a node
-     between them, gv routes the edge below the rank
-     (`make_flat_bottom_edges`). The port has no svg path for it, and its bb
-     is 20pt too low. Spline.scala says "unlabelled ported flat edges stay
-     deferred".
+  2. ~~**An unlabelled flat edge with a port is not drawn**, when a node is
+     between its two nodes.~~ CLOSED: see the §7 entry "449–458".
   3. ~~**A cluster label band counts two times in the second
      `set_ycoords`.**~~ CLOSED: see the §7 entry "270–275".
   4. ~~**A flat edge in a cluster can give a mirror order.**~~ CLOSED: see
@@ -703,8 +695,8 @@ enforce the deferral halves of it):
       gives it the root edge defaults too), and the Offset of the auxiliary
       `translate_drawing` comes from the box without the splines (it
       cancels, but the last bit of a double can change). A non-adjacent
-      group that mixes ported and unported edges keeps the old one-edge
-      behaviour.
+      group that mixes ported and unported edges follows `edgecmp` since
+      452 (§7, "449–458").
   12. **A labelled member under an unlabelled rep.** When class2 merges a
       labelled non-adjacent flat edge into an unlabelled one,
       `make_flat_labeled_edge` follows `ED_to_virt` to the rep, finds no
@@ -749,10 +741,9 @@ enforce the deferral halves of it):
       head. The port routes the label channel as a spline. Example:
       `splines=line; t -> a [label=X]; {rank=same; a -> m -> b; a -> b
       [label=Y]; a -> b}`.
-  20. **A `splines=polyline` arch.** `make_flat_edge` calls
-      `routepolylines` for `EDGETYPE_PLINE`. `Spline.makeFlatArch` always
-      calls `proutespline`. Example: `splines=polyline; t -> a;
-      {rank=same; a -> m -> b; a -> b}`.
+  20. ~~**A `splines=polyline` arch.**~~ CLOSED (458): `Spline.routeFlat`
+      gives the shortest path itself in polyline mode. See the §7 entry
+      "449–458".
   21. **A self-loop label.** In gv, a self-loop label also sets
       `GD_has_labels & EDGE_LABEL`, so gv doubles the ranks and halves
       ranksep. `Rank.hasEdgeLabel` does not count self-loops. For
@@ -824,6 +815,23 @@ enforce the deferral halves of it):
       subgraph cluster_9 { k10n1 } r0 r0 -> k4n0; k10n1 -> k4n0; k5n0 ->
       r0; k5n1 -> k4n0 }`: the flat edge `r0 -> k4n0` ends at x = 178.62
       in gv and 178.63 in the port. Not chased.
+  The work on flat arrows with ports (2026-12-29, 449–458) found two more
+  gaps:
+  32. **`samehead` and `sametail` with merged edges.** `sameport`
+      (sameport.c:160) follows `ED_to_virt`, so the main edge also gets the
+      port, although it does not have the attribute. The port gives it only
+      to the edges with the attribute. Example: `{rank=same a b c d} a -> b
+      -> c -> d; c -> a; c:e -> a:n [sametail=z]; c:e -> a:n [sametail=z]`:
+      `c -> a` starts at x = 144 in gv and at 156.78 in the port. Also, the
+      svg title of such an edge has no port at the common end in gv
+      (`c:n->b`), and the port keeps it (`c:n->b:n`). Of 199 random graphs
+      with compass ports and these attributes, 39 differ.
+  33. **`%.5g` with an exponent.** C prints an exponent when the value is
+      less than 0.0001, or when it is 100000 or more. `Output.g5` never
+      prints one: `9.9509e-05` in gv is `0.000099509` in the port. A route
+      that touches the bottom of the drawing can have such a value. A related
+      case is in json0 with polyline: gv prints `3.5527e-15` for a zero that
+      it rounds in its own frame, and the port prints `0`. The svg agrees.
 
 ## 1. Goal & locked decisions
 
@@ -4009,9 +4017,9 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     | line, clusters and compass ports | 83 | 200 |
 
   - **Open**:
-    - 16 graphs of the set with clusters and compass ports. In each one, the
+    - ~~16 graphs of the set with clusters and compass ports. In each one, the
       port does not draw a flat arrow with a port that passes a node (§0,
-      older gap 2). The nodes of 9 of them agree.
+      older gap 2).~~ CLOSED: see the entry "449–458".
     - 3 graphs of the record set. The nodes agree, and the route of one or
       more arrows has an offset of about 1 pt at a rank border. The cause
       is not known. Example: `rankdir=LR; node [shape=record]; a [label="{<i>
@@ -4020,4 +4028,68 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     - `makeLineEdge` gives a labelled edge over more than one rank a route of
       seven points through the label. The port draws one straight line.
   Corpus 379/387. graphvizJVM 1614/1614, sharedJVM 1491/1491, viewer 1673/1673.
+- **2026-12-29 (449–458)** — **A flat arrow with a port, when a node is
+  between its two nodes** (§0, older gap 2). The port drew no line for it.
+  Each new file fails with the code before this change.
+  - **The way** (449–451): `make_flat_edge` (dotsplines.c:1562) reads the
+    sides of the ports of the first edge, before `beginpath` resolves them.
+    A bottom port goes below the rank (`make_flat_bottom_edges`), if the
+    other end has no top port. All other arrows go above the rank.
+    `Spline.makeFlatRoute` does the two ways, and `FlatVia` names them. It
+    replaces `makeFlatArch`, which did only the way above, without ports.
+  - **The ends** (449–451, 457): `flatEnd` now has the `sidemask = BOTTOM`
+    branches of `beginpath` and `endpath`. Three facts are easy to miss.
+    `makeregularend` uses `ht2` for the bottom, too. The vspace below the
+    rank uses `pht1` and `pht2`, which do not have the cluster margin
+    (`YInfo.pht`). The bottom branch of `endpath` reads `P->start.p`, and not
+    `P->end.p`. A center port of a record field keeps side 0, so its box
+    comes from `record_path`.
+  - **The group** (452): `edgecmp` compares the ports of an edge, or the
+    ports of the main edge if the edge has none. `Spline.flatGroup` is the
+    one rule for the usual mode and for line mode. `beginpath` and `endpath`
+    clear the clip flag only on the first edge of a group. Each other edge
+    clips with its own port.
+  - **453** is the cluster example of §0, and **454** has `rankdir=LR`.
+  - **455-flat-port-half-round**: `maximal_bbox` uses C `round()`, which
+    rounds a half away from zero. gv makes the layout around x = 0, so an x
+    can be negative, and `math.round` gave another value. `cRound` is now the
+    one definition.
+  - **456-flat-port-line**: `flat_rev` turns only the first wrong-way edge of
+    a pair, because class2 merges the others into it. The port turned each
+    of them, so `splines=line` changed the places of their ports.
+  - **458-flat-port-polyline**: `routepolylines` gives the shortest path
+    itself. The port made a spline (§0, item 20).
+  - **Checks**: random graphs against viz-js, in dot_json, json0 and svg. The
+    table gives the number of exact graphs. No graph got worse.
+
+    | Set | Graphs | Before | After |
+    |---|---|---|---|
+    | compass ports | 650 | 249 | 650 |
+    | compass ports, LR/RL/BT | 650 | 279 | 650 |
+    | compass ports, clusters | 350 | 338 | 350 |
+    | compass ports, clusters, LR | 350 | 334 | 349 |
+    | compass ports, node shapes and separations | 650 | 248 | 647 |
+    | compass ports, polyline | 650 | 206 | 649 |
+    | compass ports, line | 650 | 623 | 649 |
+    | HTML ports | 650 | 270 | 649 |
+    | record and HTML ports, ellipse between | 500 | 73 | 471 |
+    | no ports, polyline | 350 | 104 | 350 |
+
+    In all sets together, 12,968 arrows have no label and pass a node, and
+    12,961 of them agree (4,250 before). The other seven have the causes of
+    §0, items 32 and 33. The other graphs that differ have a regular arrow or
+    an adjacent arrow that differs.
+  - **Open**:
+    - §0, items 32 and 33.
+    - Labels. Of 198 random graphs with compass ports and labels, 27 differ
+      (128 before). Most of them have a labelled flat arrow with a port
+      between adjacent nodes.
+    - `ordering=out` with a flat arrow gives other node positions:
+      `ordering=out; t -> a; t -> b; t -> c; {rank=same a b c} a -> c`.
+    - A few regular arrows and adjacent flat arrows (8 of 6,600 graphs that
+      have no record, no label and no `samehead`). The code before this change
+      gives the same bytes for these arrows. Example: `rankdir=LR; subgraph cluster_0 { a; b }
+      c -> a:ne; b:se -> c:n; c:ne -> d:n` (`c -> a:ne` has another route).
+  Corpus 389/397. graphvizJVM 1644/1644, sharedJVM 1491/1491,
+  viewer 1673/1673.
 - _(append dated entries as milestones land)_
