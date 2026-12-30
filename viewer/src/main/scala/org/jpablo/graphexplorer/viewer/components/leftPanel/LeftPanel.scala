@@ -92,6 +92,9 @@ def LeftPanel(
     val shown = openRow.combineWithFn(names, diagram): (openRow, names, diagram) =>
       if openRow.id.contains(id) then openRow.title else names.getOrElse(id, diagram.name)
     li(
+      // No wrap, here and on the list: a flex column that wraps is as wide as its longest name. The row then goes past
+      // the edge of the panel, and `truncate` has nothing to cut.
+      cls := "flex-nowrap",
       a(
         cls := "flex items-center gap-2",
         // Not daisyUI's `menu-active`: that inverts the row to near-black, which
@@ -138,7 +141,7 @@ def LeftPanel(
         div(
           cls := "grow overflow-y-auto",
           ul(
-            cls := "menu menu-sm w-full",
+            cls := "menu menu-sm w-full flex-nowrap",
             // The split keys the rows by the diagram id. A row keeps its DOM node while its
             // diagram stays in the list. Each keystroke writes the index again (a new
             // lastModified), and before the split, each write made all the rows again.

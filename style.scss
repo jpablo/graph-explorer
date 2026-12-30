@@ -536,6 +536,25 @@ svg {
   @apply outline-0 border-1 border-base-300;
 }
 
+// A number field has no native arrows. WebKit (Safari and the macOS desktop window)
+// always shows them, and they touch the unit beside the number. Chromium keeps their
+// space, and shows them only under the pointer. The arrow keys still change the number.
+input[type="number"] {
+  appearance: textfield; // Firefox
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+// The heading of a dialog that takes the first focus (`autoFocus` in PreferencesDialog and
+// HelpDialog) is not a control, so it shows no focus frame.
+.modal-box h3:focus {
+  outline: none;
+}
+
 .horizontal-attribute-input {
   // no mt: the fieldset centers its cells now (the old top-alignment needed a nudge)
   @apply text-[.6rem] input-ghost p-0 ml-1 h-[1.25rem] w-6;
@@ -1535,6 +1554,13 @@ button.gx-crumb {
     }
 
     justify-content: center;
+
+    // The browser shows its focus frame also when the app gives the focus to the
+    // canvas after a click. The frame is only for the Tab key (CanvasContainer
+    // sets `gx-tab-navigation`).
+    &:focus:not(.gx-tab-navigation, .gx-drop-target) {
+      outline: none;
+    }
 
     // A drag of files, links or text over the canvas (CanvasContainer sets
     // `gx-drop-target`). A dashed outline inside the edge and a light tint of

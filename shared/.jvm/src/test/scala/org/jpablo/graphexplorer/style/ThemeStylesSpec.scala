@@ -8,8 +8,8 @@ import scala.io.Source
 /** Each theme of the theme menu has its CSS, and the style sheet of a theme changes only that theme.
   *
   * The name of a theme is in two places that no type connects: the list `daisyThemes` (ThemeSelect.scala) and the
-  * style sheets. A name with no CSS gives an app with no colors. The test page of the browser tests has no style sheet
-  * of the app, so this test reads the source files.
+  * style sheets. A name with no CSS gives an app with no colors. This test reads the source files. The browser tests
+  * measure the look with the compiled styles (`AppStyles` in the viewer tests).
   */
 class ThemeStylesSpec extends FunSuite:
 
@@ -64,7 +64,8 @@ class ThemeStylesSpec extends FunSuite:
     assertEquals(offered, styled)
 
   test("the app loads theme-islands.scss, and each of its rules applies only to the versions of islands"):
-    assert(read("main.js").contains("import './theme-islands.scss'"), "main.js does not load theme-islands.scss")
+    assert(read("main.js").contains("import './styles.js'"), "main.js does not load styles.js")
+    assert(read("styles.js").contains("import './theme-islands.scss'"), "styles.js does not load theme-islands.scss")
     // A mixin and a function have no effect until a rule uses them.
     val selectors =
       islandsCode.filter(_.matches("""^[^\s}$].*""")).filterNot(l => l.startsWith("@mixin ") || l.startsWith("@function "))

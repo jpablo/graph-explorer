@@ -223,35 +223,7 @@ def LibraryView(
     ,
     onUnmountCallback: _ =>
       Telemetry.log("home.unmount"),
-    div(
-      cls := "navbar bg-base-100",
-      div(
-        cls := "flex-1 flex items-center gap-2 ml-2",
-        img(src := "/favicon.svg", cls := "h-6 w-6"),
-        // The app's name, not a control: it carried `btn btn-ghost` and lit up on hover
-        // while having no href and no click handler — an affordance promising nothing.
-        span(cls := "text-xl font-semibold", "Graph Explorer")
-      ),
-      div(
-        cls := "flex-none mr-2 flex items-center gap-2",
-        // The detail toolbar's gear, mirrored here — same entries, same order.
-        // Previously this was two loose icons plus a theme select sitting in the
-        // bar, which is the arrangement the detail page had already abandoned
-        // ("one gear instead of five loose icons + a theme select", Toolbar):
-        // the theme was a page-level control here and a preference there, so the
-        // same setting lived in two unrelated places. Behind the gear on both.
-        Dropdown(
-          // The trigger is a bare glyph, so without this it announces as
-          // "button" — and the two controls it replaced here (info, source) both
-          // had names. Same label on the detail toolbar's gear.
-          title = aria.label := "Settings",
-          options = gearMenu,
-          onClickHandler = _ --> (action => action()),
-          icon = i(cls := "bi bi-gear"),
-          menuCls = "w-56"
-        ).amend(cls := "dropdown-end")
-      )
-    ),
+    libraryNavbar(gearMenu),
     AboutDialog(aboutDialogOpen),
     // The question before a removal of a diagram or a board.
     ConfirmDialog(),
@@ -269,6 +241,38 @@ def LibraryView(
       canvasPattern = canvasPatternVar
     ),
     libraryBody(graphviz, router, routerCmds, viewerSettings)
+  )
+
+/** The title bar of the home page: the name of the app, and the settings menu. */
+private[library] def libraryNavbar(gearMenu: Signal[Seq[MenuEntry[() => Unit]]]): HtmlElement =
+  div(
+    cls := "navbar bg-base-100",
+    div(
+      cls := "flex-1 flex items-center gap-2 ml-2",
+      img(src := "/favicon.svg", cls := "h-6 w-6"),
+      // The app's name, not a control: it carried `btn btn-ghost` and lit up on hover
+      // while having no href and no click handler — an affordance promising nothing.
+      span(cls := "text-xl font-semibold", "Graph Explorer")
+    ),
+    div(
+      cls := "flex-none mr-2 flex items-center gap-2",
+      // The detail toolbar's gear, mirrored here — same entries, same order.
+      // Previously this was two loose icons plus a theme select sitting in the
+      // bar, which is the arrangement the detail page had already abandoned
+      // ("one gear instead of five loose icons + a theme select", Toolbar):
+      // the theme was a page-level control here and a preference there, so the
+      // same setting lived in two unrelated places. Behind the gear on both.
+      Dropdown(
+        // The trigger is a bare glyph, so without this it announces as
+        // "button" — and the two controls it replaced here (info, source) both
+        // had names. Same label on the detail toolbar's gear.
+        title = aria.label := "Settings",
+        options = gearMenu,
+        onClickHandler = _ --> (action => action()),
+        icon = i(cls := "bi bi-gear"),
+        menuCls = "w-56"
+      ).amend(cls := "dropdown-end")
+    )
   )
 
 /** The part of the home page under the top navbar: the notice, the tab strip,

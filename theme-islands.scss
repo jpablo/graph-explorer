@@ -1133,6 +1133,10 @@
   font-size: 13px;
 
   > .navbar {
+    // The settings menu opens over the list. The bar of the list stays at its top with a
+    // z-index of 5 (see below), so this bar and its menu are one layer above it.
+    position: relative;
+    z-index: 6;
     flex: none;
     min-height: 44px;
     padding: 0 12px 0 16px;
@@ -1698,11 +1702,6 @@
     font-size: 15px;
     font-weight: 600;
     line-height: 1.35;
-
-    // The heading of Preferences has the first focus, and it is not a control.
-    &:focus {
-      outline: none;
-    }
   }
 
   p {

@@ -61,11 +61,7 @@
  * "ink on paper" nodes are the deferred half of this direction. */
 @plugin "daisyui/theme" {
     name: "drafting";
-    /* The app's default theme: what an install with nothing stored lands on, and
-     * what an unrecognized stored theme falls back to (ThemeSelect.defaultTheme,
-     * index.html's data-theme seed). Marked here too so the CSS default matches,
-     * rather than daisyUI falling back to `light` if data-theme were ever absent. */
-    default: true;
+    default: false;
     prefersdark: false;
     color-scheme: light;
     --color-base-100: #f7f8f6;
@@ -143,7 +139,11 @@
  * theme-islands.scss. The dark version is below it. */
 @plugin "daisyui/theme" {
     name: "islands";
-    default: false;
+    /* The default theme of the app: with no stored theme, and with a stored theme that
+     * the app no longer has (ThemeSelect.defaultTheme). index.html names no theme, so
+     * this mark gives the colors of the first paint. On a dark system, the mark
+     * `prefersdark` of islands-dark gives them. */
+    default: true;
     prefersdark: false;
     color-scheme: light;
     --color-base-100: #ffffff;
@@ -184,7 +184,7 @@
 @plugin "daisyui/theme" {
     name: "islands-dark";
     default: false;
-    prefersdark: false;
+    prefersdark: true;
     color-scheme: dark;
     --color-base-100: #1b1e23;
     --color-base-200: #2a2e34;

@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat, DiagramLanguageInfo, DiagramRenderInputs, RenderState, Renderer}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{Graphviz, SvgWithPositions}
-import org.jpablo.graphexplorer.viewer.components.{CanvasPattern, resolveTheme}
+import org.jpablo.graphexplorer.viewer.components.{CanvasPattern, SystemScheme, resolveTheme}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElementStrategy
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.{RankGuides, SvgCanvas, XRayGuides}
 import org.jpablo.graphexplorer.viewer.formats.dot.TextUtils
@@ -1064,7 +1064,7 @@ case class ViewerState(
   lazy val currentTheme: Var[Option[String]] = Var(storedTheme)
 
   currentTheme.signal.foreach: themeName =>
-    setTheme(resolveTheme(themeName))
+    setTheme(resolveTheme(themeName, SystemScheme.isDark.now()))
 
   // The canvas pattern goes on the document element, as the theme does. The
   // rules of style.scss for the attribute replace the pattern of the theme.
