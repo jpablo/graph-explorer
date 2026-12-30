@@ -1,0 +1,13 @@
+// flat_rev turns an edge that goes to the left. It merges c -> a into a -> c,
+// so a -> c gets the port too. d -> b has no opposite edge.
+digraph G {
+  {rank=same a b c d}
+  a -> b -> c -> d
+  a:n -> c:n
+  c -> a
+  c -> a [sametail=z]
+  c -> e [sametail=z]
+  d -> b
+  d -> b [samehead=y]
+  e -> b [samehead=y]
+}

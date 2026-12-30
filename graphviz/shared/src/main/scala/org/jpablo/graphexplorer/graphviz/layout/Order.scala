@@ -132,6 +132,11 @@ object Order:
   ) derives CanEqual:
     /** [[fastRep]] with the identity default. */
     def fastRepOf(d: Int): Int = if d >= 0 && d < fastRep.length then fastRep(d) else d
+    /** The main edge of the chain that `ED_to_virt` gives for the regular
+      * dedge d: the rep of its class2 multi-edge class, then the maker of the
+      * fast edge of that rep (with clusters, `map_path` puts the one-rank edges
+      * of one pair of live ends into one fast edge). */
+    def chainOf(d: Int): Int = fastRepOf(mergedInto.lift(d).getOrElse(d))
     /** rank index → real-node ids (Strings), preserving left-to-right order. */
     def realOrder: Map[Int, Vector[String]] =
       order.view.mapValues(_.collect { case LayoutNode.Real(id) => id }).toMap

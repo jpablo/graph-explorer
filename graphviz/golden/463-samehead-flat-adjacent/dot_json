@@ -1,0 +1,214 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 650 122",
+  "_subgraph_cnt": 3,
+  "objects": [
+    {
+      "name": "%1",
+      "rank": "same",
+      "_gvid": 0,
+      "nodes": [
+        3,4,5,6
+      ]
+    },
+    {
+      "name": "%19",
+      "rank": "same",
+      "_gvid": 1,
+      "nodes": [
+        8,9
+      ]
+    },
+    {
+      "name": "%27",
+      "rank": "same",
+      "_gvid": 2,
+      "nodes": [
+        10,11,12,13
+      ]
+    },
+    {
+      "_gvid": 3,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "e",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "p",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "q",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "r",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "s",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "t",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 13,
+      "name": "u",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 3,
+      "head": 4,
+      "label": ""
+    },
+    {
+      "_gvid": 1,
+      "tail": 3,
+      "head": 4,
+      "label": "",
+      "samehead": "z"
+    },
+    {
+      "_gvid": 7,
+      "tail": 7,
+      "head": 4,
+      "label": "",
+      "samehead": "z"
+    },
+    {
+      "_gvid": 2,
+      "tail": 4,
+      "head": 5,
+      "label": ""
+    },
+    {
+      "_gvid": 3,
+      "tail": 5,
+      "head": 4,
+      "label": "",
+      "sametail": "y"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 4,
+      "label": "",
+      "sametail": "y"
+    },
+    {
+      "_gvid": 5,
+      "tail": 5,
+      "head": 6,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 6,
+      "tail": 5,
+      "head": 6,
+      "label": "two",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 10,
+      "tail": 9,
+      "head": 8,
+      "label": "one"
+    },
+    {
+      "_gvid": 8,
+      "tail": 8,
+      "head": 9,
+      "label": "",
+      "samehead": "v",
+      "sametail": "v"
+    },
+    {
+      "_gvid": 9,
+      "tail": 8,
+      "head": 9,
+      "label": "",
+      "samehead": "v",
+      "sametail": "v"
+    },
+    {
+      "_gvid": 11,
+      "tail": 10,
+      "head": 11,
+      "label": ""
+    },
+    {
+      "_gvid": 12,
+      "tail": 11,
+      "head": 12,
+      "label": ""
+    },
+    {
+      "_gvid": 16,
+      "tail": 12,
+      "head": 13,
+      "label": ""
+    },
+    {
+      "_gvid": 14,
+      "tail": 12,
+      "head": 10,
+      "label": "",
+      "samehead": "z",
+      "sametail": "z"
+    },
+    {
+      "_gvid": 13,
+      "tail": 11,
+      "head": 12,
+      "label": "",
+      "samehead": "z"
+    },
+    {
+      "_gvid": 17,
+      "tail": 13,
+      "head": 12,
+      "label": "",
+      "samehead": "z"
+    },
+    {
+      "_gvid": 15,
+      "tail": 12,
+      "head": 11,
+      "label": "",
+      "samehead": "z",
+      "sametail": "z"
+    }
+  ]
+}

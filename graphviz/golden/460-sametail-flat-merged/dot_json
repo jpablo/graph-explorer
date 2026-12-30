@@ -1,0 +1,116 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 414 82",
+  "ranksep": "0.7",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "%1",
+      "rank": "same",
+      "ranksep": "0.7",
+      "_gvid": 0,
+      "nodes": [
+        2,3
+      ]
+    },
+    {
+      "name": "%9",
+      "rank": "same",
+      "ranksep": "0.7",
+      "_gvid": 1,
+      "nodes": [
+        4,5,6,7
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "x",
+      "label": "\\N",
+      "shape": "hexagon"
+    },
+    {
+      "_gvid": 3,
+      "name": "y",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "d",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 2,
+      "head": 3
+    },
+    {
+      "_gvid": 1,
+      "tail": 3,
+      "head": 2,
+      "headport": "s",
+      "samehead": "z"
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 2,
+      "headport": "s",
+      "samehead": "z"
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 5
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6
+    },
+    {
+      "_gvid": 8,
+      "tail": 6,
+      "head": 7
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 4
+    },
+    {
+      "_gvid": 6,
+      "tail": 6,
+      "head": 4,
+      "headport": "n",
+      "sametail": "z",
+      "tailport": "e"
+    },
+    {
+      "_gvid": 7,
+      "tail": 6,
+      "head": 4,
+      "headport": "n",
+      "sametail": "z",
+      "tailport": "e"
+    }
+  ]
+}
