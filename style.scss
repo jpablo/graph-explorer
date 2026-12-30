@@ -135,12 +135,6 @@ html.resizing-h, html.resizing-h * {
   user-select: none !important;
 }
 
-// The divider between the Elements list and the inspector (ElementsMode).
-html.resizing-v, html.resizing-v * {
-  cursor: row-resize !important;
-  user-select: none !important;
-}
-
 label[for ^= show-ns-kind-] {
   padding: 0 0 2px;
 }
@@ -655,10 +649,10 @@ input[type="number"] {
   @apply mx-2 pb-3 flex flex-col gap-3;
 }
 
-// ── The Source mode, and the inspector (design D5) ──────────────────────────
-// The editor fills the Source mode. The inspector is in the Elements mode, under
-// the Elements list (M.19): the path of the focus, the identity of the focus, and
-// its attribute rows. It scrolls on its own.
+// ── The Source section, and the inspector (design D5) ───────────────────────
+// The editor fills the Source section. The inspector fills its own section (M.20):
+// the path of the focus, the identity of the focus, and its attribute rows. It
+// scrolls on its own.
 #source-tab .gx-source-editor {
   flex: 1 1 0;
   min-height: 6rem;
@@ -1320,9 +1314,9 @@ button.gx-crumb {
   }
 }
 
-// The zoom bar and the legend button are on one line, so they have one height.
-// Without this rule, the select of the zoom bar makes it 1.3px higher.
-#zoom-toolbar, .gx-legend-bar {
+// The bars of the canvas and the legend button are on one line, so they have one height.
+// Without this rule, the select of the renderer makes its bar 1.3px higher.
+#zoom-toolbar, #create-toolbar, #render-toolbar, .gx-legend-bar {
   min-height: 2.5rem;
 }
 
@@ -1371,13 +1365,44 @@ button.gx-crumb {
     }
   }
 
+  // The title gets all the room that the controls at the right leave. A long title ends with
+  // an ellipsis, and the word Library and the controls keep their widths. The text clips on
+  // one axis only, so the underline of the pointer stays visible.
+  #toolbar {
+    .navbar-start {
+      @apply w-auto flex-1 min-w-0;
+    }
+
+    .navbar-end {
+      @apply w-auto flex-none;
+    }
+
+    .breadcrumbs {
+      @apply min-w-0;
+
+      li {
+        @apply flex-none;
+      }
+
+      li:last-child {
+        @apply flex-initial min-w-0;
+
+        > span {
+          @apply block min-w-0;
+          overflow-x: clip;
+          text-overflow: ellipsis;
+        }
+      }
+    }
+  }
+
   // Toolbar menus must beat the context strip: #selection-toolbar is a z-20
   // OVERLAY on the canvas, and the navbar is not a stacking context, so an
   // unraised dropdown painted UNDER the strip — only the menu's tail showed
   // below the bar. Scoped to #toolbar on purpose: the strip's own dropdowns
   // live inside its stacking context and need nothing. Also outranks the
   // command palette's inline z-1 (id+class beats a bare utility).
-  #toolbar .dropdown-content {
+  #toolbar .dropdown-content, .gx-canvas-bars .dropdown-content {
     @apply z-30;
   }
 
@@ -1485,8 +1510,95 @@ button.gx-crumb {
     @apply flex items-center gap-0.5 rounded-lg bg-base-200/60 p-0.5;
   }
 
-  #zoom-toolbar {
-    @apply bottom-2 left-2/4 -translate-x-2/4;
+  // The bars at the bottom of the canvas (CanvasBars): the zoom at the left, the actions at
+  // the center, the renderer at the right. The two outer boxes have equal widths, so the
+  // center bar is at the center of the canvas. The rows take no pointer events, because
+  // their empty parts cover the canvas.
+  .gx-canvas-bars {
+    @apply absolute inset-x-2 bottom-2 z-20 pointer-events-none print:hidden;
+
+    .floating-toolbar {
+      @apply static gap-1 pointer-events-auto;
+    }
+  }
+
+  .gx-canvas-bars-row {
+    @apply flex flex-wrap-reverse items-end gap-2;
+  }
+
+  .gx-bar-start, .gx-bar-end {
+    @apply flex flex-1;
+  }
+
+  .gx-bar-end {
+    @apply justify-end;
+  }
+
+  // The button of the legend is at the same line, in the corner. Its text does not change,
+  // so its room has a fixed width.
+  .gx-stage:has(.gx-notation-legend) .gx-bar-end {
+    padding-right: 6.1rem;
+  }
+
+  // The actions have a line of their own, above the two other bars, when the canvas is
+  // narrow, and in 3D, where the bar at the right is long.
+  .gx-stage {
+    container-type: inline-size;
+  }
+
+  @mixin actions-on-top {
+    .gx-bar-center {
+      @apply order-1 basis-full flex justify-center;
+    }
+  }
+
+  .gx-canvas-bars:has(#projection3d-select) {
+    @include actions-on-top;
+  }
+
+  @container (max-width: 49rem) {
+    @include actions-on-top;
+
+    // The card of the legend is above that line. Its button stays in the corner.
+    .gx-notation-legend .gx-legend-card {
+      margin-bottom: 3rem;
+    }
+  }
+
+  // A very narrow canvas: the renderer has a line of its own too, so there are three lines.
+  @container (max-width: 32.5rem) {
+    .gx-notation-legend .gx-legend-card {
+      margin-bottom: 6rem;
+    }
+  }
+
+  // The canvas between two open panels in a small window: the bar of the actions gives up the
+  // arrows of its menus, so its words stay on one line.
+  @container (max-width: 20rem) {
+    #create-toolbar .bi-chevron-down {
+      @apply hidden;
+    }
+  }
+
+  // The words at the top of a side panel, and the actions of the panel at the right.
+  .gx-panel-head {
+    @apply flex-none flex items-center justify-between gap-2 h-9 px-2 border-b border-base-300;
+  }
+
+  .gx-segment {
+    @apply flex items-center gap-0.5;
+  }
+
+  .gx-segment-item {
+    @apply h-6 px-2 text-sm cursor-pointer rounded-field text-base-content/60;
+
+    &:hover {
+      @apply text-base-content;
+    }
+
+    &.active {
+      @apply bg-base-200 font-semibold text-base-content;
+    }
   }
 
   #view-only-chip {
@@ -1519,11 +1631,228 @@ button.gx-crumb {
   }
 
   #left-panel {
-    @apply z-10 h-full flex flex-col overflow-hidden print:hidden transition-all duration-200;
-    //order: -1;
-    width: var(--left-panel-width, 16rem);
+    @apply z-10 h-full flex flex-col print:hidden;
+    // `clip` and not `hidden`: a hidden tooltip is wider than the panel, and a click on a row
+    // then scrolled the panel to the side.
+    overflow: clip;
+    width: var(--left-panel-width, 17rem);
     flex-shrink: 0;
     border-right-width: var(--left-panel-border-width, 0px);
+    transition: width 200ms, opacity 200ms, visibility 200ms;
+
+    // The panel is visible at the start of the open, so a control in it can take the
+    // focus at once. "Find elements" puts the focus in the filter of the list.
+    &.visible {
+      transition: width 200ms, opacity 200ms, visibility 0s;
+    }
+
+    // The content keeps its width while the panel opens and closes.
+    > .header-section {
+      width: 17rem;
+    }
+
+    // The filter row is the first row: the list has no title.
+    #elements-list {
+      @apply m-2 min-h-0;
+
+      .el-tools {
+        @apply pb-1.5;
+      }
+
+      // While no kind is active, the four words share the width of the panel, so the last
+      // word is not cut. With an active kind, daisyUI hides the other words.
+      .filter:not(:has([type="radio"]:checked)) {
+        @apply w-full;
+
+        [type="radio"] {
+          @apply flex-auto px-1;
+        }
+      }
+
+      .el-contents {
+        @apply min-h-0;
+      }
+
+      .el-layout-header {
+        @apply flex flex-none items-center justify-between gap-2 flex-wrap px-1.5 py-1.5;
+        font-size: 0.8rem;
+      }
+
+      .el-alignment-label {
+        @apply truncate min-w-0 flex-1;
+      }
+
+      .el-alignment-detail {
+        @apply ml-3 pl-2 py-1.5 mb-1 border-l border-base-300 flex flex-col gap-1.5;
+      }
+
+      .el-alignment-members {
+        @apply flex flex-wrap gap-1;
+      }
+
+      .el-alignment-member {
+        @apply flex items-center min-w-0 max-w-full rounded-sm border border-base-300 text-xs;
+      }
+
+      .el-alignment-name {
+        @apply truncate px-1.5 cursor-pointer hover:text-primary;
+      }
+
+      // The scroll CONTENT: as wide as the widest row (so the list scrolls to
+      // reveal it), never narrower than the viewport (so rows fill it).
+      .el-rows {
+        width: max-content;
+        min-width: 100%;
+      }
+
+      // One row shape for everything listable: node, arrow, group head, section
+      // head. Anatomy: [swatch|kind] label [id-tag] ................ [eye]
+      .el-row {
+        @apply flex items-center gap-1.5 px-1.5 rounded-sm cursor-pointer select-none relative;
+        min-height: 1.6rem;
+        font-size: 0.8rem;
+        // Full width of .el-rows — which is the WIDEST row — so every row's
+        // hover/selection background spans the scrolled area, and short rows
+        // do not end mid-scroll.
+        width: 100%;
+        // An explicit surface, so the sticky eye below can inherit it and mask
+        // the text sliding under it. base-100 is what the panel already paints,
+        // so nothing looks different.
+        background-color: var(--color-base-100);
+
+        &:hover {
+          @apply bg-base-200;
+        }
+
+        .el-label {
+          // NOT truncated: the row grows and the list scrolls sideways instead,
+          // the way a file tree does. Truncation here hid the end of every
+          // fully-qualified name with no way to reveal it.
+          @apply whitespace-nowrap;
+        }
+
+        .el-id {
+          @apply font-mono opacity-50;
+          font-size: 10px;
+        }
+
+        .el-kind {
+          @apply opacity-50 shrink-0;
+          font-size: 11px;
+        }
+
+        // The node's canvas fill, travelling into the list — as a glyph in the
+        // same slot the arrow rows use, so it reads as a pictogram rather than
+        // a checkbox. Outline = no fill attribute; solid+colored = the fill.
+        .el-swatch {
+          @apply shrink-0;
+          font-size: 11px;
+
+          // The no-fill outline: smaller and quieter than the colored chip, so
+          // it reads as a faint pictogram — any bigger and a square outline
+          // starts to look like a checkbox again.
+          i.bi-square {
+            font-size: 8px;
+            opacity: 0.35;
+          }
+        }
+
+        // Hover reveals the eye; a hidden row pins it (struck) — visibility is
+        // now an explicit control, not a font weight.
+        .el-eye {
+          @apply ml-auto shrink-0 px-0.5 opacity-0;
+          // Pinned to the visible right edge while the row scrolls under it:
+          // hide/show is a primary action and must not scroll out of reach on a
+          // long name. `inherit` takes the row's current surface (base-100,
+          // hover, selection) so the name passes behind it, not through it.
+          position: sticky;
+          right: 0;
+          background-color: inherit;
+        }
+        &:hover .el-eye, &.el-hidden .el-eye {
+          @apply opacity-60;
+        }
+        .el-eye:hover {
+          @apply opacity-100 text-primary;
+        }
+
+        // Fold state, on group rows only. Same rules as the eye — quiet, sticky
+        // so it stays reachable while a long name scrolls under it — parked one
+        // glyph-width left of it. `ml-auto` here rather than on the eye: the
+        // FIRST auto margin eats the free space, so with both present the two
+        // controls end up adjacent at the right edge.
+        .el-collapse {
+          @apply ml-auto shrink-0 px-0.5 opacity-0;
+          position: sticky;
+          right: 1.1rem;
+          background-color: inherit;
+        }
+        &:hover .el-collapse {
+          @apply opacity-60;
+        }
+        // The exception that makes this a MARKER and not just a button: a folded
+        // group keeps its control lit and tinted, so it is findable in a long
+        // list without hovering every row — the same trick the struck eye plays
+        // for a hidden row.
+        .el-collapse.el-is-collapsed, .el-collapse:hover {
+          @apply opacity-100 text-primary;
+        }
+
+        &.el-hidden {
+          .el-swatch, .el-label, .el-id, .el-kind {
+            @apply opacity-40;
+          }
+        }
+
+        // Selection mirrors the canvas language: accent bar + wash, not a grey box.
+        &.el-selected {
+          background-color: var(--gx-mark-soft);
+
+          &::before {
+            content: "";
+            @apply absolute left-0 rounded-full;
+            top: 0.3rem;
+            bottom: 0.3rem;
+            width: 2.5px;
+            background-color: var(--gx-select);
+          }
+        }
+      }
+
+      .el-nested {
+        @apply ml-4;
+      }
+
+      .el-section {
+        @apply font-semibold sticky top-0 z-10 bg-base-100;
+      }
+
+      .el-chevron i {
+        @apply inline-block transition-transform motion-reduce:transition-none;
+      }
+      .el-section.el-closed .el-chevron i,
+      .el-group:not([open]) > summary .el-chevron i {
+        transform: rotate(-90deg);
+      }
+
+      .el-group > summary {
+        list-style: none;
+        &::-webkit-details-marker {
+          display: none;
+        }
+      }
+      .el-group > div {
+        @apply ml-3;
+      }
+
+      .el-footer {
+        @apply pt-1.5 mt-1 border-t border-base-300 text-xs;
+
+        .el-select-shown {
+          @apply cursor-pointer font-semibold text-primary;
+        }
+      }
+    }
   }
 
   #selection-panel {
@@ -1544,7 +1873,9 @@ button.gx-crumb {
   }
 
   #canvas-container {
-    @apply p-1 grow overflow-hidden flex;
+    // min-w-0: the canvas of the 3D scene has a width in px. Without it, the box keeps that
+    // width when a panel opens, and the scene goes under the panel.
+    @apply p-1 grow min-w-0 overflow-hidden flex;
     // The paper is larger than the container. With `clip`, the container
     // cannot scroll to the parts of the paper outside its box. A browser with
     // no `clip` uses `hidden`.
@@ -2116,232 +2447,6 @@ button.gx-crumb {
       // column refused to shrink, and the rows painted past the border instead of
       // scrolling.
       @apply flex flex-col h-full flex-grow min-h-0;
-    }
-
-    // The Elements mode (M.19): the list on top, the divider, and the inspector
-    // under it. The list gets its share of the height (`--elements-list-share`,
-    // set by the divider), and the inspector gets the rest.
-    #elements-mode > #elements-list {
-      flex: 0 0 var(--elements-list-share, 45%);
-    }
-
-    #elements-mode > #inspector {
-      flex: 1 1 0;
-      min-height: 0;
-      border-top: none;
-    }
-
-    .elements-divider {
-      @apply flex-none relative cursor-row-resize bg-base-300 outline-none;
-      height: 1px;
-
-      // The grab area is taller than the line that it shows.
-      &::before {
-        content: "";
-        @apply absolute inset-x-0;
-        top: -3px;
-        bottom: -3px;
-      }
-
-      &:hover,
-      &:focus-visible,
-      &.dragging {
-        @apply bg-primary/60;
-        height: 3px;
-      }
-    }
-
-    // The filter row is the first row: the list has no title.
-    #elements-list {
-      @apply m-2 min-h-0;
-
-      .el-tools {
-        @apply pb-1.5;
-      }
-
-      .el-contents {
-        @apply min-h-0;
-      }
-
-      .el-layout-header {
-        @apply flex flex-none items-center justify-between gap-2 flex-wrap px-1.5 py-1.5;
-        font-size: 0.8rem;
-      }
-
-      .el-alignment-label {
-        @apply truncate min-w-0 flex-1;
-      }
-
-      .el-alignment-detail {
-        @apply ml-3 pl-2 py-1.5 mb-1 border-l border-base-300 flex flex-col gap-1.5;
-      }
-
-      .el-alignment-members {
-        @apply flex flex-wrap gap-1;
-      }
-
-      .el-alignment-member {
-        @apply flex items-center min-w-0 max-w-full rounded-sm border border-base-300 text-xs;
-      }
-
-      .el-alignment-name {
-        @apply truncate px-1.5 cursor-pointer hover:text-primary;
-      }
-
-      // The scroll CONTENT: as wide as the widest row (so the list scrolls to
-      // reveal it), never narrower than the viewport (so rows fill it).
-      .el-rows {
-        width: max-content;
-        min-width: 100%;
-      }
-
-      // One row shape for everything listable: node, arrow, group head, section
-      // head. Anatomy: [swatch|kind] label [id-tag] ................ [eye]
-      .el-row {
-        @apply flex items-center gap-1.5 px-1.5 rounded-sm cursor-pointer select-none relative;
-        min-height: 1.6rem;
-        font-size: 0.8rem;
-        // Full width of .el-rows — which is the WIDEST row — so every row's
-        // hover/selection background spans the scrolled area, and short rows
-        // do not end mid-scroll.
-        width: 100%;
-        // An explicit surface, so the sticky eye below can inherit it and mask
-        // the text sliding under it. base-100 is what the panel already paints,
-        // so nothing looks different.
-        background-color: var(--color-base-100);
-
-        &:hover {
-          @apply bg-base-200;
-        }
-
-        .el-label {
-          // NOT truncated: the row grows and the list scrolls sideways instead,
-          // the way a file tree does. Truncation here hid the end of every
-          // fully-qualified name with no way to reveal it.
-          @apply whitespace-nowrap;
-        }
-
-        .el-id {
-          @apply font-mono opacity-50;
-          font-size: 10px;
-        }
-
-        .el-kind {
-          @apply opacity-50 shrink-0;
-          font-size: 11px;
-        }
-
-        // The node's canvas fill, travelling into the list — as a glyph in the
-        // same slot the arrow rows use, so it reads as a pictogram rather than
-        // a checkbox. Outline = no fill attribute; solid+colored = the fill.
-        .el-swatch {
-          @apply shrink-0;
-          font-size: 11px;
-
-          // The no-fill outline: smaller and quieter than the colored chip, so
-          // it reads as a faint pictogram — any bigger and a square outline
-          // starts to look like a checkbox again.
-          i.bi-square {
-            font-size: 8px;
-            opacity: 0.35;
-          }
-        }
-
-        // Hover reveals the eye; a hidden row pins it (struck) — visibility is
-        // now an explicit control, not a font weight.
-        .el-eye {
-          @apply ml-auto shrink-0 px-0.5 opacity-0;
-          // Pinned to the visible right edge while the row scrolls under it:
-          // hide/show is a primary action and must not scroll out of reach on a
-          // long name. `inherit` takes the row's current surface (base-100,
-          // hover, selection) so the name passes behind it, not through it.
-          position: sticky;
-          right: 0;
-          background-color: inherit;
-        }
-        &:hover .el-eye, &.el-hidden .el-eye {
-          @apply opacity-60;
-        }
-        .el-eye:hover {
-          @apply opacity-100 text-primary;
-        }
-
-        // Fold state, on group rows only. Same rules as the eye — quiet, sticky
-        // so it stays reachable while a long name scrolls under it — parked one
-        // glyph-width left of it. `ml-auto` here rather than on the eye: the
-        // FIRST auto margin eats the free space, so with both present the two
-        // controls end up adjacent at the right edge.
-        .el-collapse {
-          @apply ml-auto shrink-0 px-0.5 opacity-0;
-          position: sticky;
-          right: 1.1rem;
-          background-color: inherit;
-        }
-        &:hover .el-collapse {
-          @apply opacity-60;
-        }
-        // The exception that makes this a MARKER and not just a button: a folded
-        // group keeps its control lit and tinted, so it is findable in a long
-        // list without hovering every row — the same trick the struck eye plays
-        // for a hidden row.
-        .el-collapse.el-is-collapsed, .el-collapse:hover {
-          @apply opacity-100 text-primary;
-        }
-
-        &.el-hidden {
-          .el-swatch, .el-label, .el-id, .el-kind {
-            @apply opacity-40;
-          }
-        }
-
-        // Selection mirrors the canvas language: accent bar + wash, not a grey box.
-        &.el-selected {
-          background-color: var(--gx-mark-soft);
-
-          &::before {
-            content: "";
-            @apply absolute left-0 rounded-full;
-            top: 0.3rem;
-            bottom: 0.3rem;
-            width: 2.5px;
-            background-color: var(--gx-select);
-          }
-        }
-      }
-
-      .el-nested {
-        @apply ml-4;
-      }
-
-      .el-section {
-        @apply font-semibold sticky top-0 z-10 bg-base-100;
-      }
-
-      .el-chevron i {
-        @apply inline-block transition-transform motion-reduce:transition-none;
-      }
-      .el-section.el-closed .el-chevron i,
-      .el-group:not([open]) > summary .el-chevron i {
-        transform: rotate(-90deg);
-      }
-
-      .el-group > summary {
-        list-style: none;
-        &::-webkit-details-marker {
-          display: none;
-        }
-      }
-      .el-group > div {
-        @apply ml-3;
-      }
-
-      .el-footer {
-        @apply pt-1.5 mt-1 border-t border-base-300 text-xs;
-
-        .el-select-shown {
-          @apply cursor-pointer font-semibold text-primary;
-        }
-      }
     }
 
     #nodes-source {

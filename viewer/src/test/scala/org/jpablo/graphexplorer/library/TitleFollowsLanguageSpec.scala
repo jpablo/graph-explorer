@@ -1,14 +1,14 @@
 package org.jpablo.graphexplorer.library
 
 import com.raquo.airstream.ownership.ManualOwner
-import com.raquo.laminar.api.L.{render, Signal, Val, Var}
+import com.raquo.laminar.api.L.{emptyMod, render, Signal, Val, Var}
 import munit.FunSuite
 import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
 import org.jpablo.graphexplorer.viewer.components.RouterCommands
 import org.jpablo.graphexplorer.viewer.components.leftPanel.LeftPanel
 import org.jpablo.graphexplorer.viewer.models.DiagramId
-import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, DiagramSnapshot, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, DiagramSnapshot, LeftPanelSection, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
 import org.scalajs.dom
 import upickle.default.read
@@ -164,7 +164,9 @@ class TitleFollowsLanguageSpec extends FunSuite with TestHelpers with LoggedChec
       // As the diagram workspace: one panel, and the views one after the other.
       val views  = Var(alphaState)
       val router = Router()
-      val root   = render(box, LeftPanel(views.signal, Val(true), DefaultDiagramLanguages(graphviz), router, RouterCommands(router)))
+      val root   = render(box, LeftPanel(
+        views.signal, Val(true), Var(LeftPanelSection.library), DefaultDiagramLanguages(graphviz), router,
+        RouterCommands(router), emptyMod))
       def titles = box.querySelectorAll("#left-panel ul.menu > li").toSeq.map(_.textContent.trim).sorted
       settle(alphaState.loadStatus.now() == DiagramLoadStatus.Ready)
         .flatMap: _ =>

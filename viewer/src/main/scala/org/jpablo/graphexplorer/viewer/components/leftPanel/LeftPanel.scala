@@ -6,8 +6,8 @@ import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.backends.DiagramLanguages
 import org.jpablo.graphexplorer.viewer.components.{Commands, RouterCommands}
 import org.jpablo.graphexplorer.viewer.models.DiagramId
-import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.widgets.IconButton
+import org.jpablo.graphexplorer.viewer.state.{LeftPanelSection, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.widgets.{IconButton, Segment, TooltipPos}
 
 /** The titles to show for the diagrams in the library. The rule is the same as on the
   * library page: the stored name, or the title that the diagram declares while it has no name.
@@ -53,11 +53,30 @@ private def openId(state: ViewerState, index: Signal[LibraryIndex]): Signal[Opti
   */
 private final case class OpenRow(id: Option[DiagramId], title: String)
 
-/** The Library panel of one view. An example uses it. */
-def LeftPanel(state: ViewerState, router: Router, commands: Commands): Div =
-  LeftPanel(Val(state), state.leftPanelVisible.signal, state.languages, router, commands.routerCmds)
+/** The left panel of one view. An example uses it. */
+def LeftPanel(
+    state:    ViewerState,
+    router:   Router,
+    commands: Commands,
+    elements: Modifier[HtmlElement] = emptyMod
+): Div =
+  LeftPanel(
+    Val(state),
+    state.leftPanelVisible.signal,
+    state.leftPanelSection,
+    state.languages,
+    router,
+    commands.routerCmds,
+    elements
+  )
 
-/** The Library panel of the view on the screen.
+/** The left panel of the view on the screen. It has two sections, and only one shows at a time:
+  *
+  *   - Library: the list of the diagrams.
+  *   - Elements: the elements of the open diagram. The caller gives this part (`elements`), because it belongs to one
+  *     diagram.
+  *
+  * Each section stays mounted while the other one shows, so a section keeps its state (a filter, the scroll).
   *
   * The diagram workspace mounts this panel one time, and gives it the views one
   * after the other in `views`. Thus a switch of diagrams keeps the DOM nodes of
@@ -69,9 +88,11 @@ def LeftPanel(state: ViewerState, router: Router, commands: Commands): Div =
 def LeftPanel(
     views:      Signal[ViewerState],
     visible:    Signal[Boolean],
+    section:    Var[LeftPanelSection],
     languages:  DiagramLanguages,
     router:     Router,
-    routerCmds: RouterCommands
+    routerCmds: RouterCommands,
+    elements:   Modifier[HtmlElement]
 ): Div =
   // One signal of each for all the rows. On the desktop, `Library.index` makes a new
   // signal for each call, and each one builds the index again.
@@ -111,10 +132,9 @@ def LeftPanel(
     // Panel content
     div(
       idAttr := "left-panel",
-      cls <-- visible.map(if _ then "w-[16rem] opacity-100 visible"
-      else "w-0 opacity-0 invisible"),
+      cls <-- visible.map(if _ then "opacity-100 visible" else "opacity-0 invisible"),
       styleAttr <-- visible.map(visible =>
-        if visible then "--left-panel-width: 16rem; --left-panel-border-width: 0px;"
+        if visible then "--left-panel-width: 17rem; --left-panel-border-width: 0px;"
         else "--left-panel-width: 0px; --left-panel-border-width: 0px;"
       ),
 
@@ -122,24 +142,22 @@ def LeftPanel(
       div(
         cls := "header-section flex flex-col h-full",
         div(
-          cls := "flex items-center border-b border-base-300 px-2 pb-1",
-          div(
-            cls := "flex items-center justify-between w-full ml-2 mt-1.5",
-            h2(
-              // Same weight and size as the right panel's heading: the two panels frame the
-              // canvas, so they should read as a matched pair rather than two designs.
-              cls := "text-lg font-semibold flex-1",
-              "Library"
-            ),
-            IconButton("bi-plus-circle", "Create Diagram")(
-              routerCmds.createDiagram.execute()
-            )
-          )
+          cls := "gx-panel-head",
+          Segment(
+            name = "Section of the left panel",
+            options = Seq(LeftPanelSection.library -> "Library", LeftPanelSection.elements -> "Elements"),
+            selected = section.signal,
+            onSelect = section.writer
+          ),
+          IconButton("bi-plus-circle", "Create Diagram", TooltipPos.bottomEnd)(
+            routerCmds.createDiagram.execute()
+          ).amend(cls("hidden") <-- section.signal.map(_ != LeftPanelSection.library))
         ),
 
         // The list of the diagrams. It takes the rest of the height.
         div(
           cls := "grow overflow-y-auto",
+          cls("hidden") <-- section.signal.map(_ != LeftPanelSection.library),
           ul(
             cls := "menu menu-sm w-full flex-nowrap",
             // The split keys the rows by the diagram id. A row keeps its DOM node while its
@@ -153,6 +171,13 @@ def LeftPanel(
               .split(_.id): (id, _, diagram) =>
                 libraryRow(id, diagram)
           )
+        ),
+
+        // The elements of the open diagram. It takes the rest of the height.
+        div(
+          cls := "gx-panel-elements grow min-h-0 flex flex-col",
+          cls("hidden") <-- section.signal.map(_ != LeftPanelSection.elements),
+          elements
         )
       )
     )

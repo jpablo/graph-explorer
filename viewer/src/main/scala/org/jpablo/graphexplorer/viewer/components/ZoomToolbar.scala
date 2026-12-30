@@ -9,32 +9,22 @@ import org.jpablo.graphexplorer.viewer.state.{Settings3D, ViewerState}
 import org.jpablo.graphexplorer.viewer.widgets.*
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
 
-/** The zoom bar of one view. An example uses it, and a test. */
+/** The zoom bar of one view. A test uses it. */
 def ZoomToolbar(state: ViewerState, commands: Commands): Div =
-  ZoomToolbar(Val(DiagramView(state, commands)), state.settings3D, state.rendererOption.available)
+  ZoomToolbar(Val(DiagramView(state, commands)))
 
-/** The zoom bar: the zoom buttons, Auto fit, the renderer, and the 3D controls.
+/** The zoom bar: the zoom buttons, the fits, and Auto fit.
   *
-  * The diagram workspace mounts this bar one time, and gives it the views one
-  * after the other in `views`. Thus a switch of diagrams keeps the DOM nodes of
-  * the bar.
-  *
-  * A value that changes with the view (Auto fit, the renderer) comes from the
-  * current view through `flatMapSwitch`. A click reads the view at the time of
-  * the click, not at construction.
-  *
-  * @param settings3D the 3D settings. The workspace gives its own value,
-  *                   because the values outlive each view.
-  * @param renderers  the renderers of the select. Each view has the same list.
+  * Auto fit changes with the view, so it comes from the current view through `flatMapSwitch`. A click reads the view at
+  * the time of the click, not at construction.
   */
-def ZoomToolbar(views: Signal[DiagramView], settings3D: Settings3D, renderers: List[Renderer]): Div =
+def ZoomToolbar(views: Signal[DiagramView]): Div =
   // A new view starts with Auto on. `distinct` keeps the button as it is when
   // the value of the new view is the same.
   val autoFit = views.flatMapSwitch(_.state.autoFit.signal).distinct
   div(
     idAttr := "zoom-toolbar",
     cls    := "floating-toolbar",
-    // ---------- zoom ----------
     Button(span().dashIcon, onClick(_.sample(views)) --> (_.commands.all.zoomOut.execute())).tiny.ghost,
     // The labels are the same for each view, so `distinct` keeps the DOM as it is.
     fitButton(views, "zoom-fit", _.all.fit)(text <-- views.map(_.commands.all.fit.shortLabel).distinct),
@@ -46,8 +36,14 @@ def ZoomToolbar(views: Signal[DiagramView], settings3D: Settings3D, renderers: L
       SwapIcon(autoFit, onIcon = "bi bi-check-circle", offIcon = "bi bi-circle"),
       onClick(_.sample(views)) --> (_.commands.all.autoFit.execute())
     ).tiny.ghost.activeWhen(autoFit),
-    Button(span().plusIcon, onClick(_.sample(views)) --> (_.commands.all.zoomIn.execute())).tiny.ghost,
-    // ---------- render mode ----------
+    Button(span().plusIcon, onClick(_.sample(views)) --> (_.commands.all.zoomIn.execute())).tiny.ghost
+  )
+
+/** The bar of the renderer, and of the 3D controls. */
+def RenderToolbar(views: Signal[DiagramView], settings3D: Settings3D, renderers: List[Renderer]): Div =
+  div(
+    idAttr := "render-toolbar",
+    cls    := "floating-toolbar",
     // The 3D scene draws the graph itself, so the renderer has no effect there.
     // `distinct`: a value that does not change keeps the child as it is.
     child.maybe <-- settings3D.active.distinct.map(on => Option.when(!on)(rendererSelect(views, renderers))),

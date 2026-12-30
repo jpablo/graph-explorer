@@ -167,8 +167,8 @@ trait SvgTransformOps:
       translateXY -> target.pan
     )
 
-  /** Fit: all of the drawing, inside the margins [[CanvasTransform.FitMarginsPx]], and clear of the open legend card
-    * (see [[CanvasTransform.fitClearOf]]).
+  /** Fit: all of the drawing, inside the margins of a fit (see [[CanvasTransform.FitMarginsPx]]), and clear of the
+    * open legend card (see [[CanvasTransform.fitClearOf]]).
     *
     * The canvas measures the drawing (see [[measureFitWith]]). Without a measure (no canvas, a canvas with no size,
     * the 3D view), the fit is [[CanvasTransform.fallback]]. Auto stays as it is.
@@ -335,9 +335,10 @@ final case class CanvasTransform(zoom: Double, pan: SvgPoint) derives CanEqual:
 
 object CanvasTransform:
 
-  /** The margins of each fit, in CSS px: 32 px at the top, the left and the right of the SVG box, and 56 px at the
-    * bottom. The zoom toolbar (`ZoomToolbar`) floats over the bottom of the canvas. It is 40 px high and 8 px above
-    * the bottom, so the bottom margin keeps the drawing above it.
+  /** The margins of a fit, in CSS px: 32 px at the top, the left and the right of the SVG box, and 56 px at the
+    * bottom. The bars (`CanvasBars`) float over the bottom of the canvas. One line of bars is 40 px high and 8 px above
+    * the bottom, so the bottom margin keeps the drawing above it. With more lines, the bottom margin is larger (see
+    * `CanvasFit.marginsOver`).
     */
   val FitMarginsPx: FitMargins = FitMargins(top = 32, right = 32, bottom = 56, left = 32)
 
@@ -419,7 +420,7 @@ object CanvasTransform:
 
   /** The fit of the drawing, clear of a card that covers a part of the SVG box (the legend of the notation).
     *
-    * The plain fit is [[fit]] with the margins [[FitMarginsPx]]. When it keeps the drawing clear of the card, it is the
+    * The plain fit is [[fit]] with the margins `margins`. When it keeps the drawing clear of the card, it is the
     * result. Else the result is the larger of these two fits:
     *
     *   - the drawing in the space at the left of the card
@@ -436,7 +437,8 @@ object CanvasTransform:
     *
     * The function compares the bounds of the drawing with the card, and not each mark.
     *
-    * @param card the box of the card, in px from the top-left corner of the SVG box. None: no card shows.
+    * @param card    the box of the card, in px from the top-left corner of the SVG box. None: no card shows.
+    * @param margins the margins of the plain fit. The bottom margin holds the bars of the canvas.
     */
   def fitClearOf(
       card:    Option[BBox],
@@ -445,10 +447,11 @@ object CanvasTransform:
       boxH:    Double,
       viewBox: BBox,
       drawing: BBox,
-      maxZoom: Double = Double.PositiveInfinity
+      maxZoom: Double = Double.PositiveInfinity,
+      margins: FitMargins = FitMarginsPx
   ): CanvasTransform =
-    def fitWith(margins: FitMargins) = fit(mode, boxW, boxH, viewBox, drawing, margins, maxZoom)
-    val plain = fitWith(FitMarginsPx)
+    def fitWith(m: FitMargins) = fit(mode, boxW, boxH, viewBox, drawing, m, maxZoom)
+    val plain = fitWith(margins)
     card.fold(plain): c =>
       // A drawing that touches the gap is clear: the tolerance is for the rounding of the numbers.
       val gap = CardGapPx - 0.01
@@ -458,10 +461,12 @@ object CanvasTransform:
         d.y + d.height <= c.y - gap || d.y >= c.y + c.height + gap
       if isClear(plain) then plain
       else
-        val pageZoom   = if mode == FitMode.Page then 0.0 else fitClearOf(card, FitMode.Page, boxW, boxH, viewBox, drawing, maxZoom).zoom
+        val pageZoom =
+          if mode == FitMode.Page then 0.0
+          else fitClearOf(card, FitMode.Page, boxW, boxH, viewBox, drawing, maxZoom, margins).zoom
         val smallest   = pageZoom max plain.zoom * MinClearZoom
-        val leftOfCard = FitMarginsPx.copy(right = boxW - c.x + CardGapPx)
-        val aboveCard  = FitMarginsPx.copy(bottom = boxH - c.y + CardGapPx)
+        val leftOfCard = margins.copy(right = boxW - c.x + CardGapPx)
+        val aboveCard  = margins.copy(bottom = (boxH - c.y + CardGapPx) max margins.bottom)
         Seq(leftOfCard, aboveCard)
           .map(fitWith)
           .filter(t => isClear(t) && t.zoom >= smallest * (1 - 1e-9))

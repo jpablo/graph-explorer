@@ -8,12 +8,12 @@ import org.jpablo.graphexplorer.library.{BrowserBoards, Library, LibraryView}
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.backends.DefaultDiagramLanguages
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExamples, Graphviz}
-import org.jpablo.graphexplorer.viewer.components.{Commands, DiagramBanners, DiagramParts, DiagramView, RouterCommands, Toolbar, TopLevel, TopLevelFrame, ZoomToolbar}
+import org.jpablo.graphexplorer.viewer.components.{CanvasBars, Commands, DiagramBanners, DiagramParts, DiagramView, RouterCommands, Toolbar, TopLevel, TopLevelFrame}
 import org.jpablo.graphexplorer.viewer.components.leftPanel.LeftPanel
 import org.jpablo.graphexplorer.viewer.desktop.{DesktopDocumentRegistry, DesktopViewWiring}
 import org.jpablo.graphexplorer.viewer.logging.Level
 import org.jpablo.graphexplorer.viewer.models.ClientSize
-import org.jpablo.graphexplorer.viewer.state.{DocumentSessionId, RightPanelSection, Settings3D, ViewerSettings, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.state.{DocumentSessionId, LeftPanelSection, RightPanelSection, Settings3D, ViewerSettings, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.Platform
 import org.jpablo.graphexplorer.viewer.widgets.{Button, primary, small, tiny}
 import org.scalajs.dom
@@ -85,6 +85,7 @@ private final case class DiagramPage(view: DiagramView, banners: Seq[HtmlElement
 /** The panels and the 3D settings that a workspace gives to each of its views. */
 private final case class Panels(
     leftPanelVisible:        Var[Boolean],
+    leftPanelSection:        Var[LeftPanelSection],
     rightPanelActiveSection: Var[RightPanelSection],
     settings3D:              Settings3D
 )
@@ -128,6 +129,7 @@ object AppRoutes:
           initialLayout = layout,
           rightPanelActiveSection = panels.rightPanelActiveSection,
           leftPanelVisible = panels.leftPanelVisible,
+          leftPanelSection = panels.leftPanelSection,
           settings3D = panels.settings3D,
           clientSize = clientSize,
           logLevel = logLevel
@@ -171,6 +173,7 @@ object AppRoutes:
       val stored = Library.readViewerSettings()
       Panels(
         Var(stored.leftPanelVisible),
+        Var(LeftPanelSection.fromStored(stored.leftPanelSection)),
         Var(RightPanelSection.fromStored(stored.rightPanelTabIndex)),
         Settings3D.stored(stored)
       )
@@ -211,9 +214,10 @@ object AppRoutes:
 
     /** The page of the diagram routes. It stays on the screen while a person
       * opens one diagram after another. Only the parts of one diagram (the
-      * banners, the canvas, the right panel, the dialogs) are built again. The
-      * toolbar, the Library panel and the zoom bar keep their DOM nodes, and
-      * the list keeps its scroll position.
+      * banners, the canvas, the Elements list, the right panel, the dialogs) are
+      * built again. The title bar, the left panel and the bars of the canvas
+      * keep their DOM nodes, and the list of the diagrams keeps its scroll
+      * position.
       *
       * The page split makes a new workspace each time that the screen comes to
       * the diagram routes from a different page, and the route split is new on
@@ -238,17 +242,18 @@ object AppRoutes:
         leftPanel = LeftPanel(
           views.map(_.state),
           panels.leftPanelVisible.signal,
+          panels.leftPanelSection,
           DefaultDiagramLanguages(graphviz),
           router,
-          routerCmds
+          routerCmds,
+          // The Elements list belongs to one diagram, so a switch replaces it.
+          elements = child <-- pages.map(_.body.elements)
         ),
-        body = Seq(
+        canvas = Seq(
           child <-- pages.map(_.body.canvas),
-          // One zoom bar for all the diagrams, between the canvas area and the
-          // right panel, as in the page of one view.
-          ZoomToolbar(views, panels.settings3D, DefaultDiagramLanguages(graphviz).renderers),
-          children <-- pages.map(_.body.rest)
-        )
+          CanvasBars(views, panels.settings3D, DefaultDiagramLanguages(graphviz).renderers)
+        ),
+        rest = children <-- pages.map(_.body.rest)
       )
 
     def page(route: Route): Page =

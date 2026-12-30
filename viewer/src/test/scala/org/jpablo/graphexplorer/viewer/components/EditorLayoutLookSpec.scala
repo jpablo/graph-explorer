@@ -1,0 +1,112 @@
+package org.jpablo.graphexplorer.viewer.components
+
+import com.raquo.airstream.ownership.ManualOwner
+import com.raquo.laminar.api.L.*
+import munit.FunSuite
+import org.jpablo.graphexplorer.library.LoggedChecks
+import org.jpablo.graphexplorer.router.Router
+import org.jpablo.graphexplorer.viewer.components.leftPanel.ElementsList
+import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.utils.{AppStyles, TestHelpers, TimerHelpers}
+import org.scalajs.dom
+
+import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.Future
+import scala.concurrent.duration.*
+
+/** The look of the editor layout (design M.20) with the styles of the app: the title bar, the canvas between the panels,
+  * and the bar of the actions.
+  *
+  * [[LegendLookSpec]] checks that the bars do not cover the legend.
+  */
+class EditorLayoutLookSpec extends FunSuite with TestHelpers with TimerHelpers with LoggedChecks:
+
+  def checkPrefix = "EditorLayoutLookSpec"
+
+  override def munitTimeout: Duration = 60.seconds
+
+  override def munitFixtures = List(mockStorageFixture())
+
+  /** Show `content` in a page that is `width` px wide, with the styles of the app. */
+  private def withPage(theme: String, width: Int)(content: DiagramView => HtmlElement)(body: dom.Element => Unit): Future[Unit] =
+    val owner = ManualOwner()
+    val box   = dom.document.createElement("div").asInstanceOf[dom.html.Element]
+    box.style.cssText = s"position: fixed; left: 0; top: 0; width: ${width}px; height: 600px"
+    dom.document.body.appendChild(box)
+    TestHelpers.sharedGraphviz
+      .flatMap: graphviz =>
+        AppStyles.withTheme(Some(theme)):
+          val state = ViewerState(ViewTarget.diagram("layout-look"), graphviz, initialSource = Some("digraph { a -> b [label=calls] }"))(using owner)
+          val view  = DiagramView(state, Commands(state, RouterCommands(Router())))
+          val root  = render(box, div(idAttr := "top-level", styleAttr := "height: 600px", content(view)))
+          after(100)(body(box)).transform: outcome =>
+            root.unmount()
+            outcome
+      .transform: outcome =>
+        box.remove()
+        owner.killSubscriptions()
+        outcome
+
+  private val longTitle = "Type hierarchy: Cats type classes, all their instances, and the laws of each one"
+
+  for theme <- Seq("islands", "drafting", "light") do
+    test(s"$theme: a long title ends with an ellipsis, and the buttons of the title bar stay in the window"):
+      withPage(theme, width = 620)(view => Toolbar(Val(longTitle), view.commands, view.state)): box =>
+        val title = box.querySelector("#toolbar [title='Rename diagram']")
+        val style = dom.window.getComputedStyle(title)
+        check(title.scrollWidth > title.clientWidth, s"$theme: the title is not cut: ${title.scrollWidth} in ${title.clientWidth} px")
+        same(style.getPropertyValue("text-overflow"), "ellipsis", s"$theme: the end of the title")
+        val menu  = box.querySelector("#diagram-menu").getBoundingClientRect()
+        // The controls at the right: the search field, or Undo when the window is too narrow for the field.
+        val end   = box.querySelector("#toolbar .navbar-end").getBoundingClientRect()
+        val panel = box.querySelector("#toggle-right-panel").getBoundingClientRect()
+        check(menu.right <= end.left, s"$theme: the menu of the diagram ends at ${menu.right}, and the controls start at ${end.left}")
+        check(end.left - menu.right < 24, s"$theme: the title leaves ${end.left - menu.right} px of free space")
+        check(panel.right <= 620, s"$theme: the button of the right panel ends at ${panel.right}")
+
+    // The scene of the 3D view sets a width in px on its canvas. That width kept the canvas box wide when a panel
+    // opened, so the scene went under the right panel.
+    test(s"$theme: wide content does not make the canvas wider than its place between the panels"):
+      withPage(theme, width = 900)(_ =>
+        div(
+          cls := "gx-panes flex flex-1 min-h-0 relative",
+          div(
+            cls := "gx-stage relative flex flex-1 min-w-0",
+            div(
+              cls := "gx-canvas-pane relative flex flex-1 min-w-0",
+              div(idAttr := "canvas-container", div(styleAttr := "width: 2000px; height: 100px"))
+            )
+          ),
+          div(styleAttr := "width: 300px; flex: none")
+        )
+      ): box =>
+        val canvas = box.querySelector("#canvas-container").getBoundingClientRect()
+        check(canvas.right <= 600.5, s"$theme: the canvas ends at ${canvas.right}, and the panel starts at 600")
+
+    test(s"$theme: the bar of the actions has one line on a very narrow canvas, and stays inside it"):
+      withPage(theme, width = 280)(view =>
+        div(
+          cls := "gx-panes flex flex-1 min-h-0 relative",
+          div(
+            cls := "gx-stage relative flex flex-1 min-w-0",
+            CanvasBars(Val(view), view.state.settings3D, view.state.rendererOption.available)
+          )
+        )
+      ): box =>
+        val stage = box.querySelector(".gx-stage").getBoundingClientRect()
+        val bar   = box.querySelector("#create-toolbar").getBoundingClientRect()
+        val zoom  = box.querySelector("#zoom-toolbar").getBoundingClientRect()
+        check((bar.height - zoom.height).abs < 1, s"$theme: the bar of the actions is ${bar.height} px high, and the zoom bar ${zoom.height} px")
+        check(bar.left >= stage.left && bar.right <= stage.right, s"$theme: the bar is from ${bar.left} to ${bar.right} in ${stage.left} to ${stage.right}")
+
+    test(s"$theme: a row of an arrow has a space between the names of the ends and the label"):
+      // The styles of the rows are the ones of the left panel.
+      withPage(theme, width = 600)(view => div(idAttr := "left-panel", ElementsList(view.state))): box =>
+        val row   = box.querySelector(".el-row .bi-arrow-right").closest(".el-row")
+        val label = row.querySelector(".el-id")
+        same(label.textContent, "calls", s"$theme: the label in the row")
+        // The box of the text of the ends only, because the element can also hold the label.
+        val ends = dom.document.createRange()
+        ends.selectNodeContents(row.querySelector(".el-label").firstChild)
+        val space = label.getBoundingClientRect().left - ends.getBoundingClientRect().right
+        check(space >= 4, s"$theme: the space is $space px")
