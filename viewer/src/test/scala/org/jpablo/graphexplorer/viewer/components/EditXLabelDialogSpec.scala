@@ -7,8 +7,9 @@ import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.toRawText
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
+import org.jpablo.graphexplorer.viewer.components.codeMirror.{ChangeSpec, EditorView, TransactionSpec}
 import org.jpablo.graphexplorer.viewer.components.labelEditor.FormattedEditor
-import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
+import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSyntax, LabelText}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, XLabel}
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttributeId, ElementId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
@@ -65,13 +66,15 @@ class EditXLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
         case _          => None
       attrs.flatMap(_.get(name)).map(_.toString)
 
-  private def withStrip(body: Strip => Future[Unit]): Future[Unit] =
+  private def withStrip(body: Strip => Future[Unit]): Future[Unit] = withStripOf(dot)(body)
+
+  private def withStripOf(source: String)(body: Strip => Future[Unit]): Future[Unit] =
     val owner = ManualOwner()
     val box   = dom.document.createElement("div").asInstanceOf[dom.html.Element]
     dom.document.body.appendChild(box)
     TestHelpers.sharedGraphviz
       .flatMap: graphviz =>
-        val state = ViewerState(ViewTarget.diagram("edit-xlabel-spec"), graphviz, initialSource = Some(dot))(using owner)
+        val state = ViewerState(ViewTarget.diagram("edit-xlabel-spec"), graphviz, initialSource = Some(source))(using owner)
         Waits
           .settle(state.fullGraphNow().nodeIds.contains(a), timeoutMs = 10000)
           .flatMap: _ =>
@@ -142,24 +145,7 @@ class EditXLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
   private val htmlDot =
     """digraph G { a [xlabel=<abc<BR/><I>def</I>>]; b [xlabel="plain b"]; a -> b [xlabel=<x<BR/><B>y</B>>] }"""
 
-  private def withHtmlStrip(body: Strip => Future[Unit]): Future[Unit] =
-    val owner = ManualOwner()
-    val box   = dom.document.createElement("div").asInstanceOf[dom.html.Element]
-    dom.document.body.appendChild(box)
-    TestHelpers.sharedGraphviz
-      .flatMap: graphviz =>
-        val state = ViewerState(ViewTarget.diagram("xlabel-row-spec"), graphviz, initialSource = Some(htmlDot))(using owner)
-        Waits
-          .settle(state.fullGraphNow().nodeIds.contains(a), timeoutMs = 10000)
-          .flatMap: _ =>
-            check(state.fullGraphNow().nodeIds.contains(a), "precondition: the diagram did not load")
-            val commands = Commands(state, RouterCommands(Router()))
-            val root     = render(box, div(AttributesToolbar(Signal.fromValue("x"), commands, state), EditXLabelDialog(state)))
-            body(Strip(state, box)).transform(outcome => { root.unmount(); outcome })
-      .transform: outcome =>
-        box.remove()
-        owner.killSubscriptions()
-        outcome
+  private def withHtmlStrip(body: Strip => Future[Unit]): Future[Unit] = withStripOf(htmlDot)(body)
 
   /** The XLabel row of `card` draws `lines`, and no text box of the card shows the markup. */
   private def rowDraws(s: Strip, card: String, lines: Seq[String], markup: String): Future[Unit] =
@@ -183,6 +169,37 @@ class EditXLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
       val arrow = s.state.fullGraphNow().arrows.keys.head
       s.state.selection.set(ElementIds(Set(arrow)))
       rowDraws(s, "extra-arrow-attributes", Seq("x", "y"), "<BR/>")
+
+  test("the XLabel row draws an HTML-like external label with no tag"):
+    withStripOf("""digraph G { a [xlabel=<a &lt; b>] }"""): s =>
+      s.state.selection.set(ElementIds(Set(a)))
+      rowDraws(s, "extra-node-attributes", Seq("a < b"), "&lt;")
+
+  test("the XLabel row shows a string with a tag in its text box"):
+    withStripOf("""digraph G { a [xlabel="Map<b> k"] }"""): s =>
+      s.state.selection.set(ElementIds(Set(a)))
+      Waits
+        .settle(s.boxValues("extra-node-attributes").contains("Map<b> k"))
+        .map(_ => check(s.boxValues("extra-node-attributes").contains("Map<b> k"), s"the text boxes have ${s.boxValues("extra-node-attributes")}"))
+
+  // An external label has no fields. Thus `<b>` is a tag here, and in the label of the record it is a port.
+  test("the external label of a record is not record syntax"):
+    withStripOf("""digraph G { a [shape=record, label="x", xlabel="x"] }"""): s =>
+      def error = s.find("#edit-xlabel-dialog .gx-label-error").map(_.textContent).getOrElse("")
+      open(s, a)
+        .flatMap: _ =>
+          s.find("#edit-xlabel-dialog [data-gx-tab=source]").foreach(_.click())
+          Waits.settle(s.find("#edit-xlabel-dialog .cm-editor").isDefined)
+        .flatMap: _ =>
+          val view = EditorView.findFromDOM(s.find("#edit-xlabel-dialog .cm-editor").get)
+          view.dispatch(new TransactionSpec {
+            changes = new ChangeSpec {
+              from   = view.state.doc.length
+              insert = " | <b> y"
+            }
+          })
+          Waits.settle(error.contains("<B>"))
+        .map(_ => check(error.contains("<B>"), s"the error line has '$error'"))
 
   test("a click on the drawn external label in the XLabel row opens the dialog"):
     withHtmlStrip: s =>
@@ -226,7 +243,7 @@ class EditXLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
         .flatMap: _ =>
           // A plain label again gives the text box again.
           val updates = s.state.elementAttributesUpdates(ElementIds(Set(b)))
-          toRawText(RowBuilder.simpleInputVar(XLabel.attrId, updates), "", LabelSyntax.Plain).set("plain again")
+          toRawText(RowBuilder.simpleInputVar(XLabel.attrId, updates), "", LabelSyntax.Plain).set(LabelText("plain again", html = false))
           Waits.settle(s.boxValues(card).contains("plain again"))
         .map: _ =>
           check(s.boxValues(card).contains("plain again"), s"the XLabel row has no text box after a plain label: ${s.boxValues(card)}")

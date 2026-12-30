@@ -578,7 +578,7 @@ final class GraphScene3D(state: ViewerState):
     val raw = node.label.toString
     if raw.isEmpty || raw == "\\N" then Vector(id.value)
     else
-      val ls = LabelSummary.lines(raw, isRecord = g.isRecordNode(id), maxLen = 40)
+      val ls = LabelSummary.lines(node.label, isRecord = g.isRecordNode(id), maxLen = 40)
       if ls.isEmpty then Vector(id.value) else ls
 
   /** The node's world size when the current layout dictates geometry (the

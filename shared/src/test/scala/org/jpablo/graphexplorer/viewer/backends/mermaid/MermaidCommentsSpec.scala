@@ -153,7 +153,7 @@ class MermaidCommentsSpec extends FunSuite:
     check(s"the comments changed:\n$text", commentsOf(text).size == commentsOf(print(parse(source))).size)
 
   test("a node that moves to a new group keeps its comment, and the other subgraph keeps its direction"):
-    val graph = parse(source).ungroupSelection(ElementIds(Set(NodeId("api")))).moveToNewGroup(ElementIds(Set(NodeId("api"))), "Moved")
+    val graph = parse(source).ungroupSelection(ElementIds(Set(NodeId("api")))).moveToNewGroup(ElementIds(Set(NodeId("api"))), AttrValue("Moved"))
     val text  = print(graph)
     val lines = linesOf(text)
     val at    = lines.indexOf("%% the API layer")

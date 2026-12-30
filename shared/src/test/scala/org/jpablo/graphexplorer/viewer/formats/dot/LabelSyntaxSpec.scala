@@ -9,8 +9,11 @@ import org.scalacheck.Prop.forAll
 /** RecordTreeSpec has the rules of the record syntax, and TextUtilsSpec has the rules of the text of a Mermaid label. */
 class LabelSyntaxSpec extends ScalaCheckSuite:
 
-  private def text(label: String): String = LabelSyntax.Plain.toText(label)
-  private def label(text: String): String = LabelSyntax.Plain.toLabel(text).toString
+  private def string(text: String): LabelText = LabelText(text, html = false)
+  private def html(text: String): LabelText   = LabelText(text, html = true)
+
+  private def text(label: String): String = LabelSyntax.Plain.toText(HtmlLabels.labelValue(label, html = false)).text
+  private def label(text: String): String = LabelSyntax.Plain.toLabel(string(text)).toString
 
   /** Labels as the DOT reader gives them: escape pairs, and other characters. */
   private val genPair: Gen[String]  = Gen.oneOf('l', 'r', 'n', 'N', 'G', 'E', 'x', '\\', ' ', '|', '{').map(c => s"\\$c")
@@ -31,11 +34,94 @@ class LabelSyntaxSpec extends ScalaCheckSuite:
   private val genStored: Gen[String] =
     Gen.listOf(Gen.frequency(3 -> Gen.const('\\'), 4 -> Gen.oneOf('l', 'n', 'a', ' ', '"', '\t', '\n', '\r'))).map(_.mkString)
 
+  /** Stored labels with each form: a known form, or a bare text, whose form is the form of its content. */
+  private val genStoredLabel: Gen[AttrValue] =
+    for
+      parts  <- Gen.listOf(Gen.frequency(2 -> genPair, 3 -> genChar, 2 -> Gen.oneOf("<b>", "</b>", "<a>", "<br/>", "<", ">")))
+      text    = parts.mkString
+      stored <- Gen.oneOf(AttrValue(text), AttrValue(AttrEq(text, html = false)), AttrValue(AttrEq(text, html = true)))
+    yield stored
+
+  private val syntaxes = List(LabelSyntax.Plain, LabelSyntax.Record, LabelSyntax.Mermaid)
+
   test("HTML-like markup is the same in the label and in the dialog, for each syntax"):
     val markup = "<table>\n  <tr><td>a\\nb \\\"c\\\"</td></tr>\n</table>"
     for syntax <- LabelSyntax.values do
-      assertEquals(syntax.toText(markup), markup, s"$syntax")
-      assertEquals(syntax.toLabel(markup), AttrValue(AttrEq(markup, html = true)), s"$syntax")
+      assertEquals(syntax.toText(AttrValue(markup)), html(markup), s"$syntax")
+      assertEquals(syntax.toLabel(html(markup)), AttrValue(AttrEq(markup, html = true)), s"$syntax")
+
+  // ---- the form of the label: a string or an HTML-like label ----
+
+  test("the text of a stored label has the form of the label, and the content does not count"):
+    for syntax <- LabelSyntax.values do
+      assertEquals(syntax.toText(AttrValue(AttrEq("Map<b> k", html = false))), string("Map<b> k"), s"$syntax")
+      assertEquals(syntax.toText(AttrValue(AttrEq("a\\nb", html = true))), html("a\\nb"), s"$syntax")
+      assertEquals(syntax.toLabel(string("Map<b> k")), AttrValue(AttrEq("Map<b> k", html = false)), s"$syntax")
+      assertEquals(syntax.toLabel(html("a\nb")), AttrValue(AttrEq("a\nb", html = true)), s"$syntax")
+
+  /** The form of the typed text for each start of the edit, for the syntaxes `in`. */
+  private def typedForm(what: String, in: List[LabelSyntax])(cases: (LabelText, LabelText)*): Unit =
+    for syntax <- in do
+      test(s"$syntax: $what"):
+        for (base, want) <- cases do assertEquals(syntax.typed(want.text, base), want, s"the start is $base")
+
+  typedForm("an empty text and a blank text are a string", syntaxes)(
+    html("hello")    -> string(""),
+    html("hello")    -> string(" \n"),
+    html("<b>x</b>") -> string(""),
+    string("x")      -> string("")
+  )
+
+  // The content of these labels does not agree with their form, so it is no guide for them.
+  typedForm("a string with a tag stays a string", List(LabelSyntax.Plain))(
+    string("Map<b> k") -> string("Map<b> kX"),
+    string("Map<b> k") -> string("Map<> k"),
+    string("Map<b> k") -> string("Map<b> k"),
+    string("Map<b> k") -> string("<b>x</b>")
+  )
+
+  typedForm("an HTML-like label with no tag keeps the HTML form", List(LabelSyntax.Plain, LabelSyntax.Record))(
+    html("hello") -> html("hello X"),
+    html("hello") -> html("hi")
+  )
+
+  typedForm("typed markup in a plain label makes an HTML-like label", syntaxes)(
+    string("x")     -> html("x <b>y</b>"),
+    LabelText.empty -> html("<table><tr><td>a</td></tr></table>")
+  )
+
+  typedForm("markup with a tag stays markup, and markup with no tag becomes a string", syntaxes)(
+    html("<b>x</b>") -> html("<b>x</b> X"),
+    html("<b>x</b>") -> string("x")
+  )
+
+  // The label editor then shows the error of the markup.
+  typedForm("markup with an error is markup", List(LabelSyntax.Plain, LabelSyntax.Mermaid))(string("x") -> html("x <b>y"))
+
+  typedForm("a port with the name of a tag is not markup", List(LabelSyntax.Record))(
+    string("<a> x")         -> string("<a> x | <b> y"),
+    string("<a> x | <b> y") -> string("<a> x | <b> y X"),
+    LabelText.empty         -> string("<a> x | <b> y")
+  )
+
+  typedForm("typed markup in a record that has the port <b> makes an HTML-like label", List(LabelSyntax.Record))(
+    string("<a> x | <b> y") -> html("x <b>y</b>")
+  )
+
+  // `<b>y</b>` is also correct markup, but Graphviz reads the port `b` and the text `y</b>` in this record.
+  typedForm("a string that is also correct markup stays a string", List(LabelSyntax.Record))(
+    string("x | <b>y</b>") -> string("x | <b>y</b> X")
+  )
+
+  typedForm("the content of an HTML-like label of a record gives the form", List(LabelSyntax.Record))(
+    html("<b>x</b> | y") -> html("<b>x</b> | y X"),
+    html("<b>x</b> | y") -> string("<a> x | y")
+  )
+
+  typedForm("the content always gives the form", List(LabelSyntax.Mermaid))(
+    string("Map<b> k") -> html("Map<b> kX"),
+    html("hello")      -> string("hello X")
+  )
 
   // ---- a plain label: the dialog shows each escape as it is in the source ----
 
@@ -64,6 +150,16 @@ class LabelSyntaxSpec extends ScalaCheckSuite:
     assertEquals(label("a\r\nb\rc\nd"), """a\nb\nc\nd""")
 
   // ---- laws ----
+
+  property("an open and a save keep the form of each stored label"):
+    forAll(genStoredLabel, Gen.oneOf(syntaxes)): (stored, syntax) =>
+      assertEquals(HtmlLabels.isHtml(syntax.toLabel(syntax.toText(stored))), HtmlLabels.isHtml(stored))
+
+  // A person can type, and then type the text of the start again.
+  property("the text of the start of an edit has the form of the start"):
+    forAll(genStoredLabel, Gen.oneOf(LabelSyntax.Plain, LabelSyntax.Record)): (stored, syntax) =>
+      val start = syntax.toText(stored)
+      if !start.text.isBlank then assertEquals(syntax.typed(start.text, start), start)
 
   /** The lines that the engine draws, with their alignment. */
   private def drawn(label: String): List[(String, Char)] =

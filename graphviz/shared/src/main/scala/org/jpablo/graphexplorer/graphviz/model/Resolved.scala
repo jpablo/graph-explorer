@@ -73,8 +73,9 @@ final case class REdge(
   * @param label    the subgraph's graph-`label` attr, `""` if none. It is the
   *                 value in [[attrs]]: the subgraph's own value, or the value
   *                 that it got from its parent (cgraph `agmakeattrs`).
-  * @param labelHtml true when [[label]] came from an HTML-like `<...>` string
-  *                 (Graphviz `LT_HTML`). Then [[label]] is the raw markup.
+  * @param htmlKeys keys of [[attrs]] whose value came from an HTML-like
+  *                 `<...>` string, as in [[Attrs]]. An inherited value keeps
+  *                 the form of the parent value.
   * @param isCluster whether `id` starts with `cluster` (drives layout + emit).
   * @param rank     `rank=same|min|max|source|sink`, if set (a rank-constraint
   *                 subgraph — evicts its nodes from any cluster membership).
@@ -115,8 +116,11 @@ final case class RSubgraph(
       * named subgraph keeps the first seq, but its new children get new
       * seqs, so this order can differ from the preorder of the tree. */
     seq:       Int = 0,
-    labelHtml: Boolean = false
-) derives CanEqual
+    htmlKeys:  Set[String] = Set.empty
+) derives CanEqual:
+  /** True when [[label]] came from an HTML-like `<...>` string (Graphviz
+    * `LT_HTML`). Then [[label]] is the raw markup. */
+  def labelHtml: Boolean = htmlKeys.contains("label")
 
 final case class RGraph(
     strict:    Boolean,
@@ -267,7 +271,7 @@ object AttrResolver:
       // (`unviewsubgraphsattr`).
       RSubgraph(b.id, b.graph.getOrElse("label", ""), isClu, b.graph.get("rank"),
         b.nodeIds.toVector, b.edgeIdxs.toVector, b.children.iterator.map(build).toVector, sgAttrs,
-        b.seq, b.graph.isHtml("label"))
+        b.seq, b.graph.htmlKeys)
 
     /** Read one body into `level`. A statement changes the data of `level`,
       * and a default statement also changes the scope of the next statements

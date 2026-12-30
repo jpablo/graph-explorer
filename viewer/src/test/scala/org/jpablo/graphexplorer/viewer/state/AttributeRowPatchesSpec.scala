@@ -199,7 +199,7 @@ class AttributeRowPatchesSpec extends FunSuite with TestHelpers:
         assertEquals(patch.get.edits.size, 1, s"the patch is not one edit: ${patch.get}")
         assertEquals(state.phases.textPatch(handWritten, handWritten + " "), None, "a patch for other texts")
         // A group is not an attribute edit: the viewer prints the whole text, and it gives no patch.
-        state.createGroupWithLabel(ElementIds(Set(NodeId("web"))), "Front")
+        state.createGroupWithLabel(ElementIds(Set(NodeId("web"))), AttrValue("Front"))
         val offer = state.reformatOffer.now()
         assert(offer.isDefined, "precondition: the group edit gets the offer to reformat")
         offer.foreach(_.accept())

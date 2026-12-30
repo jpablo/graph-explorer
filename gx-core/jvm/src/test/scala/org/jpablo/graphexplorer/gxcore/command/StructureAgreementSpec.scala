@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.gxcore.command
 
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz
-import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
+import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{LabelForms, SimpleGraph, toViewerGraph}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, viewerGraphElementsToText}
 import upickle.default.read
 
@@ -37,9 +37,15 @@ class StructureAgreementSpec extends FunSuite:
       .filter(_.getFileName.toString.endsWith(".dot"))
       .sortBy(_.getFileName.toString)
 
+  /** `dot_json` has the format of Graphviz, which does not give the form of a label (`"..."` or `<...>`). Thus the forms
+    * come from the structure, with the same merge as in the viewer for the engines other than `dot`. The merge matches
+    * each element, so this sweep also shows that it finds each element of the corpus.
+    */
   private def viaLayout(text: String): Option[ViewerGraph] =
-    Graphviz.renderFormats(text, Seq("dot_json")).output.get("dot_json")
-      .map(j => toViewerGraph(read[SimpleGraph](j)))
+    for
+      layout    <- Graphviz.renderFormats(text, Seq("dot_json")).output.get("dot_json")
+      structure <- Graphviz.structureJson(text).toOption
+    yield toViewerGraph(LabelForms.withFormsOf(read[SimpleGraph](layout), read[SimpleGraph](structure)))
 
   private def viaStructure(text: String): Option[ViewerGraph] =
     Graphviz.structureJson(text).toOption.map(j => toViewerGraph(read[SimpleGraph](j)))

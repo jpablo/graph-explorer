@@ -31,12 +31,14 @@ class TypedFieldsKeptSpec extends FunSuite:
     "directed"   -> "the graph type of the viewer graph",
     "objects"    -> "the nodes and the subgraphs",
     "edges"      -> "the arrows",
+    "_html"      -> "the form of the labels; the reader puts it in the value of each label",
     "extraAttrs" -> "the reader copies the keys of the map, not the field"
   )
 
   private val nodeExcluded: Map[String, String] = Map(
     "_gvid"      -> "a number; the reader copies it as `_gvid`",
     "name"       -> "the NodeId of the node",
+    "_html"      -> "the form of the labels; the reader puts it in the value of each label",
     "extraAttrs" -> "the reader copies the keys of the map, not the field"
   )
 
@@ -48,6 +50,7 @@ class TypedFieldsKeptSpec extends FunSuite:
     "layout"     -> "a root attribute only; Graphviz ignores it on a subgraph",
     "rankdir"    -> "a root attribute only; Graphviz ignores it on a subgraph",
     "bb"         -> "a layout result; the free layout reads it from the layout JSON (ClusterLabelRoom)",
+    "_html"      -> "the form of the labels; the reader puts it in the value of each label",
     "extraAttrs" -> "the reader copies the keys of the map, not the field"
   )
 
@@ -59,6 +62,7 @@ class TypedFieldsKeptSpec extends FunSuite:
     "headport"   -> "the targetPort of the arrow",
     "xlp"        -> "a layout result; the free layout reads it from the layout JSON (BendRender)",
     "head_lp"    -> "a layout result; the free layout reads it from the layout JSON (BendRender)",
+    "_html"      -> "the form of the labels; the reader puts it in the value of each label",
     "extraAttrs" -> "the reader copies the keys of the map, not the field"
   )
 

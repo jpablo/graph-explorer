@@ -155,7 +155,7 @@ object NodeInsertion:
 
   /** The stored form of a plain-text label.
     *
-    * The DOT printer writes a label that looks like HTML as an HTML label (see `HtmlLabels.isHtml`). A pasted text is
+    * The label has no known form, so a text with a tag counts as an HTML-like label (see `HtmlLabels`). A pasted text is
     * not markup, so its `<` and `>` become character entities, which Graphviz and Mermaid show as the characters.
     */
   private def storedLabel(text: String): String =

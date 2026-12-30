@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.graph
 
-import org.jpablo.graphexplorer.viewer.formats.dot.RecordTree
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, RecordTree}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Shape, Rankdir}
 import org.jpablo.graphexplorer.viewer.models.*
@@ -82,10 +82,7 @@ trait CombineNodesOps:
         // Create the new record node
         val newNode = nodeWithDefaults(
           newNodeId,
-          Attributes.of(
-            Shape -> Shape.record,
-            Label -> recordLabel
-          )
+          Attributes.of(Shape -> Shape.record) + (Label.attrId -> HtmlLabels.labelValue(recordLabel, html = false))
         )
 
         // Create port mapping: original node ID -> port name
@@ -241,7 +238,8 @@ trait CombineNodesOps:
             val freshIds = newNodeIds()
             val newNodes = recordLeaves.map { leaf =>
               val newId = freshIds.next()
-              newId -> nodeWithDefaults(newId, Attributes.of(Label -> RecordTree.unescapeSpecials(leaf.text)))
+              val text  = HtmlLabels.labelValue(RecordTree.unescapeSpecials(leaf.text), html = false)
+              newId -> nodeWithDefaults(newId, Attributes(Map(Label.attrId -> text)))
             }
 
             // Reverse port mapping: the label's REAL port names win; positional
@@ -281,11 +279,13 @@ trait CombineNodesOps:
 
   /** Replaces the label of a record node — the single write path for cell-level
     * (structured) record edits, which parse/serialize through [[RecordTree]].
+    * Record syntax is a string, also with a port that has the name of a tag (`<b>`).
     */
   def withRecordLabel(nodeId: NodeId, newLabel: String): ViewerGraph =
     getNode(nodeId) match
       case Some(node) if isRecordNode(nodeId) =>
-        val updatedNode = ViewerNode.nodeNoDefaults(node.id, node.attributes + (Label.attrId -> AttrValue(newLabel)))
+        val label       = HtmlLabels.labelValue(newLabel, html = false)
+        val updatedNode = ViewerNode.nodeNoDefaults(node.id, node.attributes + (Label.attrId -> label))
         copy(elements = elements.copy(nodes = nodes.updated(nodeId, updatedNode)))
       case _ => this
 

@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.extensions.in
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeNoDefaults
@@ -284,7 +285,8 @@ object CollapseOps:
     def carry(from: AttributeId, to: AttributeId): Option[(String, String)] =
       groupAttrs.values.get(from).map(v => to.value -> v.toString).filter(_._2.nonEmpty)
 
-    val label = groupAttrs.values.get(Label.attrId).map(_.toString).filter(_.nonEmpty).getOrElse(g.value)
+    // The stored value and not its text: the value has the form of the label (see HtmlLabels).
+    val label = groupAttrs.get(Label).filter(_.toString.nonEmpty).getOrElse(AttrValue(g.value))
     // A cluster's background is `bgcolor`; a node's is `fillcolor`. Either one
     // the user set on the group should paint the box.
     val fill = carry(BgColor.attrId, FillColor.attrId).orElse(carry(FillColor.attrId, FillColor.attrId))
@@ -293,9 +295,8 @@ object CollapseOps:
     // string: the graph's internal form is post-expandStyleAttributes, and
     // ViewerGraphElements asserts that a fillcolor without an effective
     // FillStyle is invalid — a raw `style=filled` does not satisfy it.
-    Attributes.of(
+    Attributes(Map(Label.attrId -> label)) ++ Attributes.of(
       (Seq(
-        Label.attrId.value     -> label,
         Shape.attrId.value     -> Shape.folder.toString,
         FillStyle.attrId.value -> true.toString
       ) ++ fill.toSeq ++ carry(Color.attrId, Color.attrId).toSeq)*

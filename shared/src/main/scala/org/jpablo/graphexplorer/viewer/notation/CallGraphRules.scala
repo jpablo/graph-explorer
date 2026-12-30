@@ -134,11 +134,10 @@ object CallGraphRules extends GraphRules:
     Iterator.iterate(s"overrides of ${base.value}")(_ + "'").map(NodeId(_)).dropWhile(graph.nodeIds.contains).next()
 
   private def stackAttributes(graph: ViewerGraph, base: NodeId, members: Set[NodeId]): Attributes =
-    val label = graph.nodes.get(base).flatMap(_.attributes.get(Label)).fold(base.value)(_.toString)
+    val label = graph.nodes.get(base).flatMap(_.attributes.get(Label)).getOrElse(AttrValue(base.value))
     val more  = members.exists(id => graph.nodes.get(id).exists(n => is(n.attributes, Truncated, "true")))
-    Attributes.of(
-      (Seq(Label.attrId.value -> label, Kind.value -> "function", StackAttr -> "true") ++
-        Option.when(more)(Truncated.value -> "true"))*
+    Attributes(Map(Label.attrId -> label)) ++ Attributes.of(
+      (Seq(Kind.value -> "function", StackAttr -> "true") ++ Option.when(more)(Truncated.value -> "true"))*
     )
 
   // ------------------------------------------------------------ the drawing
@@ -189,7 +188,7 @@ object CallGraphRules extends GraphRules:
 
     /** The name of the type or of the file of a member, with no keyword: `Settings` for `object Settings`. */
     def nameOf(id: NodeId): Option[String] =
-      nearest(id, Set("type", "file")).flatMap(full.groups.get).map(g => LabelSummary.short(g.label.toString)).filter(_.nonEmpty).map(withoutKeyword)
+      nearest(id, Set("type", "file")).flatMap(full.groups.get).map(g => LabelSummary.short(g.label)).filter(_.nonEmpty).map(withoutKeyword)
 
     def packageMarkOf(id: NodeId): Option[PackageMark] = nearest(id, Set("package")).flatMap(packageMarks.get)
 
@@ -204,11 +203,13 @@ object CallGraphRules extends GraphRules:
     * the value of each attribute then has two more quotes in it.
     */
   private def labelOf(view: ViewerGraph, owners: Owners, id: NodeId, node: ViewerNode): Option[String] =
-    val attrs = node.attributes
-    val plain = node.shownText(view.elements.defaultNodeAttributes)
-    val skip  = view.proxyOrigin(id).isDefined || CallGraph.nodes.kindOf(attrs).isEmpty || HtmlLabels.isHtml(plain) || view.isRecordNode(id)
+    val attrs    = node.attributes
+    val defaults = view.elements.defaultNodeAttributes
+    val skip = view.proxyOrigin(id).isDefined || CallGraph.nodes.kindOf(attrs).isEmpty || HtmlLabels.isHtml(node.shownLabel(defaults)) ||
+      view.isRecordNode(id)
     Option.unless(skip):
       val focus = is(attrs, Focus, "true")
+      val plain = HtmlLabels.labelValue(node.shownText(defaults), html = false)
       val name  = LabelSummary.lines(plain, maxLen = Int.MaxValue, maxLines = Int.MaxValue).map(escape).mkString("<BR ALIGN='LEFT'/>")
       val more  = if is(attrs, Truncated, "true") then font(s" $MoreMark", 11, if focus then MoreOnFocus else More) else ""
       val text  = s"<B>${if name.isEmpty then escape(id.value) else name}</B>$more"

@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.graphviz.html.{HtmlAlign, HtmlCell, HtmlFont, HtmlLabel, HtmlTable, HtmlText}
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
-import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabelOps
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabelOps, HtmlLabels}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BorderStyle, CornerStyle, Label}
 import org.jpablo.graphexplorer.viewer.models.{AttributeId, Attributes, NodeId, ViewerNode}
@@ -233,7 +233,7 @@ object TableStack:
               font.size.map(s => "fontsize" -> fmtNum(s)),
               font.color.map("fontcolor" -> _)
             ).flatten
-            Attributes.of(fontAttrs*) + (Label.attrId -> AttrValue(plainText(text)))
+            Attributes.of(fontAttrs*) + (Label.attrId -> HtmlLabels.labelValue(plainText(text), html = false))
           case None => html(HtmlLabelOps.printText(text))
       case HtmlLabel.Table(t) => html(HtmlLabelOps.printTable(t))
       case image              => html(HtmlLabelOps.printLabel(image))

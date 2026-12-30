@@ -4,7 +4,8 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.html.{HtmlAlign, HtmlLabel, HtmlTable}
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabelOps
-import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrEq
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.models.*
 
 import scala.collection.immutable.VectorMap
@@ -162,6 +163,14 @@ class TableStackSpec extends FunSuite:
     assertEquals(split.memberships.get(dyson), Some(GroupId("ha")))
     val ends = split.arrows.values.map(a => (a.source, a.target)).toSet
     assertEquals(ends, Set((bridge, eufy), (bridge, dyson), (eufy, cloud)))
+
+  test("a text with a tag name is a string before a combine, a text in the cell, and a string after a split"):
+    val label    = AttrValue(AttrEq("Map<b> k", html = false))
+    val named    = ViewerNode.nodeNoDefaults(eufy, Attributes(Map(Label.attrId -> label)))
+    val source   = graph.modifyElements.using(e => e.copy(nodes = e.nodes + (eufy -> named)))
+    val combined = source.combineIntoTable(Seq(eufy, dyson), vertical = true)
+    val split    = combined.splitTableNode(newNodeOf(source, combined))
+    assertEquals(split.nodes(eufy).label, label)
 
   test("a table with a cell that has no port, or with two rows of two cells, does not split"):
     def withLabel(markup: String) =

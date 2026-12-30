@@ -171,6 +171,12 @@ class AttributeTextBoxSpec extends FunSuite with TestHelpers with LoggedChecks:
       withBox(row, "\"\"", ""): box =>
         box.typeKeys("""<b>C:\</b>""").flatMap(_ => keeps(row, box, """<b>C:\</b>""", None))
 
+  // `label=<Map<b> k>` has an error, and Graphviz then draws no such text.
+  for row <- Row.values if row.canvas.isDefined do
+    test(s"$row: a string with a tag stays a string, also with a typed backslash"):
+      withBox(row, "\"Map<b> k\"", "Map<b> k"): box =>
+        box.typeKeys("""\lC:\""").flatMap(_ => keeps(row, box, """Map<b> k\lC:\\""", Some("Map<b> k\nC:\\")))
+
   for row <- Row.values do
     test(s"$row: the box shows each escape as it is in the source, and an edit keeps it"):
       val text = """first\nsecond\lC:\\t \x"""

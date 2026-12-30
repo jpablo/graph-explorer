@@ -6,6 +6,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow,
 import org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews.{arrowEndCellRow, xlabelRow}
 import org.jpablo.graphexplorer.viewer.components.labelEditor.DiagramLabelDrawing
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementIds}
@@ -310,9 +311,9 @@ object KindRows:
     val editTitle = () =>
       IconButtonTitled("bi-pencil", "Edit the title", cls := "gx-row-action")(state.editingTitleV.set(true))
 
-    // The stored label of the diagram.
-    val titleLabel: Signal[String] =
-      RowBuilder.simpleInputVar(Label.attrId, state.diagramAttributesUpdates).signal.map(_.getOrElse("").toString)
+    // The stored label of the diagram, with its form.
+    val titleLabel: Signal[AttrValue] =
+      RowBuilder.simpleInputVar(Label.attrId, state.diagramAttributesUpdates).signal.map(_.getOrElse(AttrValue.empty))
 
     val shownTitle = () =>
       button(
@@ -321,7 +322,7 @@ object KindRows:
         title      := "Edit the title",
         aria.label := "The title; click to edit it",
         onClick --> (_ => state.editingTitleV.set(true)),
-        child <-- titleLabel.map(_.trim.isEmpty).distinct.map: empty =>
+        child <-- titleLabel.map(_.toString.trim.isEmpty).distinct.map: empty =>
           if empty then span(cls := "gx-title-empty", "Add a title")
           else DiagramLabelDrawing(state, titleLabel, ViewerGraphElements.defaultRootId)
       )

@@ -2,8 +2,8 @@ package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
 import org.jpablo.graphexplorer.viewer.components.labelEditor.{DiagramLabelEditor, NewLabelIds, labelSyntaxNow}
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelText
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{Attributes, NodeId}
@@ -15,7 +15,7 @@ def NewNodeLabelDialog(state: ViewerState) =
   val dialogIsOpen =
     state.pendingNewNodeV.zoomLazy(_.isDefined)((pending, open) => if open then pending else None)
 
-  val modalText: Var[String] = Var("")
+  val modalText: Var[LabelText] = Var(LabelText.empty)
 
   def closeDialog(): Unit =
     state.pendingNewNodeV.set(None)
@@ -33,8 +33,8 @@ def NewNodeLabelDialog(state: ViewerState) =
     state.pendingNewNodeV.now().foreach: pending =>
       val text        = modalText.now()
       val (graph, id) = withNewNode(state.fullGraphNow(), pending.attributes)
-      // The rule of the Edit Label dialog: markup stays markup, and each escape of a Graphviz label stays.
-      val attrs = pending.attributes + (Label.attrId -> AttributeRow.labelValue(text, labelSyntaxNow(state, graph, id)))
+      // The rule of the Edit Label dialog: the label keeps its form, and each escape of a Graphviz label stays.
+      val attrs = pending.attributes + (Label.attrId -> labelSyntaxNow(state, graph, id).toLabel(text))
       val dir   = pending.direction
       // Create node with provided label, then select/focus continues as usual. In a free layout, the node goes to
       // the place of the gesture that opened the dialog.
@@ -67,7 +67,7 @@ def NewNodeLabelDialog(state: ViewerState) =
         ),
         // --- State Synchronization ---
         // Reset modal text when the dialog opens
-        state.pendingNewNodeV.signal.map(_ => "") --> modalText,
+        state.pendingNewNodeV.signal.map(_ => LabelText.empty) --> modalText,
         // Make sure the focus is restored to CanvasContainer after the dialog is closed
         dialogIsOpen.signal --> { open =>
           if !open then

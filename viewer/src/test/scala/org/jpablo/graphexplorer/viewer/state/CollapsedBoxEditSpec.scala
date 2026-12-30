@@ -5,6 +5,7 @@ import com.raquo.laminar.api.L.EventBus
 import org.jpablo.graphexplorer.viewer.components.selection.NodeElement
 import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Color
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, ArrowEndpointId, AttributeUpdates, ElementIds, GroupId, NodeId}
@@ -131,7 +132,7 @@ class CollapsedBoxEditSpec extends FunSuite with TestHelpers:
       state.selection.group()
       val pending = state.pendingNewGroupV.now().map(_.elementIds)
       check(pending.isDefined, "precondition: the group command asks for a label")
-      Try(state.createGroupWithLabel(pending.get, "Outer")).failed.toOption
+      Try(state.createGroupWithLabel(pending.get, AttrValue("Outer"))).failed.toOption
     .flatMap: (run, thrown) =>
       val state = run.state
       check(thrown.isEmpty, s"the group edit threw: ${thrown.map(e => s"${e.getClass.getName}: ${e.getMessage}")}")
@@ -216,7 +217,7 @@ class CollapsedBoxEditSpec extends FunSuite with TestHelpers:
     onSelectedBox: run =>
       val state = run.state
       state.selection.group()
-      state.pendingNewGroupV.now().foreach(pending => state.createGroupWithLabel(pending.elementIds, "Outer"))
+      state.pendingNewGroupV.now().foreach(pending => state.createGroupWithLabel(pending.elementIds, AttrValue("Outer")))
     .flatMap: (run, _) =>
       val state  = run.state
       val graph  = state.fullGraphNow()

@@ -51,6 +51,17 @@ class DrawnLabelSpec extends FunSuite:
     val own = AttrValue(AttrEq("""\N""", html = true))
     assertEquals(ViewerNode.nodeNoDefaults(NodeId("a&b"), Attributes(Map(Label.attrId -> own))).drawnLabel(Attributes.empty), own)
 
+  // `label="<b>\N</b>"` is a string: Graphviz draws its tags as text.
+  test("a label that is a known string stays a string"):
+    val own = AttrValue(AttrEq("<b>\\N</b>", html = false))
+    assertEquals(ViewerNode.nodeNoDefaults(NodeId("a&b"), Attributes(Map(Label.attrId -> own))).drawnLabel(Attributes.empty), own)
+
+  test("a name with a tag in it does not change the form of the label"):
+    assertEquals(
+      ViewerNode.nodeNoDefaults(NodeId("List<b>"), Attributes.empty).drawnLabel(Attributes.empty),
+      AttrValue(AttrEq("List<b>", html = false))
+    )
+
   // The Edit Label dialog shows the label of a record as record syntax. With no escapes, `<String>` is a port.
   test("a record with no label draws its name in record syntax"):
     for shape <- List("record", "Mrecord") do

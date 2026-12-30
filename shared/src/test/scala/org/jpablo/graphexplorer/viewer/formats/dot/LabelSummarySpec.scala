@@ -1,8 +1,14 @@
 package org.jpablo.graphexplorer.viewer.formats.dot
 
 import munit.FunSuite
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
+
+import scala.language.implicitConversions
 
 class LabelSummarySpec extends FunSuite:
+
+  /** A text in these tests is a label with no known form: its content gives the form. */
+  private given Conversion[String, AttrValue] = AttrValue(_)
 
   // The shape from the task-board example: a title cell beside a number column.
   private val taskTable =
@@ -48,6 +54,23 @@ class LabelSummarySpec extends FunSuite:
 
   test("record labels summarize to their first field"):
     assertEquals(LabelSummary.short("{<f0> alpha | <f1> beta}", isRecord = true), "alpha")
+
+  test("a record with a port that has the name of a tag keeps its fields"):
+    val record = HtmlLabels.labelValue("<a> alpha | <b> beta", html = false)
+    assertEquals(LabelSummary.short(record, isRecord = true), "alpha")
+    assertEquals(LabelSummary.full(record, isRecord = true), "alpha beta")
+    assertEquals(LabelSummary.lines(record, isRecord = true), Vector("alpha", "beta"))
+
+  test("the form of the label decides, not the text"):
+    val string = HtmlLabels.labelValue("Map<b> k", html = false)
+    assertEquals(LabelSummary.short(string), "Map<b> k")
+    assertEquals(LabelSummary.full(string), "Map<b> k")
+    assertEquals(LabelSummary.lines(string), Vector("Map<b> k"))
+    // `label=<a &amp; b>` has no tag, but its entity is one character.
+    val markup = HtmlLabels.labelValue("a &amp; b", html = true)
+    assertEquals(LabelSummary.short(markup), "a & b")
+    assertEquals(LabelSummary.full(markup), "a & b")
+    assertEquals(LabelSummary.lines(markup), Vector("a & b"))
 
   test("record escapes are unescaped, not shown raw"):
     assertEquals(LabelSummary.short("{<f0> a \\| b | <f1> c}", isRecord = true), "a | b")

@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.backends.graphviz
 
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph
-import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, ArrowPosition, Point}
+import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, ArrowPosition, LabelForms, Point}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.{ImageSize, RenderOptions, Viz, VizJS}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.domUtils.{parseSVG, querySelectorAllT}
@@ -94,25 +94,30 @@ class Graphviz(viz: Viz, makeLayouts: LayoutService => LayoutService = identity)
     * field. On a big diagram the layout took about 2.4 s on each load and on each edit. `StructureAgreementSpec`
     * (gx-core) shows on the whole corpus that both reads give the same graph. The other engines go to viz-js, which
     * has no read without a layout, so they keep the `dot_json` render.
+    *
+    * The `dot_json` of viz-js does not give the form of a label (`"..."` or `<...>`), so the forms come from
+    * `structureJson` of the same text (see [[LabelForms]]). When that read fails, the forms stay not known.
     */
   def textToSimpleGraph(dotText: String): Try[SimpleGraph] =
     Try {
       val text = sanitizeText(dotText)
-      val json =
-        if Graphviz.usesDotEngine(text) then
-          ScalaGraphviz.structureJson(text) match
-            case Right(structure) => structure
-            case Left(err)        => throw new Exception(s"Graphviz parsing failed: $err")
-        else
-          val result = renderOutputs(text, Seq("dot_json"))
-          // Status FIRST, like textToSvg and textToSvgOnly. Reading `output` straight
-          // off a failed render threw `key not found: dot_json` — a NoSuchElementException
-          // from the outputs Map, shown to the user as if it were a diagnosis, while
-          // the actual syntax errors sat unread in `result.errors`.
-          if result.status != "success" then
-            throw new Exception(s"Graphviz parsing failed: ${result.errors}")
-          result.output("dot_json")
-      read[SimpleGraph](json)
+      def structure = ScalaGraphviz.structureJson(text).map(read[SimpleGraph](_))
+      if Graphviz.usesDotEngine(text) then
+        structure match
+          case Right(graph) => graph
+          case Left(err)    => throw new Exception(s"Graphviz parsing failed: $err")
+      else
+        val result = renderOutputs(text, Seq("dot_json"))
+        // Status FIRST, like textToSvg and textToSvgOnly. Reading `output` straight
+        // off a failed render threw `key not found: dot_json` — a NoSuchElementException
+        // from the outputs Map, shown to the user as if it were a diagnosis, while
+        // the actual syntax errors sat unread in `result.errors`.
+        if result.status != "success" then
+          throw new Exception(s"Graphviz parsing failed: ${result.errors}")
+        val graph = read[SimpleGraph](result.output("dot_json"))
+        Try(structure).toOption.flatMap(_.toOption) match
+          case Some(forms) => LabelForms.withFormsOf(graph, forms)
+          case None        => graph
     }
 
   // TODO: investigate why is this needed

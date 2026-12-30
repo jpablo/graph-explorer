@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, GraphType, GvId, HeadPort, Id, Label, Name, TailPort}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.models.{Arrow, GroupId, NodeId, ViewerGroup, ViewerNode, Attributes as ViewerAttributes}
@@ -17,10 +18,6 @@ def viewerGraphElementsToText(
 
   val lines = ListBuffer[String]()
 
-  // The one html-ness predicate (shared with the editing UI — see HtmlLabels)
-  def isHtmlLabel(value: String): Boolean =
-    HtmlLabels.isHtml(value)
-
   // Detect if this is a complex graph with nested subgraphs or has HTML labels
   // (a nested subgraph = a membership whose child is itself a group)
   val hasNestedSubgraphs = elements.memberships.exists {
@@ -29,12 +26,12 @@ def viewerGraphElementsToText(
   }
 
   // An HTML-like value of a label key (see `HtmlLabels.labelKeys`) with more than one line.
-  def isMultiLineHtml(key: String, value: String): Boolean =
-    HtmlLabels.isHtmlFor(key, value) && value.trim.split("\n").length > 1
+  def isMultiLineHtml(key: String, value: AttrValue): Boolean =
+    HtmlLabels.isHtmlFor(key, value) && value.toString.trim.split("\n").length > 1
 
   // True when the attributes have a multi-line HTML-like label of one of the label keys.
   def hasMultiLineHtml(attrs: ViewerAttributes): Boolean =
-    attrs.values.exists((attrId, attrValue) => isMultiLineHtml(attrId.value, attrValue.toString))
+    attrs.values.exists((attrId, attrValue) => isMultiLineHtml(attrId.value, attrValue))
 
   // Check if any node has HTML labels with multi-line content
   val hasComplexHtmlLabels = elements.nodes.exists((_, node) => hasMultiLineHtml(node.attributes))
@@ -66,14 +63,12 @@ def viewerGraphElementsToText(
     if bare then key else quoted(key)
 
 
-  // Helper to format a label value - HTML labels use <> notation, others use quotes
-  def formatLabelValue(value: String): String = {
-    if (isHtmlLabel(value)) {
-      // Remove leading/trailing whitespace and format HTML labels
-      val trimmed = value.trim
-      s"<$trimmed>"
-    } else quoted(value)
-  }
+  // Helper to format an attribute: a label key (see `HtmlLabels.labelKeys`) with an HTML-like value uses the <>
+  // notation, and each other value uses quotes.
+  def formatAttribute(key: String, value: AttrValue): String =
+    // Remove leading/trailing whitespace and format HTML labels
+    if HtmlLabels.isHtmlFor(key, value) then s"$key=<${value.toString.trim}>"
+    else s"${attributeKey(key)}=${quoted(value.toString)}"
 
   // The text for the layout gives each element an `id` of its own: `node:a`,
   // `group:g`, or `arrow.toSvg`. The SVG element gets this id, and a click
@@ -81,8 +76,8 @@ def viewerGraphElementsToText(
   // attribute of the source, because that attribute would replace this id.
   // The text for a file (omitInternal) does not write the layout id. It
   // writes the `id` attribute of the source, as each other attribute.
-  def layoutId(id: => String): Option[(String, String)] =
-    Option.when(!omitInternal)(Id.attrId.value -> id)
+  def layoutId(id: => String): Option[(String, AttrValue)] =
+    Option.when(!omitInternal)(Id.attrId.value -> AttrValue(id))
   def isReplacedByLayoutId(key: String): Boolean =
     !omitInternal && key == Id.attrId.value
 
@@ -90,16 +85,15 @@ def viewerGraphElementsToText(
   def collectNodeAttributes(
       node:        ViewerNode,
       excludeKeys: Set[String] = Set.empty
-  ): List[(String, String)] = {
-    val attrs          = ListBuffer[(String, String)]()
+  ): List[(String, AttrValue)] = {
+    val attrs          = ListBuffer[(String, AttrValue)]()
     val allExcludeKeys = excludeKeys + GvId.attrId.value // Always exclude _gvid from output
 
     attrs ++= layoutId(s"node:${node.id.value}")
 
     // Process attributes directly from ViewerNode
-    node.attributes.values.foreach { case (attrId, attrValue) =>
-      val key   = attrId.value
-      val value = attrValue.toString
+    node.attributes.values.foreach { case (attrId, value) =>
+      val key = attrId.value
       if (!allExcludeKeys.contains(key) && !isReplacedByLayoutId(key)) {
         attrs += key -> value
       }
@@ -113,10 +107,10 @@ def viewerGraphElementsToText(
   // makes the subgraph.
   def collectClusterAttributes(
       group:       ViewerGroup,
-      inherited:   Map[String, String],
+      inherited:   Map[String, AttrValue],
       excludeKeys: Set[String] = Set.empty
-  ): List[(String, String)] = {
-    val attrs          = ListBuffer[(String, String)]()
+  ): List[(String, AttrValue)] = {
+    val attrs          = ListBuffer[(String, AttrValue)]()
     // `name` is the source name of the subgraph. It goes after the
     // `subgraph` keyword, and it is not an attribute of the subgraph.
     val allExcludeKeys = excludeKeys + GvId.attrId.value + Name.attrId.value
@@ -125,16 +119,15 @@ def viewerGraphElementsToText(
 
     // A default value (for example `labelloc=t`) is not written when the subgraph inherits no different value. A
     // group from the DOT reader has only its own values, thus its `labelloc=t` can stop an inherited `labelloc=b`.
-    def isDefaultValue(key: String, value: String): Boolean = {
+    def isDefaultValue(key: String, value: AttrValue): Boolean = {
       import org.jpablo.graphexplorer.viewer.models.ViewerGroup.defaultGroupAttributes
-      defaultGroupAttributes.values.get(AttributeId(key)).exists(_.toString == value) &&
-        inherited.get(key).forall(v => v.isEmpty || v == value)
+      defaultGroupAttributes.values.get(AttributeId(key)).contains(value) &&
+        inherited.get(key).forall(v => v.toString.isEmpty || v == value)
     }
 
     // Process attributes directly from ViewerGroup
-    group.attributes.values.foreach { case (attrId, attrValue) =>
-      val key   = attrId.value
-      val value = attrValue.toString
+    group.attributes.values.foreach { case (attrId, value) =>
+      val key = attrId.value
       if (!allExcludeKeys.contains(key) && !isReplacedByLayoutId(key)) {
         // A group has a label only when it sets one. An empty label is also written: it stops the inherited label.
         if (key == "label" && !excludeKeys.contains("label")) {
@@ -153,11 +146,10 @@ def viewerGraphElementsToText(
   }
 
   // Helper to collect attributes from graph-level attributes directly
-  def collectGraphAttributes(attrs: ViewerAttributes, excludeKeys: Set[String] = Set.empty): List[(String, String)] = {
-    val result = ListBuffer[(String, String)]()
-    attrs.values.foreach { case (attrId, attrValue) =>
-      val key   = attrId.value
-      val value = attrValue.toString
+  def collectGraphAttributes(attrs: ViewerAttributes, excludeKeys: Set[String] = Set.empty): List[(String, AttrValue)] = {
+    val result = ListBuffer[(String, AttrValue)]()
+    attrs.values.foreach { case (attrId, value) =>
+      val key = attrId.value
       if (!excludeKeys.contains(key)) {
         result += key -> value
       }
@@ -174,12 +166,12 @@ def viewerGraphElementsToText(
   // that label. The text for the layout keeps each value: Graphviz draws the
   // same diagram.
   val edgeDefaultLabel = elements.defaultArrowAttributes.values.get(Label.attrId).map(_.toString).getOrElse("")
-  def isDefaultEmptyLabel(key: String, value: String, default: String): Boolean =
-    omitInternal && key == Label.attrId.value && value.isEmpty && default.isEmpty
+  def isDefaultEmptyLabel(key: String, value: AttrValue, default: String): Boolean =
+    omitInternal && key == Label.attrId.value && value.toString.isEmpty && default.isEmpty
 
   // Helper to collect attributes from Arrow directly
-  def collectEdgeAttributes(arrow: Arrow, excludeKeys: Set[String] = Set.empty): List[(String, String)] = {
-    val attrs          = ListBuffer[(String, String)]()
+  def collectEdgeAttributes(arrow: Arrow, excludeKeys: Set[String] = Set.empty): List[(String, AttrValue)] = {
+    val attrs          = ListBuffer[(String, AttrValue)]()
     val allExcludeKeys = excludeKeys + GvId.attrId.value // Always exclude _gvid from output
 
     // Add the layout id for arrows.
@@ -194,9 +186,8 @@ def viewerGraphElementsToText(
     attrs ++= layoutId(arrow.toSvg)
 
     // Process arrow attributes directly
-    arrow.attributes.values.foreach { case (attrId, attrValue) =>
-      val key   = attrId.value
-      val value = attrValue.toString
+    arrow.attributes.values.foreach { case (attrId, value) =>
+      val key = attrId.value
       if (!allExcludeKeys.contains(key) && !isReplacedByLayoutId(key) && !isDefaultEmptyLabel(key, value, edgeDefaultLabel)) {
         attrs += key -> value
       }
@@ -206,20 +197,11 @@ def viewerGraphElementsToText(
   }
 
   // Helper to format attribute list
-  def formatAttributes(attrs: List[(String, String)]): String = {
-    if (attrs.isEmpty) ""
-    else {
-      val formattedAttrs = attrs.map { case (key, value) =>
-        // Each label key (see `HtmlLabels.labelKeys`) can have an HTML-like value.
-        if (HtmlLabels.acceptsHtml(key)) s"$key=${formatLabelValue(value)}"
-        else s"${attributeKey(key)}=${quoted(value)}"
-      }
-      s" [${formattedAttrs.mkString(", ")}]"
-    }
-  }
+  def formatAttributes(attrs: List[(String, AttrValue)]): String =
+    if (attrs.isEmpty) "" else s" [${attrs.map(formatAttribute).mkString(", ")}]"
 
   // Helper to format attributes in multi-line format for complex cases
-  def formatAttributesMultiLine(attrs: List[(String, String)], level: Int, forceMultiLine: Boolean = false): String = {
+  def formatAttributesMultiLine(attrs: List[(String, AttrValue)], level: Int, forceMultiLine: Boolean = false): String = {
     if (attrs.isEmpty) ""
     else if (
       forceMultiLine || hasNestedSubgraphs || hasComplexHtmlLabels || attrs.exists((k, v) => isMultiLineHtml(k, v))
@@ -231,15 +213,13 @@ def viewerGraphElementsToText(
 
         if (isMultiLineHtml(key, value)) {
           // Special formatting for multi-line HTML labels - each line of HTML on its own line
-          val lines = value.trim.split("\n").map(_.trim).filter(_.nonEmpty)
+          val lines = value.toString.trim.split("\n").map(_.trim).filter(_.nonEmpty)
           // Use extra indentation for HTML content
           val htmlPadding = if (hasComplexHtmlLabels) "              " else s"${padding(level + 2)}"
           val htmlLines   = lines.map(line => s"$htmlPadding$line").mkString("\n")
           s"${padding(level + 1)}$key=<\n$htmlLines\n${padding(level + 1)}>$comma"
-        } else if (HtmlLabels.acceptsHtml(key)) {
-          s"${padding(level + 1)}$key=${formatLabelValue(value)}$comma"
         } else {
-          s"${padding(level + 1)}${attributeKey(key)}=${quoted(value)}$comma"
+          s"${padding(level + 1)}${formatAttribute(key, value)}$comma"
         }
       }
       s" [\n${formattedAttrs.mkString("\n")}\n${padding(level)}]"
@@ -255,7 +235,7 @@ def viewerGraphElementsToText(
   lines += s"""$graphTypeStr ${quoted(graphName)} {"""
 
   // Emit a top-level `graph`/`node`/`edge` attribute statement (multi-line when > 1 attr)
-  def emitAttrStatement(keyword: String, attrs: List[(String, String)]): Unit = {
+  def emitAttrStatement(keyword: String, attrs: List[(String, AttrValue)]): Unit = {
     if (attrs.nonEmpty) {
       val attrFormatting = if (attrs.length > 1)
         formatAttributesMultiLine(attrs, 1, true)
@@ -268,16 +248,16 @@ def viewerGraphElementsToText(
   // The graph attributes with a place among the child subgraphs of a scope (see AttributePlaces). A statement goes
   // before the first child subgraph with a `_gvid` at or above its place. `rest` gives the statements after the last
   // child subgraph.
-  final class PlacedAttributes(attrs: List[(String, String)], places: Map[AttributeId, Int]):
+  final class PlacedAttributes(attrs: List[(String, AttrValue)], places: Map[AttributeId, Int]):
     private var pending = attrs
 
-    def before(childOrder: Double): List[(String, String)] =
+    def before(childOrder: Double): List[(String, AttrValue)] =
       val (due, later) = pending.partition: (key, _) =>
         places.get(AttributeId(key)).exists(place => place != AttributePlaces.AfterAll && place <= childOrder)
       pending = later
       due
 
-    def rest(): List[(String, String)] =
+    def rest(): List[(String, AttrValue)] =
       val all = pending
       pending = Nil
       all
@@ -343,7 +323,7 @@ def viewerGraphElementsToText(
   val subgraphNames = dotSubgraphNames(elements.groups.values)
 
   // A `graph [...]` statement inside a subgraph at the given nesting level.
-  def emitClusterGraphStatement(attrs: List[(String, String)], level: Int): Unit = {
+  def emitClusterGraphStatement(attrs: List[(String, AttrValue)], level: Int): Unit = {
     if (attrs.nonEmpty) {
       // Use multi-line formatting for clusters with multiple attributes or nested subgraphs
       val attrFormatting = if (hasNestedSubgraphs || hasComplexHtmlLabels || attrs.length > 1)
@@ -360,7 +340,7 @@ def viewerGraphElementsToText(
       groupId:         GroupId,
       level:           Int,
       processedGroups: scala.collection.mutable.Set[GroupId],
-      inherited:       Map[String, String]
+      inherited:       Map[String, AttrValue]
   ): Unit = {
     if (processedGroups.contains(groupId)) return
     processedGroups += groupId

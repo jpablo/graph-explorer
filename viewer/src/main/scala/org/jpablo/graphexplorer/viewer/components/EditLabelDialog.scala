@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.toRawText
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
-import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
+import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSyntax, LabelText}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, XLabel}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
@@ -24,7 +24,7 @@ def EditLabelDialog(state: ViewerState) =
       .map(_.drawnLabel(graph.elements.defaultNodeAttributes))
 
   // The read gives the drawn label, and a write goes to the `label` attribute as it is.
-  def elementLabelVar(elementId: ElementId): Var[String] =
+  def elementLabelVar(elementId: ElementId): Var[LabelText] =
     val elementIds = ElementIds(Set(elementId))
     val labelVar   = RowBuilder.simpleInputVar(Label.attrId, state.elementAttributesUpdates(elementIds))
     // The shape as the canvas draws it, as for the preview: a notation can give it (ADR 0006).
@@ -76,7 +76,7 @@ def EditTitleDialog(state: ViewerState) =
   * the element, outside of the element and with no shape.
   */
 def EditXLabelDialog(state: ViewerState) =
-  def xlabelVar(elementId: ElementId): Var[String] =
+  def xlabelVar(elementId: ElementId): Var[LabelText] =
     val attrUpdates = state.elementAttributesUpdates(ElementIds(Set(elementId)))
     toRawText(RowBuilder.simpleInputVar(XLabel.attrId, attrUpdates), "", LabelSyntax.notRecord(state.currentFormatNow()))
 
@@ -96,8 +96,8 @@ def EditXLabelDialog(state: ViewerState) =
   *
   * @param open     true while the dialog shows
   * @param close    closes the dialog
-  * @param labelVar the label text of the dialog, while it is open. The open and the save each call it, so the text has
-  *                 the syntax of the current format.
+  * @param labelVar the label text of the dialog with the form of the label, while the dialog is open. The open and the
+  *                 save each call it, so the text has the syntax of the current format.
   * @param element  the element of the label, for the preview and the font
   */
 private def LabelDialog(
@@ -106,13 +106,13 @@ private def LabelDialog(
     heading:  String,
     open:     Signal[Boolean],
     close:    () => Unit,
-    labelVar: () => Option[Var[String]],
+    labelVar: () => Option[Var[LabelText]],
     element:  Signal[ElementId],
     hint:     String,
     previewAsText: Boolean = false,
     startCell: () => Option[List[Int]] = () => None
 ) =
-  val modalText: Var[String] = Var("")
+  val modalText: Var[LabelText] = Var(LabelText.empty)
 
   // An OK with no change writes nothing. A write of the same text can add a value that the source did not have, for
   // example `label=""`, and under a notation (ADR 0006) that value replaces the label of the look.
@@ -148,7 +148,7 @@ private def LabelDialog(
         // --- State Synchronization ---
         // Update modalText when the dialog opens. The signal, not its changes:
         // the dialog mounts after `open` is true, and the mount gives the value.
-        open.map(isOpen => if isOpen then labelVar().fold("")(_.now()) else "") --> modalText,
+        open.map(isOpen => if isOpen then labelVar().fold(LabelText.empty)(_.now()) else LabelText.empty) --> modalText,
         // Makes sure the focus is restored to CanvasContainer after the dialog is closed
         open --> { isOpen =>
           if !isOpen then

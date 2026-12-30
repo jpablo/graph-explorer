@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.labelEditor
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotToViewerGraph}
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelText
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 import upickle.default.read
@@ -50,7 +51,7 @@ class LabelPreviewSpec extends FunSuite:
 
   /** The SVG of the preview DOT. */
   private def svg(element: ElementId, label: String, in: ViewerGraph = graph): String =
-    val dot = LabelPreview.previewDot(in, element, label)
+    val dot = LabelPreview.previewDot(in, element, labelText(label))
     val r   = ScalaGraphviz.renderFormats(dot, Seq("svg"))
     check(r.status == "success", s"the preview DOT does not render: ${r.errors}\n$dot")
     r.output("svg")
@@ -189,7 +190,7 @@ class LabelPreviewSpec extends FunSuite:
 
   test("an external label of a record node is plain text"):
     val g   = graphOf("""digraph G { r [shape=record, label="a"] }""")
-    val dot = LabelPreview.previewDot(g, NodeId("r"), "a\\<b | c", asText = true)
+    val dot = LabelPreview.previewDot(g, NodeId("r"), LabelText("a\\<b | c", html = false), asText = true)
     check(dot.contains("""label="a\<b | c""""), s"the external label does not have the escapes of plain text:\n$dot")
     val out = ScalaGraphviz.renderFormats(dot, Seq("svg"))
     check(out.status == "success", s"the preview DOT does not render: ${out.errors}\n$dot")

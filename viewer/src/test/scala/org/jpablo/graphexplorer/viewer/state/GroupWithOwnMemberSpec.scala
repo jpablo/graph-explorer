@@ -4,6 +4,7 @@ import com.raquo.airstream.ownership.ManualOwner
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.models.{ElementId, GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
 
@@ -57,7 +58,7 @@ class GroupWithOwnMemberSpec extends FunSuite with TestHelpers with LoggedChecks
           state.selection.group()
           val pending = state.pendingNewGroupV.now().map(_.elementIds)
           check(pending.isDefined, "precondition: the group command does not ask for a label")
-          state.createGroupWithLabel(pending.get, "Outer")
+          state.createGroupWithLabel(pending.get, AttrValue("Outer"))
           Waits.settle(state.fullGraphNow().groupIds.size == 3).map(_ => before)
         .flatMap: before =>
           val after    = state.fullGraphNow()

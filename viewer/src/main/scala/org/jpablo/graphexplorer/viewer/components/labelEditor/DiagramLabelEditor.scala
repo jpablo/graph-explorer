@@ -1,8 +1,8 @@
 package org.jpablo.graphexplorer.viewer.components.labelEditor
 
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
-import org.jpablo.graphexplorer.viewer.formats.dot.{DotText, LabelSyntax}
+import org.jpablo.graphexplorer.viewer.formats.dot.{DotText, LabelSyntax, LabelText}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{ElementId, GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
@@ -29,7 +29,7 @@ import scala.annotation.tailrec
   */
 def DiagramLabelEditor(
     state:    ViewerState,
-    text:     Var[String],
+    text:     Var[LabelText],
     graph:    Signal[ViewerGraph],
     element:  Signal[ElementId],
     onSave:   () => Unit,
@@ -38,6 +38,9 @@ def DiagramLabelEditor(
     previewAsText: Boolean = false,
     startCell: () => Option[List[Int]] = () => None
 ): HtmlElement =
+  // An external label is never record syntax, also of a record node.
+  val syntax = state.currentFormat.combineWithFn(graph, element): (format, g, e) =>
+    if previewAsText then LabelSyntax.notRecord(format) else LabelSyntax.of(format, g, e)
   LabelEditor(
     text        = text,
     graph       = graph,
@@ -46,7 +49,7 @@ def DiagramLabelEditor(
     onSave      = onSave,
     onCancel    = onCancel,
     hint        = hint,
-    graphviz    = state.currentFormat.map(_ == DiagramFormat.DOT),
+    syntax      = syntax,
     darkColors  = state.diagramDarkColors.signal,
     previewAsText = previewAsText,
     startCell   = startCell
@@ -57,13 +60,13 @@ def DiagramLabelEditor(
   * canvas. The Title row of the Diagram panel shows the title with it.
   *
   * @param label  the title, or an external label with `asText`. The two are
-  *               never record syntax.
+  *               never record syntax. The value has the form of the label.
   * @param asText true draws `label` as an external label: text with the font
   *               of `element` and with no shape. The XLabel row uses it.
   */
 def DiagramLabelDrawing(
     state:   ViewerState,
-    label:   Signal[String],
+    label:   Signal[AttrValue],
     element: ElementId,
     asText:  Boolean = false
 ): HtmlElement =
@@ -71,7 +74,7 @@ def DiagramLabelDrawing(
   // a backslash with no escape. Thus the label first gets the stored form of its own format.
   val text = label.combineWithFn(state.currentFormat): (stored, format) =>
     val own = LabelSyntax.notRecord(format)
-    LabelSyntax.Plain.toText(own.toLabel(own.toText(stored)).toString)
+    LabelSyntax.Plain.toText(own.toLabel(own.toText(stored)))
   LabelEditorParts.preview(
     text,
     // As the canvas: with the look of the notation (ADR 0006).

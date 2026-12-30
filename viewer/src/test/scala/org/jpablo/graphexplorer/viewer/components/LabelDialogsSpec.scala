@@ -5,7 +5,8 @@ import com.raquo.laminar.api.L.{HtmlElement, render}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.components.codeMirror.{ChangeSpec, EditorView, TransactionSpec}
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
+import org.jpablo.graphexplorer.viewer.components.labelEditor.FormattedEditor
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Shape}
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, Attributes, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
@@ -36,10 +37,17 @@ class LabelDialogsSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   private val markup = "<B>first</B><BR/>\n<I>second</I>"
 
+  /** The tabs of the label editor. */
+  private enum Tab(val name: String, val editor: String) derives CanEqual:
+    case Formatted extends Tab("formatted", ".ProseMirror")
+    case Source    extends Tab("source", ".cm-content")
+
   /** Mount `dialog` for a new diagram, run `open`, type `label` in the
-    * editor, and press Enter. The result is the state after the save.
+    * editor of `tab`, and press Enter. The result is the state after the save.
     */
-  private def saveLabel(name: String, label: String)(dialog: ViewerState => HtmlElement)(open: ViewerState => Unit): Future[ViewerState] =
+  private def saveLabel(name: String, label: String, tab: Tab = Tab.Source)(dialog: ViewerState => HtmlElement)(
+      open: ViewerState => Unit
+  ): Future[ViewerState] =
     val owner = ManualOwner()
     val box   = dom.document.createElement("div")
     dom.document.body.appendChild(box)
@@ -51,23 +59,27 @@ class LabelDialogsSpec extends FunSuite with TestHelpers with LoggedChecks:
           .flatMap: _ =>
             val root = render(box, dialog(state))
             open(state)
-            // The label opens in the tab "Formatted". The test types the
-            // label in the source.
+            // The label opens in the tab "Formatted".
             Waits
               .settle(box.querySelector("[data-gx-tab=source]") != null)
               .flatMap: _ =>
-                box.querySelector("[data-gx-tab=source]").asInstanceOf[dom.html.Element].click()
-                Waits.settle(box.querySelector(".cm-content") != null)
+                box.querySelector(s"[data-gx-tab=${tab.name}]").asInstanceOf[dom.html.Element].click()
+                Waits.settle(box.querySelector(tab.editor) != null)
               .map: _ =>
-                val view = EditorView.findFromDOM(box.querySelector(".cm-editor"))
-                view.dispatch(new TransactionSpec {
-                  changes = new ChangeSpec {
-                    from   = 0
-                    insert = label
-                  }
-                })
+                tab match
+                  case Tab.Source =>
+                    EditorView
+                      .findFromDOM(box.querySelector(".cm-editor"))
+                      .dispatch(new TransactionSpec {
+                        changes = new ChangeSpec {
+                          from   = 0
+                          insert = label
+                        }
+                      })
+                  case Tab.Formatted =>
+                    FormattedEditor.viewOf(box).foreach(view => view.dispatch(view.state.tr.insertText(label)))
                 val init = js.Dynamic.literal(key = "Enter", bubbles = true, cancelable = true)
-                box.querySelector(".cm-content").dispatchEvent(new dom.KeyboardEvent("keydown", init.asInstanceOf[dom.KeyboardEventInit]))
+                box.querySelector(tab.editor).dispatchEvent(new dom.KeyboardEvent("keydown", init.asInstanceOf[dom.KeyboardEventInit]))
                 root.unmount()
                 state
     result.transform: outcome =>
@@ -84,12 +96,12 @@ class LabelDialogsSpec extends FunSuite with TestHelpers with LoggedChecks:
     val graph = state.fullGraphNow()
     graph.groups.values.headOption.flatMap(_.attributes.get(Label.attrId)).map(_.toString)
 
-  private def newNode(label: String) =
-    saveLabel("label-dialogs-node", label)(NewNodeLabelDialog(_)): state =>
-      state.pendingNewNodeV.set(Some(state.PendingNewNode(Attributes.empty, ArrowDirection.forward)))
+  private def newNode(label: String, tab: Tab = Tab.Source, attributes: Attributes = Attributes.empty) =
+    saveLabel("label-dialogs-node", label, tab)(NewNodeLabelDialog(_)): state =>
+      state.pendingNewNodeV.set(Some(state.PendingNewNode(attributes, ArrowDirection.forward)))
 
-  private def newGroup(label: String) =
-    saveLabel("label-dialogs-group", label)(NewGroupLabelDialog(_)): state =>
+  private def newGroup(label: String, tab: Tab = Tab.Source) =
+    saveLabel("label-dialogs-group", label, tab)(NewGroupLabelDialog(_)): state =>
       state.pendingNewGroupV.set(Some(state.PendingNewGroup(ElementIds(Set(NodeId("a"))))))
 
   test("the new-node dialog keeps HTML-like markup, with its line breaks"):
@@ -111,6 +123,26 @@ class LabelDialogsSpec extends FunSuite with TestHelpers with LoggedChecks:
     newGroup("one\ntwo").flatMap: state =>
       Waits.settle(newGroupLabel(state).isDefined).map: _ =>
         check(newGroupLabel(state).contains("one\\ntwo"), s"the label of the new group is ${newGroupLabel(state).map(pprint.apply(_))}")
+
+  // ---- the form of the label: a string or an HTML-like label ----
+
+  private def writes(saved: Future[ViewerState], label: String): Future[Unit] =
+    saved.flatMap: state =>
+      Waits.settle(state.sourceText.now().contains(label)).map: _ =>
+        check(state.sourceText.now().contains(label), s"the source has no $label:\n${state.sourceText.now()}")
+
+  for tab <- Tab.values do
+    test(s"a new record node with a port <b> that the person types in the tab $tab has a string"):
+      writes(newNode("<a> x | <b> y", tab, Attributes.of(Shape -> Shape.record)), """label="<a> x | <b> y"""")
+
+  test("a new node with a tag that the person types in the tab Formatted has a string"):
+    writes(newNode("Map<b> k", Tab.Formatted), """label="Map<b> k"""")
+
+  test("a new group with a tag that the person types in the tab Formatted has a string"):
+    writes(newGroup("Map<b> k", Tab.Formatted), """label="Map<b> k"""")
+
+  test("a new group with markup that the person types in the tab Source has an HTML-like label"):
+    writes(newGroup("x <b>y</b>"), "label=<x <b>y</b>>")
 
   // The Edit Label dialog keeps its element, and mounts it again at each open.
   // The dialog sets the text after the mount of the editor. The preview must

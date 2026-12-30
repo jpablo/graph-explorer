@@ -150,7 +150,7 @@ private def LayoutAlignments(
       .sortBy { (id, alignment) => (alignment.members.iterator.map(nodeOrder).minOption.getOrElse(Int.MaxValue), id.value) }
     val matching = alignments.flatMap: (id, alignment) =>
       val members = alignment.members.toVector.sortBy(nodeOrder)
-      val label   = LabelSummary.short(graph.groups(id).label.toString)
+      val label   = LabelSummary.short(graph.groups(id).label)
       val name    = if label.nonEmpty then label else members.headOption.map(nodeLabel(graph, _)).getOrElse("Empty alignment")
       val count   = if members.size == 1 then "1 node" else s"${members.size} nodes"
       val summary = alignment.placement match

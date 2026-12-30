@@ -6,6 +6,7 @@ import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotToViewerGraph}
 import org.jpablo.graphexplorer.viewer.color.Srgb
 import org.jpablo.graphexplorer.viewer.components.proseMirror.{EditorView, TextSelection}
+import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSyntax, LabelText}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
 import org.scalajs.dom
@@ -66,7 +67,9 @@ class FormattedEditorSpec extends FunSuite:
     poll()
     p.future
 
-  private final class Fixture(val text: Var[String], val box: dom.html.Div, val root: RootNode):
+  /** `text` is the text of `label`. A text that a test sets gets the form of its content. */
+  private final class Fixture(val label: Var[LabelText], val box: dom.html.Div, val root: RootNode):
+    val text: Var[String] = label.bimap(_.text)(labelText)
     var saves   = 0
     var cancels = 0
     /** The keydown events that got out of the editor. */
@@ -87,7 +90,7 @@ class FormattedEditorSpec extends FunSuite:
       root.unmount()
       box.remove()
 
-  private def mounted(initial: String, element: ElementId, graphviz: Boolean): Fixture =
+  private def mounted(initial: LabelText, element: ElementId, graphviz: Boolean): Fixture =
     val text = Var(initial)
     val box  = dom.document.createElement("div").asInstanceOf[dom.html.Div]
     dom.document.body.appendChild(box)
@@ -99,7 +102,7 @@ class FormattedEditorSpec extends FunSuite:
       render   = renderSvg,
       onSave   = () => fixture.saves += 1,
       onCancel = () => fixture.cancels += 1,
-      graphviz = Signal.fromValue(graphviz)
+      syntax   = Signal.fromValue(if graphviz then LabelSyntax.Plain else LabelSyntax.Mermaid)
     )
     fixture = Fixture(text, box, render(box, editor))
     // The listener counts the Escape keys that get to the dialog.
@@ -107,6 +110,11 @@ class FormattedEditorSpec extends FunSuite:
     fixture
 
   private def withEditor(initial: String, element: ElementId = NodeId("plain"), graphviz: Boolean = true)(
+      body: Fixture => Future[Unit]
+  ): Future[Unit] =
+    withLabel(labelText(initial), element, graphviz)(body)
+
+  private def withLabel(initial: LabelText, element: ElementId = NodeId("plain"), graphviz: Boolean = true)(
       body: Fixture => Future[Unit]
   ): Future[Unit] =
     val f = mounted(initial, element, graphviz)
@@ -140,6 +148,17 @@ class FormattedEditorSpec extends FunSuite:
   private def typeAtEnd(f: Fixture, s: String): Unit =
     val end = f.view.state.doc.content.size - 1
     f.view.dispatch(f.view.state.tr.insertText(s, end))
+
+  /** Put `s` in the place of the text of the source editor, as a person who types. */
+  private def replaceSource(f: Fixture, s: String): Unit =
+    val cm = org.jpablo.graphexplorer.viewer.components.codeMirror.EditorView.findFromDOM(f.box.querySelector(".cm-editor"))
+    cm.dispatch(new org.jpablo.graphexplorer.viewer.components.codeMirror.TransactionSpec {
+      changes = new org.jpablo.graphexplorer.viewer.components.codeMirror.ChangeSpec {
+        from = 0
+        to = cm.state.doc.length
+        insert = s
+      }
+    })
 
   private def setValue(el: dom.html.Element, value: String, event: String): Unit =
     el.asInstanceOf[js.Dynamic].value = value
@@ -205,19 +224,57 @@ class FormattedEditorSpec extends FunSuite:
       eventually(3000, "no formatted editor")(f.prose.isDefined).flatMap: _ =>
         f.tab("source").click()
         eventually(3000, "no source editor")(f.source.isDefined).flatMap: _ =>
-          val cm = org.jpablo.graphexplorer.viewer.components.codeMirror.EditorView.findFromDOM(f.box.querySelector(".cm-editor"))
-          cm.dispatch(new org.jpablo.graphexplorer.viewer.components.codeMirror.TransactionSpec {
-            changes = new org.jpablo.graphexplorer.viewer.components.codeMirror.ChangeSpec {
-              from = 0
-              to = cm.state.doc.length
-              insert = "<I>b</I>"
-            }
-          })
+          replaceSource(f, "<I>b</I>")
           check(f.text.now() == "<I>b</I>", s"the text is '${f.text.now()}'")
           f.tab("formatted").click()
           eventually(3000, "no formatted editor")(f.prose.isDefined).map: _ =>
             check(f.prose.exists(_.querySelector("i") != null), s"Formatted shows ${f.prose.map(_.innerHTML)}")
             check(f.text.now() == "<I>b</I>", s"the text is '${f.text.now()}'")
+
+  // ---- the form of the label: a string or an HTML-like label ------------------
+
+  private def string(text: String): LabelText = LabelText(text, html = false)
+  private def html(text: String): LabelText   = LabelText(text, html = true)
+
+  /** Wait for the source editor, type each text of `typed` in it, and check the label after each text. */
+  private def typesInSource(f: Fixture)(typed: (String, LabelText)*): Future[Unit] =
+    eventually(3000, "no source editor")(f.source.isDefined).map: _ =>
+      for (text, want) <- typed do
+        replaceSource(f, text)
+        check(f.label.now() == want, s"the label after '$text' is ${f.label.now()}, not $want")
+
+  test("bold in a string with a tag gives markup, and an edit in Source keeps the markup"):
+    withLabel(string("Map<b> k")): f =>
+      eventually(3000, "no formatted editor")(f.prose.isDefined).flatMap: _ =>
+        check(f.prose.exists(_.textContent == "Map<b> k"), s"the editor shows '${f.prose.map(_.textContent)}'")
+        selectAll(f)
+        f.control("bold").click()
+        val markup = "<B>Map&lt;b&gt; k</B>"
+        check(f.label.now() == html(markup), s"the label after bold is ${f.label.now()}")
+        f.tab("source").click()
+        typesInSource(f)(s"${markup}X" -> html(s"${markup}X"))
+
+  test("a string with a tag stays a string when the person removes the tag in Source and types it again"):
+    withLabel(string("Map<b> k")): f =>
+      eventually(3000, "no formatted editor")(f.prose.isDefined).flatMap: _ =>
+        f.tab("source").click()
+        typesInSource(f)("Map<> k" -> string("Map<> k"), "Map<b> k" -> string("Map<b> k"))
+
+  // The two labels open in Source, so the source editor stays. The content of the first label does not give its form.
+  test("a change of the label from outside starts a new edit in Source"):
+    withLabel(html("""<IMG SRC="a.png"/>""")): f =>
+      typesInSource(f)("x" -> html("x")).flatMap: _ =>
+        f.label.set(html("<B>x"))
+        check(f.prose.isEmpty, "precondition: the change opened Formatted")
+        typesInSource(f)("y" -> string("y"))
+
+  test("a string with a tag has no HTML error, and an HTML-like label with the same text has one"):
+    withLabel(string("Map<b> k")): f =>
+      def error = f.find(".gx-label-error").map(_.textContent).getOrElse("")
+      check(error == "", s"the error of the string is '$error'")
+      f.label.set(html("Map<b> k"))
+      check(error.contains("<B>"), s"the error of the markup is '$error'")
+      Future.unit
 
   // ---- the text -------------------------------------------------------------
 
@@ -466,7 +523,8 @@ class FormattedEditorSpec extends FunSuite:
 
   test("the run colors are the COLOR of each FONT tag, not the border color of a cell"):
     val label = """<FONT COLOR="white">a</FONT><font color='#ff0'>b</font><TABLE><TR><TD COLOR="red">c</TD></TR></TABLE>"""
-    val runs  = FormattedEditor.Style.runColors(label)
+    val runs  = FormattedEditor.Style.runColors(LabelText(label, html = true))
+    check(FormattedEditor.Style.runColors(LabelText(label, html = false)).isEmpty, "a string has a run color")
     check(runs == List("white", "#ff0"), s"the run colors are $runs")
 
   test("the fill is for a text color with a contrast below 3 with the neutral box"):

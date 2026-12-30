@@ -75,10 +75,17 @@ class SourceCommandsSpec extends FunSuite:
     // And only the named target: a command must not touch what it did not name.
     assertEquals(attr(viaCommand, "b", "label"), Some("Bee"))
 
+  test("group gives the new group a label with its form"):
+    for (text, html) <- List("Map<b> k" -> false, "Map<b> k" -> true, "hello" -> true) do
+      val before  = graph.groupIds
+      val grouped = updated(SourceCommand.Group(Set(NodeId("a")), text, html))
+      val label   = (grouped.groupIds -- before).headOption.flatMap(id => grouped.groups(id).attributes.get(AttributeId("label")))
+      assertEquals(label, Some(AttrValue(AttrEq(text, html))))
+
   test("group does exactly what moveToNewGroup does"):
     val targets = Set[ElementId](NodeId("a"), NodeId("b"))
     val viaCommand = updated(SourceCommand.Group(targets, "cluster"))
-    val viaOps     = graph.moveToNewGroup(ElementIds(targets), "cluster")
+    val viaOps     = graph.moveToNewGroup(ElementIds(targets), AttrValue("cluster"))
     assertEquals(viaCommand.elements, viaOps.elements)
 
     // A new group appears with both nodes. The empty g1 stays, because the

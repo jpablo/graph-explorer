@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.labelEditor
 import org.jpablo.graphexplorer.graphviz.html.*
 import org.jpablo.graphexplorer.viewer.components.labelEditor.LabelSchema.*
 import org.jpablo.graphexplorer.viewer.components.proseMirror.{Mark, Node}
-import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelText}
 
 import scala.annotation.tailrec
 import scala.scalajs.js
@@ -12,8 +12,8 @@ import scala.scalajs.js
   *
   * A label is the text of a label dialog for a Graphviz label: HTML-like
   * markup, or plain text with real line breaks and with each other escape as it
-  * is in the source (see `LabelSyntax`). `HtmlLabels.isHtml` tells which, as in
-  * the dialogs. The document of a plain text shows each escape as text.
+  * is in the source (see `LabelSyntax`). `LabelText` tells which. The document
+  * of a plain text shows each escape as text.
   */
 object ProseLabel:
 
@@ -133,9 +133,9 @@ object ProseLabel:
   /** The document of the text of a label dialog, or None when the formatted
     * editor cannot edit it (see [[canEdit]]).
     */
-  def fromLabelText(original: String): Option[Node] =
-    if !HtmlLabels.isHtml(original) then Some(fromPlain(original))
-    else if canEdit(original) then fromMarkup(original).orElse(tableDoc(original))
+  def fromLabelText(original: LabelText): Option[Node] =
+    if !original.html then Some(fromPlain(original.text))
+    else if canEdit(original) then fromMarkup(original.text).orElse(tableDoc(original.text))
     else None
 
   /** True when the formatted editor can edit the text of a label dialog: plain
@@ -147,44 +147,56 @@ object ProseLabel:
     * user corrects the source. A text label with an `<IMG>` gives false,
     * because the document has no image and an edit removes it.
     */
-  def canEdit(original: String): Boolean =
-    if !HtmlLabels.isHtml(original) then true
+  def canEdit(original: LabelText): Boolean =
+    if !original.html then true
     else
-      HtmlParser.parseOrError(original) match
-        case Right(HtmlLabel.Text(_))  => !original.toLowerCase.contains("<img")
-        case Right(HtmlLabel.Table(_)) => tableDoc(original).isDefined
+      HtmlParser.parseOrError(original.text) match
+        case Right(HtmlLabel.Text(_))  => !original.text.toLowerCase.contains("<img")
+        case Right(HtmlLabel.Table(_)) => tableDoc(original.text).isDefined
         case _                         => false
 
-  /** The text for the label dialog after an edit of `doc`.
+  /** The text for the label dialog after an edit of `doc`, with its form. The
+    * editor knows the form of its result, so it does not read it from the text.
     *
     *   - When `doc` is equal to the document of `original`, the result is
     *     `original`. Thus an open and a save do not write hand-written markup
     *     again.
-    *   - When `doc` has no marks and no alignment, the result is plain text:
-    *     the lines with "\n" between them.
     *   - When `doc` is a table, the result is `original` with the content of
     *     each changed cell written again (see [[tableText]]).
-    *   - Else the result is the markup of `HtmlWriter.write`. When `original` is
-    *     plain text, the escapes of `doc` are escapes of a plain label, and the
-    *     markup draws the same (see [[plainToMarkup]]). In the document of
-    *     markup, `\l` is text, so it stays.
-    *
-    * The dialog reads a text as markup when `HtmlLabels.isHtml` is true. A plain
-    * text such as "a <b>c</b>" looks like markup. Thus that text is written
-    * as markup, and markup with no tag gets a `<FONT>` with no attributes,
-    * which changes nothing.
+    *   - When `doc` has a mark or an alignment, the result is the markup of
+    *     `HtmlWriter.write`. When `original` is a string, the escapes of `doc`
+    *     are escapes of a plain label, and the markup draws the same (see
+    *     [[plainToMarkup]]). In the document of markup, `\l` is text, so it
+    *     stays.
+    *   - Else `doc` is only text. When [[staysMarkup]] is false, the result is a
+    *     string: the lines with "\n" between them. The string of `a <b>c</b>`
+    *     shows the tags, so it needs no markup.
     */
-  def toLabelText(doc: Node, original: String): String =
+  def toLabelText(doc: Node, original: LabelText): LabelText =
     if fromLabelText(original).exists(_.eq(doc)) then original
-    else if isTable(doc) then tableText(doc, original)
+    else if isTable(doc) then LabelText(tableText(doc, original.text), html = true)
     else
       val text      = fromDoc(doc)
       val formatted = text.spans.exists(span => span.align.isDefined || span.items.exists(_.font != HtmlFont()))
       val plain     = text.spans.map(_.items.map(_.str).mkString).mkString("\n")
-      if !formatted && !HtmlLabels.isHtml(plain) then plain
-      else
-        val markup = HtmlWriter.write(if HtmlLabels.isHtml(original) then text else plainToMarkup(text))
-        if HtmlLabels.isHtml(markup) then markup else s"<FONT>$markup</FONT>"
+      if formatted || staysMarkup(plain, original) then
+        val markup = HtmlWriter.write(if original.html then text else plainToMarkup(text))
+        // An alignment of an empty last line can give no markup. An empty label is a string.
+        LabelText(markup, html = markup.nonEmpty)
+      else LabelText(plain, html = false)
+
+  /** True when the text `plain`, which has no marks and no alignment, stays an
+    * HTML-like label:
+    *   - `original` is an HTML-like label with no tag, for example `<hello>`.
+    *     The person did not remove a format, so the form does not change.
+    *   - `original` is an HTML-like label, and `plain` has the text of a tag. A
+    *     string can draw another label, because it reads `\l` as an escape and
+    *     the `<b>` of a record as a port.
+    *
+    * A blank text is a string, as in `LabelSyntax.typed`.
+    */
+  private def staysMarkup(plain: String, original: LabelText): Boolean =
+    original.html && !plain.isBlank && (!HtmlLabels.isHtml(original.text) || HtmlLabels.isHtml(plain))
 
   /** The lines of a plain text, with the escapes of a plain label in the form
     * of markup. Graphviz then draws the same lines:

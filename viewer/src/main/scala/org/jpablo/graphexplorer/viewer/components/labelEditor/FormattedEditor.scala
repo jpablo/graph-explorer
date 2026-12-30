@@ -6,6 +6,7 @@ import org.jpablo.graphexplorer.viewer.components.proseMirror.*
 import org.jpablo.graphexplorer.viewer.components.proseMirror.Node as PMNode
 import org.jpablo.graphexplorer.viewer.color.{Oklab, Srgb}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelText
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.ElementId
 import org.jpablo.graphexplorer.viewer.widgets.{InputField, InputVariant, SelectBox, SelectVariant}
@@ -64,7 +65,7 @@ object FormattedEditor:
 
   /** The editor and its toolbar.
     *
-    * @param text     the label text, in the form of the dialog
+    * @param text     the label text of the dialog, with the form of the label
     * @param origin   true while an editor sends an edit to `text`
     * @param graph    the diagram, for the font of the element and the faces
     * @param element  the element of the label
@@ -73,7 +74,7 @@ object FormattedEditor:
     *                 None puts it at the end of the label
     */
   def apply(
-      text:     Var[String],
+      text:     Var[LabelText],
       origin:   LabelEditorParts.EditOrigin,
       graph:    Signal[ViewerGraph],
       element:  Signal[ElementId],
@@ -139,7 +140,7 @@ object FormattedEditor:
     /** Load `newText` into the view. A text that the editor cannot edit
       * changes nothing: the label editor then shows the source.
       */
-    def load(view: EditorView, newText: String): Unit =
+    def load(view: EditorView, newText: LabelText): Unit =
       ProseLabel.fromLabelText(newText).foreach: doc =>
         val state = stateOf(doc)
         view.updateState(state)
@@ -255,10 +256,10 @@ object FormattedEditor:
     private val fontTag   = "(?i)<FONT\\b[^>]*>".r
     private val colorAttr = "(?i)\\bCOLOR\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')".r
 
-    /** The text colors of the runs of `label`: the `COLOR` of each `<FONT>` tag. */
-    private[labelEditor] def runColors(label: String): List[String] =
+    /** The text colors of the runs of `label`: the `COLOR` of each `<FONT>` tag. A string has no such runs. */
+    private[labelEditor] def runColors(label: LabelText): List[String] =
       fontTag
-        .findAllIn(label)
+        .findAllIn(if label.html then label.text else "")
         .flatMap(tag => colorAttr.findFirstMatchIn(tag).map(m => Option(m.group(1)).getOrElse(m.group(2))))
         .toList
         .distinct

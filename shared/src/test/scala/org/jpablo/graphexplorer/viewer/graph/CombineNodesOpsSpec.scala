@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import munit.FunSuite
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Shape}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeWithId
@@ -75,6 +76,21 @@ class CombineNodesOpsSpec extends FunSuite:
     val label = recordNode.label.toString
     assert(label.contains("<f0> Node A"), "Record should contain field f0 with Node A")
     assert(label.contains("<f1> Node B"), "Record should contain field f1 with Node B")
+
+  // The content check reads `</` as markup. A record label is record syntax, thus a string.
+  test("combineIntoRecord writes a string, also when a field has markup in its text"):
+    val markup = Attributes(Map(Label.attrId -> AttrValue(AttrEq("<b>x</b>", html = true))))
+    val graph = ViewerGraph(
+      ViewerGraphElements(
+        nodes = VectorMap(a -> ViewerNode.nodeWithDefaults(a, markup), b -> ViewerNode.nodeWithDefaults(b, Attributes.of(Label -> "y")))
+      ),
+      nodeCounter = 2
+    )
+    val result = graph.combineIntoRecord(Set(a, b))
+    assertEquals(
+      result.nodes.values.map(_.label).toList,
+      List(AttrValue(AttrEq("{<f0> \\<b\\>x\\</b\\> | <f1> y}", html = false)))
+    )
 
   test("combineIntoRecord preserves edges with port mapping"):
     val graph = ViewerGraph(

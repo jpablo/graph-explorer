@@ -5,6 +5,7 @@ import com.raquo.laminar.nodes.ReactiveElement
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.InputAttribute
 import org.jpablo.graphexplorer.viewer.components.labelEditor.DiagramLabelDrawing
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.models.ElementId
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{IconButtonTitled, InputWithValue}
@@ -24,19 +25,19 @@ def xlabelAction(state: ViewerState): () => ReactiveElement.Base = () =>
 
 /** The XLabel row of the "More attributes" card, for nodes and for arrows.
   *
-  * The row shows a text box. When one element is selected and its external label is markup, the row shows the label
+  * The row shows a text box. When one element is selected and its external label is HTML-like, the row shows the label
   * as the canvas draws it, in a button that opens the Edit External Label dialog. A text box shows markup as text.
   * The Title row of the Diagram panel works in the same way.
   *
   * While the text box has the focus, the row keeps the same text box, also when the person types markup. Thus the
-  * focus and the caret stay. When the focus leaves the text box, the row draws a markup label.
+  * focus and the caret stay. When the focus leaves the text box, the row draws an HTML-like label.
   */
 def xlabelRow(state: ViewerState, row: InputAttribute): InputAttribute =
   row.copy(labelAction = Some(xlabelAction(state)), customCell = Some(() => xlabelCell(state, row)))
 
 private def xlabelCell(state: ViewerState, row: InputAttribute): HtmlElement =
-  // The stored label. Markup is the same in the stored label and in a dialog.
-  val label = row.inputVar.signal.map(_.getOrElse("").toString)
+  // The stored label, with its form.
+  val label = row.inputVar.signal.map(_.getOrElse(AttrValue.empty))
   // True while the text box of the row has the focus.
   val boxFocused = Var(false)
   // The element whose external label the row draws. None gives the text box.

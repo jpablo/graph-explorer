@@ -107,11 +107,11 @@ def dotSubgraphIds(simpleGraph: SimpleGraph): Vector[(SimpleGraphCluster, GroupI
 private val notInherited: Set[AttributeId] =
   Set(GvId.attrId, Name.attrId, Cluster.attrId, Layout.attrId, Rankdir.attrId)
 
-/** Graph attribute values by key. An absent key has the value "", as in cgraph. */
-private type GraphValues = Map[AttributeId, String]
+/** Graph attribute values by key, with the form of each label. An absent key has the value "", as in cgraph. */
+private type GraphValues = Map[AttributeId, AttrValue]
 
 private def graphValues(attrs: Attributes): GraphValues =
-  attrs.values.iterator.collect { case (key, value) if !notInherited(key) => key -> value.toString }.toMap
+  attrs.values.filter((key, _) => !notInherited(key))
 
 /** The own graph values of each subgraph, and the place of each own graph attribute statement.
   *
@@ -121,7 +121,8 @@ private def graphValues(attrs: Attributes): GraphValues =
   *
   * The walk starts at the root. For a scope S with the effective values E, the inherited values B (all "" for the
   * root), and the child subgraphs C_1..C_n in `_gvid` order:
-  *   - The own values of S are the values of E that are not equal to B.
+  *   - The own values of S are the values of E that are not equal to B. A label with the same text and a different
+  *     form (`"<b>x</b>"` and `<<b>x</b>>`) is not equal.
   *   - The statement of an own key goes at the place p (0..n) that gives the fewest children with an effective value
   *     that is not equal to the inherited value. A child before p inherits B, and a child at or after p inherits E. A
   *     tie goes to the smallest p. Only a place p > 0 is recorded.
@@ -141,7 +142,7 @@ private def ownGraphValues(
     subgraphs:  Vector[(SimpleGraphCluster, GroupId)],
     effective:  Map[GroupId, GraphValues]
 ): (Map[GroupId, GraphValues], AttributePlaces) =
-  def valueOf(values: GraphValues, key: AttributeId): String = values.getOrElse(key, "")
+  def valueOf(values: GraphValues, key: AttributeId): AttrValue = values.getOrElse(key, AttrValue.empty)
 
   val nested = subgraphs.iterator.flatMap(_._1.subgraphs.getOrElse(Nil)).toSet
   val byGvid = subgraphs.groupBy(_._1._gvid)
@@ -199,7 +200,7 @@ private def ownAttributes(effective: Attributes, own: Option[GraphValues]): Attr
       key.value != Cluster.attrId.value && (notInherited(key) || values.contains(key))
     val resets = values.toVector.filterNot((key, _) => effective.contains(key)).sortBy(_._1.value)
     Attributes.fromOrdered(
-      kept ++ resets.map((key, value) => key -> AttrValue(value)) ++ effective.get(Cluster.attrId).map(Cluster.attrId -> _)
+      kept ++ resets ++ effective.get(Cluster.attrId).map(Cluster.attrId -> _)
     )
 
 def toViewerGraph(simpleGraph: SimpleGraph): ViewerGraph =
@@ -233,16 +234,23 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
   def sanitizeSingleLabel(label: String): String =
     label.replaceAll("^(\\\\n)+", "")
 
+  // The label of a node, a subgraph or an edge. A string `\N` is the default (node name), so the reader leaves it out.
+  // `label=<\N>` is not the default: Graphviz draws it with the rules of an HTML-like label.
+  def ownLabel(label: String, htmlKeys: Option[Set[String]]): Option[String] =
+    Option.unless(label == "\\N" && !htmlKeys.exists(_(Label.attrId.value)))(sanitizeSingleLabel(label))
+
   // One appender per converter: adds `attrId -> value` (when present) unless the
   // attribute is excluded. Collapses the per-attribute copy lines below to
   // `add(Pos.attrId, node.pos)`. Append ORDER is preserved and significant:
   // Attributes.fromOrdered keeps insertion order, which DOT serialization relies on.
+  // `htmlKeys` gives the form of each label (see LabelForms).
   def attrAppender(
-      attrs:   mutable.ListBuffer[(AttributeId, AttrValue)],
-      exclude: Set[AttributeId]
+      attrs:    mutable.ListBuffer[(AttributeId, AttrValue)],
+      exclude:  Set[AttributeId],
+      htmlKeys: Option[Set[String]]
   ): (AttributeId, Option[String]) => Unit =
     (attrId, valueOpt) =>
-      valueOpt.foreach(v => if !exclude.contains(attrId) then attrs += attrId -> AttrValue(v))
+      valueOpt.foreach(v => if !exclude.contains(attrId) then attrs += attrId -> LabelForms.valueOf(attrId, v, htmlKeys))
 
   // Attributes outside the SimpleGraph schema (custom mermaid_* metadata, ...),
   // appended after the named fields in alphabetical order for determinism.
@@ -252,12 +260,11 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
   // Attribute converters for case classes
   def toAttributesFromNode(node: SimpleGraphNode, exclude: Set[AttributeId]): Attributes =
     val attrs = mutable.ListBuffer[(AttributeId, AttrValue)]()
-    val add   = attrAppender(attrs, exclude)
+    val add   = attrAppender(attrs, exclude, node._html)
 
     add(GvId.attrId, Some(node._gvid.toString))
     add(Name.attrId, Some(node.name))
-    // Skip \N labels as they are the default (node name)
-    add(Label.attrId, Some(node.label).filter(_ != "\\N").map(sanitizeSingleLabel))
+    add(Label.attrId, ownLabel(node.label, node._html))
 
     add(Pos.attrId, node.pos)
     add(Height.attrId, node.height)
@@ -294,12 +301,11 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
 
   def toAttributesFromCluster(cluster: SimpleGraphCluster, exclude: Set[AttributeId]): Attributes =
     val attrs = mutable.ListBuffer[(AttributeId, AttrValue)]()
-    val add   = attrAppender(attrs, exclude)
+    val add   = attrAppender(attrs, exclude, cluster._html)
 
     add(GvId.attrId, Some(cluster._gvid.toString))
     add(Name.attrId, Some(cluster.name))
-    // Skip \N labels as they are the default
-    add(Label.attrId, cluster.label.filter(_ != "\\N").map(sanitizeSingleLabel))
+    add(Label.attrId, cluster.label.flatMap(ownLabel(_, cluster._html)))
 
     add(FontName.attrId, cluster.fontname)
     add(FontSize.attrId, cluster.fontsize)
@@ -336,7 +342,7 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
 
   def toAttributesFromGraph(simpleGraph: SimpleGraph): Attributes =
     val attrs = mutable.ListBuffer[(AttributeId, AttrValue)]()
-    val add   = attrAppender(attrs, Set.empty)
+    val add   = attrAppender(attrs, Set.empty, simpleGraph._html)
 
     // name/directed/strict/bb/_subgraph_cnt are intentionally not emitted (handled specially)
     add(FontName.attrId, simpleGraph.fontname)
@@ -392,7 +398,7 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
 
   def toAttributesFromEdge(edge: SimpleGraphEdge, exclude: Set[AttributeId]): Attributes =
     val attrs = mutable.ListBuffer[(AttributeId, AttrValue)]()
-    val add   = attrAppender(attrs, exclude)
+    val add   = attrAppender(attrs, exclude, edge._html)
 
     add(GvId.attrId, Some(edge._gvid.toString))
     add(Tail.attrId, Some(edge.tail.toString))
@@ -400,8 +406,7 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
 
     add(Pos.attrId, edge.pos)
     add(Id.attrId, edge.id)
-    // Skip \N labels as they are the default
-    add(Label.attrId, edge.label.filter(_ != "\\N").map(sanitizeSingleLabel))
+    add(Label.attrId, edge.label.flatMap(ownLabel(_, edge._html)))
     add(FontName.attrId, edge.fontname)
     add(FontSize.attrId, edge.fontsize)
     add(Color.attrId, edge.color)

@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.gxcore.command
 
+import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.*
@@ -69,7 +70,7 @@ object SourceCommands:
       case SourceCommand.SetCellAttribute(node, _, _, _)            => Set(node)
       case SourceCommand.RemoveCellAttribute(node, _, _)            => Set(node)
       case SourceCommand.ResetAttributes(targets)                   => targets
-      case SourceCommand.Group(targets, _)                          => targets
+      case SourceCommand.Group(targets, _, _)                       => targets
       case SourceCommand.Ungroup(targets)                           => targets
       case SourceCommand.CreateRankAlignment(nodes, _)              => nodes.map(identity[ElementId])
       case SourceCommand.SetRankAlignmentPlacement(alignment, _)    => Set(alignment)
@@ -136,8 +137,8 @@ object SourceCommands:
       case SourceCommand.ResetAttributes(targets) =>
         Right(SourceResult.Updated(graph.resetAttributes(ElementIds(targets))))
 
-      case SourceCommand.Group(targets, label) =>
-        Right(SourceResult.Updated(graph.moveToNewGroup(ElementIds(targets), label)))
+      case SourceCommand.Group(targets, label, html) =>
+        Right(SourceResult.Updated(graph.moveToNewGroup(ElementIds(targets), HtmlLabels.labelValue(label, html))))
 
       case SourceCommand.Ungroup(targets) =>
         Right(SourceResult.Updated(graph.ungroupSelection(ElementIds(targets))))

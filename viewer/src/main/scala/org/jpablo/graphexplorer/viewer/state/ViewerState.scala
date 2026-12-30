@@ -9,7 +9,8 @@ import org.jpablo.graphexplorer.viewer.backends.graphviz.{Graphviz, SvgWithPosit
 import org.jpablo.graphexplorer.viewer.components.{CanvasPattern, SystemScheme, resolveTheme}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElementStrategy
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.{RankGuides, SvgCanvas, XRayGuides}
-import org.jpablo.graphexplorer.viewer.formats.dot.TextUtils
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, TextUtils}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.logging.{Level, withLog}
@@ -674,10 +675,12 @@ case class ViewerState(
     * `elementIds` has the ids of the canvas, so [[editTargets]] turns a box into
     * its group. The edit goes through the command vocabulary, as `ungroup` does.
     * Thus the menu and a socket client run one operation.
+    *
+    * @param label the stored label, with its form (see `HtmlLabels`)
     */
-  def createGroupWithLabel(elementIds: ElementIds, label: String): Unit =
+  def createGroupWithLabel(elementIds: ElementIds, label: AttrValue): Unit =
     runSourceCommand(
-      SourceCommand.Group(editTargets(elementIds).ids.toSet, label),
+      SourceCommand.Group(editTargets(elementIds).ids.toSet, label.toString, html = HtmlLabels.isHtml(label)),
       // Select the new group. A refused edit does not call this.
       onApplied = (before, after) =>
         (after.groupIds -- before.groupIds).headOption.foreach(groupId => selection.set(ElementIds.from(groupId)))

@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.extensions.in
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ViewerGroup.group
@@ -14,7 +15,7 @@ trait GroupsOps:
     modifyMemberships.using(_ ++ nodeIds.map(_ -> groupId))
 
   def moveToNewGroup(label: String, elementIDS: ElementId*): ViewerGraph =
-    moveToNewGroup(ElementIds.from(elementIDS*), label)
+    moveToNewGroup(ElementIds.from(elementIDS*), AttrValue(label))
 
   /** Creates a new group containing the specified nodes.
     *
@@ -27,11 +28,11 @@ trait GroupsOps:
     * @param ids
     *   Set of node IDs to add to the new group
     * @param label
-    *   Optional label for the new group, defaults to empty string
+    *   Optional label for the new group, with its form (see HtmlLabels). It defaults to an empty string
     * @return
     *   Updated ViewerGraph with the new group containing the specified nodes
     */
-  def moveToNewGroup(elementIds: ElementIds, label: String = ""): ViewerGraph =
+  def moveToNewGroup(elementIds: ElementIds, label: AttrValue = AttrValue.empty): ViewerGraph =
     // Filter out any edge IDs, keep nodes and groups (clusters)
     // Only the outermost selected elements go into the new group. An element
     // whose ancestor is also selected stays in its group, and moves with that
@@ -42,7 +43,7 @@ trait GroupsOps:
     if memberIds.isEmpty then this
     else
       val groupId  = nextGroupId()
-      val newGroup = group(groupId, Attributes.of(Label -> label))
+      val newGroup = group(groupId, Attributes.empty + (Label.attrId -> label))
 
       // Find the common parent group if one exists
       // Get all parent group IDs for the elements being moved

@@ -2,9 +2,8 @@ package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
 import org.jpablo.graphexplorer.viewer.components.labelEditor.{DiagramLabelEditor, NewLabelIds}
-import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
+import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSyntax, LabelText}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{Dialog, PrimaryAction, QuietAction}
 
@@ -13,7 +12,7 @@ def NewGroupLabelDialog(state: ViewerState) =
   val dialogIsOpen =
     state.pendingNewGroupV.zoomLazy(_.isDefined)((pending, open) => if open then pending else None)
 
-  val modalText: Var[String] = Var("")
+  val modalText: Var[LabelText] = Var(LabelText.empty)
 
   def closeDialog(): Unit =
     state.pendingNewGroupV.set(None)
@@ -21,8 +20,8 @@ def NewGroupLabelDialog(state: ViewerState) =
   def saveAndCreate(): Unit =
     state.pendingNewGroupV.now().foreach: pending =>
       val text = modalText.now()
-      // The rule of the Edit Label dialog: markup stays markup, and each escape of a Graphviz label stays.
-      val label = AttributeRow.labelValue(text, LabelSyntax.notRecord(state.currentFormatNow())).toString
+      // The rule of the Edit Label dialog: the label keeps its form, and each escape of a Graphviz label stays.
+      val label = LabelSyntax.notRecord(state.currentFormatNow()).toLabel(text)
       // Create group with provided label, then select it
       state.createGroupWithLabel(pending.elementIds, label)
     closeDialog()
@@ -49,7 +48,7 @@ def NewGroupLabelDialog(state: ViewerState) =
         ),
         // --- State Synchronization ---
         // Reset modal text when the dialog opens
-        state.pendingNewGroupV.signal.map(_ => "") --> modalText,
+        state.pendingNewGroupV.signal.map(_ => LabelText.empty) --> modalText,
         // Make sure the focus is restored to CanvasContainer after the dialog is closed
         dialogIsOpen.signal --> { open =>
           if !open then

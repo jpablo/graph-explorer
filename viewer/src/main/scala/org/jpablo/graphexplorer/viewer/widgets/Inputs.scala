@@ -1,8 +1,8 @@
 package org.jpablo.graphexplorer.viewer.widgets
 
 import org.jpablo.graphexplorer.Mods
-import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelSyntax, TextUtils}
-import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelSyntax, LabelText, TextUtils}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputAttribute, RowOption}
 import org.jpablo.graphexplorer.viewer.domUtils.autocomplete
@@ -406,6 +406,19 @@ def SelectWithValue(
     mods
   )
 
+/** The label of a text box at the start of an edit (see [[LabelSyntax.typed]]). An edit starts when the text box gets the
+  * focus. The label stays after the focus leaves, because the last text can come to the label after a pause.
+  *
+  * @param stored the stored label. It is also the start of an edit in a text box that got no focus event.
+  */
+private final class EditStart(stored: Signal[LabelText]):
+  private val atFocus = Var(Option.empty[LabelText])
+
+  /** Put it on the text box. */
+  val onStart: Modifier[HtmlElement] = onFocus(_.sample(stored).map(Some(_))) --> atFocus
+
+  val label: Signal[LabelText] = atFocus.signal.combineWithFn(stored)((start, now) => start.getOrElse(now))
+
 def InputWithValue(
     row:      InputAttribute,
     setFocus: Boolean = false
@@ -458,39 +471,60 @@ def InputWithValue(
   )
 
 /** Connects a one-line text box to the value of `row`. The box shows each escape as it is in the source, and a line
-  * break as `\n`. The HTML-like markup of a label stays as it is. The rule is the same for each format of the diagram.
+  * break as `\n`. The text of an HTML-like label stays as it is. The rule is the same for each format of the diagram.
+  *
+  * A label keeps its form (see [[LabelSyntax.typed]]). Each other value, for example a URL, is a string, also when it has
+  * tags, because the DOT printer writes it as a quoted string.
   *
   * The box writes at each key. For the typed text `a\`, the stored value is `a\\`. The box then keeps the typed text,
   * because that text already gives the stored value. Thus the person can continue with `a\l`. The box shows each other
   * new value, also while it has the focus. When the focus leaves the box, the box shows the stored value.
   */
 private def oneLineText(row: InputAttribute): Modifier[Input] =
-  // The DOT printer writes a value that is not a label, for example a URL, as a quoted string, also when it has tags.
-  def isMarkup(text: String) = HtmlLabels.isHtmlFor(row.attrId.value, text)
-  def stored(text: String): AttrValue =
-    if isMarkup(text) then AttrValue(AttrEq(text, true))
-    else AttrValue(TextUtils.storeEscapes(text, keepsControls = true))
-  val shown = row.combineDefaultString.map(v => if isMarkup(v) then v else TextUtils.oneLineEscapes(v))
+  val isLabel = HtmlLabels.acceptsHtml(row.attrId.value)
+
+  def toText(value: AttrValue): LabelText =
+    val html = isLabel && HtmlLabels.isHtml(value)
+    LabelText(if html then value.toString else TextUtils.oneLineEscapes(value.toString), html)
+
+  def toStored(label: LabelText): AttrValue =
+    val stored = if label.html then label.text else TextUtils.storeEscapes(label.text, keepsControls = true)
+    if isLabel then HtmlLabels.labelValue(stored, label.html) else AttrValue(stored)
+
+  def typed(text: String, start: LabelText): LabelText =
+    if isLabel then LabelSyntax.Plain.typed(text, start) else LabelText(text, html = false)
+
+  val shown     = row.combineDefault.map((label, default) => toText(label.getOrElse(AttrValue(default))))
+  val editStart = EditStart(shown)
   inContext: box =>
     Seq(
-      value <-- shown.map(text => if stored(box.ref.value).toString == text then box.ref.value else text),
-      value <-- box.events(onBlur).sample(shown),
-      onInput.mapToValue.map(text => Single(stored(text)))(_.throttle(50)) --> row.inputVar
+      value <-- shown.map: label =>
+        if toStored(label.copy(text = box.ref.value)) == toStored(label) then box.ref.value else label.text,
+      value <-- box.events(onBlur).sample(shown).map(_.text),
+      editStart.onStart,
+      onInput.mapToValue(_.throttle(50).withCurrentValueOf(editStart.label)) --> { (text, start) =>
+        row.inputVar.set(Single(toStored(typed(text, start))))
+      }
     )
 
-/** The text of the label of `row`, in more than one line. Each read and each write uses the current `syntax`. */
+/** The text of the label of `row`, in more than one line. Each read and each write uses the current `syntax`, and the label
+  * keeps its form (see [[LabelSyntax.typed]]).
+  */
 def TextAreaWithValue(
     row:      InputAttribute,
     syntax:   Signal[LabelSyntax],
     default:  String = "",
     setFocus: Boolean = false
 ) =
+  val shown = row.inputVar.signal.combineWithFn(syntax)((label, current) => current.toText(label.getOrElse(AttrValue(default))))
+  val editStart = EditStart(shown)
   textArea(
     cls         := "textarea textarea-xs min-h-[2rem] h-auto w-full p-1",
     placeholder := row.placeholder,
-    value <-- row.inputVar.signal.combineWithFn(syntax)((label, current) => current.toText(label.getOrElse(default).toString)),
-    onInput.mapToValue(_.debounce(300).withCurrentValueOf(syntax)) --> { (text, current) =>
-      row.inputVar.set(Single(current.toLabel(text)))
+    value <-- shown.map(_.text),
+    editStart.onStart,
+    onInput.mapToValue(_.debounce(300).withCurrentValueOf(syntax, editStart.label)) --> { (text, current, start) =>
+      row.inputVar.set(Single(current.toLabel(current.typed(text, start))))
     },
     if setFocus then onMountFocus else emptyMod
   )

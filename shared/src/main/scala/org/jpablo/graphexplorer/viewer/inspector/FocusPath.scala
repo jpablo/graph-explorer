@@ -175,9 +175,9 @@ object FocusPath:
   /** The label of the element `id` as one short line, or its id when it has no label. */
   def elementName(graph: ViewerGraph, id: ElementId): String =
     val label = id match
-      case node: NodeId   => graph.nodes.get(node).map(n => LabelSummary.short(n.label.toString, graph.isRecordNode(node)))
-      case group: GroupId => graph.groups.get(group).map(g => LabelSummary.short(g.label.toString))
-      case arrow: ArrowId => graph.arrows.get(arrow).map(a => LabelSummary.short(a.label.toString))
+      case node: NodeId   => graph.nodes.get(node).map(n => LabelSummary.short(n.label, graph.isRecordNode(node)))
+      case group: GroupId => graph.groups.get(group).map(g => LabelSummary.short(g.label))
+      case arrow: ArrowId => graph.arrows.get(arrow).map(a => LabelSummary.short(a.label))
     label.filter(_.nonEmpty).getOrElse(idText(graph, id))
 
   /** The id of an element as the person knows it. An arrow has no name in the source, so its id is its two ends. */

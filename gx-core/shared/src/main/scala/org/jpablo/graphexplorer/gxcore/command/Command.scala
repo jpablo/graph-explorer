@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.gxcore.command
 
+import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.graph.RankPlacement
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttrValueWithStatus, ElementId, GroupId, NodeId}
@@ -44,7 +45,11 @@ enum CommandError derives CanEqual:
   * is request/response rather than fire-and-forget.
   */
 enum SourceCommand derives CanEqual:
-  /** Mutations. */
+  /** Mutations.
+    *
+    * `SetAttribute` has only the text of a value. When `attribute` is a label key, the form of the value is not known,
+    * and the content check of `HtmlLabels` decides.
+    */
   case SetAttribute(targets: Set[ElementId], attribute: String, value: String)
   case RemoveAttribute(targets: Set[ElementId], attribute: String)
 
@@ -55,7 +60,7 @@ enum SourceCommand derives CanEqual:
   case ChangeAttributes(targets: Set[ElementId], changes: Vector[AttributeChange])
 
   /** An attribute of the diagram: a graph attribute such as `rankdir` or `label`, as `gx set --diagram` writes it.
-    * `html`: the value is an HTML-like label (`<...>` in DOT), not a string.
+    * `html`: the value is an HTML-like label (`<...>` in DOT). For a label key, false says that the value is a string.
     */
   case SetDiagramAttribute(attribute: String, value: String, html: Boolean = false)
   case RemoveDiagramAttribute(attribute: String)
@@ -66,7 +71,10 @@ enum SourceCommand derives CanEqual:
   case SetCellAttribute(node: NodeId, cell: List[Int], attribute: String, value: String)
   case RemoveCellAttribute(node: NodeId, cell: List[Int], attribute: String)
   case ResetAttributes(targets: Set[ElementId])
-  case Group(targets: Set[ElementId], label: String)
+  /** A new group with the elements `targets`. `html`: `label` is an HTML-like label (`<...>` in DOT). False says that it
+    * is a string.
+    */
+  case Group(targets: Set[ElementId], label: String, html: Boolean = false)
   case Ungroup(targets: Set[ElementId])
   case CreateRankAlignment(nodes: Set[NodeId], placement: RankPlacement = RankPlacement.Same)
   case SetRankAlignmentPlacement(alignment: GroupId, placement: RankPlacement)
@@ -108,7 +116,7 @@ object SourceCommand:
     case SetCellAttribute(_, _, _, _)    => "set-cell-attribute"
     case RemoveCellAttribute(_, _, _)    => "remove-cell-attribute"
     case ResetAttributes(_)              => "reset-attributes"
-    case Group(_, _)                     => "group"
+    case Group(_, _, _)                  => "group"
     case Ungroup(_)                      => "ungroup"
     case CreateRankAlignment(_, _)       => "create-rank-alignment"
     case SetRankAlignmentPlacement(_, _) => "set-rank-alignment-placement"
@@ -130,7 +138,8 @@ object SourceCommand:
 /** One change of one attribute (D1): a new value, or no value. A form sends one change for each row that it changed.
   */
 enum AttributeChange derives CanEqual:
-  /** `html`: the value is an HTML-like label (`<...>` in DOT), not a string. */
+  /** `html`: the value is an HTML-like label (`<...>` in DOT). For a label key, false says that the value is a string.
+    */
   case Put(attribute: String, value: String, html: Boolean = false)
   case Remove(attribute: String)
 
@@ -138,16 +147,20 @@ enum AttributeChange derives CanEqual:
 
   /** The change as the status of a row of the attribute panels. */
   def status: AttrValueWithStatus = this match
-    case Put(_, value, html) => AttrStatus.Single(AttributeChange.attrValue(value, html))
-    case Remove(_)           => AttrStatus.Missing
+    case Put(attribute, value, html) => AttrStatus.Single(AttributeChange.attrValue(attribute, value, html))
+    case Remove(_)                   => AttrStatus.Missing
 
 object AttributeChange:
 
-  /** The change that gives `attribute` the value `value`. */
+  /** The change that gives `attribute` the value `value`. A label with no known form, for example from a Mermaid text,
+    * gets the form of its content here (see `HtmlLabels`).
+    */
   def put(attribute: String, value: AttrValue): AttributeChange = value.value match
-    case text: String => Put(attribute, text)
+    case text: String => Put(attribute, text, html = HtmlLabels.isHtmlFor(attribute, value))
     case eq: AttrEq   => Put(attribute, eq.value, eq.html)
 
   /** The value of the model for a value of a command. */
-  def attrValue(value: String, html: Boolean): AttrValue =
-    if html then AttrValue(AttrEq(value, html = true)) else AttrValue(value)
+  def attrValue(attribute: String, value: String, html: Boolean): AttrValue =
+    if HtmlLabels.acceptsHtml(attribute) then HtmlLabels.labelValue(value, html)
+    else if html then AttrValue(AttrEq(value, html = true))
+    else AttrValue(value)

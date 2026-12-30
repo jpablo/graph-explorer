@@ -5,6 +5,7 @@ import org.jpablo.graphexplorer.gxcore.command.{SourceCommand, SourceCommands}
 import org.jpablo.graphexplorer.gxcore.fs.LineEnding
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Name
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, viewerGraphElementsToText}
 import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, Attributes, GroupId, NodeId}
@@ -103,8 +104,8 @@ object DotPatches:
     case Group(id: GroupId)
     case Root
 
-  /** One changed value. `value` is None for a remove. */
-  final case class Change(target: Target, key: String, value: Option[String]) derives CanEqual
+  /** One changed value. `value` is None for a remove. The value of a label key has a known form (see [[values]]). */
+  final case class Change(target: Target, key: String, value: Option[AttrValue]) derives CanEqual
 
   /** The patch that changes `text` (whose parse is `before`) to a text whose parse agrees with `after`. `parse` is
     * the parse of the caller (`DiagramText.parse` on the JVM). The planner uses it to check the patch.
@@ -156,10 +157,17 @@ object DotPatches:
 
   // ---------------------------------------------------------------- diff
 
-  /** The values of an element as the DOT writer has them: no internal `_` key, and `style` in one string. */
-  private def values(attributes: Attributes, drop: Set[String]): VectorMap[String, String] =
+  /** The values of an element as the DOT writer has them: no internal `_` key, and `style` in one string.
+    *
+    * Each label has a known form here, and each other value is its text. Thus two values are equal only when the writer
+    * prints the same token for them. A change of only the form of a label is a change.
+    */
+  private def values(attributes: Attributes, drop: Set[String]): VectorMap[String, AttrValue] =
+    def written(key: String, value: AttrValue): AttrValue =
+      if HtmlLabels.acceptsHtml(key) then HtmlLabels.labelValue(value.toString, HtmlLabels.isHtml(value))
+      else AttrValue(value.toString)
     VectorMap.from(attributes.values.iterator.collect:
-      case (k, v) if !k.value.startsWith("_") && !drop(k.value) => k.value -> v.toString)
+      case (k, v) if !k.value.startsWith("_") && !drop(k.value) => k.value -> written(k.value, v))
 
   private def changesOf(target: Target, before: Attributes, after: Attributes, drop: Set[String]): Vector[Change] =
     val b = values(before, drop)
@@ -252,7 +260,7 @@ object DotPatches:
   private final case class StmtOps(
       replaces:   Vector[(Cst.IdTok, String)] = Vector.empty,
       removes:    Vector[Cst.Attr] = Vector.empty,
-      adds:       Vector[(String, String)] = Vector.empty,
+      adds:       Vector[(String, AttrValue)] = Vector.empty,
       removeStmt: Boolean = false
   )
 
@@ -299,10 +307,10 @@ object DotPatches:
       val (_, ops) = stmtOps.getOrElse(stmt.span.start, (stmt, StmtOps()))
       stmtOps(stmt.span.start) = (stmt, f(ops))
 
-    private def replace(stmt: Cst.Stmt, token: Cst.IdTok, key: String, value: String): Unit =
+    private def replace(stmt: Cst.Stmt, token: Cst.IdTok, key: String, value: AttrValue): Unit =
       update(stmt)(ops => ops.copy(replaces = ops.replaces :+ (token -> formatValue(key, value, Some(token)))))
 
-    private def add(stmt: Cst.Stmt, key: String, value: String): Unit =
+    private def add(stmt: Cst.Stmt, key: String, value: AttrValue): Unit =
       update(stmt)(ops => ops.copy(adds = ops.adds :+ (key -> value)))
 
     private def remove(stmt: Cst.Stmt, attr: Cst.Attr): Unit =
@@ -316,7 +324,7 @@ object DotPatches:
       val (_, all) = topStmts.getOrElse(body.open, (body, Vector.empty))
       topStmts(body.open) = (body, all :+ stmt)
 
-    private def planNode(id: NodeId, key: String, value: Option[String]): Unit =
+    private def planNode(id: NodeId, key: String, value: Option[AttrValue]): Unit =
       val name     = id.value
       val mentions = index.mentions.getOrElse(name, Vector.empty)
       value match
@@ -384,7 +392,7 @@ object DotPatches:
       * groups that get it from this scope get the change too, as in Graphviz. A new value has no place in the model:
       * it is at the top of the scope, before the inner groups. A remove lets the scope get the value of its parent.
       */
-    private def planScope(scope: DotIndex.Scope, key: String, value: Option[String]): Unit =
+    private def planScope(scope: DotIndex.Scope, key: String, value: Option[AttrValue]): Unit =
       val settings = scope.settings.filter(_.key == key)
       value match
         case Some(v) =>
@@ -403,12 +411,13 @@ object DotPatches:
 
     private def formatKey(key: String): String = if bare(key) then key else quoted(key)
 
-    private def formatValue(key: String, value: String, old: Option[Cst.IdTok]): String =
-      if HtmlLabels.isHtmlFor(key, value) then s"<$value>"
+    private def formatValue(key: String, value: AttrValue, old: Option[Cst.IdTok]): String =
+      val s = value.toString
+      if HtmlLabels.isHtmlFor(key, value) then s"<$s>"
       else
         old match
-          case Some(t) if t.id.html || t.isQuoted(text) => quoted(value)
-          case _                                        => if bare(value) then value else quoted(value)
+          case Some(t) if t.id.html || t.isQuoted(text) => quoted(s)
+          case _                                        => if bare(s) then s else quoted(s)
 
     private def lineStart(i: Int): Int = text.lastIndexOf('\n', i - 1) + 1
 
@@ -493,7 +502,7 @@ object DotPatches:
           TextEdit(if !alone && cst.hasComment(span) then narrow else span, "")
 
     /** The edits that add the attributes `adds` to a statement. */
-    private def addEdits(stmt: Cst.Stmt, adds: Vector[(String, String)], removed: Set[Int]): Vector[TextEdit] =
+    private def addEdits(stmt: Cst.Stmt, adds: Vector[(String, AttrValue)], removed: Set[Int]): Vector[TextEdit] =
       if adds.isEmpty then Vector.empty
       else
         val pairs = adds.map((k, v) => s"${formatKey(k)}=${formatValue(k, v, None)}")

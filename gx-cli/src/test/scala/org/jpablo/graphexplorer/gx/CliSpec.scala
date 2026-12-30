@@ -469,6 +469,17 @@ class CliSpec extends FunSuite:
     assertEquals(r.stderr, "")
   }
 
+  // The person types a text with no form, so the content decides, as for `gx set <element>`.
+  tmp.test("set --diagram writes a label with markup as an HTML-like label, and an other label as a string") { dir =>
+    val f = write(dir, "d.dot", "digraph { label=\"old\"; a -> b }\n")
+    val r = Run(dir)
+    assertEquals(r("set", "d.dot", "--diagram", "label=<b>x</b>"), ExitCode.Ok, r.stderr)
+    assertEquals(Files.readString(f), "digraph { label=<<b>x</b>>; a -> b }\n")
+    val s = Run(dir)
+    assertEquals(s("set", "d.dot", "--diagram", "label=hello"), ExitCode.Ok, s.stderr)
+    assertEquals(Files.readString(f), "digraph { label=\"hello\"; a -> b }\n")
+  }
+
   tmp.test("set --diagram with an empty value removes the diagram attribute") { dir =>
     val f = write(dir, "d.dot", "digraph { rankdir=LR; nodesep=1; a -> b }\n")
     val r = Run(dir)
@@ -580,6 +591,14 @@ class CliSpec extends FunSuite:
     assertEquals(g("groups", "arch.dot", "--json"), ExitCode.Ok, g.stderr)
     val made = g.json.arr.find(_("name").str == name).getOrElse(fail(s"no group $name in ${g.stdout}"))
     assertEquals(made("label").str, "edge")
+  }
+
+  // The person types a text with no form, so the content decides, as for `gx set`.
+  tmp.test("group writes a label with markup as an HTML-like label") { dir =>
+    val f = write(dir, "d.dot", "digraph { a -> b }\n")
+    val r = Run(dir)
+    assertEquals(r("group", "d.dot", "a", "--label", "<b>x</b>"), ExitCode.Ok, r.stderr)
+    assert(Files.readString(f).contains("label=<<b>x</b>>"), Files.readString(f))
   }
 
   tmp.test("group refuses an arrow") { dir =>

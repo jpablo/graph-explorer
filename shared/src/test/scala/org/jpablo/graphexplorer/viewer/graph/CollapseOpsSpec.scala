@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import munit.FunSuite
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
 
@@ -61,6 +62,12 @@ class CollapseOpsSpec extends FunSuite:
     val node = out.nodes(proxy)
     assertEquals(node.attributes.values(Label.attrId).toString, "Backend")
     assertEquals(node.attributes.values(Shape.attrId).toString, Shape.folder.toString)
+
+  test("the box keeps the form of the group's label: a string or an HTML-like label"):
+    for label <- List(AttrValue(AttrEq("Map<b> k", html = false)), AttrValue(AttrEq("hello", html = true))) do
+      val graph = sample.modifyElements.using: e =>
+        e.copy(groups = Map(g -> ViewerGroup.group(g, Attributes(Map(Label.attrId -> label)))))
+      assertEquals(graph.collapseGroups(Set(g)).nodes(proxy).label, label)
 
   test("an unlabelled group falls back to its id, never an empty box"):
     val bare = sample.modifyElements.using(e => e.copy(groups = Map(g -> ViewerGroup.group(g))))

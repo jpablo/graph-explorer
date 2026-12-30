@@ -4,6 +4,7 @@ import com.raquo.laminar.api.L.*
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotToViewerGraph}
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelText}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
 import org.scalajs.dom
@@ -65,7 +66,9 @@ class LabelEditorSpec extends FunSuite:
     poll()
     p.future
 
-  private final class Fixture(val text: Var[String], val box: dom.html.Div, val root: RootNode):
+  /** `text` is the text of `label`. A text that a test sets gets the form of its content. */
+  private final class Fixture(val label: Var[LabelText], val box: dom.html.Div, val root: RootNode):
+    val text: Var[String] = label.bimap(_.text)(labelText)
     var saves   = 0
     var cancels = 0
     def preview: Option[dom.Element] = Option(box.querySelector(".gx-label-preview svg"))
@@ -82,7 +85,7 @@ class LabelEditorSpec extends FunSuite:
       box.remove()
 
   private def mounted(initial: String, draw: String => Try[dom.svg.SVG] = renderSvg): Fixture =
-    val text = Var(initial)
+    val text = Var(labelText(initial))
     val box  = dom.document.createElement("div").asInstanceOf[dom.html.Div]
     dom.document.body.appendChild(box)
     var fixture: Fixture = null
@@ -225,3 +228,8 @@ class LabelEditorSpec extends FunSuite:
       eventually(3000, "the first preview does not come")(f.previewText.contains("Hello")).map: _ =>
         val titles = f.box.querySelectorAll(".gx-label-preview title").length
         check(titles == 0, s"the preview has $titles <title> elements, which show as a tooltip")
+
+end LabelEditorSpec
+
+/** The text of a label with no known form: the content gives the form. The specs of the label editor use it. */
+private[labelEditor] def labelText(text: String): LabelText = LabelText(text, HtmlLabels.isHtml(text))

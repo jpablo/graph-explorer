@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.labelEditor
 
 import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.components.proseMirror.*
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelText
 
 import scala.scalajs.js
 
@@ -62,7 +63,7 @@ class TableLabelSpec extends FunSuite:
     cellPos(doc, row, col) + 2 + cell(doc, row, col).child(0).content.size
 
   private def docOf(label: String): Node =
-    ProseLabel.fromLabelText(label).getOrElse(throw AssertionError(s"the editor cannot edit: $label"))
+    ProseLabel.fromLabelText(labelText(label)).getOrElse(throw AssertionError(s"the editor cannot edit: $label"))
 
   // ---- the cells of the markup -------------------------------------------------
 
@@ -92,7 +93,7 @@ class TableLabelSpec extends FunSuite:
 
   test("canEdit accepts a table label"):
     List(arrowLabel, grid, fixedCells).foreach: m =>
-      check(ProseLabel.canEdit(m), s"'$m' is not editable")
+      check(ProseLabel.canEdit(labelText(m)), s"'$m' is not editable")
 
   test("a table label gives a table document with one cell for each cell of the label"):
     val doc = docOf(grid)
@@ -115,25 +116,25 @@ class TableLabelSpec extends FunSuite:
 
   List(arrowLabel, grid, fixedCells).foreach: m =>
     test(s"an unchanged table keeps the hand-written markup: ${m.take(30)}"):
-      val out = ProseLabel.toLabelText(docOf(m), m)
+      val out = ProseLabel.toLabelText(docOf(m), labelText(m)).text
       check(out == m, s"got $out")
 
   test("an edit of one cell writes that cell again, and the other cells keep their bytes"):
     val doc  = docOf(arrowLabel)
     val tr   = stateOf(doc).tr.insertText("!", cellTextEnd(doc, 0, 0))
-    val out  = ProseLabel.toLabelText(tr.doc, arrowLabel)
+    val out  = ProseLabel.toLabelText(tr.doc, labelText(arrowLabel))
     val want = arrowLabel.replace(
       """<FONT FACE="Menlo" COLOR="#244F67" POINT-SIZE="11">rule: ReviewWhen[V2]</FONT>""",
       """<FONT FACE="Menlo" POINT-SIZE="11" COLOR="#244F67">rule: ReviewWhen[V2]!</FONT>"""
     )
-    check(out == want, s"got  $out\nwant $want")
+    check(out == LabelText(want, html = true), s"got  $out\nwant $want")
 
   test("an edit keeps the white space between the tags and the fixed cells"):
     val doc  = docOf(fixedCells)
     val tr   = stateOf(doc).tr.insertText(" & <more>", cellTextEnd(doc, 0, 0))
-    val out  = ProseLabel.toLabelText(tr.doc, fixedCells)
+    val out  = ProseLabel.toLabelText(tr.doc, labelText(fixedCells))
     val want = fixedCells.replace("<TD>text</TD>", "<TD>text &amp; &lt;more&gt;</TD>")
-    check(out == want, s"got  $out\nwant $want")
+    check(out == LabelText(want, html = true), s"got  $out\nwant $want")
 
   test("a new line in a cell gives a BR"):
     val doc   = docOf(grid)
@@ -143,8 +144,8 @@ class TableLabelSpec extends FunSuite:
     var after = at
     val split = commands.splitBlockAs((_, _, _) => null)(at, (tr: Transaction) => after = at.apply(tr), js.undefined)
     check(split, "the split did not act")
-    val out  = ProseLabel.toLabelText(after.doc, grid)
+    val out  = ProseLabel.toLabelText(after.doc, labelText(grid))
     val want = grid.replace("<td>a</td>", "<td>a<BR/>2</td>")
-    check(out == want, s"got  $out\nwant $want")
+    check(out == LabelText(want, html = true), s"got  $out\nwant $want")
 
 end TableLabelSpec

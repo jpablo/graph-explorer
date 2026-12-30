@@ -81,6 +81,8 @@ case class SimpleGraphNode(
     imagepos:    Option[String] = None,
     margin:      Option[String] = None,
     nojustify:   Option[String] = None, // 'true' | 'false'
+    /** The keys with an HTML-like value (see [[LabelForms]]). None: the JSON does not give the forms. */
+    _html: Option[Set[String]] = None,
     // Any attribute not named above (custom mermaid_* metadata, ...)
     extraAttrs: Map[String, String] = Map.empty
 ):
@@ -136,6 +138,8 @@ case class SimpleGraphCluster(
       * layout reads it (see `ClusterLabelRoom`).
       */
     bb: Option[String] = None,
+    /** The keys with an HTML-like value (see [[LabelForms]]). None: the JSON does not give the forms. */
+    _html: Option[Set[String]] = None,
     // Any attribute not named above (custom mermaid_* metadata, ...)
     extraAttrs: Map[String, String] = Map.empty
 )
@@ -195,6 +199,8 @@ case class SimpleGraphEdge(
       */
     xlp:            Option[String] = None,
     head_lp:        Option[String] = None,
+    /** The keys with an HTML-like value (see [[LabelForms]]). None: the JSON does not give the forms. */
+    _html: Option[Set[String]] = None,
     // Any attribute not named above (custom mermaid_* metadata, ...)
     extraAttrs: Map[String, String] = Map.empty
 )
@@ -298,6 +304,8 @@ case class SimpleGraph(
     tooltip:            Option[String] = None,
     truecolor:          Option[String] = None, // 'true' | 'false'
     URL:                Option[String] = None,
+    /** The keys with an HTML-like value (see [[LabelForms]]). None: the JSON does not give the forms. */
+    _html: Option[Set[String]] = None,
     // Any attribute not named above (custom mermaid_* metadata, ...)
     extraAttrs: Map[String, String] = Map.empty
 ):
@@ -340,6 +348,10 @@ object SimpleGraph:
     * The writer puts the subgraphs before the nodes and writes
     * `_subgraph_cnt`, as Graphviz does. Thus a read of the written JSON gives
     * the same subgraphs, also an empty subgraph.
+    *
+    * A root with `_html` says that the JSON gives the form of each value. Then
+    * an element with no `_html` has no HTML-like value
+    * (`Output.dotJsonStructure`).
     */
   given ReadWriter[SimpleGraph] =
     readwriter[ujson.Value].bimap[SimpleGraph](
@@ -351,12 +363,13 @@ object SimpleGraph:
         js
       },
       { js =>
-        js.obj.get(SubgraphCountKey).flatMap(_.numOpt) match
+        val graph = js.obj.get(SubgraphCountKey).flatMap(_.numOpt) match
           case None => read[SimpleGraph](js)(using fieldsReadWriter)
           case Some(subgraphCount) =>
             // A copy of the root with no `objects`: the input stays unchanged.
             val fields = ujson.Obj.from(js.obj.iterator.filterNot((key, _) => key == ObjectsKey))
             read[SimpleGraph](fields)(using fieldsReadWriter)
               .copy(objects = js.obj.get(ObjectsKey).flatMap(readObjects(_, subgraphCount.toInt)))
+        if graph._html.isDefined then LabelForms.absentIsString(graph) else graph
       }
     )

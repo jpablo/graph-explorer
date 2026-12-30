@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, BoldStyle, FillStyle, FontColor, FontName, FontSize, Label}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Pad, PenWidth, Shape, Style}
-import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
+import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSyntax, LabelText}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, dotSubgraphNames}
 import org.jpablo.graphexplorer.viewer.models.*
 
@@ -46,8 +46,9 @@ object LabelPreview:
   /** A small DOT graph that draws `label` as the element `element` of `graph`
     * draws it: with the same shape, style, colors and font.
     *
-    * `label` is the text of a dialog for a Graphviz label: HTML markup, plain
-    * text, or the record syntax of a record node (see [[LabelSyntax]]).
+    * `label` is the text of a dialog for a Graphviz label, with the form of
+    * the label. The text is HTML markup, plain text, or the record syntax of a
+    * record node (see [[LabelSyntax]]).
     *
     * Each `\N` and `\G` draws the same text as on the canvas. `\N` is the id
     * of a node (for an arrow, a group and the title, see [[previewId]]). `\G`
@@ -66,7 +67,7 @@ object LabelPreview:
     * (`xlabel`): as text with the font of the element, and with no shape. An
     * external label is not record syntax, also on a record node.
     */
-  def previewDot(graph: ViewerGraph, element: ElementId, label: String, asText: Boolean = false): String =
+  def previewDot(graph: ViewerGraph, element: ElementId, label: LabelText, asText: Boolean = false): String =
     val syntax    = if asText then LabelSyntax.Plain else LabelSyntax.of(DiagramFormat.DOT, graph, element)
     val drawnText = Label.attrId -> syntax.toLabel(label)
     val nodeId =

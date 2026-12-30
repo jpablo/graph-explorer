@@ -244,6 +244,31 @@ class EditEscapedLabelDialogSpec extends FunSuite with TestHelpers with LoggedCh
   test("a typed quote is a quote, and the source stays correct"):
     edits(Kind.Node, quoted("a"), Tab.Source, """ "b" \"c\"""", quoted("""a \"b\" \"c\""""))
 
+  // ---- the form of the label: a string or an HTML-like label ---------------------------------
+  //
+  // Graphviz draws the tags of a string as text. The dialog guessed the form from the content: it wrote
+  // `label=<Map<b> k X>`, and Graphviz refuses that label.
+
+  for kind <- Kind.values do
+    test(s"$kind: a string with a tag shows as it is, and the preview has the texts of the canvas"):
+      shows(kind, quoted("Map<b> k"), "Map<b> k")
+
+    test(s"$kind: an HTML-like label with no tag shows as it is, and the preview has the texts of the canvas"):
+      shows(kind, "<hello>", "hello")
+
+    for tab <- Tab.values do
+      test(s"$kind: an edit in the tab $tab of a string with a tag keeps the string"):
+        edits(kind, quoted("Map<b> k"), tab, " X", quoted("Map<b> k X"))
+
+      test(s"$kind: an edit in the tab $tab of an HTML-like label with no tag keeps the HTML form"):
+        edits(kind, "<hello>", tab, " X", "<hello X>")
+
+  test("a string with a `<br/>` stays a string"):
+    edits(Kind.Node, quoted("a<br/>b"), Tab.Source, " X", quoted("a<br/>b X"))
+
+  test("typed markup in a plain label makes an HTML-like label"):
+    edits(Kind.Node, quoted("x"), Tab.Source, " <b>y</b>", "<x <b>y</b>>")
+
   // ---- a new element -------------------------------------------------------------------------
 
   private def creates(open: ViewerState => Unit): Future[Unit] =

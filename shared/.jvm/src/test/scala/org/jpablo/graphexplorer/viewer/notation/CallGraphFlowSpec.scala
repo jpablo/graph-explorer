@@ -5,6 +5,7 @@ import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.graphviz.html.HtmlParser
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotJsonToViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.viewerGraphToText
 import org.jpablo.graphexplorer.viewer.models.*
@@ -19,9 +20,9 @@ import scala.collection.immutable.VectorMap
   */
 class CallGraphFlowSpec extends ScalaCheckSuite:
 
+  // The read of the app for the `dot` engine. It gives the form of each label.
   private def load(text: String): ViewerGraph =
-    val result = ScalaGraphviz.renderFormats(text, Seq("dot_json"))
-    val json   = result.output.getOrElse("dot_json", fail(s"parse failed: ${result.errors.mkString("; ")}"))
+    val json = ScalaGraphviz.structureJson(text).fold(e => fail(s"parse failed: $e"), identity)
     dotJsonToViewerGraph(read[SimpleGraph](json))
 
   private def source(body: String): ViewerGraph = load(s"""digraph G { notation="call-graph"; $body }""")
@@ -38,7 +39,8 @@ class CallGraphFlowSpec extends ScalaCheckSuite:
   private def attr(attrs: Attributes, name: String): Option[String] = attrs.get(AttributeId(name)).map(_.toString)
   private def node(g: ViewerGraph, id: String): Attributes          = g.nodes(NodeId(id)).attributes
   private def labelText(g: ViewerGraph, id: String): String         = node(g, id).get(AttributeId("label")).fold("")(_.toString)
-  private def lines(g: ViewerGraph, id: String): Vector[String]     = LabelSummary.lines(labelText(g, id))
+  private def lines(g: ViewerGraph, id: String): Vector[String] =
+    LabelSummary.lines(node(g, id).get(AttributeId("label")).getOrElse(AttrValue.empty))
   private def group(g: ViewerGraph, name: String): GroupId =
     g.groupIds.find(_.value == name).getOrElse(fail(s"no group $name in ${g.groupIds}"))
 
@@ -90,6 +92,11 @@ class CallGraphFlowSpec extends ScalaCheckSuite:
     val g = draw(source("""a [label=<<b>mine</b>> kind="function"]; b [label="b" kind="function" fontname="Arial"];"""))
     assertEquals(labelText(g, "a"), "<b>mine</b>")
     assertEquals(attr(node(g, "b"), "fontname"), Some("Arial"))
+
+  test("the form of the source label decides if a label is a name or markup"):
+    val g = draw(source("""a [label="Map<b> k" kind="function"]; b [label=<hello> kind="function"];"""))
+    assertEquals(lines(g, "a"), Vector("Map<b> k"))
+    assertEquals(labelText(g, "b"), "hello")
 
   test("a member with no label shows its id"):
     assertEquals(lines(draw(source("""a [kind="function"];""")), "a"), Vector("a"))
@@ -166,6 +173,10 @@ class CallGraphFlowSpec extends ScalaCheckSuite:
     assertEquals(g.nodeIds.map(_.value), Set("F", "base", stackNode(g).value))
     assertEquals(lines(g, stackNode(g).value), Vector("5 overrides", "base"))
     assertEquals(attr(node(g, stackNode(g).value), "peripheries"), Some("2"))
+
+  test("a stack shows the name of its base also when the name has a tag in it"):
+    val g = draw(source(overrides(5).replace("base [label=\"base\"", "base [label=\"get<b>\"")))
+    assertEquals(lines(g, stackNode(g).value), Vector("5 overrides", "get<b>"))
 
   test("the arrows of the overrides become one arrow for each neighbor, with no tooltip of one of them"):
     val g = draw(source(overrides(6)))

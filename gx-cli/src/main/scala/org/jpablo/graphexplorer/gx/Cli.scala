@@ -35,6 +35,8 @@ import org.jpablo.graphexplorer.gxcore.model.{Board, ContentHash, DiagramLayout,
 import org.jpablo.graphexplorer.gxcore.rpc.ChannelError
 import org.jpablo.graphexplorer.gxcore.store.{MetadataError, MetadataMigrationExecutor, MetadataMigrationResult}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, RoundTripLoss, UnmodeledContent}
+import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, Label, Layout, Name}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.settings.{Drawer, Drawing, Fix, Language, NoEffect, Written, WrittenEffects}
@@ -689,11 +691,12 @@ object Cli:
       usage(command, s"gx cannot write ${dropped.mkString(", ")}: its DOT writer leaves it out of the file", env)
     else if diagram then
       // The diagram commands use the lens of the Diagram panel of the viewer. An empty value removes the attribute.
-      // The attributes keep the order of the arguments.
+      // The attributes keep the order of the arguments. The person types only a text, so the content gives the form of a
+      // label: `label='<b>x</b>'` is an HTML-like label.
       changeWith(command, args, env): loaded =>
         val steps = attributes.map: (name, value) =>
           if value.isEmpty then SourceCommand.RemoveDiagramAttribute(name)
-          else SourceCommand.SetDiagramAttribute(name, value)
+          else SourceCommand.SetDiagramAttribute(name, value, html = HtmlLabels.isHtmlFor(name, AttrValue(value)))
         val written = attributes.map((name, value) => Written(None, name, value))
         runSteps(loaded.graph, steps, env).map(Edited(_, Vector.empty, Some(written), patch = true))
     else
@@ -724,7 +727,8 @@ object Cli:
         case g: GroupId => g: ElementId
       }.flatMap: members =>
         val label = args.value("label").getOrElse("")
-        runSource(loaded.graph, SourceCommand.Group(members.toSet, label), env).map: next =>
+        // The form of the label is not known, so the content check decides, as in `set`.
+        runSource(loaded.graph, SourceCommand.Group(members.toSet, label, html = HtmlLabels.isHtml(label)), env).map: next =>
           // The output names the new group, because the next command needs the
           // name. It is the name that the writer prints.
           val made    = (next.groupIds -- loaded.graph.groupIds).headOption

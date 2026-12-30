@@ -11,7 +11,6 @@ import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, SvgPoint}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.RecordCellOverlay
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabelOps, HtmlLabels, RecordTree}
-import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrEq
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FontSize, Height, Width}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
@@ -151,11 +150,7 @@ trait RecordCellOps:
     private def nodeAttr(node: ViewerNode, name: String): Option[String] =
       node.attributes.values.get(AttributeId(name)).map(_.toString).filter(_.nonEmpty)
 
-    private def labelIsHtml(node: ViewerNode): Boolean =
-      node.label.value match
-        case eq: AttrEq => eq.html
-        // the html flag never survives the dot_json import — sniff content
-        case s: String  => HtmlLabels.isHtml(s)
+    private def labelIsHtml(node: ViewerNode): Boolean = HtmlLabels.isHtml(node.label)
 
     /** The node's cell family, when it has one. HTML-in-record labels (a
       * record label whose fields hold html) match neither and stay raw-edited.

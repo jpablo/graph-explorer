@@ -51,7 +51,7 @@ def ElementsList(state: ViewerState): Div =
     */
   def nodeLabel(graph: ViewerGraph, nodeId: NodeId): String =
     graph.getNode(nodeId).map { n =>
-      val lbl = LabelSummary.short(n.label.toString, graph.isRecordNode(nodeId))
+      val lbl = LabelSummary.short(n.label, graph.isRecordNode(nodeId))
       if lbl.nonEmpty then lbl else nodeId.toString
     }.getOrElse(nodeId.toString)
 
@@ -61,7 +61,7 @@ def ElementsList(state: ViewerState): Div =
     * the raw markup matches attribute names like `cellborder` in every node.
     */
   def nodeSearchText(graph: ViewerGraph, nodeId: NodeId): String =
-    graph.getNode(nodeId).map(n => LabelSummary.full(n.label.toString, graph.isRecordNode(nodeId))).getOrElse("")
+    graph.getNode(nodeId).map(n => LabelSummary.full(n.label, graph.isRecordNode(nodeId))).getOrElse("")
 
   def nodeFill(graph: ViewerGraph, nodeId: NodeId): Option[String] =
     graph.getNode(nodeId).flatMap(_.attributes.values.get(FillColor.attrId)).map(_.toString).filter(_.nonEmpty)
@@ -70,7 +70,7 @@ def ElementsList(state: ViewerState): Div =
     graph.groups
       .get(groupId)
       .map: g =>
-        val lbl = LabelSummary.short(g.label.toString)
+        val lbl = LabelSummary.short(g.label)
         if lbl.nonEmpty then lbl else groupId.value
       .getOrElse(groupId.value)
 
@@ -119,7 +119,7 @@ def ElementsList(state: ViewerState): Div =
   def arrowMatches(graph: ViewerGraph, arrow: Arrow, filter: String): Boolean =
     val f = filter.trim.toLowerCase
     f.isEmpty
-      || LabelSummary.full(arrow.label.toString).toLowerCase.contains(f)
+      || LabelSummary.full(arrow.label).toLowerCase.contains(f)
       || nodeSearchText(graph, arrow.source).toLowerCase.contains(f)
       || nodeSearchText(graph, arrow.target).toLowerCase.contains(f)
 
@@ -290,7 +290,7 @@ def ElementsList(state: ViewerState): Div =
   end nodeRowMods
 
   def arrowRow(graph: ViewerGraph, arrow: Arrow): Div =
-    val lbl = LabelSummary.short(arrow.label.toString)
+    val lbl = LabelSummary.short(arrow.label)
     div(
       cls := "el-row el-nested",
       cls("el-hidden") <-- state.isElementVisible(arrow.id).not,

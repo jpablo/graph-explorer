@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.gxcore.command
 
 import munit.FunSuite
+import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttrStatus, GroupId, NodeId}
 
@@ -105,8 +106,28 @@ class CommandVocabularySpec extends FunSuite:
     assertEquals(AttributeChange.Remove("label").status, AttrStatus.Missing)
 
   test("a diagram value and an element value read the html flag in the same way"):
-    assertEquals(AttributeChange.attrValue("<b>T</b>", html = true), AttrValue(AttrEq("<b>T</b>", html = true)))
-    assertEquals(AttributeChange.attrValue("<b>T</b>", html = false), AttrValue("<b>T</b>"))
+    assertEquals(AttributeChange.attrValue("label", "<b>T</b>", html = true), AttrValue(AttrEq("<b>T</b>", html = true)))
+    // `html = false` says that the label is a string. A bare text says that the form is not known.
+    assertEquals(AttributeChange.attrValue("label", "<b>T</b>", html = false), AttrValue(AttrEq("<b>T</b>", html = false)))
+    assertEquals(AttributeChange.attrValue("label", "T", html = false), AttrValue("T"))
+    // Only a label has a form.
+    assertEquals(AttributeChange.attrValue("tooltip", "<b>T</b>", html = false), AttrValue("<b>T</b>"))
+
+  test("a label with a known form goes through a command with its form"):
+    for
+      key  <- Vector("label", "xlabel", "headlabel", "taillabel")
+      text <- Vector("<b>T</b>", "Map<b> k", "hello")
+      html <- Vector(true, false)
+    do
+      val value  = HtmlLabels.labelValue(text, html)
+      val change = AttributeChange.put(key, value)
+      assertEquals(change, AttributeChange.Put(key, text, html))
+      assertEquals(change.status, AttrStatus.Single(value))
+
+  test("a typed label has no known form, and a command gives it the form of its content"):
+    assertEquals(AttributeChange.put("label", AttrValue("<b>T</b>")), AttributeChange.Put("label", "<b>T</b>", html = true))
+    assertEquals(AttributeChange.put("label", AttrValue("T")), AttributeChange.Put("label", "T", html = false))
+    assertEquals(AttributeChange.put("tooltip", AttrValue("<b>T</b>")), AttributeChange.Put("tooltip", "<b>T</b>", html = false))
 
 object CommandVocabularySpec:
   /** One value of each source command. */

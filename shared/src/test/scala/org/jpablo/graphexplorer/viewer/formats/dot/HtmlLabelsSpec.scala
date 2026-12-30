@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.formats.dot
 
 import munit.FunSuite
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 
 class HtmlLabelsSpec extends FunSuite:
 
@@ -21,3 +22,25 @@ class HtmlLabelsSpec extends FunSuite:
 
   test("record labels are not html (ports are not tags)"):
     assert(!HtmlLabels.isHtml("{<f0> alpha | <f1> beta}"))
+
+  // ---- the form of a stored value --------------------------------------
+
+  test("a value with a known form gives this form, and the content does not matter"):
+    assert(!HtmlLabels.isHtml(AttrValue(AttrEq("<b>x</b>", html = false))))
+    assert(HtmlLabels.isHtml(AttrValue(AttrEq("hello", html = true))))
+
+  test("a bare text has no known form, so its content decides"):
+    assert(HtmlLabels.isHtml(AttrValue("<b>x</b>")))
+    assert(!HtmlLabels.isHtml(AttrValue("hello")))
+
+  test("a value of a known form keeps its form, and an ordinary string stays a bare text"):
+    assertEquals(HtmlLabels.labelValue("hello", html = true), AttrValue(AttrEq("hello", html = true)))
+    assertEquals(HtmlLabels.labelValue("<b>x</b>", html = true), AttrValue(AttrEq("<b>x</b>", html = true)))
+    assertEquals(HtmlLabels.labelValue("Map<b> k", html = false), AttrValue(AttrEq("Map<b> k", html = false)))
+    // Equal to the value that each other source gives for the same text.
+    assertEquals(HtmlLabels.labelValue("hello", html = false), AttrValue("hello"))
+
+  test("only a label key can have an HTML-like value"):
+    val markup = AttrValue(AttrEq("<b>x</b>", html = true))
+    for key <- List("label", "xlabel", "headlabel", "taillabel") do assert(HtmlLabels.isHtmlFor(key, markup), key)
+    assert(!HtmlLabels.isHtmlFor("tooltip", markup))

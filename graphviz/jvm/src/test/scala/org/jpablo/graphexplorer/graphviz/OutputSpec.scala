@@ -51,6 +51,44 @@ class OutputSpec extends FunSuite:
   private def hausdorff(a: Vector[(Double, Double)], b: Vector[(Double, Double)]): Double =
     OracleHarness.hausdorff(a, b)
 
+  // ── structure JSON: dot_json with the form of each value ────────────────
+
+  private val forms =
+    """digraph G {
+      |  label="Map<b> k"
+      |  subgraph cluster_o { label=<outer>; subgraph cluster_i { a } subgraph cluster_j { label="outer"; b } }
+      |  a [xlabel=<<b>x</b>>, label=<y>, tooltip="<b>t</b>"]
+      |  a -> b [headlabel=<h>, label="<i> l"]
+      |}""".stripMargin
+
+  private def structure(dot: String): ujson.Value =
+    ujson.read(Graphviz.structureJson(dot).fold(fail(_), identity))
+
+  private def htmlKeys(o: ujson.Value): Option[Vector[String]] = o.obj.get("_html").map(_.arr.map(_.str).toVector)
+
+  test("the structure JSON gives the keys with an HTML-like value"):
+    val json    = structure(forms)
+    val objects = json("objects").arr.map(o => o("name").str -> htmlKeys(o)).toMap
+    // The root always has the array: it says that the JSON gives the forms.
+    assertEquals(htmlKeys(json), Some(Vector.empty))
+    assertEquals(objects("cluster_o"), Some(Vector("label")))
+    assertEquals(objects("cluster_i"), Some(Vector("label")), "an inherited label keeps the form of the outer label")
+    assertEquals(objects("cluster_j"), None, "a string with the text of the outer label")
+    assertEquals(objects("a"), Some(Vector("label", "xlabel")))
+    assertEquals(objects("b"), None)
+    assertEquals(json("edges").arr.map(htmlKeys).toVector, Vector(Some(Vector("headlabel"))))
+    assertEquals(htmlKeys(structure("digraph G { label=<x> }")), Some(Vector("label")))
+
+  // The goldens of viz-js have no `_html`, and most of them have no HTML-like value.
+  test("dot_json and json0 have no forms, and the structure JSON adds only the forms and the empty box"):
+    val out = Graphviz.renderFormats(forms, Seq("dot_json", "json0")).output
+    for format <- List("dot_json", "json0") do assert(!out(format).contains("_html"), format)
+    def without(v: ujson.Value, keys: String*): ujson.Value = v match
+      case o: ujson.Obj => ujson.Obj.from(o.value.iterator.filterNot((k, _) => keys.contains(k)).map((k, x) => k -> without(x, keys*)))
+      case a: ujson.Arr => ujson.Arr.from(a.value.map(without(_, keys*)))
+      case other        => other
+    assertEquals(without(structure(forms), "_html", "bb"), without(ujson.read(out("dot_json")), "bb"))
+
   // ── dot_json: pure structure ────────────────────────────────────────────
   corpus.foreach { name =>
     test(s"$name: dot_json matches the golden (structure exact, bb ±ε)"):

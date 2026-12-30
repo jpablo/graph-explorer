@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.models
 
 import com.softwaremill.quicklens.*
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidStateTypeAttr
-import org.jpablo.graphexplorer.viewer.formats.dot.RecordTree
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, RecordTree}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, ClusterLabelLoc, HeadPort, Id, Label, LabelJust, Shape, TailPort}
 import org.jpablo.graphexplorer.viewer.models.Arrow.{sequenceSeparator, titleIdSeparator}
@@ -80,7 +80,10 @@ case class ViewerNode private (
   def drawnLabel(defaults: Attributes): AttrValue =
     attributes.get(Label).getOrElse:
       if attributes.contains(MermaidStateTypeAttr) then AttrValue.empty
-      else defaults.get(Label).getOrElse(AttrValue(if isRecord then RecordTree.storedText(id.value) else id.value))
+      else
+        // The name is a string, also when it has a tag in it (`List<b>`).
+        val name = if isRecord then RecordTree.storedText(id.value) else id.value
+        defaults.get(Label).getOrElse(HtmlLabels.labelValue(name, html = false))
 
   /** The label of a record node, in record syntax. The operations on record cells read it.
     *

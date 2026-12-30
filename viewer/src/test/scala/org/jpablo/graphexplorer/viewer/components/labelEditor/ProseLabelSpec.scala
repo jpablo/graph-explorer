@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.labelEditor
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.html.*
 import org.jpablo.graphexplorer.viewer.components.proseMirror.*
-import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
+import org.jpablo.graphexplorer.viewer.formats.dot.LabelText
 import org.scalajs.dom
 
 import scala.scalajs.js
@@ -33,6 +33,11 @@ class ProseLabelSpec extends FunSuite:
     (0 until doc.childCount).toList.map(i => doc.child(i).textContent)
 
   private def json(node: Node): String = js.JSON.stringify(node.toJSON())
+
+  private def fromLabelText(original: String): Option[Node] = ProseLabel.fromLabelText(labelText(original))
+
+  /** The text after an edit of `original`, a text with no known form. It drops the form of the result. */
+  private def toLabelText(doc: Node, original: String): String = ProseLabel.toLabelText(doc, labelText(original)).text
 
   private def stateOf(d: Node): EditorState = EditorState.create(new EditorStateConfig { doc = d })
 
@@ -143,7 +148,7 @@ class ProseLabelSpec extends FunSuite:
   handWritten.foreach: m =>
     test(s"an unchanged document keeps the hand-written markup: $m"):
       val doc = ProseLabel.fromMarkup(m).getOrElse(throw AssertionError(s"not a text label: $m"))
-      val out = ProseLabel.toLabelText(doc, m)
+      val out = toLabelText(doc, m)
       check(out == m, s"got $out")
 
   test("a changed document saves as canonical markup"):
@@ -152,7 +157,7 @@ class ProseLabelSpec extends FunSuite:
     val state = stateOf(doc)
     val end   = 1 + doc.child(0).content.size
     val tr    = state.tr.insertText("!", end)
-    val out   = ProseLabel.toLabelText(tr.doc, m)
+    val out   = toLabelText(tr.doc, m)
     val want  = """<FONT FACE="Menlo" POINT-SIZE="16"><B>Range!</B></FONT><BR/>middle"""
     check(out == want, s"got $out")
 
@@ -165,27 +170,26 @@ class ProseLabelSpec extends FunSuite:
 
   test("an unchanged plain text saves unchanged"):
     List("", "one", "a\nb", "a\n\n", "x & <y>").foreach: s =>
-      val out = ProseLabel.toLabelText(ProseLabel.fromPlain(s), s)
+      val out = toLabelText(ProseLabel.fromPlain(s), s)
       check(out == s, s"'$s' saves as '$out'")
 
   test("a document with only plain text saves as plain text"):
     val doc = ProseLabel.fromPlain("first\nsecond\n\nfourth")
-    val out = ProseLabel.toLabelText(doc, "an other label")
+    val out = toLabelText(doc, "an other label")
     check(out == "first\nsecond\n\nfourth", s"got $out")
 
   test("bold makes the plain text markup"):
     val doc   = ProseLabel.fromPlain("first\nsecond\n\nfourth")
     val state = stateOf(ProseLabel.fromPlain("first\nsecond\n\nfourth"))
     val tr    = state.tr.addMark(1, 6, schema.mark("bold", null))
-    val out   = ProseLabel.toLabelText(tr.doc, "first\nsecond\n\nfourth")
+    val out   = toLabelText(tr.doc, "first\nsecond\n\nfourth")
     check(doc.eq(state.doc), "setup: the two documents are not equal")
     check(out == "<B>first</B><BR/>second<BR/><BR/>fourth", s"got $out")
-    check(HtmlLabels.isHtml(out), s"not markup: $out")
 
   test("an alignment makes the plain text markup"):
     val state = stateOf(ProseLabel.fromPlain("first\nsecond"))
     val tr    = state.tr.setNodeMarkup(0, null, js.Dictionary[js.Any]("align" -> "left"))
-    val out   = ProseLabel.toLabelText(tr.doc, "first\nsecond")
+    val out   = toLabelText(tr.doc, "first\nsecond")
     check(out == """first<BR ALIGN="LEFT"/>second""", s"got $out")
 
   // HTML-like markup has no `\l` and `\r`: Graphviz draws them as text there. The alignment is in the `<BR/>`.
@@ -204,40 +208,85 @@ class ProseLabelSpec extends FunSuite:
   do
     test(s"bold in a plain text keeps the drawing of $what"):
       val tr  = stateOf(ProseLabel.fromPlain(text)).tr.addMark(1, 6, schema.mark("bold", null))
-      val out = ProseLabel.toLabelText(tr.doc, text)
+      val out = toLabelText(tr.doc, text)
       check(out == markup, s"got $out")
 
   test("a pair with bold only on its second character is one pair"):
     val text = """a\lb"""
     val tr   = stateOf(ProseLabel.fromPlain(text)).tr.addMark(3, 5, schema.mark("bold", null))
-    val out  = ProseLabel.toLabelText(tr.doc, text)
+    val out  = toLabelText(tr.doc, text)
     check(out == """a<BR ALIGN="LEFT"/><B>b</B>""", s"got $out")
 
   test("an edit of markup keeps the text `\\l` of the markup"):
     val markup = """<B>a\lb</B>"""
     val tr     = stateOf(ProseLabel.fromMarkup(markup).get).tr.insertText("X", 1)
-    val out    = ProseLabel.toLabelText(tr.doc, markup)
+    val out    = toLabelText(tr.doc, markup)
     check(out == """<B>Xa\lb</B>""", s"got $out")
 
-  test("a plain text that looks like markup saves as markup with the same text"):
-    val doc = ProseLabel.fromPlain("a <b>c</b>")
-    val out = ProseLabel.toLabelText(doc, "")
-    check(HtmlLabels.isHtml(out), s"the dialog reads '$out' as plain text")
-    val back = HtmlParser.parse(out)
-    check(back.contains(HtmlLabel.Text(HtmlText(List(line(None, "a <b>c</b>" -> plain))))), s"'$out' reads as $back")
+  // ---- the form of the result ------------------------------------------------
+
+  private def string(text: String): LabelText = LabelText(text, html = false)
+  private def html(text: String): LabelText   = LabelText(text, html = true)
+
+  /** An edit of the document: `end` is the position at the end of the text of the last line. */
+  private type Edit = (tr: Transaction, end: Int) => Transaction
+
+  private def typed(text: String): Edit        = (tr, end) => tr.insertText(text, end)
+  private def replaced(text: String): Edit     = (tr, end) => tr.insertText(text, 1, end)
+  private def noBold: Edit                     = (tr, end) => tr.removeMark(1, end, schema.marks("bold"))
+  private def bold(from: Int, to: Int): Edit   = (tr, _) => tr.addMark(from, to, schema.mark("bold", null))
+  private def lineAligned(position: Int): Edit = (tr, _) => tr.setNodeMarkup(position, null, js.Dictionary[js.Any]("align" -> "left"))
+
+  for
+    (what, original, edit, want) <- List(
+      // A mark or an alignment: markup.
+      ("bold in a string with a tag gives markup with an escaped tag", string("Map<b> k"), bold(1, 4), html("<B>Map</B>&lt;b&gt; k")),
+      ("bold in an HTML-like label with no tag gives markup", html("hello"), bold(1, 6), html("<B>hello</B>")),
+      ("an alignment in a string gives markup", string("a"), lineAligned(0), html("""a<BR ALIGN="LEFT"/>""")),
+      ("an alignment that gives no markup is an empty string", string("\n"), lineAligned(2), string("")),
+      // Only text, and the original is a string: a string.
+      ("a typed text in a string gives a string", string("a"), typed("b"), string("ab")),
+      ("a typed text in a string with a tag gives a string", string("Map<b> k"), typed(" X"), string("Map<b> k X")),
+      ("a plain text that looks like markup saves as a string with the same text", string(""), typed("a <b>c</b>"), string("a <b>c</b>")),
+      // Only text, and the original is markup with a tag: a string.
+      ("an HTML-like label with no format left becomes a string", html("<B>x</B>"), noBold, string("x")),
+      ("an HTML-like label with no text left becomes a string", html("<B>x</B>"), replaced(""), string("")),
+      // A string can read this text in another way, for example as a port of a record.
+      ("an HTML-like label with no format and the text of a tag stays markup", html("<B>Map&lt;b&gt;</B>"), noBold, html("Map&lt;b&gt;")),
+      // Only text, and the original is an HTML-like label with no tag: the form stays.
+      ("a typed text in an HTML-like label with no tag gives markup", html("a &lt; b"), typed("!"), html("a &lt; b!")),
+      ("an HTML-like label with no tag and no text left becomes a string", html("hello"), replaced(""), string("")),
+      ("an HTML-like label with no tag and only blanks left becomes a string", html("hello"), replaced(" "), string(" "))
+    )
+  do
+    test(what):
+      val doc = ProseLabel.fromLabelText(original).getOrElse(throw AssertionError(s"$original is not editable"))
+      val out = ProseLabel.toLabelText(edit(stateOf(doc).tr, doc.content.size - 1).doc, original)
+      check(out == want, s"got $out, not $want")
+
+  test("an unchanged document keeps the form of its label"):
+    List(string("Map<b> k"), html("hello"), string("a"), html("<b>a</b>")).foreach: original =>
+      val doc = ProseLabel.fromLabelText(original).getOrElse(throw AssertionError(s"$original is not editable"))
+      check(ProseLabel.toLabelText(doc, original) == original, s"$original saves as ${ProseLabel.toLabelText(doc, original)}")
+
+  test("fromLabelText reads a string with a tag as text, and an HTML-like label with no tag as markup"):
+    val text = ProseLabel.fromLabelText(string("<b>a</b> &lt;")).map(lineTexts)
+    check(text.contains(List("<b>a</b> &lt;")), s"the string shows $text")
+    val markup = ProseLabel.fromLabelText(html("a &lt; b")).map(lineTexts)
+    check(markup.contains(List("a < b")), s"the markup shows $markup")
 
   test("fromLabelText reads plain text and markup, as the dialogs do"):
-    val p = ProseLabel.fromLabelText("a\nb").getOrElse(throw AssertionError("plain text is not editable"))
+    val p = fromLabelText("a\nb").getOrElse(throw AssertionError("plain text is not editable"))
     check(p.eq(ProseLabel.fromPlain("a\nb")), s"plain: ${json(p)}")
-    val m = ProseLabel.fromLabelText("<B>a</B>").getOrElse(throw AssertionError("markup is not editable"))
+    val m = fromLabelText("<B>a</B>").getOrElse(throw AssertionError("markup is not editable"))
     check(lineTexts(m) == List("a"), s"markup: ${json(m)}")
-    check(ProseLabel.fromLabelText("""<IMG SRC="a.png"></IMG>""").isEmpty, "an image is editable")
+    check(fromLabelText("""<IMG SRC="a.png"></IMG>""").isEmpty, "an image is editable")
 
   // ---- canEdit -------------------------------------------------------------
 
   test("canEdit accepts plain text and text markup"):
     List("", "hello", "a\nb", "<B>x</B>", """<FONT FACE="Menlo">a</FONT><BR/>b""", "a<BR/>b").foreach: s =>
-      check(ProseLabel.canEdit(s), s"'$s' is not editable")
+      check(ProseLabel.canEdit(labelText(s)), s"'$s' is not editable")
 
   test("canEdit refuses images and invalid markup"):
     List(
@@ -246,7 +295,7 @@ class ProseLabelSpec extends FunSuite:
       "<B>x</I>",
       "<B>x"
     ).foreach: s =>
-      check(!ProseLabel.canEdit(s), s"'$s' is editable")
+      check(!ProseLabel.canEdit(labelText(s)), s"'$s' is editable")
 
   // ---- the DOM parser (paste) ----------------------------------------------
 
@@ -342,13 +391,13 @@ class ProseLabelSpec extends FunSuite:
       view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 6)))
       val toggled = commands.toggleMark(schema.marks(LabelSchema.Bold))(view.state, dispatch, view)
       check(toggled, "toggleMark did not act")
-      check(ProseLabel.toLabelText(view.state.doc, "hello") == "<B>hello</B>", s"bold: ${json(view.state.doc)}")
+      check(toLabelText(view.state.doc, "hello") == "<B>hello</B>", s"bold: ${json(view.state.doc)}")
       check(Option(view.dom.querySelector("b")).isDefined, s"no <b> in ${view.dom.innerHTML}")
       check(history.undoDepth(view.state) == 1, s"undo depth ${history.undoDepth(view.state)}")
       check(history.undo(view.state, dispatch, view), "undo did not act")
-      check(ProseLabel.toLabelText(view.state.doc, "hello") == "hello", s"undo: ${json(view.state.doc)}")
+      check(toLabelText(view.state.doc, "hello") == "hello", s"undo: ${json(view.state.doc)}")
       check(history.redo(view.state, dispatch, view), "redo did not act")
-      check(ProseLabel.toLabelText(view.state.doc, "hello") == "<B>hello</B>", s"redo: ${json(view.state.doc)}")
+      check(toLabelText(view.state.doc, "hello") == "<B>hello</B>", s"redo: ${json(view.state.doc)}")
     finally
       view.destroy()
       place.remove()

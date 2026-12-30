@@ -115,6 +115,13 @@ class EditTitleDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
           val raw = p.find("#inspector-rows textarea").map(_.asInstanceOf[dom.html.TextArea].value)
           check(raw.isEmpty, s"the Title row still shows the markup: $raw")
 
+  // The row draws the form of the title, not the form that its content has: Graphviz refuses `label=<Map<b> k>`.
+  for (what, label, want) <- List(("a string with a tag", "\"Map<b> k\"", "Map<b> k"), ("an HTML-like label with no tag", "<a &lt; b>", "a < b")) do
+    test(s"the Title row draws $what"):
+      withPanelOf(s"digraph G { label=$label; a }"): p =>
+        def drawn = p.shown.flatMap(s => Option(s.querySelector("svg text"))).map(_.textContent)
+        Waits.settle(drawn.contains(want)).map(_ => check(drawn.contains(want), s"the Title row draws $drawn, not '$want'"))
+
   test("a click on the title in the Title row opens the dialog"):
     withPanel: p =>
       Waits
