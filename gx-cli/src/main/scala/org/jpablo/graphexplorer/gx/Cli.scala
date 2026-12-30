@@ -615,6 +615,9 @@ object Cli:
     *     has a label,
     *   - a group attribute that has its default value (`labelloc=t`), except
     *     `cluster`.
+    *
+    * The list has the `style=solid` of a group also when the writer leaves it
+    * out, because the group inherits no other style.
     */
   private def attributesOf(graph: ViewerGraph, id: ElementId): Vector[(String, String)] =
     val defaults: Map[String, String] = id match

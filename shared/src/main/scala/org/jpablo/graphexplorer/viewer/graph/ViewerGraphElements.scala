@@ -119,17 +119,38 @@ object ViewerGraphElements:
         arrows = elements.arrows.transform { (_, a) =>
           a.modifyAttrs.using(attrs => combineAttributes(attrs, arrowDefaultsSubAttrs, arrowDefaultsFill))
         },
-        groups = elements.groups.transform { (_, g) => g.modifyAttrs.using(combineAttributes) },
-        graphAttributes = combineAttributes(elements.graphAttributes),
+        groups = elements.groups.transform { (_, g) => g.modifyAttrs.using(combineAttributes(_, hasParent = true)) },
+        graphAttributes = combineAttributes(elements.graphAttributes, hasParent = false),
         defaultNodeAttributes  = combineDefaultAttributes(elements.defaultNodeAttributes, nodeDefaultsSubAttrs),
         defaultArrowAttributes = combineDefaultAttributes(elements.defaultArrowAttributes, arrowDefaultsSubAttrs)
       )
 
-  private def combineAttributes(expandedAttrs: Attributes): Attributes =
-    // Collapse only the element’s own sub-attributes into style (no inheritance)
+  /** True when the own `style` of a group changes nothing: it is `solid`, and the group inherits no style, or `solid`.
+    * The printer then leaves it out. A group with a `kind` keeps its `solid` (see [[keptStyle]]).
+    *
+    * @param attrs
+    *   the attributes of the group after `combineStyleAttributes`
+    * @param inherited
+    *   the `style` that the parent gives to the group at the place of the group (see [[AttributePlaces]])
+    */
+  def isNeedlessSolid(attrs: Attributes, inherited: Option[AttrValue]): Boolean =
+    def isSolid(style: AttrValue): Boolean = style.toString == BorderStyle.default.toString
+    attrs.get(Style.attrId).exists(isSolid) && !hasKind(attrs) && inherited.forall(s => s.toString.isEmpty || isSolid(s))
+
+  /** Collapses only the own sub-attributes of a group or of the root graph into `style`, with no inheritance: the own
+    * `style` of a subgraph replaces the whole `style` of its parent.
+    *
+    * @param hasParent
+    *   true for a group. A group with only default parts gets `solid`, because it can inherit a style that `solid`
+    *   replaces. The printer knows the inherited style, and it leaves out a `solid` that changes nothing (see
+    *   [[isNeedlessSolid]]). The root graph inherits no style, so it gets no `solid`.
+    */
+  private def combineAttributes(expandedAttrs: Attributes, hasParent: Boolean): Attributes =
     val subAttrs = fromExpandedAttributes(expandedAttrs)
-    val kept     = if subAttrs != StyleSubAttributes.missing then keptStyle(expandedAttrs) else None
-    addStyle(expandedAttrs, subAttrs.toStyleStrings.orElse(kept))
+    val onlyDefaults =
+      if subAttrs == StyleSubAttributes.missing then None
+      else keptStyle(expandedAttrs).orElse(Option.when(hasParent)(""))
+    addStyle(expandedAttrs, subAttrs.toStyleStrings.orElse(onlyDefaults))
 
   /** @param defaultsFill
     *   true when the `style` attribute of the defaults has a fill token with no part, for example `radial` (see
@@ -172,8 +193,8 @@ object ViewerGraphElements:
     *
     * Under a notation, an element with no style gets the style of its look, so a style with only default parts must stay
     * a style after a save and a load (ADR 0006). For an element with a `kind`, the printer thus writes the default
-    * border, `solid`. It writes `solid` also before a token that has no part, for example `solid,tapered`. For a node or
-    * an arrow with no `kind`, [[addStyle]] writes `solid` only when the text has no other token.
+    * border, `solid`. It writes `solid` also before a token that has no part, for example `solid,tapered`. For an
+    * element with no `kind`, [[addStyle]] writes `solid` only when the text has no other token.
     */
   private def keptStyle(expandedAttrs: Attributes): Option[String] =
     Option.when(hasKind(expandedAttrs))(BorderStyle.default.toString)
@@ -189,7 +210,8 @@ object ViewerGraphElements:
     *     The load keeps these tokens in the `style` attribute.
     *   - When that text is empty, the `style` attribute gets the default border, `solid`. The structure JSON has no empty
     *     `style`, so the next load of an empty text gives no style, and the next print is different. `solid` gives the
-    *     same drawing as an empty text, and it also replaces a default style, for example `node [style=filled]`.
+    *     same drawing as an empty text, and it also replaces a default style, for example `node [style=filled]`, or the
+    *     style that a group inherits from its parent.
     *   - With no style of the parts, the `style` attribute stays as it is.
     */
   private def addStyle(expandedAttrs: Attributes, styleOpt: Option[String]): Attributes =

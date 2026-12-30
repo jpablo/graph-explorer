@@ -6,8 +6,8 @@ import org.jpablo.graphexplorer.gxcore.fs.LineEnding
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Name
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, viewerGraphElementsToText}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{GvId, Name, Style}
+import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, viewerGraphElementsToText}
 import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, Attributes, GroupId, NodeId}
 
 import scala.collection.immutable.VectorMap
@@ -180,10 +180,41 @@ object DotPatches:
     x.source == y.source && x.target == y.target && x.sourcePort == y.sourcePort && x.targetPort == y.targetPort &&
       x.seq == y.seq
 
+  /** The `style` that the group `id` gets from its parent at the place of the group (see `AttributePlaces`).
+    *
+    * [[diff]] calls it before it compares the structures. Thus the parent of a group can be absent: the group is then at
+    * the top level, as in the writer. A new group has no `_gvid`, and its result has no effect, because a new group gives
+    * `NotAttributeEdit`. The memberships have no cycle.
+    */
+  private def inheritedStyle(e: ViewerGraphElements, id: GroupId): Option[AttrValue] =
+    val parent = e.memberships.get(id).filter(e.groups.contains)
+    val style  = parent.fold(e.graphAttributes)(e.groups(_).attributes).get(Style.attrId)
+    val places = parent.fold(e.attributePlaces.root)(e.attributePlaces.groups.getOrElse(_, Map.empty))
+    val order  = e.groups(id).attributes.get(GvId.attrId).flatMap(_.toString.toIntOption)
+    // A statement after the group does not reach it: the group then gets the style that its parent inherits.
+    style.filter(_ => places.get(Style.attrId).forall(place => order.exists(place <= _)))
+      .orElse(parent.flatMap(inheritedStyle(e, _)))
+
+  /** `after` with `style` in one string, as the patch writes it. An edit can give a group only default style parts, and
+    * the model then has `style=solid`. When that `solid` changes nothing, the group gets no `style` here, thus the text
+    * gets no new `solid`. Two values stay:
+    *   - a `solid` that `before` has, because the text has it;
+    *   - a `solid` that the edit writes as the value of `style`, for example `gx set b style=solid`.
+    */
+  private def withoutNeedlessSolid(before: ViewerGraphElements, after: ViewerGraphElements): ViewerGraphElements =
+    val a = after.combineStyleAttributes
+    def isNew(id: GroupId): Boolean =
+      before.groups.get(id).flatMap(_.attributes.get(Style.attrId)) != a.groups(id).attributes.get(Style.attrId)
+    a.copy(groups = a.groups.transform: (id, g) =>
+      val fromParts = !after.groups(id).attributes.contains(Style.attrId)
+      if fromParts && isNew(id) && ViewerGraphElements.isNeedlessSolid(g.attributes, inheritedStyle(a, id)) then
+        g.modifyAttrs.using(_ - Style.attrId)
+      else g)
+
   /** The changed values from `before` to `after`. An edit that changes more than values gives `NotAttributeEdit`. */
   def diff(before: ViewerGraph, after: ViewerGraph): Either[Fallback, Vector[Change]] =
     val b = before.elements.combineStyleAttributes
-    val a = after.elements.combineStyleAttributes
+    val a = withoutNeedlessSolid(b, after.elements)
     val structure = Vector(
       "the name or the kind of the graph" -> (before.id == after.id && before.tpe == after.tpe),
       "the nodes"                         -> (b.nodes.keys.toVector == a.nodes.keys.toVector),

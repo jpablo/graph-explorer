@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabelGaps, HtmlLabels}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, GraphType, GvId, HeadPort, Id, Label, Name, TailPort}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, GraphType, GvId, HeadPort, Id, Label, Name, Style, TailPort}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.models.{Arrow, GroupId, NodeId, ViewerGroup, ViewerNode, Attributes as ViewerAttributes}
 
@@ -119,10 +119,13 @@ def viewerGraphElementsToText(
 
     // A default value (for example `labelloc=t`) is not written when the subgraph inherits no different value. A
     // group from the DOT reader has only its own values, thus its `labelloc=t` can stop an inherited `labelloc=b`.
+    // In the same way, `style=solid` can stop an inherited `style=filled`.
     def isDefaultValue(key: String, value: AttrValue): Boolean = {
       import org.jpablo.graphexplorer.viewer.models.ViewerGroup.defaultGroupAttributes
-      defaultGroupAttributes.values.get(AttributeId(key)).contains(value) &&
-        inherited.get(key).forall(v => v.toString.isEmpty || v == value)
+      if key == Style.attrId.value then ViewerGraphElements.isNeedlessSolid(group.attributes, inherited.get(key))
+      else
+        defaultGroupAttributes.values.get(AttributeId(key)).contains(value) &&
+          inherited.get(key).forall(v => v.toString.isEmpty || v == value)
     }
 
     // Process attributes directly from ViewerGroup

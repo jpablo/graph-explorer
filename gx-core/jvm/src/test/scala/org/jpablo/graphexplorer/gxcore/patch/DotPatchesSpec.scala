@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.gxcore.patch
 import munit.FunSuite
 import org.jpablo.graphexplorer.gxcore.command.{DiagramText, SourceCommand}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.FillColor
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.{
   ArrowId,
@@ -10,6 +11,7 @@ import org.jpablo.graphexplorer.viewer.models.{
   AttributeId,
   AttributeUpdates,
   ElementId,
+  ElementIds,
   GroupId,
   NodeId
 }
@@ -243,6 +245,51 @@ class DotPatchesSpec extends FunSuite:
       remove("digraph { color=blue; subgraph cluster_a { color=red; b } }", GroupId("a"), "color"),
       "digraph { color=blue; subgraph cluster_a { b } }"
     )
+
+  // The model has `style=solid` for a group with only default style parts. The patch writes it only when the group
+  // inherits a style that `solid` changes.
+  private def removeFill(text: String, id: GroupId): Either[Fallback, Planned] = set(text, id, "fillcolor", "none")
+
+  test("a group: the removal of the fill in a filled group writes style=solid"):
+    assertPatch(
+      removeFill("digraph { subgraph cluster_a { style=filled; a; subgraph cluster_b { b } } }", GroupId("b")),
+      "digraph { subgraph cluster_a { style=filled; a; subgraph cluster_b { b; style=solid; } } }"
+    )
+    // Here the fill comes from the diagram, through a group with no style of its own.
+    assertPatch(
+      removeFill("digraph { style=filled; subgraph cluster_a { a; subgraph cluster_b { b } } }", GroupId("b")),
+      "digraph { style=filled; subgraph cluster_a { a; subgraph cluster_b { b; style=solid; } } }"
+    )
+
+  test("a group: the removal of its own fill writes style=solid only when the parent gives a fill"):
+    assertPatch(
+      removeFill("digraph { subgraph cluster_a { style=filled; a } }", GroupId("a")),
+      "digraph { subgraph cluster_a { a } }"
+    )
+    assertPatch(
+      removeFill("digraph { style=rounded; subgraph cluster_a { style=filled; a } }", GroupId("a")),
+      "digraph { style=rounded; subgraph cluster_a { style=solid; a } }"
+    )
+
+  test("a group: the parent resets the style of the diagram, thus the removal of the fill changes no text"):
+    val text = "digraph { style=filled; subgraph cluster_a { style=solid; a; subgraph cluster_b { b } } }"
+    assertPatch(removeFill(text, GroupId("b")), text)
+
+  test("a group before the style of its parent does not inherit it, thus the removal of the fill changes no text"):
+    val text = "digraph { subgraph cluster_a { subgraph cluster_b { b } style=filled } }"
+    assertPatch(removeFill(text, GroupId("b")), text)
+
+  test("a group: a set of style=solid writes it, also with no inherited style"):
+    assertPatch(
+      set("digraph { subgraph cluster_a { a } }", GroupId("a"), "style", "solid"),
+      "digraph { subgraph cluster_a { a; style=solid; } }"
+    )
+
+  test("a group whose parent group does not exist: the edit is not an attribute edit, and the diff does not fail"):
+    val before = parse("digraph { style=filled; subgraph cluster_a { subgraph cluster_b { b } } }")
+    val noFill = before.updateAttributes(ElementIds.from(GroupId("b")), AttributeUpdates.of(FillColor -> FillColor.none))
+    val after  = noFill.modifyElements.using(e => e.copy(groups = e.groups - GroupId("a")))
+    assert(DotPatches.diff(before, after).isLeft)
 
   // ------------------------------------------------------------- other
 
