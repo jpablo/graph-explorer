@@ -1,4 +1,4 @@
-package org.jpablo.graphexplorer.viewer.components.rightPanel
+package org.jpablo.graphexplorer.viewer.components.leftPanel
 
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
@@ -9,7 +9,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, FillColo
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.{HiddenElements, RecordCellBox, SelectedCell, ViewerState}
-import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconButton, IconToggle, Search}
+import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconButton, IconToggle, Search, TooltipPos}
 
 /** Which kind the segmented filter narrows to; `None` in the Var means All. */
 private enum ElementKind derives CanEqual:
@@ -17,8 +17,7 @@ private enum ElementKind derives CanEqual:
 
 /** The unified Elements list — nodes and arrows in ONE scannable outline.
   *
-  * The top part of the Elements mode of the right panel ([[ElementsMode]]); the
-  * inspector of the focus is under it. The list always docks (design M.19). The
+  * A section of the left panel. The inspector of the focus is in the right panel. The
   * command "Find elements" (`/`) puts the focus in the filter, and Enter in the
   * filter selects every match.
   *
@@ -299,9 +298,9 @@ def ElementsList(state: ViewerState): Div =
       span(
         cls   := "el-label",
         title := arrow.id.toString,
-        s"${nodeLabel(graph, arrow.source)} → ${nodeLabel(graph, arrow.target)}",
-        Option.when(lbl.nonEmpty)(span(cls := "el-id", lbl))
+        s"${nodeLabel(graph, arrow.source)} → ${nodeLabel(graph, arrow.target)}"
       ),
+      Option.when(lbl.nonEmpty)(span(cls := "el-id whitespace-nowrap", lbl)),
       eyeControl(
         arrow.id,
         () => state.hiddenElements.update(_ ++ Set(arrow.id)),
@@ -498,7 +497,7 @@ def ElementsList(state: ViewerState): Div =
 
   val summary = state.fullGraph.map(_.summary)
 
-  // No visible title: the Elements button of the panel bar shows the mode. The region has the name for a screen reader.
+  // No visible title: the word Elements at the top of the panel shows the section. The region has the name for a screen reader.
   div(
     idAttr     := "elements-list",
     cls        := "flex flex-col min-h-0",
@@ -527,9 +526,9 @@ def ElementsList(state: ViewerState): Div =
       span(
         cls := "flex items-center gap-1",
         cls("hidden") <-- layoutActive,
-        IconButton("bi-chevron-expand", "Expand all groups")(expandOverrideV.set(Some(true))),
-        IconButton("bi-chevron-contract", "Collapse all groups")(expandOverrideV.set(Some(false))),
-        IconToggle("bi-eye", "List hidden elements (dimmed)", showHiddenVar)
+        IconButton("bi-chevron-expand", "Expand all groups", TooltipPos.bottomEnd)(expandOverrideV.set(Some(true))),
+        IconButton("bi-chevron-contract", "Collapse all groups", TooltipPos.bottomEnd)(expandOverrideV.set(Some(false))),
+        IconToggle("bi-eye", "List hidden elements (dimmed)", showHiddenVar, TooltipPos.bottomEnd)
       )
     ),
     div(

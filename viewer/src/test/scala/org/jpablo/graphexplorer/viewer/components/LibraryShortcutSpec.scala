@@ -13,9 +13,9 @@ import org.scalajs.dom
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
-/** The command key of the platform + B shows or hides the Library, as the
-  * "Toggle Library" button of the toolbar does: ⌘B on a Mac, Ctrl+B on
-  * Windows and Linux.
+/** The command key of the platform + B shows or hides the left panel (the
+  * Library, or the elements), as the button of the title bar does: ⌘B on a
+  * Mac, Ctrl+B on Windows and Linux.
   *
   * The key works from each place of the page, also from a text field such as
   * the source editor. The canvas has its own key listener, but it does not
@@ -36,7 +36,7 @@ class LibraryShortcutSpec extends FunSuite with TestHelpers with LoggedChecks:
       field.dispatchEvent(event)
       event
 
-    /** The tooltip of the "Toggle Library" button. */
+    /** The tooltip of the button of the left panel. */
     def tip: String =
       Option(box.querySelector("#toggle-library"))
         .flatMap(e => Option(e.closest("[data-tip]")).orElse(Option(e.querySelector("[data-tip]"))))
@@ -99,7 +99,7 @@ class LibraryShortcutSpec extends FunSuite with TestHelpers with LoggedChecks:
       check(page.visible == !before, "off a Mac, Ctrl+B did not toggle the Library")
       Future.unit
 
-  test("the tooltip of the Toggle Library button shows the key"):
+  test("the tooltip of the button of the left panel shows the key"):
     withToolbar(isMac = true): mac =>
       check(mac.tip.contains("⌘B"), s"on a Mac, the tooltip does not show ⌘B: ${mac.tip}")
       Future.unit

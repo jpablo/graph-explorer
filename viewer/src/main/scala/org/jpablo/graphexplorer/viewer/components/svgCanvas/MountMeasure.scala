@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
+import org.jpablo.graphexplorer.viewer.state.FitMargins
 import org.jpablo.graphexplorer.viewer.utils.BBox
 import org.scalajs.dom
 
@@ -35,6 +36,8 @@ final class MountMeasure private (
     val drawing: Option[BBox],
     /** The box of the open legend card over the canvas (see `CanvasFit.legendCardOver`). */
     val legendCard: Option[BBox],
+    /** The margins of a fit, with the space of the bars over the canvas (see `CanvasFit.marginsOver`). */
+    val fitMargins: FitMargins,
     private val scale:   ScreenConstant.CanvasScale,
     private val boxes:   ElementWeakMap[dom.SVGRect],
     private val toGroup: ElementWeakMap[dom.SVGMatrix],
@@ -102,6 +105,7 @@ object MountMeasure:
       val groupCtm = screenCtm(group).filter(m => m.a != 0 && m.d != 0)
       val drawing  = CanvasFit.drawingBoundsNow(svg, group)
       val card     = CanvasFit.legendCardOver(svg, svgBox)
+      val margins  = CanvasFit.marginsOver(svg, svgBox)
       val boxes    = new ElementWeakMap[dom.SVGRect]()
       val toGroup  = new ElementWeakMap[dom.SVGMatrix]()
       val strokes  = new ElementWeakMap[(Double, Boolean)]()
@@ -116,7 +120,7 @@ object MountMeasure:
         boxes.set(el, el.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect])
         SelectionCasing.strokeShapeOf(el).foreach(s => strokes.set(s, SelectionCasing.readStroke(s)))
       val result  = extra
-      val measure = MountMeasure(svg, group, svgBox, groupCtm, drawing, card, scale, boxes, toGroup, strokes)
+      val measure = MountMeasure(svg, group, svgBox, groupCtm, drawing, card, margins, scale, boxes, toGroup, strokes)
       current = Some(measure)
       // The values are valid in this task only. A microtask runs after the task, before the next event or frame.
       js.Dynamic.global.queueMicrotask((() => if current.exists(_ eq measure) then current = None): js.Function0[Unit])

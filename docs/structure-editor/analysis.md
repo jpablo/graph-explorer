@@ -696,7 +696,7 @@ Status: proposed on 2026-12-03. The user accepted the eight recommendations toge
 
 **5. The place of the inspector.** A pane next to the source editor. The selection toolbar stays for quick edits. When the inspector holds all the rows of the Diagram panel, the Diagram panel becomes the "diagram" focus at the root of the path, and the separate panel goes away. Reason: the person keeps the known controls while the inspector grows, and sees the text and the form together.
 
-**Changed by M.19.** The inspector moves into the Elements mode of the right panel, and the Diagram panel goes.
+**Changed by M.19, then by M.20.** The inspector moves into the right panel, and the Diagram panel goes. M.20 gives the inspector the full height of the panel.
 
 **6. Lossy edits in the web app.** One rule for the web app and the desktop app.
 
@@ -809,7 +809,7 @@ The change to ADR 0002 of M.13 stays: the Mermaid sequence renderer can draw a s
 
 ### M.19 Decision: the right panel has two modes, Elements and Source
 
-Status: accepted on 2026-12-05. It changes decision 5 of M.15. The facts come from `viewer` at `761c8721`.
+Status: accepted on 2026-12-05. It changes decision 5 of M.15. The facts come from `viewer` at `761c8721`. M.20 changes items 1, 2 and 3: the Elements list moves to the left panel.
 
 **The problem.** Four surfaces change the attributes of an element: the selection toolbar, the DOT source tree (the "Tree" of the Source panel), the inspector under the source editor, and the source text. They are on two layers:
 
@@ -831,15 +831,37 @@ The Source panel showed the Tree and the inspector together, so the same values 
 
 **Stored settings.** The settings store the section of the right panel as a number. Each section keeps its number: 0 for none, 2 for Elements, 3 for Source. The old number 1 (the Diagram panel) opens the Elements mode, which shows the diagram when nothing is selected. The settings of the pin and of the inspector toggle go. An old stored value with these keys still loads. A new setting, `elementsListShare`, keeps the place of the divider: the part of the height that the Elements list gets (0.45 by default, from 0.15 to 0.85).
 
+### M.20 Decision: the lists are at the left, and the inspector and the source are at the right
+
+Status: accepted on 2026-12-30, after a mockup in the app. It changes items 1, 2 and 3 of M.19, and the setting of the divider. It is step 2 of the UI revamp.
+
+**The problem.** The Elements list and the inspector shared the height of the right panel. In a window of a usual height, each part showed only some rows. The title bar had about 20 controls, for the document, the actions on the drawing, and the panels.
+
+**The decision.**
+
+1. **The left panel has two sections: Library and Elements.** They answer "where am I": the diagram in the library, and the element in the diagram.
+2. **The right panel has two sections: Inspector and Source.** Each one has the full height. The Inspector shows the focus. With no selection, it shows the diagram.
+3. **Each panel keeps its section.** Words at the top of a panel select its section. A button at each end of the title bar opens and closes its panel, and the panel opens again with its last section. If the right panel is closed when the app starts, the button opens the Inspector. The key ⌘B (Ctrl+B) does the same for the left panel.
+4. **The `/` key** opens the Elements section of the left panel with the filter focused.
+5. **The title bar is for the document:** its place in the library, its title, its menu (rename, import and export), the search of the commands, the history and the settings.
+6. **The actions on the drawing are at the bottom of the canvas,** in one row with the zoom bar at the left and the renderer at the right. On a narrow canvas and in 3D, the actions have a line of their own.
+7. **Fit keeps the drawing clear of the bars.** It measures the bars, because they can have one, two or three lines. Auto fits again when the number of lines changes.
+
+M.19 stays for the rest. The selection toolbar hides the attribute rows while the Inspector shows (item 5), and the raw Tree goes later (item 6).
+
+**The cost.** The Library and the Elements list do not show together. The rows of an element and the text of the source do not show together, as in M.19.
+
+**Stored settings.** The right panel keeps its numbers: 0 for none, 2 for the Inspector, 3 for the Source. The old number 1 (the Diagram panel) opens the Inspector. A new setting, `leftPanelSection`, keeps the name of the section of the left panel. No name, or an unknown name, gives Library. The setting `elementsListShare` goes, because the two parts have no divider. An old stored value with this key still loads.
+
 ## Questions for you
 
-These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place. M.17 answers question 14: a PlantUML renderer in the app with `@plantuml/core`, and an export to `.puml`. M.18 answers question 15: sequence edits are in scope, last, with their own model. M.19 changes the answer to question 5.
+These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place. M.17 answers question 14: a PlantUML renderer in the app with `@plantuml/core`, and an export to `.puml`. M.18 answers question 15: sequence edits are in scope, last, with their own model. M.19 and M.20 change the answer to question 5.
 
 1. **Answered (M.11): one primary file for each diagram (T4), and text patches (D2).** **The truth.** Keep "the text is the only truth" and patch it (D2). Or move to "the model is the truth" (D3).
 2. **Answered (M.15): (a), on the focus, with "write to the group" and "write to the kind".** **Inheritance.** When the person edits a value that a scope gives (a group default), where does the edit go by default? (a) On the focus, as an own value, with an explicit "write to the group" choice. (b) On the scope that gives the value. (c) Ask each time.
 3. **Answered (M.15): (a), fix the order of the writer soon.** **The DOT writer topic.** With D2, the reprint stays only for structure edits (group, combine, ...). (a) Fix the order of the writer soon (keep the source order, and drop values that a cluster only inherits), because those edits still reprint. (b) Wait, and make the structure edits use region patches later.
 4. **Answered (M.15): DOT attribute patches first, then the Mermaid flowchart splice.** **The first language.** (a) DOT first, Mermaid flowchart after. (b) Both in the first version.
-5. **Answered (M.15): (a) now; later the Diagram panel becomes the "diagram" focus. Changed (M.19): the inspector is in the Elements mode, and the Diagram panel goes.** **The place of the inspector.** (a) A pane next to the source editor, and the selection toolbar stays for quick edits. (b) The inspector replaces the rows of the toolbar. (c) The inspector replaces the Diagram panel and the toolbar rows.
+5. **Answered (M.15): (a) now; later the Diagram panel becomes the "diagram" focus. Changed (M.19, M.20): the inspector is a section of the right panel, and the Diagram panel goes.** **The place of the inspector.** (a) A pane next to the source editor, and the selection toolbar stays for quick edits. (b) The inspector replaces the rows of the toolbar. (c) The inspector replaces the Diagram panel and the toolbar rows.
 6. **Answered (M.15): one rule for both apps, a refusal with "Apply and reformat".** **The web app.** Until patches cover an edit, should the web app refuse a lossy edit as the desktop does, or keep the silent loss of today?
 7. **Answered (M.15): (b), the file only; later a hint with the name of the command.** **`gx` and the live view.** When the desktop shows the diagram, should `gx set` send the `Edit` to the view (a named undo step, no reload), or keep the write to the file only?
 8. **Answered (M.15): yes, this order.** **Label parts.** HTML-like table rows and cells first, record fields later, nested tables last. Is this order right?

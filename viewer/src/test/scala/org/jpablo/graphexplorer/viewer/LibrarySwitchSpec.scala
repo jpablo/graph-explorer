@@ -57,11 +57,14 @@ class LibrarySwitchSpec extends FunSuite with TestHelpers with LoggedChecks:
 
     def toolbar: dom.Element = box.querySelector("#toolbar")
 
-    /** The item of a toolbar menu with the label `label`. The items of a
-      * dropdown are always in the DOM.
+    /** The bar of the actions, on the canvas. */
+    def createBar: dom.Element = box.querySelector("#create-toolbar")
+
+    /** The item of a menu of the bar of the actions with the label `label`. The
+      * items of a dropdown are always in the DOM.
       */
-    def toolbarMenuItem(label: String): Option[dom.html.Element] =
-      Option(toolbar)
+    def createMenuItem(label: String): Option[dom.html.Element] =
+      Option(createBar)
         .toSeq
         .flatMap(_.querySelectorAll("ul.menu li > a").toSeq)
         .collectFirst { case a: dom.html.Element if a.querySelector("span") != null && a.querySelector("span").textContent.trim == label => a }
@@ -196,26 +199,29 @@ class LibrarySwitchSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   test("a click in the Library keeps the toolbar, and the toolbar acts on the new diagram"):
     withApp: app =>
-      val toolbar = app.toolbar
+      val toolbar   = app.toolbar
+      val createBar = app.createBar
       check(toolbar != null, "precondition: the page shows no #toolbar")
+      check(createBar != null, "precondition: the page shows no #create-toolbar")
       app.row("Switch B").foreach(_.click())
       Waits
         .settle(app.canvasText.contains("beta1"), timeoutMs = 10000)
         .flatMap: _ =>
           check(app.canvasText.contains("beta1"), "the canvas does not show the diagram 'Switch B' after the click")
           check(app.toolbar eq toolbar, "the click built a new toolbar (#toolbar is a new DOM node)")
+          check(app.createBar eq createBar, "the click built a new bar of the actions (#create-toolbar is a new DOM node)")
           check(
             app.toolbar.textContent.contains("Switch B"),
             s"the toolbar does not show the title 'Switch B': '${app.toolbar.textContent.take(200)}'"
           )
-          val selectAll = app.toolbarMenuItem("Select all nodes")
-          check(selectAll.isDefined, "precondition: the toolbar has no menu item 'Select all nodes'")
+          val selectAll = app.createMenuItem("Select all nodes")
+          check(selectAll.isDefined, "precondition: the bar of the actions has no menu item 'Select all nodes'")
           selectAll.foreach(_.click())
           Waits.settle(app.selectedNodes.nonEmpty, timeoutMs = 5000)
         .map: _ =>
           check(
             app.selectedNodes == Set("beta1", "beta2"),
-            s"'Select all nodes' in the toolbar did not select the nodes of 'Switch B': ${app.selectedNodes}"
+            s"'Select all nodes' in the bar of the actions did not select the nodes of 'Switch B': ${app.selectedNodes}"
           )
 
   test("a click in the Library keeps the zoom bar, and the zoom bar acts on the new diagram"):

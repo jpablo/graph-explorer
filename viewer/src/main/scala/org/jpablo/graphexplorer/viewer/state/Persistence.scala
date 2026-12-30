@@ -369,7 +369,9 @@ trait Persistence:
     // different.
     def whenDifferent[A](v: Var[A], stored: A)(using CanEqual[A, A]): Seq[Var.VarTuple[?]] =
       if v.now() == stored then Nil else Seq(v -> stored)
-    val leftPanel  = whenDifferent(leftPanelVisible, restoredViewerSettings.leftPanelVisible)
+    val leftPanel =
+      whenDifferent(leftPanelVisible, restoredViewerSettings.leftPanelVisible) ++
+        whenDifferent(leftPanelSection, LeftPanelSection.fromStored(restoredViewerSettings.leftPanelSection))
     val rightPanel = whenDifferent(
       rightPanelActiveSection,
       RightPanelSection.fromStored(restoredViewerSettings.rightPanelTabIndex)
@@ -393,7 +395,6 @@ trait Persistence:
         dom.window.innerWidth
       ),
       wrapSourceLines -> restoredViewerSettings.wrapSourceLines,
-      elementsListShare -> ViewerSettings.clampElementsListShare(restoredViewerSettings.elementsListShare),
       mermaidSheet -> restoredViewerSettings.mermaidSheet,
       diagramDarkColors -> restoredViewerSettings.diagramDarkColors,
       canvasPattern -> CanvasPattern.fromStored(restoredViewerSettings.canvasPattern),
@@ -433,15 +434,14 @@ trait Persistence:
         promptLabelBeforeNewNode.signal,
         rightPanelWidth.signal,
         wrapSourceLines.signal,
-        elementsListShare.signal,
         view3D.signal,
-        layout3D.signal
+        layout3D.signal,
+        nav3DTrackpad.signal
       )
-      // combineWith rather than a 10th combine slot: Signal.combine tops out
-      // at 9, and tuplez stops flattening at 10 (T9+scalar) — so the second
-      // combineWith NESTS: the value is ((ten settings), enable3D), and the
-      // pattern below mirrors that shape.
-      .combineWith(nav3DTrackpad.signal)
+      // combineWith rather than an 11th value in the first tuple: Signal.combine tops out
+      // at 9, and tuplez stops flattening at 10 (T9+scalar). So the second combineWith
+      // NESTS: the value is ((ten settings), label3DBillboard), and the pattern below
+      // mirrors that shape.
       .combineWith(enable3D.signal)
       .combineWith(label3DBillboard.signal)
       .combineWith(mermaidSheet.signal)
@@ -449,31 +449,32 @@ trait Persistence:
       .combineWith(orthographic3D.signal)
       .combineWith(canvasPattern.signal)
       .combineWith(legendOpen.signal)
+      .combineWith(leftPanelSection.signal)
       .changes
       .distinct
       .foreach:
         case (
-              (leftVisible, tabIndex, theme, promptBeforeNewNode, panelWidth, wrapLines, listShare, in3D, layout3DId,
-                navTrackpad),
-              en3D,
+              (leftVisible, tabIndex, theme, promptBeforeNewNode, panelWidth, wrapLines, in3D, layout3DId, navTrackpad,
+                en3D),
               billboard3D,
               sheet,
               darkColors,
               ortho3D,
               pattern,
-              isLegendOpen
+              isLegendOpen,
+              leftSection
             ) =>
           // copy, not a fresh ViewerSettings: fields this page does not own (the library's
           // view mode) must survive a detail-page sync instead of resetting to defaults.
           viewerSettings.update(
             _.copy(
               leftPanelVisible = leftVisible,
+              leftPanelSection = Some(leftSection.toString),
               rightPanelTabIndex = tabIndex.stored,
               currentTheme = theme,
               promptLabelBeforeNewNode = promptBeforeNewNode,
               rightPanelWidth = Some(panelWidth),
               wrapSourceLines = wrapLines,
-              elementsListShare = listShare,
               view3D = in3D,
               layout3D = Some(layout3DId),
               nav3DTrackpad = navTrackpad,
@@ -741,6 +742,9 @@ object DiagramSnapshot:
 
 case class ViewerSettings(
     leftPanelVisible:   Boolean = true,
+    // The section of the left panel, by LeftPanelSection name. Stored loosely like librarySort: None = Library, and an
+    // unknown name reads as Library.
+    leftPanelSection:   Option[String] = None,
     rightPanelTabIndex: Int = 0,
     currentTheme:       Option[String] = None,
     promptLabelBeforeNewNode: Boolean = true,
@@ -749,10 +753,8 @@ case class ViewerSettings(
     // the default — the restore path treats the two differently.
     rightPanelWidth:    Option[Int] = None,
     wrapSourceLines:    Boolean = false,
-    // The part of the height of the Elements mode that the Elements list gets; the inspector gets the rest (M.19).
-    // The settings of the pin of the Elements palette and of the inspector toggle were here. upickle ignores their
-    // keys in an old stored value.
-    elementsListShare:  Double = ViewerSettings.defaultElementsListShare,
+    // The settings of the pin of the Elements palette, of the inspector toggle, and of the divider under the Elements
+    // list were here. upickle ignores their keys in an old stored value.
     // Experimental 3D canvas (three.js scene instead of the engine's SVG).
     view3D:             Boolean = false,
     // Feature gate for 3D, set in Preferences: until true, the 3D toggle and
@@ -842,17 +844,5 @@ object ViewerSettings:
       if viewportWidth > 0 then math.max(minRightPanelWidth.toDouble, viewportWidth * maxRightPanelWidthFraction)
       else Double.MaxValue
     math.round(math.min(math.max(px, minRightPanelWidth.toDouble), upper)).toInt
-
-  /** The part of the height of the Elements mode that the Elements list gets when the person has not moved the divider. */
-  val defaultElementsListShare = 0.45
-
-  /** The smallest and the largest part for the Elements list. Each side of the divider keeps some rows. */
-  val minElementsListShare = 0.15
-  val maxElementsListShare = 0.85
-
-  /** A part that the divider can have. A value that is not a number gives the default. */
-  def clampElementsListShare(share: Double): Double =
-    if share.isNaN then defaultElementsListShare
-    else math.min(math.max(share, minElementsListShare), maxElementsListShare)
 
   val empty = ViewerSettings()

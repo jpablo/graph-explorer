@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.router.Router
-import org.jpablo.graphexplorer.viewer.components.leftPanel.LeftPanel
+import org.jpablo.graphexplorer.viewer.components.leftPanel.{ElementsList, LeftPanel}
 import org.jpablo.graphexplorer.viewer.components.rightPanel.RightPanel
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.CanvasContainer
 import org.jpablo.graphexplorer.viewer.state.ViewerState
@@ -21,14 +21,19 @@ def TopLevel(
     // announce itself before the reader invests edits in it.
     banner:   Option[Div] = None
 ): Div =
+  val parts = DiagramParts(state, router, commands)
   TopLevelFrame(
     header = DiagramHeader(state, commands, banner),
-    leftPanel = LeftPanel(state, router, commands),
-    body = DiagramBody(state, router, commands)
+    leftPanel = LeftPanel(state, router, commands, parts.elements),
+    canvas = Seq(
+      parts.canvas,
+      CanvasBars(Val(DiagramView(state, commands)), state.settings3D, state.rendererOption.available)
+    ),
+    rest = parts.rest
   )
 
-/** The layout of the diagram page. The header is above, and the Library panel
-  * is at the left of the body.
+/** The layout of the diagram page. The header is above. Under it, the left
+  * panel, the canvas with its bars, and the right panel are in one row.
   *
   * The parts are modifiers, so the workspace can give `children <-- ...` for
   * the parts that change with the diagram.
@@ -36,7 +41,8 @@ def TopLevel(
 def TopLevelFrame(
     header:    Modifier[HtmlElement],
     leftPanel: HtmlElement,
-    body:      Modifier[HtmlElement]
+    canvas:    Modifier[HtmlElement],
+    rest:      Modifier[HtmlElement]
 ): Div =
   div(
     idAttr := "top-level",
@@ -45,14 +51,17 @@ def TopLevelFrame(
       // `gx-panes` names the row of the panes for a theme (theme-islands.scss).
       cls := "gx-panes flex flex-1 overflow-y-auto relative",
       leftPanel,
-      body
+      // The bars are over the canvas. They are in this box and not in the
+      // canvas area, because the canvas area belongs to one diagram.
+      div(cls := s"${CanvasBarsPlacement.stageClass} relative flex flex-1 min-w-0", canvas),
+      rest
     )
   )
 
 /** One view of a diagram: its state and its commands.
   *
   * The diagram workspace gives the parts that it mounts one time (the toolbar,
-  * the Library panel, the zoom bar) a signal of this value. A part reads the current view
+  * the left panel, the bars of the canvas) a signal of this value. A part reads the current view
   * from that signal.
   */
 final case class DiagramView(state: ViewerState, commands: Commands)
@@ -72,21 +81,15 @@ def DiagramBanners(state: ViewerState, banner: Option[Div]): Seq[HtmlElement] =
     // the edit or the file is lost, so it must not be somewhere to scroll to.
     Seq(DocumentConflictBanner(state))
 
-/** The parts of the canvas row of one view: all the row except the Library
-  * panel. The zoom bar is between the canvas area and the right panel.
-  */
-def DiagramBody(state: ViewerState, router: Router, commands: Commands): Seq[HtmlElement] =
-  val parts = DiagramParts(state, router, commands)
-  parts.canvas +: ZoomToolbar(state, commands) +: parts.rest
-
-/** The parts of the canvas row that belong to one diagram: all the row except
-  * the Library panel and the zoom bar. The diagram workspace mounts one zoom
-  * bar for all its diagrams, between `canvas` and `rest`.
+/** The parts of the page that belong to one diagram. The diagram workspace
+  * mounts the other parts one time for all its diagrams: the title bar, the
+  * left panel, and the bars of the canvas.
   *
-  * @param canvas the canvas area.
-  * @param rest   the right panel and the dialogs.
+  * @param canvas   the canvas area.
+  * @param elements the Elements list. It is a section of the left panel.
+  * @param rest     the right panel and the dialogs.
   */
-final case class DiagramParts(canvas: HtmlElement, rest: Seq[HtmlElement])
+final case class DiagramParts(canvas: HtmlElement, elements: HtmlElement, rest: Seq[HtmlElement])
 
 object DiagramParts:
   /** `canvasArea` goes on the canvas area. The workspace puts the unmount
@@ -110,6 +113,7 @@ object DiagramParts:
         CanvasContainer(state, commands),
         NotationLegend(state.legend, state.legendOpen, state.diagramDarkColors.signal, () => state.fitSpaceChanged())
       ),
+      elements = ElementsList(state),
       rest = Seq(
         RightPanel(state),
         HelpDialog(state.helpDialogOpen, commands),

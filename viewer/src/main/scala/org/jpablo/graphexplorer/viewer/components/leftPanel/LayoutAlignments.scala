@@ -1,4 +1,4 @@
-package org.jpablo.graphexplorer.viewer.components.rightPanel
+package org.jpablo.graphexplorer.viewer.components.leftPanel
 
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.gxcore.command.SourceCommand

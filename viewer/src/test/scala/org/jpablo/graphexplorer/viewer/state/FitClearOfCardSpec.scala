@@ -107,6 +107,15 @@ class FitClearOfCardSpec extends ScalaCheckSuite:
       (result.zoom >= fitClearOf(Some(card), FitMode.Page, w, h, viewBox, drawing, max).zoom * (1 - 1e-6)) :| "the drawing is smaller than after Fit" &&
       (!isClear(onScreen(plain, w, h, viewBox, drawing), card) || result == plain) :| "a clear drawing moved"
 
+  property("a drawing after Fit ends above the bottom margin of the bars, with a card and with no card"):
+    forAll(genCase, Gen.choose(56.0, 140.0), Gen.oneOf(true, false)): (c, bottom, open) =>
+      val (w, h, card, viewBox, drawing, _, max) = c
+      val margins = FitMarginsPx.copy(bottom = bottom)
+      val result  = fitClearOf(Option.when(open)(card), FitMode.Page, w, h, viewBox, drawing, max, margins)
+      val drawn   = onScreen(result, w, h, viewBox, drawing)
+      // A canvas that is lower than its margins has no space for a drawing.
+      (h > FitMarginsPx.top + bottom + 1) ==> ((drawn.y + drawn.height <= h - bottom + 0.1) :| s"the drawing is at $drawn")
+
   property("with no card, the fit is the plain fit"):
     forAll(genCase): (w, h, _, viewBox, drawing, mode, max) =>
       fitClearOf(None, mode, w, h, viewBox, drawing, max) == fit(mode, w, h, viewBox, drawing, maxZoom = max)

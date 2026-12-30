@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components.leftPanel
 
 import com.raquo.airstream.ownership.ManualOwner
-import com.raquo.laminar.api.L.render
+import com.raquo.laminar.api.L.{div, idAttr, render}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.{BrowserLibrary, Library, LibraryIndex, LoggedChecks}
 import org.jpablo.graphexplorer.router.Router
@@ -72,7 +72,7 @@ class LeftPanelSpec extends FunSuite with TestHelpers with LoggedChecks:
       val state    = ViewerState(ViewTarget.Diagram(open), graphviz)(using owner)
       val commands = Commands(state, RouterCommands(router))
       dom.document.body.appendChild(box)
-      val root  = render(box, LeftPanel(state, router, commands))
+      val root  = render(box, div(idAttr := "top-level", LeftPanel(state, router, commands)))
       val panel = Panel(state, box, open, bravo, charlie)
       // A wait after the load, so that a later write of the index gives a new `lastModified`.
       settle(state.loadStatus.now() != DiagramLoadStatus.Loading)

@@ -2,10 +2,10 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
-import org.jpablo.graphexplorer.viewer.components.LegendPlacement
+import org.jpablo.graphexplorer.viewer.components.{CanvasBarsPlacement, LegendPlacement}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
-import org.jpablo.graphexplorer.viewer.state.{CanvasTransform, FitMode}
+import org.jpablo.graphexplorer.viewer.state.{CanvasTransform, FitMargins, FitMode}
 import org.jpablo.graphexplorer.viewer.utils.BBox
 import org.scalajs.dom
 
@@ -128,8 +128,30 @@ object CanvasFit:
       if r.width > 0 && r.height > 0
     yield BBox(r.left - svgBox.left, r.top - svgBox.top, r.width, r.height)
 
+  /** The space between the drawing and the bars, in px. */
+  private val BarsGapPx = 8.0
+
+  /** The margins of a fit of the drawing of `svg`: [[CanvasTransform.FitMarginsPx]], with a larger bottom margin when
+    * the bars over the canvas (`CanvasBars`) have more than one line. `svgBox` is the box of the svg. The function only
+    * reads the DOM.
+    *
+    * The bars are in the same box of the page as the canvas area. Thus an svg with no such box (an item of a board, a
+    * print) has the plain margins.
+    */
+  private[svgCanvas] def marginsOver(svg: dom.svg.SVG, svgBox: dom.DOMRect): FitMargins =
+    val plain = CanvasTransform.FitMarginsPx
+    val barsSpace =
+      for
+        stage <- Option(svg.closest(s".${CanvasBarsPlacement.stageClass}"))
+        bars  <- Option(stage.querySelector(s".${CanvasBarsPlacement.barsClass}"))
+        r = bars.getBoundingClientRect()
+        if r.height > 0
+      yield svgBox.bottom - r.top + BarsGapPx
+    barsSpace.fold(plain)(space => plain.copy(bottom = plain.bottom max space))
+
   /** The transform of the fit `mode` of the drawing of `svg`, with a zoom of `maxZoom` or less. The fit keeps the
-    * drawing clear of the open legend card (see [[CanvasTransform.fitClearOf]]).
+    * drawing above the bars (see [[marginsOver]]) and clear of the open legend card (see
+    * [[CanvasTransform.fitClearOf]]).
     *
     * It is empty when the svg has no size on the screen: it is not in the document, or the canvas is hidden.
     *
@@ -153,4 +175,5 @@ object CanvasFit:
       .map: viewBox =>
         val card    = measured.fold(legendCardOver(svg, box))(_.legendCard)
         val drawing = known.orElse(measured.fold(drawingBounds(svg))(_.drawing)).getOrElse(viewBox)
-        CanvasTransform.fitClearOf(card, mode, box.width, box.height, viewBox, drawing, maxZoom)
+        val margins = measured.fold(marginsOver(svg, box))(_.fitMargins)
+        CanvasTransform.fitClearOf(card, mode, box.width, box.height, viewBox, drawing, maxZoom, margins)

@@ -21,9 +21,9 @@ import org.scalajs.dom
   * canvas starts right under the toolbar (see the top-bar design study: an
   * always-on second bar reads as two half-empty bars).
   *
-  * The strip does not repeat the inspector (design M.19). While the Elements
-  * mode of the right panel shows, the inspector has the attribute rows of the
-  * selection, so the strip hides them. It keeps the controls that the inspector
+  * The strip does not repeat the inspector (design M.19). While the inspector
+  * shows in the right panel, it has the attribute rows of the selection, so the
+  * strip hides them. It keeps the controls that the inspector
   * does not have ([[selectionHasOwnControls]]) and the chip of the hidden
   * elements.
   */
@@ -32,7 +32,7 @@ def AttributesToolbar(diagramName: Signal[String], commands: Commands, state: Vi
 
   val hiddenCount    = state.hiddenElements.signal.map(_.size)
   val hasSelection   = state.selection.signal.map(_.nonEmpty)
-  val inspectorShown = state.rightPanelActiveSection.signal.map(_ == RightPanelSection.elements).distinct
+  val inspectorShown = state.rightPanelActiveSection.signal.map(_ == RightPanelSection.inspector).distinct
   val ownControls =
     state.selection.signal.combineWithFn(state.selectedCellV.signal, state.activeBends)(selectionHasOwnControls).distinct
   // True when the strip shows something for the selection.

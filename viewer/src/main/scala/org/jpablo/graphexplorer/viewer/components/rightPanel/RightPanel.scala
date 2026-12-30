@@ -2,18 +2,20 @@ package org.jpablo.graphexplorer.viewer.components.rightPanel
 
 import com.raquo.laminar.api.L.*
 import io.laminext.syntax.core.*
-import org.jpablo.graphexplorer.viewer.state.RightPanelSection.{elements, sources}
+import org.jpablo.graphexplorer.viewer.components.RightPanelSegment
+import org.jpablo.graphexplorer.viewer.components.inspector.InspectorPane
+import org.jpablo.graphexplorer.viewer.state.RightPanelSection.{inspector, sources}
 import org.jpablo.graphexplorer.viewer.state.{ViewerSettings, ViewerState}
 import org.scalajs.dom
 
-/** The right panel. It has two modes, and only one mode shows at a time (design M.19 in
-  * `docs/structure-editor/analysis.md`):
+/** The right panel. It has two sections, and only one shows at a time:
   *
-  *   - Elements: the Elements list on top, and the inspector of the focus under it ([[ElementsMode]]).
+  *   - Inspector: the values of the focus ([[InspectorPane]]). The Elements list, which selects the focus, is in the
+  *     left panel.
   *   - Source: the source editor ([[SourceTab]]).
   *
-  * Both modes dock, and the person drags the left edge to set the width. Each mode stays mounted while the other mode
-  * shows, so a mode keeps its state (the path of the inspector, the scroll of the editor).
+  * The person drags the left edge to set the width. Each section stays mounted while the other one shows, so a section
+  * keeps its state (the path of the inspector, the scroll of the editor).
   */
 def RightPanel(state: ViewerState): Div =
   val activeSection = state.rightPanelActiveSection.signal
@@ -27,11 +29,12 @@ def RightPanel(state: ViewerState): Div =
     resizeHandle(state),
     div(
       idAttr := "right-panel-content",
+      div(cls := "gx-panel-head", RightPanelSegment(state)),
       List(
-        elements -> ElementsMode(state),
-        sources  -> SourceTab(state)
+        inspector -> InspectorPane(state),
+        sources   -> SourceTab(state)
       ).map: (section, child) =>
-        child.amend(cls := "h-full max-h-full flex flex-col", cls("hidden") <-- state.isSectionActive(section).not)
+        child.amend(cls := "flex-1 min-h-0 flex flex-col", cls("hidden") <-- state.isSectionActive(section).not)
     )
   )
 
@@ -58,7 +61,7 @@ private def resizeHandle(state: ViewerState): Div =
   div(
     cls := "right-panel-resizer",
     cls("dragging") <-- drag.signal.map(_.isDefined),
-    // Both modes dock, so the edge is a drag target whenever the panel shows.
+    // Both sections dock, so the edge is a drag target whenever the panel shows.
     cls("hidden") <-- state.rightPanelActiveSection.signal.map(!_.isVisible),
     // preventDefault stops the browser's native text/image drag, which would swallow the
     // subsequent mouseup and leave the panel stuck to the pointer.

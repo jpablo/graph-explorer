@@ -6,16 +6,28 @@ import com.raquo.airstream.state.Var
 import org.jpablo.graphexplorer.viewer.components.CanvasPattern
 import org.jpablo.graphexplorer.viewer.models.ElementId
 
-/** The mode of the right panel (design M.19 in `docs/structure-editor/analysis.md`): the Elements list with the
-  * inspector, or the source.
+/** The section that the left panel shows: the list of the diagrams, or the elements of the open diagram.
+  *
+  * The visibility of the panel is a different value (`leftPanelVisible`), so a closed panel opens again with its last
+  * section. The settings store the name of the case.
+  */
+enum LeftPanelSection derives CanEqual:
+  case library, elements
+
+object LeftPanelSection:
+  /** The section of a stored name (`ViewerSettings.leftPanelSection`). No name, or an unknown name, gives Library. */
+  def fromStored(name: Option[String]): LeftPanelSection =
+    values.find(s => name.contains(s.toString)).getOrElse(library)
+
+/** The section that the right panel shows: the inspector of the focus, or the source.
   *
   * The settings store `stored`, not the `ordinal`. Each section keeps the number that it had when the order of the
   * cases was the stored number, so a change of the cases does not change the meaning of a stored value.
   */
 enum RightPanelSection(val stored: Int) derives CanEqual:
-  case none     extends RightPanelSection(0)
-  case elements extends RightPanelSection(2)
-  case sources  extends RightPanelSection(3)
+  case none      extends RightPanelSection(0)
+  case inspector extends RightPanelSection(2)
+  case sources   extends RightPanelSection(3)
 
   def isVisible = this != none
 
@@ -23,11 +35,11 @@ object RightPanelSection:
   /** The number of the Diagram panel, which M.19 removed. Its rows are now the diagram focus of the inspector. */
   private val diagramPanel = 1
 
-  /** The section of a stored index (`ViewerSettings.rightPanelTabIndex`). The old Diagram panel gives the Elements
-    * mode, because the inspector there shows the diagram when nothing is selected. An unknown index gives `none`.
+  /** The section of a stored index (`ViewerSettings.rightPanelTabIndex`). The old Diagram panel gives the
+    * inspector, because the inspector shows the diagram when nothing is selected. An unknown index gives `none`.
     */
   def fromStored(index: Int): RightPanelSection =
-    if index == diagramPanel then elements
+    if index == diagramPanel then inspector
     else values.find(_.stored == index).getOrElse(none)
 
 /** The 3D settings of a view. They are viewer settings, as the panels are.
@@ -76,6 +88,11 @@ trait UIState:
     */
   val leftPanelVisible: Var[Boolean]
 
+  /** The section of the left panel. A workspace of diagrams can give one Var
+    * to each view that it makes. Thus the value outlives each view.
+    */
+  val leftPanelSection: Var[LeftPanelSection]
+
   val canvasContainerFocus    = EventBus[Boolean]()
 
   /** The URL of the linked element under the pointer, if any. The URL strip of the canvas shows it. */
@@ -95,13 +112,8 @@ trait UIState:
   /** Width of the right panel in px, set by dragging its left edge. Persisted in ViewerSettings. */
   val rightPanelWidth = Var(ViewerSettings.defaultRightPanelWidth)
 
-  /** The part of the height of the Elements mode that the Elements list gets. The inspector gets the rest. The person
-    * moves the divider between them. Persisted in ViewerSettings.
-    */
-  val elementsListShare = Var(ViewerSettings.defaultElementsListShare)
-
   /** An event here puts the keyboard focus in the filter of the Elements list (the command "Find elements"). Only this
-    * command does it: a click on the Elements button does not take the keys from the canvas.
+    * command does it: a click on the word Elements does not take the keys from the canvas.
     */
   val elementsFilterFocus = EventBus[Unit]()
 

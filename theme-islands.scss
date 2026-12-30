@@ -284,23 +284,37 @@
     overflow: hidden;
   }
 
-  // The zoom bar is a sibling of the canvas. This name lets the bar find the
-  // center of the canvas.
-  .gx-canvas-pane {
-    anchor-name: --gx-canvas;
-  }
-
   .gx-library-pane,
   #canvas-container,
-  #elements-mode > #elements-list,
-  #elements-mode > #inspector,
-  #source-tab {
+  #right-panel-content {
     @include island;
+  }
+
+  // The name of the open section is a tile. The other name is only text.
+  .gx-panel-head {
+    height: 40px;
+    padding: 0 8px;
+    border: 0;
+  }
+
+  .gx-segment-item {
+    height: 26px;
+    padding: 0 9px;
+    border-radius: var(--radius-field);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gx-muted);
+
+    &.active {
+      background-color: var(--gx-field-hover);
+      font-weight: 600;
+      color: var(--color-base-content);
+    }
   }
 
   // A closed panel has no width, and its gap goes with it.
   .gx-library-pane {
-    overflow: hidden;
+    overflow: clip;
     margin-right: var(--gx-gap);
     transition: margin 200ms;
 
@@ -345,36 +359,7 @@
       }
     }
 
-    .elements-divider {
-      height: var(--gx-gap);
-      background: none;
-
-      &:hover, &:focus-visible, &.dragging {
-        height: var(--gx-gap);
-        background: none;
-      }
-
-      &::after {
-        content: "";
-        position: absolute;
-        inset: 2.5px auto auto 50%;
-        width: 36px;
-        height: 3px;
-        margin-left: -18px;
-        border-radius: 2px;
-        background-color: var(--color-primary);
-        opacity: 0;
-        transition: opacity 120ms;
-      }
-
-      &:hover::after, &:focus-visible::after, &.dragging::after {
-        opacity: 0.7;
-      }
-    }
-
-    #elements-mode > #elements-list {
-      margin: 0;
-      padding: 8px;
+    #right-panel-content {
       overflow: hidden;
     }
 
@@ -396,7 +381,7 @@
 
   // ── The title bar ──────────────────────────────────────────────────────────
   // It has the color of the frame, and a control has no box until the pointer is
-  // on it. Two things keep a surface: the search field and the panel switch.
+  // on it. One thing keeps a surface: the search field.
   #toolbar {
     min-height: 44px;
     padding: 0 12px;
@@ -454,17 +439,6 @@
       }
     }
 
-    // The pencil shows when the pointer is on the title. The title is a button too.
-    .breadcrumbs .gx-icon-btn {
-      opacity: 0;
-      transition: opacity 120ms;
-    }
-
-    .breadcrumbs li:hover .gx-icon-btn,
-    .breadcrumbs .gx-icon-btn:focus-visible {
-      opacity: 1;
-    }
-
     .gx-icon-btn {
       width: 28px;
       height: 28px;
@@ -483,9 +457,16 @@
       }
     }
 
-    .breadcrumbs .gx-icon-btn {
-      width: 22px;
-      height: 22px;
+    // The arrow of the menu belongs to the title at its left.
+    #diagram-menu {
+      margin-left: -6px;
+
+      .btn {
+        width: 22px;
+        height: 22px;
+        min-height: 22px;
+        padding: 0;
+      }
     }
 
     .gx-tool-group {
@@ -494,24 +475,9 @@
       background: none;
     }
 
-    // Elements | Source: one track, and the open mode is a raised tile.
-    #panel-toggles {
-      @include track(var(--gx-frame-hover));
-
-      .gx-icon-btn {
-        width: 30px;
-        height: 24px;
-
-        &.active {
-          @include tile-on;
-        }
-      }
-    }
-
-    // The search field is wide enough for its hint and its keys. On a narrow window
-    // it gives space to the buttons at its right.
+    // The search is a small button at rest, and a field while a person uses it.
     label.input {
-      width: clamp(10rem, 18.5vw, 15.5rem);
+      width: 9.75rem;
       height: 28px;
       margin-top: 0;
       padding: 0 6px 0 9px;
@@ -526,6 +492,7 @@
       }
 
       &:focus-within {
+        width: 17rem;
         @include field-in-use;
         @include focus-ring;
       }
@@ -558,8 +525,9 @@
     box-shadow: var(--gx-float-shadow);
   }
 
-  // The zoom bar and the button of the legend are on one line, so they have one shape.
-  #zoom-toolbar, .gx-legend-bar {
+  // The bars of the canvas and the button of the legend are on one line, so they have one
+  // shape.
+  .gx-canvas-bars .floating-toolbar, .gx-legend-bar {
     padding: 4px;
     gap: 2px;
 
@@ -577,12 +545,17 @@
     }
   }
 
-  #zoom-toolbar {
-    bottom: calc(var(--gx-gap) + 12px);
+  .gx-canvas-bars {
+    inset: auto 12px 12px;
 
-    // The center of the canvas. A browser with no anchors uses the center of the row.
-    @supports (left: anchor(--gx-canvas center)) {
-      left: anchor(--gx-canvas center);
+    .btn {
+      padding: 0 7px;
+      margin-left: 0;
+
+      .bi-chevron-down {
+        font-size: 9px;
+        opacity: 0.55;
+      }
     }
   }
 
@@ -638,16 +611,6 @@
 
   // ── The library ────────────────────────────────────────────────────────────
   .gx-library-pane {
-    h2 {
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .header-section > :first-child {
-      padding: 6px 8px 2px;
-      border: 0;
-    }
-
     .menu {
       padding: 4px 8px;
 
@@ -671,7 +634,10 @@
   }
 
   // ── The elements list ──────────────────────────────────────────────────────
-  #right-panel #elements-list {
+  #left-panel #elements-list {
+    margin: 0;
+    padding: 4px 8px 8px;
+
     .el-tools {
       padding-bottom: 8px;
     }
