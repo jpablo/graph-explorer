@@ -1,0 +1,75 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,250,84.986",
+  "rankdir": "LR",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_x",
+      "bb": "82,8,242,60",
+      "rankdir": "LR",
+      "_gvid": 0,
+      "nodes": [
+        1,2
+      ],
+      "edges": [
+        0,1
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "117,34",
+      "shape": "box",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "207,34",
+      "shape": "box",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,34",
+      "shape": "box",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 2,
+      "headport": "w",
+      "pos": "e,180,34 144,34 155.38,34 160.68,34 168.55,34",
+      "tailport": "e"
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 1,
+      "headport": "w",
+      "pos": "e,89,34 235,34 243.01,34 239.82,46.494 234,52 187.51,95.982 136.49,95.982 90,52 87.999,50.107 86.309,47.389 85.278,44.636",
+      "tailport": "e"
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 1,
+      "headport": "w",
+      "pos": "e,89,34 54,34 64.938,34 70.107,34 77.62,34",
+      "tailport": "e"
+    }
+  ]
+}

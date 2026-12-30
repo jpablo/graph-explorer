@@ -1,0 +1,9 @@
+// Two parallel back arrows with only a tail port, over two ranks. The main edge
+// has no BWDEDGE flag, so its ports stay in its own direction when the group
+// loop compares them (dotsplines.c:363).
+digraph G {
+  node [shape=box]
+  a -> b -> c
+  c:s -> a
+  c:s -> a
+}

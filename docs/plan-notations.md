@@ -30,7 +30,7 @@ The type hierarchy is the first notation, end to end. UML gives its meaning, com
 1. Done: write the type hierarchy notation: its kinds, modifiers, and looks (`shared/.../notation/TypeHierarchy.scala`).
 2. Done: make the viewer add the look of each kind when it draws a diagram that has a `notation` attribute (`Notation.drawn`). An attribute in the source wins. A `node [...]` default of the source also wins, because the load gives it to each node.
 3. Done: show where each value comes from in the attribute panels (the notation or the source). A row with no source value shows the value of the notation, with a hollow ring and the note "From the <title> notation." A write puts only its own value into the source.
-4. Done: draw the legend overlay (`Legend` in `shared/`, `NotationLegend` in the viewer). It has one row for each kind and each modifier that the view shows, with a sample that the dot engine draws with the look of the notation. A hidden element adds no row. The row shows the look of the notation, also when a source attribute changes the look of an element.
+4. Done: draw the legend overlay (`Legend` in `shared/`, `NotationLegend` in the viewer). It has one row for each kind and each modifier that the view shows, with a sample that the dot engine draws with the look of the notation. A hidden element adds no row. The row shows the look of the notation, also when a source attribute changes the look of an element. A button "Legend" on the line of the zoom bar opens and closes the card above it. The card is open at the first visit, and the app keeps the last choice for all diagrams (`ViewerSettings.legendOpen`). Fit and Auto keep the drawing clear of the open card (`CanvasTransform.fitClearOf`).
 5. Done: the D8 spike on `shared/` (`docs/research/d8-tasty-query-vs-semanticdb.md`, code in `spike/d8-type-hierarchy/`). Both sources give the same type hierarchy. We selected SemanticDB: tasty-query reads TASTy only up to its own Scala version, and it needs the Scala library jars of the project.
 6. Done: `gx extract <file> --notation type-hierarchy --semanticdb <dir> [--package P] [--focus T]` (`gx-core/jvm/.../extract/`). It reads SemanticDB with a small protobuf reader and no new dependency, and it writes a locked DOT file. The ids are the full names of the types. The file keeps the parameters in graph attributes (`gx_extract`, `gx_semanticdb`, `gx_package`, `gx_focus`), so `gx extract <file>` makes it again. gx extract writes only a new file or a file that it made. SemanticDB does not keep the right side of an opaque type, so the extractor writes no `opaque-of` arrow.
 7. Done: `gx export <file> [--all]` prints the DOT text with the looks of the notation, so plain Graphviz draws what the app draws. It leaves out the hidden elements and collapses the collapsed groups (`MetadataView`, the rule of the app and its thumbnails too); `--all` keeps each element. It has no legend: a `--legend` option can come later.
@@ -46,6 +46,41 @@ After the type hierarchy: the call graph, the architecture notation at the modul
 2. Done: `gx extract <file> --notation call-graph --tasty <dirs> --classpath <file> [--package P] [--focus M] [--callers N|all] [--callees N|all]` (`gx-core/jvm/.../extract/`). gx reads the Scala version in the headers of the TASTy files, runs the inspector (`CallGraphInspectorScript`) with scala-cli, and makes the view (`CallGraphView`). The default view is the focus, all its callers, and its direct callees. The ids are the names that a person writes.
 3. Done: a gallery example, from the TASTy files of `shared` and `gx-core` (`call-graph-graph-explorer.dot`).
 4. Done (2026-12-01): more foci in one view, with a comma between them (`--focus evolve,decide`). The walks start from all the foci at one time, so the depth of a member counts from the nearest focus. The view draws each arrow between two of its members. Thus it is not the union of the views of each focus: that union has no arrow from a caller of one focus to a callee of the other focus. The first use was the callers that `decide` and `evolve` of the dspy4s harness share.
+
+### The drawing of a call graph: Flow (2026-12-28)
+
+The first drawing put each member in a box for its type, and each type in a box for its package. Graphviz keeps the members of one box next to each other. Thus the callers and the callees of the focus did not have their own sides, and many arrows crossed. Flow has four changes:
+
+1. **Layout and quiet looks.** `newrank=true` gives each member a rank from its calls only. The arrows leave a member on the right and arrive on the left. The fonts are small, the colors are light, and the look has no red frame.
+2. **The type name in the node.** The drawing has no box for a package, a type or a file. The label of each member shows its type above its name, and a small square has the color of its package.
+3. **Color for the side and the distance.** The callers of the focus are blue, the callees are amber, and the color gets lighter with the distance. The app finds the side and the distance when it draws.
+4. **Stacks.** More than four overrides of one method draw as one node, "N overrides". A person opens and closes a stack.
+
+Invariants and assumptions:
+
+| Invariant | How the code keeps it |
+|---|---|
+| The source stays the same. The side, the distance, the label and the stacks are only in the drawn graph. | Structure: `GraphRules` gives a new graph, and no writer reads it. |
+| A node or an arrow keeps its id in the drawn graph. | Structure: the ports go in the `tailport` and `headport` attributes, which are not a part of the id. Test. |
+| An attribute in the source wins over the look, also over a look that comes from the distance. | Structure: one merge rule (`Notation.merge`). Test. |
+| A label with markup in the source does not change. | Test. |
+| The side and the distance of a member come from the full graph. A hide does not change a color. | Structure: `derived` reads only the full graph. Test. |
+| The nearer side wins, and a caller wins when the two distances are equal. | Test. |
+| Each override is in one stack or in no stack. The focus and a collapsed group are in no stack. | Structure: the stacks come from one fold over the bases, in the order of their ids. Property test. |
+| To open one stack does not change an other stack. | Structure: the open stacks go out after the fold. Property test. |
+| A selection of a stack is a selection of its overrides, so a hide or an edit acts on them. | One function, `resolveProxies`. Test. |
+| The panels, the legend, the thumbnails and `gx export` agree with the canvas. | One function, `Notation.drawnView`. |
+| No edit reaches the source with the id of a stack. | One step, `editTargets`, gives the members. An arrow to a stack is refused, a new node does not connect to it, and a label edit opens it. Tests (`StackOpsSpec`). |
+| A library entry from an older build opens with all its stacks closed, and it keeps its bytes. | The field `openStacks` has a default and is the last field. Test. |
+
+Two rules outside the notation also changed, because Flow showed their faults:
+
+- viz-js draws a free layout and each engine other than `dot`. It measured Menlo as Times, so the names went out of their nodes. `FixedWidthFonts` gives it the width of Courier for a fixed-width font.
+- On a dark theme, a label with too little contrast became white. Thus the type name was brighter than the member name. Now it moves only as far as it must (`DarkRemap.readable`).
+
+Assumptions: a call graph has a focus. With no focus, or for a member that the focus does not reach, the color is neutral, and the square of the package is the only color. The number four is a choice, not a rule: a stack of three nodes saves no space.
+
+Values that stay plain: a distance is an `Int` in an attribute, because each reader is in this module, and a wrong value gives only a wrong color.
 
 Not in the first version:
 

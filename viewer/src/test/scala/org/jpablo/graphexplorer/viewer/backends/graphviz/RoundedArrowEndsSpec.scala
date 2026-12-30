@@ -69,3 +69,35 @@ class RoundedArrowEndsSpec extends FunSuite:
           val d     = poly.map(p => distanceToOutline(svg, head, p(0), p(1))).min
           assert(d >= FlatTipGap._1 && d <= FlatTipGap._2, s"$title: the arrowhead tip is $d units from the border of $head")
       finally svg.remove()
+
+  // Found on 2026-12-28 in a call graph from top to bottom: an arrow from the port `s` of a low node started at
+  // the top of the node, and it went through the name.
+  Seq("TB" -> ("s", "n"), "BT" -> ("n", "s"), "LR" -> ("e", "w"), "RL" -> ("w", "e")).foreach: (rankdir, ports) =>
+    test(s"rankdir=$rankdir: an arrow between ports starts and ends on the sides of its ports"):
+      val (tail, head) = ports
+      // The nodes are 32.4 points in the two directions: less than the longest move of an end (36 points).
+      // The arrow has an id, as in the app: with ports, its title does not give its position.
+      val small =
+        s"""digraph G {
+           |  rankdir=$rankdir;
+           |  node [shape=box, style="rounded,filled", fillcolor=white, label="", fixedsize=true, width=0.45, height=0.45];
+           |  a:$tail -> b:$head [id="arrow:a->b/1", arrowhead=none];
+           |}""".stripMargin
+      draw(small).map: svg =>
+        try
+          val path = svg.querySelector("g.edge").querySelector(SelectableElement.splineSelector).asInstanceOf[js.Dynamic]
+          val len  = path.getTotalLength().asInstanceOf[Double]
+          def check(node: String, port: String, at: Double): Unit =
+            val shape = svg.querySelectorAll("g.node").toSeq.find(_.querySelector("title").textContent == node).get
+            val box   = shape.querySelector("path").asInstanceOf[dom.svg.Path].getBBox()
+            val p     = path.getPointAtLength(at)
+            val (x, y) = (p.x.asInstanceOf[Double], p.y.asInstanceOf[Double])
+            val gap = port match
+              case "n" => y - box.y
+              case "s" => y - (box.y + box.height)
+              case "w" => x - box.x
+              case _   => x - (box.x + box.width)
+            assert(math.abs(gap) < 0.5, s"the arrow is $gap units from the side $port of $node")
+          check("a", tail, 0)
+          check("b", head, len)
+        finally svg.remove()

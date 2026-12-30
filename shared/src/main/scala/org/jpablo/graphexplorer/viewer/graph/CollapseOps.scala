@@ -39,14 +39,25 @@ trait CollapseOps:
       case _         => None
 
   /** CANVAS spelling → MODEL spelling: proxy boxes become the groups they stand
-    * for, everything else passes through. Anything that reads or writes the
+    * for, the node of a stack becomes the members of the stack, and everything
+    * else passes through. Anything that reads or writes the
     * graph through a selection must do this first — `updateAttributes` mints a
     * node for an unknown NodeId, so editing a box would otherwise create a
     * phantom node instead of restyling the group.
     */
   def resolveProxies(ids: ElementIds): ElementIds =
-    if proxyOrigins.isEmpty then ids
-    else ElementIds(ids.ids.map(id => proxyOrigin(id).getOrElse(id)))
+    if proxyOrigins.isEmpty && stacks.isEmpty then ids
+    else
+      ElementIds(ids.ids.toSet[ElementId].flatMap: id =>
+        stackAt(id) match
+          case Some(stack) => stack.members.toSet[ElementId]
+          case None        => Set(proxyOrigin(id).getOrElse(id)))
+
+  /** The stack that `id` draws, when it is the node of a stack in THIS graph. */
+  def stackAt(id: ElementId): Option[NodeStack] =
+    id match
+      case n: NodeId => stacks.get(n)
+      case _         => None
 
   /** MODEL spelling → CANVAS spelling: the inverse of [[resolveProxies]].
     *
@@ -59,13 +70,27 @@ trait CollapseOps:
   def renderedId(id: ElementId): ElementId =
     id match
       case g: GroupId => proxyForGroup.getOrElse(g, g)
+      case n: NodeId  => stackOfMember.getOrElse(n, n)
       case other      => other
+
+  /** The member of a stack → the node that draws it. */
+  private lazy val stackOfMember: Map[NodeId, NodeId] = StackOps.stackOf(stacks.values.toSeq)
 
   /** group → its box; empty unless this graph is a collapse-applied view. */
   lazy val proxyForGroup: Map[GroupId, NodeId] = proxyOrigins.map(_.swap)
 
-  /** The boxes this graph draws, as the canvas names them. */
+  /** The boxes of collapsed groups that this graph draws, as the canvas names them. */
   def proxyIds: Set[NodeId] = proxyOrigins.keySet
+
+  /** The drawn nodes that stand for other elements: the boxes of the collapsed groups, and the stacks. */
+  def standInIds: Set[NodeId] = proxyOrigins.keySet ++ stacks.keySet
+
+  /** The nodes of `full` that the drawn node `id` stands for: the members of a stack, or the nodes in a collapsed
+    * group. None when `id` is a node of the source.
+    */
+  def nodesBehind(full: ViewerGraph, id: NodeId): Option[Set[NodeId]] =
+    stacks.get(id).map(_.members).orElse:
+      proxyOrigins.get(id).map(g => full.getAllChildren(Set(g)).collect { case n: NodeId => n }.toSet)
 
   /** The groups that actually collapse: a group nested inside another collapsed
     * group is already swallowed by it, so only the OUTERMOST ones do any work.
@@ -87,23 +112,34 @@ trait CollapseOps:
     *   - the map back from each rewritten arrow to those originals, for
     *     translating a hide/show decision into ids the render pipeline
     *     (which hides BEFORE collapsing) actually honors.
+    *
+    * A closed stack is an ordinary node of this view, as a collapsed box is.
+    * The stacks come from the graph with no hidden element, as on the canvas.
+    * Thus a hidden override is not in the stack, and it stays a hidden neighbor
+    * of its base.
     */
-  def collapsedView(collapsed: Set[GroupId], hidden: ElementIds): CollapseOps.CollapsedView =
+  def collapsedView(collapsed: Set[GroupId], hidden: ElementIds, openStacks: Set[NodeId] = Set.empty): CollapseOps.CollapsedView =
     val outermost = effectiveCollapsed(collapsed)
-    val g2        = collapseGroups(collapsed)
-    if outermost.isEmpty then CollapseOps.CollapsedView(g2, hidden, Map.empty)
+    val closed    = removeElements(hidden).collapseGroups(collapsed).closedStacks(openStacks)
+    val g2        = collapseGroups(collapsed).withStacks(closed)
+    if outermost.isEmpty && closed.isEmpty then CollapseOps.CollapsedView(g2, hidden, Map.empty)
     else
-      val changed = rewriteArrows(proxyMapFor(outermost)).filter((o, r) => o.id != r.id)
+      val changed = rewriteArrows(proxyMapFor(outermost) ++ StackOps.stackOf(closed)).filter((o, r) => o.id != r.id)
+      // The id of the arrow that the view kept for these ends. Arrows with the same ends have different ids (`seq`).
+      val keptIds = g2.arrows.values.map(a => CollapseOps.endsOf(a) -> a.id).toMap
       val underlying: Map[ArrowId, Set[ArrowId]] =
         changed
-          .groupBy((_, r) => (r.source, r.target, r.sourcePort, r.targetPort))
-          .map((_, grp) => grp.head._2.id -> grp.map(_._1.id).toSet)
+          .groupBy((_, r) => CollapseOps.endsOf(r))
+          .flatMap((ends, grp) => keptIds.get(ends).map(_ -> grp.map(_._1.id).toSet))
       val hiddenArrowIds = hidden.classify.arrows
       val hiddenViewArrows =
         underlying.collect { case (vid, orig) if orig.subsetOf(hiddenArrowIds) => vid }.toSet
       val hiddenProxies =
         hidden.classify.groups.filter(outermost.contains).map(CollapseOps.proxyIdFor)
       CollapseOps.CollapsedView(g2, hidden ++ hiddenViewArrows ++ hiddenProxies, underlying)
+
+  /** The number of members of each closed stack, by the id of its drawn node: the badge model of the stacks. */
+  def stackMemberCounts: Map[NodeId, Int] = stacks.transform((_, s) => s.members.size)
 
   /** How many NODES each collapsed box swallows (nested groups' members
     * included), keyed by the box's proxy id — the badge model for collapsed
@@ -127,11 +163,11 @@ trait CollapseOps:
 
   /** Original → rewritten pairs for the arrows that survive collapsing
     * (untouched arrows pair with themselves; wholly-internal ones drop out),
-    * in collapse emission order. Shared by [[collapseGroups]] and
-    * [[collapsedView]] so the two can never disagree about which original
-    * arrows a box arrow stands for.
+    * in collapse emission order. Shared by [[collapseGroups]],
+    * [[StackOps.withStacks]] and [[collapsedView]] so they can never disagree
+    * about which original arrows a box arrow stands for.
     */
-  private def rewriteArrows(proxyOf: Map[NodeId, NodeId]): Vector[(Arrow, Arrow)] =
+  protected[graph] def rewriteArrows(proxyOf: Map[NodeId, NodeId]): Vector[(Arrow, Arrow)] =
     arrows.toVector
       .sortBy((id, _) => id.value)
       .flatMap: (_, a) =>
@@ -185,7 +221,7 @@ trait CollapseOps:
       val rewritten =
         rewriteArrows(proxyOf)
           .map(_._2)
-          .distinctBy(a => (a.source, a.target, a.sourcePort, a.targetPort))
+          .distinctBy(CollapseOps.endsOf)
 
       val remainingArrows = rewritten.map(a => a.id -> a).toMap
 
@@ -217,6 +253,10 @@ trait CollapseOps:
 end CollapseOps
 
 object CollapseOps:
+  /** The two ends of an arrow. A view merges the arrows of a box that have the same ends. */
+  private[graph] def endsOf(a: Arrow): (NodeId, NodeId, Option[String], Option[String]) =
+    (a.source, a.target, a.sourcePort, a.targetPort)
+
   /** The proxy node's id is the group's id string: one identity, two spellings,
     * so a click on the box resolves back to the group it stands for. */
   def proxyIdFor(g: GroupId): NodeId = NodeId(g.value)

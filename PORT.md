@@ -773,6 +773,9 @@ enforce the deferral halves of it):
       put(K, V, W)\l }"]` gives x=8 in gv and x=25.31 in the port.
   26. **`\E`, `\T`, `\H` and `\L`** (strdup_and_subst_obj0). The port
       expands only `\N` and `\G`. The other escapes show their letter.
+      In an HTML-like label (440) they stay with their backslash: the port
+      shows `\E` for `label=<\E>`, and gv shows `a->b` for an edge and an
+      empty text for a node, a graph or a cluster.
   The work on 414 and the call graph example (2026-12-01) found two more
   gaps:
   27. ~~**Parallel fast edges in the cluster passes.**~~ CLOSED (416): see
@@ -821,6 +824,11 @@ enforce the deferral halves of it):
       subgraph cluster_9 { k10n1 } r0 r0 -> k4n0; k10n1 -> k4n0; k5n0 ->
       r0; k5n1 -> k4n0 }`: the flat edge `r0 -> k4n0` ends at x = 178.62
       in gv and 178.63 in the port. Not chased.
+  The work on the escapes of HTML-like labels (2026-12-29, 440) found one
+  more gap:
+  32. **`\G` in a graph with no name.** gv shows `%1` (`agnameof`), in a
+      plain label and in an HTML-like label. The port uses an empty text
+      (`LabelCtx.of`). Example: `digraph { a [label="x\G"] }`.
 
 ## 1. Goal & locked decisions
 
@@ -1056,7 +1064,7 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
 | Edge chains `a -> b -> c` | ✅ | DotParserSpec | undirected `--` chains too |
 | Quoted / HTML `<...>` / concatenated `+` strings | ✅ | DotParserSpec | `\"`/line-continuation resolved; HTML kept verbatim |
 | Comments `//`, `/* */`, `#` lines | ✅ | DotParserSpec | custom fastparse Whitespace |
-| Escape sequences in labels (`\n \l \r \N \G \E`) | 🟡 | NodeSize | `\n \l \r \N \G \\` interpreted for sizing; `\E \T \H` (edge ctx) = later |
+| Escape sequences in labels (`\n \l \r \N \G \E`) | 🟡 | NodeSize + HtmlLabelEscapeSpec | `\n \l \r \N \G \\` interpreted for sizing; `\E \T \H` (edge ctx) = later |
 
 ### 5.2 Layout pipeline
 | Stage | Status | Test | Notes |
@@ -3902,4 +3910,82 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     out (§0).
   Corpus 359/367, total gate 373/381. graphvizJVM 1543/1543, viewer
   1478/1478.
+- **2026-12-29 (429–439)** — **A 2-cycle with compass ports: each arrow
+  starts and ends at its own ports.**
+  - **429-two-cycle-ports** (equal nodes), **430** (different heights),
+    **431** (a chain over two ranks), **432** (parallel arrows), **433**
+    (rankdir=LR, in a cluster). For `a:s -> b:n; b:s -> a:n`, gv draws
+    `b -> a` from the bottom of b, round the nodes, to the top of a. The
+    port drew the two arrows as one bundle, so `b -> a` went from the top of
+    b to the bottom of a.
+  - **434–439** hold the details that 429–433 do not need: ports with one name
+    at different points (434), record ports and an opposite edge that is merged
+    already (435), back edges with only a tail port over two ranks (436), a
+    center port (437), two arrows in each direction between clusters (438),
+    and a group of back edges over two ranks (439). Each one failed before.
+  - **Cause 1, the groups**: the loop of `dot_splines_` (dotsplines.c:358)
+    stops a group at an edge with other ports (`portcmp`). Before that test,
+    `MAKEFWDEDGE` swaps the ports of a back edge. `edgecmp`
+    (dotsplines.c:629) sorts by the same ports. `make_regular_edge` then
+    routes each group along the chain of the main edge, from the ports of the
+    first edge of the group. The port copied the route of the main edge for
+    each merged edge. Over more than one rank, the chain is in the list as
+    its first virtual edge, which has no head port. Thus two parallel edges
+    `a:s -> c:n` also make two groups there.
+  - **Cause 2, the merge**: `ports_eq` (position.c:1008) compares `defined`
+    and the points of the ports. The port compared the names. In 430 the
+    points differ, so class2 makes two chains.
+  - **Fix**: `Spline.regularGroups` gives the groups, and `Job` holds the main
+    edge (the path) and the group (the ports). `Order.portsEq` compares
+    `PortAnchor.gvPort` with `PortAnchor.portcmp`. A center port (`a:c`) on a
+    polygon node is not `defined` (`compassPort`, shapes.c). The class2 step
+    makes no second chain for an opposite edge that is merged already.
+    `XCoord` reads `mergedInto`, so it did not change.
+  - **Checks**: 19 small graphs against viz-js in svg and json0. Before, 3
+    agreed, and now all 19 agree. Of 300 random graphs with 2-cycles and
+    compass ports, 40 agreed before and 249 agree now. No graph got worse.
+  - **Different from gv on purpose**: `splines=curved`. `dot_splines_` puts
+    `getmainedge` at the start of the group for `makeStraightEdges`
+    (dotsplines.c:399), also when the main edge is in another group. Thus gv
+    draws `a -> b` two times and gives `b -> a` no path. The port keeps one
+    bundle, so the two arrows have a path.
+  - **Open** (older gaps that this work found):
+    - `Spline.vHalf` does not add the `incr_width` of `merge_chain`
+      (class2.c) to the vnodes of a merged chain. It also shows for parallel
+      edges without ports (`a -> d; a -> d; a -> c; a -> c` over three and
+      two ranks).
+    - `map_path` (cluster.c:89) calls `ports_eq` with the back edge in its own
+      direction. `mapPathFE` compares the two edges in the direction of the
+      chain. Thus the nodes can differ when a 2-cycle with ports crosses a
+      cluster border.
+    - `splines=line` over more than one rank (`makeLineEdge`): the Scala code
+      clips an end with a compass port. It also gives a merged edge the line
+      of its main edge.
+  Corpus 370/378. graphvizJVM 1587/1587, sharedJVM 1491/1491.
+- **2026-12-29 (440)** — **`\N`, `\G` and `\\` in an HTML-like label.**
+  - **440-html-label-escapes**: a node, a table, a nested table, a record,
+    an xlabel, an arrow with its end labels, a cluster and the root graph,
+    each with an HTML-like label that has escapes. The port drew the text
+    `\N` and gave the node the size of that text.
+  - **Cause**: `make_label` (labels.c) does not expand the escapes of an
+    HTML-like label. `size_html_txt` (htmltable.c:991) does it: after the
+    parse, it sends the text of each run through `strdup_and_subst_obj`
+    (`escBackslash = 1`). The port parsed the markup and used the raw text.
+  - **Consequences of the order**: a name with `<` or `&` is literal text.
+    The scan does not read the escapes of the name. `\\N` is the text `\N`.
+    An entity can make an escape (`&#92;N`). `\n` stays the text `\n`.
+  - **Fix**: `NodeSize.htmlLabel(raw, ctx)` parses the markup and expands
+    the escapes of each run (`HtmlLabel.mapText`). It is the only function
+    that `layout/` and `output/` use to read an HTML-like label, thus the
+    size, the cell ports and the drawing see the same text. The json
+    writers keep the raw attribute. `HtmlParser.parse` keeps the raw text
+    for the label editor. The svg writer draws no `<text>` for a run that
+    becomes empty (`gvrender_textspan`), for example `\N` of the node `""`.
+  - **Checks**: `HtmlLabelEscapeSpec` has 13 cases with viz-js values, and
+    a property: `\N` gives the same svg as the name, written as literal
+    text. Mutations: a wrong context for the two cell port functions, the
+    arrow label or the cluster label makes a test fail, and also a drawing
+    without the check for an empty run.
+  - **Open**: item 26 (`\E`, `\T`, `\H`, `\L`) and item 32 (`\G` in a graph
+    with no name).
 - _(append dated entries as milestones land)_

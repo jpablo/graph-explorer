@@ -57,7 +57,15 @@ final case class DiagramMetadata(
       * the metadata stays possible, because the metadata is not in the data
       * source. The app still follows a change that a different tool makes.
       */
-    locked: Boolean = false
+    locked: Boolean = false,
+    /** The stacks that the person opened: the refs of their base nodes
+      * (`NodeStack.base`), for example the method that the nodes of a stack
+      * override in a call graph.
+      *
+      * A stack is closed in each diagram from before the stacks existed. Thus
+      * the field holds the open stacks, and not the closed stacks.
+      */
+    openStacks: Set[String] = Set.empty
 ) derives CanEqual
 
 object DiagramMetadata:

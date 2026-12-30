@@ -3,8 +3,9 @@ package org.jpablo.graphexplorer.viewer.notation
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, FillStyle, Label, Style}
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, VizViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{NodeStack, ViewerGraph, VizViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
+import org.jpablo.graphexplorer.viewer.state.HiddenElements
 
 import scala.collection.immutable.VectorMap
 
@@ -17,11 +18,14 @@ final case class Look(dot: VectorMap[String, String]):
 
   /** The attributes in the form of a graph: `style` becomes its parts (fill, corner, border, ...). Thus two looks
     * combine part by part, and a look that adds `dashed` keeps the `rounded` of an earlier look.
+    *
+    * A look with a fill color and no `filled` keeps the color, because an earlier look can give the fill
+    * ([[ElementRules.lookOf]]).
     */
   lazy val attributes: Attributes =
-    VizViewerGraphElements.expandElementStyleAttributes(
-      Attributes(dot.map((k, v) => AttributeId(k) -> AttrValue(v)).toMap)
-    )
+    val plain = Attributes(dot.map((k, v) => AttributeId(k) -> AttrValue(v)).toMap)
+    val parts = VizViewerGraphElements.expandElementStyleAttributes(plain)
+    plain.get(FillColor).fold(parts)(c => parts + (FillColor.attrId -> c))
 
 object Look:
   val none: Look = Look(VectorMap.empty)
@@ -125,6 +129,9 @@ final case class Ends(tail: Set[String], head: Set[String]) derives CanEqual
   *   the types of part that an element of this kind can hold, in the order of the label.
   * @param ends
   *   for a relation kind: the kinds of node that it connects. None permits each kind.
+  * @param inLabel
+  *   for a group kind: `Some` when the drawing has no box for the group, because the label of each member shows it. The
+  *   value is the sample of that text, for the legend. The `look` then applies only to the box of a collapsed group.
   */
 final case class Kind(
     name:    String,
@@ -132,32 +139,94 @@ final case class Kind(
     look:    Look,
     attrs:   Seq[AttrSpec] = Seq.empty,
     parts:   Seq[PartSpec] = Seq.empty,
-    ends:    Option[Ends] = None
+    ends:    Option[Ends] = None,
+    inLabel: Option[Look] = None
 ):
   def attr(name: String): Option[AttrSpec] = attrs.find(_.name == name)
   def part(kind: String): Option[PartSpec] = parts.find(_.kind == kind)
 
-/** An attribute value that changes the look of an element of any kind, for example `external="true"`. */
-final case class Modifier(attribute: String, value: String, meaning: String, look: Look):
+/** An attribute value that changes the look of an element of any kind, for example `external="true"`.
+  *
+  * @param sample
+  *   attributes that only the sample of the legend has, for a modifier that the drawing shows in the label.
+  */
+final case class Modifier(attribute: String, value: String, meaning: String, look: Look, sample: Look = Look.none):
   def appliesTo(attrs: Attributes): Boolean =
     attrs.get(AttributeId(attribute)).exists(_.toString == value)
 
-/** The kinds and the modifiers of one type of element (node, arrow, or group) in a notation. */
-final case class ElementRules(kinds: Seq[Kind] = Seq.empty, modifiers: Seq[Modifier] = Seq.empty):
+/** A look with steps: an attribute with a number from 1 selects the step, for example the distance from the focus of a
+  * call graph. A number after the last step selects the last step.
+  *
+  * The attribute does not come from the source. The notation derives it from the graph ([[GraphRules.derived]]).
+  *
+  * @param sample
+  *   the look of the row of the legend, which shows all the steps.
+  */
+final case class Grade(attribute: String, meaning: String, first: Look, later: Seq[Look], sample: Look):
+  private val steps = first +: later.toVector
+
+  val attrId: AttributeId = AttributeId(attribute)
+
+  /** The look of the step that `attrs` select, or no look when `attrs` have no number from 1. */
+  def lookOf(attrs: Attributes): Look =
+    attrs.get(attrId).flatMap(_.toString.toIntOption).filter(_ >= 1).fold(Look.none)(n => steps(n.min(steps.size) - 1))
+
+/** The kinds, the grades and the modifiers of one type of element (node, arrow, or group) in a notation. */
+final case class ElementRules(kinds: Seq[Kind] = Seq.empty, modifiers: Seq[Modifier] = Seq.empty, grades: Seq[Grade] = Seq.empty):
 
   def kind(name: String): Option[Kind] = kinds.find(_.name == name)
 
-  /** The look of an element with `attrs`: the look of its kind, then the look of each modifier that applies, in the
-    * order of the notation. A later look wins for each attribute, also for each part of `style`. Thus a trait that is
-    * external is rounded, filled, and dashed. An unknown kind has no look.
+  /** The kind that `attrs` name, if the notation knows it. */
+  def kindOf(attrs: Attributes): Option[Kind] = attrs.get(Notation.KindAttribute).flatMap(v => kind(v.toString))
+
+  /** The look of an element with `attrs`: the look of its kind, then the look of each grade, then the look of each
+    * modifier that applies, in the order of the notation. A later look wins for each attribute, also for each part of
+    * `style`. Thus a trait that is external is rounded, filled, and dashed. An unknown kind has no look.
+    *
+    * An element that no look fills gets no fill color, because Graphviz ignores it. Thus an unresolved callee of a call
+    * graph has no fill.
     */
   def lookOf(attrs: Attributes): Attributes =
-    val ofKind = attrs.get(Notation.KindAttribute).flatMap(v => kind(v.toString)).fold(Look.none)(_.look)
-    modifiers.filter(_.appliesTo(attrs)).foldLeft(ofKind.attributes)(_ ++ _.look.attributes)
+    val ofKind  = kindOf(attrs).fold(Look.none)(_.look)
+    val applied = grades.map(_.lookOf(attrs)) ++ modifiers.filter(_.appliesTo(attrs)).map(_.look)
+    val all     = applied.foldLeft(ofKind.attributes)(_ ++ _.attributes)
+    if StyleSubAttributes.fromExpandedAttributes(all).fill.is(true) then all else all - FillColor
+
+  /** `attrs` with the derived attributes `derived`. The source cannot set the attribute of a grade. */
+  def withDerived(attrs: Attributes, derived: Option[Attributes]): Attributes =
+    if grades.isEmpty then attrs else (attrs -- grades.map(_.attrId).toSet) ++ derived.getOrElse(Attributes.empty)
 
   /** The attributes that give an element its role in the notation: `kind` and the attribute of each modifier. */
   def roleAttributes: Set[AttributeId] =
     modifiers.map(m => AttributeId(m.attribute)).toSet + Notation.KindAttribute
+
+/** The rules of a notation that read the whole graph, and not one element alone (ADR 0006). They change only the drawn
+  * graph. The source never holds their result.
+  */
+trait GraphRules:
+
+  /** The attributes that an element gets from its place in the graph, for the [[Grade]]s. `graph` is the full graph, so
+    * a hide does not change them.
+    */
+  def derived(graph: ViewerGraph): Map[ElementId, Attributes] = Map.empty
+
+  /** The sets of nodes of `graph` that can draw as one node. Two stacks have no common node. */
+  def stacks(graph: ViewerGraph): Seq[NodeStack] = Seq.empty
+
+  /** The last step of a drawing: the labels and the ends of the arrows of `view`. It keeps each id.
+    *
+    * @param full
+    *   the full graph, with its looks
+    * @param view
+    *   the graph that the canvas shows, with its looks
+    * @param freeLayout
+    *   true when a person placed the nodes (ADR 0004)
+    */
+  def arrange(full: ViewerGraph, view: ViewerGraph, freeLayout: Boolean): ViewerGraph = view
+
+object GraphRules:
+  /** A notation whose looks read one element alone. */
+  val none: GraphRules = new GraphRules {}
 
 /** A set of element kinds, each with one exact meaning and one look (ADR 0006).
   *
@@ -167,6 +236,8 @@ final case class ElementRules(kinds: Seq[Kind] = Seq.empty, modifiers: Seq[Modif
   *   the graph attributes of the notation, for example `rankdir=BT`.
   * @param diagramAttrs
   *   the typed attributes of a diagram of the notation, for example its direction (H2).
+  * @param graphRules
+  *   the rules that read the whole graph.
   */
 final case class Notation(
     id:           String,
@@ -175,7 +246,8 @@ final case class Notation(
     nodes:        ElementRules,
     arrows:       ElementRules,
     groups:       ElementRules,
-    diagramAttrs: Seq[AttrSpec] = Seq.empty
+    diagramAttrs: Seq[AttrSpec] = Seq.empty,
+    graphRules:   GraphRules = GraphRules.none
 ):
 
   /** The rules for the type of element of `id`. */
@@ -194,15 +266,30 @@ final case class Notation(
     * (`node [...]`) also wins, because the load gives it to each element.
     */
   def applyTo(graph: ViewerGraph): ViewerGraph =
+    val derived = graphRules.derived(graph)
+    def drawn(id: ElementId, source: Attributes, defaults: StyleSubAttributes): Attributes =
+      Notation.merge(lookOf(id, source, derived), source, defaults)
     graph.modifyElements.using: e =>
       val nodeDefaults  = StyleSubAttributes.fromExpandedAttributes(e.defaultNodeAttributes)
       val arrowDefaults = StyleSubAttributes.fromExpandedAttributes(e.defaultArrowAttributes)
       e.copy(
-        nodes = e.nodes.transform((_, n) => n.modifyAttrs.using(a => Notation.merge(nodes.lookOf(a), a, nodeDefaults))),
-        arrows = e.arrows.transform((_, a) => a.modifyAttrs.using(as => Notation.merge(arrows.lookOf(as), as, arrowDefaults))),
-        groups = e.groups.transform((_, g) => g.modifyAttrs.using(a => Notation.merge(groups.lookOf(a), a, StyleSubAttributes.missing))),
+        nodes = e.nodes.transform((id, n) => n.modifyAttrs.using(drawn(id, _, nodeDefaults))),
+        arrows = e.arrows.transform((id, a) => a.modifyAttrs.using(drawn(id, _, arrowDefaults))),
+        groups = e.groups.transform((id, g) => g.modifyAttrs.using(drawn(id, _, StyleSubAttributes.missing))),
         graphAttributes = graphLook.attributes ++ e.graphAttributes
       )
+
+  /** The look of the element `id` with the source attributes `source`. `derived` comes from
+    * [[GraphRules.derived]] of the full graph.
+    */
+  private[notation] def lookOf(id: ElementId, source: Attributes, derived: Map[ElementId, Attributes]): Attributes =
+    val rules = rulesFor(id)
+    rules.lookOf(rules.withDerived(source, derived.get(id)))
+
+  /** `graph` with no group that the labels show ([[Kind.inLabel]]). A member goes to the nearest group that stays. */
+  private[notation] def withoutLabelGroups(graph: ViewerGraph): ViewerGraph =
+    val inLabels = graph.groups.collect { case (id, g) if groups.kindOf(g.attributes).exists(_.inLabel.isDefined) => id }.toSet
+    if inLabels.isEmpty then graph else graph.removeElements(ElementIds(inLabels))
 
 object Notation:
 
@@ -224,9 +311,43 @@ object Notation:
   def of(graph: ViewerGraph): Option[Notation] =
     graph.elements.graphAttributes.get(NotationAttribute).flatMap(v => byId(v.toString))
 
-  /** The graph to draw: `graph` with the look of its notation. A graph with no known notation does not change. */
+  /** The full graph with the look of its notation. A graph with no known notation does not change. The graph that a
+    * renderer draws is [[drawnView]].
+    */
   def drawn(graph: ViewerGraph): ViewerGraph =
     of(graph).fold(graph)(_.applyTo(graph))
+
+  /** The nodes of `graph` that the notation can draw as one node ([[GraphRules.stacks]]). */
+  def stacksOf(graph: ViewerGraph): Seq[NodeStack] =
+    of(graph).fold(Seq.empty)(_.graphRules.stacks(graph))
+
+  /** The graph that the canvas shows, with the source values: no hidden element, one node for each collapsed group and
+    * for each closed stack, and no group that the labels show. A selection, a command and the legend read it.
+    *
+    * @param openStacks
+    *   the bases of the stacks that a person opened ([[NodeStack.base]])
+    */
+  def view(full: ViewerGraph, hidden: HiddenElements, collapsed: Set[GroupId], openStacks: Set[NodeId]): ViewerGraph =
+    val visible = full.toVisibleGraph(hidden, collapsed, openStacks)
+    of(full).fold(visible)(_.withoutLabelGroups(visible))
+
+  /** The graph that a renderer draws: [[view]] with the looks of the notation.
+    *
+    * The looks apply first, to the full graph. Thus the box of a collapsed group gets the drawn attributes of its group,
+    * and the side of a member of a call graph does not change with a hide.
+    *
+    * @param drawnFull
+    *   the full graph with its looks ([[drawn]])
+    */
+  def drawnView(
+      drawnFull:  ViewerGraph,
+      hidden:     HiddenElements,
+      collapsed:  Set[GroupId],
+      openStacks: Set[NodeId],
+      freeLayout: Boolean
+  ): ViewerGraph =
+    val shown = view(drawnFull, hidden, collapsed, openStacks)
+    of(drawnFull).fold(shown)(_.graphRules.arrange(drawnFull, shown, freeLayout))
 
   /** True when `attrs` have a style: a part of `style`, or a `style` attribute. A load gives only the parts, but a
     * panel edit of an arrow writes `style`.
@@ -272,12 +393,14 @@ object Notation:
   /** The look that the notation of `graph` gives to the elements `ids`, as the panels read the values of a selection.
     * An attribute that two elements give different values is `Multiple`. An attribute that the look of one element
     * gives, and the look of an other element does not give, is also `Multiple`. The look comes from the source
-    * attributes of each element (its kind and its modifiers), and it does not hold the source values. The look also
-    * gives `style`, the style text of its parts, for a row that reads `style` (the Style row of an arrow).
+    * attributes of each element (its kind and its modifiers) and from its place in the full graph `graph`. It does not
+    * hold the source values. The look also gives `style`, the style text of its parts, for a row that reads `style` (the
+    * Style row of an arrow).
     */
   def lookValues(graph: ViewerGraph, ids: ElementIds): LookValues =
     of(graph).fold(LookValues.none): n =>
-      val looks = ids.ids.toSeq.map(id => withStyleText(n.rulesFor(id).lookOf(graph.getAttributesById(id))))
+      val derived = n.graphRules.derived(graph)
+      val looks   = ids.ids.toSeq.map(id => withStyleText(n.lookOf(id, graph.getAttributesById(id), derived)))
       LookValues(n.title, combine(looks))
 
   /** The graph attributes that the notation of `graph` gives, for the Diagram panel. */

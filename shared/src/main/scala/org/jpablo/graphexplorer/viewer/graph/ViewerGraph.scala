@@ -24,8 +24,12 @@ case class ViewerGraph(
       * to DOT and what round-trip equality compares, and provenance must not
       * reach the text. See [[CollapseOps.resolveProxies]].
       */
-    proxyOrigins: Map[NodeId, GroupId] = Map.empty
-) extends AttributesOps, TraversalOps, GroupsOps, CollapseOps, CombineNodesOps, RankAlignments derives CanEqual:
+    proxyOrigins: Map[NodeId, GroupId] = Map.empty,
+    /** The drawn node of each closed stack → the stack. As `proxyOrigins`, only a view has it, and it does not go into
+      * the text. See [[StackOps]].
+      */
+    stacks: Map[NodeId, NodeStack] = Map.empty
+) extends AttributesOps, TraversalOps, GroupsOps, CollapseOps, StackOps, CombineNodesOps, RankAlignments derives CanEqual:
 
   // --- mutable stuff ----
   private var _nodeCounter  = nodeCounter
@@ -107,17 +111,25 @@ case class ViewerGraph(
   def roots: Set[NodeId] =
     nodeIds -- arrowsSet.map(_.target)
 
+  /** The graph with no hidden element, and with one node for each collapsed group and for each closed stack.
+    *
+    * @param openStacks
+    *   the bases of the stacks that a person opened ([[NodeStack.base]]). Each other stack is closed.
+    */
   def toVisibleGraph(
       hiddenNodes:     HiddenElements = ElementIds(),
-      collapsedGroups: Set[GroupId] = Set.empty
-  ) =
-    this
-      .withoutUnsupportedFeatures
-      .removeElements(hiddenNodes)
-      // after hiding: a group whose members were all hidden collapses to an
-      // empty box rather than resurrecting them
-      .collapseGroups(collapsedGroups)
-      .withDefaultTheme
+      collapsedGroups: Set[GroupId] = Set.empty,
+      openStacks:      Set[NodeId] = Set.empty
+  ): ViewerGraph =
+    val shown =
+      this
+        .withoutUnsupportedFeatures
+        .removeElements(hiddenNodes)
+        // after hiding: a group whose members were all hidden collapses to an
+        // empty box rather than resurrecting them
+        .collapseGroups(collapsedGroups)
+    // after the collapse: a member that a box already holds is not in a stack
+    shown.withStacks(shown.closedStacks(openStacks)).withDefaultTheme
 
   /** Creates a diagram containing the given symbols and the arrows between them.
     *

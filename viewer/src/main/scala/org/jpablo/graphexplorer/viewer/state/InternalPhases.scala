@@ -6,7 +6,8 @@ import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.gxcore.patch.TextPatch
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguages, RenderOnlyDiagram, RoundTripLoss, UnmodeledContent}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
-import org.jpablo.graphexplorer.viewer.models.GroupId
+import org.jpablo.graphexplorer.viewer.models.{GroupId, NodeId}
+import org.jpablo.graphexplorer.viewer.notation.Notation
 import org.jpablo.graphexplorer.viewer.logging.*
 import org.jpablo.graphexplorer.viewer.utils.ChangeOrigin
 
@@ -65,6 +66,7 @@ class InternalPhases(
     initialSource: Option[String] = None,
     hiddenNodes:   Signal[HiddenElements],
     collapsedGroups: Signal[Set[GroupId]] = Signal.fromValue(Set.empty),
+    openStacks: Signal[Set[NodeId]] = Signal.fromValue(Set.empty),
     /** Auto-detect: the language FOLLOWS the document instead of being asserted
       * over it.
       *
@@ -532,12 +534,13 @@ class InternalPhases(
   // fullGraphV --> visibleGraph
   // -------------------------------
 
-  /** Graph with hidden nodes removed: ViewerGraph ~> ViewerGraph
+  /** The graph that the canvas shows, with the source values ([[Notation.view]]): no hidden element, one node for each
+    * collapsed group and for each closed stack, and no group that the labels show.
     */
   val visibleGraph: Signal[ViewerGraph] =
-    fullGraphV.signal.combineWithFn(hiddenNodes, collapsedGroups): (fullGraph, hiddenNodes, collapsed) =>
+    fullGraphV.signal.combineWithFn(hiddenNodes, collapsedGroups, openStacks): (fullGraph, hiddenNodes, collapsed, open) =>
       withLog("3. [fullGraphV -> visibleGraph]", level = logLevel) {
-        fullGraph.toVisibleGraph(hiddenNodes, collapsed)
+        Notation.view(fullGraph, hiddenNodes, collapsed, open)
       }
     .distinct
     // NOTE: auto-fit's resetView used to be tapped HERE — but this signal

@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import com.raquo.airstream.ownership.ManualOwner
-import com.raquo.laminar.api.L.render
+import com.raquo.laminar.api.L.{render, svg as _, *}
 import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
@@ -86,10 +86,16 @@ object FitTestCanvas:
 
   /** Show `source` in a canvas of [[canvasW]] x [[canvasH]] px. Run `body` when `ready` is true and the layout
     * transition is over.
+    *
+    * @param beside the parts that the page shows over the canvas, next to the canvas container, as in the app (the
+    *               legend of the notation)
     */
-  def withCanvas(graphviz: Graphviz, id: String, source: String)(ready: dom.html.Element => Boolean)(
-      body: Page => Future[Unit]
-  ): Future[Unit] =
+  def withCanvas(
+      graphviz: Graphviz,
+      id:       String,
+      source:   String,
+      beside:   ViewerState => Modifier[HtmlElement] = _ => emptyMod
+  )(ready: dom.html.Element => Boolean)(body: Page => Future[Unit]): Future[Unit] =
     val startHref = dom.window.location.href
     val owner     = ManualOwner()
     val state     = ViewerState(ViewTarget.diagram(id), graphviz, _ => (), initialSource = Some(source))(using owner)
@@ -107,7 +113,12 @@ object FitTestCanvas:
         "#canvas-container > svg { display: block; width: 100%; height: 100%; }"
     box.appendChild(rules)
     dom.document.body.appendChild(box)
-    val root = render(box, CanvasContainer(state, commands))
+    val area = div(
+      styleAttr := "position: relative; width: 100%; height: 100%",
+      CanvasContainer(state, commands),
+      beside(state)
+    )
+    val root = render(box, area)
     def shown = box.querySelector("#canvas-container > svg") != null && ready(box)
     Waits
       .settle(shown, timeoutMs = 10000)
@@ -123,9 +134,11 @@ object FitTestCanvas:
         dom.window.history.replaceState(null, "", startHref)
         outcome
 
-  /** True when the canvas shows `n` Graphviz nodes. */
+  /** True when the canvas shows `n` Graphviz nodes. The samples of a legend are also Graphviz nodes, and they do not
+    * count.
+    */
   def dotNodes(n: Int)(box: dom.html.Element): Boolean =
-    box.querySelectorAll("svg g.node").length == n
+    box.querySelectorAll("#canvas-container > svg g.node").length == n
 
   /** True when the canvas shows a Mermaid drawing (it has the sheet). */
   def mermaidShown(box: dom.html.Element): Boolean =

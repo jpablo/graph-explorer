@@ -189,6 +189,11 @@ trait UIState:
     */
   val canvasPattern = Var(CanvasPattern.Theme)
 
+  /** The card of the legend of a notation shows (NotationLegend). The choice of
+    * the person is for all the diagrams. Persisted in ViewerSettings.
+    */
+  val legendOpen = Var(true)
+
   extension (section: RightPanelSection)
     def isSectionActive: Signal[Boolean] =
       rightPanelActiveSection.signal.map(_ == section)

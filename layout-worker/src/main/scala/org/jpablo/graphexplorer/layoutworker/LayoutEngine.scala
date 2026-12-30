@@ -27,4 +27,5 @@ object LayoutEngine:
         val r = ScalaGraphviz.renderFormats(request.dot, request.formats, request.images)
         LayoutOutputs(r.status, r.output, r.errors.map(_.message).mkString("; "))
       case LayoutEngineChoice.Viz =>
-        viz.renderFormats(request.dot, request.formats, request.images)
+        val r = viz.renderFormats(FixedWidthFonts.toViz(request.dot), request.formats, request.images)
+        r.copy(output = r.output.map((format, text) => format -> FixedWidthFonts.fromViz(text)), errors = FixedWidthFonts.fromViz(r.errors))

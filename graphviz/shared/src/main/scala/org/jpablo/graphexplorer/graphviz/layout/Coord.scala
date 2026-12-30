@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.graphviz.layout
 
 import org.jpablo.graphexplorer.graphviz.model.{RGraph, REdge}
 import org.jpablo.graphexplorer.graphviz.units.Length.Pt
-import org.jpablo.graphexplorer.graphviz.html.{HtmlParser, HtmlLayout}
+import org.jpablo.graphexplorer.graphviz.html.HtmlLayout
 import scala.collection.mutable
 
 /** Phase 3a of the `dot` pipeline: rank-axis (Y) coordinate assignment.
@@ -159,7 +159,7 @@ object Coord:
     def plain = (NodeSize.labelWidthPt(lbl, fs, fn, NodeSize.LabelCtx.of(g)),
                  NodeSize.labelHeightPt(lbl, fs, NodeSize.LabelCtx.of(g)))
     if e.attrs.isHtml("label") then
-      HtmlParser.parse(lbl).map(h => HtmlLayout.size(h, fs, fn, g.images)).getOrElse(plain)
+      NodeSize.htmlLabel(lbl, NodeSize.LabelCtx.of(g)).map(h => HtmlLayout.size(h, fs, fn, g.images)).getOrElse(plain)
     else plain
 
   /** Rank-axis coordinate in points for every real node. For TB this is the

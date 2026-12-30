@@ -1,0 +1,8 @@
+// As 429, but the nodes have different heights. ports_eq (class2.c) compares the
+// points of the ports, not their names, so class2 does not merge the two arrows.
+digraph G {
+  node [shape=box]
+  b [height=1.2]
+  a:s -> b:n
+  b:s -> a:n
+}

@@ -1,0 +1,12 @@
+// Two parallel arrows in each direction, with compass ports, between two
+// clusters. edgecmp (dotsplines.c:629) sorts the arrows by their ports, so the
+// two arrows of one direction are next to each other and make one group.
+digraph G {
+  node [shape=box]
+  subgraph cluster_x { a }
+  subgraph cluster_y { b }
+  a:s -> b:n
+  b:s -> a:n
+  a:s -> b:n
+  b:s -> a:n
+}

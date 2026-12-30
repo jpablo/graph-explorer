@@ -1,0 +1,19 @@
+// Parallel record arrows and their opposite arrows over two ranks. The group of
+// the back arrows starts with an original edge, so hackflag is true and endpath
+// aims at the far node, not at the last virtual node (dotsplines.c:1787).
+digraph G {
+  node [shape=record]
+  a [label="<f0> xxxx|<f1> xxx|<f2> xxxx|<f3> xx|<f4> xxxx"]
+  b [label="<f0> xxxx|<f1> xxxxxx|<f2> xxxxxx|<f3> xxx|<f4> xx"]
+  c [label="<f0> x|<f1> xxx|<f2> xxx|<f3> xxx|<f4> xxxxxx"]
+  d [label="<f0> xxxxxx|<f1> xxxxx|<f2> xxx|<f3> x|<f4> xx"]
+  a -> b
+  b -> c
+  c -> d
+  z0 -> d:f0
+  z1 -> d:f4
+  b:f2 -> d:f0
+  b:f2 -> d:f0
+  d:f0 -> b:f2
+  d:f0 -> b:f2
+}

@@ -38,3 +38,20 @@ class MetadataViewSpec extends FunSuite:
     val drawn = MetadataView.drawn(g, DiagramMetadata(collapsedGroups = Set(ElementRef.render(group))))
     val proxy = drawn.nodeIds.find(id => drawn.proxyOrigin(id).isDefined).getOrElse(fail(s"no box in ${drawn.nodeIds}"))
     assertEquals(drawn.nodes(proxy).attributes.get(AttributeId("color")).map(_.toString), Some("#999999"))
+
+  /** `base` has five overrides, so they draw as one node. */
+  private def Overrides =
+    (1 to 5).map(i => s"""o$i [kind="function"]; base -> o$i [kind="dispatch"];""")
+      .mkString("""digraph G { notation="call-graph"; base [kind="function"]; """, " ", " }")
+
+  test("the overrides of a method draw as one node, and an open stack draws each override"):
+    val g    = parse(Overrides)
+    val open = DiagramMetadata(openStacks = Set("node:base", "group:base", "nonsense"))
+    assertEquals(MetadataView.openStacksIn(open), Set(NodeId("base")))
+    assertEquals(MetadataView.drawn(g, DiagramMetadata.empty).nodeIds.size, 2)
+    assertEquals(MetadataView.drawn(g, open).nodeIds, g.nodeIds)
+
+  test("the view that shows all has each stack open"):
+    val g = parse(Overrides)
+    assertEquals(MetadataView.drawn(g, MetadataView.showingAll(g)).nodeIds, g.nodeIds)
+    assertEquals(MetadataView.showingAll(parse(Types)), DiagramMetadata.empty)

@@ -4,7 +4,7 @@ import com.raquo.airstream.core.Transaction
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.{CanvasFit, CanvasRoot, LayoutTransition, MountMeasure}
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
-import org.jpablo.graphexplorer.viewer.utils.ClientPoint
+import org.jpablo.graphexplorer.viewer.utils.{BBox, ClientPoint}
 import org.scalajs.dom
 
 import scala.scalajs.js
@@ -32,6 +32,8 @@ trait LayoutStabilityOps:
     com.raquo.airstream.state.Var(true)
 
   private var lastRenderedSvg:   Option[dom.svg.SVG]              = None
+  /** The bounds of the drawing of `lastRenderedSvg` at its mount (see `CanvasFit.drawingBounds`). */
+  private var lastDrawing:       Option[BBox]                     = None
   /** The focal node, its client center, and its client px for one user unit, before the swap. */
   private var pendingAnchor:     Option[(NodeId, Double, Double, Double)] = None
   private var pendingTransition: Option[LayoutTransition.Snapshot] = None
@@ -269,21 +271,34 @@ trait LayoutStabilityOps:
     * A drawing that fits goes to the center of the space inside the margins. A drawing that is larger than the canvas
     * at the natural scale keeps the full fit.
     */
-  private def naturalFit(svg: dom.svg.SVG, natural: Double): Option[CanvasTransform] =
-    CanvasFit.transform(svg, FitMode.Page, maxZoom = natural)
+  private def naturalFit(svg: dom.svg.SVG, natural: Double, known: Option[BBox] = None): Option[CanvasTransform] =
+    CanvasFit.transform(svg, FitMode.Page, maxZoom = natural, known = known)
 
   /** The fit of Auto for the new drawing `svg`: the fit of the Fit button, with no zoom past the natural scale of the
     * renderer (see [[naturalZoom]]). Else one small node fills the canvas. This limit applies to each diagram,
     * automatic or manual. The Fit buttons have no limit.
+    *
+    * @param known the bounds of the drawing, when the caller has them (see `CanvasFit.transform`)
     */
-  private def autoFitOf(svg: dom.svg.SVG): Option[CanvasTransform] =
+  private def autoFitOf(svg: dom.svg.SVG, known: Option[BBox] = None): Option[CanvasTransform] =
     // A new svg measured its drawing group with no canvas transform, at zoom 1, when it mounted (see `MountMeasure`).
     // A read here, after the writes of the mount, made the browser compute the layout of the new drawing again.
     val measured = MountMeasure.of(svg).map(_.plainGroupCtm.filter(_.a > 0).map(m => naturalZoomAt(1.0, m.a)))
     val natural  = measured.getOrElse(Option(CanvasRoot.mainGroup(svg).getScreenCTM()).filter(_.a > 0).map(m => naturalZoom(m.a)))
     natural match
-      case Some(zoom) => naturalFit(svg, zoom)
-      case None       => CanvasFit.transform(svg, FitMode.Page)
+      case Some(zoom) => naturalFit(svg, zoom, known)
+      case None       => CanvasFit.transform(svg, FitMode.Page, known = known)
+
+  /** The space for the drawing changed with no new layout: the legend card opened, closed or changed its size, or the
+    * canvas changed its size under an open card. With Auto on, fit the drawing again. With Auto off, the view of the
+    * person stays.
+    *
+    * The bounds of the drawing come from its mount. A layout transition moves the marks for a moment after the mount,
+    * and a measure in that time gives the bounds of a frame of the transition.
+    */
+  def fitSpaceChanged(): Unit =
+    if autoFit.now() then
+      lastRenderedSvg.filter(_.isConnected).foreach(svg => resetView(autoFitOf(svg, lastDrawing)))
 
   /** When the NEW svg has just mounted: pan so the focal node keeps its screen
     * position. A focal that vanished in the new layout (hidden, collapsed
@@ -291,6 +306,7 @@ trait LayoutStabilityOps:
     */
   def afterLayoutSwap(newSvg: dom.svg.SVG, strategy: SelectableElementStrategy): Unit =
     lastRenderedSvg = Some(newSvg)
+    lastDrawing = MountMeasure.of(newSvg).flatMap(_.drawing)
     // Under auto-fit, FIT is the framing policy: re-frame the new drawing now
     // (synchronously, pre-paint) and let the transition glide elements from
     // their old screen positions into the refit frame. Anchoring stands aside.

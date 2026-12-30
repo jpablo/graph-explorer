@@ -120,6 +120,20 @@ class DiagramColorsSpec extends FunSuite:
     // A label with no fill on a light fill: the remap alone gives contrast.
     assert(!byId(svg, "onyellow").hasAttribute("fill"), byId(svg, "onyellow").outerHTML)
 
+  test("a quiet label gets the least contrast, and it does not get brighter than the name next to it"):
+    // A node of a call graph: the type in gray above the name in dark ink.
+    val svg = parseSVG(
+      """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><g class="node"><path fill="#ddedf8" d="M0 0"/>
+        |<text id="type" fill="#5e7680">DotAttribute</text><text id="name" fill="#16323c">attrId</text></g></svg>""".stripMargin
+    ).ref
+    def l(id: String) = Oklab.fromSrgb(DiagramColors.resolve(byId(svg, id).getAttribute("fill")).get).l
+    val fill          = Oklab.fromSrgb(dark(CssColor.parse("#ddedf8").get)).l
+    DiagramColors.paint(svg, Some(dark))
+    assertEqualsDouble(l("type") - fill, DiagramColors.MinContrast, 0.01)
+    assert(l("type") < l("name"), s"the type (${l("type")}) is brighter than the name (${l("name")})")
+    DiagramColors.paint(svg, None)
+    assertEquals(byId(svg, "type").getAttribute("fill"), "#5e7680")
+
   // ---- follow: the theme of the page and the setting ----
 
   private def nextTask(): Future[Unit] =

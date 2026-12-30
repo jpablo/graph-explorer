@@ -47,9 +47,15 @@ trait ExportOps:
   def copyAsDOT(): Unit =
     writeText(dotExportText())
 
+  /** The visible graph with the source values. It keeps the groups that the drawing shows in the labels
+    * (`Notation.view` removes them), and each member of a stack, because they are data of the diagram.
+    */
+  def jsonExportText(): String =
+    val graph = fullGraphNow()
+    write(graph.toVisibleGraph(hiddenElements.now(), metadata.collapsedGroups.now(), openStacks = graph.nodeIds).elements)
+
   def copyAsJSON(): Unit =
-    val graph = visibleGraphNow()
-    writeText(write(graph.elements))
+    writeText(jsonExportText())
 
   /** The editor's text verbatim, in whatever language is selected — unlike copyAsDOT, which
     * re-serializes the VISIBLE graph and always emits DOT. What you see in the panel is what

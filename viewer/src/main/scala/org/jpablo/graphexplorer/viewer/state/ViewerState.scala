@@ -163,6 +163,7 @@ case class ViewerState(
       restoreText  = restoreSource,
       hidden       = metadata.hiddenElements,
       collapsed    = metadata.collapsedGroups,
+      openStacks   = metadata.openStacks,
       layout       = layout,
       renderer     = metadata.renderer,
       selection    = selection.signal,
@@ -233,6 +234,7 @@ case class ViewerState(
     initialSource = phasesSource,
     hiddenNodes = metadata.hiddenElements.signal,
     collapsedGroups = metadata.collapsedGroups.signal,
+    openStacks = metadata.openStacks.signal,
     autoDetectFormat = metadata.autoDetectFormat,
     editorNotice = editorNotice,
     logLevel = logLevel,
@@ -254,17 +256,24 @@ case class ViewerState(
     */
   val drawnFullGraph: Signal[ViewerGraph] = fullGraph.map(Notation.drawn).distinct
   /** The visible graph with the look of its notation (ADR 0006): the same rule as `MetadataView.drawn`. The notation
-    * applies to the full graph first, and then the hide and the collapse apply as for `visibleGraph`. Thus the box of a
-    * collapsed group gets the drawn attributes of its group. The ids are the ids of `visibleGraph`, because the
-    * notation changes only attributes. The renderers get this graph: the selection and the panels read the source
-    * values of `visibleGraph`.
+    * applies to the full graph first, and then the hide, the collapse and the stacks apply as for `visibleGraph`. Thus
+    * the box of a collapsed group gets the drawn attributes of its group. The ids are the ids of `visibleGraph`,
+    * because the notation changes only attributes. The renderers get this graph: the selection and the panels read the
+    * source values of `visibleGraph`.
     */
-  val drawnGraph: Signal[ViewerGraph] =
+  lazy val drawnGraph: Signal[ViewerGraph] =
     drawnFullGraph
-      .combineWithFn(metadata.hiddenElements.signal, metadata.collapsedGroups.signal)(_.toVisibleGraph(_, _))
+      .combineWithFn(
+        metadata.hiddenElements.signal,
+        metadata.collapsedGroups.signal,
+        metadata.openStacks.signal,
+        hasFreeLayout
+      )(Notation.drawnView)
       .distinct
-  /** The legend of the notation of the view: a row for each kind and each modifier that the view shows (ADR 0006). */
-  lazy val legend: Signal[Option[Legend]] = visibleGraph.map(Legend.of).distinct
+  /** The legend of the notation of the view: a row for each kind, each grade and each modifier that the view shows
+    * (ADR 0006).
+    */
+  lazy val legend: Signal[Option[Legend]] = fullGraph.combineWithFn(visibleGraph)(Legend.of).distinct
   val currentFormat   = phases.currentFormat
   val formatSelection = phases.formatSelection
   val loadStatus      = phases.loadStatus
@@ -604,15 +613,16 @@ case class ViewerState(
             concealedCounts = concealedCountsNow(),
             onToggleConcealed =
               (n, succSide) => if succSide then toggleSuccessors(Set(n)) else togglePredecessors(Set(n)),
-            collapsedCounts = fullGraphNow().collapsedMemberCounts(metadata.collapsedGroups.now()),
+            collapsedCounts =
+              fullGraphNow().collapsedMemberCounts(metadata.collapsedGroups.now()) ++ visibleGraphNow().stackMemberCounts,
             onToggleCollapsed = { n =>
-              selection.set2(n)
-              selection.toggleCollapse()
+              if !selection.toggleStackAt(n) then selection.toggleCollapse()
             },
             onCollapseGroup = { g =>
               selection.set2(g)
               selection.toggleCollapse()
             },
+            openStacks = Notation.stacksOf(visibleGraphNow()).map(_.base).toSet,
             openLink = openLink,
             onRendered = afterLayoutSwap(_, strategy)
           )
@@ -711,7 +721,7 @@ case class ViewerState(
         // A free layout: the node and its place are one change (see `ManualLayoutOps.setGraphWithPlaces`). The new
         // node shows at its place, so it becomes the selection. A refused edit keeps its place and the selection for
         // "Apply and reformat".
-        val selectedNode = selection.targets().ids.headOption.collect { case id: NodeId => id }
+        val selectedNode = selection.anchorOfNewNode().collect { case id: NodeId => id }
         val group        = groupAtLayoutPointNow(place)
         val (newGraph, newNodeId, _) = phases.fullGraphV.now().addNodeInGroup(group, selectedNode, attributes, direction)
         setGraphWithPlaces(newGraph, Seq(newNodeId -> place))(selection.set2(newNodeId))
@@ -723,7 +733,7 @@ case class ViewerState(
     phases.fullGraphV.update: fullGraph =>
       // A box gives its group. Then the new node goes into that group, as for the
       // expanded group, and no arrow ends on the box.
-      val selectedElementId        = selection.targets().ids.headOption
+      val selectedElementId        = selection.anchorOfNewNode()
       val (newGraph, newNodeId, _) = fullGraph.addNodeWithSmartConnection(selectedElementId, attributes, direction)
       phases.withFollowUp(newGraph, applies):
         // A node in a collapsed group has no shape on the canvas. Then its box stays selected.
@@ -767,11 +777,13 @@ case class ViewerState(
       case ArrowEndpointId.SourceId(id) => id
       case ArrowEndpointId.TargetId(id) => id
     val refusal =
-      // An arrow to a box is in the visible graph only. It stands for one or
+      // An arrow to a stack, or an arrow to a box is in the visible graph only. It stands for one or
       // more arrows of the full graph, so a move of its end has no one meaning.
       if !fullGraphNow().arrows.contains(arrowId) then
         Some(
-          if visibleGraphNow().arrows.contains(arrowId) then
+          if visibleGraphNow().arrows.get(arrowId).exists(a => endsOnStack(a.source) || endsOnStack(a.target)) then
+            "The viewer did not move the arrow, because it ends on a stack of nodes. Open the stack, and then move the arrow."
+          else if visibleGraphNow().arrows.contains(arrowId) then
             "The viewer did not move the arrow, because it ends on a collapsed group. Expand the group, and then move the arrow."
           else "The viewer did not move the arrow, because the diagram does not have it."
         )
@@ -818,6 +830,11 @@ case class ViewerState(
     */
   private def arrowEndRefusal(id: NodeId, verb: String): Option[String] =
     editTargets(ElementIds.from(id)).ids.headOption match
+      case _ if endsOnStack(id) =>
+        Some(
+          s"The viewer did not $verb the arrow, because an arrow cannot end on a stack of nodes. " +
+            "Open the stack, and then connect a node in it."
+        )
       case Some(_: NodeId) => None
       case Some(group: GroupId) =>
         val name = fullGraphNow().groups.get(group).map(_.label.toString).filter(_.nonEmpty).getOrElse(group.value)
@@ -826,6 +843,9 @@ case class ViewerState(
             "Expand the group, and then connect a node in it."
         )
       case _ => Some(s"The viewer did not $verb the arrow, because the diagram does not have the node \"${id.value}\".")
+
+  /** True when `id` is the node of a stack: it stands for more than one node of the diagram. */
+  private def endsOnStack(id: NodeId): Boolean = visibleGraphNow().stackAt(id).isDefined
 
   // -------- Attribute management -----------
 
@@ -959,7 +979,9 @@ case class ViewerState(
   def diagramAttributesUpdates: Var[AttributeUpdates] =
     commandForm(AttributesOps.diagramAttributesUpdates.get)(AttributeForms.diagram)
 
-  /** A collapsed group renders as a proxy NODE carrying the group's id string,
+  /** The node of a stack gives its members (`CollapseOps.resolveProxies`).
+    *
+    * A collapsed group renders as a proxy NODE carrying the group's id string,
     * so a click on the box selects `NodeId(g)` — but the element that actually
     * exists in the full graph is `GroupId(g)`. Anything that READS the graph
     * through a selection must translate first. A graph EDIT uses

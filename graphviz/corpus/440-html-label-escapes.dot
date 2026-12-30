@@ -1,0 +1,16 @@
+digraph G {
+  label=<root <B>\G</B> \N \\G>;
+  subgraph cluster_x {
+    label=<<I>\G</I> one>;
+    host [label=<<B>\N</B>>];
+    "a&b" [label=<\N<BR/>\\N \\\N \n>];
+  }
+  "<init>" [label=<\N of \G>, xlabel=<<B>\N</B> x>];
+  "a\nb" [label=<&#92;N>, shape=box];
+  tablenode [shape=plain, label=<<TABLE><TR><TD PORT="p">\N</TD><TD PORT="q"><I>\N</I></TD></TR><TR><TD COLSPAN="2"><TABLE><TR><TD PORT="r">in \N</TD><TD PORT="s">s</TD></TR></TABLE></TD></TR></TABLE>>];
+  recordnode [shape=record, label=<<B>\N</B>|x \G>];
+  host -> tablenode:q [label=<\G \N \\>];
+  "a&b" -> tablenode:s:s;
+  tablenode:r -> recordnode [headlabel=<<B>\G</B>h>, taillabel=<\\t>];
+  "<init>" -> "a\nb" [xlabel=<\G x>];
+}

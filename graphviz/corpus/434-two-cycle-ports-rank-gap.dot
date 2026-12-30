@@ -1,0 +1,13 @@
+// A 2-cycle over two ranks between nodes of different sizes. ports_eq
+// (position.c:1008) compares the points of the ports, not their names. The last
+// node is higher, so its port e is at a different point than a:e, and class2 makes
+// two chains.
+digraph G {
+  rankdir=LR
+  node [shape=box]
+  a:e -> b:w
+  b:e -> cccccccccccc:w
+  a:e -> cccccccccccc:w
+  cccccccccccc:e -> a:w
+  cccccccccccc [height=1]
+}

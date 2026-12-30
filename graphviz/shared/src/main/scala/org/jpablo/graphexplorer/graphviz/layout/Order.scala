@@ -227,9 +227,18 @@ object Order:
     val mergedInto = Array.tabulate(dedges.length)(identity)
     def unlabeled(i: Int): Boolean =
       realEdges(i).attrs.get("label").forall(_.isEmpty)
+    // ports_eq (position.c:1008) compares the `defined` flags and the points of
+    // the ports, not their names, each edge in its own direction. Thus a:s and
+    // b:s are equal only when the two nodes have the same height.
+    type PortSpec = Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]
+    def portEq(a: String, p: PortSpec, b: String, q: PortSpec): Boolean =
+      (p.isEmpty && q.isEmpty) || (a == b && p == q) || (byIdN.get(a), byIdN.get(b)).match
+        case (Some(na), Some(nb)) =>
+          PortAnchor.portcmp(PortAnchor.gvPort(na, g, p), PortAnchor.gvPort(nb, g, q)) == 0
+        case _ => false
     def portsEq(i: Int, j: Int): Boolean =
-      realEdges(i).tailPort == realEdges(j).tailPort &&
-        realEdges(i).headPort == realEdges(j).headPort
+      val (e, f) = (realEdges(i), realEdges(j))
+      portEq(e.tail, e.tailPort, f.tail, f.tailPort) && portEq(e.head, e.headPort, f.head, f.headPort)
     // concentrate=true (class2.c:216/271): an unlabelled multi-edge with
     // equal ports is IGNORED instead of merged. A back edge whose opposite
     // forward edge is unlabelled with equal ports is IGNORED too, and the
@@ -272,7 +281,8 @@ object Order:
               while !found && it.hasNext do
                 val opp = it.next()
                 if origEnds(opp)._2 == ot && !ignoredA(opp) then
-                  if !emitted(opp) then { emit(opp); emitted(opp) = true }
+                  // ED_to_virt(opp) == NULL: no chain, and not merged into one
+                  if !emitted(opp) && mergedInto(opp) == opp then { emit(opp); emitted(opp) = true }
                   if unlabeled(idx) && unlabeled(opp) && portsEq(idx, opp) then
                     if conc then { ignoredA += idx; concOppA += opp }
                     else mergedInto(idx) = mergedInto(opp)

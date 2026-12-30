@@ -337,6 +337,36 @@ jobs:
           esac
           echo "clean tree; gx will be stamped from ${described}"
 
+      # Git for Windows 2.56.1.windows.2 has no unzip, and the Windows images
+      # since 20261207 contain that version (actions/runner-images#15504). The
+      # next step runs `unzip -j <zip> <file> -d <dir>` to install coursier, and
+      # it fails when it finds no unzip. This step supplies an unzip.cmd for
+      # that one call. It uses the tar of Windows, which reads zip files, so the
+      # release build downloads no new tool. setup-sbt uses the same tar.
+      #
+      # When the image has unzip again, this step does nothing. Remove it then.
+      - name: Supply unzip when the image has none (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $found = Get-Command unzip -ErrorAction SilentlyContinue
+          if ($found) {
+            Write-Host "The image has unzip: $($found.Source). Remove this step."
+            exit 0
+          }
+          $dir = Join-Path $env:RUNNER_TEMP 'unzip-shim'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          # One string for each line, so that the file has the line ends of Windows.
+          @(
+            '@echo off'
+            'if not "%~1 %~4"=="-j -d" (echo unzip.cmd supports only: unzip -j zip file -d dir 1>&2 & exit /b 1)'
+            'if not exist "%~5" mkdir "%~5"'
+            '"%SystemRoot%\System32\tar.exe" -xf "%~2" -C "%~5" "%~3"'
+            'exit /b %ERRORLEVEL%'
+          ) | Set-Content -Path (Join-Path $dir 'unzip.cmd')
+          Add-Content -Path $env:GITHUB_PATH -Value $dir
+          Write-Host "The image has no unzip. Later steps use $dir\unzip.cmd."
+
       - name: Set up scala-cli (for the gx native image)
         uses: VirtusLab/scala-cli-setup@v1
 

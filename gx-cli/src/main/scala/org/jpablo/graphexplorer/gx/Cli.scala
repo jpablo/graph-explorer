@@ -1421,11 +1421,11 @@ object Cli:
           }
         )
         metadata <-
-          if args.has("all") then Right(DiagramMetadata.empty)
+          if args.has("all") then Right(MetadataView.showingAll(loaded.graph))
           else entryOf(loaded.path, env).map(_.fold(DiagramMetadata.empty)(_.metadata))
       yield
         val layout = layoutOf(loaded.path, env).restrictedTo(loaded.graph.nodeIds.map(_.value))
-        DiagramText.render(FreeLayout.renderGraph(MetadataView.drawn(loaded.graph, metadata), layout))
+        DiagramText.render(FreeLayout.renderGraph(MetadataView.drawn(loaded.graph, metadata, layout.isManual), layout))
     result match
       case Left(code) => code
       case Right(text) =>
