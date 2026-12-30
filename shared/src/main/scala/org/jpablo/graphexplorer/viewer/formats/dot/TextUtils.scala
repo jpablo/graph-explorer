@@ -97,6 +97,14 @@ object TextUtils:
         i += 1
     sb.result()
 
+  /** A stored value → the text of a one-line text box. Each escape shows as it is in the source. A real line break also
+    * shows as `\n`, because a one-line box cannot show it.
+    *
+    * The text is also the stored form of the value: [[storeEscapes]] does not change it.
+    */
+  def oneLineEscapes(stored: String): String =
+    storeEscapes(showEscapes(stored, keepsControls = true), keepsControls = true)
+
   private def isControl(c: Char): Boolean = c < ' '
 
   /** `text` with one form of a line break: `\n`. */

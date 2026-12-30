@@ -25,6 +25,12 @@ class LabelSyntaxSpec extends ScalaCheckSuite:
   private val genTyped: Gen[String] =
     Gen.listOf(Gen.frequency(3 -> Gen.const('\\'), 4 -> Gen.oneOf('l', 'r', 'n', 'N', 'a', ' ', '"', '\n'))).map(_.mkString)
 
+  /** Each stored value, also one that the DOT reader does not give: a backslash can be before a real line break, before
+    * a quote, or at the end.
+    */
+  private val genStored: Gen[String] =
+    Gen.listOf(Gen.frequency(3 -> Gen.const('\\'), 4 -> Gen.oneOf('l', 'n', 'a', ' ', '"', '\t', '\n', '\r'))).map(_.mkString)
+
   test("HTML-like markup is the same in the label and in the dialog, for each syntax"):
     val markup = "<table>\n  <tr><td>a\\nb \\\"c\\\"</td></tr>\n</table>"
     for syntax <- LabelSyntax.values do
@@ -78,3 +84,36 @@ class LabelSyntaxSpec extends ScalaCheckSuite:
     forAll(genTyped): t =>
       val rest = pair.replaceAllIn(label(t), "")
       assert(!rest.contains('\\') && !rest.contains('\n'), s"the label of ${pprint.apply(t)} is ${pprint.apply(label(t))}")
+
+  // ---- the text of a one-line box ----
+
+  test("a one-line box shows each line break as `\\n`, and each other escape as it is in the source"):
+    assertEquals(TextUtils.oneLineEscapes("a\nb\r\nc\rd"), """a\nb\nc\nd""")
+    for stored <- List("""a\nb\lc\r""", """\N \G""", """C:\\temp""", """a\\nb""", """say "a"""", "a\tb") do
+      assertEquals(TextUtils.oneLineEscapes(stored), stored)
+
+  test("a one-line box shows a backslash with nothing to escape as `\\\\`, and `\\\"` as a quote"):
+    assertEquals(TextUtils.oneLineEscapes("""a\"""), """a\\""")
+    assertEquals(TextUtils.oneLineEscapes("a\\\nb"), """a\\\nb""")
+    assertEquals(TextUtils.oneLineEscapes("""a\"b"""), """a"b""")
+
+  property("the text of a one-line box has no real line break"):
+    forAll(genStored): v =>
+      val shown = TextUtils.oneLineEscapes(v)
+      assert(!shown.exists(c => c == '\n' || c == '\r'), pprint.apply(shown).toString)
+
+  property("the text of a one-line box is its own stored form"):
+    forAll(genStored): v =>
+      val shown = TextUtils.oneLineEscapes(v)
+      assertEquals(TextUtils.storeEscapes(shown, keepsControls = true), shown)
+
+  // A box compares the stored form of its text with the text for the stored value. This law makes them equal.
+  property("a one-line box shows the stored form of a typed text with no change"):
+    forAll(genStored): t =>
+      val stored = TextUtils.storeEscapes(t, keepsControls = true)
+      assertEquals(TextUtils.oneLineEscapes(stored), stored)
+
+  // The law is not true for a backslash with nothing to escape, or for `\"`: the test above shows the repair. The DOT
+  // reader does not give such a value for a quoted string.
+  property("the text of a one-line box means the same as the value that the DOT reader gives"):
+    forAll(genLabelLines)(v => assertEquals(text(TextUtils.oneLineEscapes(v)), text(v)))

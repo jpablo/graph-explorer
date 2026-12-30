@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.widgets
 
 import org.jpablo.graphexplorer.Mods
-import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelSyntax, TextUtils}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputAttribute, RowOption}
@@ -441,16 +441,42 @@ def InputWithValue(
     case _: InputType.range  => Signal.fromValue("range")
     case _                   => Signal.fromValue(row.inputType.toString)
 
+  val binding: Modifier[Input] = row.inputType match
+    case InputType.text => oneLineText(row)
+    case _ =>
+      Seq(
+        value <-- valueSignal,
+        onInput.mapToValue.map(v => Single(AttrValue(v)))(_.throttle(50)) --> row.inputVar
+      )
+
   input(
     tpe <-- inputType,
     placeholder := row.placeholder,
-    value <-- valueSignal,
-    onInput.mapToValue.map(v => Single(AttrValue(if isHtml(v) then AttrEq(v, true) else v)))(_.throttle(50)) --> row.inputVar,
+    binding,
     if setFocus then onMountFocus else emptyMod,
     extra
   )
 
-def isHtml(s: String) = org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels.isHtml(s)
+/** Connects a one-line text box to the value of `row`. The box shows each escape as it is in the source, and a line
+  * break as `\n`. The HTML-like markup of a label stays as it is. The rule is the same for each format of the diagram.
+  *
+  * The box writes at each key. For the typed text `a\`, the stored value is `a\\`. The box then keeps the typed text,
+  * because that text already gives the stored value. Thus the person can continue with `a\l`. The box shows each other
+  * new value, also while it has the focus. When the focus leaves the box, the box shows the stored value.
+  */
+private def oneLineText(row: InputAttribute): Modifier[Input] =
+  // The DOT printer writes a value that is not a label, for example a URL, as a quoted string, also when it has tags.
+  def isMarkup(text: String) = HtmlLabels.isHtmlFor(row.attrId.value, text)
+  def stored(text: String): AttrValue =
+    if isMarkup(text) then AttrValue(AttrEq(text, true))
+    else AttrValue(TextUtils.storeEscapes(text, keepsControls = true))
+  val shown = row.combineDefaultString.map(v => if isMarkup(v) then v else TextUtils.oneLineEscapes(v))
+  inContext: box =>
+    Seq(
+      value <-- shown.map(text => if stored(box.ref.value).toString == text then box.ref.value else text),
+      value <-- box.events(onBlur).sample(shown),
+      onInput.mapToValue.map(text => Single(stored(text)))(_.throttle(50)) --> row.inputVar
+    )
 
 /** The text of the label of `row`, in more than one line. Each read and each write uses the current `syntax`. */
 def TextAreaWithValue(
