@@ -4121,6 +4121,53 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   viewer 1673/1673.
   With the entry "440" (`440-html-label-escapes`): corpus 390/398,
   graphvizJVM 1661/1661.
+- **2026-12-30 (470–472)** — **The writers print each number in the format of
+  C: an exponent in json0, two decimals in a pen width.**
+  - **470-small-value-exponent** (gv `9.9509e-05`, the port `0.000099509`),
+    **471-wide-exponent** (a drawing of 100112 points, gv `1.0011e+05`, the
+    port `100112`), **472-penwidth-two-decimals** (gv `2.67`, the port
+    `2.675`). The layout agreed in all three. Only the text of the numbers
+    differed.
+    This closes the format part of §0 item 34 (`%.5g` with an exponent).
+  - **The rule** of C `%.<p>g`: round to p digits first. Then print an exponent
+    if the exponent of the rounded value is less than −4, or is p or more.
+    `Output.cGeneral` has this rule for `g5` (`%.5g`) and `g6` (`%g`). `g6`
+    read the exponent before it rounded, so 999999.6 gave `1000000` and not
+    `1e+06`.
+  - **The callers of `g5`**, against the C source:
+    - json0 (`attach_attrs`, output.c): `%.5g`. `g5` is correct.
+    - The `bb` of dot_json (`gvLayout`, gvc.c:70): `%.0f`. It keeps all its
+      digits: `0 0 100112 186`. It uses `cFixed(_, 0)` now.
+    - The svg `stroke-width` (`svg_grstyle`, gvrender_core_svg.c:195):
+      `gvprintdouble`, thus two decimals. There is no attribute when the width
+      is less than 0.005 from 1. `Svg.strokeWidth` has this rule for the seven
+      places that used `g5`.
+  - **The readers**: `getNodePos`, `ArrowPositionParser`, `PlanarHints`,
+    `ClusterLabelRoom` and `markLabelCenters` parse with `toDouble`, so they
+    accept an exponent. `Json0ExponentSpec` (shared and viewer) tests all of
+    them but `PlanarHints`, also in JavaScript. A json0 value of 100000 or
+    more now has five digits, as in viz-js. `preciseNodePositions` takes the
+    center of a node from the svg, so a node keeps its two decimals.
+  - **Checks**: `g5` and `g6` agree with C `printf` for 200000 random values.
+    Of 400 random graphs with wide nodes and pen widths of three decimals, 397
+    agree with viz-js in dot_json, json0 and svg. No graph differs only in the
+    format of a number.
+  - **Open** (older gaps that this work found):
+    - The related case of item 34 stays: with polyline, gv prints
+      `3.5527e-15` for a zero that it rounds in its own frame. The port prints
+      `0`. The cause is the value, not the format.
+    - The svg separator lines of a record have no `stroke-width`. gv draws
+      them with the pen of the node.
+    - `rotate=90` (`landscape`): the svg and the `bb` of dot_json keep the
+      page upright. gv swaps the two sides.
+    - A coordinate of the port can have an error in its last bit. In a graph
+      with rankdir=LR and a root label, gv has a node at 307305. The port has
+      it at 307305.00000000006. 307305 is a tie for five digits, so gv prints
+      `3.073e+05` and the port prints `3.0731e+05`.
+    - The svg position of a `taillabel` next to a node of 3271 inches differs.
+      It is x = 286112.61 in gv and 286108.72 in the port.
+  Corpus 393/401. graphvizJVM 1679/1679, sharedJVM 1512/1512, viewer
+  1700/1700.
 - **2026-12-30 (459–469)** — **`samehead` and `sametail`: the port of a
   group reaches the merged edges** (§0, item 33). Each new file fails with
   the code before this change.
@@ -4199,55 +4246,6 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
       label="b\nb"]; {rank=same d c e a b} d -> c -> e -> a -> b; a -> c:ne`.
     - Adjacent nodes with a record shape: gv draws no arrow and gives an
       error. This does not change, and the table does not show that set.
-  Corpus 401/409. graphvizJVM 1694/1694, sharedJVM 1509/1509,
-  viewer 1696/1696.
-- **2026-12-30 (470–472)** — **The writers print each number in the format of
-  C: an exponent in json0, two decimals in a pen width.**
-  - **470-small-value-exponent** (gv `9.9509e-05`, the port `0.000099509`),
-    **471-wide-exponent** (a drawing of 100112 points, gv `1.0011e+05`, the
-    port `100112`), **472-penwidth-two-decimals** (gv `2.67`, the port
-    `2.675`). The layout agreed in all three. Only the text of the numbers
-    differed.
-    This closes the format part of §0 item 34 (`%.5g` with an exponent).
-  - **The rule** of C `%.<p>g`: round to p digits first. Then print an exponent
-    if the exponent of the rounded value is less than −4, or is p or more.
-    `Output.cGeneral` has this rule for `g5` (`%.5g`) and `g6` (`%g`). `g6`
-    read the exponent before it rounded, so 999999.6 gave `1000000` and not
-    `1e+06`.
-  - **The callers of `g5`**, against the C source:
-    - json0 (`attach_attrs`, output.c): `%.5g`. `g5` is correct.
-    - The `bb` of dot_json (`gvLayout`, gvc.c:70): `%.0f`. It keeps all its
-      digits: `0 0 100112 186`. It uses `cFixed(_, 0)` now.
-    - The svg `stroke-width` (`svg_grstyle`, gvrender_core_svg.c:195):
-      `gvprintdouble`, thus two decimals. There is no attribute when the width
-      is less than 0.005 from 1. `Svg.strokeWidth` has this rule for the seven
-      places that used `g5`.
-  - **The readers**: `getNodePos`, `ArrowPositionParser`, `PlanarHints`,
-    `ClusterLabelRoom` and `markLabelCenters` parse with `toDouble`, so they
-    accept an exponent. `Json0ExponentSpec` (shared and viewer) tests all of
-    them but `PlanarHints`, also in JavaScript. A json0 value of 100000 or
-    more now has five digits, as in viz-js. `preciseNodePositions` takes the
-    center of a node from the svg, so a node keeps its two decimals.
-  - **Checks**: `g5` and `g6` agree with C `printf` for 200000 random values.
-    Of 400 random graphs with wide nodes and pen widths of three decimals, 397
-    agree with viz-js in dot_json, json0 and svg. No graph differs only in the
-    format of a number.
-  - **Open** (older gaps that this work found):
-    - The related case of item 34 stays: with polyline, gv prints
-      `3.5527e-15` for a zero that it rounds in its own frame. The port prints
-      `0`. The cause is the value, not the format.
-    - The svg separator lines of a record have no `stroke-width`. gv draws
-      them with the pen of the node.
-    - `rotate=90` (`landscape`): the svg and the `bb` of dot_json keep the
-      page upright. gv swaps the two sides.
-    - A coordinate of the port can have an error in its last bit. In a graph
-      with rankdir=LR and a root label, gv has a node at 307305. The port has
-      it at 307305.00000000006. 307305 is a tie for five digits, so gv prints
-      `3.073e+05` and the port prints `3.0731e+05`.
-    - The svg position of a `taillabel` next to a node of 3271 inches differs.
-      It is x = 286112.61 in gv and 286108.72 in the port.
-  Corpus 393/401. graphvizJVM 1679/1679, sharedJVM 1512/1512, viewer
-  1700/1700.
-  With the entry "459–469": corpus 404/412, graphvizJVM 1712/1712,
-  sharedJVM 1512/1512, viewer 1700/1700.
+  Corpus 404/412. graphvizJVM 1712/1712, sharedJVM 1512/1512,
+  viewer 1700/1700.
 - _(append dated entries as milestones land)_
