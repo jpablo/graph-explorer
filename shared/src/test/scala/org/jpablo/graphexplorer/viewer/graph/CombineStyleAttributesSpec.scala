@@ -143,8 +143,8 @@ class CombineStyleAttributesSpec extends FunSuite:
 
     val resultNode = result.nodes(nodeId)
 
-    // When all values are defaults, the combined style should be empty (reset)
-    val expectedAttributes = Attributes(Map(Style.attrId -> AttrValue("")))
+    // When all values are defaults, the combined style is the default border, which also replaces a default style
+    val expectedAttributes = Attributes(Map(Style.attrId -> AttrValue("solid")))
 
     assertEquals(resultNode.attributes, expectedAttributes)
   }

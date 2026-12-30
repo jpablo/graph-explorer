@@ -46,7 +46,9 @@ Internal attribute names used in code:
 - We simulate inheritance at export by merging defaults and locals:
   - Element explicit `FillStyle=false` overrides default `FillStyle=true`.
   - If element does not specify `FillStyle`, and default has `FillStyle=true`, element is considered filled.
-  - For `BorderStyle` and `CornerStyle`, only non‑default values are included in the combined `style` string. Defaults (`solid`, `normal`) are omitted to keep DOT concise.
+  - For `BorderStyle` and `CornerStyle`, the combined `style` string of an element has only the values that are not the default. The export omits the defaults (`solid`, `normal`) to keep the DOT text short.
+  - A node or an arrow can have style sub‑attributes and an empty combined `style` string. Then the export writes `style="solid"`.
+  - An element with a `kind` also gets `solid` when its style sub‑attributes give no other value.
 
 Key point about Graphviz behavior:
 - Graphviz only paints a fill if `filled` appears in the element’s effective `style` list. A `fillcolor` alone (default or local) has no effect without `filled`.
@@ -86,12 +88,13 @@ digraph "G" {
   node [ fillcolor="#ffc9c9", style="filled" ];
   "a" [ label="" ];                 // inherits filled
   "b" [ label="b" ];                 // inherits filled
-  "c" [ label="c", style="" ];      // explicitly resets → NOT filled
+  "c" [ label="c", style="solid" ]; // explicitly resets → NOT filled
 }
 ```
 
 Notes:
-- Omitting a `style` on the element would still inherit the default `style="filled"`. To avoid fill, the element must provide a replacing style (e.g., `style=""` to reset, or `style="solid"`).
+- Omitting a `style` on the element would still inherit the default `style="filled"`. To avoid fill, the element must provide a style that replaces it. In DOT, `style=""` and `style="solid"` both do this, and they give the same drawing.
+- The export writes `style="solid"`, and not `style=""`. The structure JSON of Graphviz has no empty `style`, so the next import of `style=""` gives an element with no style. The next export then has a different text.
 - If `c` mistakenly still carries a non‑`none` `fillcolor` with `FillStyle=false`, combine asserts to surface the inconsistency.
 
 Equivalent initial DOT source for this scenario (if authored directly):
@@ -121,7 +124,7 @@ Order within `style` is deterministic from our combiner (`filled`, `bold`, `corn
 **UI Guidance**
 - Minimal flow (recommended): the UI may send only `FillColor` updates; the core normalizes `FillStyle`.
   - Pick a color → set `FillColor="#rrggbb"` (or named). Core sets `FillStyle=true`.
-  - Pick Transparent/None → set `FillColor="none"`. Core sets `FillStyle=false` and export emits `style=""` on that element to avoid inheriting default `filled`.
+  - Pick Transparent/None → set `FillColor="none"`. Core sets `FillStyle=false`. The export writes a `style` with no `filled` on that element, so the element does not get the default `filled`. When no other style value applies, the export writes `style="solid"`.
 - If the UI exposes a separate “Filled” toggle:
   - Turning OFF must also set `FillColor="none"` to keep the invariant. If an element has `FillColor != none` with `FillStyle=false`, combine asserts.
   - Turning ON without choosing a color leaves `FillColor` unchanged (core does not synthesize a color). The element will be filled using its current `FillColor` if any, otherwise it inherits/defaults.

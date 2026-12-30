@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph
 
+import org.jpablo.graphexplorer.graphviz.html.Entities
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{
   Area,
@@ -257,6 +258,13 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
   def appendExtras(add: (AttributeId, Option[String]) => Unit, extras: Map[String, String]): Unit =
     extras.toVector.sortBy(_._1).foreach((k, v) => add(AttributeId(k), Some(v)))
 
+  // The structure JSON of a graph with `charset=latin1` has the decoded text: Graphviz decodes each name and each value
+  // (`stoj` in gvrender_core_json.c). Thus this `charset` is not true for the ViewerGraph. When the graph kept it, the
+  // next reader of the printed text decoded the text again. A subgraph inherits the value, so it is not kept there.
+  val decodedFromLatin1 = Entities.isLatin1(simpleGraph.extraAttrs.get("charset"))
+  def withoutDecodedCharset(extras: Map[String, String]): Map[String, String] =
+    if decodedFromLatin1 && Entities.isLatin1(extras.get("charset")) then extras - "charset" else extras
+
   // Attribute converters for case classes
   def toAttributesFromNode(node: SimpleGraphNode, exclude: Set[AttributeId]): Attributes =
     val attrs = mutable.ListBuffer[(AttributeId, AttrValue)]()
@@ -336,7 +344,7 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
     add(Rank.attrId, cluster.rank)
     // Not copied: `nodes`, `edges` and `subgraphs` give the memberships, and `bb` is a layout result that the free
     // layout reads from the layout JSON (ClusterLabelRoom). TypedFieldsKeptSpec names each exclusion.
-    appendExtras(add, cluster.extraAttrs)
+    appendExtras(add, withoutDecodedCharset(cluster.extraAttrs))
 
     Attributes.fromOrdered(attrs)
 
@@ -392,7 +400,7 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
     add(Tooltip.attrId, simpleGraph.tooltip)
     add(AttributeId("truecolor"), simpleGraph.truecolor)
     add(URL.attrId, simpleGraph.URL)
-    appendExtras(add, simpleGraph.extraAttrs)
+    appendExtras(add, withoutDecodedCharset(simpleGraph.extraAttrs))
 
     Attributes.fromOrdered(attrs)
 
