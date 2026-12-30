@@ -1,5 +1,7 @@
 package org.jpablo.graphexplorer.viewer.formats.dot
 
+import scala.util.matching.Regex
+
 object TextUtils:
   def escape(userText: String): String =
     userText
@@ -26,3 +28,13 @@ object TextUtils:
         sb.append(c)
         i += 1
     sb.toString
+
+  private val EscapePair = """\\.""".r
+
+  /** The node label `label` with `name` in place of each escape `\N`, as Graphviz reads it.
+    *
+    * The scan goes from left to right and reads each escape as one pair. Thus `\\N` stays as it is: it is the text
+    * `\N`. Each other escape also stays, and so does a backslash at the end.
+    */
+  def withNodeName(label: String, name: String): String =
+    EscapePair.replaceAllIn(label, m => Regex.quoteReplacement(if m.matched == "\\N" then name else m.matched))

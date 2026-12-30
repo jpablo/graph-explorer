@@ -1,8 +1,10 @@
 package org.jpablo.graphexplorer.viewer.models
 
 import com.softwaremill.quicklens.*
-import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, ClusterLabelLoc, HeadPort, Id, Label, LabelJust, TailPort}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidStateTypeAttr
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabelOps, HtmlLabels, RecordTree, TextUtils}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, ClusterLabelLoc, HeadPort, Id, Label, LabelJust, Shape, TailPort}
 import org.jpablo.graphexplorer.viewer.models.Arrow.{sequenceSeparator, titleIdSeparator}
 import org.jpablo.graphexplorer.viewer.models.ViewerElement.idAttributeKey
 import upickle.default.*
@@ -52,6 +54,49 @@ case class ViewerNode private (
   def shownText(defaults: Attributes): String =
     val raw = shownLabel(defaults).toString
     if raw.isEmpty then id.value else raw.replace("\\N", id.value)
+
+  /** True for the shapes `record` and `Mrecord`: the label is record syntax. */
+  def isRecord: Boolean =
+    attributes.get(Shape).map(_.toString).exists(shape => shape == "record" || shape == "Mrecord")
+
+  /** The label that the canvas draws, in the stored form. The Edit Label dialog shows it.
+    *
+    * `defaults` are the `node [...]` attributes of the graph. The label is the own label, else the default label, else
+    * `\N`. Each `\N` becomes the name of the node ([[TextUtils.withNodeName]]). A plain label gets the raw name,
+    * because Graphviz reads the escapes of the name. An HTML-like label gets the name with character entities. The label
+    * of a record is record syntax, so it gets the name with the escapes of that syntax.
+    *
+    * [[shownLabel]] and [[shownText]] are the rule of Combine, and they differ from this one:
+    *   - Here, an empty label is a label: the canvas draws no text for it. For Combine, it counts as no label.
+    *   - Here, `\\N` stays, and an HTML-like label is possible.
+    *
+    * A Mermaid state with a kind (start, end, fork, join, choice) shows no name. With no own label, its label is empty.
+    * The shape `point` draws no text, but this function does not read the shape, and gives the label of the node.
+    */
+  def drawnLabel(defaults: Attributes): AttrValue =
+    def withName(text: String, html: Boolean) =
+      val name =
+        if html then HtmlLabelOps.escText(id.value)
+        else if isRecord then RecordTree.storedText(id.value)
+        else id.value
+      TextUtils.withNodeName(text, name)
+    val label = attributes.get(Label).getOrElse:
+      if attributes.contains(MermaidStateTypeAttr) then AttrValue.empty
+      else defaults.get(Label).getOrElse(AttrValue("\\N"))
+    label.value match
+      case s: String  => AttrValue(withName(s, HtmlLabels.isHtml(s)))
+      case eq: AttrEq => AttrValue(eq.copy(value = withName(eq.value, eq.html || HtmlLabels.isHtml(eq.value))))
+
+  /** The label of a record node, in record syntax. The operations on record cells read it.
+    *
+    * `defaults` are the `node [...]` attributes of the graph. The label is the own label, also when it is empty, else
+    * the default label. A record with neither shows its name in one cell, so `|`, `<` and `{` of the name get escapes.
+    *
+    * In contrast to [[drawnLabel]], an explicit `\N` stays, because the cell text shows it ([[RecordTree.displayText]]).
+    * A missing label gives the name and not `\N`, because Mermaid does not know `\N`.
+    */
+  def recordLabel(defaults: Attributes): String =
+    attributes.get(Label).orElse(defaults.get(Label)).fold(RecordTree.storedText(id.value))(_.toString)
 
 object ViewerNode:
 
