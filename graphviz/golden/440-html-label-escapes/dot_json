@@ -1,0 +1,84 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 347 317",
+  "label": "root <B>\\G<\/B> \\N \\\\G",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_x",
+      "label": "<I>\\G<\/I> one",
+      "_gvid": 0,
+      "nodes": [
+        1,2
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "host",
+      "label": "<B>\\N<\/B>"
+    },
+    {
+      "_gvid": 2,
+      "name": "a&b",
+      "label": "\\N<BR\/>\\\\N \\\\\\N \\n"
+    },
+    {
+      "_gvid": 3,
+      "name": "<init>",
+      "label": "\\N of \\G",
+      "xlabel": "<B>\\N<\/B> x"
+    },
+    {
+      "_gvid": 4,
+      "name": "a\\nb",
+      "label": "&#92;N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 5,
+      "name": "tablenode",
+      "label": "<TABLE><TR><TD PORT=\"p\">\\N<\/TD><TD PORT=\"q\"><I>\\N<\/I><\/TD><\/TR><TR><TD COLSPAN=\"2\"><TABLE><TR><TD PORT=\"r\">in \\N<\/TD><TD PORT=\"s\">s<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 6,
+      "name": "recordnode",
+      "label": "<B>\\N<\/B>|x \\G",
+      "shape": "record"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 5,
+      "headport": "q",
+      "label": "\\G \\N \\\\"
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 5,
+      "headport": "s:s",
+      "label": ""
+    },
+    {
+      "_gvid": 3,
+      "tail": 5,
+      "head": 6,
+      "headlabel": "<B>\\G<\/B>h",
+      "label": "",
+      "taillabel": "\\\\t",
+      "tailport": "r"
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 4,
+      "label": "",
+      "xlabel": "\\G x"
+    }
+  ]
+}

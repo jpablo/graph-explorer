@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.graphviz.layout
 
 import org.jpablo.graphexplorer.graphviz.metrics.FontMetrics
-import org.jpablo.graphexplorer.graphviz.html.{HtmlLayout, HtmlParser}
+import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlLayout, HtmlParser}
 import org.jpablo.graphexplorer.graphviz.model.{RGraph, RNode}
 import org.jpablo.graphexplorer.graphviz.units.Length
 import org.jpablo.graphexplorer.graphviz.units.Length.{In, Pt}
@@ -150,11 +150,12 @@ object NodeSize:
       else base.copy(peripheries = peripheries, orientation = orientation, regular = regular)
     }
 
-  /** The context of a plain label: the text for `\N` and `\G`
-    * (strdup_and_subst_obj0, labels.c) and the charset (findCharset).
+  /** The context of a label: the text for `\N` and `\G`
+    * (strdup_and_subst_obj0, labels.c) and the charset (findCharset). The
+    * port does not use the charset for an HTML-like label.
     * @param node      the name of the node for `\N`. None for the label of
-    *                  an edge or a graph: then gv keeps `\N`, and
-    *                  make_simple_label shows `N`.
+    *                  an edge or a graph: then gv keeps `\N`. In a plain
+    *                  label, make_simple_label then shows `N`.
     * @param graphName the text for `\G`: the name of the root graph, or of
     *                  the cluster for a cluster label.
     * @param latin1    true for `charset=latin1`: then make_label calls
@@ -166,11 +167,12 @@ object NodeSize:
     def of(g: RGraph, node: Option[String] = None): LabelCtx =
       LabelCtx(node, g.name.getOrElse(""), org.jpablo.graphexplorer.graphviz.html.Entities.isLatin1(g.rootAttrs.get("charset")))
 
-  /** strdup_and_subst_obj0 (labels.c) with `escBackslash = 0`: `\N` and
-    * `\G` become their names. Each other escape stays, with its backslash,
-    * for make_simple_label. The port does not expand `\E`, `\T`, `\H` and
-    * `\L`: they stay, and make_simple_label shows `E`, `T`, `H` and `L`. */
-  private def substObj0(raw: String, ctx: LabelCtx): String =
+  /** strdup_and_subst_obj0 (labels.c): `\N` and `\G` become their names.
+    * With `escBackslash`, `\\` becomes `\`. Each other escape stays, with its
+    * backslash. The port does not expand `\E`, `\T`, `\H` and `\L`: they
+    * stay too. In a plain label, make_simple_label then shows `E`, `T`, `H`
+    * and `L`. */
+  private def substObj0(raw: String, ctx: LabelCtx, escBackslash: Boolean): String =
     if raw.indexOf('\\') < 0 then return raw
     val sb = new StringBuilder
     var i  = 0
@@ -180,6 +182,7 @@ object NodeSize:
         raw.charAt(i + 1) match
           case 'N' if ctx.node.isDefined => sb.append(ctx.node.get)
           case 'G'                       => sb.append(ctx.graphName)
+          case '\\' if escBackslash      => sb.append('\\')
           case other                     => sb.append('\\').append(other)
         i += 2
       else
@@ -195,8 +198,21 @@ object NodeSize:
     * outputs write the RAW attribute, not this text. */
   def plainLabelText(raw: String, ctx: LabelCtx): String =
     import org.jpablo.graphexplorer.graphviz.html.Entities
-    val t = substObj0(raw, ctx)
+    val t = substObj0(raw, ctx, escBackslash = false)
     if ctx.latin1 then Entities.latin1ToUTF8(t) else Entities.htmlEntityUTF8(t)
+
+  /** The parsed content of an HTML-like label (make_html_label), or None when
+    * the markup does not parse. size_html_txt (htmltable.c) sends the text of
+    * each run through strdup_and_subst_obj (`escBackslash = 1`), after the
+    * parse. Thus a name with `<` or `&` is literal text, and an entity can
+    * make an escape (`&#92;N`). The port does not expand `\E`, `\T`, `\H` and
+    * `\L`: they stay, with the backslash.
+    *
+    * The layout and the output read each HTML-like label only with this
+    * function. Thus the size, the ports and the drawing of a label use the
+    * same text. The json outputs write the RAW attribute, not this text. */
+  def htmlLabel(raw: String, ctx: LabelCtx): Option[HtmlLabel] =
+    HtmlParser.parse(raw).map(_.mapText(substObj0(_, ctx, escBackslash = true)))
 
   /** The lines of a plain label, without the justification. */
   private def labelLines(raw: String, ctx: LabelCtx): List[String] =
@@ -288,7 +304,7 @@ object NodeSize:
       : (Double, Double) =
     def plain = (labelWidthPt(raw, fontSizePt, fontName, ctx),
                  labelHeightPt(raw, fontSizePt, ctx))
-    if html then HtmlParser.parse(raw).map(HtmlLayout.size(_, fontSizePt, fontName, imgs)).getOrElse(plain)
+    if html then htmlLabel(raw, ctx).map(HtmlLayout.size(_, fontSizePt, fontName, imgs)).getOrElse(plain)
     else plain
 
   /** @return the node bounding box in inches, or `None` for shapes not yet
@@ -355,7 +371,7 @@ object NodeSize:
     // sizes byte-identically to the equivalent quoted label. A markup that
     // fails to parse falls back to the raw string (gv reverts to simple label).
     if n.attrs.isHtml("label") then
-      HtmlParser.parse(rawLabel).foreach { lbl =>
+      htmlLabel(rawLabel, LabelCtx.of(g, Some(n.id))).foreach { lbl =>
         val (w, h) = HtmlLayout.size(lbl, fontSize, fontName, g.images)
         dimenX = w; dimenY = h
       }

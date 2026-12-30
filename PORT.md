@@ -768,6 +768,9 @@ enforce the deferral halves of it):
       put(K, V, W)\l }"]` gives x=8 in gv and x=25.31 in the port.
   26. **`\E`, `\T`, `\H` and `\L`** (strdup_and_subst_obj0). The port
       expands only `\N` and `\G`. The other escapes show their letter.
+      In an HTML-like label (440) they stay with their backslash: the port
+      shows `\E` for `label=<\E>`, and gv shows `a->b` for an edge and an
+      empty text for a node, a graph or a cluster.
   The work on 414 and the call graph example (2026-12-01) found two more
   gaps:
   27. ~~**Parallel fast edges in the cluster passes.**~~ CLOSED (416): see
@@ -815,9 +818,14 @@ enforce the deferral halves of it):
       subgraph cluster_9 { k10n1 } r0 r0 -> k4n0; k10n1 -> k4n0; k5n0 ->
       r0; k5n1 -> k4n0 }`: the flat edge `r0 -> k4n0` ends at x = 178.62
       in gv and 178.63 in the port. Not chased.
+  The work on the escapes of HTML-like labels (2026-12-29, 440) found one
+  more gap:
+  32. **`\G` in a graph with no name.** gv shows `%1` (`agnameof`), in a
+      plain label and in an HTML-like label. The port uses an empty text
+      (`LabelCtx.of`). Example: `digraph { a [label="x\G"] }`.
   The work on flat arrows with ports (2026-12-29, 449–458) found two more
   gaps:
-  32. **`samehead` and `sametail` with merged edges.** `sameport`
+  33. **`samehead` and `sametail` with merged edges.** `sameport`
       (sameport.c:160) follows `ED_to_virt`, so the main edge also gets the
       port, although it does not have the attribute. The port gives it only
       to the edges with the attribute. Example: `{rank=same a b c d} a -> b
@@ -826,7 +834,7 @@ enforce the deferral halves of it):
       svg title of such an edge has no port at the common end in gv
       (`c:n->b`), and the port keeps it (`c:n->b:n`). Of 199 random graphs
       with compass ports and these attributes, 39 differ.
-  33. **`%.5g` with an exponent.** C prints an exponent when the value is
+  34. **`%.5g` with an exponent.** C prints an exponent when the value is
       less than 0.0001, or when it is 100000 or more. `Output.g5` never
       prints one: `9.9509e-05` in gv is `0.000099509` in the port. A route
       that touches the bottom of the drawing can have such a value. A related
@@ -1067,7 +1075,7 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
 | Edge chains `a -> b -> c` | ✅ | DotParserSpec | undirected `--` chains too |
 | Quoted / HTML `<...>` / concatenated `+` strings | ✅ | DotParserSpec | `\"`/line-continuation resolved; HTML kept verbatim |
 | Comments `//`, `/* */`, `#` lines | ✅ | DotParserSpec | custom fastparse Whitespace |
-| Escape sequences in labels (`\n \l \r \N \G \E`) | 🟡 | NodeSize | `\n \l \r \N \G \\` interpreted for sizing; `\E \T \H` (edge ctx) = later |
+| Escape sequences in labels (`\n \l \r \N \G \E`) | 🟡 | NodeSize + HtmlLabelEscapeSpec | `\n \l \r \N \G \\` interpreted for sizing; `\E \T \H` (edge ctx) = later |
 
 ### 5.2 Layout pipeline
 | Stage | Status | Test | Notes |
@@ -3956,6 +3964,32 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     merged chain, the `ports_eq` of `map_path`, and `splines=line` over more
     than one rank) are CLOSED. See the entry "440–448".
   Corpus 370/378. graphvizJVM 1587/1587, sharedJVM 1491/1491.
+- **2026-12-29 (440)** — **`\N`, `\G` and `\\` in an HTML-like label.**
+  - **440-html-label-escapes**: a node, a table, a nested table, a record,
+    an xlabel, an arrow with its end labels, a cluster and the root graph,
+    each with an HTML-like label that has escapes. The port drew the text
+    `\N` and gave the node the size of that text.
+  - **Cause**: `make_label` (labels.c) does not expand the escapes of an
+    HTML-like label. `size_html_txt` (htmltable.c:991) does it: after the
+    parse, it sends the text of each run through `strdup_and_subst_obj`
+    (`escBackslash = 1`). The port parsed the markup and used the raw text.
+  - **Consequences of the order**: a name with `<` or `&` is literal text.
+    The scan does not read the escapes of the name. `\\N` is the text `\N`.
+    An entity can make an escape (`&#92;N`). `\n` stays the text `\n`.
+  - **Fix**: `NodeSize.htmlLabel(raw, ctx)` parses the markup and expands
+    the escapes of each run (`HtmlLabel.mapText`). It is the only function
+    that `layout/` and `output/` use to read an HTML-like label, thus the
+    size, the cell ports and the drawing see the same text. The json
+    writers keep the raw attribute. `HtmlParser.parse` keeps the raw text
+    for the label editor. The svg writer draws no `<text>` for a run that
+    becomes empty (`gvrender_textspan`), for example `\N` of the node `""`.
+  - **Checks**: `HtmlLabelEscapeSpec` has 13 cases with viz-js values, and
+    a property: `\N` gives the same svg as the name, written as literal
+    text. Mutations: a wrong context for the two cell port functions, the
+    arrow label or the cluster label makes a test fail, and also a drawing
+    without the check for an empty run.
+  - **Open**: item 26 (`\E`, `\T`, `\H`, `\L`) and item 32 (`\G` in a graph
+    with no name).
 - **2026-12-29 (440–448)** — **Merged arrows: the width of the chain, the
   ports, the weights, and `splines=line`.** Each new file failed before its
   correction.
@@ -4077,10 +4111,10 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
 
     In all sets together, 12,968 arrows have no label and pass a node, and
     12,961 of them agree (4,250 before). The other seven have the causes of
-    §0, items 32 and 33. The other graphs that differ have a regular arrow or
+    §0, items 33 and 34. The other graphs that differ have a regular arrow or
     an adjacent arrow that differs.
   - **Open**:
-    - §0, items 32 and 33.
+    - §0, items 33 and 34.
     - Labels. Of 198 random graphs with compass ports and labels, 27 differ
       (128 before). Most of them have a labelled flat arrow with a port
       between adjacent nodes.
@@ -4092,4 +4126,6 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
       c -> a:ne; b:se -> c:n; c:ne -> d:n` (`c -> a:ne` has another route).
   Corpus 389/397. graphvizJVM 1644/1644, sharedJVM 1491/1491,
   viewer 1673/1673.
+  With the entry "440" (`440-html-label-escapes`): corpus 390/398,
+  graphvizJVM 1661/1661.
 - _(append dated entries as milestones land)_

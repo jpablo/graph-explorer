@@ -16,6 +16,16 @@ enum HtmlLabel derives CanEqual:
     * table ([[ImageDim]], mirroring viz-js's `images` render option). */
   case Image(src: String, scale: Option[String])
 
+  /** This label with `f` applied to the text of each run, also in the cells
+    * of a table and in a nested table. The markup, the fonts and the
+    * attributes do not change. */
+  def mapText(f: String => String): HtmlLabel = this match
+    case Text(block) =>
+      Text(HtmlText(block.spans.map(s => s.copy(items = s.items.map(it => it.copy(str = f(it.str)))))))
+    case Table(tbl)  =>
+      Table(tbl.copy(rows = tbl.rows.map(_.map(c => c.copy(content = c.content.mapText(f))))))
+    case img: Image  => img
+
 /** Natural size (points) of a referenced image, keyed by `src` in an
   * [[HtmlImages]] map. Mirrors the dimensions viz-js's `images` option supplies:
   * graphviz can't read the file, so the caller states the size. The *drawn* box

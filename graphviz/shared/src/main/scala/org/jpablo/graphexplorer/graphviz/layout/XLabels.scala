@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.graphviz.layout
 
-import org.jpablo.graphexplorer.graphviz.html.{HtmlLayout, HtmlParser}
+import org.jpablo.graphexplorer.graphviz.html.HtmlLayout
 import org.jpablo.graphexplorer.graphviz.model.{REdge, RGraph}
 import scala.collection.mutable
 
@@ -619,7 +619,7 @@ object XLabels:
     def plain = (NodeSize.labelWidthPt(raw, fs, fn, ctx),
                  NodeSize.labelHeightPt(raw, fs, ctx))
     if isHtml then
-      HtmlParser.parse(raw).map(h => HtmlLayout.size(h, fs, fn, g.images)).getOrElse(plain)
+      NodeSize.htmlLabel(raw, ctx).map(h => HtmlLayout.size(h, fs, fn, g.images)).getOrElse(plain)
     else plain
 
   private def xlabelOf(attrs: org.jpablo.graphexplorer.graphviz.model.Attrs): Option[String] =

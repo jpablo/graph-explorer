@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.graphviz.layout
 
 import org.jpablo.graphexplorer.graphviz.model.{RGraph, REdge}
 import org.jpablo.graphexplorer.graphviz.units.Length.Pt
-import org.jpablo.graphexplorer.graphviz.html.{HtmlParser, HtmlLabel, HtmlTableLayout}
+import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlTableLayout}
 import scala.collection.mutable
 
 /** Phase 4 of the `dot` pipeline: edge spline routing — full box-fit port.
@@ -896,7 +896,8 @@ object Spline:
         for
           node <- byId.get(id) if node.attrs.isHtml("label")
           nm   <- name
-          tbl  <- HtmlParser.parse(node.attrs.getOrElse("label", "")).collect { case HtmlLabel.Table(t) => t }
+          tbl  <- NodeSize.htmlLabel(node.attrs.getOrElse("label", ""), NodeSize.LabelCtx.of(g, Some(id)))
+                    .collect { case HtmlLabel.Table(t) => t }
           box  <- HtmlTableLayout.cellPortBox(tbl, nm, 14.0, "Times")
         yield box
       cell.flatMap { box =>

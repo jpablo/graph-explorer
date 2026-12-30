@@ -1,0 +1,59 @@
+digraph G {
+	graph [bb="0,0,347.17,316.83",
+		label=<root <B>\G</B> \N \\G>,
+		lheight=0.23,
+		lp="173.59,12.4",
+		lwidth=1.00
+	];
+	node [label="\N"];
+	subgraph cluster_x {
+		graph [bb="30.519,209.2,228.52,308.83",
+			label=<<I>\G</I> one>,
+			lheight=0.23,
+			lp="129.52,296.43",
+			lwidth=1.04
+		];
+		host	[height=0.5,
+			label=<<B>\N</B>>,
+			pos="66.519,246.62",
+			width=0.7836];
+		"a&b"	[height=0.8171,
+			label=<\N<BR/>\\N \\\N \n>,
+			pos="166.52,246.62",
+			width=1.4905];
+	}
+	tablenode	[height=0.91111,
+		label=<<TABLE><TR><TD PORT="p">\N</TD><TD PORT="q"><I>\N</I></TD></TR><TR><TD COLSPAN="2"><TABLE><TR><TD PORT="r">in \N</TD><TD PORT="s">s</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="72.519,131.6",
+		shape=plain,
+		width=1.8004];
+	host -> tablenode:q	[label=<\G \N \\>,
+		lp="110.02,190.8",
+		pos="e,103.73,162.4 72.821,228.74 77.781,215.86 85.078,197.78 92.519,182.4 94.738,177.81 97.54,175.36 99.788,172.78"];
+	"a&b" -> tablenode:s:s	[pos="e,116.77,106.8 169.66,216.83 171.38,184.86 168.43,134.28 137.33,107.8 134.61,105.48 130.88,103.43 127.34,102.33"];
+	"<init>"	[height=0.5,
+		label=<\N of \G>,
+		pos="292.52,246.62",
+		width=1.5181,
+		xlabel=<<B>\N</B> x>,
+		xlp="261.21,273.02"];
+	"a\nb"	[height=0.5,
+		label=<&#92;N>,
+		pos="292.52,131.6",
+		shape=box,
+		width=0.75];
+	"<init>" -> "a\nb"	[pos="e,292.52,149.93 292.52,228.45 292.52,210.61 292.52,182.39 292.52,161.17",
+		xlabel=<\G x>,
+		xlp="282.21,197.17"];
+	recordnode	[height=0.51389,
+		label=<<B>\N</B>|x \G>,
+		pos="60.519,43.3",
+		rects="0,25.3,84.428,61.3 84.428,25.3,121.04,61.3",
+		shape=record,
+		width=1.6811];
+	tablenode:r -> recordnode	[head_lp="51.334,69.943",
+		headlabel=<<B>\G</B>h>,
+		pos="e,60.279,61.543 59.953,106.8 59.953,95.684 60.043,83.455 60.152,72.785",
+		tail_lp="56.063,98.4",
+		taillabel=<\\t>];
+}
