@@ -734,7 +734,8 @@ object DesktopLibrary:
       extractor:  Option[String],
       locked:     Boolean,
       tags:       List[String],
-      notes:      String
+      notes:      String,
+      openStacks: Set[String]
   ) derives CanEqual
 
   private object Owned:
@@ -747,7 +748,8 @@ object DesktopLibrary:
         m.extractor,
         m.locked,
         m.tags,
-        m.notes
+        m.notes,
+        m.openStacks
       )
     val none: Owned = of(DiagramMetadata.empty)
 
@@ -757,7 +759,7 @@ object DesktopLibrary:
     * Only the fields that the viewer owns change. A field that has the same
     * value in `before` and in `viewer` keeps the value of `base`. A different
     * writer can have changed that field after the viewer read it. For the
-    * hidden elements and the collapsed groups, the merge is for each element:
+    * hidden elements, the collapsed groups and the open stacks, the merge is for each element:
     * the elements that the viewer added go in, the elements that the viewer
     * removed go out, and the other elements of `base` stay. The tags merge in
     * the same way, and they keep the order of `base`. A tag that the viewer
@@ -782,7 +784,8 @@ object DesktopLibrary:
       extractor = field(base.extractor, before.extractor, viewer.extractor),
       locked = field(base.locked, before.locked, viewer.locked),
       tags = list(base.tags, before.tags, viewer.tags),
-      notes = field(base.notes, before.notes, viewer.notes)
+      notes = field(base.notes, before.notes, viewer.notes),
+      openStacks = set(base.openStacks, before.openStacks, viewer.openStacks)
     )
 
   private[library] def messageOf(error: Throwable): String = error match

@@ -101,13 +101,16 @@ object RoundedBorder:
         Option.when(s > 1e-9 && k >= -1e-9 && k <= 1 + 1e-9)(s)
     .minOption
 
+  /** An end at most this far from the outline, in points, is on the outline. The SVG has two decimals. */
+  private val OnOutline = 0.02
+
   /** The move of the arrow end `tip` toward the outline `line`, along the direction `toward` (into the node), so that
     * the end stops `gap` before the outline. The tail of an arrow has no gap. An arrowhead has the gap of Graphviz:
     * the reach of its stroke past the drawn tip (see [[miterReach]]).
     *
-    * None when the end does not need a move: the end is inside the outline, or it is at most `tolerance` farther than
-    * `gap` from it. None also when the ray does not meet the outline within `maxMove`. Thus an end never moves into
-    * the node, and an end at an other node does not move.
+    * None when the end does not need a move: the end is inside the outline or on it, or it is at most `tolerance`
+    * farther than `gap` from it. None also when the ray does not meet the outline within `maxMove`. Thus an end never
+    * moves into the node, and an end at an other node does not move.
     */
   def endMove(
       line:      Vector[Vec],
@@ -118,7 +121,8 @@ object RoundedBorder:
       maxMove:   Double = 3 * CornerOffset
   ): Option[Vec] =
     toward.unit.flatMap: u =>
-      if line.size < 3 || contains(line, tip) then None
+      // The ray from an end on the outline meets the opposite side, or it goes along the side of the end.
+      if line.size < 3 || contains(line, tip) || distance(line, tip) <= OnOutline then None
       else hit(line, tip, u).filter(_ <= maxMove).map(_ - gap).filter(_ > tolerance).map(s => u * s)
 
   /** The miter limit of SVG and of Graphviz (`stroke_miterlimit` in lib/common/arrows.c). */

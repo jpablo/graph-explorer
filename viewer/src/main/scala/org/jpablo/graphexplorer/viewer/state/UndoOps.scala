@@ -4,14 +4,14 @@ import com.raquo.airstream.core.{Signal, Transaction}
 import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.airstream.state.{StrictSignal, Var}
 import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
-import org.jpablo.graphexplorer.viewer.models.{ElementIds, GroupId}
+import org.jpablo.graphexplorer.viewer.models.{ElementIds, GroupId, NodeId}
 import org.scalajs.dom
 
 import scala.scalajs.js
 
 /** Undo and redo of one view of a diagram.
   *
-  * A step holds the source text, the hidden elements, the folded groups and the layout (the stored positions of the
+  * A step holds the source text, the hidden elements, the folded groups, the open stacks and the layout (the stored positions of the
   * nodes, ADR 0004), before and after a change, and the selection. The history watches these values, and does not wait for each writer to report a change. Thus each path
   * records its steps: the canvas, the panels, the dialogs, the source editor and the commands of `gx`.
   *
@@ -37,6 +37,7 @@ final class UndoOps(
     restoreText: String => Unit,
     hidden:      Var[ElementIds],
     collapsed:   Var[Set[GroupId]],
+    openStacks:  Var[Set[NodeId]],
     layout:      Var[DiagramLayout],
     renderer:    Var[Option[String]],
     selection:   Signal[ElementIds],
@@ -46,7 +47,14 @@ final class UndoOps(
 )(using owner: Owner):
 
   /** The part of the state that a step changes. */
-  final case class Content(text: String, hidden: ElementIds, collapsed: Set[GroupId], layout: DiagramLayout, renderer: Option[String])
+  final case class Content(
+      text:       String,
+      hidden:     ElementIds,
+      collapsed:  Set[GroupId],
+      openStacks: Set[NodeId],
+      layout:     DiagramLayout,
+      renderer:   Option[String]
+  )
 
   /** A state of the history: the content, and the selection that goes with it. */
   final case class Snapshot(content: Content, selection: ElementIds)
@@ -58,7 +66,8 @@ final class UndoOps(
 
   private val history = UndoHistory[Snapshot]()
 
-  private def contentNow(): Content = Content(text.now(), hidden.now(), collapsed.now(), layout.now(), renderer.now())
+  private def contentNow(): Content =
+    Content(text.now(), hidden.now(), collapsed.now(), openStacks.now(), layout.now(), renderer.now())
 
   /** The last state that the history knows. A change is the difference from it. */
   private var current = Snapshot(contentNow(), selectionNow())
@@ -172,6 +181,7 @@ final class UndoOps(
       if text.now() != target.content.text then restoreText(target.content.text)
       hidden.set(target.content.hidden)
       collapsed.set(target.content.collapsed)
+      openStacks.set(target.content.openStacks)
       layout.set(target.content.layout)
       renderer.set(target.content.renderer)
       select(target.selection)
@@ -206,7 +216,7 @@ final class UndoOps(
   private def label(before: Content, after: Content): String =
     val textChanged = before.text != after.text
     val hideChanged = before.hidden != after.hidden
-    val foldChanged   = before.collapsed != after.collapsed
+    val foldChanged   = before.collapsed != after.collapsed || before.openStacks != after.openStacks
     val layoutChanged = before.layout != after.layout
     if !textChanged && !hideChanged && !foldChanged && layoutChanged then
       if !after.layout.isManual then "Arrange"
@@ -215,12 +225,14 @@ final class UndoOps(
     else if !textChanged && hideChanged && !foldChanged && !layoutChanged then
       if after.hidden.size >= before.hidden.size then "Hide" else "Show"
     else if !textChanged && foldChanged && !hideChanged && !layoutChanged then
-      if after.collapsed.size >= before.collapsed.size then "Fold" else "Unfold"
+      // A stack that the person opened is unfolded.
+      val folded = (after.collapsed.size - before.collapsed.size) - (after.openStacks.size - before.openStacks.size)
+      if folded >= 0 then "Fold" else "Unfold"
     else "Edit"
 
   Signal
-    .combine(text, hidden.signal, collapsed.signal, layout.signal, renderer.signal)
-    .foreach((t, h, c, l, r) => onChange(Content(t, h, c, l, r)))
+    .combine(text, hidden.signal, collapsed.signal, openStacks.signal, layout.signal, renderer.signal)
+    .foreach((t, h, c, o, l, r) => onChange(Content(t, h, c, o, l, r)))
 
   selection.foreach: sel =>
     current = current.copy(selection = sel)

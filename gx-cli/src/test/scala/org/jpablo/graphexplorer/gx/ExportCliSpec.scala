@@ -87,6 +87,15 @@ class ExportCliSpec extends FunSuite:
     assert(all.nodeIds.contains(NodeId("A")) && all.nodeIds.contains(NodeId("B")), all.nodeIds)
   }
 
+  tmp.test("export draws the overrides of one method as one node, and --all draws each override") { dir =>
+    val arrows = (1 to 5).map(i => s"""o$i [kind="function"]; base -> o$i [kind="dispatch"];""").mkString("\n")
+    Files.writeString(dir.resolve("types.dot"), s"""digraph G { notation="call-graph"; base [kind="function"]; $arrows }""")
+    val shown = parse(exported(dir).stdout)
+    assertEquals(shown.nodeIds.size, 2, shown.nodeIds)
+    val all = parse(exported(dir, "--all").stdout)
+    assertEquals(all.nodeIds, (1 to 5).map(i => NodeId(s"o$i")).toSet + NodeId("base"))
+  }
+
   tmp.test("a diagram with no notation exports its elements and attributes, with no look") { dir =>
     Files.writeString(dir.resolve("plain.dot"), "digraph G { a [color=red]; a -> b }\n")
     val r = TestRun(dir)

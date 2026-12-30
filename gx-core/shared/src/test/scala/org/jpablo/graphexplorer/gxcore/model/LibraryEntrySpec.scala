@@ -75,6 +75,17 @@ class LibraryEntrySpec extends FunSuite:
     assertEquals(json, minimalJson.stripSuffix("}") + ""","locked":true}""")
     assertEquals(upickle.default.read[LibraryEntry](json), entry)
 
+  test("an entry with open stacks has the openStacks key at the end, in the order of the refs"):
+    val entry = LibraryEntry(path, DiagramMetadata(locked = true, openStacks = Set("node:b", "node:a")), 1, 2)
+    val json  = upickle.default.write(entry)
+    assertEquals(json, minimalJson.stripSuffix("}") + ""","locked":true,"openStacks":["node:a","node:b"]}""")
+    assertEquals(upickle.default.read[LibraryEntry](json), entry)
+
+  test("an entry from before the stacks reads as no open stack, and a write gives the same bytes"):
+    val read = upickle.default.read[LibraryEntry](representativeJson)
+    assertEquals(read.metadata.openStacks, Set.empty[String])
+    assertEquals(upickle.default.write(read), representativeJson)
+
   test("an entry from before the extractor and the lock reads as no selection and not locked, and a write gives the same bytes"):
     val read = upickle.default.read[LibraryEntry](representativeJson)
     assertEquals(read.metadata.extractor, None)

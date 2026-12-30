@@ -1,0 +1,10 @@
+// As 429, with rankdir=LR, the 2-cycle in a cluster, and an arrow into it.
+digraph G {
+  rankdir=LR
+  node [shape=box]
+  subgraph cluster_x {
+    a:e -> b:w
+    b:e -> a:w
+  }
+  c:e -> a:w
+}

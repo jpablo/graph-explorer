@@ -60,6 +60,12 @@ class BrowserPayloadSpec extends FunSuite:
     assertEquals(write(withLibraryFields), pinned.dropRight(1) + ""","tags":["t","u"],"notes":"n"}""")
     assertEquals(read[DiagramSnapshot](write(withLibraryFields)), withLibraryFields)
 
+  test("the browser library stores the open stacks at the end, and an old payload has none"):
+    val withStacks = representative.copy(metadata = representative.metadata.copy(openStacks = Set("node:base")))
+    assertEquals(write(withStacks), pinned.dropRight(1) + ""","openStacks":["base"]}""")
+    assertEquals(read[DiagramSnapshot](write(withStacks)), withStacks)
+    assertEquals(read[DiagramSnapshot](pinned).metadata.openStacks, Set.empty[String])
+
   test("a payload with no tags and no notes reads them as their defaults"):
     val back = read[DiagramSnapshot](pinned).metadata
     assertEquals((back.tags, back.notes), (Nil, ""))

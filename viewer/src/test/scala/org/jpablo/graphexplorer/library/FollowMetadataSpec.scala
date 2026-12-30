@@ -161,6 +161,14 @@ class FollowMetadataSpec extends FunSuite with TestHelpers with LoggedChecks:
         same(writesOf(shell), 1, "one hide gives one write")
         same(shell.entryOf(path).map(_.metadata.hiddenElements), Some(Set("node:b")))
 
+  test("a stack that the viewer opens reaches the entry, and a stack that gx opened stays open"):
+    onOpenFile(DiagramMetadata(openStacks = Set("node:old"))): (shell, _, state) =>
+      val current = shell.entryOf(path).getOrElse(fail("precondition: the file has an entry"))
+      shell.putEntry(current.copy(metadata = current.metadata.copy(openStacks = Set("node:old", "node:gx")), updatedAt = 2))
+      state.metadata.openStacks.update(_ - NodeId("old") + NodeId("mine"))
+      afterMicrotasks(()).flatMap(_ => afterMicrotasks(())).map: _ =>
+        same(shell.entryOf(path).map(_.metadata.openStacks), Some(Set("node:gx", "node:mine")))
+
   // Review finding. Each change in the viewer made a NEW entry from the path,
   // the metadata, and the times of the old entry. Thus a hide removed each key
   // of the entry that this build does not know, for example a key of a later

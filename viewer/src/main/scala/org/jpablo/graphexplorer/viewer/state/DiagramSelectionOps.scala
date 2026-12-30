@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.state
 
-import com.raquo.airstream.core.{EventStream, Signal}
+import com.raquo.airstream.core.{EventStream, Signal, Transaction}
 import com.raquo.airstream.state.Var
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.backends.mermaid.effectiveEdgeMarkers
@@ -8,8 +8,9 @@ import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, 
 import org.jpablo.graphexplorer.viewer.extensions.in
 import org.jpablo.graphexplorer.gxcore.command.SourceCommand
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Rankdir
-import org.jpablo.graphexplorer.viewer.graph.{MatchWidth, TableStack, ViewerGraph}
+import org.jpablo.graphexplorer.viewer.graph.{MatchWidth, NodeStack, TableStack, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.*
+import org.jpablo.graphexplorer.viewer.notation.Notation
 import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.findClosestElementId
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
 import org.jpablo.graphexplorer.viewer.state.mouseActions.pointInsideBox
@@ -144,10 +145,15 @@ trait DiagramSelectionOps:
           cellSelectionV.set(CellSelection(newCells, newSel))
           setWithLevels(newSel, levels, cellLevels)
 
+    /** Edit the label of the one selected element. The node of a stack opens instead: its label is not a label of the
+      * source, and an edit would give one name to all of its members.
+      */
     def editSelectedLabel(): Unit =
       val current = now()
       if current.size == 1 then
-        editingElementV.set(Some(current.head))
+        visibleGraphNow().stackAt(current.head) match
+          case Some(stack) => toggleStackAt(stack.id): Unit
+          case None        => editingElementV.set(Some(current.head))
 
     def clearEditing(): Unit =
       editingElementV.set(None)
@@ -161,6 +167,13 @@ trait DiagramSelectionOps:
       * a box is its group, and an id that the full graph does not have is gone.
       */
     def targets(): Selection = editTargets(now())
+
+    /** The selected element that a new node connects to, or the selected group that it goes into. The node of a stack
+      * is not one, because it stands for more than one node.
+      */
+    def anchorOfNewNode(): Option[ElementId] =
+      val visible = visibleGraphNow()
+      editTargets(now().filter(id => visible.stackAt(id).isEmpty)).ids.headOption
 
     def size(): Int = now().size
 
@@ -218,27 +231,81 @@ trait DiagramSelectionOps:
     def collapsibleGroups(): Set[GroupId] =
       resolveCollapsed(now()).classify.groups
 
+    /** The stacks that the selection `ids` names, as (closed, open). A selected node names the stack that it draws, the
+      * stack that it is the base of, and the open stack that it is a member of.
+      */
+    private def stacksOf(ids: ElementIds): (Seq[NodeStack], Seq[NodeStack]) =
+      val visible = visibleGraphNow()
+      val nodes   = ids.nodeIds
+      (
+        visible.stacks.values.filter(s => nodes.contains(s.id) || nodes.contains(s.base)).toSeq,
+        // The stacks that the canvas can still make are the open ones.
+        Notation.stacksOf(visible).filter(s => nodes.contains(s.base) || s.members.exists(nodes.contains))
+      )
+
+    /** True when the selection names a stack: a stack can open or close. */
+    def hasStack(ids: ElementIds): Boolean =
+      val (closed, open) = stacksOf(ids)
+      closed.nonEmpty || open.nonEmpty
+
     /** Fold the selected groups into single boxes, or unfold them if they are
       * already folded. A mixed selection folds — the visible outcome then
-      * matches what the command says.
+      * matches what the command says. The stacks of the selection open or close
+      * in the same step, by the same rule.
       */
     def toggleCollapse(): Unit =
-      val gs = collapsibleGroups()
-      if gs.nonEmpty then
-        metadata.collapsedGroups.update: collapsed =>
-          if gs.subsetOf(collapsed) then collapsed -- gs else collapsed ++ gs
+      val gs        = collapsibleGroups()
+      val (_, open) = stacksOf(now())
+      if gs.subsetOf(metadata.collapsedGroups.now()) && open.isEmpty then expand() else foldAll(gs, open)
 
     /** The one-directional versions of toggleCollapse, for when the selection
       * is mixed and "toggle" would guess: fold the selected groups (no-op for
       * ones already folded), or unfold them.
       */
     def collapse(): Unit =
-      val gs = collapsibleGroups()
-      if gs.nonEmpty then metadata.collapsedGroups.update(_ ++ gs)
+      val (_, open) = stacksOf(now())
+      foldAll(collapsibleGroups(), open)
 
     def expand(): Unit =
-      val gs = collapsibleGroups()
-      if gs.nonEmpty then metadata.collapsedGroups.update(_ -- gs)
+      val gs          = collapsibleGroups()
+      val (closed, _) = stacksOf(now())
+      Transaction: _ =>
+        if gs.nonEmpty then metadata.collapsedGroups.update(_ -- gs)
+        if closed.nonEmpty then openStacks(closed)
+
+    /** The badge of a stack on the node `id`: open the closed stack that `id` draws, or close the open stack with the
+      * base `id`. It changes only that stack. False when `id` has no such stack.
+      */
+    def toggleStackAt(id: NodeId): Boolean =
+      val visible = visibleGraphNow()
+      set2(id)
+      visible.stackAt(id) match
+        case Some(stack) =>
+          openStacks(Seq(stack))
+          true
+        case None =>
+          val open = Notation.stacksOf(visible).filter(_.base == id)
+          if open.nonEmpty then closeStacks(open)
+          open.nonEmpty
+
+    private def foldAll(groups: Set[GroupId], open: Seq[NodeStack]): Unit =
+      Transaction: _ =>
+        if groups.nonEmpty then metadata.collapsedGroups.update(_ ++ groups)
+        if open.nonEmpty then closeStacks(open)
+
+    /** Draw each member of `stacks`. The node of the stack goes away, so the selection goes to the base. */
+    private def openStacks(stacks: Seq[NodeStack]): Unit =
+      metadata.openStacks.update(_ ++ stacks.map(_.base))
+      replaceIds(stacks.map(s => (s.id: ElementId) -> (s.base: ElementId)).toMap)
+
+    /** Draw each of `stacks` as one node. A selected member goes away, so the selection goes to the node of its stack. */
+    private def closeStacks(stacks: Seq[NodeStack]): Unit =
+      metadata.openStacks.update(_ -- stacks.map(_.base))
+      replaceIds(stacks.flatMap(s => s.members.map(m => (m: ElementId) -> (s.id: ElementId))).toMap)
+
+    private def replaceIds(next: Map[ElementId, ElementId]): Unit =
+      val ids = now()
+      if ids.ids.exists(next.contains) then set(ElementIds(ids.ids.map(id => next.getOrElse(id, id))))
 
     def selectGroupMembers() =
       val s          = now()

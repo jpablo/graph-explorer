@@ -48,6 +48,14 @@ class MetadataOpsSpec extends FunSuite:
     ops.collapsedGroups.set(Set.empty)
     assertEquals(ops.now().collapsedGroups, Set("node:a", "future:x"))
 
+  test("openStacks shows only nodes, and it keeps each other ref"):
+    val ops = opsOver(DiagramMetadata(openStacks = Set("node:a", "group:g", "future:x")))
+    assertEquals(ops.openStacks.now(), Set(NodeId("a")))
+    ops.openStacks.update(_ + NodeId("b"))
+    assertEquals(ops.now().openStacks, Set("node:a", "node:b", "group:g", "future:x"))
+    ops.openStacks.set(Set.empty)
+    assertEquals(ops.now().openStacks, Set("group:g", "future:x"))
+
   test("autoDetectFormat reads None as on, and a setter writes Some"):
     val ops = opsOver(DiagramMetadata())
     assert(ops.autoDetectFormat.now())

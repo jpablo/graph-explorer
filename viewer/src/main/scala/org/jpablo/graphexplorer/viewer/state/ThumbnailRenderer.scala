@@ -25,7 +25,7 @@ import scala.util.control.NonFatal
 import scala.util.{Failure, Success, Try}
 
 /** The inputs of a thumbnail, other than the source, that change the drawing of the view: the hidden elements, the
-  * collapsed groups, and the selected renderer of the metadata, the layout of the manual mode, and the file of the
+  * collapsed groups, the open stacks, and the selected renderer of the metadata, the layout of the manual mode, and the file of the
   * diagram on the desktop.
   *
   * [[of]] keeps only these parts. Thus a change of a different part (a tag, a note) does not draw a card again. A
@@ -41,6 +41,7 @@ final case class ThumbnailView(metadata: DiagramMetadata, layout: DiagramLayout,
   def key: String =
     val refs = (metadata.hiddenElements.toVector.sorted.map("hide:" + _) ++
       metadata.collapsedGroups.toVector.sorted.map("fold:" + _) ++
+      metadata.openStacks.toVector.sorted.map("open:" + _) ++
       metadata.renderer.map("renderer:" + _).toVector ++
       file.map("file:" + _).toVector).mkString("\u0001")
     if layout.isManual then s"$refs\u0000layout:${DiagramLayout.render(layout)}" else refs
@@ -52,7 +53,12 @@ object ThumbnailView:
 
   def of(metadata: DiagramMetadata, layout: DiagramLayout, file: Option[String] = None): ThumbnailView =
     ThumbnailView(
-      DiagramMetadata(hiddenElements = metadata.hiddenElements, collapsedGroups = metadata.collapsedGroups, renderer = metadata.renderer),
+      DiagramMetadata(
+        hiddenElements = metadata.hiddenElements,
+        collapsedGroups = metadata.collapsedGroups,
+        renderer = metadata.renderer,
+        openStacks = metadata.openStacks
+      ),
       if layout.isManual then layout else DiagramLayout.empty,
       file
     )
@@ -149,8 +155,9 @@ object ThumbnailRenderer:
     * of its group (ADR 0006).
     *
     * `thumb-v7`: a diagram with `notation="call-graph"` draws the looks of the call graph notation.
+    * `thumb-v8`: a call graph draws the type of a member in its node, the color of its side, and the stacks.
     */
-  private val CacheVersion = "thumb-v7"
+  private val CacheVersion = "thumb-v8"
 
   /** The cache key of a thumbnail: each input that changes the drawing. A source has no NUL character, so each part
     * of the key stays apart.
@@ -354,7 +361,7 @@ object ThumbnailRenderer:
         case Success(graph) =>
           // As the view: the thumbnail draws the look of the notation (ADR 0006).
           val visible =
-            MetadataView.drawn(graph, view.metadata)
+            MetadataView.drawn(graph, view.metadata, freeLayout = view.layout.isManual)
           drawingOf(languages, format, view, noGraph = false) match
             case Drawing.Source => renderSource(startedAt, images)
             case Drawing.GraphvizGraph =>

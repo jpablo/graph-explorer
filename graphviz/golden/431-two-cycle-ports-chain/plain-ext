@@ -1,0 +1,9 @@
+graph 1 2.2171 2.7354
+node a 1.2639 2.3692 0.75 0.5 a solid box black lightgrey
+node b 0.375 1.3692 0.75 0.5 b solid box black lightgrey
+node c 1.2639 0.36918 0.75 0.5 c solid box black lightgrey
+edge a:s b:n 4 1.2639 2.1192 1.2639 1.7332 0.6193 1.9707 0.42794 1.7698 solid black
+edge a:s c:n 4 1.2639 2.1192 1.2639 1.5072 1.2639 1.3166 1.2639 0.7737 solid black
+edge b:s c:n 4 0.375 1.1192 0.375 0.73319 1.0196 0.9707 1.2109 0.76981 solid black
+edge c:s a:n 10 1.2639 0.10529 1.2639 -0.061493 1.5232 -0.00091777 1.6389 0.11918 2.4099 0.91926 2.4099 1.8191 1.6389 2.6192 1.5756 2.6849 1.4694 2.7327 1.3861 2.7354 solid black
+stop

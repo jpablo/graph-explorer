@@ -108,3 +108,25 @@ class DarkRemapSpec extends FunSuite:
     assertClose(Srgb.contrast(css("#777"), css("#fff")), Srgb.contrast(css("#fff"), css("#777")), 1e-12, "the order")
     // The reference value of WCAG for #777 on white is 4.48.
     assertClose(Srgb.contrast(css("#777"), css("#fff")), 4.48, 0.01, "#777 on white")
+
+  test("a label with too little contrast moves only as far as it must, and it never gets less contrast"):
+    val choices = Seq(darkTheme.paper, darkTheme.ink).map(Oklab.toSrgb)
+    val grays   = (0 to 10).map(i => Srgb(i / 10.0, i / 10.0, i / 10.0))
+    for
+      fill  <- grays
+      label <- grays
+    do
+      def contrast(c: Srgb) = math.abs(Oklab.fromSrgb(c).l - Oklab.fromSrgb(fill).l)
+      DarkRemap.readable(label, fill, choices, 0.4) match
+        case Some(better) =>
+          assert(contrast(label) < 0.4, s"$label on $fill had enough contrast")
+          assert(contrast(better) > contrast(label), s"$label on $fill became $better")
+        case None =>
+          assert(contrast(label) >= 0.4 || choices.forall(contrast(_) <= contrast(label)), s"$label on $fill needs a change")
+
+  test("a label that is on the side of the ink gets the least contrast, and a label on the other side gets the ink"):
+    val choices = Seq(darkTheme.paper, darkTheme.ink).map(Oklab.toSrgb)
+    val fill    = CssColor.parse("#1e2f3e").get
+    val quiet   = DarkRemap.readable(CssColor.parse("#607f8e").get, fill, choices, 0.4).get
+    assertEqualsDouble(Oklab.fromSrgb(quiet).l - Oklab.fromSrgb(fill).l, 0.4, 0.005)
+    assertEquals(DarkRemap.readable(CssColor.parse("#101418").get, fill, choices, 0.4).map(_.css), Some("#ecf9ff"))

@@ -1,0 +1,9 @@
+// As 429, with two parallel arrows in each direction. Each direction is one
+// bundle, Multisep apart.
+digraph G {
+  node [shape=box]
+  a:s -> b:n
+  a:s -> b:n
+  b:s -> a:n
+  b:s -> a:n
+}

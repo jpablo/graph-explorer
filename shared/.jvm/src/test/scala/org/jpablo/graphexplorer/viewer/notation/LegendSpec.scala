@@ -93,3 +93,16 @@ class LegendSpec extends FunSuite:
       val height = Height.findFirstMatchIn(svg).map(_.group(1).toDouble).getOrElse(fail(s"no height: $svg"))
       // An arrow head of Graphviz is 10 points wide across the line, and the SVG cuts what is outside its box.
       assert(height >= 10, s"${r.name}: the sample is $height points high\n${r.sampleDot}")
+
+  test("two samples of a legend have no common gradient, because they are in one page"):
+    val Defined = """<linearGradient id="([^"]+)"""".r
+    for n <- Notation.all do
+      val ids = Legend.full(n).rows.flatMap(r => Defined.findAllMatchIn(r.sampleSvg.getOrElse("")).map(_.group(1)))
+      assertEquals(ids.distinct, ids, n.id)
+    // Without a gradient in some legend, this test proves nothing.
+    assert(Legend.full(CallGraph.notation).rows.exists(_.sampleSvg.exists(_.contains("linearGradient"))))
+
+  test("the full legend has a row for each grade of the nodes, and none for a grade of the arrows"):
+    val rows = Legend.full(CallGraph.notation).rows
+    assertEquals(rows.filter(r => Set("caller", "callee").contains(r.name)).map(_.part).distinct, Seq(LegendPart.Node))
+    assertEquals(rows.count(_.name == "caller"), 1)

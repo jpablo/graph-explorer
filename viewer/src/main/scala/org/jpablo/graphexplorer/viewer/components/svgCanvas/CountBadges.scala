@@ -12,7 +12,8 @@ import scala.scalajs.js
   * right edge, predecessors on the left — so "navigate and expand" is not
   * blind. A COLLAPSED group's box wears its member count on the top-right
   * corner; an EXPANDED group wears a "−" in the same spot, so the two states
-  * are one control in two phases. Clicking any badge toggles what it marks
+  * are one control in two phases. The node of a closed stack wears its member
+  * count, and the base of an open stack wears a "−", always. Clicking any badge toggles what it marks
   * (select + expand or contract), exactly like clicking a tree triangle.
   *
   * Decoration only: badges are drawn into one overlay LAYER appended last
@@ -144,11 +145,12 @@ object CountBadges:
       onToggleConcealed: (NodeId, Boolean) => Unit, // (node, successorSide)
       collapsed:         Map[NodeId, Int],
       onToggleCollapsed: NodeId => Unit,
-      onCollapseGroup:   GroupId => Unit
+      onCollapseGroup:   GroupId => Unit,
+      openStacks:        Set[NodeId] = Set.empty // the bases of the open stacks
   ): Unit =
     val layer = layerOf(mainGroup)
     layer.querySelectorAllT[dom.Element](s"g.$badgeClass").foreach(_.remove()) // one decoration per layout, never two
-    val measured = measure(mainGroup, strategy, concealed, onToggleConcealed, collapsed, onToggleCollapsed, onCollapseGroup)
+    val measured = measure(mainGroup, strategy, concealed, onToggleConcealed, collapsed, onToggleCollapsed, onCollapseGroup, openStacks)
     write(mainGroup, measured, uppOf(layer))
 
   /** Phase 1 of [[decorate]]: READ all the geometry, and change nothing in the DOM.
@@ -166,7 +168,8 @@ object CountBadges:
       onToggleConcealed: (NodeId, Boolean) => Unit, // (node, successorSide)
       collapsed:         Map[NodeId, Int],
       onToggleCollapsed: NodeId => Unit,
-      onCollapseGroup:   GroupId => Unit
+      onCollapseGroup:   GroupId => Unit,
+      openStacks:        Set[NodeId] = Set.empty // the bases of the open stacks
   ): Measured =
     // Adopted exit ghosts keep their node/cluster classes (styling) — a badge on
     // one would decorate scenery from the previous layout.
@@ -187,7 +190,7 @@ object CountBadges:
     ): Unit =
       val (lx, ly) = toLayerWith(el, layerInv, cx, cy)
       pending += Pending(lx, ly, label, cls, tooltip, onToggle, gid)
-    if concealed.nonEmpty || collapsed.nonEmpty then
+    if concealed.nonEmpty || collapsed.nonEmpty || openStacks.nonEmpty then
       mainGroup.querySelectorAllT[dom.Element](strategy.nodeSelector).filterNot(isGhost).foreach { el =>
         val id = strategy.extractNodeId(el)
         lazy val bb = el.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]
@@ -201,6 +204,8 @@ object CountBadges:
         collapsed.get(id).foreach { members =>
           addBadge(el, bb.x + bb.width, bb.y, countLabel(members), s"$badgeClass $collapseClass", s"$members member(s) — click to expand", () => onToggleCollapsed(id))
         }
+        if openStacks.contains(id) then
+          addBadge(el, bb.x + bb.width, bb.y, "−", s"$badgeClass $collapseClass", "Draw the overrides as one node", () => onToggleCollapsed(id))
       }
     // Every rendered cluster is a group that CAN collapse — the affordance the
     // collapsed box's count badge promises in reverse. Same corner, so the

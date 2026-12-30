@@ -1169,18 +1169,12 @@ object Spline:
         val ea = if portsDefined(ek) then ek else flatDedges(mainK)
         if ea.tail == ln then (gvPort(ln, ea.tailPort), gvPort(rn, ea.headPort))
         else (gvPort(ln, ea.headPort), gvPort(rn, ea.tailPort))
-      def portcmp(p0: PortAnchor.GvPort, p1: PortAnchor.GvPort): Int =
-        if !p1.defined then (if p0.defined then 1 else 0)
-        else if !p0.defined then -1
-        else if p0.px != p1.px then (if p0.px < p1.px then -1 else 1)
-        else if p0.py != p1.py then (if p0.py < p1.py then -1 else 1)
-        else 0
       def edgecmp(a: Int, b: Int): Int =
         val (ta, ha) = fwdPorts(a); val (tb, hb) = fwdPorts(b)
-        val ct = portcmp(ta, tb)
+        val ct = PortAnchor.portcmp(ta, tb)
         if ct != 0 then ct
         else
-          val ch = portcmp(ha, hb)
+          val ch = PortAnchor.portcmp(ha, hb)
           if ch != 0 then ch
           else
             val la = hasLabel(flatDedges(a)); val lb = hasLabel(flatDedges(b))
@@ -1438,7 +1432,7 @@ object Spline:
       val mIn  = math.atan2(cy(n) - cy(ins(0).tail.name), cx(n) - sIn / ins.length)
       val mOut = math.atan2(cy(outs(0).head.name) - cy(n), sOut / outs.length - cx(n))
       (mIn + mOut) / 2.0
-    def concPieces: Vector[(REdge, Int, Int, Option[Piece])] =
+    def concPieces: Vector[Job] =
       // the edges array of dot_splines_, in its collection order
       sealed trait It
       final case class PieceIt(fe: Concentrate.FE) extends It
@@ -1495,40 +1489,94 @@ object Spline:
           case PieceIt(fe) =>
             val path = mutable.ArrayBuffer(fe.tail.name, fe.head.name)
             while isV(path.last) && !splineMerge(path.last) do path += fOut(path.last)(0).head.name
-            val oi = dedgeOrigIdx(fe.owner)
-            Some((g.edges(oi), oi, fe.owner,
+            Some(Job(fe.owner, bundleOf(fe.owner),
               Some(Piece(path.toVector, splineMerge(fe.tail.name), splineMerge(path.last)))))
           case _ => None
       }
 
-    val dedgeJobs = g.edges.zipWithIndex.filter { case (e, _) => e.tail != e.head }
-      .zipWithIndex
-      // A class2-merged member has no chain, so only the rep routes. A FLAT
-      // member stays in the list: the flat groups below route all the edges
-      // of one pair together, and "edges with labels aren't multi-edges"
-      // (make_flat_edge) — a labelled flat edge routes on its own. 191's two
-      // ProgramPredictorsGiven→PredictorView edges are that case.
-      .filter { case (e, i) =>
-        bundleRep(i) == i || isFlatE(e._1) }
-      .map { case ((e, origIdx), i) => (e, origIdx, i) }
-      .sortBy { (e, _, i) =>
+    // ── regular edge groups (the dot_splines_ group loop) ───────────────────
+    /** The port struct of dedge d at its end `id`, after dot_sameports. */
+    def portAt(d: Int, id: String): PortAnchor.GvPort =
+      val e = flatDedges(d)
+      samePorts.getOrElse((dedgeOrigIdx(d), id),
+        rawPort(id, if e.tail == id then e.tailPort else e.headPort).getOrElse(PortAnchor.GvPort.center))
+    /** The groups of the edges of one main edge (getmainedge): `cls` has the
+      * main edge first, which stands for its chain, then the edges that
+      * class2 or map_path merged into that chain, by AGSEQ. edgecmp
+      * (dotsplines.c:629) sorts them by the ports (portcmp of the tail, then
+      * of the head), and the loop (dotsplines.c:386) stops at a different
+      * port. Both compare after MAKEFWDEDGE, so the ports of a back edge
+      * change places. Thus `b:s -> a:n` is in another group than its main
+      * edge `a:s -> b:n` (429), and each group takes the route of the chain
+      * from the ports of its own first edge. */
+    def regularGroups(cls: Vector[Int]): Vector[Vector[Int]] =
+      if cls.length == 1 then Vector(cls)
+      else
+        val main = cls.head
+        val e    = flatDedges(main)
+        val (low, high) = if rankOf(e.tail) < rankOf(e.head) then (e.tail, e.head) else (e.head, e.tail)
+        // The chain is in the list as its first virtual edge: it has the head
+        // port only when it spans one rank (new_virtual_edge). sameport
+        // (sameport.c) sets the port of each edge on its chain too.
+        def chainPort(id: String): PortAnchor.GvPort =
+          cls.iterator.flatMap(d => samePorts.get((dedgeOrigIdx(d), id))).nextOption.getOrElse(portAt(main, id))
+        def cmpPorts(d: Int): (PortAnchor.GvPort, PortAnchor.GvPort) =
+          val (t, h) =
+            if d != main then (portAt(d, low), portAt(d, high))
+            else (chainPort(low), if rankOf(high) - rankOf(low) == 1 then chainPort(high) else PortAnchor.GvPort.center)
+          // An edge without ports compares the ports of the main edge. The
+          // main edge has no BWDEDGE flag (setflags does not see it), so its
+          // ports stay in its own direction.
+          if t.defined || h.defined then (t, h) else (portAt(main, e.tail), portAt(main, e.head))
+        val ports = cls.iterator.map(d => d -> cmpPorts(d)).toMap
+        def cmp(a: Int, b: Int): Int =
+          val c = PortAnchor.portcmp(ports(a)._1, ports(b)._1)
+          if c != 0 then c else PortAnchor.portcmp(ports(a)._2, ports(b)._2)
+        // sortWith is stable: equal ports keep the main edge first, then AGSEQ.
+        cls.sortWith((a, b) => cmp(a, b) < 0).foldLeft(Vector.empty[Vector[Int]]) { (gs, d) =>
+          gs.lastOption match
+            case Some(g0) if cmp(g0.head, d) == 0 => gs.init :+ (g0 :+ d)
+            case _                                => gs :+ Vector(d)
+        }
+
+    /** One route of the dot_splines_ loop: the main edge (its chain gives the
+      * path), and the group (the first edge gives the ports, then the edges
+      * that get a copy). A flat edge is alone here: the flat groups below
+      * route all the edges of one pair together, and "edges with labels
+      * aren't multi-edges" (make_flat_edge). 191's two
+      * ProgramPredictorsGiven→PredictorView edges are that case. */
+    final case class Job(main: Int, group: Vector[Int], piece: Option[Piece])
+    def bundleOf(main: Int): Vector[Int] =
+      main +: res.mergedInto.indices.filter(d => d != main && bundleRep(d) == main).toVector
+    // A class2-merged edge has no chain, so only the main edges sort here.
+    val dedgeJobs = flatDedges.indices.toVector
+      .filter(d => bundleRep(d) == d || isFlatE(flatDedges(d)))
+      .sortBy { d =>
+        val e  = flatDedges(d)
         val rt = rankOf.getOrElse(e.tail, 0); val rh = rankOf.getOrElse(e.head, 0)
         val typeKey = if rt == rh then -2 else -1 // descending type via negation
         val dx = math.abs(allX.get(e.tail).fold(0.0)(_.value) - allX.get(e.head).fold(0.0)(_.value))
-        (typeKey, math.abs(rt - rh), dx, i)
+        (typeKey, math.abs(rt - rh), dx, d)
       }
-    val jobs: Vector[(REdge, Int, Int, Option[Piece])] =
-      if concF.isEmpty then dedgeJobs.map((e, o, i) => (e, o, i, None))
-      else dedgeJobs.filter((e, _, _) => isFlatE(e)).map((e, o, i) => (e, o, i, None)) ++ concPieces
-    jobs.foreach { case (e, origIdx, i, piece) =>
+    val jobs: Vector[Job] =
+      if concF.isEmpty then
+        dedgeJobs.flatMap { d =>
+          if isFlatE(flatDedges(d)) then Vector(Job(d, Vector(d), None))
+          else regularGroups(bundleOf(d)).map(Job(d, _, None))
+        }
+      else dedgeJobs.filter(d => isFlatE(flatDedges(d))).map(d => Job(d, Vector(d), None)) ++ concPieces
+    jobs.foreach { case Job(main, group, piece) =>
+      val i       = group.head
+      val e       = flatDedges(i)
+      val origIdx = dedgeOrigIdx(i)
       val rt = rankOf(e.tail)
       val rh = rankOf(e.head)
       if rt != rh then
         val lo = piece.fold(math.min(rt, rh))(p => rankOf(p.path.head))
         val hi = piece.fold(math.max(rt, rh))(p => rankOf(p.path.last))
-        // virtual chain ids for this declared edge (Order's Virtual scheme)
+        // virtual chain ids of the main edge (Order's Virtual scheme)
         val midRanks = (lo + 1 until hi).toVector
-        val mids     = piece.fold(midRanks.map(r => LayoutNode.Virtual(i, r).name))(p => p.path.slice(1, p.path.length - 1))
+        val mids     = piece.fold(midRanks.map(r => LayoutNode.Virtual(main, r).name))(p => p.path.slice(1, p.path.length - 1))
         val tM = piece.exists(_.tMerge); val hM = piece.exists(_.hMerge)
         if mids.forall(m => rankOf.contains(m) && allX.contains(m)) then
           // path nodes top→bottom (rank lo .. hi)
@@ -1626,7 +1674,12 @@ object Spline:
             // from the right. HTML cell ports resolve exactly like record ports
             // (poly_port html branch → compassPort inside endPort).
             val tOther = mids.headOption.map(m => XY(cx(m), cy(m))).getOrElse(XY(cx(hn0), cy(hn0)))
-            val hOther = mids.lastOption.map(m => XY(cx(m), cy(m))).getOrElse(XY(cx(tn0), cy(tn0)))
+            // A group without the chain starts with an original edge. Over
+            // more than one rank `hackflag` is then true, and endpath gets a
+            // copy of that edge (fwdedgeb, dotsplines.c:1787): its tail is
+            // the far node.
+            val hack   = i != main && mids.nonEmpty
+            val hOther = mids.lastOption.filter(_ => !hack).map(m => XY(cx(m), cy(m))).getOrElse(XY(cx(tn0), cy(tn0)))
             // A dot_sameports port replaces the port of that end (orig clip
             // false, so clip_and_install does not clip it).
             val (tGp, tOrigClip) = samePorts.get((origIdx, tn0)).map((_, false))
@@ -1747,10 +1800,12 @@ object Spline:
             // record port still clips, against its FIELD box (port.bp).
             // gv clips in the WORKING (top-down) parameterization and only
             // swap_spline's at install — clipInstall(reversedWork) does both.
-            /** `routed` is the REP's chain, so only the rep's ORIGINAL edge went
-              * through beginpath/endpath — and their side branches clear
+            /** Only the FIRST edge of the group (`isRep`) went through
+              * beginpath/endpath — and their side branches clear
               * `clip` by walking `ED_to_orig` and writing to that edge
-              * (splines.c:489/691). A merged member has no chain of its own, so
+              * (splines.c:489/691). With `hackflag`, a forward edge gives
+              * endpath a copy with edge_type NORMAL, so its head port does not
+              * change. A later edge of the group takes a copy of the route, so
               * nothing ever cleared ITS port: `clip_and_install` reads the
               * member's own `ED_head_port(orig).clip`, still true, and the copy
               * is clipped against the port box where the rep's is not. 192's
@@ -1761,7 +1816,7 @@ object Spline:
               // a merge vnode end has no shape (no clip) and no arrow
               val sp = clipInstall(g, pts, me, byId, centerOf,
                 tailClip = tOrigClip && !(isRep && tCleared) && !tM,
-                headClip = hOrigClip && !(isRep && hCleared) && !hM,
+                headClip = hOrigClip && !(isRep && hCleared && !(hack && rt < rh)) && !hM,
                 // A member of the bundle is reversed when its own ranks are:
                 // the back edge of a 2-cycle that class2 merged into the
                 // chain of its opposite edge (MAKEFWDEDGE in
@@ -1772,16 +1827,12 @@ object Spline:
                 startMerge = tM, endMerge = hM, oppE = Concentrate.opposite(g, oIx))
               if piece.isDefined then concBeziers.getOrElseUpdate(oIx, mutable.ArrayBuffer.empty) += sp
               else out(oIx) = sp
-            // The bundle: the rep first (the main edge of edgecmp), then the
-            // other edges in declaration order (AGSEQ).
-            val members =
-              i +: res.mergedInto.indices.filter(d => d != i && bundleRep(d) == i).toVector
-            if members.length <= 1 then install(origIdx, e, routed)
+            if group.length <= 1 then install(origIdx, e, routed)
             else
               // multi-edge install (dotsplines.c:1948): interior points of
               // the shared route shift by −Multisep·(cnt−1)/2, then
-              // +Multisep per member copy — members in declaration order
-              // (edgecmp's AGSEQ tie), each clipped with its own attrs.
+              // +Multisep per member copy — members in group order (see
+              // regularGroups), each clipped with its own attrs.
               val base =
                 (if routed.length >= 4 then routed
                  else
@@ -1789,10 +1840,10 @@ object Spline:
                    Vector(s, XY(s.x + (t.x - s.x) / 3, s.y + (t.y - s.y) / 3),
                           XY(s.x + 2 * (t.x - s.x) / 3, s.y + 2 * (t.y - s.y) / 3), t)
                 ).toArray
-              val dxm = NodeSep * (members.length - 1) / 2.0
+              val dxm = NodeSep * (group.length - 1) / 2.0
               var k = 1
               while k < base.length - 1 do { base(k) = XY(base(k).x - dxm, base(k).y); k += 1 }
-              members.zipWithIndex.foreach { (dj, mi) =>
+              group.zipWithIndex.foreach { (dj, mi) =>
                 if mi > 0 then
                   var q = 1
                   while q < base.length - 1 do { base(q) = XY(base(q).x + NodeSep, base(q).y); q += 1 }

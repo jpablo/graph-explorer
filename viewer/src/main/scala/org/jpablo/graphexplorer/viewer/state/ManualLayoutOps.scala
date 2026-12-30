@@ -85,6 +85,8 @@ trait ManualLayoutOps:
       case DiagramLoadStatus.RenderOnly(_) => true
       case _                               => false
 
+  // In this file, the node of a stack is a box too: it stands for its members, as the box of a collapsed group does.
+
   /** The place of each drawn node of the full graph and of each drawn box of a collapsed group, in the frame of the
     * layout.
     *
@@ -109,20 +111,26 @@ trait ManualLayoutOps:
     * drawing (points, the y axis up).
     */
   private def drawnCentersNow(): Map[NodeId, LayoutPoint] =
-    val ids = fullGraphNow().nodeIds ++ visibleGraphNow().proxyIds
+    val ids = fullGraphNow().nodeIds ++ visibleGraphNow().standInIds
     drawingObs.now().fold(Map.empty[NodeId, LayoutPoint]):
       _.nodePositions.collect { case (name, p) if ids.contains(NodeId(name)) => NodeId(name) -> LayoutPoint(p.x, p.y) }
 
   /** The group of the box `id` of a collapsed group on the canvas, or None when `id` is not such a box. */
   def collapsedGroupOf(id: NodeId): Option[GroupId] = visibleGraphNow().proxyOrigin(id)
 
+  /** The nodes that the box `id` stands for: the nodes in a collapsed group, or the members of a stack. None when `id`
+    * is not a box.
+    */
+  private def nodesOfBoxNow(id: NodeId): Option[Set[NodeId]] =
+    visibleGraphNow().nodesBehind(fullGraphNow(), id)
+
   /** True when `id` is the box of a collapsed group, and a member of the group has a stored place. The box then sits at
     * the center of its members (see [[drawnLayout]]), and a move of the box is a move of its members.
     */
   private def isDerivedBoxNow(id: NodeId): Boolean =
-    collapsedGroupOf(id).exists: g =>
+    nodesOfBoxNow(id).exists: members =>
       val stored = layout.now()
-      nodesOfGroupNow(g).exists(m => stored.point(m.value).isDefined)
+      members.exists(m => stored.point(m.value).isDefined)
 
   /** The layout that the drawing of now was drawn with: its pins. A drawing of Graphviz holds it
     * (`SvgWithPositions.layout`). Right after a change of the layout, and before the new drawing, the layout of the
@@ -215,7 +223,7 @@ trait ManualLayoutOps:
     */
   private def storesComputedPlace(id: String): Boolean =
     val node = NodeId(id)
-    fullGraphNow().nodeIds.contains(node) || (collapsedGroupOf(node).isDefined && !isDerivedBoxNow(node))
+    fullGraphNow().nodeIds.contains(node) || (nodesOfBoxNow(node).isDefined && !isDerivedBoxNow(node))
 
   /** The places that the render computed and the layout took, by node id (see [[watchFreeLayoutDrawings]]). A place
     * here is not a change of the person, so it does not make the file dirty (`Persistence.layoutDirty`).
@@ -357,9 +365,10 @@ trait ManualLayoutOps:
     else
       pressed match
         case id: NodeId =>
-          collapsedGroupOf(id) match
-            case Some(g) => movedNodesNow(Set.empty, Set(g))
-            case None    => movedNodesNow(Set(id), Set.empty)
+          (collapsedGroupOf(id), visibleGraphNow().stackAt(id)) match
+            case (Some(g), _)      => movedNodesNow(Set.empty, Set(g))
+            case (None, Some(s))   => movedNodesNow(s.members, Set.empty)
+            case (None, None)      => movedNodesNow(Set(id), Set.empty)
         case id: GroupId => movedNodesNow(Set.empty, Set(id))
 
   /** The nodes that a move of the nodes `nodes` and of the groups `groups` takes: a drag and a nudge move the same
@@ -369,23 +378,20 @@ trait ManualLayoutOps:
     *     the node is drawn or has a stored place. Thus a hidden member and a member of a collapsed nested group move
     *     with their group, and the group keeps its shape when the person shows or expands them again.
     *   - Each drawn box of a collapsed group in `groups` or in a group of `groups`. The look of the drag moves the box.
+    *   - Each drawn node of a stack whose members all move.
     */
   private def movedNodesNow(nodes: Set[NodeId], groups: Set[GroupId]): Set[NodeId] =
     val full    = fullGraphNow()
     val stored  = layout.now()
     val drawn   = drawnCentersNow().keySet
-    val members = (nodes.filter(full.nodeIds.contains) ++ ManualLayoutOps.nodesWithin(full.nodeIds, full.membership, groups))
-      .filter(id => drawn.contains(id) || stored.point(id.value).isDefined)
+    val all     = nodes.filter(full.nodeIds.contains) ++ ManualLayoutOps.nodesWithin(full.nodeIds, full.membership, groups)
+    val members = all.filter(id => drawn.contains(id) || stored.point(id.value).isDefined)
     // A walk up the groups, with a limit, as in `nodesWithin`.
     def inMoved(g: GroupId): Boolean =
       Iterator.iterate(Option(g))(_.flatMap(full.membership)).take(64).takeWhile(_.isDefined).flatten.exists(groups.contains)
     val boxes = visibleGraphNow().proxyOrigins.collect { case (box, g) if drawn.contains(box) && inMoved(g) => box }
-    members ++ boxes
-
-  /** Each node of the full graph in the group `id`, also in its nested groups. */
-  private def nodesOfGroupNow(id: GroupId): Set[NodeId] =
-    val graph = fullGraphNow()
-    ManualLayoutOps.nodesWithin(graph.nodeIds, graph.membership, Set(id))
+    val stacks = visibleGraphNow().stacks.collect { case (box, s) if drawn.contains(box) && s.members.subsetOf(all) => box }
+    members ++ boxes ++ stacks
 
   /** The groups whose box moves with a drag of `nodes`: each drawn group with a drawn node, where the drag moves all
     * the drawn nodes. `drawn` gives the drawn nodes. The groups and the nodes are those of the visible graph, so the box
@@ -406,7 +412,7 @@ trait ManualLayoutOps:
   /** True when `id` is a node that a press on the canvas can drag: a node of the full graph, or the box of a collapsed
     * group. A collapsed group is a node of the drawing, and it drags as its group (ADR 0004).
     */
-  def isPressableNodeNow(id: NodeId): Boolean = isGraphNodeNow(id) || collapsedGroupOf(id).isDefined
+  def isPressableNodeNow(id: NodeId): Boolean = isGraphNodeNow(id) || visibleGraphNow().standInIds.contains(id)
 
   /** True when `id` is a group of the full graph. */
   def isGraphGroupNow(id: GroupId): Boolean = fullGraphNow().groupIds.contains(id)
@@ -421,16 +427,20 @@ trait ManualLayoutOps:
     // The selection holds the ids of the canvas: the box of a collapsed group is its group.
     val selected = visibleGraphNow().resolveProxies(selection.now())
     val graph    = fullGraphNow()
-    val start: GroupMemberId = id match
-      case n: NodeId => collapsedGroupOf(n).getOrElse(n)
-      case g         => g
     // A walk up the groups, with a limit, as in `nodesWithin`.
-    Iterator
-      .iterate(Option[GroupMemberId](start))(_.flatMap(graph.membership))
-      .take(64)
-      .takeWhile(_.isDefined)
-      .flatten
-      .exists(selected.contains)
+    def inSelected(start: GroupMemberId): Boolean =
+      Iterator
+        .iterate(Option[GroupMemberId](start))(_.flatMap(graph.membership))
+        .take(64)
+        .takeWhile(_.isDefined)
+        .flatten
+        .exists(selected.contains)
+    id match
+      case n: NodeId =>
+        visibleGraphNow().stackAt(n) match
+          case Some(stack) => stack.members.forall(inSelected)
+          case None        => inSelected(collapsedGroupOf(n).getOrElse(n))
+      case g => inSelected(g)
 
   /** True when a node is selected, or a group with a node. */
   def hasSelectedNodesNow: Boolean = selectedNodesNow().nonEmpty
@@ -813,7 +823,7 @@ object ManualLayoutOps:
       groupAt:       ((Double, Double)) => Option[GroupId] = _ => None
   )
 
-  /** The layout `active` with a place for the box of each collapsed group of `visible` (see
+  /** The layout `active` with a place for the box of each collapsed group and of each stack of `visible` (see
     * [[ManualLayoutOps.drawnLayout]]). The view and the thumbnail use this function, so that the two draw the same
     * picture.
     *
@@ -824,17 +834,17 @@ object ManualLayoutOps:
     * An automatic layout does not change.
     */
   def withCollapsedBoxes(active: DiagramLayout, stored: DiagramLayout, full: ViewerGraph, visible: ViewerGraph): DiagramLayout =
-    if !active.isManual || visible.proxyOrigins.isEmpty then active
+    if !active.isManual || visible.standInIds.isEmpty then active
     else
-      val boxes = visible.proxyOrigins.flatMap: (box, group) =>
-        val points = nodesWithin(full.nodeIds, full.membership, Set(group)).toSeq.flatMap(m => stored.point(m.value))
+      val boxes = visible.standInIds.toSeq.flatMap: box =>
+        val points = visible.nodesBehind(full, box).toSeq.flatten.flatMap(m => stored.point(m.value))
         val place =
           if points.isEmpty then stored.point(box.value)
           else
             val (xs, ys) = (points.map(_.x), points.map(_.y))
             Some(LayoutPoint((xs.min + xs.max) / 2, (ys.min + ys.max) / 2).rounded)
         place.map(box.value -> _)
-      if boxes.isEmpty then active else active.placed(boxes)
+      if boxes.isEmpty then active else active.placed(boxes.toMap)
 
   /** Each node of `nodes` that is in one of `groups`, directly or in a group inside it. `parent` gives the group
     * that holds a node or a group.
