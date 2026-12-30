@@ -1,0 +1,15 @@
+// splines=line over two ranks, with merged edges. make_regular_edge installs a
+// copy of the line for each edge of the group. It moves the two inner points by
+// Multisep, so the copies are curves. The back edge c -> a is in the group too.
+// The arrows with ports are in another group, with a line from their own ports.
+digraph G {
+  splines=line
+  node [shape=box]
+  a -> b -> c
+  a -> c
+  a -> c
+  c -> a
+  d -> e -> f
+  d:s -> f:n
+  f:s -> d:n
+}

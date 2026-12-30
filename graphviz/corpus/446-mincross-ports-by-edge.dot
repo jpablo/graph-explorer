@@ -1,0 +1,14 @@
+// mincross reads the ports of each fast edge (ED_tail_port, ED_head_port).
+// Two arrows between one pair of nodes can have different ports, and then
+// class2 does not merge them. The order of b and c needs the ports of each
+// of the four arrows between a and c.
+digraph G {
+  rankdir=LR
+  node [shape=box]
+  a:e -> b:w
+  a:e -> c:w
+  c -> a:n
+  c:e -> a:w
+  a -> c
+  c:e -> a:e
+}

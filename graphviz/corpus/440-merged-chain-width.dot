@@ -1,0 +1,12 @@
+// Two parallel pairs without ports, over three and two ranks. merge_chain
+// (class2.c:147) calls incr_width on each virtual node of the chain, once for
+// each merged edge. Thus a chain of two edges is 19 wide on each side, not 10.
+// maximal_bbox and recover_slack read that width, so it changes the route of
+// each edge next to the chain. The port used it for the x solve only.
+digraph G {
+  a -> b -> c -> d
+  a -> d
+  a -> d
+  a -> c
+  a -> c
+}

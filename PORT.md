@@ -654,7 +654,11 @@ enforce the deferral halves of it):
 - **Older gaps** (found 2026-11-09 by the probes of 204–222; no corpus case
   yet; the clean `3f78a5a5` has each of them). Item 1 (`rank=same` inside a
   cluster) is closed: see the §7 entry "207–222".
-  2. **An unlabelled flat edge with bottom ports is not drawn.** For
+  2. **An unlabelled flat edge with a port is not drawn**, when a node is
+     between its two nodes. The port can be at each side of the node. Of 200
+     random graphs with clusters and compass ports, 16 have such an arrow
+     (2026-12-29). Example: `subgraph cluster_0 { a; b } b -> c; d -> c;
+     a -> d; d -> a:s`. For
      `a2:s -> b2:s [constraint=false]` on the bottom rank, with a node
      between them, gv routes the edge below the rank
      (`make_flat_bottom_edges`). The port has no svg path for it, and its bb
@@ -778,9 +782,8 @@ enforce the deferral halves of it):
   27. ~~**Parallel fast edges in the cluster passes.**~~ CLOSED (416): see
       the §7 entry "2026-12-01 (415–417)". `Order.orderClustered` keeps one
       fast edge for each pair of live ends, with gv's ED_count and
-      ED_xpenalty rules of `interclrep` and `map_path`. One approximation
-      stays: `ports_eq` of `map_path` compares the canonical ports
-      (`SegPorts`), so a port at the center of a node counts as no port.
+      ED_xpenalty rules of `interclrep` and `map_path`. The `ports_eq` of
+      `map_path` is exact since 442 and 443 (§7, "440–448").
   28. ~~**Nine of 182 random cluster graphs still differ.**~~ CLOSED
       (415–417): all 182 agree with gv now. The nine had three causes: the
       node order of the NS in `rank1` (415, the four rank cases), the fast
@@ -3924,9 +3927,9 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     each merged edge. Over more than one rank, the chain is in the list as
     its first virtual edge, which has no head port. Thus two parallel edges
     `a:s -> c:n` also make two groups there.
-  - **Cause 2, the merge**: `ports_eq` (position.c:1008) compares `defined`
-    and the points of the ports. The port compared the names. In 430 the
-    points differ, so class2 makes two chains.
+  - **Cause 2, the merge**: `ports_eq` (position.c:1008) compares the points
+    of the ports. The port compared the names. In 430 the points differ, so
+    class2 makes two chains. (The entry "440–448" has the exact rule.)
   - **Fix**: `Spline.regularGroups` gives the groups, and `Job` holds the main
     edge (the path) and the group (the ports). `Order.portsEq` compares
     `PortAnchor.gvPort` with `PortAnchor.portcmp`. A center port (`a:c`) on a
@@ -3941,17 +3944,80 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     (dotsplines.c:399), also when the main edge is in another group. Thus gv
     draws `a -> b` two times and gives `b -> a` no path. The port keeps one
     bundle, so the two arrows have a path.
-  - **Open** (older gaps that this work found):
-    - `Spline.vHalf` does not add the `incr_width` of `merge_chain`
-      (class2.c) to the vnodes of a merged chain. It also shows for parallel
-      edges without ports (`a -> d; a -> d; a -> c; a -> c` over three and
-      two ranks).
-    - `map_path` (cluster.c:89) calls `ports_eq` with the back edge in its own
-      direction. `mapPathFE` compares the two edges in the direction of the
-      chain. Thus the nodes can differ when a 2-cycle with ports crosses a
-      cluster border.
-    - `splines=line` over more than one rank (`makeLineEdge`): the Scala code
-      clips an end with a compass port. It also gives a merged edge the line
-      of its main edge.
+  - ~~**Open**~~: the three older gaps that this work found (the width of a
+    merged chain, the `ports_eq` of `map_path`, and `splines=line` over more
+    than one rank) are CLOSED. See the entry "440–448".
   Corpus 370/378. graphvizJVM 1587/1587, sharedJVM 1491/1491.
+- **2026-12-29 (440–448)** — **Merged arrows: the width of the chain, the
+  ports, the weights, and `splines=line`.** Each new file failed before its
+  correction.
+  - **440-merged-chain-width**: `merge_chain` (class2.c) calls `incr_width` on
+    each vnode of a chain, once for each merged edge. `XCoord` used that width,
+    but `Spline.vHalf` did not. So `maximal_bbox` and `recover_slack` had a
+    box that was too narrow. `Coord.mergeExtra` is now the one definition,
+    and the two steps read it.
+  - **441-ports-eq-undefined-tail**: `ports_eq(e, f)` is not symmetric. The
+    head ports need the same `defined` flag and the same point. The tail ports
+    compare their points only when the tail port of `e` is defined, and C does
+    not compare the two `defined` flags. class2 calls it with the later edge
+    first. `mergeable(prev, e)` has the earlier edge first. Thus an arrow
+    without ports can merge into an arrow with a tail port. `clip_and_install`
+    then reads the clip flag and the box from the port of each edge itself.
+    `PortAnchor.EdgePorts.portsEq` is the exact rule, and `Spline.installGroup`
+    clips each member with its own ports.
+  - **442-cross-cluster-back-ports**, **443-cross-cluster-role-ports**:
+    `map_path` (cluster.c:89 and 110) calls `ports_eq(orig, F)`. `orig` is in
+    its own direction, and the fast edge F is in the direction of the ranks.
+    An end of F at a rankleader has the zero port. `mapPathFE` compared the
+    two edges in the direction of the ranks. `FastE.gvPorts` now holds the
+    ports of F.
+  - **443** and **446-mincross-ports-by-edge**: mincross read the ports and
+    the xpenalty of a fast edge by its node pair. Two arrows between one pair
+    can have different ports, and the last one won. `Order.SegData` now holds
+    the data of each fast edge, with the index of the lists `out` and `in`.
+    446 has no cluster. It gave other node positions than gv.
+  - **444-line-compass-ports**, **445-line-merged-edges**: with `splines=line`
+    over more than one rank, `makeLineEdge` (dotsplines.c:1700) gives a line
+    from port to port. Then the usual end of `make_regular_edge` runs. It
+    clips only an end whose port has `clip` = true, and a compass port has
+    `clip` = false. For a group of more than one edge, it makes one copy for
+    each edge and moves the two inner points by Multisep. The port clipped
+    each end, and it gave no line of its own to a merged edge.
+  - **447-cross-cluster-merged-weight**: for `a -> c; a -> c; c -> a` with c in
+    a cluster, `interclexp` makes the fast edge for `c -> a`. The first
+    `a -> c` joins it and adds only 1 to ED_count. The second `a -> c` goes
+    through `merge_chain`, which adds its ED_weight and its ED_xpenalty. The
+    port added nothing for it. `Order.WeightPart` names the two cases.
+  - **448-cross-cluster-chain-xpenalty**: `map_path` makes the end segment of a
+    chain again, with the ED_xpenalty of one edge. Then `merge_chain` adds the
+    merged edges to each segment, once for each `interclexp` that sees them.
+    So the segments of one chain have different xpenalties. The port had one
+    value for the chain.
+  - **Checks**: nine sets of 200 random graphs against viz-js, in json0 and
+    svg. The table gives the number of exact graphs. No graph got worse.
+
+    | Set | Before | After |
+    |---|---|---|
+    | no ports | 195 | 200 |
+    | compass ports | 165 | 200 |
+    | record ports, LR | 157 | 197 |
+    | clusters | 190 | 200 |
+    | clusters and compass ports | 97 | 184 |
+    | line, no ports | 146 | 200 |
+    | line, compass ports | 100 | 200 |
+    | line, record ports, LR | 119 | 200 |
+    | line, clusters and compass ports | 83 | 200 |
+
+  - **Open**:
+    - 16 graphs of the set with clusters and compass ports. In each one, the
+      port does not draw a flat arrow with a port that passes a node (§0,
+      older gap 2). The nodes of 9 of them agree.
+    - 3 graphs of the record set. The nodes agree, and the route of one or
+      more arrows has an offset of about 1 pt at a rank border. The cause
+      is not known. Example: `rankdir=LR; node [shape=record]; a [label="{<i>
+      a|<p> x|<q> q}"]; b [label="{<i> b|<p> xxxxxx|<q> q}"]; c [label="{<i>
+      c|<p> xxxx|<q> q}"]; b -> a; a -> b:q; a -> c:q:sw; a -> c:q:sw`.
+    - `makeLineEdge` gives a labelled edge over more than one rank a route of
+      seven points through the label. The port draws one straight line.
+  Corpus 379/387. graphvizJVM 1614/1614, sharedJVM 1491/1491, viewer 1673/1673.
 - _(append dated entries as milestones land)_

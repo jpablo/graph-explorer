@@ -70,6 +70,27 @@ object Coord:
     * either way), which is why no other corpus file caught it. */
   def virtualHalfPt(g: RGraph): Double = 1.0 + (nodeSepPt(g).toInt / 2).toDouble
 
+  /** The extra half width of the chain of each edge that class2 merged other
+    * edges into. The argument and `mergedInto` ([[Order.Result.mergedInto]])
+    * use the index into the edges without self-loops.
+    *
+    * `merge_chain` (class2.c:147) calls `incr_width` on EVERY intermediate
+    * vnode of the rep's chain once per merged multi-edge, so a class of k
+    * parallel edges leaves each vnode `1 + k·(nodesep/2)` wide, not
+    * `1 + nodesep/2`: 192 declares `start_worker_if_fits -> worker_table`
+    * twice, and gv gives that chain half-width 19 where one edge gives 10. A
+    * chain that a cluster made ([[Cluster.chainInCluster]]) has no extra
+    * width: `incr_width` reads GD_nodesep(subg), which is 0 (the same quirk
+    * that leaves its vnodes at 1 in the first place).
+    *
+    * [[XCoord]] and [[Spline]] both read it. gv has one ND_lw and one ND_rw
+    * per vnode, and the x solve, maximal_bbox and recover_slack read them. */
+  def mergeExtra(g: RGraph, mergedInto: Vector[Int]): Int => Double =
+    val incr    = virtualHalfPt(g) - 1.0
+    val inClust = Cluster.chainInCluster(g)
+    val merged  = mergedInto.indices.filter(d => mergedInto(d) != d).groupMapReduce(mergedInto)(_ => 1)(_ + _)
+    d => if inClust(d) then 0.0 else merged.getOrElse(d, 0) * incr
+
   /** `selfRightSpace(e)` (splines.c:1146): the extra RIGHT-side space a
     * self-edge needs — `SELF_EDGE_SIZE` (18) plus its label width (`dimen.y`
     * under flip), unless a port routes it away from the right (any LEFT-side

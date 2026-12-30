@@ -1,0 +1,10 @@
+// A 2-cycle that uses one port at each node, across a cluster border. map_path
+// (cluster.c:89 and 110) calls ports_eq with the back arrow in its own direction,
+// and the fast edge has the direction of the chain. Thus the head port a:s is
+// compared with b:n. They differ, so each arrow gets its own fast edge.
+digraph G {
+  node [shape=box]
+  subgraph cluster_x { a a2 }
+  a:s -> b:n
+  b:n -> a:s
+}

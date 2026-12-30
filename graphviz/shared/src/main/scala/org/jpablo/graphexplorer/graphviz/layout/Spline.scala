@@ -188,8 +188,10 @@ object Spline:
     // class2(subg), and incr_width reads GD_nodesep(subg) — unset (0) on
     // cluster subgraphs — so they keep lw=rw=1, not 1 + nodesep/2.
     val intraVEdge: Set[Int] = Cluster.chainInCluster(g)
+    val mergeExtra = Coord.mergeExtra(g, res.mergedInto)
     def vHalf(id: String): Double = nodeOf.get(id) match
       case Some(LayoutNode.Virtual(d, _)) if intraVEdge(d) => 1.0
+      case Some(LayoutNode.Virtual(d, _))                  => VirtualHalf + mergeExtra(d)
       case _                                               => VirtualHalf
     // a flat-edge label vnode is symmetric: lw = rw = dimen.x/2 (flat.c:165)
     val flatLabelHalf: Map[String, Double] =
@@ -654,10 +656,9 @@ object Spline:
     /** Route-time port resolution (beginpath:395 / endpath:592): initial
       * `record_port` struct, dyna re-resolved against `otherCanon`. Portless
       * or unresolvable ⇒ gv's `Center` (clip to the node, p = centre).
-      * Returns (resolved port, ORIG clip flag): clip_and_install reads the
-      * clip off the ORIGINAL edge — the INITIAL resolution's flag (false for
-      * explicit compass ports, true for dyna/centre) — because a dyna's
-      * route-time side resolution lives only on the working copy. */
+      * clip_and_install does NOT read the clip of this port: a dyna's
+      * route-time side resolution lives only on the working copy. It reads
+      * the port of the ORIGINAL edge (`portAt`). */
     /** The port struct as `shapes.c` built it, BEFORE beginpath/endpath's dyna
       * resolution narrows `side` to one bit. `makeSelfEdge` runs off this —
       * self-edges never go through beginpath — so its dispatch sees the raw
@@ -671,17 +672,15 @@ object Spline:
           .orElse(PortAnchor.gvPolyPort(n, g, pp))))
 
     def endPort(id: String, portOpt: Option[org.jpablo.graphexplorer.graphviz.dotlang.Port],
-                otherCanon: XY): (PortAnchor.GvPort, Boolean) =
+                otherCanon: XY): PortAnchor.GvPort =
       portOpt.flatMap(pp => byId.get(id).flatMap(n =>
         PortAnchor.gvRecordPort(n, g, pp)
           .orElse(PortAnchor.gvHtmlPort(n, g, pp))
           .orElse(PortAnchor.gvPolyPort(n, g, pp)))) match
-        case None => (PortAnchor.GvPort.center, true)
+        case None => PortAnchor.GvPort.center
         case Some(gp0) =>
-          val resolved =
-            if gp0.dyna then PortAnchor.resolveDyna(gp0, rd, (cx(id), cy(id)), (otherCanon.x, otherCanon.y))
-            else gp0
-          (resolved, gp0.clip)
+          if gp0.dyna then PortAnchor.resolveDyna(gp0, rd, (cx(id), cy(id)), (otherCanon.x, otherCanon.y))
+          else gp0
 
     // splines=ortho (dotsplines.c:259): dot_splines_ gives all the edges to
     // the orthogonal router of lib/ortho and does nothing else.
@@ -1599,6 +1598,78 @@ object Spline:
           val hEnd: Option[End] = None
           val portRoute = mids.isEmpty && (tEnd.isDefined || hEnd.isDefined)
 
+          // A group without the chain starts with an original edge. Over more
+          // than one rank `hackflag` is then true (dotsplines.c:1784).
+          val hack = i != main && mids.nonEmpty
+
+          /** The end of make_regular_edge: clip_and_install for each edge of
+            * the group. `routed` is the route of the first edge, a channel
+            * route or a line of makeLineEdge. `tCleared` and `hCleared` say
+            * that beginpath or endpath cleared the clip flag of that edge. */
+          def installGroup(routed: Vector[XY], tCleared: Boolean, hCleared: Boolean): Unit =
+            // gv clips in the WORKING (top-down) parameterization and only
+            // swap_spline's at install — clipInstall(reversedWork) does both.
+            /** clip_and_install walks ED_to_orig, so the clip flag and the
+              * box come from the port of the edge ITSELF (`portAt`): false for
+              * a compass port, true without a port. An edge without ports can
+              * be in the group of an edge with ports (441), and only its own
+              * copy is clipped. The flag is the one of the initial resolution:
+              * a centre-resolved record port still clips, against its FIELD
+              * box (port.bp).
+              *
+              * Only the FIRST edge of the group (`isRep`) went through
+              * beginpath/endpath — and their side branches clear
+              * `clip` by walking `ED_to_orig` and writing to that edge
+              * (splines.c:489/691). With `hackflag`, a forward edge gives
+              * endpath a copy with edge_type NORMAL, so its head port does not
+              * change. A later edge of the group takes a copy of the route, so
+              * nothing ever cleared ITS port: `clip_and_install` reads the
+              * member's own `ED_head_port(orig).clip`, still true, and the copy
+              * is clipped against the port box where the rep's is not. 192's
+              * two `start_worker_if_fits -> worker_table:build_inference`
+              * declarations end 0.27pt apart for exactly this reason. */
+            def install(d: Int, pts: Vector[XY], isRep: Boolean): Unit =
+              val oIx = dedgeOrigIdx(d)
+              val me  = g.edges(oIx)
+              val tp  = portAt(d, tn0)
+              val hp  = portAt(d, hn0)
+              // a merge vnode end has no shape (no clip) and no arrow
+              val sp = clipInstall(g, pts, me, byId, centerOf,
+                tailClip = tp.clip && !(isRep && tCleared) && !tM,
+                headClip = hp.clip && !(isRep && hCleared && !(hack && rt < rh)) && !hM,
+                // A member of the bundle is reversed when its own ranks are:
+                // the back edge of a 2-cycle that class2 merged into the
+                // chain of its opposite edge (MAKEFWDEDGE in
+                // make_regular_edge) runs against the route.
+                reversedWork = rankOf(me.tail) > rankOf(me.head),
+                tailBp = if tp.defined then tp.bp else None,
+                headBp = if hp.defined then hp.bp else None,
+                startMerge = tM, endMerge = hM, oppE = Concentrate.opposite(g, oIx))
+              if piece.isDefined then concBeziers.getOrElseUpdate(oIx, mutable.ArrayBuffer.empty) += sp
+              else out(oIx) = sp
+            if group.length <= 1 then install(i, routed, isRep = true)
+            else
+              // multi-edge install (dotsplines.c:1948): interior points of
+              // the shared route shift by −Multisep·(cnt−1)/2, then
+              // +Multisep per member copy — members in group order (see
+              // regularGroups), each clipped with its own attrs.
+              val base =
+                (if routed.length >= 4 then routed
+                 else
+                   val s = routed.head; val t = routed.last
+                   Vector(s, XY(s.x + (t.x - s.x) / 3, s.y + (t.y - s.y) / 3),
+                          XY(s.x + 2 * (t.x - s.x) / 3, s.y + 2 * (t.y - s.y) / 3), t)
+                ).toArray
+              val dxm = NodeSep * (group.length - 1) / 2.0
+              var k = 1
+              while k < base.length - 1 do { base(k) = XY(base(k).x - dxm, base(k).y); k += 1 }
+              group.zipWithIndex.foreach { (dj, mi) =>
+                if mi > 0 then
+                  var q = 1
+                  while q < base.length - 1 do { base(q) = XY(base(q).x + NodeSep, base(q).y); q += 1 }
+                install(dj, base.toVector, isRep = mi == 0)
+              }
+
           if portRoute then
             // ── port box channel: [tail band(s)] [rank gap] [head band] ──────
             // An against-grain TOP-side tail port expands into 3 boxes that loop
@@ -1644,19 +1715,13 @@ object Spline:
             // [startp, startp, endp, endp], then the normal clip+install.
             // (The labeled 7-point variant detours through ED_label pos; no
             // corpus case — labeled line edges keep the straight route.)
-            // A dot_sameports port replaces ED_*_port(e).p, and its clip is
-            // false (clip_and_install reads the orig port).
-            val tSame = samePorts.get((origIdx, tn0))
-            val hSame = samePorts.get((origIdx, hn0))
-            val (tpx, tpy, _) = tSame.map(p => (p.px, p.py, 0)).getOrElse(
-              wtPort.flatMap(pp => byId.get(tn0).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128)))
-            val (hpx, hpy, _) = hSame.map(p => (p.px, p.py, 0)).getOrElse(
-              whPort.flatMap(pp => byId.get(hn0).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128)))
-            val startp = XY(cx(tn0) + tpx, cy(tn0) + tpy)
-            val endp   = XY(cx(hn0) + hpx, cy(hn0) + hpy)
-            out(origIdx) = clipInstall(g, Vector(startp, startp, endp, endp), e, byId, centerOf,
-              tailClip = tSame.isEmpty, headClip = hSame.isEmpty,
-              reversedWork = rt > rh)
+            // `e` is the original edge of the first edge of the group, so the
+            // line starts and ends at the ports of that edge.
+            val tp = portAt(i, tn0)
+            val hp = portAt(i, hn0)
+            val startp = XY(cx(tn0) + tp.px, cy(tn0) + tp.py)
+            val endp   = XY(cx(hn0) + hp.px, cy(hn0) + hp.py)
+            installGroup(Vector(startp, startp, endp, endp), tCleared = false, hCleared = false)
           else
             // ── unified make_regular_edge channel (dotsplines.c:1820) ─────
             // Ported or portless, adjacent or chained. Both ends resolve their
@@ -1674,18 +1739,13 @@ object Spline:
             // from the right. HTML cell ports resolve exactly like record ports
             // (poly_port html branch → compassPort inside endPort).
             val tOther = mids.headOption.map(m => XY(cx(m), cy(m))).getOrElse(XY(cx(hn0), cy(hn0)))
-            // A group without the chain starts with an original edge. Over
-            // more than one rank `hackflag` is then true, and endpath gets a
-            // copy of that edge (fwdedgeb, dotsplines.c:1787): its tail is
-            // the far node.
-            val hack   = i != main && mids.nonEmpty
+            // With `hackflag`, endpath gets a copy of the original edge
+            // (fwdedgeb, dotsplines.c:1787): its tail is the far node.
             val hOther = mids.lastOption.filter(_ => !hack).map(m => XY(cx(m), cy(m))).getOrElse(XY(cx(tn0), cy(tn0)))
             // A dot_sameports port replaces the port of that end (orig clip
             // false, so clip_and_install does not clip it).
-            val (tGp, tOrigClip) = samePorts.get((origIdx, tn0)).map((_, false))
-              .getOrElse(endPort(tn0, wtPort, tOther))
-            val (hGp, hOrigClip) = samePorts.get((origIdx, hn0)).map((_, false))
-              .getOrElse(endPort(hn0, whPort, hOther))
+            val tGp = samePorts.getOrElse((origIdx, tn0), endPort(tn0, wtPort, tOther))
+            val hGp = samePorts.getOrElse((origIdx, hn0), endPort(hn0, whPort, hOther))
 
             // gv's maximal_bbox (ie, oe) threading: tail (NULL, first seg),
             // chain vnode (in seg, out seg), head (last seg, NULL).
@@ -1793,63 +1853,7 @@ object Spline:
             val hBoxes = if fillH.llx < fillH.urx && fillH.lly < fillH.ury then hB0 :+ fillH else hB0
             routeSeg(hBoxes, end, thH.map(t => XY(-math.cos(t), -math.sin(t))).getOrElse(XY(0, 0)))
             val routed = pointfs.toVector
-            // Clip flags come from the ORIG port at install (clip_and_install
-            // walks ED_to_orig): initial-resolution clip, cleared only by a
-            // begin/endpath side branch — a route-time dyna side port's
-            // clip=false lives ONLY on the working copy, so a centre-resolved
-            // record port still clips, against its FIELD box (port.bp).
-            // gv clips in the WORKING (top-down) parameterization and only
-            // swap_spline's at install — clipInstall(reversedWork) does both.
-            /** Only the FIRST edge of the group (`isRep`) went through
-              * beginpath/endpath — and their side branches clear
-              * `clip` by walking `ED_to_orig` and writing to that edge
-              * (splines.c:489/691). With `hackflag`, a forward edge gives
-              * endpath a copy with edge_type NORMAL, so its head port does not
-              * change. A later edge of the group takes a copy of the route, so
-              * nothing ever cleared ITS port: `clip_and_install` reads the
-              * member's own `ED_head_port(orig).clip`, still true, and the copy
-              * is clipped against the port box where the rep's is not. 192's
-              * two `start_worker_if_fits -> worker_table:build_inference`
-              * declarations end 0.27pt apart for exactly this reason. */
-            def install(oIx: Int, me: org.jpablo.graphexplorer.graphviz.model.REdge,
-                        pts: Vector[XY], isRep: Boolean = true): Unit =
-              // a merge vnode end has no shape (no clip) and no arrow
-              val sp = clipInstall(g, pts, me, byId, centerOf,
-                tailClip = tOrigClip && !(isRep && tCleared) && !tM,
-                headClip = hOrigClip && !(isRep && hCleared && !(hack && rt < rh)) && !hM,
-                // A member of the bundle is reversed when its own ranks are:
-                // the back edge of a 2-cycle that class2 merged into the
-                // chain of its opposite edge (MAKEFWDEDGE in
-                // make_regular_edge) runs against the route.
-                reversedWork = rankOf(me.tail) > rankOf(me.head),
-                tailBp = if tGp.defined then tGp.bp else None,
-                headBp = if hGp.defined then hGp.bp else None,
-                startMerge = tM, endMerge = hM, oppE = Concentrate.opposite(g, oIx))
-              if piece.isDefined then concBeziers.getOrElseUpdate(oIx, mutable.ArrayBuffer.empty) += sp
-              else out(oIx) = sp
-            if group.length <= 1 then install(origIdx, e, routed)
-            else
-              // multi-edge install (dotsplines.c:1948): interior points of
-              // the shared route shift by −Multisep·(cnt−1)/2, then
-              // +Multisep per member copy — members in group order (see
-              // regularGroups), each clipped with its own attrs.
-              val base =
-                (if routed.length >= 4 then routed
-                 else
-                   val s = routed.head; val t = routed.last
-                   Vector(s, XY(s.x + (t.x - s.x) / 3, s.y + (t.y - s.y) / 3),
-                          XY(s.x + 2 * (t.x - s.x) / 3, s.y + 2 * (t.y - s.y) / 3), t)
-                ).toArray
-              val dxm = NodeSep * (group.length - 1) / 2.0
-              var k = 1
-              while k < base.length - 1 do { base(k) = XY(base(k).x - dxm, base(k).y); k += 1 }
-              group.zipWithIndex.foreach { (dj, mi) =>
-                if mi > 0 then
-                  var q = 1
-                  while q < base.length - 1 do { base(q) = XY(base(q).x + NodeSep, base(q).y); q += 1 }
-                install(dedgeOrigIdx(dj), g.edges(dedgeOrigIdx(dj)), base.toVector,
-                        isRep = mi == 0)
-              }
+            installGroup(routed, tCleared, hCleared)
       else
         // ── flat edge (rt == rh): same-rank edge (rank=same / minlen=0) ─────
         // make_flat_edge gets a group of edges of one pair. Adjacent nodes
@@ -1952,8 +1956,8 @@ object Spline:
             // ports follow the WORKING orientation (MAKEFWDEDGE)
             val (tPort, hPort) =
               if tn == e.tail then (e.tailPort, e.headPort) else (e.headPort, e.tailPort)
-            val (tGp, _) = endPort(tn, tPort, XY(cx(hn), cy(hn)))
-            val (hGp, _) = endPort(hn, hPort, XY(cx(tn), cy(tn)))
+            val tGp = endPort(tn, tPort, XY(cx(hn), cy(hn)))
+            val hGp = endPort(hn, hPort, XY(cx(tn), cy(tn)))
             val flatOe = Some((tn, hn))
             val (tStart, tBoxes) = flatEnd(tn, tGp, isBegin = true,  flatOe)
             val (hEnd,   hBoxes) = flatEnd(hn, hGp, isBegin = false, flatOe)

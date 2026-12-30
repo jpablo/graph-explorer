@@ -1,0 +1,62 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,158,124",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_x",
+      "bb": "8,64,150,116",
+      "_gvid": 0,
+      "nodes": [
+        1,2
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "43,90",
+      "shape": "box",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "a2",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "115,90",
+      "shape": "box",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "43,18",
+      "shape": "box",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 3,
+      "headport": "n",
+      "pos": "e,43,36 43,71 43,60.062 43,54.893 43,47.38",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 1,
+      "tail": 3,
+      "head": 1,
+      "headport": "s",
+      "pos": "e,43,71 43,36 43,46.938 43,52.107 43,59.62",
+      "tailport": "n"
+    }
+  ]
+}
