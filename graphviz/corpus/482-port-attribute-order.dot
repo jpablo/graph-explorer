@@ -1,0 +1,25 @@
+// The port of an arrow end has three sources. The attribute list of the
+// arrow wins over the port of the arrow end, and that port wins over the
+// `edge [...]` statement. An empty value in the list gives no port.
+digraph G {
+  r [shape=record label="<f0> A|<f1> B|<f2> C"]
+  // the list over the arrow end
+  c:s -> d [tailport=n]
+  c -> e:n [headport=e]
+  r:f0:s -> d [tailport="f2:s"]
+  // an empty value
+  d:w -> f [tailport=""]
+  // each arrow of a chain, and each arrow of a subgraph end
+  e:s -> f:n -> g [tailport=e]
+  { d e } -> h:n [tailport=w, headport=e]
+  subgraph s {
+    edge [tailport=e, headport=w]
+    // the arrow end over the statement, then the list over the two
+    g:s -> i:n
+    h:s -> i:n [tailport=w]
+    // the statement alone, and an empty value over it
+    g -> j
+    h -> j [tailport="", headport=""]
+    i:s -> j:n [headport=""]
+  }
+}

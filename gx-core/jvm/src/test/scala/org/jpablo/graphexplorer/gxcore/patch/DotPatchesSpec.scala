@@ -206,6 +206,32 @@ class DotPatchesSpec extends FunSuite:
     val text = "digraph { a -> b [color=blue, style=dashed]; }"
     assertPatch(remove(text, arrow(text, "a", "b"), "color"), "digraph { a -> b [style=dashed]; }")
 
+  // `dot -Tcanon` gives the same arrows for each result: the list of the arrow wins over the port of the arrow end.
+
+  test("an arrow with a port in the arrow end: a new port goes in the list"):
+    val text = "digraph { c:s -> d; /* keep */ }"
+    assertPatch(set(text, arrow(text, "c", "d"), "tailport", "n"), "digraph { c:s -> d [tailport=n]; /* keep */ }")
+    val head = "digraph { c -> d:s [color=red]; }"
+    assertPatch(set(head, arrow(head, "c", "d"), "headport", "n"), "digraph { c -> d:s [color=red, headport=n]; }")
+
+  test("an arrow with a port in the arrow end and in the list: a new port changes the list"):
+    val text = "digraph { c:s -> d [tailport=n]; }"
+    for port <- List("w", "s") do
+      assertPatch(set(text, arrow(text, "c", "d"), "tailport", port), s"digraph { c:s -> d [tailport=$port]; }")
+
+  test("an arrow with a port in the arrow end: the removal of the port writes an empty value"):
+    val removed = "digraph { c:s -> d [tailport=\"\"]; }"
+    for text <- List("digraph { c:s -> d; }", "digraph { c:s -> d [tailport=n]; }") do
+      assertPatch(remove(text, arrow(text, "c", "d"), "tailport"), removed)
+    assertEquals(parse(removed).arrows.values.map(_.drawnSourcePort).toList, List(None))
+
+  test("a chain with ports in the arrow ends: a new port of one arrow splits the statement"):
+    val text = "digraph { a:s -> b:n -> c; }"
+    assertPatch(
+      set(text, arrow(text, "b", "c"), "tailport", "e"),
+      "digraph { a:s -> b:n; b:n -> c [tailport=e]; }"
+    )
+
   // ------------------------------------------------------------- groups
 
   test("a group: change one value"):

@@ -61,8 +61,8 @@ class ArrowIdRoundTripSpec extends FunSuite:
 
   // A port lives in two places — the structural sourcePort/targetPort that import fills in
   // and Arrow.id is built from, and the tailport/headport attribute the toolbar row edits.
-  // Emitting both produced an edge that contradicted itself, and Graphviz sides with the
-  // node-reference port, so the drawing kept the value the panel had just replaced.
+  // Graphviz uses the attribute when an edge has both, so the other port has no effect. Thus the
+  // writer writes only the drawn port.
   test("an edited port wins over the structural one, and is emitted once"):
     val edited = ported.modify(_.attributes).using(_ + (TailPort.attrId -> AttrValue("n")))
     val text   = viewerGraphElementsToText(elementsWith(edited))
