@@ -22,6 +22,9 @@ final case class Id(value: String, html: Boolean = false) derives CanEqual
 enum Compass derives CanEqual:
   case N, NE, E, SE, S, SW, W, NW, C, Underscore // Underscore == "_"
 
+  /** The compass point as DOT writes it. [[Compass.from]] is the inverse. */
+  def text: String = if this == Underscore then "_" else toString.toLowerCase
+
 object Compass:
   /** Parse a bare word into a compass point, if it is one. */
   def from(s: String): Option[Compass] = s match

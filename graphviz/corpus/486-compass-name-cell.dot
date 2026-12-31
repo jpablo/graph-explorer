@@ -1,0 +1,15 @@
+// A cell with the name of a compass point wins over the compass point, in a
+// record and in an HTML table.
+digraph G {
+  rankdir=LR
+  r [shape=record label="<w> A|<f1> B|<n> C"]
+  t [shape=plaintext label=<<table><tr><td port="e">AAAA</td><td port="x">B</td></tr><tr><td port="s">C</td><td port="y">D</td></tr></table>>]
+  r:w -> a
+  r:n -> b
+  r:s -> t:e
+  r -> t:s [tailport=e]
+  a -> t:x:w
+  t:s -> c
+  t:n -> d
+  b:e -> d [headport=w]
+}

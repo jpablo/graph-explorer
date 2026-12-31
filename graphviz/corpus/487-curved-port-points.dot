@@ -1,0 +1,10 @@
+// With `splines=curved`, a back arrow goes in the group of its opposite arrow
+// only when the points of their ports are equal. The points of `r:n` and `d:n`
+// are not equal, because the two nodes have different heights.
+digraph G {
+  splines=curved
+  r [shape=box height=1]
+  d -> r [headport=n]
+  r -> d [headport=n]
+  r -> a
+}

@@ -1,0 +1,19 @@
+// A port with only a compass point on a record node is a point on the side
+// of the record. The order of the nodes, the x coordinates and the route use
+// this point. The two forms `r:w` and `[tailport=w]` give the same port.
+digraph G {
+  r [shape=record label="<f0> A|<f1> B|<f2> C"]
+  q [shape=Mrecord label="{<f0> long name|{<f1> B|<f2> C}}"]
+  r:w -> e
+  r -> a [tailport=se]
+  r:f1:s -> b
+  a:s -> q:ne
+  b -> q [headport=w]
+  // the center, a side that the route selects, and a name that no cell has
+  q:c -> c
+  q:_ -> d
+  q:nosuch -> h
+  a:_ -> h
+  a:foo:w -> d
+  subgraph s { g:e -> j:w }
+}

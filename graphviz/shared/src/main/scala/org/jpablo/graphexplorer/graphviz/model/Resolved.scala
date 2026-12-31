@@ -70,7 +70,7 @@ final case class REdge(
 ) derives CanEqual:
   /** `field` / `field:compass` / `compass` string (json0/dot_json form). */
   private def portStr(p: ast.Port): String =
-    val c = p.compass.map(_.toString.toLowerCase.replace("underscore", "_"))
+    val c = p.compass.map(_.text)
     (p.name.map(_.value), c) match
       case (Some(n), Some(cp)) => s"$n:$cp"
       case (Some(n), None)     => n
@@ -86,7 +86,7 @@ final case class REdge(
     * json0 `tailport`/`headport` which keep the full `field:compass`. */
   private def portName(p: ast.Port): String =
     p.compass
-      .map(_.toString.toLowerCase.replace("underscore", "_"))
+      .map(_.text)
       .orElse(p.name.map(_.value))
       .getOrElse("")
   def tailPortName: Option[String] = tailPort.map(portName).filter(_.nonEmpty)
@@ -194,13 +194,16 @@ object AttrResolver:
       case Array(nm, cp) => ast.Port(Some(ast.Id(nm)).filter(_.value.nonEmpty), ast.Compass.from(cp))
       case arr           => ast.Port(Some(ast.Id(arr.headOption.getOrElse(""))), None)
 
-  /** A syntax port in the form `r:"f1:s"` has one quoted token with a `:`.
-    * cgraph stores the same string as for `r:f1:s`, and `chkPort` cuts it at
-    * the first `:`. Thus the two forms give the same port. Other syntax
-    * ports stay as the parser makes them. */
+  /** A syntax port gives the same port as its string in `tailport` or
+    * `headport`, because cgraph stores only that string.
+    *   - `r:"f1:s"` has one quoted token with a `:`. It is the port `r:f1:s`.
+    *   - `r:w` has one token. The parser reads it as a compass point, but here
+    *     it stays a name. Only `record_port` and `poly_port` (see
+    *     `PortAnchor`) know if the node has a cell with that name. */
   def chkPort(p: ast.Port): ast.Port =
     p match
       case ast.Port(Some(nm), None) if !nm.html && nm.value.contains(':') => chkPortSplit(nm.value)
+      case ast.Port(None, Some(compass))                                  => ast.Port(Some(ast.Id(compass.text)), None)
       case _                                                              => p
 
   /** The node defaults or the edge defaults at one place of the text: their

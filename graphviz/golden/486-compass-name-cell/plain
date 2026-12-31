@@ -1,0 +1,16 @@
+graph 1 4.9521 1.7917
+node r 0.375 0.80556 0.75 1.0472 "<w> A|<f1> B|<n> C" solid record black lightgrey
+node t 3.1011 1.1806 1.2021 0.85556 <<table><tr><td port="e">AAAA</td><td port="x">B</td></tr><tr><td port="s">C</td><td port="y">D</td></tr></table>> solid plaintext black lightgrey
+node a 1.625 1.5417 0.75 0.5 a solid ellipse black lightgrey
+node b 3.1011 0.25 0.75 0.5 b solid ellipse black lightgrey
+node c 4.5771 1.0139 0.75 0.5 c solid ellipse black lightgrey
+node d 4.5771 0.26389 0.75 0.5 d solid ellipse black lightgrey
+edge r t 7 0.375 0.275 0.375 0.031748 1.0052 0.08917 2 0.70833 2.2889 0.88815 2.258 1.2233 2.4835 1.3237 solid black
+edge r t 4 0.75 0.80556 1.5399 0.80556 1.7661 0.98304 2.4833 1.0059 solid black
+edge r a 4 0.75 1.15 0.91334 1.15 1.0797 1.2091 1.2221 1.2814 solid black
+edge r b 4 0.75 0.46111 1.3787 0.46111 2.0986 0.38441 2.5714 0.32347 solid black
+edge t c 4 2.9753 0.83611 2.9753 0.61118 3.6125 0.74256 4.0796 0.86909 solid black
+edge t d 10 3.1011 1.6187 3.1011 1.8859 3.4755 1.7464 3.7021 1.6048 4.1122 1.3488 3.9204 1.0317 4.2021 0.63889 4.2156 0.62007 4.23 0.60126 4.245 0.58264 solid black
+edge a t 4 1.99 1.4788 2.2894 1.43 2.7363 1.3687 3.1536 1.3554 solid black
+edge b d 4 3.4935 0.25 3.7494 0.25 3.8493 0.25917 4.0467 0.26261 solid black
+stop
