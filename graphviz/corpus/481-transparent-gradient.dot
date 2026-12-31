@@ -1,0 +1,20 @@
+// A gradient whose first color is transparent. The paint of that color alone
+// is "none", but the node is filled, so gv draws the gradient. The weight of
+// the color, and a list with no weight, must give the same result.
+digraph G {
+  node [style=filled]
+  a [shape=record fillcolor="#11223300;0.3:blue"]
+  b [shape=record style="filled,diagonals" fillcolor="#11223300;0.3:blue"]
+  c [shape=Mrecord fillcolor="#11223300;0.3:blue"]
+  d [shape=box fillcolor="#11223300;0.3:blue"]
+  e [shape=ellipse fillcolor="#11223300;0.3:blue"]
+  f [shape=ellipse peripheries=0 fillcolor="#11223300;0.3:blue"]
+  g [shape=box peripheries=0 fillcolor="#11223300;0.3:blue"]
+  h [shape=box style="radial,rounded" fillcolor="#11223300:blue"]
+  i [shape=record fillcolor="#11223300:blue"]
+  j [shape=box peripheries=0 fillcolor="#11223300:blue"]
+  k [shape=hexagon style="filled,diagonals" fillcolor="#11223300:blue"]
+  a -> b -> c -> d
+  e -> f -> g -> h
+  i -> j -> k
+}

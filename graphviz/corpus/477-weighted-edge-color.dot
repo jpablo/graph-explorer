@@ -1,0 +1,29 @@
+// A color list with weights on an arrow. multicolor (emit.c) splits the line
+// into one piece for each color. The tail arrow takes the first color, and
+// the head arrow takes the last color that it drew. `fillcolor` has no
+// effect, and this branch comes before the `tapered` branch.
+digraph G {
+  a -> b [color="blue;0.5:green"]
+  // more than one bezier: splitBSpline finds the bezier of the split
+  a -> f [color="red;0.2:orange;0.3:blue" dir=both style=dashed penwidth=3]
+  a -> g [color="red:orange;0.1:blue:green" style=dotted]
+  g -> a [color="red;0.7:blue" dir=both]
+  b -> c [color="blue;0.3:green" style="tapered,bold" fillcolor=yellow dir=both]
+  // a weight 0: the tail arrow has a color that draws no line
+  c -> d [color="red;0:blue;1" dir=both]
+  // the total is more than 1: the last colors draw nothing
+  c -> e [color="red;0.7:blue;0.7:green" dir=both]
+  // the total is less than 1: the last color takes the remainder
+  d -> f [color="red;0.2:blue;0.3" arrowhead=odotvee]
+  // an empty color stops the line
+  e -> f [color="blue;0.5:"]
+  e -> g [color=":blue;0.5" dir=both]
+  f -> g [color="#FF000080;0.3:0.5 1 1;0.2:aliceblue" dir=both]
+  // a bad weight: one black line, in the place of the first parallel line
+  b -> d [color="blue;x:green" dir=both]
+  d -> g [color="blue;-1:green" style=tapered penwidth=4]
+  // one color with a weight is not a list, and its name is not known
+  b -> e [color="blue;0.5"]
+  b -> b [color="red;0.25:blue"]
+  { rank=same e -> h [color="red;0.5:blue"] }
+}

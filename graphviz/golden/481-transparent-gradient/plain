@@ -1,0 +1,21 @@
+graph 1 2.75 3.5417
+node a 0.375 3.2847 0.75 0.51389 "\N" filled record black #11223300;0.3:blue
+node b 0.375 2.2708 0.75 0.51389 "\N" filled,diagonals record black #11223300;0.3:blue
+node c 0.375 1.2569 0.75 0.51389 "\N" filled Mrecord black #11223300;0.3:blue
+node d 0.375 0.25 0.75 0.5 d filled box black #11223300;0.3:blue
+node e 1.375 3.2847 0.75 0.5 e filled ellipse black #11223300;0.3:blue
+node f 1.375 2.2708 0.75 0.5 f filled ellipse black #11223300;0.3:blue
+node g 1.375 1.2569 0.75 0.5 g filled box black #11223300;0.3:blue
+node h 1.375 0.25 0.75 0.5 h radial,rounded box black #11223300:blue
+node i 2.375 3.2847 0.75 0.51389 "\N" filled record black #11223300:blue
+node j 2.375 2.2708 0.75 0.5 j filled box black #11223300:blue
+node k 2.375 1.2569 0.75 0.5 k filled,diagonals hexagon black #11223300:blue
+edge a b 4 0.375 3.0321 0.375 2.9267 0.375 2.8 0.375 2.6811 solid black
+edge b c 4 0.375 2.0182 0.375 1.9129 0.375 1.7861 0.375 1.6672 solid black
+edge c d 4 0.375 1.001 0.375 0.89904 0.375 0.77762 0.375 0.66305 solid black
+edge e f 4 1.375 3.0321 1.375 2.9267 1.375 2.8 1.375 2.6811 solid black
+edge f g 4 1.375 2.0182 1.375 1.9101 1.375 1.7794 1.375 1.6578 solid black
+edge g h 4 1.375 1.011 1.375 0.90525 1.375 0.77709 1.375 0.65698 solid black
+edge i j 4 2.375 3.0321 2.375 2.924 2.375 2.7933 2.375 2.6717 solid black
+edge j k 4 2.375 2.0232 2.375 1.9175 2.375 1.7896 2.375 1.6694 solid black
+stop

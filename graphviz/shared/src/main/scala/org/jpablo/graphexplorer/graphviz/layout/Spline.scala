@@ -3020,7 +3020,7 @@ object Spline:
   private val NodePenwidth = 1.0 // DEFAULT_NODEPENWIDTH
 
   /** de Casteljau (utils.c `Bezier`): point at t plus [0,t] and [t,1] subs. */
-  private def bezier(v: Array[XY], s: Int, t: Double): (XY, Array[XY], Array[XY]) =
+  private[graphviz] def bezier(v: Array[XY], s: Int, t: Double): (XY, Array[XY], Array[XY]) =
     val tri = Array.ofDim[XY](4, 4)
     var j = 0
     while j <= 3 do { tri(0)(j) = v(s + j); j += 1 }

@@ -1,0 +1,23 @@
+// The border of an HTML table without COLOR. make_html_label (htmltable.c)
+// takes the `pencolor` of the object, else its `color`. The object of each
+// label of an arrow is the arrow. The object of a record field is the node.
+digraph G {
+  a -> b [color=blue label=<<table><tr><td>x</td></tr></table>>]
+  b -> c [color=blue pencolor=red label=<<table border="3"><tr><td>x</td><td color="green">y</td></tr></table>>]
+  c -> d [pencolor="#ff000080" xlabel=<<table><tr><td>xl</td></tr></table>>]
+  d -> e [color=green headlabel=<<table><tr><td>h</td></tr></table>> taillabel=<<table color="orange"><tr><td>t</td></tr></table>>]
+  e -> f [color=green pencolor=purple headlabel=<<table><tr><td>h</td></tr></table>> taillabel=<<table><tr><td>t</td></tr></table>>]
+  a -> c [pencolor="" color=brown label=<<table><tr><td><table><tr><td>in</td></tr></table></td></tr></table>>]
+  // a color list: the pen takes the first color, and a name with a weight is
+  // not a known color
+  b -> d [color="red:blue" label=<<table><tr><td>x</td></tr></table>>]
+  c -> e [color="blue;0.5:green" label=<<table><tr><td>x</td></tr></table>>]
+  d -> f [color="#FF0000;0.5:green" label=<<table><tr><td>x</td></tr></table>>]
+  a -> f [label=<<table><tr><td>x</td></tr></table>>]
+  r [shape=record color=red penwidth=2 label=<x|{<table><tr><td>x</td></tr></table>|z}>]
+  s [shape=record color=red pencolor=green label=<<table><tr><td>x</td></tr></table>|y>]
+  t [color=orange xlabel=<<table><tr><td>nx</td></tr></table>>]
+  f -> r
+  f -> s
+  f -> t
+}

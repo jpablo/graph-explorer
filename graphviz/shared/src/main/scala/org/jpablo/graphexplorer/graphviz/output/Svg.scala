@@ -826,9 +826,21 @@ object Svg:
     /** svg_print_paint (gvrender_core_svg.c:118): an `#rrggbbaa` hex splits
       * into the `#rrggbb` paint + a `*-opacity` attr = C `"%f"` of the FLOAT
       * a/255 (6 decimals); a=0 paints `none` (no opacity attr); a=255 is the
-      * plain hex. Returns (paint, opacityValue). */
+      * plain hex. Returns (paint, opacityValue).
+      *
+      * gvrender_set_pencolor and gvrender_set_fillcolor (gvrender.c:433) take
+      * the text before the first ':'. If that text has a weight, colorxlate
+      * reads an RGB or an HSV value, because the scan stops at the ';'. A name
+      * with a weight and the empty name of a list (":red") are not known
+      * colors, and the result is black. */
     def rgbaSplit(c: String): (String, Option[String]) =
-      val t = svgColor(c)
+      val first = c.takeWhile(_ != ':')
+      val t =
+        if !first.contains(';') && (first.nonEmpty || c.isEmpty) then svgColor(c)
+        else
+          val name = first.takeWhile(_ != ';').trim
+          Option.when(name.headOption.exists(h => h == '#' || h == '.' || h.isDigit))(svgColor(name))
+            .filter(_.matches("#[0-9a-f]{6}([0-9a-f]{2})?")).getOrElse("#000000")
       if t.length == 9 && t.charAt(0) == '#' then
         val a = Integer.parseInt(t.substring(7), 16)
         if a == 0 then ("none", None)
@@ -1010,7 +1022,7 @@ object Svg:
       * …, table border last — matches gv). Coords are table-local y-up + centre. */
     def htmlTable(cx: Double, cyc: Double, tbl: org.jpablo.graphexplorer.graphviz.html.HtmlTable,
                   defColor: String, baseSize: Double, baseName: String,
-                  fit: Option[(Double, Double)] = None, defPen: String = "black"): String =
+                  defPen: String, fit: Option[(Double, Double)] = None): String =
       import org.jpablo.graphexplorer.graphviz.html.{HtmlTableLayout, HtmlLabel, HtmlAlign, HtmlStyle}
       val laid     = HtmlTableLayout.layout(tbl, baseSize, baseName, g.images, fit)
       val tblSpace = tbl.cellspacing.toDouble
@@ -1135,8 +1147,8 @@ object Svg:
             // pos_html_tbl stretches the table to fill it. So the cell's VALIGN
             // does not move a nested table: its centre is the box centre.
             out ++= htmlTable(ccx, cyc + pc.contentBox.cy, inner, defColor, baseSize, baseName,
-              Some((pc.contentBox.urx - pc.contentBox.llx, pc.contentBox.ury - pc.contentBox.lly)),
-              pc.cell.attrs.get("color").getOrElse(tblPen))
+              pc.cell.attrs.get("color").getOrElse(tblPen),
+              Some((pc.contentBox.urx - pc.contentBox.llx, pc.contentBox.ury - pc.contentBox.lly)))
           case HtmlLabel.Image(src, scale) =>
             // Emit an `<image>` only when the dimensions are known (else gv can't
             // load the file and draws nothing — the missing-image case). The
@@ -1165,9 +1177,9 @@ object Svg:
       if laid.border > 0 then doBorder(tbl.attrs, laid.border, tblBox, defPen)
       out.toString
 
-    /** Default border colour of an HTML table in a graph, cluster or node label
-      * (htmltable.c `getPenColor`): the `pencolor` attr, else the `color`
-      * attr, else black. */
+    /** Default border colour of an HTML table in a label of a graph, a cluster,
+      * a node or an arrow (htmltable.c `getPenColor`): the `pencolor` attr, else
+      * the `color` attr, else black. */
     def labelPenColor(attr: String => Option[String]): String =
       attr("pencolor").filter(_.nonEmpty).orElse(attr("color").filter(_.nonEmpty)).getOrElse("black")
 
@@ -1195,10 +1207,12 @@ object Svg:
     // record_gencode + gen_fields (shapes.c): outer box polygon, then per
     // table the inter-child separator polylines + per leaf the field text.
     // Boxes are node-local (centre origin, y-up) — add the node centre.
+    // `pen` holds the stroke attributes of the outer box: gen_fields draws the
+    // separators with the pen of the node. `defPen` is for an HTML table.
     def genFields(f: org.jpablo.graphexplorer.graphviz.layout.RecordLabel.Field,
                    ncx: Double, ncy: Double,
                    fontName: String, fontSize: Double, fontColor: String = "",
-                   ctx: NodeSize.LabelCtx): Unit =
+                   ctx: NodeSize.LabelCtx, pen: String, defPen: String): Unit =
       import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlLayout, HtmlAlign}
       if f.isLeaf then
         val fcx = ncx + (f.llx + f.urx) / 2.0
@@ -1210,7 +1224,7 @@ object Svg:
             val bw = HtmlLayout.textSize(block, fontSize, fontName)._1
             sb ++= htmlText(fcx, fcy, block, fontColor, bw, HtmlAlign.Center, fontSize, fontName)
           case Some(HtmlLabel.Table(tbl)) =>
-            sb ++= htmlTable(fcx, fcy, tbl, fontColor, fontSize, fontName)
+            sb ++= htmlTable(fcx, fcy, tbl, fontColor, fontSize, fontName, defPen)
           case Some(HtmlLabel.Image(_, _)) => () // no corpus exercise
           case None =>
             f.text.filter(_.nonEmpty).foreach { t =>
@@ -1225,8 +1239,8 @@ object Svg:
             val (a0, a1) =
               if f.lr then ((c.llx, c.lly), (c.llx, c.ury)) // vertical sep
               else        ((c.llx, c.ury), (c.urx, c.ury))  // horizontal sep
-            sb ++= s"""<polyline fill="none" stroke="black" points="${d2(ncx + a0._1)},${d2(-(ncy + a0._2))} ${d2(ncx + a1._1)},${d2(-(ncy + a1._2))}"/>\n"""
-          genFields(c, ncx, ncy, fontName, fontSize, fontColor, ctx)
+            sb ++= s"""<polyline fill="none" $pen points="${d2(ncx + a0._1)},${d2(-(ncy + a0._2))} ${d2(ncx + a1._1)},${d2(-(ncy + a1._2))}"/>\n"""
+          genFields(c, ncx, ncy, fontName, fontSize, fontColor, ctx, pen, defPen)
         }
 
     val op      = if g.directed then "->" else "--"
@@ -1318,11 +1332,14 @@ object Svg:
               if styles.contains("filled") || styles.contains("radial") then
                 MultiFill.findStopColor(fillSpec)
               else None
-            def recPaint(pts: IndexedSeq[(Double, Double)], f: String): String = recGrad match
-              case Some((c0, c1, frac)) if f != "none" =>
+            // A gradient fills the record, also if its first color is
+            // transparent. The paint of that color alone is "none".
+            val recFilled = fill != "none" || recGrad.isDefined
+            def recPaint(pts: IndexedSeq[(Double, Double)], filled: Boolean): String = recGrad match
+              case Some((c0, c1, frac)) if filled =>
                 gradientFill(objId, c0, c1.getOrElse("black"),
                   MultiFill.lateInt(n.attrs.get("gradientangle"), 0, 0), frac, styles.contains("radial"), pts)
-              case _ => f
+              case _ => if filled then fill else "none"
             if mrecord || styles.contains("rounded") || styles.contains("diagonals") then
               // record_gencode: SPECIAL_CORNERS(style) (Mrecord sets rounded)
               // ⇒ round_corners over AF = LL, LR, UR, UL (CCW from LL).
@@ -1330,9 +1347,9 @@ object Svg:
               val raf = Vector((llx, lly), (urx, lly), (urx, ury), (llx, ury))
               def rpt(p: (Double, Double)) = s"${d2(p._1)},${d2(-p._2)}"
               if styles.contains("diagonals") then
-                RoundCorners.diagonals(raf, 4, fill != "none").foreach {
+                RoundCorners.diagonals(raf, 4, recFilled).foreach {
                   case RoundCorners.Op.Poly(pts, f) =>
-                    val fp = recPaint(pts, if f then fill else "none")
+                    val fp = recPaint(pts, f)
                     sb ++= s"""<polygon fill="$fp" stroke="$stroke"$rSw points="${(pts :+ pts.head).map(rpt).mkString(" ")}"/>\n"""
                   case RoundCorners.Op.Line(pts) =>
                     sb ++= s"""<polyline fill="none" stroke="$stroke"$rSw points="${pts.map(rpt).mkString(" ")}"/>\n"""
@@ -1340,16 +1357,17 @@ object Svg:
               else
                 val rpts = RoundCorners.rounded(raf)
                 val pts = rpts.map(rpt)
-                val fp = recPaint(rpts, fill)
+                val fp = recPaint(rpts, recFilled)
                 sb ++= s"""<path fill="$fp" stroke="$stroke"$rSw d="M${pts.head}C${pts.tail.mkString(" ")}"/>\n"""
             else
               // gvrender_box points: LL, (LL.x, UR.y), UR, (UR.x, LL.y)
-              val recFill = recPaint(Vector((llx, lly), (llx, ury), (urx, ury), (urx, lly)), fill)
+              val recFill = recPaint(Vector((llx, lly), (llx, ury), (urx, ury), (urx, lly)), recFilled)
               sb ++= s"""<polygon fill="$recFill" stroke="$stroke"$rSw points="${d2(llx)},${d2(-lly)} ${d2(llx)},${d2(-ury)} ${d2(urx)},${d2(-ury)} ${d2(urx)},${d2(-lly)} ${d2(llx)},${d2(-lly)}"/>\n"""
             genFields(root, x, cy,
               n.attrs.getOrElse("fontname", "Times-Roman"),
               n.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(FontSize),
-              n.attrs.getOrElse("fontcolor", ""), NodeSize.LabelCtx.of(g, Some(n.id)))
+              n.attrs.getOrElse("fontcolor", ""), NodeSize.LabelCtx.of(g, Some(n.id)),
+              s"""stroke="$stroke"$rSw""", labelPenColor(n.attrs.get))
           case None =>
             val rx  = sz.halfWidthPt.value
             val ry  = sz.halfHeightPt.value
@@ -1409,6 +1427,9 @@ object Svg:
                 gradientFill(objId, c0, c1.getOrElse("black"),
                   MultiFill.lateInt(n.attrs.get("gradientangle"), 0, 0), frac, styles.contains("radial"), a)
               case None => polyFill
+            // A gradient fills the node, also if its first color is transparent
+            // and `polyFill` is "none". `fillAt` then replaces this paint.
+            val shapeFill = if nodeGrad.isDefined then "black" else polyFill
             val thinPw = if nodePw > 0.5 then 0.5 else nodePw
             val thinSw =
               strokeWidth(thinPw) + nodeDash + strokeOp
@@ -1432,7 +1453,7 @@ object Svg:
               else NodeSize.polygon(n, g).map(p =>
                 if xsize == 1.0 then p else p.copy(rings = p.rings.map(_.map((vx, vy) => (vx * xsize, vy)))))
             if polyOpt.isDefined then
-              sb ++= polyGencode(NodeSize.polyDescOf(n).get, polyOpt.get, x, cy, polyFill, stroke,
+              sb ++= polyGencode(NodeSize.polyDescOf(n).get, polyOpt.get, x, cy, shapeFill, stroke,
                 swAttr, strokeOp, styles,
                 fillAt = pts => nodeGrad match
                   case Some((c0, c1, frac)) =>
@@ -1488,7 +1509,7 @@ object Svg:
                   // peripheries=0 and filled draws one ring with a
                   // transparent pen.
                   val pointR = if isPoint then NodeSize.pointRadii(n) else Vector.empty
-                  val noRing = peris == 0 && (isPoint || polyFill != "none")
+                  val noRing = peris == 0 && (isPoint || shapeFill != "none")
                   val ringStroke =
                     if !noRing then stroke
                     else if isPoint then strokeSplit(pointFill)._1
@@ -1593,7 +1614,7 @@ object Svg:
               if n.attrs.isHtml("xlabel") then
                 htmlLabel(lx, ly, xl, col, NodeSize.LabelCtx.of(g, Some(n.id)),
                   n.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0),
-                  n.attrs.getOrElse("fontname", "Times-Roman"), "black")
+                  n.attrs.getOrElse("fontname", "Times-Roman"), labelPenColor(n.attrs.get))
               else None
             sb ++= html.getOrElse(textLines(lx, ly, xl, col, NodeSize.LabelCtx.of(g, Some(n.id)),
               n.attrs.getOrElse("fontname", "Times-Roman")))
@@ -1689,7 +1710,7 @@ object Svg:
           val ePw = Coord.penwidthOpt(e.attrs).getOrElse(1.0)
           val eSw = strokeWidth(ePw)
           // emit_edge_graphics `numc` branch (emit.c:2244): a ':'-separated
-          // color list (no ';' weights) draws PARALLEL beziers, one per
+          // color list (with no weights) draws PARALLEL beziers, one per
           // color: perpendicular offsets per control point (computeoffset_p
           // at segment joins, computeoffset_qr — shared by both interior
           // points — inside a segment; SEP=2, EPSILON=1e-4 stabilized),
@@ -1697,18 +1718,36 @@ object Svg:
           // (strtok skips empty components; numc counts RAW ':'s). The tail
           // arrow takes the 2nd color, the head arrow the 1st.
           val numc  = eStroke.count(_ == ':')
-          val comps = eStroke.split(":").iterator.filter(_.nonEmpty).toVector
+          // emit_edge_graphics (emit.c:2190): a list with a ':' and a ';' goes
+          // to `multicolor` before the other branches. If a weight is bad, the
+          // other branches draw with black, and `numc` keeps its value.
+          val hasWeights = numc > 0 && eStroke.contains(';')
+          val weights    = if hasWeights then MultiFill.parseSegs(eStroke).map(_._1) else None
+          val lineCol    = if hasWeights && weights.isEmpty then "black" else eStroke
+          val comps = lineCol.split(":").iterator.filter(_.nonEmpty).toVector
+          // multicolor (emit.c:2028): `weights` cuts each bezier of the edge into
+          // one piece for each color. A piece keeps the pen width and the dash.
+          def piecesOf(bz: Vector[Spline.XY]): Vector[(String, Vector[Spline.XY])] =
+            weights.fold(Vector.empty)(MultiFill.splitLine(bz, _))
+          def drawPieces(pieces: Vector[(String, Vector[Spline.XY])]): Unit =
+            pieces.foreach { (c, piece) =>
+              val (cp, cop) = strokeSplit(c)
+              val ps = piece.map(p => s"${d2(p.x)},${d2(-p.y)}")
+              sb ++= s"""<path fill="none" stroke="$cp"$eSw$dash$cop d="M${ps.head}C${ps.tail.mkString(" ")}"/>\n"""
+            }
           // emit_edge_graphics `tapered` branch (emit.c:2223): it comes before
           // the `numc` branch. The edge is a filled polygon (taper.c) with a
           // transparent pen and the edge color as fill, from list[0] only.
-          val tapered = eStyles.contains("tapered")
-          val multi = !tapered && numc > 0 && !eStroke.contains(';')
-          if tapered then
+          val tapered = weights.isEmpty && eStyles.contains("tapered")
+          val multi = weights.isEmpty && !tapered && numc > 0
+          val pieces = piecesOf(pts)
+          if weights.isDefined then drawPieces(pieces)
+          else if tapered then
             import org.jpablo.graphexplorer.graphviz.layout.Taper
             val poly = Taper.taper(pts.map(p => (p.x, p.y)),
               Taper.radFunc(e.attrs.get("dir"), g.directed), ePw)
             val ps = (poly :+ poly.head).map(p => s"${d2(p._1)},${d2(-p._2)}").mkString(" ")
-            sb ++= s"""<polygon fill="${fillPaint(eStroke)}" stroke="none"$eSw$dash points="$ps"/>\n"""
+            sb ++= s"""<polygon fill="${fillPaint(lineCol)}" stroke="none"$eSw$dash points="$ps"/>\n"""
           else if multi then
             val SepE = 2.0; val EpsE = 0.0001
             val np = pts.length
@@ -1749,7 +1788,7 @@ object Svg:
           else
             val (ep, eop) = strokeSplit(eStroke)
             sb ++= s"""<path fill="none" stroke="$ep"$eSw$dash$eop d="M${d2(head.x)},${d2(-head.y)}C$rest"/>\n"""
-          val headArrowCol = if multi then svgColor(comps.head) else eStroke
+          val headArrowCol = if multi then svgColor(comps.head) else lineCol
           val tailArrowCol = if multi && comps.length > 1 then svgColor(comps(1)) else headArrowCol
           // late_nnstring(e, E_fillcolor, color) (emit.c:2216): `fillcolor` is
           // the fill of the arrows, and an empty value is the line color. For a
@@ -1796,20 +1835,26 @@ object Svg:
           // swapped spline (Spline.ESpline.swapped) has the two flags in
           // the other places.
           val (sFlag, eFlag) = if es.swapped then (eFlag0, sFlag0) else (sFlag0, eFlag0)
-          if sFlag != Arrow.TypeNone then es.sp.foreach(spR => drawArrow(spR, pts.head, sFlag, tailArrowCol))
-          if eFlag != Arrow.TypeNone then es.ep.foreach(epR => drawArrow(epR, pts.last, eFlag, headArrowCol))
-          // emit_edge_graphics (emit.c:2352): the plain branch draws each
-          // bezier of ED_spl(e) and then its arrows. Only concentrate=true
-          // makes more than one bezier. The tapered and the multicolor
-          // branches keep the first bezier only (no corpus).
+          // multicolor: the tail arrow takes the first color of the list, also
+          // if that color draws no piece. The head arrow takes the color of the
+          // last piece. An absent color is black.
+          val (tailCol, headCol) = weights.fold((tailArrowCol, headArrowCol))(segs =>
+            (segs.headOption.flatMap(_.color).getOrElse("#000000"), pieces.lastOption.fold("#000000")(_._1)))
+          if sFlag != Arrow.TypeNone then es.sp.foreach(spR => drawArrow(spR, pts.head, sFlag, tailCol))
+          if eFlag != Arrow.TypeNone then es.ep.foreach(epR => drawArrow(epR, pts.last, eFlag, headCol))
+          // emit_edge_graphics (emit.c:2352): the plain branch and `multicolor`
+          // draw each bezier of ED_spl(e) and then its arrows. Only
+          // concentrate=true makes more than one bezier. The tapered and the
+          // parallel branches keep the first bezier only (no corpus).
           if !tapered && !multi then
             es.rest.foreach { bz =>
               val bp = bz.pts.map(p => { val (x, y) = tf(p.x, p.y); Spline.XY(x, y) })
               val body = bp.tail.map(p => s"${d2(p.x)},${d2(-p.y)}").mkString(" ")
               val (ep, eop) = strokeSplit(eStroke)
-              sb ++= s"""<path fill="none" stroke="$ep"$eSw$dash$eop d="M${d2(bp.head.x)},${d2(-bp.head.y)}C$body"/>\n"""
-              if sFlag != Arrow.TypeNone then bz.sp.foreach(spR => drawArrow(spR, bp.head, sFlag, tailArrowCol))
-              if eFlag != Arrow.TypeNone then bz.ep.foreach(epR => drawArrow(epR, bp.last, eFlag, headArrowCol))
+              if weights.isDefined then drawPieces(piecesOf(bp))
+              else sb ++= s"""<path fill="none" stroke="$ep"$eSw$dash$eop d="M${d2(bp.head.x)},${d2(-bp.head.y)}C$body"/>\n"""
+              if sFlag != Arrow.TypeNone then bz.sp.foreach(spR => drawArrow(spR, bp.head, sFlag, tailCol))
+              if eFlag != Arrow.TypeNone then bz.ep.foreach(epR => drawArrow(epR, bp.last, eFlag, headCol))
             }
           if eAnchored then sb ++= "</a>\n</g>\n"
           // emit_attachment (emit.c:1920): `decorate=true` ties a label to the
@@ -1843,7 +1888,7 @@ object Svg:
                   case Some(HtmlLabel.Table(tbl)) =>
                     val efs = e.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0)
                     val efn = e.attrs.getOrElse("fontname", "Times-Roman")
-                    sb ++= htmlTable(lpx, lpy, tbl, col, efs, efn)
+                    sb ++= htmlTable(lpx, lpy, tbl, col, efs, efn, labelPenColor(e.attrs.get))
                   case _                          => ()
               else
                 sb ++= textLines(lpx, lpy, lbl, col, labelCtx, e.attrs.getOrElse("fontname", "Times-Roman"),
@@ -1865,7 +1910,7 @@ object Svg:
               val html =
                 if e.attrs.isHtml("xlabel") then
                   htmlLabel(lx, ly, xl, col, labelCtx, e.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0),
-                    e.attrs.getOrElse("fontname", "Times-Roman"), "black")
+                    e.attrs.getOrElse("fontname", "Times-Roman"), labelPenColor(e.attrs.get))
                 else None
               sb ++= html.getOrElse(textLines(lx, ly, xl, col, labelCtx, e.attrs.getOrElse("fontname", "Times-Roman")))
               // gv passes the spline to the xlabel's emit_edge_label too, so a
@@ -1892,7 +1937,8 @@ object Svg:
                   expTip.map(tooltipText(_, eEsc)).orElse(Some(if l.html then l.text else NodeSize.plainLabelText(l.text, labelCtx))), tgt)
                 val (lx, ly) = tf(p.cx, p.cy)
                 val html =
-                  if l.html then htmlLabel(lx, ly, l.text, l.fontColor, labelCtx, l.fontSize, l.fontName, "black")
+                  if l.html then htmlLabel(lx, ly, l.text, l.fontColor, labelCtx, l.fontSize, l.fontName,
+                    labelPenColor(e.attrs.get))
                   else None
                 sb ++= html.getOrElse(textLines(lx, ly, l.text, l.fontColor, labelCtx, l.fontName, l.fontSize))
                 if anchored then sb ++= "</a>\n</g>\n"

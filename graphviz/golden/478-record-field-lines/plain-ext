@@ -1,0 +1,21 @@
+graph 1 4.4599 7.2361
+node a 0.66049 6.7125 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" solid record red red
+node b 0.66049 5.1653 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" dashed record #ff000080 #ff000080
+node c 0.66049 3.6181 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" bold record black lightgrey
+node d 2.2299 6.7125 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" filled,dotted record blue yellow
+node e 2.2299 5.1653 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" setlinewidth(0.5) record 0.6 1 0.5 0.6 1 0.5
+node f 2.2299 3.6181 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" dashed,filled Mrecord green green
+node g 3.7994 6.7125 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" rounded,dotted record purple purple
+node h 3.7994 5.1653 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" diagonals record brown brown
+node i 3.7994 3.6181 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" solid record blue;0.5:green blue;0.5:green
+node j 3.7994 2.0708 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" solid record :red :red
+node k 3.7994 0.52361 1.321 1.0472 "x|{y|<p> z|{u|v}}|w" solid record black lightgrey
+edge a b 4 0.66049 6.1757 0.66049 6.0696 0.66049 5.9566 0.66049 5.8463 solid black
+edge b c 4 0.66049 4.6454 0.66049 4.5339 0.66049 4.414 0.66049 4.2972 solid black
+edge d e 4 2.2299 6.1927 2.2299 6.0811 2.2299 5.9612 2.2299 5.8444 solid black
+edge e f 4 2.2299 4.6454 2.2299 4.5363 2.2299 4.4193 2.2299 4.3049 solid black
+edge g h 4 3.7994 6.1927 3.7994 6.0799 3.7994 5.9587 3.7994 5.8407 solid black
+edge h i 4 3.7994 4.6454 3.7994 4.5339 3.7994 4.414 3.7994 4.2972 solid black
+edge i j 4 3.7994 3.0982 3.7994 2.9866 3.7994 2.8668 3.7994 2.75 solid black
+edge j k 4 3.7994 1.551 3.7994 1.4394 3.7994 1.3196 3.7994 1.2028 solid black
+stop

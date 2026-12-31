@@ -1,0 +1,15 @@
+// A color list with weights when the arrow has more than one bezier list
+// (concentrate). multicolor splits each bezier of ED_spl(e) with the full
+// list, and each one draws its own arrows.
+digraph G {
+  concentrate=true
+  a -> b -> c -> d
+  a -> c
+  a -> d
+  b -> d
+  edge [color="red;0.4:blue" style=dashed]
+  e -> a
+  e -> b
+  e -> c
+  e -> d
+}

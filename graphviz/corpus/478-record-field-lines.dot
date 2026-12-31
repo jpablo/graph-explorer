@@ -1,0 +1,22 @@
+// The lines between the fields of a record. gen_fields (shapes.c) draws them
+// with the pen of the node: its color, its pen width and its dash.
+digraph G {
+  node [shape=record label="x|{y|<p> z|{u|v}}|w"]
+  a [color=red penwidth=3]
+  b [color="#ff000080" style=dashed]
+  c [style=bold]
+  d [style="filled,dotted" color=blue fillcolor=yellow]
+  e [style="setlinewidth(0.5)" color="0.6 1 0.5"]
+  f [shape=Mrecord color=green penwidth=2 style="dashed,filled"]
+  // the pen comes back after the label of a field
+  g [style="rounded,dotted" color=purple fontcolor=orange pencolor=red]
+  h [style=diagonals color=brown penwidth=0.5]
+  // the first color of a list is the pen: a name with a weight and an empty
+  // name are not known colors, so the pen is black
+  i [color="blue;0.5:green"]
+  j [color=":red"]
+  k
+  a -> b -> c
+  d -> e -> f
+  g -> h -> i -> j -> k
+}

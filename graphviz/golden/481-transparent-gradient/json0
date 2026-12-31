@@ -1,0 +1,186 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,198,255",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "fillcolor": "#11223300;0.3:blue",
+      "height": "0.51389",
+      "label": "\\N",
+      "pos": "27,236.5",
+      "rects": "0,218.5,53.214,254.5",
+      "shape": "record",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "fillcolor": "#11223300;0.3:blue",
+      "height": "0.51389",
+      "label": "\\N",
+      "pos": "27,163.5",
+      "rects": "0,145.5,54,181.5",
+      "shape": "record",
+      "style": "filled,diagonals",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "fillcolor": "#11223300;0.3:blue",
+      "height": "0.51389",
+      "label": "\\N",
+      "pos": "27,90.5",
+      "shape": "Mrecord",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "fillcolor": "#11223300;0.3:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,18",
+      "shape": "box",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "e",
+      "fillcolor": "#11223300;0.3:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "99,236.5",
+      "shape": "ellipse",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 5,
+      "name": "f",
+      "fillcolor": "#11223300;0.3:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "peripheries": "0",
+      "pos": "99,163.5",
+      "shape": "ellipse",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 6,
+      "name": "g",
+      "fillcolor": "#11223300;0.3:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "peripheries": "0",
+      "pos": "99,90.5",
+      "shape": "box",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 7,
+      "name": "h",
+      "fillcolor": "#11223300:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "99,18",
+      "shape": "box",
+      "style": "radial,rounded",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 8,
+      "name": "i",
+      "fillcolor": "#11223300:blue",
+      "height": "0.51389",
+      "label": "\\N",
+      "pos": "171,236.5",
+      "rects": "144,218.5,197.89,254.5",
+      "shape": "record",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 9,
+      "name": "j",
+      "fillcolor": "#11223300:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "peripheries": "0",
+      "pos": "171,163.5",
+      "shape": "box",
+      "style": "filled",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 10,
+      "name": "k",
+      "fillcolor": "#11223300:blue",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "171,90.5",
+      "shape": "hexagon",
+      "style": "filled,diagonals",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "pos": "e,27,181.53 27,218.31 27,210.73 27,201.6 27,193.04"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "pos": "e,27,108.53 27,145.31 27,137.73 27,128.6 27,120.04"
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3,
+      "pos": "e,27,36.227 27,72.073 27,64.731 27,55.989 27,47.74"
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 5,
+      "pos": "e,99,181.53 99,218.31 99,210.73 99,201.6 99,193.04"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6,
+      "pos": "e,99,108.04 99,145.31 99,137.53 99,128.12 99,119.36"
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 7,
+      "pos": "e,99,36.077 99,72.792 99,65.178 99,55.95 99,47.303"
+    },
+    {
+      "_gvid": 6,
+      "tail": 8,
+      "head": 9,
+      "pos": "e,171,181.04 171,218.31 171,210.53 171,201.12 171,192.36"
+    },
+    {
+      "_gvid": 7,
+      "tail": 9,
+      "head": 10,
+      "pos": "e,171,108.95 171,145.67 171,138.06 171,128.85 171,120.2"
+    }
+  ]
+}

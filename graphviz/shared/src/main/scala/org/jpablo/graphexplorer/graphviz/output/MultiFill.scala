@@ -1,11 +1,15 @@
 package org.jpablo.graphexplorer.graphviz.output
 
+import org.jpablo.graphexplorer.graphviz.layout.Spline
+import scala.annotation.tailrec
+
 /** Multi-colour fills: the colour lists of `style=striped`, `style=wedged`
-  * and the gradient fills (`fillcolor="a:b"`, `style=radial`).
+  * and the gradient fills (`fillcolor="a:b"`, `style=radial`). Also the
+  * colour lists with weights of an arrow (`color="a;0.3:b"`).
   *
   * This is a transcription of these Graphviz 13.0.1 functions:
   *   - lib/common/emit.c: getSegLen, parseSegs, wedgedEllipse, stripedBox,
-  *     findStopColor
+  *     findStopColor, approxLen, splitBSpline, multicolor
   *   - lib/common/ellipse.c: initEllipse, estimateError, genEllipticPath,
   *     ellipticWedge
   *   - lib/common/utils.c: get_gradient_points, late_int
@@ -204,6 +208,54 @@ object MultiFill:
         i += 1
       out.result()
     }
+
+  // ── the line of an arrow (emit.c) ─────────────────────────────────────────
+
+  /** splitBSpline (emit.c): the two parts of `bz` at the fraction `t` of the
+    * length of its control polygon. `bz` has 3n + 1 points, with n >= 1. */
+  private def splitBSpline(bz: Vector[Spline.XY], t: Double): (Vector[Spline.XY], Vector[Spline.XY]) =
+    val cnt = (bz.length - 1) / 3
+    def dist(p: Spline.XY, q: Spline.XY): Double =
+      val dx = p.x - q.x; val dy = p.y - q.y
+      math.sqrt(dx * dx + dy * dy)
+    def approxLen(k: Int): Double =
+      dist(bz(k), bz(k + 1)) + dist(bz(k + 1), bz(k + 2)) + dist(bz(k + 2), bz(k + 3))
+    // the cubic segment that contains the split, and the parameter in it
+    val (i, r) =
+      if cnt == 1 then (0, t)
+      else
+        val lens = Vector.tabulate(cnt)(k => approxLen(3 * k))
+        val sums = lens.scanLeft(0.0)(_ + _).tail
+        val len  = t * sums.last
+        // C has no limit for the index. Here the last segment is the limit.
+        val i    = sums.indexWhere(_ >= len) match { case -1 => cnt - 1; case k => k }
+        val last = lens(i)
+        // C divides by 0 when all the points are equal. Here each value of
+        // the parameter gives the same points.
+        (i, if last > 0 then (len - (sums(i) - last)) / last else 0.0)
+    val (_, l, rt) = Spline.bezier(bz.toArray, 3 * i, r)
+    (bz.take(3 * i) ++ l, rt.toVector ++ bz.drop(3 * i + 4))
+
+  /** The loop of multicolor (emit.c) for one bezier of an arrow: the pieces
+    * (colour, bezier points) of its line, from the tail to the head. An empty
+    * colour stops the line, and a segment with the length 0 gives no piece.
+    * `bz` has 3n + 1 points. If n is 0, the result has no pieces. */
+  def splitLine(bz: Vector[Spline.XY], segs: Vector[ColorSeg]): Vector[(String, Vector[Spline.XY])] =
+    @tailrec
+    def loop(rest: Vector[Spline.XY], left0: Double, segs: List[ColorSeg],
+             out: Vector[(String, Vector[Spline.XY])]): Vector[(String, Vector[Spline.XY])] =
+      segs match
+        case ColorSeg(Some(color), t, _) :: more =>
+          if aeq0(t) then loop(rest, left0, more, out)
+          else
+            val left = left0 - t
+            if out.nonEmpty && aeq0(left) then out :+ (color, rest)
+            else
+              val (l, r) = splitBSpline(rest, if out.isEmpty then t else t / (left + t))
+              val drawn  = out :+ (color, l)
+              if aeq0(left) then drawn else loop(r, left, more, drawn)
+        case _ => out
+    if bz.length < 4 then Vector.empty else loop(bz, 1.0, segs.toList, Vector.empty)
 
   // ── ellipse.c ─────────────────────────────────────────────────────────────
 

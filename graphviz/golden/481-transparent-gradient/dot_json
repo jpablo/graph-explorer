@@ -1,0 +1,142 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 198 255",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "fillcolor": "#11223300;0.3:blue",
+      "label": "\\N",
+      "shape": "record",
+      "style": "filled"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "fillcolor": "#11223300;0.3:blue",
+      "label": "\\N",
+      "shape": "record",
+      "style": "filled,diagonals"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "fillcolor": "#11223300;0.3:blue",
+      "label": "\\N",
+      "shape": "Mrecord",
+      "style": "filled"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "fillcolor": "#11223300;0.3:blue",
+      "label": "\\N",
+      "shape": "box",
+      "style": "filled"
+    },
+    {
+      "_gvid": 4,
+      "name": "e",
+      "fillcolor": "#11223300;0.3:blue",
+      "label": "\\N",
+      "shape": "ellipse",
+      "style": "filled"
+    },
+    {
+      "_gvid": 5,
+      "name": "f",
+      "fillcolor": "#11223300;0.3:blue",
+      "label": "\\N",
+      "peripheries": "0",
+      "shape": "ellipse",
+      "style": "filled"
+    },
+    {
+      "_gvid": 6,
+      "name": "g",
+      "fillcolor": "#11223300;0.3:blue",
+      "label": "\\N",
+      "peripheries": "0",
+      "shape": "box",
+      "style": "filled"
+    },
+    {
+      "_gvid": 7,
+      "name": "h",
+      "fillcolor": "#11223300:blue",
+      "label": "\\N",
+      "shape": "box",
+      "style": "radial,rounded"
+    },
+    {
+      "_gvid": 8,
+      "name": "i",
+      "fillcolor": "#11223300:blue",
+      "label": "\\N",
+      "shape": "record",
+      "style": "filled"
+    },
+    {
+      "_gvid": 9,
+      "name": "j",
+      "fillcolor": "#11223300:blue",
+      "label": "\\N",
+      "peripheries": "0",
+      "shape": "box",
+      "style": "filled"
+    },
+    {
+      "_gvid": 10,
+      "name": "k",
+      "fillcolor": "#11223300:blue",
+      "label": "\\N",
+      "shape": "hexagon",
+      "style": "filled,diagonals"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 5
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 7
+    },
+    {
+      "_gvid": 6,
+      "tail": 8,
+      "head": 9
+    },
+    {
+      "_gvid": 7,
+      "tail": 9,
+      "head": 10
+    }
+  ]
+}

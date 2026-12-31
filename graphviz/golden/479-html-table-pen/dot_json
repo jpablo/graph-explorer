@@ -1,0 +1,158 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 206 597",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "e",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "f",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "r",
+      "color": "red",
+      "label": "x|{<table><tr><td>x<\/td><\/tr><\/table>|z}",
+      "penwidth": "2",
+      "shape": "record"
+    },
+    {
+      "_gvid": 7,
+      "name": "s",
+      "color": "red",
+      "label": "<table><tr><td>x<\/td><\/tr><\/table>|y",
+      "pencolor": "green",
+      "shape": "record"
+    },
+    {
+      "_gvid": 8,
+      "name": "t",
+      "color": "orange",
+      "label": "\\N",
+      "xlabel": "<table><tr><td>nx<\/td><\/tr><\/table>"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "color": "blue",
+      "label": "<table><tr><td>x<\/td><\/tr><\/table>"
+    },
+    {
+      "_gvid": 3,
+      "tail": 1,
+      "head": 2,
+      "color": "blue",
+      "label": "<table border=\"3\"><tr><td>x<\/td><td color=\"green\">y<\/td><\/tr><\/table>",
+      "pencolor": "red"
+    },
+    {
+      "_gvid": 5,
+      "tail": 2,
+      "head": 3,
+      "label": "",
+      "pencolor": "#ff000080",
+      "xlabel": "<table><tr><td>xl<\/td><\/tr><\/table>"
+    },
+    {
+      "_gvid": 7,
+      "tail": 3,
+      "head": 4,
+      "color": "green",
+      "headlabel": "<table><tr><td>h<\/td><\/tr><\/table>",
+      "label": "",
+      "taillabel": "<table color=\"orange\"><tr><td>t<\/td><\/tr><\/table>"
+    },
+    {
+      "_gvid": 9,
+      "tail": 4,
+      "head": 5,
+      "color": "green",
+      "headlabel": "<table><tr><td>h<\/td><\/tr><\/table>",
+      "label": "",
+      "pencolor": "purple",
+      "taillabel": "<table><tr><td>t<\/td><\/tr><\/table>"
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 2,
+      "color": "brown",
+      "label": "<table><tr><td><table><tr><td>in<\/td><\/tr><\/table><\/td><\/tr><\/table>"
+    },
+    {
+      "_gvid": 4,
+      "tail": 1,
+      "head": 3,
+      "color": "red:blue",
+      "label": "<table><tr><td>x<\/td><\/tr><\/table>"
+    },
+    {
+      "_gvid": 6,
+      "tail": 2,
+      "head": 4,
+      "color": "blue;0.5:green",
+      "label": "<table><tr><td>x<\/td><\/tr><\/table>"
+    },
+    {
+      "_gvid": 8,
+      "tail": 3,
+      "head": 5,
+      "color": "#FF0000;0.5:green",
+      "label": "<table><tr><td>x<\/td><\/tr><\/table>"
+    },
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 5,
+      "label": "<table><tr><td>x<\/td><\/tr><\/table>"
+    },
+    {
+      "_gvid": 10,
+      "tail": 5,
+      "head": 6,
+      "label": ""
+    },
+    {
+      "_gvid": 11,
+      "tail": 5,
+      "head": 7,
+      "label": ""
+    },
+    {
+      "_gvid": 12,
+      "tail": 5,
+      "head": 8,
+      "label": ""
+    }
+  ]
+}

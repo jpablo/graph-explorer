@@ -4314,4 +4314,76 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     - `shape=point` with `style=dashed`. gv draws no dash.
     - `color=":"` on an arrow stops the render (`empty.head`).
   Corpus 408/416. graphvizJVM 1727/1727. `testFull` passes in all modules.
+- **2026-12-30 (477–481)** — **Three colors: a color list with weights on an
+  arrow, the lines of a record, and the border of an HTML table in a label.**
+  - **477-weighted-edge-color**, **480-weighted-color-concentrate**:
+    `multicolor` (emit.c:2028) cuts the line of an arrow into one piece for
+    each color. The port wrote the text of the list as one color, so a browser
+    drew no line. `MultiFill.splitLine` is the loop of `multicolor` with
+    `splitBSpline`. Four facts are easy to miss:
+    - The branch comes before `tapered`, and `fillcolor` has no effect.
+    - The tail arrow takes the first color, also if its weight is 0. The head
+      arrow takes the color of the last piece that C drew.
+    - With `concentrate=true`, C cuts each bezier of `ED_spl(e)` with the full
+      list.
+    - After a bad weight (`blue;x:green`), C draws with black. But `numc` still
+      counts the `:`, so the line has the offset of the first parallel line.
+  - **478-record-field-lines**: `gen_fields` (shapes.c:3855) draws the lines
+    between the fields with the pen of the node. The pen has the color, the
+    width, the dash and the opacity. The port drew them black, solid and thin.
+  - **479-html-table-pen**: `make_html_label` gives a table without COLOR the
+    `pencolor`, else the `color`, of the object that owns the label. The port
+    used black for each label of an arrow. It also used black for a record
+    field and for the `xlabel` of a node. `htmlTable` now has no default for
+    `defPen`, so the compiler finds a call that does not give it.
+  - **A list as one color**: `gvrender_set_pencolor` uses the text before the
+    first `:`. A name with a weight (`blue;0.5:green`) and an empty name
+    (`:red`) are not known colors, so C writes `#000000`. A hex value or an HSV
+    value before the `;` stays correct. `rgbaSplit` has this rule.
+  - **481-transparent-gradient** guards a regression of that rule. For
+    `#11223300;0.3:blue`, the paint of the first color is `none`. The code used
+    `none` as "not filled", so it drew no gradient. A gradient now sets the
+    filled flag itself. This file was exact before the change.
+  - **Checks**: 477–480 fail with the code before this change. Random graphs
+    against viz-js, in svg, with a new viz-js instance for each graph. The
+    table gives the number of exact graphs, from 400 for each set. The sets
+    leave out some older gaps: `dashed,dotted` together, unknown color names,
+    and `fillcolor` on an arrow.
+
+    | Set | Before | After |
+    |---|---|---|
+    | arrows with weights | 1 | 400 |
+    | arrows with weights, `concentrate=true` | 8 | 355 |
+    | records | 8 | 399 |
+    | records with HTML tables | 6 | 393 |
+    | tables in `label` | 38 | 398 |
+    | tables in `xlabel`, `headlabel`, `taillabel` | 41 | 400 |
+    | tables in the `xlabel` of a node | 73 | 400 |
+
+    Of the 55 graphs that differ, 48 have a layout that also differs without
+    the colors. Five have a bad weight and `concentrate=true` (see below). Two
+    have two gradients with a total weight above 1. C warns only one time in a
+    process, and the port acts as a new process for each graph. In 1,800
+    graphs with one filled object, 1,476 are exact (780 before), and no graph
+    got worse.
+  - **Open** (all are older than this change, and viz-js confirms each one):
+    - A `<hr/>` or `<vr/>` line of an HTML table is black. gv uses the pen of
+      the table.
+    - The port writes the text of the `bgcolor` of the graph. This is wrong
+      for an X11 name, an HSV value, `#rrggbbaa` and a list. gv draws a
+      gradient for a list.
+    - A cluster with a transparent pen (`color="#00FF0080"`): the port writes
+      `fill-opacity` for the pen, and gv writes `stroke-opacity`. With a
+      transparent fill also, the svg has `fill-opacity` two times, so it is
+      not correct XML.
+    - `style="dashed,dotted"`: the port draws a dash. gv uses the last one.
+    - `#f00` stays `#f00`, and an HSV value with an alpha stays text.
+    - Parallel lines with `concentrate=true`: if the merge gives an arrow more
+      than one bezier, the port draws only the first one. Example:
+      `edge [color="red:blue"] {a b c}->d->{e f} {a b c}->e`.
+    - `color=":"` on an arrow stops the render.
+    - `shape=component` with `style=diagonals` has other corners.
+      `shape=cylinder` with `peripheries=0` and `style="filled,diagonals"`
+      stops the render.
+  Corpus 413/421. graphvizJVM 1749/1749. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_
