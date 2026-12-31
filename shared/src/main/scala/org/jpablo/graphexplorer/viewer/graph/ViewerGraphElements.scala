@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
-import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes.{fromExpandedAttributes, subAttributeIds}
+import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes.{fromExpandedAttributes, fromExpandedScope, fromStyleString, subAttributeIds}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BorderStyle, FillColor, Style}
 import org.jpablo.graphexplorer.viewer.models.*
@@ -17,6 +17,9 @@ import scala.collection.immutable.VectorMap
   *   - style inheritance (with sub-attributes): supported
   *   - default attributes: supported
   *   - meaning of missing or empty style attribute: inherit from global defaults (or hardcoded)
+  *   - `fillcolor` of a node or an arrow: only with an effective fill (the printer asserts this)
+  *   - `fillcolor` of a group or of the root graph: the value of the text, which a nested group inherits. It does not
+  *     tell that the group has a fill (see `isFilled`)
   */
 case class ViewerGraphElements(
     nodes: VectorMap[NodeId, ViewerNode] = VectorMap.empty,
@@ -125,6 +128,51 @@ object ViewerGraphElements:
         defaultArrowAttributes = combineDefaultAttributes(elements.defaultArrowAttributes, arrowDefaultsSubAttrs)
       )
 
+    /** The style that the group `id` gets from the scopes above it: its parent group, then the parent of that group, up to
+      * the root graph. The nearest scope with a style decides, because the `style` of a subgraph replaces the whole
+      * `style` of its parent. A `style` statement after the group does not reach it (see [[AttributePlaces]]). A group
+      * with no `_gvid` (a new group) comes after its siblings, as in the writer.
+      *
+      * @param styleOf
+      *   the style of one scope, or None when the attributes of the scope have no style
+      */
+    def inheritedStyle[A](id: GroupId)(styleOf: Attributes => Option[A]): Option[A] =
+      // `path` stops the walk at a cycle in the memberships.
+      def walk(child: GroupId, path: Set[GroupId]): Option[A] =
+        val parent = elements.memberships.get(child).filter(p => elements.groups.contains(p) && !path(p))
+        val scope  = parent.fold(elements.graphAttributes)(elements.groups(_).attributes)
+        val places = parent.fold(elements.attributePlaces.root)(elements.attributePlaces.groups.getOrElse(_, Map.empty))
+        val order  = elements.groups.get(child).fold(NoGvid)(g => gvidOrder(g.attributes))
+        val reaches = places.get(Style.attrId).forall(place => place != AttributePlaces.AfterAll && place <= order)
+        Option.when(reaches)(scope).flatMap(styleOf).orElse(parent.flatMap(p => walk(p, path + p)))
+      walk(id, Set(id))
+
+    /** True when Graphviz fills the group `id`. The own style of the group decides, else the style that it inherits. The
+      * `fillcolor` does not decide: a group can have a color with no fill, for example a color that fills only a nested
+      * group.
+      */
+    def isFilled(id: GroupId): Boolean =
+      elements.groups.get(id).exists: g =>
+        ownFill(g.attributes).orElse(inheritedStyle(id)(ownFill)).contains(true)
+
+    /** The own `fillcolor` of the group `id` when it is the color of the group: Graphviz fills the group, or the look of
+      * its `kind` can fill it (ADR 0006). Read the fill of a group here, not in its attributes.
+      */
+    def ownFillColor(id: GroupId): Option[AttrValue] =
+      elements.groups.get(id).flatMap: g =>
+        val look = hasKind(g.attributes) && !Notation.hasStyle(g.attributes)
+        g.attributes.get(FillColor).filter(_ => look || isFilled(id))
+
+  /** The fill of a scope (a group or the root graph) with the attributes `attrs`: true for `filled`, `radial`, `striped`
+    * or `wedged`. None when the scope has no style of its own, thus it inherits the fill of its parent.
+    */
+  private[viewer] def ownFill(attrs: Attributes): Option[Boolean] =
+    Option.when(Notation.hasStyle(attrs)):
+      val parts = fromExpandedScope(attrs)
+      // With no part, the printer writes the `style` attribute as it is, for example after `gx set a style=filled`.
+      val style = if parts == StyleSubAttributes.missing then fromStyleString(attrs.get(Style).map(_.toString)) else parts
+      style.fill.is(true) || StyleSubAttributes.hasFillTokenWithoutPart(attrs)
+
   /** True when the own `style` of a group changes nothing: it is `solid`, and the group inherits no style, or `solid`.
     * The printer then leaves it out. A group with a `kind` keeps its `solid` (see [[keptStyle]]).
     *
@@ -146,7 +194,7 @@ object ViewerGraphElements:
     *   [[isNeedlessSolid]]). The root graph inherits no style, so it gets no `solid`.
     */
   private def combineAttributes(expandedAttrs: Attributes, hasParent: Boolean): Attributes =
-    val subAttrs = fromExpandedAttributes(expandedAttrs)
+    val subAttrs = fromExpandedScope(expandedAttrs)
     val onlyDefaults =
       if subAttrs == StyleSubAttributes.missing then None
       else keptStyle(expandedAttrs).orElse(Option.when(hasParent)(""))

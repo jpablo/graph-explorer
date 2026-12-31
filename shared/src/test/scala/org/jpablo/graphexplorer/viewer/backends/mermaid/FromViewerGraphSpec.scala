@@ -4,7 +4,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Color, FillColor, FontColor, FontName, FontSize, Label, PenColor, PenWidth, Shape, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Color, FillColor, FillStyle, FontColor, FontName, FontSize, Label, PenColor, PenWidth, Shape, Style}
 
 import scala.collection.immutable.VectorMap
 
@@ -474,6 +474,7 @@ class FromViewerGraphSpec extends FunSuite:
             Attributes.of(
               Label     -> "Cluster",
               FillColor -> "#eef",
+              FillStyle -> true,
               PenColor  -> "#333",
               PenWidth  -> 2.0,
               FontColor -> "#111",
@@ -507,7 +508,8 @@ class FromViewerGraphSpec extends FunSuite:
               VectorMap(
                 Label.attrId     -> AttrValue("Cluster"),
                 Style.attrId     -> AttrValue("fill:#111,rx:6px"),
-                FillColor.attrId -> AttrValue("#f9f")
+                FillColor.attrId -> AttrValue("#f9f"),
+                FillStyle.attrId -> AttrValue("true")
               )
             )
           )

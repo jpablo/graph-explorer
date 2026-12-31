@@ -60,11 +60,6 @@ class LoweringSpec extends ScalaCheckSuite:
     val graph = Lowering.lower(n, m).elements.graphAttributes.values.map((k, v) => k.value -> v.toString).toMap
     m.groups.values.exists(g => g.look.exists((k, v) => graph.get(k).contains(v)))
 
-  /** True when the graph has a `fillcolor`: the style expansion of the `dot_json` reader of the app
-    * (`VizViewerGraphElements.expandStyleAttributes`) drops it. This is a loss of the app, not of the hub.
-    */
-  private def graphFill(m: SGraph): Boolean = m.look.contains("fillcolor")
-
   /** True when two links have the same ends: the DOT writer of the app writes the arrows at the top of the graph in
     * the order of a hash map (`ViewerGraphElementsToText`), so the order of parallel arrows, and their keys `a->b#n`,
     * can change on the DOT path. This is a loss of the app, not of the hub.
@@ -73,7 +68,7 @@ class LoweringSpec extends ScalaCheckSuite:
 
   property("L6 through DOT: the DOT text of lower(m) lifts back to m"):
     forAll(HubGen.model(sources, looks = true)): (_, m) =>
-      (Schema.check(n, m).isEmpty && !inheritsAmbiguously(m) && !graphFill(m) && !parallel(m)) ==> {
+      (Schema.check(n, m).isEmpty && !inheritsAmbiguously(m) && !parallel(m)) ==> {
         val back = Lowering.lift(n, throughDot(Lowering.lower(n, m)))
         (back == Right(m)) :| back.fold(_.mkString("; "), HubDiff(_, m))
       }
@@ -94,7 +89,7 @@ class LoweringSpec extends ScalaCheckSuite:
     assert(text.contains("notation=\"class-diagram\"") || text.contains("notation=class-diagram"), text)
     assert(text.contains("kind=\"class\"") || text.contains("kind=class"), text)
 
-  test("the DOT path of the app drops a graph `fillcolor` (a loss of the app, not of the hub)"):
+  test("the DOT path of the app keeps a graph `fillcolor`, because a cluster can inherit it"):
     val m = SGraph(ClassDiagram.Id, scala.collection.immutable.VectorMap.empty, scala.collection.immutable.VectorMap("fillcolor" -> "red"),
       scala.collection.immutable.VectorMap.empty, scala.collection.immutable.VectorMap("A" -> Thing("A", "class")))
-    assertEquals(Lowering.lift(n, throughDot(Lowering.lower(n, m))).map(_.look), Right(scala.collection.immutable.VectorMap.empty[String, String]))
+    assertEquals(Lowering.lift(n, throughDot(Lowering.lower(n, m))).map(_.look), Right(m.look))

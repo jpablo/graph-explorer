@@ -25,7 +25,8 @@ Internal attribute names used in code:
 **Pipelines**
 - DOT → Viewer (import)
   - `VizViewerGraphElements.expandStyleAttributes` parses `style` into sub‑attributes.
-  - `removeIncorrectCombos` removes `fillcolor` if `filled` is not present. (Graphviz ignores `fillcolor` without `filled`; we normalize to avoid confusion.)
+  - For a node or an arrow, `removeIncorrectCombos` removes `fillcolor` if `filled` is not present. (Graphviz ignores `fillcolor` without `filled`; we normalize to avoid confusion.)
+  - A group and the root graph keep their `fillcolor`, also with no fill (see "The fill of a group").
   - Result: no `style` attribute remains; only sub‑attributes exist.
 
 - Viewer → DOT (export)
@@ -33,14 +34,30 @@ Internal attribute names used in code:
     - Local (element) sub-attributes are merged with defaults to produce a single `style` value for each element.
     - Default attributes (e.g., `node [ ... ]`) also get a `style` if non-empty.
   - Invariants/assertions:
-    - An element must not have `fillcolor` present unless `FillStyle=true`. Violations assert during combine.
+    - A node or an arrow must not have `fillcolor` present unless `FillStyle=true`. Violations assert during combine. This rule does not apply to a group or to the root graph.
 
 **Write‑Path Normalization (Core)**
 - To keep the model coherent without pushing logic to export, we normalize at attribute update time:
   - When `fillcolor` is set to a concrete color (not `none`) → also set `FillStyle=true`.
   - When `fillcolor` is set to `none` → set `FillStyle=false`.
+  - A group gets `FillStyle=true` only when it is not already filled, for example by its parent (see "The fill of a group").
   - This normalization currently runs in element/group update paths (`updateAttributes`). There is no dedicated default‑attributes update lens; when defaults are set programmatically, callers should ensure consistency if they touch fill.
   - Note: If only `FillStyle` is toggled without changing `fillcolor`, we do not re‑write `fillcolor`. The UI should co‑edit both when necessary to keep the invariant. If not, the combine step will assert if it encounters `fillcolor` with `FillStyle=false`.
+
+**The fill of a group**
+- In Graphviz, a subgraph inherits `style` and `fillcolor` one by one. Thus the fill and the color of one cluster can come from two scopes:
+  - `style=filled; subgraph cluster_a { fillcolor=blue }`: the root graph gives the fill, and the cluster gives the color.
+  - `fillcolor=blue; subgraph cluster_a { style=filled }`: the root graph gives the color, and the cluster gives the fill.
+- The `fillcolor` of a group or of the root graph is the value of the text. It does not tell that the group has a fill.
+- `ViewerGraphElements.isFilled` tells if Graphviz fills a group. The nearest scope with a style decides, from the group up to the root graph.
+- `ViewerGraphElements.ownFillColor` gives the `fillcolor` of a group only when the group has a fill. The panel, the Elements list and the Mermaid writer use it. Thus they show no color for a group with no fill.
+- The export keeps `filled` in the `style` of a group or of the root graph also when `fillcolor` or `color` is `none`, because a nested group inherits `filled`.
+- A write to a group:
+  - A new `fillcolor` fills the group. The group gets `FillStyle=true` only when neither its own style nor its inherited style fills it.
+    - Under a notation, the look of the `kind` can have a style. That style replaces the inherited style, thus the group gets `FillStyle=true`.
+  - A write of an other attribute keeps the fill of a group with a `fillcolor`, and it does not fill a group with an unused `fillcolor`.
+  - A new `style` attribute replaces the whole style, also the fill. The `fillcolor` stays.
+  - `fillcolor=none` removes the `fillcolor` and sets `FillStyle=false`.
 
 **Global vs. Local Precedence**
 - We simulate inheritance at export by merging defaults and locals:
@@ -140,6 +157,7 @@ Order within `style` is deterministic from our combiner (`filled`, `bold`, `corn
 - For resets, prefer removing element sub‑attributes (or setting `style=""` in DOT) rather than relying on omission, since DOT merges are not implicit.
 
 **References in Code**
+- The fill of a group: `ViewerGraphElements.isFilled`, `ViewerGraphElements.ownFillColor`, `AttributesOps.normalizeGroupFill`.
 - Expand/import: `VizViewerGraphElements.expandStyleAttributes`, `StyleSubAttributes.fromStyleString`, `StyleSubAttributes.removeIncorrectCombos`.
 - Combine/export: `ViewerGraphElements.combineStyleAttributes`, `StyleSubAttributes.toStyleStrings`.
 - A `solid` of a group that changes nothing: `ViewerGraphElements.isNeedlessSolid`.

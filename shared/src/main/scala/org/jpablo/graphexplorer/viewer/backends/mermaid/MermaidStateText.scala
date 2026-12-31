@@ -156,7 +156,7 @@ def viewerGraphToMermaidStateText(graph: ViewerGraph): String =
     if !isComposite(nodeId) && !kindOf(nodeId).isPseudo then emitStyling(nodeId.value, node.attributes, nodeStyleDirectiveCss(node))
   }
   groups.toVector.sortBy(_._1.value).foreach { (groupId, group) =>
-    emitStyling(groupId.value, group.attributes, groupStyleDirectiveCss(group))
+    emitStyling(groupId.value, group.attributes, groupStyleDirectiveCss(group, graph.elements.ownFillColor(groupId)))
   }
 
   lines.toString

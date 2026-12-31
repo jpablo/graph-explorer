@@ -199,6 +199,13 @@ object StyleSubAttributes:
       corner = corner.map(Single(_)).getOrElse(Missing)
     )
 
+  /** As [[fromExpandedAttributes]], for a group or the root graph: the fill part does not read the colors. A nested group
+    * inherits the token `filled` of this scope, also when `fillcolor=none` or `color=none` leaves this scope with no
+    * visible fill. The nested group can have a color of its own.
+    */
+  def fromExpandedScope(attrs: Attributes): StyleSubAttributes =
+    fromExpandedAttributes(attrs - FillColor - Color)
+
   /** Parses a style attribute string into a `StyleSubAttributes` instance, representing the individual sub-attributes derived from the
     * comma-separated "style" attribute string. Handles sub-attributes such as `filled`, `bold`, `invisible`, and specific `border` and
     * `corner` styles.
@@ -232,7 +239,8 @@ object StyleSubAttributes:
             corner = CornerStyle.values.find(_.toString in parts).map(Single(_)).getOrElse(Missing)
           )
 
-  // This is used at a phase when there are no global defaults.
+  // This is used at a phase when there are no global defaults, for a node or an arrow. A group and the root graph keep
+  // their fill color, because a nested group can inherit it (see `ViewerGraphElements.isFilled`).
   def removeIncorrectCombos(attrs: Attributes, subAttrs: StyleSubAttributes): Attributes =
     val fillColor = attrs.get(FillColor)
     // It doesn't make sense to have a fill color without the fill style,
