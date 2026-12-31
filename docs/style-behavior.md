@@ -57,6 +57,7 @@ Internal attribute names used in code:
 - The Style row of the panel writes `BorderStyle`, not a raw `style`. Thus it keeps the fill.
 - A raw `style` that is equal to the tokens with no sub‑attribute is also a new style. An example is `gx set a style=radial` on `style="radial,dashed"`: the dashed border goes away. The panel carries over the same value together with the sub‑attributes, and then the style does not change.
 - An arrow and a group also get the sub‑attributes (see "A new `style` of an arrow" and "The fill of a group").
+- A Mermaid node keeps its corner sub‑attribute, because the corner is its shape: `style=dashed` on `a(x)` gives `a(x)` with a dashed border, and not `a[x]`. The figure `delay` is also a box with round corners. All the other sub‑attributes and the old CSS go away. A corner in the new style wins: `style=rounded` on `a[x]` gives `a(x)`. See "The removal of the `style`" for the signs of a Mermaid element.
 
 **A new `style` of an arrow**
 - The Style row of the arrow panel reads and writes the raw `style`. It reads the whole style, as the export writes it: `dashed` for `style=dashed`, and `dashed,tapered` for `style="tapered,dashed"`. Thus the row shows the same value before and after a load.
