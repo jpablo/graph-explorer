@@ -2,11 +2,11 @@ package org.jpablo.graphexplorer.gxcore.command
 
 import munit.ScalaCheckSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
-import org.jpablo.graphexplorer.gxcore.patch.DotPatches
+import org.jpablo.graphexplorer.gxcore.patch.{DotPatches, Fallback}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.{MermaidDiagramAttr, StateDiagramHeader}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.viewerGraphToMermaidText
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BorderStyle, FillColor, FontColor, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BorderStyle, CornerStyle, FillColor, FontColor, Style}
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, CollapseOps, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttributeUpdates, ElementIds, GroupId}
 import org.jpablo.graphexplorer.viewer.notation.{CallGraph, Notation, TypeHierarchy}
@@ -135,6 +135,60 @@ class ClusterFillScopeSpec extends ScalaCheckSuite:
       for text <- Vector(direct, panel) do
         assertNoDiff(drawing(text), drawing(source.replace("x }", "style=dashed; x }")), text)
         assert(text.contains("fillcolor=\"blue\""), text)
+
+  /** The texts after `writes` to the group `a`, one after the other, with no load between them. Each way of a write gives
+    * one text: a panel write, a direct write, and the patch of a direct write.
+    *
+    * @param canDisagree
+    *   true when the result can have no patch, because the patched text does not agree with the edit
+    */
+  private def written(source: String, writes: Vector[AttributeUpdates], canDisagree: Boolean = false): Vector[(String, String)] =
+    val lens   = AttributesOps.elementAttributesUpdates(ElementIds.from(GroupId("a")))
+    val panel  = writes.foldLeft(parse(source))((g, w) => lens.update(g, AttributeUpdates(lens.get(g).statuses ++ w.statuses)))
+    val direct = writes.foldLeft(parse(source))((g, w) => g.updateAttributes(ElementIds.from(GroupId("a")), w))
+    val patch = DotPatches.plan(source, parse(source), direct, DiagramText.parse) match
+      case Right(planned)                             => Vector("patch" -> planned.text)
+      case Left(_: Fallback.Disagrees) if canDisagree => Vector.empty
+      case Left(fallback)                             => fail(s"no patch: $fallback\n$source")
+    Vector("panel" -> DiagramText.render(panel), "direct" -> DiagramText.render(direct)) ++ patch
+
+  for (name, writes, style) <- newStyles do
+    test(s"a group keeps each token of a new style: $name"):
+      val expected = drawing(s"digraph G { subgraph cluster_a { style=\"$style\"; fillcolor=red; x } }")
+      for (way, text) <- written(ownFill, writes) do
+        assertNoDiff(drawing(text), expected, s"the $way write gives a wrong drawing:\n$text")
+
+  test("a group with a kind keeps each token of a new style with a new fill color"):
+    val source = "digraph G { notation=\"type-hierarchy\"; subgraph cluster_a { kind=package; label=A; x } }"
+    for (way, text) <- written(source, Vector(style("dashed") ++ color)) do
+      assertNoDiff(canvas(text), canvas(source.replace("label=A;", "label=A; style=\"filled,dashed\"; fillcolor=red;")), s"$way:\n$text")
+
+  // A direct write does not give back the color, as a panel write does.
+  test("each way to write a dashed border keeps the inherited fill of a group with a color of its own"):
+    for (way, text) <- written(rootFill, Vector(AttributeUpdates.of(BorderStyle -> BorderStyle.dashed))) do
+      assertNoDiff(drawing(text), drawing(rootFill.replace("x }", "style=\"filled,dashed\"; x }")), s"$way:\n$text")
+
+  // The structure JSON has no empty `style`. Thus an empty style in the print is lost at the next load.
+  test("an empty style resets the style of a group, and the print has no empty style"):
+    for source <- Vector(ownFill, rootFill); (way, text) <- written(source, Vector(style(""))) do
+      assertNoDiff(drawing(text), drawing(source.replace("x }", "style=solid; x }")), s"the $way write gives a wrong drawing:\n$text")
+      assert(!text.contains("style=\"\""), s"$way:\n$text")
+
+  property("a new style and a new color give a group the drawing of the text with last statements that set them"):
+    forAllNoShrink(genGroup, Gen.oneOf(newStyleTexts), Gen.oneOf(ColorWrite.values.toSeq)): (group, newStyle, colorWrite) =>
+      val source = group.text("")
+      val writes = colorWrite match
+        case ColorWrite.NoColor     => Vector(style(newStyle))
+        case ColorWrite.SameWrite   => Vector(style(newStyle) ++ color)
+        case ColorWrite.SecondWrite => Vector(style(newStyle), color)
+      val last = if colorWrite == ColorWrite.NoColor then s"style=\"$newStyle\"" else s"style=\"${withFill(newStyle)}\"; fillcolor=red"
+      val expected = drawing(group.text(s"; $last"))
+      // The reader finds the own values of the cluster, and the place of a root statement, from the values that the
+      // structure JSON gives. A new value of the cluster that is equal to the root value is lost at the load, and a new
+      // value can also move a root statement. The edit then has no patch. This limit applies to each graph attribute.
+      for (way, text) <- written(source, writes, canDisagree = group.hasRootStatements) do
+        assertNoDiff(drawing(text), expected, s"the $way write gives a wrong drawing:\n$source\n$text")
+        assertNoDiff(print(print(text)), print(text))
 
   test("the patch that fills a nested group keeps the unused color of its parent"):
     val source = "digraph G { subgraph cluster_p { fillcolor=blue; x; subgraph cluster_a { y } } }"
@@ -266,6 +320,40 @@ private object ClusterFillScopeSpec:
 
   val red: AttributeUpdates = AttributeUpdates.of(FontColor -> "red")
 
+  val color: AttributeUpdates = AttributeUpdates.of(FillColor -> "red")
+
+  def style(text: String): AttributeUpdates =
+    AttributeUpdates(Map(Style.attrId -> AttrStatus.Single(AttrValue(text))))
+
+  extension (first: AttributeUpdates)
+    /** The two updates in one write. */
+    def ++(second: AttributeUpdates): AttributeUpdates = AttributeUpdates(first.statuses ++ second.statuses)
+
+  /** The name of the case, the writes to a filled group, and the style that the group must have. */
+  val newStyles: Vector[(String, Vector[AttributeUpdates], String)] =
+    val dashed  = style("dashed")
+    val rounded = AttributeUpdates.of(CornerStyle -> CornerStyle.rounded)
+    Vector(
+      ("the color in the same write", Vector(dashed ++ color), "filled,dashed"),
+      ("the color in the next write", Vector(dashed, color), "filled,dashed"),
+      ("the color in the write before", Vector(color, dashed), "dashed"),
+      ("two tokens, and the color in the same write", Vector(style("rounded,dashed") ++ color), "filled,rounded,dashed"),
+      ("a token with no part, and the color in the same write", Vector(style("dashed,setlinewidth(3)") ++ color), "filled,dashed,setlinewidth(3)"),
+      ("a corner in the next write", Vector(dashed ++ color, rounded), "filled,rounded,dashed")
+    )
+
+  /** When the color comes with a new style. */
+  enum ColorWrite derives CanEqual:
+    case NoColor, SameWrite, SecondWrite
+
+  val newStyleTexts: List[String] =
+    List("", "solid", "dashed", "filled", "filled,dashed", "radial", "rounded", "rounded,filled", "bold", "dashed,setlinewidth(3)")
+
+  /** The style text `style` after a write of a fill color. `radial` fills a group with no `filled`. */
+  def withFill(style: String): String =
+    if style.contains("filled") || style == "radial" then style
+    else ("filled" +: style.split(",").toVector.filter(_.nonEmpty)).mkString(",")
+
   val unusedColor           = "digraph G { subgraph cluster_a { fillcolor=blue; x } }"
   val colorOfUnfilledParent = "digraph G { subgraph cluster_p { fillcolor=blue; x; subgraph cluster_a { style=filled; y } } }"
 
@@ -327,6 +415,18 @@ private object ClusterFillScopeSpec:
   )
 
   val genDot: Gen[String] = genClusters(statements)
+
+  /** The statements of a DOT text with the cluster `a`: before the cluster, in the cluster, and after the cluster. */
+  final case class GroupText(before: String, own: String, after: String):
+    /** The DOT text, with `last` at the end of the cluster. */
+    def text(last: String): String = s"digraph G { ${before}subgraph cluster_a { ${own}x$last } $after}"
+
+    def hasRootStatements: Boolean = before.nonEmpty || after.nonEmpty
+
+  def genGroup: Gen[GroupText] =
+    val list = Gen.choose(0, 3).flatMap(Gen.listOfN(_, Gen.oneOf(statements))).map(_.map(_ + "; ").mkString)
+    Gen.zip(list, list, list).flatMap: (before, own, after) =>
+      Gen.oneOf(GroupText("", own, ""), GroupText(before, own, after))
 
   /** As [[genDot]], with `notation`. The root graph and some clusters also have a `kind=package`. */
   def genKinds(notation: Notation): Gen[String] =
