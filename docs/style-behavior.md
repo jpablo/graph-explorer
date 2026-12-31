@@ -25,7 +25,8 @@ Internal attribute names used in code:
 **Pipelines**
 - DOT → Viewer (import)
   - `VizViewerGraphElements.expandStyleAttributes` parses `style` into sub‑attributes.
-  - For a node or an arrow, `removeIncorrectCombos` removes `fillcolor` if `filled` is not present. (Graphviz ignores `fillcolor` without `filled`; we normalize to avoid confusion.)
+  - For a node, `removeIncorrectCombos` removes `fillcolor` if `filled` is not present. (For a node, Graphviz ignores `fillcolor` without `filled`; we normalize to avoid confusion.)
+  - An arrow keeps its `fillcolor`, because Graphviz draws it with each style (see "The fill color of an arrow").
   - A group and the root graph keep their `fillcolor`, also with no fill (see "The fill of a group").
   - Result: no `style` attribute remains; only sub‑attributes exist.
 
@@ -34,7 +35,7 @@ Internal attribute names used in code:
     - Local (element) sub-attributes are merged with defaults to produce a single `style` value for each element.
     - Default attributes (e.g., `node [ ... ]`) also get a `style` if non-empty.
   - Invariants/assertions:
-    - A node or an arrow must not have `fillcolor` present unless `FillStyle=true`. Violations assert during combine. This rule does not apply to an element with a `kind`, to a group or to the root graph.
+    - A node must not have `fillcolor` present unless `FillStyle=true`. Violations assert during combine. This rule does not apply to a node with a `kind`, to an arrow, to a group or to the root graph.
 
 **Write‑Path Normalization (Core)**
 - To keep the model coherent without pushing logic to export, we normalize at attribute update time:
@@ -42,8 +43,9 @@ Internal attribute names used in code:
   - A new raw `style` or a new role changes this rule (see "A new `style` of a node" and "A new `kind`").
   - When `fillcolor` is set to `none` → set `FillStyle=false`.
   - A group, or a node with a `kind`, gets `FillStyle=true` only when the drawing does not fill it without that part (see "The fill of a group" and "The fill of a node with a `kind`").
+  - An arrow gets only the `fillcolor`. The write does not change its `FillStyle` (see "The fill color of an arrow").
   - This normalization currently runs in element/group update paths (`updateAttributes`). There is no dedicated default‑attributes update lens; when defaults are set programmatically, callers should ensure consistency if they touch fill.
-  - Note: If only `FillStyle` is toggled without changing `fillcolor`, we do not re‑write `fillcolor`. The UI should co‑edit both when necessary to keep the invariant. If not, the combine step will assert if it encounters `fillcolor` with `FillStyle=false`.
+  - Note: If only `FillStyle` is toggled without changing `fillcolor`, we do not re‑write `fillcolor`. The UI should co‑edit both when necessary to keep the invariant. If not, the combine step will assert if it encounters a node with a `fillcolor` and `FillStyle=false`.
 
 **A new `style` of a node**
 - A new raw `style` replaces the whole style of a node, also its fill, as in Graphviz. An example is `gx set a style=dashed`.
@@ -75,6 +77,16 @@ Internal attribute names used in code:
   - `fillcolor=none` removes the `fillcolor` and sets `FillStyle=false`. The node keeps the other style parts of its look.
   - The removal of the `kind` removes a `fillcolor` that the node then does not use.
 
+**The fill color of an arrow**
+- Graphviz fills the head and the tail of an arrow with its `fillcolor`, or else with its `color`. The `style` does not decide:
+  - `a -> b [fillcolor=red]` has a red head, also with no `filled` in the style.
+  - `a -> b [fillcolor=none]` has an open head.
+  - `filled` in the style of an arrow changes nothing.
+- Thus the `fillcolor` of an arrow is the value of the text. The load, a write, the look of a notation and the export keep it with each style.
+- A new `style` replaces the style of the arrow, and the `fillcolor` stays.
+- A write of `fillcolor` changes only that value. It adds no `filled`, and `fillcolor=none` stays in the text.
+- With a color list (for example `color="red:blue"`), Graphviz uses the colors of the list for the head and the tail. The `fillcolor` then has an effect only with `tapered`, but it always stays in the text.
+
 **The fill of a group**
 - In Graphviz, a subgraph inherits `style` and `fillcolor` one by one. Thus the fill and the color of one cluster can come from two scopes:
   - `style=filled; subgraph cluster_a { fillcolor=blue }`: the root graph gives the fill, and the cluster gives the color.
@@ -84,7 +96,7 @@ Internal attribute names used in code:
   - Under a notation, a group with no style of its own has the style of the look of its `kind`. This rule also applies to each parent group. A `kind` gives the root graph no look.
   - Thus the result is the same for the source graph and for `Notation.drawn` of that graph. With no known notation, a `kind` has no effect on the fill.
 - `ViewerGraphElements.ownFillColor` gives the `fillcolor` of a group only when the group has a fill. The panel, the Elements list and the Mermaid writer use it. Thus they show no color for a group with no fill.
-- The export keeps `filled` in the `style` of a group or of the root graph also when `fillcolor` or `color` is `none`, because a nested group inherits `filled`. It also keeps `filled` for a node or an arrow. Graphviz then finds the fill in the colors: `fillcolor`, or else `color`.
+- The export keeps `filled` in the `style` of a group or of the root graph also when `fillcolor` or `color` is `none`, because a nested group inherits `filled`. It also keeps `filled` for a node. Graphviz then finds the fill in the colors: `fillcolor`, or else `color`. An arrow keeps the `filled` of its text, but it has no effect.
 - A write to a group:
   - A new `fillcolor` fills the group. The group gets `FillStyle=true` only when the drawing does not fill it with its attributes after the write.
     - Under a notation, the look of the `kind` can fill the group. The write then adds no style, and the text gets only the `fillcolor`.
@@ -111,7 +123,8 @@ Internal attribute names used in code:
   - A text patch (`DotPatches`) uses the same rule when an edit gives a group only default sub‑attributes. A `solid` that the text already has stays in the text.
 
 Key point about Graphviz behavior:
-- Graphviz only paints a fill if `filled` appears in the element’s effective `style` list. A `fillcolor` alone (default or local) has no effect without `filled`.
+- Graphviz only paints the fill of a node or of a group if `filled` appears in the element’s effective `style` list. A `fillcolor` alone (default or local) has no effect without `filled`.
+- An arrow is different: a `fillcolor` alone colors its head and its tail (see "The fill color of an arrow").
 
 **Reset Semantics**
 - In DOT, `style=""` resets to normal defaults but does not merge — it replaces. Because we expand/merge sub‑attributes, we simulate inheritance explicitly: local + defaults → merged `style` at export.
@@ -186,7 +199,7 @@ Order within `style` is deterministic from our combiner (`filled`, `bold`, `corn
   - Pick a color → set `FillColor="#rrggbb"` (or named). Core sets `FillStyle=true`.
   - Pick Transparent/None → set `FillColor="none"`. Core sets `FillStyle=false`. The export writes a `style` with no `filled` on that element, so the element does not get the default `filled`. When no other style value applies, the export writes `style="solid"`.
 - If the UI exposes a separate “Filled” toggle:
-  - Turning OFF must also set `FillColor="none"` to keep the invariant. If an element has `FillColor != none` with `FillStyle=false`, combine asserts.
+  - Turning OFF must also set `FillColor="none"` to keep the invariant. If a node has `FillColor != none` with `FillStyle=false`, combine asserts.
   - Turning ON without choosing a color leaves `FillColor` unchanged (core does not synthesize a color). The element will be filled using its current `FillColor` if any, otherwise it inherits/defaults.
 - Apply updates through the lenses so normalization runs:
   - Per element/group: use `elementAttributesUpdates(...).update(...)` with `AttributeUpdates.of(FillColor -> "...")`.

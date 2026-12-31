@@ -157,9 +157,10 @@ object StyleSubAttributes:
   /** True when the `style` attribute of `attrs` has a token that fills the element with no `filled` token (see
     * [[fillTokensWithoutPart]]). The load keeps these tokens in the `style` attribute (see [[expandStyle]]).
     *
-    * An element with such a token uses its `fillcolor`, as an element with the fill part does. So the load, the panel
-    * and the printer keep its `fillcolor`, and they do not add `filled` to its style. Thus the source text stays the
-    * same after a load and a save.
+    * A node or a group with such a token uses its `fillcolor`, as a node or a group with the fill part does. So the
+    * load, the panel and the printer keep its `fillcolor`, and they do not add `filled` to its style. Thus the source
+    * text stays the same after a load and a save. An arrow uses its `fillcolor` with each style, so this function does
+    * not apply to an arrow.
     */
   def hasFillTokenWithoutPart(attrs: Attributes): Boolean =
     attrs.get(Style.attrId).exists(style => tokensWithoutPart(style.toString).exists(fillTokensWithoutPart))
@@ -237,16 +238,17 @@ object StyleSubAttributes:
             corner = CornerStyle.values.find(_.toString in parts).map(Single(_)).getOrElse(Missing)
           )
 
-  // This is used at a phase when there are no global defaults, for a node or an arrow. A group and the root graph keep
-  // their fill color, because a nested group can inherit it (see `ViewerGraphElements.isFilled`).
+  // This is used at a phase when there are no global defaults, for a node. A group and the root graph keep their fill
+  // color, because a nested group can inherit it (see `ViewerGraphElements.isFilled`). An arrow keeps its fill color,
+  // because Graphviz draws the ends of the arrow with it, and the style does not decide.
   def removeIncorrectCombos(attrs: Attributes, subAttrs: StyleSubAttributes): Attributes =
     val fillColor = attrs.get(FillColor)
-    // It doesn't make sense to have a fill color without the fill style,
+    // It doesn't make sense for a node to have a fill color without the fill style,
     // because Graphviz will just ignore it. Let's remove it here to avoid confusion.
-    // An element with a `kind` keeps it: the notation fills the element, and the
+    // A node with a `kind` keeps it: the notation fills the node, and the
     // source color wins over the color of the look (ADR 0006).
-    // An element with `radial`, `striped` or `wedged` keeps it too: Graphviz fills
-    // the element with these colors and with no `filled` token (see hasFillTokenWithoutPart).
+    // A node with `radial`, `striped` or `wedged` keeps it too: Graphviz fills
+    // the node with these colors and with no `filled` token (see hasFillTokenWithoutPart).
     if fillColor.isDefined && !subAttrs.fill.is(true) && !hasFillTokenWithoutPart(attrs) &&
       !attrs.contains(Notation.KindAttribute)
     then

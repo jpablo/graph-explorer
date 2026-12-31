@@ -107,9 +107,7 @@ trait AttributesOps:
           a =>
             val applied = elementUpdates.applyTo(a)
             withNeededFill(g, if newStyle then AttributesOps.withLoadedGroupStyle(applied) else applied)
-      if newStyle then
-        val result = write(attrs -- StyleSubAttributes.subAttributeIds)
-        if id.isArrowId then AttributesOps.withoutUnusedFillColor(result) else result
+      if newStyle then write(attrs -- StyleSubAttributes.subAttributeIds)
       else
         val result     = write(attrs)
         val wholeStyle = newRole && Notation.hasStyle(elementUpdates.applyTo(Attributes.empty))
@@ -306,7 +304,7 @@ object AttributesOps:
     else fc match
       // fillcolor="none" means "no fill": drop the color as well as marking the fill
       // style false. Leaving fillcolor="none" behind would be a fillcolor-without-filled
-      // combo, which the DOT export invariant (ViewerGraphElements.combineAttributes)
+      // combo, which the DOT export invariant (ViewerGraphElements.combineNodeAttributes)
       // forbids and asserts on — so exporting a node whose fill was cleared would crash.
       case Some(v) if v.toString == FillColor.none => (attrs - FillColor) + (FillStyle.attrId -> AttrValue(false.toString))
       case Some(_)                                 => attrs + (FillStyle.attrId -> AttrValue(true.toString))
@@ -434,11 +432,11 @@ object AttributesOps:
   private def withLoadedGroupStyle(attrs: Attributes): Attributes =
     if attrs.get(Style).exists(_.toString == BorderStyle.default.toString) then attrs else withLoadedStyle(attrs)
 
-  /** `attrs` of a node or an arrow with no fill color when the element has no fill. A new style can remove the `filled`
-    * part, and a removal of the `kind` can remove the look that fills. A node with a `kind` can also have an unused color
-    * before the write. Graphviz then ignores the color, the load removes it (see
-    * [[StyleSubAttributes.removeIncorrectCombos]]), and the printer requires this. With a style that fills,
-    * `fillcolor=none` stays, because Graphviz then draws no fill.
+  /** `attrs` of a node with no fill color when the node has no fill. A new style can remove the `filled` part, and a
+    * removal of the `kind` can remove the look that fills. A node with a `kind` can also have an unused color before the
+    * write. Graphviz then ignores the color, the load removes it (see [[StyleSubAttributes.removeIncorrectCombos]]), and
+    * the printer requires this. With a style that fills, `fillcolor=none` stays, because Graphviz then draws no fill. An
+    * arrow keeps its `fillcolor` with each style.
     */
   private def withoutUnusedFillColor(attrs: Attributes): Attributes =
     StyleSubAttributes.removeIncorrectCombos(attrs, StyleSubAttributes.fromExpandedScope(attrs))

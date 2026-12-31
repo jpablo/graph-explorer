@@ -23,9 +23,7 @@ final case class Look(dot: VectorMap[String, String]):
     * ([[ElementRules.lookOf]]).
     */
   lazy val attributes: Attributes =
-    val plain = Attributes(dot.map((k, v) => AttributeId(k) -> AttrValue(v)).toMap)
-    val parts = VizViewerGraphElements.expandElementStyleAttributes(plain)
-    plain.get(FillColor).fold(parts)(c => parts + (FillColor.attrId -> c))
+    VizViewerGraphElements.expandKeepingFillColor(Attributes(dot.map((k, v) => AttributeId(k) -> AttrValue(v)).toMap))
 
 object Look:
   val none: Look = Look(VectorMap.empty)
@@ -184,7 +182,8 @@ final case class ElementRules(kinds: Seq[Kind] = Seq.empty, modifiers: Seq[Modif
     * `style`. Thus a trait that is external is rounded, filled, and dashed. An unknown kind has no look.
     *
     * An element that no look fills gets no fill color, because Graphviz ignores it. Thus an unresolved callee of a call
-    * graph has no fill.
+    * graph has no fill. This is not true for an arrow: Graphviz draws its ends with the `fillcolor` and with each style.
+    * The rule assumes that no look of an arrow has a `fillcolor`. A notation with such a look needs a different rule here.
     */
   def lookOf(attrs: Attributes): Attributes =
     val ofKind  = kindOf(attrs).fold(Look.none)(_.look)
@@ -267,14 +266,11 @@ final case class Notation(
     */
   def applyTo(graph: ViewerGraph): ViewerGraph =
     val derived = graphRules.derived(graph)
-    def drawn(id: ElementId, source: Attributes, defaults: StyleSubAttributes): Attributes =
-      Notation.merge(lookOf(id, source, derived), source, defaults)
     graph.modifyElements.using: e =>
-      val nodeDefaults  = StyleSubAttributes.fromExpandedAttributes(e.defaultNodeAttributes)
-      val arrowDefaults = StyleSubAttributes.fromExpandedAttributes(e.defaultArrowAttributes)
+      val nodeDefaults = StyleSubAttributes.fromExpandedAttributes(e.defaultNodeAttributes)
       e.copy(
-        nodes = e.nodes.transform((id, n) => n.modifyAttrs.using(drawn(id, _, nodeDefaults))),
-        arrows = e.arrows.transform((id, a) => a.modifyAttrs.using(drawn(id, _, arrowDefaults))),
+        nodes = e.nodes.transform((id, n) => n.modifyAttrs.using(a => Notation.merge(lookOf(id, a, derived), a, nodeDefaults))),
+        arrows = e.arrows.transform((id, r) => r.modifyAttrs.using(a => Notation.sourceOverLook(lookOf(id, a, derived), a))),
         groups = e.groups.transform((id, g) => g.modifyAttrs.using(a => Notation.mergeGroup(lookOf(id, a, derived), a))),
         graphAttributes = graphLook.attributes ++ e.graphAttributes
       )
@@ -358,22 +354,22 @@ object Notation:
   def hasStyle(attrs: Attributes): Boolean =
     attrs.values.keysIterator.exists(StyleSubAttributes.subAttributeIds) || attrs.contains(Style.attrId)
 
-  /** The drawn attributes of a node or an arrow: the source attributes `source` over the attributes `look` of the
-    * notation. For a group, see [[mergeGroup]].
+  /** The drawn attributes of a node: the source attributes `source` over the attributes `look` of the notation. For a
+    * group, see [[mergeGroup]]. For an arrow, see [[sourceOverLook]].
     *
     *   - An attribute in the source wins over the same attribute of the look.
     *   - A style in the source replaces the whole style of the look, as in Graphviz. Thus `style="dashed"` on a trait
     *     draws a dashed border, with no fill and no rounded corners.
     *   - An empty label in the source does not hide the label of the look. The reader gives `label=""` to each arrow
     *     when one arrow has a label.
-    *   - An element with no fill has no fill color. Graphviz ignores the color, and the printer requires this. A fill
+    *   - A node with no fill has no fill color. Graphviz ignores the color, and the printer requires this. A fill
     *     that `color=none` or `fillcolor=none` turns off becomes `false`, so it stays off without the color.
     *     A `color=none` turns off the fill of the look, but not a fill with a `fillcolor` of the source.
-    *   - An element with `radial`, `striped` or `wedged` in its `style` attribute has a fill, also with no fill part.
+    *   - A node with `radial`, `striped` or `wedged` in its `style` attribute has a fill, also with no fill part.
     *     Graphviz fills it with the fill color (see [[StyleSubAttributes.hasFillTokenWithoutPart]]).
     *
     * @param defaults
-    *   the style parts of the graph defaults for this type of element. The printer adds them to the element.
+    *   the style parts of the graph defaults for the nodes. The printer adds them to the node.
     */
   private[notation] def merge(look: Attributes, source: Attributes, defaults: StyleSubAttributes): Attributes =
     val merged = sourceOverLook(look, source)
@@ -381,8 +377,8 @@ object Notation:
     else if merged.contains(FillStyle.attrId) then merged - FillColor + (FillStyle.attrId -> AttrValue(false.toString))
     else merged - FillColor
 
-  /** True when [[merge]] of the same arguments gives a node or an arrow with a fill. To know if the drawing fills a
-    * node, use [[ViewerGraphElements.isFilledWith]].
+  /** True when [[merge]] of the same arguments gives a node with a fill. To know if the drawing fills a node,
+    * use [[ViewerGraphElements.isFilledWith]].
     */
   private[viewer] def fills(look: Attributes, source: Attributes, defaults: StyleSubAttributes): Boolean =
     val merged = sourceOverLook(look, source)
@@ -399,7 +395,9 @@ object Notation:
     val filled = ViewerGraphElements.ownFill(merged).contains(true)
     if filled || source.contains(FillColor.attrId) then merged else merged - FillColor
 
-  /** The first three rules of [[merge]]: `source` over `look`. */
+  /** The first three rules of [[merge]]: `source` over `look`. These are all the rules for an arrow. An arrow keeps the
+    * `fillcolor` of the source with each style, because Graphviz draws its ends with it.
+    */
   private def sourceOverLook(look: Attributes, source: Attributes): Attributes =
     val lookPart  = if hasStyle(source) then look -- StyleSubAttributes.subAttributeIds else look
     val emptyText = source.get(Label).exists(_.toString.isEmpty) && lookPart.contains(Label.attrId)

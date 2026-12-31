@@ -5,7 +5,7 @@ import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotJsonToViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Style
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, Style}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.viewerGraphToText
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.notation.Notation
@@ -56,12 +56,13 @@ class ArrowStyleSaveSpec extends FunSuite:
       assert(!text.contains("dotted"), s"$way: $text")
       assertEquals(styleOf(reload(bold)), Set("bold"), s"$way: $text")
 
-  test("a style with no fill from the Style row removes the unused fill color of an arrow"):
+  test("a style with no fill from the Style row keeps the fill color of an arrow, because Graphviz draws its ends with it"):
     for (way, pick) <- ways do
       val dashed = pick(load("""digraph G { a -> b [style=filled fillcolor=blue] }"""), "dashed")
       val text   = save(dashed) // the printer must not assert
-      assert(!text.contains("fillcolor"), s"$way: $text")
-      assertEquals(styleOf(reload(dashed)), Set("dashed"), s"$way: $text")
+      val loaded = reload(dashed)
+      assertEquals(loaded.arrows.values.head.attributes.get(FillColor).map(_.toString), Some("blue"), s"$way: $text")
+      assertEquals(styleOf(loaded), Set("dashed"), s"$way: $text")
 
   test("solid from the Style row removes a dotted style of the source"):
     for (way, pick) <- ways do
