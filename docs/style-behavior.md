@@ -63,8 +63,21 @@ Internal attribute names used in code:
 - A `style` that is equal to this whole text changes nothing. Each other `style` replaces the whole style: `style=tapered` on `style="tapered,dashed"` gives `style="tapered"`.
 - The write changes the raw `style` into its sub‑attributes, as the load does. The raw attribute keeps only the tokens with no sub‑attribute, for example `tapered`.
 - An empty `style` is a reset: the arrow gets `BorderStyle=solid`, and the export writes `style="solid"`. Thus the arrow has no dashed line, also with `edge [style=dashed]` or with the look of a `kind`.
-- The removal of the `style` (the reset of the Style row, or `gx set <file> <arrow> style=`) removes the raw attribute and the sub‑attributes. The arrow then has the default style, or the look of its `kind`.
+- The reset of the Style row removes the `style` (see "The removal of the `style`").
 - A Mermaid arrow has a raw `style` with no sub‑attributes after a load. It gets the sub‑attributes at the first new style. The stroke of the link is the same with the two forms.
+
+**The removal of the `style`**
+- `gx set <file> <element> style=` removes the whole style of a node, a group or an arrow: the raw `style` and the sub‑attributes. The reset of the Style row of an arrow does the same. The panel of a node and of a group has a row for each sub‑attribute, and no row for the raw `style`.
+- The element then has no style of its own. The look of its `kind` applies again. A group gets the style of its parent again.
+- The removal is not an empty `style`. An empty `style` is a reset: it writes `style="solid"`, which also stops the look and the style of the parent.
+- The rule for the `fillcolor` is the rule of a new `style` with no fill:
+  - A node with no `kind` loses its `fillcolor`, because nothing uses it. Example: `a [style=filled, fillcolor=red]` becomes `a`.
+  - A node with a `kind` and a group keep the `fillcolor`, because the look or the parent can fill them.
+  - A `fillcolor` that the same write changes fills the element.
+- A change of a sub‑attribute in the same write wins over the removal. The element then loses only the tokens with no sub‑attribute.
+- The load gives each value of a `node [...]` or an `edge [...]` statement to the elements, and the model of a DOT text has no default. Thus the removal gives a node or an arrow with no style, also when the text has a default `style`. The removal of each other attribute, for example `color`, has the same result. `DotPatches` gives no patch then (`InheritedValue`), and the caller prints the whole text again.
+- A Mermaid node or subgraph loses only its CSS declarations (`style a fill:#f9f`). The sub‑attributes stay, because the corner of the node `a(x)` is its shape. The code finds a Mermaid element by its CSS, or else by two signs: the graph has the id `mermaid`, and the element has no `_gvid`. Each element of a DOT text has a `_gvid`.
+- Known limit: with no notation, the load does not keep a `style=""` of a group in a group with a style. It gives the style to the parent after the group, which has the same drawing. Thus the group has no style that the removal can remove, and `style=""` stays in the text.
 
 **A new `kind`**
 - The source holds the role of an element (its `kind` and its modifiers), not the look (ADR 0006).

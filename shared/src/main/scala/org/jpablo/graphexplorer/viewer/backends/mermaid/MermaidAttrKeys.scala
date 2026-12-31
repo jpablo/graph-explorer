@@ -8,6 +8,11 @@ import org.jpablo.graphexplorer.viewer.models.AttributeId
   * must all agree on these spellings — keep them here and nowhere else.
   */
 object MermaidAttrKeys:
+  /** The id of each graph that the Mermaid reader makes. A DOT text can have the same name (`digraph "mermaid"`), for
+    * example after a change of the format. Thus the id alone does not tell that a graph comes from a Mermaid text.
+    */
+  val MermaidGraphId = "mermaid"
+
   /** Reserved class-name prefix carrying DOT shapes that have no Mermaid form
     * (record, house, ...; see `MermaidShapes`) through the round trip: the serializer emits
     * `class <id> gx-shape-<shape>` (undefined classes are inert in Mermaid rendering)

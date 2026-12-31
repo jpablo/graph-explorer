@@ -49,7 +49,12 @@ trait AttributesOps:
     * `style` attribute. The update also does not apply the style parts that it carries over: a panel write carries
     * over all the values of the selection. The decision is for each element (see [[AttributesOps.styleWrite]]).
     * The element gets the new style as the load gives it (see [[AttributesOps.withLoadedStyle]] and
-    * [[AttributesOps.withLoadedGroupStyle]]). The removal of the `style` of an arrow also removes the parts.
+    * [[AttributesOps.withLoadedGroupStyle]]).
+    *
+    * The removal of the `style` attribute also removes the whole style: the attribute and the parts. Then the element has
+    * no style of its own, thus the look of its `kind` or the style of its parent group applies again. A Mermaid node or
+    * group keeps its parts (see [[AttributesOps.styleWrite]]). A node with no `kind` also loses a `fillcolor` that nothing
+    * uses (see [[AttributesOps.withoutUnusedFillColor]]).
     *
     * A group and a node with a `kind` can have a `fillcolor` that the drawing does not use. A write of an other attribute
     * does not fill the element then. A new `fillcolor` fills it, and it adds the fill part only when the drawing does not
@@ -57,8 +62,8 @@ trait AttributesOps:
     *
     * Under a notation (ADR 0006), a style in the source replaces the whole style of the look. So when the update gives
     * the first style to an element, the element first gets the style parts of its look. Thus it keeps the parts of its
-    * drawn style that the update does not change. A new `style` attribute replaces the whole style, so the element does
-    * not get these parts.
+    * drawn style that the update does not change. A new `style` attribute replaces the whole style, and a removal of the
+    * `style` removes it, so the element does not get these parts.
     *
     * A new role of an element (its `kind` or a modifier) gives it a new look. The source holds the role and not the
     * look, so a new role alone adds no style, also when the old look filled the element. When the update also starts a
@@ -81,11 +86,13 @@ trait AttributesOps:
       val forElement = id match
         case _: ArrowId => arrowAttrs
         case _          => selectionAttrs
-      val styleWrite = AttributesOps.styleWrite(id, forElement, attrs)
+      val styleWrite = AttributesOps.styleWrite(id, forElement, attrs, isFromMermaid(attrs))
       val newStyle   = styleWrite == StyleWrite.Replace
+      val losesParts = newStyle || styleWrite == StyleWrite.Remove
       val newRole  = notation.exists(n => AttributesOps.changesValue(forElement, attrs, n.rulesFor(id).roleAttributes))
-      // The new style or the new look decides the fill. A fill color that the update carries over does not.
-      val newFill  = newStyle || newRole
+      // The new style, the removal of the style, or the new look decides the fill. A fill color that the update carries
+      // over does not.
+      val newFill  = losesParts || newRole
       val elementUpdates = styleWrite match
         // The carried `style` of an arrow is the whole text. The raw attribute keeps only the tokens with no part.
         case StyleWrite.NoChange => forElement - Style.attrId
@@ -109,13 +116,13 @@ trait AttributesOps:
             // With no `kind` in `result`, a `kind` in `attrs` is a kind that the update removes.
             val losesKind = attrs.contains(Notation.KindAttribute)
             if result.contains(Notation.KindAttribute) then withNeededFill(n, result)
-            else if (newFill || losesKind) && written.isEmpty then AttributesOps.withoutUnusedFillColor(result)
+            else if (newFill || losesKind) && written.isEmpty then AttributesOps.withoutUnusedFillColor(result, elements.defaultNodeAttributes)
             else AttributesOps.normalizeFill(result)
         case g: GroupId =>
           a =>
             val applied = elementUpdates.applyTo(a)
             withNeededFill(g, if newStyle then AttributesOps.withLoadedGroupStyle(applied) else applied)
-      if newStyle || styleWrite == StyleWrite.Remove then write(attrs -- StyleSubAttributes.subAttributeIds)
+      if losesParts then write(attrs -- StyleSubAttributes.subAttributeIds)
       else
         val result     = write(attrs)
         val wholeStyle = newRole && Notation.hasStyle(elementUpdates.applyTo(Attributes.empty))
@@ -144,6 +151,13 @@ trait AttributesOps:
         groups = groups ++ updatedClusters
       )
     )
+
+  /** True when a node or a group of this graph with the attributes `attrs` comes from a Mermaid text. No attribute tells
+    * this, but two signs together do: the graph has the id that the Mermaid reader gives, and the element has no `_gvid`.
+    * The load of a DOT text gives a `_gvid` to each element, also when the graph has the name `mermaid`.
+    */
+  private def isFromMermaid(attrs: Attributes): Boolean =
+    id == MermaidGraphId && !attrs.contains(GvId.attrId)
 
   def getAttributesById(id: ElementId): Attributes =
     id match
@@ -298,8 +312,8 @@ trait AttributesOps:
 object AttributesOps:
   /** `attrs` of a node with no `kind`, with the fill part that agrees with `fillcolor`. A panel write carries over all the
     * values of the selection (see [[elementAttributesUpdates]]). Thus each write of such a node with a `fillcolor` comes
-    * here with it. A new style, a new role, or the removal of the `kind` comes here only when the write gives a
-    * `fillcolor` too (see [[withoutUnusedFillColor]]). For a group, or for a node with a `kind`, see
+    * here with it. A new style, the removal of the style, a new role, or the removal of the `kind` comes here only when
+    * the write gives a `fillcolor` too (see [[withoutUnusedFillColor]]). For a group, or for a node with a `kind`, see
     * [[normalizeGroupFill]].
     *
     *   - `fillcolor="none"` removes the color and sets the fill part to false.
@@ -322,10 +336,11 @@ object AttributesOps:
       case None                                    => attrs
 
   /** The `fillcolor` that `updates` write to a node or a group with the attributes `before`, or None. A value that is
-    * equal to the old one is not a write in two cases: it is `none`, or the update also gives a new style or a new role
-    * (`newFill`). The panel only carried it over then (see [[elementAttributesUpdates]]). In the other cases, an equal
-    * value is a choice of the person: the panel does not show a `fillcolor` that the drawing does not use, thus it does
-    * not carry it over (see [[ViewerGraphElements.ownFillColor]]).
+    * equal to the old one is not a write in two cases. It is `none`, or the update decides the fill (`newFill`): it gives
+    * a new style, removes the style, or gives a new role. The panel only carried it over then (see
+    * [[elementAttributesUpdates]]). In the other cases, an equal value is a choice of the person: the panel does not show
+    * a `fillcolor` that the drawing does not use, thus it does not carry it over (see
+    * [[ViewerGraphElements.ownFillColor]]).
     */
   private def writtenFillColor(updates: AttributeUpdates, before: Attributes, newFill: Boolean): Option[AttrValue] =
     updates.statuses.get(FillColor.attrId).collect:
@@ -345,8 +360,8 @@ object AttributesOps:
     * @param written
     *   the `fillcolor` that the write gives (see [[writtenFillColor]])
     * @param keepsFill
-    *   true when the drawing used the `fillcolor` of the element before the write, and the write gives no new style and
-    *   no new role
+    *   true when the drawing used the `fillcolor` of the element before the write. It is false when the write gives a new
+    *   style, removes the style, or gives a new role
     * @param isFilled
     *   true when the drawing fills the element with the attributes `attrs` (see [[ViewerGraphElements.isFilledWith]])
     */
@@ -396,7 +411,7 @@ object AttributesOps:
     /** The update gives no `style`, or only a value that it carries over. The style stays. */
     case NoChange
 
-    /** The `style` attribute gets the value of the update, and the parts stay. */
+    /** The `style` attribute gets the value of the update, or it goes away with a removal. The parts stay. */
     case AsGiven
 
     /** A new DOT style replaces the whole style: the `style` attribute and the parts. */
@@ -417,10 +432,15 @@ object AttributesOps:
     *     same update.
     *   - A Mermaid `style` holds CSS declarations (`fill:#f9f`), not a DOT style. It does not replace the parts, because
     *     a Mermaid node keeps its rounded shape in the corner part.
-    *   - The Style row of an arrow shows the whole style, thus the removal of its value removes the parts. A node and a
-    *     group have a row for each part, and a removal of `style` removes only the tokens with no part.
+    *   - The removal of the `style` removes the whole style, thus also the parts. The removal of a Mermaid `style` from a
+    *     node or a group removes only the CSS declarations, for the same reason as above. The removal also keeps the parts
+    *     when a Mermaid element has no `style` attribute: then it changes nothing.
+    *
+    * @param fromMermaid
+    *   true when the element comes from a Mermaid text (see [[AttributesOps.isFromMermaid]]). An arrow does not use it.
     */
-  private def styleWrite(id: ElementId, updates: AttributeUpdates, attrs: Attributes): StyleWrite =
+  private def styleWrite(id: ElementId, updates: AttributeUpdates, attrs: Attributes, fromMermaid: Boolean): StyleWrite =
+    def isCss(style: AttrValue): Boolean = style.toString.contains(":")
     val changesPart = StyleSubAttributes.subAttributeIds.exists: partId =>
       updates.statuses.get(partId).exists:
         case Single(v) => !attrs.get(partId).contains(v)
@@ -428,10 +448,11 @@ object AttributesOps:
     updates.statuses.get(Style.attrId) match
       case None | Some(Multiple) => StyleWrite.NoChange
       case Some(AttrStatus.Missing) =>
-        if id.isArrowId && !changesPart then StyleWrite.Remove else StyleWrite.AsGiven
+        val removesOnlyCss = !id.isArrowId && (fromMermaid || attrs.get(Style).exists(isCss))
+        if changesPart || removesOnlyCss then StyleWrite.AsGiven else StyleWrite.Remove
       case Some(Single(style)) =>
         if carriesStyle(id, style, updates, attrs) then StyleWrite.NoChange
-        else if changesPart || style.toString.contains(":") then StyleWrite.AsGiven
+        else if changesPart || isCss(style) then StyleWrite.AsGiven
         else StyleWrite.Replace
 
   /** True when the `style` of `updates` is the value that the panel read for the element `id`, thus not a new style.
@@ -475,14 +496,21 @@ object AttributesOps:
   private def withLoadedGroupStyle(attrs: Attributes): Attributes =
     if attrs.get(Style).exists(_.toString == BorderStyle.default.toString) then attrs else withLoadedStyle(attrs)
 
-  /** `attrs` of a node with no fill color when the node has no fill. A new style can remove the `filled` part, and a
-    * removal of the `kind` can remove the look that fills. A node with a `kind` can also have an unused color before the
-    * write. Graphviz then ignores the color, the load removes it (see [[StyleSubAttributes.removeIncorrectCombos]]), and
-    * the printer requires this. With a style that fills, `fillcolor=none` stays, because Graphviz then draws no fill. An
-    * arrow keeps its `fillcolor` with each style.
+  /** `attrs` of a node with no fill color when the node has no fill. A new style or the removal of the style can remove the
+    * `filled` part. A removal of the `kind` can remove the look that fills. A node with a `kind` can also have an
+    * unused color before the write. Graphviz then ignores the color, the load removes it (see
+    * [[StyleSubAttributes.removeIncorrectCombos]]), and the printer requires this. With a style that fills,
+    * `fillcolor=none` stays, because Graphviz then draws no fill. An arrow keeps its `fillcolor` with each style.
+    *
+    * A node with no style gets the style of `defaults`, the default attributes of the nodes in the model. When that style
+    * fills, the node uses its color, thus the color stays. The rule for that fill is the rule of the printer (see
+    * [[ViewerGraphElements.combineStyleAttributes]]), because the printer accepts no other fill color.
     */
-  private def withoutUnusedFillColor(attrs: Attributes): Attributes =
-    StyleSubAttributes.removeIncorrectCombos(attrs, StyleSubAttributes.fromExpandedScope(attrs))
+  private def withoutUnusedFillColor(attrs: Attributes, defaults: Attributes): Attributes =
+    val defaultsFill =
+      StyleSubAttributes.fromExpandedAttributes(defaults).fill.is(true) || StyleSubAttributes.hasFillTokenWithoutPart(defaults)
+    if !Notation.hasStyle(attrs) && defaultsFill then attrs
+    else StyleSubAttributes.removeIncorrectCombos(attrs, StyleSubAttributes.fromExpandedScope(attrs))
 
   /** Lens for accessing and updating the main graph attributes */
   def diagramAttributesUpdates: Lens[ViewerGraph, AttributeUpdates] =
