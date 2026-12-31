@@ -8,11 +8,23 @@ import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.{HiddenElements, RecordCellBox, SelectedCell, ViewerState}
-import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconButton, IconToggle, Search, TooltipPos}
+import org.jpablo.graphexplorer.viewer.widgets.{Button, EmptySize, EmptyState, FilterChips, IconButton, IconToggle, Search, TooltipPos, small}
 
 /** Which kind the segmented filter narrows to; `None` in the Var means All. */
 private enum ElementKind derives CanEqual:
   case Nodes, Arrows, Groups, Layout
+
+/** The cause of an Elements list with no row. */
+private enum ElementsGap derives CanEqual:
+
+  /** The diagram has no element of the selected kind. */
+  case NoElements(kind: Option[ElementKind])
+
+  /** The diagram has such elements, and the text of the filter matches none of them. */
+  case NoMatch(filter: String)
+
+  /** Each match is hidden, and the list leaves the hidden elements out. */
+  case OnlyHidden
 
 /** The unified Elements list — nodes and arrows in ONE scannable outline.
   *
@@ -119,6 +131,41 @@ def ElementsList(state: ViewerState): Div =
       showHiddenVar.signal,
       state.hiddenElements.signal
     )(shownIds)
+
+  /** The cause of a list with no row, or None when the list has a row. The Layout chip has its own list. */
+  def gapOf(
+      shown:      Set[ElementId],
+      graph:      ViewerGraph,
+      kind:       Option[ElementKind],
+      filter:     String,
+      hidden:     HiddenElements
+  ): Option[ElementsGap] =
+    if shown.nonEmpty || kind.contains(ElementKind.Layout) then None
+    else if shownIds(graph, kind, "", showHidden = true, hidden).isEmpty then Some(ElementsGap.NoElements(kind))
+    else if shownIds(graph, kind, filter, showHidden = true, hidden).nonEmpty then Some(ElementsGap.OnlyHidden)
+    else Some(ElementsGap.NoMatch(filter.trim))
+
+  val gapSignal: Signal[Option[ElementsGap]] =
+    shownSignal
+      .combineWithFn(state.fullGraph, kindVar.signal, filterVar.signal, state.hiddenElements.signal)(gapOf)
+      .distinct
+
+  def gapView(gap: ElementsGap): Div =
+    gap match
+      case ElementsGap.NoElements(None) =>
+        EmptyState("bi-diagram-3", "No elements yet", "The nodes and the arrows of the diagram show here.", EmptySize.Section)()
+      case ElementsGap.NoElements(Some(kind)) =>
+        EmptyState("bi-diagram-3", s"No ${kind.toString.toLowerCase}", s"This diagram has no ${kind.toString.toLowerCase}.", EmptySize.Section)()
+      case ElementsGap.NoMatch(filter) =>
+        EmptyState("bi-search", s"Nothing found for “$filter”", "The filter reads the names of the elements.", EmptySize.Section)(
+          Button("Clear the filter", onClick --> (_ => filterVar.set(""))).small
+        )
+      case ElementsGap.OnlyHidden =>
+        EmptyState("bi-eye-slash", "Only hidden elements", "The list leaves the hidden elements out.", EmptySize.Section)(
+          Button("List the hidden elements", onClick --> (_ => showHiddenVar.set(true))).small
+        )
+
+  val hasGap = gapSignal.map(_.isDefined).distinct
 
   def selectShown(): Unit =
     state.selection.set1(
@@ -505,12 +552,14 @@ def ElementsList(state: ViewerState): Div =
       // cell) used to truncate with no way to read the rest.
       cls := "el-contents grow overflow-y-auto overflow-x-auto",
       cls("hidden") <-- layoutActive,
+      child.maybe <-- gapSignal.map(_.map(gapView)),
       div(
       // Sizes to the WIDEST row so every row can be `width: 100%` of it. Without
       // this each row would size to its own content, and a short row would end
       // mid-scroll — its background stopping short and its eye control scrolled
       // out of reach.
       cls := "el-rows",
+      cls("hidden") <-- hasGap,
       children <-- state.fullGraph.combineWithFn(
         kindVar.signal,
         filterVar.signal,
@@ -546,7 +595,7 @@ def ElementsList(state: ViewerState): Div =
     LayoutAlignments(state, filterVar.signal, nodeLabel, nodeMatches).amend(cls("hidden") <-- layoutActive.not),
     div(
       cls := "el-footer flex-none flex items-center justify-between",
-      cls("hidden") <-- layoutActive,
+      cls("hidden") <-- layoutActive.combineWithFn(hasGap)(_ || _),
       span(child.text <-- shownSignal.map(ids => s"${ids.size} shown")),
       a(
         cls := "el-select-shown",

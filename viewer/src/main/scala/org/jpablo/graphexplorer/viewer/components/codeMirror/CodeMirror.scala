@@ -90,6 +90,10 @@ def CodeMirror(state: ViewerState, mods: Mods*) =
         effects = wrapping.reconfigure(wrapExtension(wrap))
       })
 
+    // Deferred a tick: when the panel opens with the same action, the text is still hidden here, and a hidden element
+    // refuses the focus.
+    for _ <- state.sourceTextFocus.events do js.timers.setTimeout(0)(editorView.focus())
+
     for locked <- state.sourceLocked.changes do
       editorView.dispatch(new TransactionSpec {
         effects = readOnly.reconfigure(EditorState.readOnly.of(locked))

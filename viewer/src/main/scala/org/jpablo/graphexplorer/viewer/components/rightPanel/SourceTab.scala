@@ -28,6 +28,7 @@ def SourceTab(state: ViewerState) =
 
   div(
     idAttr := "source-tab",
+    state.sourceTextFocus.events --> (_ => treeMode.set(false)),
     cls("border-error border") <-- state.editorNotice.signal.map(_.exists(_.isError)),
     div(
       cls := "source-toolbar",

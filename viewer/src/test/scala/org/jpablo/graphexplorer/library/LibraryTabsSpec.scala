@@ -21,7 +21,8 @@ import scala.scalajs.js
   *   - The tab strip is a `role="tablist"` with one `role="tab"` for each tab. The selected tab has
   *     `aria-selected="true"`.
   *   - The Library tab is the default. It shows the grid of the diagrams (`#projects-grid`) and the boards. It does not
-  *     show the grid of the examples (`#examples-grid`).
+  *     show the grid of the examples (`#examples-grid`). A library with no diagram and no board shows how to start, and
+  *     then the boards do not show.
   *   - The Examples tab shows the grid of the examples, with one card for each example but the two empty graphs. It
   *     does not show the grid of the diagrams or the boards.
   *   - The settings keep the selected tab (`ViewerSettings.libraryTab`), so the page opens on the last tab. Settings
@@ -71,6 +72,7 @@ class LibraryTabsSpec extends FunSuite with TestHelpers with LoggedChecks:
           outcome
 
   test("the home page has a Library tab and an Examples tab, and the Library tab is the default"):
+    BrowserLibrary.createDiagram("First", "digraph { a -> b }")
     withBody(Var(ViewerSettings())): box =>
       val names = tabs(box).map(_.textContent.trim)
       check(names == Seq("Library", "Examples"), s"the tabs are $names, not Library and Examples")
@@ -80,6 +82,27 @@ class LibraryTabsSpec extends FunSuite with TestHelpers with LoggedChecks:
       check(box.textContent.contains("Boards"), "the Library tab does not show the boards")
       check(!has(box, "#examples-grid"), "the Library tab shows the grid of the examples")
       Future.unit
+
+  test("an empty library shows how to start, and a diagram or a search changes the page"):
+    LibraryFixture.clear()
+    withBody(Var(ViewerSettings())): box =>
+      check(has(box, "#library-first-start"), "an empty library does not show how to start")
+      check(!has(box, "input[type=search]"), "an empty library has a search box")
+      check(!box.textContent.contains("Boards"), "an empty library shows the boards")
+      BrowserLibrary.createDiagram("First", "digraph { a -> b }")
+      after(50).flatMap: _ =>
+        check(!has(box, "#library-first-start"), "a library with a diagram still shows the first start")
+        check(has(box, "#projects-grid .project-card"), "the new diagram has no card")
+        val search = box.querySelector("input[type=search]").asInstanceOf[dom.html.Input]
+        search.value = "zebra"
+        search.dispatchEvent(new dom.Event("input", new dom.EventInit { bubbles = true }))
+        after(400).flatMap: _ =>
+          val text = Option(box.querySelector("#library-nothing-found")).map(_.textContent).getOrElse("")
+          check(text.contains("zebra"), s"a search that finds nothing shows '$text'")
+          box.querySelector("#library-nothing-found button").asInstanceOf[dom.html.Button].click()
+          after(50).map: _ =>
+            check(search.value.isEmpty, "Clear the search keeps the text in the search box")
+            check(has(box, "#projects-grid .project-card"), "Clear the search does not show the list again")
 
   test("a click on the Examples tab shows the examples, and not the diagrams or the boards"):
     withBody(Var(ViewerSettings())): box =>

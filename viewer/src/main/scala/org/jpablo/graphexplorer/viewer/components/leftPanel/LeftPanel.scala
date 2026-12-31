@@ -149,7 +149,7 @@ def LeftPanel(
             selected = section.signal,
             onSelect = section.writer
           ),
-          IconButton("bi-plus-circle", "Create Diagram", TooltipPos.bottomEnd)(
+          IconButton("bi-plus-circle", "Create diagram", TooltipPos.bottomEnd)(
             routerCmds.createDiagram.execute()
           ).amend(cls("hidden") <-- section.signal.map(_ != LeftPanelSection.library))
         ),

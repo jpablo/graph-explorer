@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.library
 
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
+import org.jpablo.graphexplorer.gxcore.model.{Board, BoardItem, DiagramLayout}
 import org.jpablo.graphexplorer.viewer.backends.DiagramLanguages
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.router.Route
@@ -92,13 +92,21 @@ object Library:
   def boards: Signal[List[BoardSummary]] =
     desktopLibrary.fold(BrowserBoards.index.map(_.boards.sortBy(-_.lastModified)))(_.boards)
 
-  /** The number of items of a board, as a Signal. It is `None` when the
-    * board cannot be read. The count changes when the board changes.
+  /** A board, as a Signal. It is `None` when the board cannot be read. It
+    * changes when the board changes.
     */
-  def boardItemCount(id: String): Signal[Option[Int]] =
+  def board(id: String): Signal[Option[Board]] =
     desktopLibrary match
-      case Some(desktop) => desktop.boardItemCountSignal(id)
-      case None          => BrowserBoards.itemCount(id)
+      case Some(desktop) => desktop.board(id)
+      case None          => BrowserBoards.board(id)
+
+  /** The diagram of the library that an item of a board shows, or `None` when
+    * the library does not have it.
+    */
+  def diagramOfBoard(boardId: String, item: BoardItem): Option[DiagramId] =
+    desktopLibrary match
+      case Some(desktop) => desktop.diagramOfBoard(boardId, item)
+      case None          => BrowserBoards.diagramOf(item.location).filter(BrowserLibrary.diagramExists)
 
   /** Make a board, and give the route that shows it, or the message of a failure. */
   def newBoard()(using ExecutionContext): Future[Either[String, Route]] =

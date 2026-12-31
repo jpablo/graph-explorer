@@ -40,3 +40,26 @@ def SplitButton[A](
       i(cls := "bi bi-chevron-down")
     ).amend(cls := "join-item")
   )
+
+/** A small primary button that opens a menu.
+  *
+  * @param options  the entries of the menu
+  * @param onSelect the action of an entry
+  * @param onOpen   runs at each open, before the menu shows
+  */
+def PrimaryDropdown[A](
+    label:    String,
+    options:  Signal[Seq[MenuEntry[A]]],
+    onSelect: A => Unit,
+    onOpen:   () => Unit
+): Div =
+  MenuButton[A](
+    options,
+    onPick = _ --> onSelect,
+    menuCls = "",
+    optionKey = None,
+    place = MenuPlace.below,
+    columns = 1,
+    closeOnPick = true,
+    onOpen = onOpen
+  )(cls := "btn btn-primary btn-sm", label, i(cls := "bi bi-chevron-down"))
