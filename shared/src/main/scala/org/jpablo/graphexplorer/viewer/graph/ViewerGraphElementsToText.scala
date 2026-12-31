@@ -119,10 +119,10 @@ def viewerGraphElementsToText(
 
     // A default value (for example `labelloc=t`) is not written when the subgraph inherits no different value. A
     // group from the DOT reader has only its own values, thus its `labelloc=t` can stop an inherited `labelloc=b`.
-    // In the same way, `style=solid` can stop an inherited `style=filled`.
+    // In the same way, `style=solid` can stop an inherited `style=filled`, or the look of a parent group (ADR 0006).
     def isDefaultValue(key: String, value: AttrValue): Boolean = {
       import org.jpablo.graphexplorer.viewer.models.ViewerGroup.defaultGroupAttributes
-      if key == Style.attrId.value then ViewerGraphElements.isNeedlessSolid(group.attributes, inherited.get(key))
+      if key == Style.attrId.value then elements.isNeedlessSolid(group.id)
       else
         defaultGroupAttributes.values.get(AttributeId(key)).contains(value) &&
           inherited.get(key).forall(v => v.toString.isEmpty || v == value)

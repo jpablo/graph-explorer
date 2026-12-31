@@ -4,6 +4,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
+import org.jpablo.graphexplorer.viewer.notation.Notation
 
 import scala.collection.immutable.VectorMap
 import org.jpablo.graphexplorer.viewer.utils.TestAttrHelpers
@@ -161,4 +162,22 @@ class CombineStyleAttributesSpec extends FunSuite:
     // A group can inherit a style from its parent, and `solid` stops it. The root graph has no parent.
     assertEquals(result.groups(groupId).attributes, Attributes(Map(Style.attrId -> AttrValue("solid"))))
     assertEquals(result.graphAttributes, Attributes.empty)
+  }
+
+  test("isNeedlessSolid: an empty style of the parent and an empty notation give a group no style") {
+    val parent = GroupId("p")
+    val child  = GroupId("a")
+    def isNeedless(parentStyle: String, notation: String): Boolean =
+      def group(id: GroupId, style: String) =
+        id -> ViewerGroup.groupNoDefaults(id, Attributes(Map(Style.attrId -> AttrValue(style))))
+      ViewerGraphElements(
+        groups = Map(group(parent, parentStyle), group(child, "solid")),
+        memberships = Map(child -> parent),
+        graphAttributes = Attributes(Map(Notation.NotationAttribute -> AttrValue(notation)))
+      ).isNeedlessSolid(child)
+
+    // `SourceCommand.SetAttribute` can give a group an empty `style`. The group keeps it until the next load.
+    assert(isNeedless(parentStyle = "", notation = ""))
+    assert(!isNeedless(parentStyle = "filled", notation = ""))
+    assert(!isNeedless(parentStyle = "", notation = "no-such-notation"))
   }

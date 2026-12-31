@@ -95,8 +95,9 @@ class Graphviz(viz: Viz, makeLayouts: LayoutService => LayoutService = identity)
     * (gx-core) shows on the whole corpus that both reads give the same graph. The other engines go to viz-js, which
     * has no read without a layout, so they keep the `dot_json` render.
     *
-    * The `dot_json` of viz-js does not give the form of a label (`"..."` or `<...>`), so the forms come from
-    * `structureJson` of the same text (see [[LabelForms]]). When that read fails, the forms stay not known.
+    * The `dot_json` of viz-js does not give the form of a label (`"..."` or `<...>`) or the keys that a subgraph sets
+    * itself. Thus they come from `structureJson` of the same text (see [[LabelForms]]). When that read fails, they stay
+    * not known.
     */
   def textToSimpleGraph(dotText: String): Try[SimpleGraph] =
     Try {

@@ -7,8 +7,8 @@ import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{AttributeId, Attributes, GroupId, NodeId}
 import upickle.default.{read, write}
 
-/** The form of each label (`"..."` or `<...>`) in a [[SimpleGraph]]: the read of `_html`, and the merge of the forms
-  * into the `dot_json` of an engine that does not give them ([[LabelForms.withFormsOf]]).
+/** The form of each label (`"..."` or `<...>`) in a [[SimpleGraph]]: the read of `_html`, and the merge of the forms and
+  * of the own keys of a subgraph into the `dot_json` of an engine that does not give them ([[LabelForms.withFormsOf]]).
   *
   * `dot_json` of our own engine has the format of viz-js, so it is the input with no forms here.
   */
@@ -96,6 +96,19 @@ class LabelFormsSpec extends FunSuite:
     assertEquals("""label=<\\N>""".r.findAllIn(text).size, 3, text)
 
   // ------------------------------------------------------------ the merge
+
+  private def ownKeys(graph: SimpleGraph): Map[String, Option[Set[String]]] =
+    graph.objects.getOrElse(Nil).collect { case SimpleGraphObject.Cluster(c) => c.name -> c._own }.toMap
+
+  test("the merge gives each subgraph its own keys, and not to a subgraph with a different name"):
+    val text   = "digraph G { color=red; subgraph cluster_a { color=red; style=\"\"; x } subgraph cluster_b { y } }"
+    val noKeys = Map("cluster_a" -> None, "cluster_b" -> None)
+    assertEquals(ownKeys(withNoForms(text)), noKeys)
+    val merged = LabelForms.withFormsOf(withNoForms(text), structure(text))
+    assertEquals(ownKeys(merged), Map("cluster_a" -> Some(Set("color", "style")), "cluster_b" -> Some(Set.empty[String])))
+    assertEquals(merged, structure(text))
+    val renamed = LabelForms.withFormsOf(withNoForms(text), structure(text.replace("cluster_a", "cluster_c")))
+    assertEquals(ownKeys(renamed), Map("cluster_a" -> None, "cluster_b" -> Some(Set.empty[String])))
 
   test("the merge gives each element the form from the structure of the same text"):
     val merged = LabelForms.withFormsOf(withNoForms(source), structure(source))

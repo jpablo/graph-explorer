@@ -76,6 +76,10 @@ final case class REdge(
   * @param htmlKeys keys of [[attrs]] whose value came from an HTML-like
   *                 `<...>` string, as in [[Attrs]]. An inherited value keeps
   *                 the form of the parent value.
+  * @param ownKeys  keys that a graph-attribute statement in a body of this
+  *                 subgraph sets, also when the value is empty or is equal to
+  *                 the parent value. A key that only the parent sets, or only
+  *                 a child, is not in it.
   * @param isCluster whether `id` starts with `cluster` (drives layout + emit).
   * @param rank     `rank=same|min|max|source|sink`, if set (a rank-constraint
   *                 subgraph — evicts its nodes from any cluster membership).
@@ -93,7 +97,7 @@ final case class REdge(
   * One [[RSubgraph]] holds all bodies of one cgraph subgraph. Sibling bodies
   * with the same name are one subgraph (cgraph `agsubg`), and the subgraph
   * keeps the position of its first body. Thus `nodeIds`, `edgeIdxs`,
-  * `children` and `attrs` contain the data of all of its bodies.
+  * `children`, `attrs` and `ownKeys` contain the data of all of its bodies.
   */
 final case class RSubgraph(
     id:        String,
@@ -116,7 +120,8 @@ final case class RSubgraph(
       * named subgraph keeps the first seq, but its new children get new
       * seqs, so this order can differ from the preorder of the tree. */
     seq:       Int = 0,
-    htmlKeys:  Set[String] = Set.empty
+    htmlKeys:  Set[String] = Set.empty,
+    ownKeys:   Set[String] = Set.empty
 ) derives CanEqual:
   /** True when [[label]] came from an HTML-like `<...>` string (Graphviz
     * `LT_HTML`). Then [[label]] is the raw markup. */
@@ -185,6 +190,8 @@ object AttrResolver:
     *                  declare. cgraph keeps them in the node dictionary of
     *                  the subgraph, so they apply in a later body too.
     * @param localEdge the edge defaults that the bodies declare, as for nodes.
+    * @param ownKeys   the keys that the graph-attribute statements of the bodies
+    *                  set ([[RSubgraph.ownKeys]]).
     */
   private final class Builder(val id: String, var graph: Attrs, val seq: Int = 0):
     val nodeIds   = mutable.LinkedHashSet.empty[String] // first-mention order
@@ -193,6 +200,7 @@ object AttrResolver:
     val named     = mutable.HashMap.empty[String, Builder] // named children, by name
     var localNode = Attrs.empty
     var localEdge = Attrs.empty
+    var ownKeys   = Set.empty[String]
 
   def resolve(g: ast.Graph): RGraph =
     val nodes     = mutable.LinkedHashMap.empty[String, Attrs]
@@ -271,7 +279,7 @@ object AttrResolver:
       // (`unviewsubgraphsattr`).
       RSubgraph(b.id, b.graph.getOrElse("label", ""), isClu, b.graph.get("rank"),
         b.nodeIds.toVector, b.edgeIdxs.toVector, b.children.iterator.map(build).toVector, sgAttrs,
-        b.seq, b.graph.htmlKeys)
+        b.seq, b.graph.htmlKeys, b.ownKeys)
 
     /** Read one body into `level`. A statement changes the data of `level`,
       * and a default statement also changes the scope of the next statements
@@ -283,6 +291,7 @@ object AttrResolver:
         if isRoot then rootAttrs = rootAttrs ++ a
         sc = sc.copy(graph = sc.graph ++ a)
         level.graph = sc.graph
+        level.ownKeys = level.ownKeys ++ a.toMap.keySet
 
       stmts.foreach {
         case ast.Stmt.AttrStmt(target, as) =>

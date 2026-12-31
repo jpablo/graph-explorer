@@ -62,6 +62,17 @@ Internal attribute names used in code:
 - A write that changes the role and also starts a style (for example a new `fillcolor`) uses the other style parts of the new look.
 - A write that changes the role and gives style parts gives the whole style. The element gets no other part from the look. A copy of an element is such a write.
 
+**The own values of a group**
+- In Graphviz, a subgraph copies the graph attributes of its parent. Thus an own value that is equal to the inherited value has no effect, and the load does not keep it. The export writes the value one time, in the parent.
+- Under a notation, an own value has an effect also when it is equal to the inherited value. The drawing of a group uses the own values, then the look of its `kind`, then the values of the parent. Example: with `style=filled` in the root graph, the look `rounded` replaces the fill of a `package`, but an own `style=filled` replaces the look.
+- Thus, when the root graph has a `notation`, a group keeps each value that its own subgraph sets.
+  - A group has a `kind` only when its own subgraph sets it. It does not get the `kind` of its parent group.
+  - An own `style=""` is a reset. The model keeps it as `BorderStyle=solid`, also when the group inherits no style.
+  - An other own value with an empty text stays empty, and it replaces the value of the look.
+  - The rule also applies to a notation that this build does not know, because a newer build can know it.
+- The structure JSON of our engine gives the own keys of each subgraph in the field `_own`. C Graphviz does not give them. For an engine other than `dot`, `LabelForms.withFormsOf` adds them to the JSON of viz-js.
+- Known limit: the model has one place for each key of a scope. A scope can set a key two times, with a group between the two statements. That group can then get the first value as an own value. This does not apply to `kind`.
+
 **The fill of a group**
 - In Graphviz, a subgraph inherits `style` and `fillcolor` one by one. Thus the fill and the color of one cluster can come from two scopes:
   - `style=filled; subgraph cluster_a { fillcolor=blue }`: the root graph gives the fill, and the cluster gives the color.
@@ -90,6 +101,7 @@ Internal attribute names used in code:
 - The export does not merge the style of a group with the style of its parent. In Graphviz, a subgraph copies the full `style` of its parent, and its own `style` replaces that copy:
   - A group with only default sub‑attributes stops the copy. The model keeps it as `BorderStyle=solid`, also when the source has `style=""`.
   - The export writes `style="solid"` for such a group only when the group inherits a style that `solid` changes, for example `filled`. A group with a `kind` always gets it.
+  - Under a notation, the look of a parent group is also a style that the group inherits. With a notation that this build does not know, the export writes each `solid`, because the look is not known.
   - The place of the statement of the parent has an effect: a group before that statement does not inherit it.
   - The root graph inherits no style, so the export writes no `solid` for it.
   - A text patch (`DotPatches`) uses the same rule when an edit gives a group only default sub‑attributes. A `solid` that the text already has stays in the text.
@@ -182,4 +194,5 @@ Order within `style` is deterministic from our combiner (`filled`, `bold`, `corn
 - Expand/import: `VizViewerGraphElements.expandStyleAttributes`, `StyleSubAttributes.fromStyleString`, `StyleSubAttributes.removeIncorrectCombos`.
 - Combine/export: `ViewerGraphElements.combineStyleAttributes`, `StyleSubAttributes.toStyleStrings`.
 - A `solid` of a group that changes nothing: `ViewerGraphElements.isNeedlessSolid`.
+- The own values of a group: `ownGraphValues` in `ToViewerGraph.scala`, `SimpleGraphCluster._own`, `Output.dotJsonStructure`.
 - Normalization at updates: `AttributesOps.normalizeFill` (applied via `updateAttributes`).
