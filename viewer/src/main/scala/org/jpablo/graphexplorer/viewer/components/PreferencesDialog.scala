@@ -3,7 +3,9 @@ package org.jpablo.graphexplorer.viewer.components
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
 import org.jpablo.graphexplorer.viewer.state.ViewerState
-import org.jpablo.graphexplorer.viewer.widgets.{IconButtonTitled, SettingsWindow, Toggle}
+import org.jpablo.graphexplorer.viewer.utils.Platform
+import org.jpablo.graphexplorer.viewer.widgets.{IconButtonTitled, MenuEntry, SettingsWindow, Toggle}
+import org.scalajs.dom
 import org.scalajs.dom.KeyValue
 
 /** A section of Preferences, in the order of the list. */
@@ -28,6 +30,37 @@ object PreferencesSection:
       case KeyValue.Home                            => at(0)
       case KeyValue.End                             => at(values.length - 1)
       case _                                        => None
+
+/** The ways to open Preferences: the command, the row of the settings menu, and the key.
+  *
+  * The library page has no [[Commands]], so the two pages share these values and not the command. Thus each way shows
+  * the same name and the same keys.
+  */
+object PreferencesEntry:
+  val name        = "Preferences"
+  val description = "Change the settings: the theme, the canvas and the editor"
+  val icon        = "bi-sliders"
+  val shortcut    = Shortcut(",", meta = true)
+
+  /** The row of the settings menu. */
+  def menuOption[A](action: A, isMac: Boolean = Platform.isMac): MenuEntry[A] =
+    MenuEntry.MenuOption(s"$name…", action, Some(description), Some(shortcut.text(isMac)), Some(icon))
+
+  /** The command key of the platform + the comma opens Preferences: ⌘, on a Mac, and Ctrl+, on Windows and Linux.
+    *
+    * The listener is on the document, so the key also works when the source editor has the focus. A page mounts it one
+    * time. With a dialog open, the key does nothing. The page takes the key from the browser in that case too, because
+    * the browser opens its own settings with it.
+    *
+    * @param page what `open` needs. The function reads it at the time of the key.
+    */
+  def onKey[A](page: Signal[A], isMac: Boolean)(open: A => Unit): Modifier[HtmlElement] =
+    documentEvents(_.onKeyDown)
+      .filter(e => e.key == shortcut.key && !e.shiftKey && !e.altKey && Platform.commandKey(e.metaKey, e.ctrlKey, isMac))
+      .withCurrentValueOf(page) --> { (e, page) =>
+      e.preventDefault()
+      if dom.document.querySelector("dialog[open]") == null then open(page)
+    }
 
 /** The preferences of the app: a list of sections at the left, and the page of the selected section at the right.
   *

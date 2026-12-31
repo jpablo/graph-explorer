@@ -925,7 +925,7 @@ Status: accepted on 2026-12-31, after a mockup in the app. It is step 4 of the U
 5. **Each switch has a short text that explains it.**
 6. **"Wrap long lines in the source" is also in Preferences.** It is the same setting as the button in the Source tab.
 7. **Each change applies at once.** Thus the window has no button row. Escape, the close button and a press outside the window close it.
-8. **The library page and the editor open the same window.**
+8. **The library page and the editor open the same window.** There, ⌘, (Ctrl+, on Windows and Linux) opens it. In the editor, the command window finds it too. With a dialog open, the key does nothing.
 
 **The structure.** The section is an `enum`, so exactly one section shows. The theme and the switch share one `Option[String]`: `None` follows the system. Thus the two controls cannot disagree. The stored settings did not change, because `None` was legal before. A stored theme that the app no longer has reads as "follow the system".
 
