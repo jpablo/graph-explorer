@@ -308,8 +308,11 @@ object Notation:
   def byId(id: String): Option[Notation] = all.find(_.id == id)
 
   /** The notation that the source of `graph` names, if Graph Explorer knows it. */
-  def of(graph: ViewerGraph): Option[Notation] =
-    graph.elements.graphAttributes.get(NotationAttribute).flatMap(v => byId(v.toString))
+  def of(graph: ViewerGraph): Option[Notation] = of(graph.elements)
+
+  /** As the other `of`, for the elements of a graph. */
+  def of(elements: ViewerGraphElements): Option[Notation] =
+    elements.graphAttributes.get(NotationAttribute).flatMap(v => byId(v.toString))
 
   /** The full graph with the look of its notation. A graph with no known notation does not change. The graph that a
     * renderer draws is [[drawnView]].
@@ -365,6 +368,7 @@ object Notation:
     *     when one arrow has a label.
     *   - An element with no fill has no fill color. Graphviz ignores the color, and the printer requires this. A fill
     *     that `color=none` or `fillcolor=none` turns off becomes `false`, so it stays off without the color.
+    *     A `color=none` turns off the fill of the look, but not a fill with a `fillcolor` of the source.
     *   - An element with `radial`, `striped` or `wedged` in its `style` attribute has a fill, also with no fill part.
     *     Graphviz fills it with the fill color (see [[StyleSubAttributes.hasFillTokenWithoutPart]]).
     *
@@ -373,7 +377,8 @@ object Notation:
     */
   private[notation] def merge(look: Attributes, source: Attributes, defaults: StyleSubAttributes): Attributes =
     val merged    = sourceOverLook(look, source)
-    val filled    = StyleSubAttributes.fromExpandedAttributes(merged).combine(defaults).fill.is(true) ||
+    val colors    = if source.contains(FillColor.attrId) then merged else merged - FillColor
+    val filled    = StyleSubAttributes.fromExpandedAttributes(colors).combine(defaults).fill.is(true) ||
       StyleSubAttributes.hasFillTokenWithoutPart(merged)
     if filled then merged
     else if merged.contains(FillStyle.attrId) then merged - FillColor + (FillStyle.attrId -> AttrValue(false.toString))

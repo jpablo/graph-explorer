@@ -39,23 +39,44 @@ Internal attribute names used in code:
 **Write‑Path Normalization (Core)**
 - To keep the model coherent without pushing logic to export, we normalize at attribute update time:
   - When `fillcolor` is set to a concrete color (not `none`) → also set `FillStyle=true`.
+  - A new raw `style` or a new role changes this rule (see "A new `style` of a node" and "A new `kind`").
   - When `fillcolor` is set to `none` → set `FillStyle=false`.
   - A group gets `FillStyle=true` only when it is not already filled, for example by its parent (see "The fill of a group").
   - This normalization currently runs in element/group update paths (`updateAttributes`). There is no dedicated default‑attributes update lens; when defaults are set programmatically, callers should ensure consistency if they touch fill.
   - Note: If only `FillStyle` is toggled without changing `fillcolor`, we do not re‑write `fillcolor`. The UI should co‑edit both when necessary to keep the invariant. If not, the combine step will assert if it encounters `fillcolor` with `FillStyle=false`.
+
+**A new `style` of a node**
+- A new raw `style` replaces the whole style of a node, also its fill, as in Graphviz. An example is `gx set a style=dashed`.
+- The write changes the raw `style` into its sub‑attributes, as the load does. Thus a later write of `fillcolor` keeps each token of the new style.
+- With a style that has no fill, the unused `fillcolor` goes away, as in a load. A node with a `kind` keeps its `fillcolor`.
+- With a style that fills (`filled` or `radial`), the `fillcolor` stays.
+- A `fillcolor` that the same write changes fills the node: `style=dashed` and `fillcolor=red` give `style="filled,dashed"`.
+- An empty `style` is a reset: the node gets `BorderStyle=solid`, and the export writes `style="solid"`. Thus the node has no fill, also with `node [style=filled]` or with the look of a `kind`.
+- The Style row of the panel writes `BorderStyle`, not a raw `style`. Thus it keeps the fill.
+- An arrow and a group keep the raw `style` attribute until the next load.
+
+**A new `kind`**
+- The source holds the role of an element (its `kind` and its modifiers), not the look (ADR 0006).
+- A write that changes the role adds no style to the source. The new look then decides the fill, also when the old look filled the element.
+- The same `kind` in a write is not a change. The panel gives back all the values that it read.
+- A write that changes the role and also starts a style (for example a new `fillcolor`) uses the other style parts of the new look.
+- A write that changes the role and gives style parts gives the whole style. The element gets no other part from the look. A copy of an element is such a write.
 
 **The fill of a group**
 - In Graphviz, a subgraph inherits `style` and `fillcolor` one by one. Thus the fill and the color of one cluster can come from two scopes:
   - `style=filled; subgraph cluster_a { fillcolor=blue }`: the root graph gives the fill, and the cluster gives the color.
   - `fillcolor=blue; subgraph cluster_a { style=filled }`: the root graph gives the color, and the cluster gives the fill.
 - The `fillcolor` of a group or of the root graph is the value of the text. It does not tell that the group has a fill.
-- `ViewerGraphElements.isFilled` tells if Graphviz fills a group. The nearest scope with a style decides, from the group up to the root graph.
+- `ViewerGraphElements.isFilled` tells if the drawing fills a group. The nearest scope with a style decides, from the group up to the root graph.
+  - Under a notation, a group with no style of its own has the style of the look of its `kind`. This rule also applies to each parent group. A `kind` gives the root graph no look.
+  - Thus the result is the same for the source graph and for `Notation.drawn` of that graph. With no known notation, a `kind` has no effect on the fill.
 - `ViewerGraphElements.ownFillColor` gives the `fillcolor` of a group only when the group has a fill. The panel, the Elements list and the Mermaid writer use it. Thus they show no color for a group with no fill.
-- The export keeps `filled` in the `style` of a group or of the root graph also when `fillcolor` or `color` is `none`, because a nested group inherits `filled`.
+- The export keeps `filled` in the `style` of a group or of the root graph also when `fillcolor` or `color` is `none`, because a nested group inherits `filled`. It also keeps `filled` for a node or an arrow. Graphviz then finds the fill in the colors: `fillcolor`, or else `color`.
 - A write to a group:
-  - A new `fillcolor` fills the group. The group gets `FillStyle=true` only when neither its own style nor its inherited style fills it.
-    - Under a notation, the look of the `kind` can have a style. That style replaces the inherited style, thus the group gets `FillStyle=true`.
-  - A write of an other attribute keeps the fill of a group with a `fillcolor`, and it does not fill a group with an unused `fillcolor`.
+  - A new `fillcolor` fills the group. The group gets `FillStyle=true` only when the drawing does not fill it with its attributes after the write.
+    - Under a notation, the look of the `kind` can fill the group. The write then adds no style, and the text gets only the `fillcolor`.
+    - The look can also have a style with no fill. That style replaces the inherited style, thus the group gets `FillStyle=true`.
+  - A write of an other attribute keeps the fill of a group with a `fillcolor`, and it does not fill a group with an unused `fillcolor`. A new `kind` is an exception (see "A new `kind`").
   - A new `style` attribute replaces the whole style, also the fill. The `fillcolor` stays.
   - `fillcolor=none` removes the `fillcolor` and sets `FillStyle=false`.
 

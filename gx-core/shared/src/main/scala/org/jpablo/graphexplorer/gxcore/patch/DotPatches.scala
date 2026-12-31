@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.gxcore.fs.LineEnding
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Name, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, Name, Style}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, viewerGraphElementsToText}
 import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, Attributes, GroupId, NodeId}
 
@@ -84,7 +84,9 @@ final case class Planned(patch: TextPatch, text: String) derives CanEqual
   *      writes the change there:
   *      - A node: the last own statement that sets the value. Else an own statement after the last statement that
   *        sets it. Else a new statement `web [color=red];` at the end of the root graph, because a node statement in
-  *        a subgraph puts the node in that subgraph.
+  *        a subgraph puts the node in that subgraph. A remove of a value from a default has no patch, with one
+  *        exception: a new style that does not fill the node also removes its `fillcolor`. The default then stays,
+  *        because the reader drops a `fillcolor` that the style of the node does not use.
   *      - An arrow: its edge statement. A statement with more than two ends splits when the edit names only some of
   *        its arrows (`a -> b -> c` becomes `a -> b; b -> c`). A statement with a subgraph end has no patch then.
   *      - A group or the diagram: the last statement in its bodies that sets the value. The inner groups that get
@@ -305,7 +307,10 @@ object DotPatches:
         val arrows = Vector.newBuilder[(ArrowId, Change)]
         changes.foreach: c =>
           c.target match
-            case Target.Node(id)  => planNode(id, c.key, c.value)
+            case Target.Node(id) =>
+              // When the new style fills the node, the text does not agree with the model, and `verify` gives no patch.
+              val newStyle = changes.exists(other => other.target == c.target && other.key == Style.attrId.value)
+              planNode(id, c.key, c.value, canKeepDefault = newStyle && c.key == FillColor.attrId.value)
             case Target.Arrow(id) => arrows += id -> c
             case Target.Group(id) => planScope(scopeOf(id), c.key, c.value)
             case Target.Root      => planScope(index.root, c.key, c.value)
@@ -342,7 +347,10 @@ object DotPatches:
       val (_, all) = topStmts.getOrElse(body.open, (body, Vector.empty))
       topStmts(body.open) = (body, all :+ stmt)
 
-    private def planNode(id: NodeId, key: String, value: Option[AttrValue]): Unit =
+    /** @param canKeepDefault
+      *   true when a remove changes only the own statements of the node, also when a default gives the value
+      */
+    private def planNode(id: NodeId, key: String, value: Option[AttrValue], canKeepDefault: Boolean): Unit =
       val name     = id.value
       val mentions = index.mentions.getOrElse(name, Vector.empty)
       value match
@@ -362,7 +370,7 @@ object DotPatches:
         case None =>
           if mentions.exists(m => m.shared && lastAttr(m.stmt.lists, key).isDefined) then
             refuse(Fallback.SharedStatement(s"a node list sets $key of the node $name"))
-          if index.nodeDefaults.get(name).exists(_.contains(key)) then
+          if !canKeepDefault && index.nodeDefaults.get(name).exists(_.contains(key)) then
             refuse(Fallback.InheritedValue(s"the node $name gets $key from a node default"))
           mentions.foreach(m => allAttrs(m.stmt.lists, key).foreach(remove(m.stmt, _)))
 

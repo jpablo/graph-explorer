@@ -280,7 +280,7 @@ object CollapseOps:
     * which is the affordance: a folded container you can open.
     *
     * @param isFilled
-    *   true when Graphviz fills the group. The `fillcolor` of an other group is not the color of the group.
+    *   true when the drawing fills the group. The `fillcolor` of an other group is not the color of the group.
     */
   def proxyAttributes(source: Option[ViewerGroup], g: GroupId, isFilled: Boolean): Attributes =
     val groupAttrs = source.map(_.attributes).getOrElse(Attributes.empty)

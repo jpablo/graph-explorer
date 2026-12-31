@@ -149,6 +149,13 @@ class DotPatchesSpec extends FunSuite:
 
   test("a node: remove an inherited value has no patch"):
     assertFallback(remove("digraph { node [color=blue]; web; }", web, "color"), "inherited-value")
+    assertFallback(remove("digraph { node [style=filled, fillcolor=blue]; web; }", web, "fillcolor"), "inherited-value")
+
+  test("a node: a new style with no fill leaves the unused fillcolor of the default in the text"):
+    assertPatch(
+      set("digraph { node [style=filled, fillcolor=blue]; web [color=red]; }", web, "style", "dashed"),
+      "digraph { node [style=filled, fillcolor=blue]; web [color=red, style=dashed]; }"
+    )
 
   test("no change gives the same text (L2)"):
     val text   = "digraph { web [color=red]; }"

@@ -181,11 +181,9 @@ object StyleSubAttributes:
     // Do not infer fill=true from fillcolor here. Normalization to true happens on update paths.
     // However, if an explicit transparent color is set, reflect that as fill=false even if FillStyle=true.
     val fillFromStyle = attrs.get(FillStyle).map(_.isTrue)
-    val fillIsNone =
-      fillFromStyle.contains(true) && (
-        attrs.get(FillColor).exists(_.toString == FillColor.none) ||
-        attrs.get(Color).exists(_.toString == "none")
-      )
+    // Graphviz fills with `fillcolor`, else with `color`. Thus `color=none` removes the fill only with no `fillcolor`.
+    val usedColor  = attrs.get(FillColor).orElse(attrs.get(Color))
+    val fillIsNone = fillFromStyle.contains(true) && usedColor.exists(_.toString == FillColor.none)
 
     val fillStatus =
       if fillIsNone then Single(false)

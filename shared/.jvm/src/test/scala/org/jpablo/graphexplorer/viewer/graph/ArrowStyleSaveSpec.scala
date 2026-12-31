@@ -56,6 +56,13 @@ class ArrowStyleSaveSpec extends FunSuite:
       assert(!text.contains("dotted"), s"$way: $text")
       assertEquals(styleOf(reload(bold)), Set("bold"), s"$way: $text")
 
+  test("a style with no fill from the Style row removes the unused fill color of an arrow"):
+    for (way, pick) <- ways do
+      val dashed = pick(load("""digraph G { a -> b [style=filled fillcolor=blue] }"""), "dashed")
+      val text   = save(dashed) // the printer must not assert
+      assert(!text.contains("fillcolor"), s"$way: $text")
+      assertEquals(styleOf(reload(dashed)), Set("dashed"), s"$way: $text")
+
   test("solid from the Style row removes a dotted style of the source"):
     for (way, pick) <- ways do
       val solid = pick(load("""digraph G { a -> b [style=dotted] }"""), "solid")

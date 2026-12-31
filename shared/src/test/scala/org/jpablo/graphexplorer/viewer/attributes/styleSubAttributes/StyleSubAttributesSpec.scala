@@ -98,6 +98,14 @@ class StyleSubAttributesSpec extends FunSuite:
     assertEquals(result, expected)
   }
 
+  test("fromSubAttributes with style=filled: the fill color decides, and color='none' has no effect on it") {
+    def fill(fillColor: String, color: String) =
+      StyleSubAttributes.fromExpandedAttributes(Attributes.of(FillStyle -> true, FillColor -> fillColor, Color -> color)).fill
+
+    assertEquals(fill("blue", "none"), AttrStatus.Single(true))
+    assertEquals(fill("none", "red"), AttrStatus.Single(false))
+  }
+
   test("fromSubAttributes with no fill-related attributes") {
     val attrs = Attributes.of(
       Label -> "test"
