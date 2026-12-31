@@ -43,8 +43,8 @@ class ArrowFillSpec extends ScalaCheckSuite:
         s"${names(e("tail").num.toInt)} -> ${names(e("head").num.toInt)}: line $line, ends ${color("fillcolor").getOrElse(line)}"
       .sorted
 
-  /** The drawing of `text`. The Scala engine does not draw the `fillcolor` of an arrow, so its SVG alone does not show a
-    * lost color. Thus the drawing also has the colors of each arrow (see [[arrowColors]]).
+  /** The drawing of `text`: the SVG of the Scala engine, and the colors of each arrow (see [[arrowColors]]). The colors
+    * come from the structure JSON, so they are a check that does not use the SVG writer.
     *
     * The SVG has no arrow numbers (`id="edge1"`). A number is the place of the arrow in the text, and the print writes a
     * cluster before the arrows of the root graph.
@@ -169,9 +169,7 @@ private object ArrowFillSpec:
 
   def styleAttribute(style: String): String = s"style=\"$style\""
 
-  /** Zero to two colors, with at most one value for each key. No value is `color=""`: the Scala engine then draws an empty
-    * color, and the real `dot` draws the default color.
-    */
+  /** Zero to two colors, with at most one value for each key. No value is `color=""`. */
   val genColors: Gen[List[String]] =
     for
       fill <- Gen.option(Gen.oneOf("red", "yellow", "none", "\"\"").map(c => s"fillcolor=$c"))

@@ -1,0 +1,180 @@
+digraph G {
+	graph [_draw_="c 9 -#fffffe00 C 7 -#ffffff P 4 0 0 0 68 1364 68 1364 0 ",
+		bb="0,0,1364,68",
+		xdotversion=1.7
+	];
+	node [label="\N"];
+	{
+		node [color=red,
+			fillcolor=blue,
+			style=filled
+		];
+		f1	[_draw_="c 7 -#000000 C 7 -#0000ff E 1027 34 27 18 ",
+			_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 1027 29.8 0 11.66 2 -f1 ",
+			color="",
+			height=0.5,
+			pos="1027,34",
+			width=0.75];
+		f2	[_draw_="c 7 -#ff0000 C 7 -#ff0000 E 1099 34 27 18 ",
+			_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 1099 29.8 0 11.66 2 -f2 ",
+			fillcolor="",
+			height=0.5,
+			pos="1099,34",
+			width=0.75];
+		f3	[_draw_="c 7 -#000000 C 7 -#d3d3d3 E 1171 34 27 18 ",
+			_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 1171 29.8 0 11.66 2 -f3 ",
+			color="",
+			fillcolor="",
+			height=0.5,
+			pos="1171,34",
+			width=0.75];
+	}
+	subgraph cluster_1 {
+		graph [_draw_="c 7 -#000000 C 7 -#d3d3d3 P 4 1208 8 1208 60 1278 60 1278 8 ",
+			bb="1208,8,1278,60",
+			color="",
+			fillcolor="",
+			style=filled
+		];
+		g1	[_draw_="c 7 -#000000 e 1243 34 27 18 ",
+			_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 1243 29.8 0 14 2 -g1 ",
+			height=0.5,
+			pos="1243,34",
+			width=0.75];
+	}
+	subgraph cluster_2 {
+		graph [_draw_="c 7 -#ff0000 C 7 -#ff0000 P 4 1286 8 1286 60 1356 60 1356 8 ",
+			bb="1286,8,1356,60",
+			color=red,
+			fillcolor="",
+			style=filled
+		];
+		g2	[_draw_="c 7 -#000000 e 1321 34 27 18 ",
+			_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 1321 29.8 0 14 2 -g2 ",
+			height=0.5,
+			pos="1321,34",
+			width=0.75];
+	}
+	a1	[_draw_="c 7 -#000000 e 27 34 27 18 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 27 29.8 0 13.21 2 -a1 ",
+		height=0.5,
+		pos="27,34",
+		width=0.75];
+	a2	[_draw_="c 7 -#000000 C 7 -#d3d3d3 E 99 34 27 18 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 99 29.8 0 13.21 2 -a2 ",
+		height=0.5,
+		pos="99,34",
+		style=filled,
+		width=0.75];
+	a3	[_draw_="c 7 -#ff0000 C 7 -#ff0000 E 171 34 27 18 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 171 29.8 0 13.21 2 -a3 ",
+		color=red,
+		height=0.5,
+		pos="171,34",
+		style=filled,
+		width=0.75];
+	a4	[_draw_="c 7 -#000000 C 7 -#ff0000 E 243 34 27 18 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 243 29.8 0 13.21 2 -a4 ",
+		fillcolor=red,
+		height=0.5,
+		pos="243,34",
+		style=filled,
+		width=0.75];
+	b1	[_draw_="c 7 -#000000 p 4 342 52 288 52 288 16 342 16 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 315 29.8 0 14 2 -b1 ",
+		height=0.5,
+		pos="315,34",
+		shape=box,
+		width=0.75];
+	b2	[_draw_="c 7 -#000000 C 7 -#d3d3d3 E 385 34 20.69 20.69 c 7 -#000000 e 385 34 24.69 24.69 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 385 29.8 0 14 2 -b2 ",
+		height=0.68593,
+		pos="385,34",
+		shape=doublecircle,
+		style=filled,
+		width=0.68593];
+	b3	[_draw_="c 7 -#ff0000 C 7 -#ff0000 b 19 482 48.73 482 50.53 469.9 52 455 52 440.1 52 428 50.53 428 48.73 428 48.73 428 19.27 428 19.27 428 \
+17.47 440.1 16 455 16 469.9 16 482 17.47 482 19.27 482 19.27 482 48.73 482 48.73 c 7 -#ff0000 B 7 482 48.73 482 46.92 469.9 45.45 \
+455 45.45 440.1 45.45 428 46.92 428 48.73 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 455 29.8 0 14 2 -b3 ",
+		color=red,
+		height=0.5,
+		pos="455,34",
+		shape=cylinder,
+		style=filled,
+		width=0.75];
+	b4	[_draw_="c 7 -#000000 C 7 -#d3d3d3 b 25 542 52 542 52 512 52 512 52 506 52 500 46 500 40 500 40 500 28 500 28 500 22 506 16 512 16 512 16 \
+542 16 542 16 548 16 554 22 554 28 554 28 554 40 554 40 554 46 548 52 542 52 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 527 29.8 0 14 2 -b4 ",
+		height=0.5,
+		pos="527,34",
+		shape=box,
+		style="rounded,filled",
+		width=0.75];
+	c1	[_draw_="c 7 -#000000 p 4 572 16 572 52 626 52 626 16 c 7 -#000000 L 2 599 16 599 52 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 585.5 29.8 0 7 1 -x F 14 11 -Times-Roman c 7 -#000000 T 612.5 29.8 0 7 1 -y ",
+		height=0.51389,
+		label="x|y",
+		pos="599,34",
+		rects="572,16,599,52 599,16,626,52",
+		shape=record,
+		width=0.75];
+	c2	[_draw_="c 7 -#000000 C 7 -#d3d3d3 P 4 644 16 644 52 698 52 698 16 c 7 -#000000 L 2 671 16 671 52 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 657.5 29.8 0 7 1 -x F 14 11 -Times-Roman c 7 -#000000 T 684.5 29.8 0 7 1 -y ",
+		height=0.51389,
+		label="x|y",
+		pos="671,34",
+		rects="644,16,671,52 671,16,698,52",
+		shape=record,
+		style=filled,
+		width=0.75];
+	c3	[_draw_="c 7 -#ff0000 C 7 -#ff0000 P 4 716 16 716 52 770 52 770 16 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 743 29.8 0 7 1 -x ",
+		color=red,
+		height=0.51389,
+		label=x,
+		pos="743,34",
+		rects="716,16,770,52",
+		shape=record,
+		style=filled,
+		width=0.75];
+	c4	[_draw_="c 7 -#000000 C 7 -#d3d3d3 b 25 800 16 800 16 830 16 830 16 836 16 842 22 842 28 842 28 842 40 842 40 842 46 836 52 830 52 830 52 \
+800 52 800 52 794 52 788 46 788 40 788 40 788 28 788 28 788 22 794 16 800 16 c 7 -#000000 L 2 815 16 815 52 ",
+		_ldraw_="F 14 11 -Times-Roman c 7 -#000000 T 801.5 29.8 0 7 1 -x F 14 11 -Times-Roman c 7 -#000000 T 828.5 29.8 0 7 1 -y ",
+		height=0.51389,
+		label="x|y",
+		pos="815,34",
+		shape=Mrecord,
+		style=filled,
+		width=0.75];
+	d1	[_draw_="c 7 -#000000 C 7 -#000000 E 862 34 1.8 1.8 ",
+		height=0.05,
+		pos="862,34",
+		shape=point,
+		width=0.05];
+	d2	[_draw_="c 7 -#000000 C 7 -#000000 E 884 34 1.8 1.8 ",
+		height=0.05,
+		pos="884,34",
+		shape=point,
+		width=0.05];
+	d3	[_draw_="c 7 -#ff0000 C 7 -#ff0000 E 906 34 1.8 1.8 ",
+		color=red,
+		height=0.05,
+		pos="906,34",
+		shape=point,
+		width=0.05];
+	e1	[_ldraw_="S 5 -solid c 7 -#000000 p 4 928.5 22.6 928.5 45.4 941.5 45.4 941.5 22.6 F 14 11 -Times-Roman c 7 -#000000 T 931.5 29.8 -1 7 1 -x \
+S 5 -solid c 7 -#000000 p 4 925.5 19.6 925.5 48.4 944.5 48.4 944.5 19.6 ",
+		height=0.4,
+		label=<<table><tr><td>x</td></tr></table>>,
+		pos="935,34",
+		shape=plain,
+		width=0.26389];
+	e2	[_ldraw_="S 5 -solid c 7 -#000000 p 4 965.5 22.6 965.5 45.4 978.5 45.4 978.5 22.6 F 14 11 -Times-Roman c 7 -#000000 T 968.5 29.8 -1 7 1 -x \
+S 5 -solid c 7 -#000000 p 4 962.5 19.6 962.5 48.4 981.5 48.4 981.5 19.6 ",
+		height=0.4,
+		label=<<table><tr><td>x</td></tr></table>>,
+		pos="972,34",
+		shape=plain,
+		width=0.26389];
+}

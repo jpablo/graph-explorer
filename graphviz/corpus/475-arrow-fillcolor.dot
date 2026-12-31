@@ -1,0 +1,36 @@
+// The fill of the head and of the tail of an arrow (emit_edge_graphics,
+// emit.c:2198). The fill is the `fillcolor` of the arrow, and an empty value
+// is the line color. An empty line color is black. The `filled` style changes
+// nothing. A color list ignores the `fillcolor`, but not with `tapered`.
+digraph G {
+  a1 -> b1 [fillcolor=red]
+  a2 -> b2 [fillcolor=none]
+  a3 -> b3 [color=none fillcolor=red]
+  a4 -> b4 [color=blue fillcolor=""]
+  a5 -> b5 [style=filled color=blue fillcolor=red dir=both]
+  a6 -> b6 [style=filled color=blue]
+  // Only the filled parts of an arrow shape get the fill.
+  c1 -> d1 [fillcolor=red dir=both arrowhead=odot arrowtail=dot]
+  c2 -> d2 [fillcolor=red dir=both arrowhead=vee arrowtail=crow penwidth=2]
+  c3 -> d3 [fillcolor=red dir=both arrowhead=diamondtee arrowtail=curve]
+  // The two forms of an empty line color.
+  e1 -> f1 [color=""]
+  e2 -> f2 [color="" fillcolor=red]
+  e3 -> f3 [color="" fillcolor=""]
+  // A default, and a statement that changes it or removes it.
+  subgraph { edge [fillcolor=red]; g1 -> h1; g2 -> h2 [fillcolor=green]; g3 -> h3 [fillcolor=""] }
+  // An alpha value, an X11 name, and a color list in `fillcolor`. A list gives
+  // its first color, but the driver writes the full text for an SVG name.
+  i1 -> j1 [color="#0000FF80" fillcolor="#FF000080"]
+  i2 -> j2 [fillcolor=red3]
+  i3 -> j3 [fillcolor="red:yellow"]
+  i4 -> j4 [fillcolor="#FF0000:yellow"]
+  i5 -> j5 [fillcolor="red3:yellow"]
+  // A color list for the line.
+  k1 -> l1 [color="blue:green" fillcolor=red dir=both]
+  k2 -> l2 [color="blue:green" fillcolor=red dir=both style=tapered]
+  // `tapered`: the band has the line color.
+  m1 -> n1 [color=blue fillcolor=red dir=both style=tapered penwidth=8]
+  m2 -> n2 [color="" fillcolor=red dir=both style=tapered penwidth=8]
+  m3 -> n3 [color="" dir=both style=tapered penwidth=8]
+}

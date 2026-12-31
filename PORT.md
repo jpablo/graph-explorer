@@ -4281,4 +4281,37 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     cause of the `0` in viz-js is not known.
   Corpus 406/414. graphvizJVM 1718/1718, sharedJVM 1536/1536,
   viewer 1805/1805.
+- **2026-12-30 (475–476)** — **The fill color of an arrow, and an empty
+  color.** The port drew the head and the tail of an arrow with the line
+  `color`, and it did not read `fillcolor`.
+  - **475-arrow-fillcolor**: `emit_edge_graphics` (emit.c:2216) fills the
+    arrows with `fillcolor`. An absent or an empty value is the line color.
+    The `filled` style changes nothing. For a color list, the arrows take the
+    colors of the list, but a `tapered` edge uses `fillcolor`.
+  - **A list as one color**: `gvrender_set_fillcolor` (gvrender.c:450) uses
+    only the first color of a list. The svg driver writes the full text if
+    the first color is an SVG name: `red:yellow` stays `red:yellow`, and
+    `#FF0000:yellow` gives `#ff0000`. `svgColor` now has this rule.
+  - **476-empty-color**: an empty `color` or `fillcolor` is an unset value for
+    a node (`penColor` and `findFillDflt`, shapes.c:387) and for an arrow. The
+    port wrote `stroke=""` and `fill=""`. The two node branches of `Svg` now
+    share one `stroke` and one `findFillDflt`.
+  - **Checks**: the two new files fail with the code before this change. Of
+    1,500 random graphs with colors, styles and arrow shapes, 1,500 agree with
+    viz-js in svg. The set has none of the open gaps below.
+  - **Open** (all are older than this change, and viz-js confirms each one):
+    - A color list with weights on an arrow (`color="blue;0.5:green"`). gv
+      splits the line (`multicolor`, emit.c:2028). The port writes the text of
+      the list as one color, so a browser draws no line.
+    - The lines between the fields of a record are always black, solid and
+      thin. gv uses the `color`, the `penwidth` and the dash of the node.
+    - The border of an HTML table in an arrow label is black. gv uses the
+      `color` of the arrow.
+    - `colorscheme`, and a color such as `/blues9/5`. The port writes the text
+      of the attribute.
+    - An unknown color name. gv writes `#000000`, and the port writes the name.
+    - `transparent`. gv writes `none`. The drawing is the same.
+    - `shape=point` with `style=dashed`. gv draws no dash.
+    - `color=":"` on an arrow stops the render (`empty.head`).
+  Corpus 408/416. graphvizJVM 1727/1727. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

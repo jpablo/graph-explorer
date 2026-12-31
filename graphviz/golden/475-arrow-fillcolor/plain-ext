@@ -1,0 +1,77 @@
+graph 1 24.75 1.5
+node a1 0.375 1.25 0.75 0.5 a1 solid ellipse black lightgrey
+node b1 0.375 0.25 0.75 0.5 b1 solid ellipse black lightgrey
+node a2 1.375 1.25 0.75 0.5 a2 solid ellipse black lightgrey
+node b2 1.375 0.25 0.75 0.5 b2 solid ellipse black lightgrey
+node a3 2.375 1.25 0.75 0.5 a3 solid ellipse black lightgrey
+node b3 2.375 0.25 0.75 0.5 b3 solid ellipse black lightgrey
+node a4 3.375 1.25 0.75 0.5 a4 solid ellipse black lightgrey
+node b4 3.375 0.25 0.75 0.5 b4 solid ellipse black lightgrey
+node a5 4.375 1.25 0.75 0.5 a5 solid ellipse black lightgrey
+node b5 4.375 0.25 0.75 0.5 b5 solid ellipse black lightgrey
+node a6 5.375 1.25 0.75 0.5 a6 solid ellipse black lightgrey
+node b6 5.375 0.25 0.75 0.5 b6 solid ellipse black lightgrey
+node c1 6.375 1.25 0.75 0.5 c1 solid ellipse black lightgrey
+node d1 6.375 0.25 0.75 0.5 d1 solid ellipse black lightgrey
+node c2 7.375 1.25 0.75 0.5 c2 solid ellipse black lightgrey
+node d2 7.375 0.25 0.75 0.5 d2 solid ellipse black lightgrey
+node c3 8.375 1.25 0.75 0.5 c3 solid ellipse black lightgrey
+node d3 8.375 0.25 0.75 0.5 d3 solid ellipse black lightgrey
+node e1 9.375 1.25 0.75 0.5 e1 solid ellipse black lightgrey
+node f1 9.375 0.25 0.75 0.5 f1 solid ellipse black lightgrey
+node e2 10.375 1.25 0.75 0.5 e2 solid ellipse black lightgrey
+node f2 10.375 0.25 0.75 0.5 f2 solid ellipse black lightgrey
+node e3 11.375 1.25 0.75 0.5 e3 solid ellipse black lightgrey
+node f3 11.375 0.25 0.75 0.5 f3 solid ellipse black lightgrey
+node g1 12.375 1.25 0.75 0.5 g1 solid ellipse black lightgrey
+node h1 12.375 0.25 0.75 0.5 h1 solid ellipse black lightgrey
+node g2 13.375 1.25 0.75 0.5 g2 solid ellipse black lightgrey
+node h2 13.375 0.25 0.75 0.5 h2 solid ellipse black lightgrey
+node g3 14.375 1.25 0.75 0.5 g3 solid ellipse black lightgrey
+node h3 14.375 0.25 0.75 0.5 h3 solid ellipse black lightgrey
+node i1 15.375 1.25 0.75 0.5 i1 solid ellipse black lightgrey
+node j1 15.375 0.25 0.75 0.5 j1 solid ellipse black lightgrey
+node i2 16.375 1.25 0.75 0.5 i2 solid ellipse black lightgrey
+node j2 16.375 0.25 0.75 0.5 j2 solid ellipse black lightgrey
+node i3 17.375 1.25 0.75 0.5 i3 solid ellipse black lightgrey
+node j3 17.375 0.25 0.75 0.5 j3 solid ellipse black lightgrey
+node i4 18.375 1.25 0.75 0.5 i4 solid ellipse black lightgrey
+node j4 18.375 0.25 0.75 0.5 j4 solid ellipse black lightgrey
+node i5 19.375 1.25 0.75 0.5 i5 solid ellipse black lightgrey
+node j5 19.375 0.25 0.75 0.5 j5 solid ellipse black lightgrey
+node k1 20.375 1.25 0.75 0.5 k1 solid ellipse black lightgrey
+node l1 20.375 0.25 0.75 0.5 l1 solid ellipse black lightgrey
+node k2 21.375 1.25 0.75 0.5 k2 solid ellipse black lightgrey
+node l2 21.375 0.25 0.75 0.5 l2 solid ellipse black lightgrey
+node m1 22.375 1.25 0.75 0.5 m1 solid ellipse black lightgrey
+node n1 22.375 0.25 0.75 0.5 n1 solid ellipse black lightgrey
+node m2 23.375 1.25 0.75 0.5 m2 solid ellipse black lightgrey
+node n2 23.375 0.25 0.75 0.5 n2 solid ellipse black lightgrey
+node m3 24.375 1.25 0.75 0.5 m3 solid ellipse black lightgrey
+node n3 24.375 0.25 0.75 0.5 n3 solid ellipse black lightgrey
+edge a1 b1 4 0.375 0.99579 0.375 0.89454 0.375 0.77398 0.375 0.66022 solid black
+edge a2 b2 4 1.375 0.99579 1.375 0.89454 1.375 0.77398 1.375 0.66022 solid black
+edge a3 b3 4 2.375 0.99579 2.375 0.89454 2.375 0.77398 2.375 0.66022 solid none
+edge a4 b4 4 3.375 0.99579 3.375 0.89454 3.375 0.77398 3.375 0.66022 solid blue
+edge a5 b5 4 4.375 0.83667 4.375 0.77795 4.375 0.71748 4.375 0.65885 filled blue
+edge a6 b6 4 5.375 0.99579 5.375 0.89454 5.375 0.77398 5.375 0.66022 filled blue
+edge c1 d1 4 6.375 0.87218 6.375 0.79082 6.375 0.70459 6.375 0.62341 solid black
+edge c2 d2 4 7.375 0.84856 7.375 0.78989 7.375 0.72921 7.375 0.67016 solid black
+edge c3 d3 4 8.375 0.85251 8.375 0.81919 8.375 0.78519 8.375 0.75119 solid black
+edge e1 f1 4 9.375 0.99579 9.375 0.89454 9.375 0.77398 9.375 0.66022 solid black
+edge e2 f2 4 10.375 0.99579 10.375 0.89454 10.375 0.77398 10.375 0.66022 solid black
+edge e3 f3 4 11.375 0.99579 11.375 0.89454 11.375 0.77398 11.375 0.66022 solid black
+edge g1 h1 4 12.375 0.99579 12.375 0.89454 12.375 0.77398 12.375 0.66022 solid black
+edge g2 h2 4 13.375 0.99579 13.375 0.89454 13.375 0.77398 13.375 0.66022 solid black
+edge g3 h3 4 14.375 0.99579 14.375 0.89454 14.375 0.77398 14.375 0.66022 solid black
+edge i1 j1 4 15.375 0.99579 15.375 0.89454 15.375 0.77398 15.375 0.66022 solid #0000FF80
+edge i2 j2 4 16.375 0.99579 16.375 0.89454 16.375 0.77398 16.375 0.66022 solid black
+edge i3 j3 4 17.375 0.99579 17.375 0.89454 17.375 0.77398 17.375 0.66022 solid black
+edge i4 j4 4 18.375 0.99579 18.375 0.89454 18.375 0.77398 18.375 0.66022 solid black
+edge i5 j5 4 19.375 0.99579 19.375 0.89454 19.375 0.77398 19.375 0.66022 solid black
+edge k1 l1 4 20.375 0.83667 20.375 0.77795 20.375 0.71748 20.375 0.65885 solid blue:green
+edge k2 l2 4 21.375 0.83667 21.375 0.77795 21.375 0.71748 21.375 0.65885 tapered blue:green
+edge m1 n1 4 22.375 0.76051 22.375 0.75207 22.375 0.74363 22.375 0.7352 tapered blue
+edge m2 n2 4 23.375 0.76051 23.375 0.75207 23.375 0.74363 23.375 0.7352 tapered black
+edge m3 n3 4 24.375 0.76051 24.375 0.75207 24.375 0.74363 24.375 0.7352 tapered black
+stop

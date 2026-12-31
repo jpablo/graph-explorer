@@ -850,11 +850,16 @@ object Svg:
       val (p, o) = rgbaSplit(c)
       (p, o.fold("")(ov => s""" stroke-opacity="$ov""""))
 
+    /** gvrender_set_pencolor / gvrender_set_fillcolor (gvrender.c:433): a
+      * color list gives only its first color. But for an SVG color name the
+      * driver prints the full list, because the C string pointer still points
+      * at the full text. */
     def svgColor(c: String): String =
-      val t = c.trim
-      if t.startsWith("#") then t.toLowerCase
+      val t     = c.trim
+      val first = t.takeWhile(_ != ':')
+      if first.startsWith("#") then first.toLowerCase
       else
-        val parts = t.split("[,\\s]+")
+        val parts = first.split("[,\\s]+")
         if parts.length == 3 && parts.forall(_.toDoubleOption.isDefined) then
           val h0 = parts(0).toDouble; val s0 = parts(1).toDouble; val v0 = parts(2).toDouble
           val (r, g, b) =
@@ -875,7 +880,7 @@ object Svg:
                 case 4 => (tt, pp, v0)
                 case _ => (v0, pp, q)
           f"#${(r * 255).toInt}%02x${(g * 255).toInt}%02x${(b * 255).toInt}%02x"
-        else X11Colors.toHex.getOrElse(t.toLowerCase, t)
+        else X11Colors.toHex.getOrElse(first.toLowerCase, t)
 
     /** svg_print_stop + svg_print_gradient_color (gvrender_core_svg.c): one
       * `<stop>` of a gradient. An alpha below 255 prints as the C `"%f"` of
@@ -1160,7 +1165,7 @@ object Svg:
       if laid.border > 0 then doBorder(tbl.attrs, laid.border, tblBox, defPen)
       out.toString
 
-    /** Default border colour of an HTML table in a graph or cluster label
+    /** Default border colour of an HTML table in a graph, cluster or node label
       * (htmltable.c `getPenColor`): the `pencolor` attr, else the `color`
       * attr, else black. */
     def labelPenColor(attr: String => Option[String]): String =
@@ -1279,19 +1284,25 @@ object Svg:
           target.foreach(t => a ++= s""" target="${xml(t)}"""")
           a ++= ">\n"
           sb ++= a.toString
+        // penColor (shapes.c:387): the outline of a node reads ONLY the
+        // `color` attr, and an absent or an empty value is black. `pencolor`
+        // feeds html-table borders, not node shapes. An rgba alpha becomes a
+        // trailing stroke-opacity AFTER width/dash (svg_grstyle order).
+        val (stroke, strokeOp) = strokeSplit(n.attrs.get("color").filter(_.nonEmpty).getOrElse("black"))
+        // findFillDflt (shapes.c:399): `fillcolor`, else `color`, else the
+        // default. An empty value is an unset value.
+        def findFillDflt(dflt: String): String =
+          n.attrs.get("fillcolor").filter(_.nonEmpty)
+            .orElse(n.attrs.get("color").filter(_.nonEmpty)).getOrElse(dflt)
+        // findFill: the colour or the colour list of a filled node.
+        val fillSpec = findFillDflt("lightgrey")
         NodeSize.recordLayout(n, g) match
           case Some(root) =>
             // outer record box (gvrender_box → svg polygon, LL/UL/UR/LR/LL);
-            // record_gencode: style=filled ⇒ fill = fillcolor|color|lightgrey,
-            // stroke = pencolor (`color`, default black).
+            // record_gencode: style=filled ⇒ fill = findFill, stroke = penColor.
             val styles = n.attrs.get("style").map(_.split(",").iterator.map(_.trim).toSet).getOrElse(Set.empty)
             val fill = fillPaint(
-              if styles.contains("filled") || styles.contains("radial") then
-                n.attrs.get("fillcolor").orElse(n.attrs.get("color")).getOrElse("lightgrey")
-              else "none")
-            // penColor (shapes.c:387): poly/record outlines read ONLY the
-            // `color` attr (pencolor is an html-table-side channel).
-            val (stroke, strokeOp) = strokeSplit(n.attrs.get("color").getOrElse("black"))
+              if styles.contains("filled") || styles.contains("radial") then fillSpec else "none")
             val rPw = Coord.penwidthOpt(n.attrs).getOrElse(1.0)
             val rDash =
               if styles.contains("dashed") then """ stroke-dasharray="5,2""""
@@ -1305,8 +1316,7 @@ object Svg:
             // (findStopColor) over the points of the drawn element.
             val recGrad =
               if styles.contains("filled") || styles.contains("radial") then
-                MultiFill.findStopColor(n.attrs.get("fillcolor").filter(_.nonEmpty)
-                  .orElse(n.attrs.get("color").filter(_.nonEmpty)).getOrElse("lightgrey"))
+                MultiFill.findStopColor(fillSpec)
               else None
             def recPaint(pts: IndexedSeq[(Double, Double)], f: String): String = recGrad match
               case Some((c0, c1, frac)) if f != "none" =>
@@ -1344,27 +1354,18 @@ object Svg:
             val rx  = sz.halfWidthPt.value
             val ry  = sz.halfHeightPt.value
             val lbl = n.attrs.get("label").filter(_ != "\\N").getOrElse(n.id)
-            // gv node style: `filled` ⇒ fill = fillcolor|color|lightgrey, else
-            // "none"; stroke = pencolor (`color`), default black; text = fontcolor.
+            // gv node style: `filled` ⇒ fill = findFill, else "none";
+            // stroke = penColor; text = fontcolor.
             val styles = n.attrs.get("style").map(_.split(",").iterator.map(_.trim).toSet).getOrElse(Set.empty)
             // shape=point (point_init): implicitly style=filled with the pen
             // colour, and an empty label — a small filled circle.
             val isPoint = n.attrs.get("shape").contains("point")
-            // point_gencode: fill = findFillDflt(n, "black") = fillcolor, else
-            // color, else black.
-            val pointFill =
-              n.attrs.get("fillcolor").filter(_.nonEmpty)
-                .orElse(n.attrs.get("color").filter(_.nonEmpty)).getOrElse("black")
+            // point_gencode: fill = findFillDflt(n, "black").
+            val pointFill = findFillDflt("black")
             val fill = fillPaint(
               if isPoint then pointFill
-              else if styles.contains("filled") || styles.contains("radial") then
-                n.attrs.get("fillcolor").orElse(n.attrs.get("color")).getOrElse("lightgrey")
+              else if styles.contains("filled") || styles.contains("radial") then fillSpec
               else "none")
-            // penColor (shapes.c:387): the node outline reads ONLY the
-            // `color` attr (else black) — `pencolor` feeds html-table
-            // borders, not poly shapes. An rgba alpha becomes a trailing
-            // stroke-opacity AFTER width/dash (svg_grstyle order).
-            val (stroke, strokeOp) = strokeSplit(n.attrs.get("color").getOrElse("black"))
             // penwidth ≠ 1 ⇒ every drawn outline gets stroke-width (gvrender
             // set_penwidth before the shape ops).
             // style=bold ⇒ penwidth 2 unless an explicit penwidth attr wins.
@@ -1395,12 +1396,10 @@ object Svg:
                   if bg == "transparent" then "lightgrey"
                   else MultiFill.findStopColor(bg).fold(bg)(_._1))
               else fill
-            // Multi-colour fills (poly_gencode). findFill gives the colour
+            // Multi-colour fills (poly_gencode). `fillSpec` is the colour
             // list. A filled node (`radial` is filled too, checkStyle) with
             // a list of 2 colours gets a gradient (findStopColor). The
             // stripes and the wedges draw with THIN_LINE (0.5) or less.
-            val fillSpec = n.attrs.get("fillcolor").filter(_.nonEmpty)
-              .orElse(n.attrs.get("color").filter(_.nonEmpty)).getOrElse("lightgrey")
             val nodeGrad =
               if !isPoint && (styles.contains("filled") || styles.contains("radial")) then
                 MultiFill.findStopColor(fillSpec)
@@ -1566,8 +1565,7 @@ object Svg:
                   val nfs = n.attrs.get("fontsize").flatMap(_.toDoubleOption).getOrElse(14.0)
                   val nfn = n.attrs.getOrElse("fontname", "Times-Roman")
                   sb ++= htmlTable(x, cy, tbl, n.attrs.get("fontcolor").getOrElse(""), nfs, nfn,
-                    defPen = n.attrs.get("pencolor").filter(_.nonEmpty)
-                      .orElse(n.attrs.get("color")).getOrElse("black"))
+                    defPen = labelPenColor(n.attrs.get))
                 case Some(HtmlLabel.Image(src, _)) =>
                   // Bare-image node label: the drawn image, centred in the node.
                   g.images.get(src).foreach { dim =>
@@ -1679,9 +1677,10 @@ object Svg:
           if eAnchored then edgeAnchorOpen(edgeObjId, eUrl, eTip, eTgt)
           val head = pts.head
           val rest = pts.tail.map(p => s"${d2(p.x)},${d2(-p.y)}").mkString(" ")
-          // gv edge: stroke = `color` (default black); `dashed`/`dotted` style
-          // ⇒ stroke-dasharray. Arrowhead polygon takes the same stroke+fill.
-          val eStroke = e.attrs.get("color").getOrElse("black")
+          // gv edge: stroke = `color` (black if it is absent or empty);
+          // `dashed`/`dotted` style ⇒ stroke-dasharray. An arrow takes the
+          // same stroke, and its fill is `arrowFill`.
+          val eStroke = e.attrs.get("color").filter(_.nonEmpty).getOrElse("black")
           val eStyles = e.attrs.get("style").map(_.split(",").iterator.map(_.trim).toSet).getOrElse(Set.empty)
           val dash =
             if eStyles.contains("dashed") then """ stroke-dasharray="5,2""""
@@ -1752,6 +1751,11 @@ object Svg:
             sb ++= s"""<path fill="none" stroke="$ep"$eSw$dash$eop d="M${d2(head.x)},${d2(-head.y)}C$rest"/>\n"""
           val headArrowCol = if multi then svgColor(comps.head) else eStroke
           val tailArrowCol = if multi && comps.length > 1 then svgColor(comps(1)) else headArrowCol
+          // late_nnstring(e, E_fillcolor, color) (emit.c:2216): `fillcolor` is
+          // the fill of the arrows, and an empty value is the line color. For a
+          // color list, C sets the fill again from the list, but not if the
+          // edge is `tapered`.
+          val arrowFill = e.attrs.get("fillcolor").filter(v => v.nonEmpty && (tapered || numc == 0))
           // arrow_gen per drawn end (emit_edge_graphics: tail arrow at sp
           // with the FIRST spline point, then head arrow at ep with the
           // LAST) — arrow_flags decides which ends draw and with what name.
@@ -1765,7 +1769,7 @@ object Svg:
               val as = e.attrs.get("arrowsize").flatMap(_.toDoubleOption).getOrElse(1.0)
               def pt(p: (Double, Double)) = s"${d2(p._1)},${d2(-p._2)}"
               val (aPen, aPenOp0) = strokeSplit(aCol)
-              val aFill           = fillPaint(aCol)
+              val aFill           = fillPaint(arrowFill.getOrElse(aCol))
               // arrow_gen keeps the edge's penwidth (svg stroke-width, before
               // stroke-opacity) but resets the dash style to solid.
               val aPenOp =

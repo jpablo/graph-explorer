@@ -1,0 +1,24 @@
+graph 1 18.944 0.94444
+node a1 0.375 0.47222 0.75 0.5 a1 solid ellipse black lightgrey
+node a2 1.375 0.47222 0.75 0.5 a2 filled ellipse black lightgrey
+node a3 2.375 0.47222 0.75 0.5 a3 filled ellipse red red
+node a4 3.375 0.47222 0.75 0.5 a4 filled ellipse black red
+node b1 4.375 0.47222 0.75 0.5 b1 solid box black lightgrey
+node b2 5.3472 0.47222 0.68593 0.68593 b2 filled doublecircle black lightgrey
+node b3 6.3194 0.47222 0.75 0.5 b3 filled cylinder red red
+node b4 7.3194 0.47222 0.75 0.5 b4 rounded,filled box black lightgrey
+node c1 8.3194 0.47222 0.75 0.51389 "x|y" solid record black lightgrey
+node c2 9.3194 0.47222 0.75 0.51389 "x|y" filled record black lightgrey
+node c3 10.319 0.47222 0.75 0.51389 x filled record red red
+node c4 11.319 0.47222 0.75 0.51389 "x|y" filled Mrecord black lightgrey
+node d1 11.972 0.47222 0.05 0.05 d1 solid point black lightgrey
+node d2 12.278 0.47222 0.05 0.05 d2 solid point black lightgrey
+node d3 12.583 0.47222 0.05 0.05 d3 solid point red red
+node e1 12.986 0.47222 0.26389 0.4 <<table><tr><td>x</td></tr></table>> solid plain black lightgrey
+node e2 13.5 0.47222 0.26389 0.4 <<table><tr><td>x</td></tr></table>> solid plain black lightgrey
+node f1 14.264 0.47222 0.75 0.5 f1 filled ellipse black blue
+node f2 15.264 0.47222 0.75 0.5 f2 filled ellipse red red
+node f3 16.264 0.47222 0.75 0.5 f3 filled ellipse black lightgrey
+node g1 17.264 0.47222 0.75 0.5 g1 solid ellipse black lightgrey
+node g2 18.347 0.47222 0.75 0.5 g2 solid ellipse black lightgrey
+stop

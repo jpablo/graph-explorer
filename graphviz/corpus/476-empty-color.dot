@@ -1,0 +1,27 @@
+// An empty `color` or `fillcolor` is an unset value (penColor and
+// findFillDflt, shapes.c:387). The outline is then black. The fill is the
+// `fillcolor`, or the `color`, or lightgrey (black for a point).
+digraph G {
+  a1 [color=""]
+  a2 [style=filled color="" fillcolor=""]
+  a3 [style=filled color=red fillcolor=""]
+  a4 [style=filled color="" fillcolor=red]
+  b1 [shape=box color=""]
+  b2 [shape=doublecircle style=filled color="" fillcolor=""]
+  b3 [shape=cylinder style=filled color=red fillcolor=""]
+  b4 [shape=box style="rounded,filled" color="" fillcolor=""]
+  c1 [shape=record label="x|y" color=""]
+  c2 [shape=record label="x|y" style=filled color="" fillcolor=""]
+  c3 [shape=record label="x" style=filled color=red fillcolor=""]
+  c4 [shape=Mrecord label="x|y" style=filled color="" fillcolor=""]
+  d1 [shape=point color=""]
+  d2 [shape=point color="" fillcolor=""]
+  d3 [shape=point color=red fillcolor=""]
+  // The border of an HTML table takes the color of the node.
+  e1 [shape=plain color="" label=<<table><tr><td>x</td></tr></table>>]
+  e2 [shape=plain color="" pencolor="" label=<<table><tr><td>x</td></tr></table>>]
+  // A default that a statement removes.
+  subgraph { node [style=filled color=red fillcolor=blue]; f1 [color=""]; f2 [fillcolor=""]; f3 [color="" fillcolor=""] }
+  subgraph cluster_1 { style=filled; color=""; fillcolor=""; g1 }
+  subgraph cluster_2 { style=filled; color=red; fillcolor=""; g2 }
+}

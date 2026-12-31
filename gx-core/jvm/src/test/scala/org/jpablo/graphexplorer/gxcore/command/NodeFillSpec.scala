@@ -270,8 +270,7 @@ private object NodeFillSpec:
   )
 
   /** A DOT text with nodes before and after two default statements, in the root graph and in a cluster. No value is an
-    * empty color: for `color=""` and `fillcolor=""` of a node, the Scala engine draws an empty color, and the real `dot`
-    * draws the default color.
+    * empty color.
     */
   val genDot: Gen[String] =
     val list = Gen.choose(0, 3).flatMap(Gen.listOfN(_, Gen.oneOf(attributes))).map(_.mkString("[", ", ", "]"))
