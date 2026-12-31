@@ -929,6 +929,18 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       icon = Some("bi-search")
     )
 
+    /** The shortcut is a label here, as in `pasteDiagram`. The key works on the whole page and not only on the canvas,
+      * so the title bar listens for it ([[PreferencesEntry.onKey]]).
+      */
+    val openPreferences = Command(
+      PreferencesEntry.name,
+      () => state.preferencesDialogOpen.set(true),
+      always,
+      shortcut = Some(PreferencesEntry.shortcut),
+      description = Some(PreferencesEntry.description),
+      icon = Some(PreferencesEntry.icon)
+    )
+
     val helpKeyboardShortcuts = Command(
       "Keyboard shortcuts",
       () => state.helpDialogOpen.set(true),
@@ -1305,6 +1317,7 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
     ),
     application -> List(
       routerCmds.navigateHome,
+      all.openPreferences,
       all.helpKeyboardShortcuts,
       all.openAboutDialog
     ),
@@ -1408,6 +1421,12 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
     val isPasteShortcut =
       ev.key.equalsIgnoreCase("v") && (ev.metaKey || ev.ctrlKey) && !ev.altKey
     if isPasteShortcut then return
+
+    // ⌘, / Ctrl+, goes to the title bar, which knows the command key of the
+    // platform and the open dialogs. The comma alone is a different command.
+    val isPreferencesShortcut =
+      ev.key == PreferencesEntry.shortcut.key && (ev.metaKey || ev.ctrlKey) && !ev.altKey
+    if isPreferencesShortcut then return
 
     val sh = normalizeShortcut(Shortcut(ev.key, ev.shiftKey, ev.metaKey, ev.altKey, ev.ctrlKey))
     // A shortcut only fires — and only CONSUMES the key — when the palette and

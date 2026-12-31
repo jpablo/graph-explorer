@@ -82,12 +82,7 @@ def Toolbar(
       .distinct
       .map: (helpLabel, helpDescription) =>
         Seq(
-          MenuOption(
-            "Preferences…",
-            (view: DiagramView) => view.state.preferencesDialogOpen.set(true),
-            Some("Theme and editing preferences"),
-            icon = Some("bi-sliders")
-          ),
+          PreferencesEntry.menuOption((view: DiagramView) => view.commands.all.openPreferences.execute(), isMac),
           MenuOption(
             helpLabel,
             (view: DiagramView) => view.commands.all.helpKeyboardShortcuts.execute(),
@@ -117,6 +112,7 @@ def Toolbar(
       e.preventDefault()
       leftPanelVisible.update(!_)
     },
+    PreferencesEntry.onKey(views, isMac)(_.commands.all.openPreferences.execute()),
     // -------- Navigation --------
     div(
       cls := "navbar-start gap-2",

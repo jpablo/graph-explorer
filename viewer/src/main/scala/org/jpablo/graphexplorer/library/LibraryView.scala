@@ -10,11 +10,12 @@ import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExamples, Graphviz}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
-import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, Command, PreferencesDialog, RouterCommands, SystemScheme, resolveTheme}
+import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, Command, PreferencesDialog, PreferencesEntry, RouterCommands, SystemScheme, resolveTheme}
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.{ThumbnailRenderer, ThumbnailView, ViewerSettings}
 import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
+import org.jpablo.graphexplorer.viewer.utils.Platform
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.{MenuOption, Sep}
 import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, ConfirmDialog, Dropdown, EmptyState, MenuEntry, MenuPlace, SplitButton, ghost, primary, small}
@@ -159,7 +160,7 @@ def LibraryView(
   val gearMenu: Signal[Seq[MenuEntry[() => Unit]]] =
     Signal.fromValue(
       Seq(
-        MenuOption("Preferences…", () => preferencesDialogOpen.set(true), Some("Theme and editing preferences"), icon = Some("bi-sliders")),
+        PreferencesEntry.menuOption(() => preferencesDialogOpen.set(true)),
         Sep,
         MenuOption("About Graph Explorer", () => aboutDialogOpen.set(true), icon = Some("bi-info-circle")),
         MenuOption(
@@ -195,6 +196,7 @@ def LibraryView(
     ,
     onUnmountCallback: _ =>
       Telemetry.log("home.unmount"),
+    PreferencesEntry.onKey(Val(()), Platform.isMac)(_ => preferencesDialogOpen.set(true)),
     libraryNavbar(gearMenu),
     AboutDialog(aboutDialogOpen),
     // The question before a removal of a diagram or a board.
