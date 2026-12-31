@@ -1,0 +1,11 @@
+// A corner port on the far side of the head. The arrow goes round the node, and
+// its end point has the same x as the side of the box channel. The last part of
+// the route goes straight along this side. The box corner in the middle of this
+// straight line is not a point of the shortest path (Pshortestpath, shortest.c).
+digraph G {
+  b [shape=box]
+  r [shape=record label="<f0> A|<f1> B|<f2> C"]
+  a:se -> b:se
+  c:se -> r:f2:se
+  b:ne -> d
+}

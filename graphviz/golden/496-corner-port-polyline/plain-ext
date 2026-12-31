@@ -1,0 +1,11 @@
+graph 1 2.1806 3.5139
+node b 0.375 2.2639 0.75 0.5 b solid box black lightgrey
+node r 1.2778 0.25694 1.0665 0.51389 "<f0> A|<f1> B|<f2> C" solid record black lightgrey
+node a 0.75 3.2639 0.75 0.5 a solid ellipse black lightgrey
+node c 1.8056 1.2639 0.75 0.5 c solid ellipse black lightgrey
+node d 0.75 1.2639 0.75 0.5 d solid ellipse black lightgrey
+edge b:ne d 4 0.75 2.5278 0.75 2.5278 0.75 2.0422 0.75 1.6763 solid black
+edge a b:se 4 0.75 3.009 0.75 2.7578 0.75 2.3716 0.75 2.1572 solid black
+edge c r:"f2:se" 7 1.8073 1.009 1.8089 0.79429 1.811 0.51389 1.811 0.51389 1.811 0.51389 1.811 0.30532 1.811 0.15215 solid black
+edge d:s r:"f0:sw" 7 0.75 1.0139 0.75 1.0139 0.74454 0.51389 0.74454 0.51389 0.74454 0.51389 0.74454 0.30532 0.74454 0.15215 solid black
+stop

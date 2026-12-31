@@ -1,0 +1,11 @@
+// The ports of the file 495 with splines=polyline. An additional point of the
+// shortest path gives an additional segment.
+digraph G {
+  splines=polyline
+  b [shape=box]
+  r [shape=record label="<f0> A|<f1> B|<f2> C"]
+  a -> b:se
+  c -> r:f2:se
+  b:ne -> d
+  d:s -> r:f0:sw
+}

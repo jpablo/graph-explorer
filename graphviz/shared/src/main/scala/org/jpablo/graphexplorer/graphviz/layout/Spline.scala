@@ -18,8 +18,8 @@ import scala.collection.mutable
   *     virtual-node `maximal_bbox`, head half-box) — `completeregularpath`;
   *  2. `adjustregularpath` + `checkpath` repair (degenerate/overlap/clamp);
   *  3. build the channel **polygon** (`routesplines_` outline walk);
-  *  4. **shortest path** through the channel (taut-string funnel over the
-  *     consecutive box portals — the geodesic `Pshortestpath` computes);
+  *  4. **shortest path** through the polygon (`Pshortestpath`: a
+  *     triangulation, then a funnel over the triangles);
   *  5. **`Proutespline`**: recursive least-squares cubic-Bézier fit kept
   *     inside the polygon barriers (unconstrained endpoint slopes);
   *  6. clip the end segments to the node ellipse boundary + `ARROW_LENGTH`
@@ -630,7 +630,7 @@ object Spline:
     val flip      = Rank.flip(g)
     val RanksepPt = Coord.rankSepBasePt(g)
     // splines=polyline (utils.c edgeType → routespl.c:471): the installed
-    // route is the Pshortestpath funnel POLYLINE run through make_polyline
+    // route is the Pshortestpath POLYLINE run through make_polyline
     // (pathplan/util.c:59 — endpoints doubled, interior corners tripled into
     // degenerate cubics); Proutespline never runs, endpoint slopes ignored.
     val polylineMode = g.rootAttrs.get("splines").map(_.trim).contains("polyline")
@@ -649,6 +649,23 @@ object Spline:
         while i < pl.length - 1 do { out += pl(i); out += pl(i); out += pl(i); i += 1 }
         out += pl.last; out += pl.last
         out.result()
+
+    /** routesplines / routepolylines (routespl.c:289) for a complete list of
+      * boxes. checkpath repairs `boxes`, `st` and `en` in place: limitBoxes
+      * and recoverSlack read the repaired boxes after the route. `ev0` and
+      * `ev1` are the end slopes for Proutespline. `polyline` selects
+      * routepolylines. None when Pshortestpath fails: then gv draws no line.
+      *
+      * When checkpath fails, the route is a straight line. gv draws no line
+      * there. */
+    def routeBoxes(boxes: mutable.ArrayBuffer[Box], st: Array[Double], en: Array[Double], ev0: XY, ev1: XY,
+                   polyline: Boolean = polylineMode || lineMode): Option[Vector[XY]] =
+      if checkpath(boxes, st, en) then Some(Vector(XY(st(0), st(1)), XY(en(0), en(1))))
+      else
+        val poly = buildPolygon(boxes)
+        pshortestpath(poly, XY(st(0), st(1)), XY(en(0), en(1))).map(pl =>
+          if polyline then makePolyline(pl) else proutespline(poly, pl, ev0, ev1))
+
     val BpFudge   = 2.0 // splines.c FUDGE (≠ dotsplines.c FUDGE=4)
 
     /** Route-time port resolution (beginpath:395 / endpath:592): initial
@@ -1405,16 +1422,11 @@ object Spline:
           }
       }
 
-    /** routesplines / routepolylines (routespl.c:289) for the box list of a
-      * flat edge. None when Pshortestpath fails: then gv draws no line. */
+    /** The route of a flat edge through the boxes that have an area. None
+      * when Pshortestpath fails: then gv draws no line. */
     def routeFlat(parts: Vector[Box], st: Array[Double], en: Array[Double], ev0: XY, ev1: XY): Option[Vector[XY]] =
       // add_box copies each box, so checkpath does not change `parts`.
-      val boxes = mutable.ArrayBuffer.from(parts.iterator.filter(hasArea).map(_.copy()))
-      if checkpath(boxes, st, en) then Some(Vector(XY(st(0), st(1)), XY(en(0), en(1))))
-      else
-        val poly = buildPolygon(boxes)
-        pshortestpath(poly, XY(st(0), st(1)), XY(en(0), en(1))).map(pl =>
-          if polylineMode then makePolyline(pl) else proutespline(poly, pl, ev0, ev1))
+      routeBoxes(mutable.ArrayBuffer.from(parts.iterator.filter(hasArea).map(_.copy())), st, en, ev0, ev1)
 
     // ── splines=curved (dot_splines_, dotsplines.c:397) ─────────────────────
     // Each group of equivalent edges goes to makeStraightEdges (routespl.c:945)
@@ -1766,22 +1778,11 @@ object Spline:
               else XY(0, 0)
             adjustRegularPath(boxes)
             val st = Array(start.x, start.y); val en = Array(end.x, end.y)
-            val ctrl0 =
-              if checkpath(boxes, st, en) then Vector(XY(st(0), st(1)), XY(en(0), en(1)))
-              else
-                // checkpath's overlap repair can collapse a box to zero area
-                // (e.g. the maximal_bbox added for a TOP-side port fully overlaps
-                // the side box) — drop those so buildPolygon doesn't pinch the
-                // channel and wrongly reject the spline.
-                boxes.filterInPlace(b => math.abs(b.ury - b.lly) > 0.01 && math.abs(b.urx - b.llx) > 0.01)
-                val poly = buildPolygon(boxes)
-                val sp   = funnel(boxes, XY(st(0), st(1)), XY(en(0), en(1)))
-                proutespline(poly, sp, ev0, ev1)
-            out(origIdx) = clipInstall(
+            routeBoxes(boxes, st, en, ev0, ev1).foreach(ctrl0 => out(origIdx) = clipInstall(
               g, ctrl0, e, byId, centerOf,
               tailClip = tEnd.forall(_.clip), headClip = hEnd.forall(_.clip),
               reversedWork = rt > rh
-            )
+            ))
           else if lineMode && (hi - lo) > 1 && !((hi - lo) == 2 && Rank.hasEdgeLabel(g)) then
             // makeLineEdge (dotsplines.c:1700): a line-mode edge spanning >1
             // rank bypasses routing — a straight centre(+static port) line
@@ -1863,7 +1864,10 @@ object Spline:
             var tnI = 0; var hnI = 1
             var smode = false; var si = -1; var sl = 0
 
-            def routeSeg(hend: Vector[Box], endPt: XY, ev1: XY): Unit =
+            /** Routes one segment and adds its points to `pointfs`. False when
+              * Pshortestpath fails. gv then returns from make_regular_edge: it
+              * routes no more segments and draws no edge of the group. */
+            def routeSeg(hend: Vector[Box], endPt: XY, ev1: XY): Boolean =
               val boxes = mutable.ArrayBuffer.empty[Box]
               def addBox(b: Box): Unit = if b.llx < b.urx && b.lly < b.ury then boxes += b
               curTend.foreach(addBox)
@@ -1874,25 +1878,24 @@ object Spline:
               adjustRegularPath(boxes, fb, lb)
               val st = Array(curStart.x, curStart.y)
               val en = Array(endPt.x, endPt.y)
-              val seg =
-                if checkpath(boxes, st, en) then Vector(XY(st(0), st(1)), XY(en(0), en(1)))
-                else
-                  val sp = funnel(boxes, XY(st(0), st(1)), XY(en(0), en(1)))
-                  if polylineMode || lineMode then makePolyline(sp)
-                  else proutespline(buildPolygon(boxes), sp, curEv0, ev1)
-              // EDGETYPE_LINE straighten (dotsplines.c:1865/1915): a routed
-              // polyline chunk longer than 4 points collapses to
-              // [p0, p0, pN, pN]; limitBoxes still sees the PRE-straighten
-              // route (routepolylines limits internally before the caller
-              // straightens).
-              if lineMode && seg.length > 4 then
-                pointfs += seg.head; pointfs += seg.head
-                pointfs += seg.last; pointfs += seg.last
-              else pointfs ++= seg
-              limitBoxes(boxes, seg)
-              recoverSlack(pathTopDown.slice(segStart + 1, pathTopDown.length - 1).toVector, boxes, origIdx)
+              val route = routeBoxes(boxes, st, en, curEv0, ev1)
+              route.foreach { seg =>
+                // EDGETYPE_LINE straighten (dotsplines.c:1865/1915): a routed
+                // polyline chunk longer than 4 points collapses to
+                // [p0, p0, pN, pN]; limitBoxes still sees the PRE-straighten
+                // route (routepolylines limits internally before the caller
+                // straightens).
+                if lineMode && seg.length > 4 then
+                  pointfs += seg.head; pointfs += seg.head
+                  pointfs += seg.last; pointfs += seg.last
+                else pointfs ++= seg
+                limitBoxes(boxes, seg)
+                recoverSlack(pathTopDown.slice(segStart + 1, pathTopDown.length - 1).toVector, boxes, origIdx)
+              }
+              route.isDefined
 
-            while hnI < pathTopDown.length - 1 do // hn is a chain vnode
+            var drawn = true // false after a segment without a route
+            while drawn && hnI < pathTopDown.length - 1 do // hn is a chain vnode
               val tn = pathTopDown(tnI); val hn = pathTopDown(hnI)
               boxesBuf += rankBox(rankOf(tn), rankOf(hn))
               if !smode && { sl = straightLen(hn); sl >= threshold } then
@@ -1907,18 +1910,19 @@ object Spline:
                 val hb0   = Box(nbS.llx, cy(hn), nbS.urx, nbS.ury) // LL.y = end.y
                 val fillS = Box(nbS.llx, hb0.ury, nbS.urx, cy(hn) + ht2(rankOf(hn)))
                 val hend  = if fillS.llx < fillS.urx && fillS.lly < fillS.ury then Vector(hb0, fillS) else Vector(hb0)
-                routeSeg(hend, XY(cx(hn), cy(hn) + 1.0), XY(0, -1)) // P.end θ=π/2 constrained
-                // straight_path: skip sl segments; duplicate the last point ×2
-                val lastPt = pointfs.last
-                pointfs += lastPt; pointfs += lastPt
-                tnI = hnI + sl; hnI = tnI + 1; segStart = tnI
-                boxesBuf.clear()
-                val tnN  = pathTopDown(tnI)
-                val nbT2 = maximalBboxGv(tnN, Some(segAt(tnI - 1)), Some(segAt(tnI)))
-                curTend  = Vector(Box(nbT2.llx, nbT2.lly, nbT2.urx, cy(tnN))) // UR.y = start.y
-                curStart = XY(cx(tnN), cy(tnN) - 1.0)
-                curEv0   = XY(0, -1) // P.start θ=−π/2 constrained
-                smode = false
+                drawn = routeSeg(hend, XY(cx(hn), cy(hn) + 1.0), XY(0, -1)) // P.end θ=π/2 constrained
+                if drawn then
+                  // straight_path: skip sl segments; duplicate the last point ×2
+                  val lastPt = pointfs.last
+                  pointfs += lastPt; pointfs += lastPt
+                  tnI = hnI + sl; hnI = tnI + 1; segStart = tnI
+                  boxesBuf.clear()
+                  val tnN  = pathTopDown(tnI)
+                  val nbT2 = maximalBboxGv(tnN, Some(segAt(tnI - 1)), Some(segAt(tnI)))
+                  curTend  = Vector(Box(nbT2.llx, nbT2.lly, nbT2.urx, cy(tnN))) // UR.y = start.y
+                  curStart = XY(cx(tnN), cy(tnN) - 1.0)
+                  curEv0   = XY(0, -1) // P.start θ=−π/2 constrained
+                  smode = false
 
             // final segment into the real head
             boxesBuf += rankBox(rankOf(pathTopDown(tnI)), rankOf(hn0))
@@ -1928,9 +1932,8 @@ object Spline:
             val thH = if hM then Some(concSlope(hn0) + math.Pi) else thH0
             val fillH  = Box(nbH.llx, hB0.last.ury, nbH.urx, cy(hn0) + ht2(hi)) // makeregularend TOP
             val hBoxes = if fillH.llx < fillH.urx && fillH.lly < fillH.ury then hB0 :+ fillH else hB0
-            routeSeg(hBoxes, end, thH.map(t => XY(-math.cos(t), -math.sin(t))).getOrElse(XY(0, 0)))
-            val routed = pointfs.toVector
-            installGroup(routed, tCleared, hCleared)
+            val ev1    = thH.map(t => XY(-math.cos(t), -math.sin(t))).getOrElse(XY(0, 0))
+            if drawn && routeSeg(hBoxes, end, ev1) then installGroup(pointfs.toVector, tCleared, hCleared)
       else
         // ── flat edge (rt == rh): same-rank edge (rank=same / minlen=0) ─────
         // make_flat_edge gets a group of edges of one pair. Adjacent nodes
@@ -2050,20 +2053,18 @@ object Spline:
             // carries the same constrained tangent a regular one does.
             val fev0 = if tGp.constrained then XY(math.cos(tGp.theta), math.sin(tGp.theta)) else XY(0, 0)
             val fev1 = if hGp.constrained then XY(-math.cos(hGp.theta), -math.sin(hGp.theta)) else XY(0, 0)
-            val ctrl =
-              if checkpath(boxes, st, en) then Vector(XY(st(0), st(1)), XY(en(0), en(1)))
-              else
-                val poly = buildPolygon(boxes)
-                val sp   = funnelGeneral(boxes, XY(st(0), st(1)), XY(en(0), en(1)))
-                proutespline(poly, sp, fev0, fev1)
-            // beginpath/endpath's FLATEDGE side branch clears the ORIGINAL
-            // port's clip flag ("if (n == aghead(orig)) ED_head_port(orig).clip
-            // = false") — a ported flat end stops at the port point instead of
-            // being cut back to the node boundary.
-            out(origIdx) = clipInstall(g, ctrl, e, byId, centerOf,
-              tailClip = tGp.side == 0 && tGp.clip,
-              headClip = hGp.side == 0 && hGp.clip,
-              reversedWork = e.tail != tn)
+            // EDGETYPE_LINE has its own path in gv: a line of 7 points through
+            // the label. This code does not have that path: it makes a spline.
+            routeBoxes(boxes, st, en, fev0, fev1, polyline = polylineMode).foreach { ctrl =>
+              // beginpath/endpath's FLATEDGE side branch clears the ORIGINAL
+              // port's clip flag ("if (n == aghead(orig)) ED_head_port(orig).clip
+              // = false") — a ported flat end stops at the port point instead of
+              // being cut back to the node boundary.
+              out(origIdx) = clipInstall(g, ctrl, e, byId, centerOf,
+                tailClip = tGp.side == 0 && tGp.clip,
+                headClip = hGp.side == 0 && hGp.clip,
+                reversedWork = e.tail != tn)
+            }
         // else: an unlabelled edge with a port between adjacent nodes with a
         // record end. gv routes nothing for it (PORT.md §0).
     }
@@ -2454,107 +2455,13 @@ object Spline:
       bi -= 1
     pts.toArray
 
-  /** Taut-string geodesic through the box portals (== `Pshortestpath` for a
-    * y-monotone box channel). Canonical "simple stupid funnel" (Mononen).
-    * Facing the descending path, east (+x) is the left chain, west the right.
-    */
-  private def funnel(boxes: mutable.ArrayBuffer[Box], s: XY, e: XY): Vector[XY] =
-    val gates = mutable.ArrayBuffer.empty[(XY, XY)]
-    gates += ((s, s))
-    var k = 0
-    while k + 1 < boxes.length do
-      val a = boxes(k); val b = boxes(k + 1)
-      val y  = a.lly
-      val xl = math.max(a.llx, b.llx)
-      val xr = math.min(a.urx, b.urx)
-      gates += ((XY(xl, y), XY(xr, y))) // left = smaller x, right = larger x
-      k += 1
-    gates += ((e, e))
-    funnelCore(gates.toArray, e)
-
-  /** Same taut-string geodesic, but for a corridor that is NOT y-monotone
-    * (the up-and-over route of `make_flat_labeled_edge`; `make_flat_edge` uses
-    * `routeFlat`). gv routes both shapes through the
-    * one general `Pshortestpath`; the monotone [[funnel]] can't, because it
-    * pins each gate to `y = a.lly` and to a fixed "west = left" winding, which
-    * both break once the path turns back down. Here each gate is the actual
-    * shared edge between consecutive boxes, and its two ends are wound
-    * consistently by the local travel direction (`rot90cw`), so the two
-    * boundary chains stay coherent through the U-turn. For a strictly
-    * descending channel this reduces to [[funnel]]'s gates bit-for-bit (a
-    * horizontal edge at `y = a.lly`, `_1 = smaller x`), so regular edges are
-    * untouched — but the labelled flat branch is the only caller. */
-  private def funnelGeneral(boxes: mutable.ArrayBuffer[Box], s: XY, e: XY): Vector[XY] =
-    val gates = mutable.ArrayBuffer.empty[(XY, XY)]
-    gates += ((s, s))
-    var k = 0
-    while k + 1 < boxes.length do
-      val a = boxes(k); val b = boxes(k + 1)
-      // shared edge = the touching side (its span in the thin dimension is 0).
-      val xlo = math.max(a.llx, b.llx); val xhi = math.min(a.urx, b.urx)
-      val ylo = math.max(a.lly, b.lly); val yhi = math.min(a.ury, b.ury)
-      val (p, q) =
-        if yhi - ylo <= xhi - xlo then
-          val y = (ylo + yhi) / 2.0; (XY(xlo, y), XY(xhi, y))
-        else
-          val x = (xlo + xhi) / 2.0; (XY(x, ylo), XY(x, yhi))
-      // wind by travel direction d = centroid(b) − centroid(a): the endpoint
-      // maximising dot(rot90cw(d), ·) is `_1` on every gate, so `_1` follows
-      // one continuous wall and `_2` the other even as the corridor bends.
-      val dx = (b.llx + b.urx - a.llx - a.urx) / 2.0
-      val dy = (b.lly + b.ury - a.lly - a.ury) / 2.0
-      val sp = dy * p.x - dx * p.y
-      val sq = dy * q.x - dx * q.y
-      gates += (if sp >= sq then (p, q) else (q, p))
-      k += 1
-    gates += ((e, e))
-    funnelCore(gates.toArray, e)
-
-  /** The Mononen funnel proper: walk the ordered `(left, right)` portals and
-    * emit the taut path. Shared by [[funnel]] and [[funnelGeneral]]. */
-  private def funnelCore(portals: Array[(XY, XY)], e: XY): Vector[XY] =
-    def triArea2(a: XY, b: XY, c: XY): Double =
-      (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)
-    def eq(a: XY, b: XY): Boolean = math.abs(a.x - b.x) < 1e-9 && math.abs(a.y - b.y) < 1e-9
-    val pts = mutable.ArrayBuffer[XY](portals(0)._1)
-    var apex = portals(0)._1
-    var pL = portals(0)._1
-    var pR = portals(0)._2
-    var apexI = 0; var lI = 0; var rI = 0
-    var i = 1
-    while i < portals.length do
-      val L = portals(i)._1
-      val R = portals(i)._2
-      var restart = false
-      // update right vertex
-      if triArea2(apex, pR, R) <= 0.0 then
-        if eq(apex, pR) || triArea2(apex, pL, R) > 0.0 then
-          pR = R; rI = i
-        else
-          pts += pL
-          apex = pL; apexI = lI
-          pL = apex; pR = apex; lI = apexI; rI = apexI
-          i = apexI + 1; restart = true
-      if !restart then
-        // update left vertex
-        if triArea2(apex, pL, L) >= 0.0 then
-          if eq(apex, pL) || triArea2(apex, pR, L) < 0.0 then
-            pL = L; lI = i
-          else
-            pts += pR
-            apex = pR; apexI = rI
-            pL = apex; pR = apex; lI = apexI; rI = apexI
-            i = apexI + 1; restart = true
-        if !restart then i += 1
-    if pts.isEmpty || !eq(pts.last, e) then pts += e
-    pts.toVector
-
   // ───────────────────── Pshortestpath (pathplan/shortest.c) ─────────────────
   // The shortest path between two points in a simple polygon: an ear-clip
   // triangulation, the strip of triangles from the source to the target, and
-  // a funnel over the strip. simpleSplineRoute uses it for the 8-point
-  // polygons of makeSimpleFlatLabels. The two end points are new links, also
-  // when they are equal to a polygon vertex (tp and hp are vertices there),
+  // a funnel over the strip. routeBoxes uses it for each channel of boxes.
+  // simpleSplineRoute uses it for the 8-point polygons of
+  // makeSimpleFlatLabels. The two end points are new links, also when they are
+  // equal to a polygon vertex (tp and hp are vertices in simpleSplineRoute),
   // and the funnel compares links by identity, as the C compares pointers.
 
   /** `pointnlink_t`: a point and the link to the previous point of the
