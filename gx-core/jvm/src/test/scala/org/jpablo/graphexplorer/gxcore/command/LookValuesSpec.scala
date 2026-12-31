@@ -111,6 +111,34 @@ class LookValuesSpec extends ScalaCheckSuite:
     val graph = parse("""digraph G { notation="type-hierarchy"; subgraph cluster_p { kind=package; style=dashed; fillcolor=red; m } }""")
     assertEquals(look(graph, graph.groups.keys.head, FillColor.attrId), None)
 
+  // A reset gives the value of the `node` statement (ADR 0007). Thus the row does not show the look of the kind for it.
+  test("a value of a node statement wins over the look of the kind, before and after a reset"):
+    def fillAndCorner(attrs: String) =
+      val graph = parse(
+        s"""digraph G { notation="type-hierarchy"; node [style=filled, fillcolor=yellow]; a [kind=trait$attrs] }"""
+      )
+      (look(graph, a, FillColor.attrId), look(graph, a, CornerStyle.attrId))
+    assertEquals(fillAndCorner(""), (None, None))
+    assertEquals(fillAndCorner(", fillcolor=red"), (None, None))
+    assertEquals(fillAndCorner(", style=\"filled,rounded\""), (None, None))
+
+  // The row shows no own fill color, because the drawing does not use it. Thus it shows the fill of the drawing.
+  test("an unused fill color of the source does not bring the fill of the kind back, also when a node statement fills"):
+    val graph =
+      parse("""digraph G { notation="type-hierarchy"; node [style=filled]; a [kind=trait, style=dashed, fillcolor=red] }""")
+    assertEquals(look(graph, a, FillColor.attrId), None)
+
+  // The own `rounded` replaces the whole `filled` of the statement. After the reset, the node has a solid border as its own
+  // style (`DefaultResetSpec`), and a style in the source removes the corners of the kind.
+  test("the corner row shows no look of the kind when the reset leaves a node with an own solid border"):
+    val graph = parse("""digraph G { notation="type-hierarchy"; node [style=filled]; a [kind=trait, style=rounded] }""")
+    assertEquals(look(graph, a, CornerStyle.attrId), None)
+
+  test("the Style row of an arrow shows no style of the kind when an edge statement gives a style"):
+    val graph =
+      parse("""digraph G { notation="type-hierarchy"; edge [style=dotted]; a -> b [kind="self-type", style=bold] }""")
+    assertEquals(look(graph, graph.arrows.keys.head, Style.attrId), None)
+
   test("the Style row of an arrow keeps the style of the kind for a reset"):
     val graph = parse("""digraph G { notation="type-hierarchy"; a -> b [kind="self-type", style=bold] }""")
     assertEquals(look(graph, graph.arrows.keys.head, Style.attrId), Some("dashed"))
@@ -186,6 +214,10 @@ object LookValuesSpec:
       own      <- genOwn
     yield kind.map(k => s"kind=\"$k\"").toVector ++ modifier.map(m => s"${m.attribute}=\"${m.value}\"") ++ own
 
+  /** A default statement for `target`, or no statement. */
+  private def genStatement(target: String): Gen[String] =
+    Gen.frequency(2 -> Gen.const(Vector.empty[String]), 1 -> genOwn).map(own => if own.isEmpty then "" else s"$target [${own.mkString(", ")}]; ")
+
   private val genSource: Gen[String] =
     for
       notation <- Gen.oneOf(Notation.all)
@@ -194,7 +226,10 @@ object LookValuesSpec:
       arrow    <- genAttrs(notation.arrows)
       outer    <- genAttrs(notation.groups)
       inner    <- genAttrs(notation.groups)
+      nodes    <- genStatement("node")
+      arrows   <- genStatement("edge")
     yield s"""digraph G { notation="${notation.id}"
+             |  $nodes$arrows
              |  subgraph cluster_o { ${outer.mkString("; ")}
              |    subgraph cluster_i { ${inner.mkString("; ")}
              |      a [${nodeA.mkString(", ")}] }

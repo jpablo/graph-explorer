@@ -100,7 +100,7 @@ class OutputSpec extends FunSuite:
     assertEquals(ownKeys(json), None, "the root graph has no array")
 
   // The goldens of viz-js have no `_html` and no `_own`, and most of them have no HTML-like value.
-  test("dot_json and json0 have no forms and no own keys, and the structure JSON adds only these and the empty box"):
+  test("dot_json and json0 have no forms and no own keys, and the structure JSON adds only its own fields and the empty box"):
     val out = Graphviz.renderFormats(forms, Seq("dot_json", "json0")).output
     for format <- List("dot_json", "json0"); field <- List("_html", "_own") do
       assert(!out(format).contains(field), s"$format $field")
@@ -108,7 +108,7 @@ class OutputSpec extends FunSuite:
       case o: ujson.Obj => ujson.Obj.from(o.value.iterator.filterNot((k, _) => keys.contains(k)).map((k, x) => k -> without(x, keys*)))
       case a: ujson.Arr => ujson.Arr.from(a.value.map(without(_, keys*)))
       case other        => other
-    assertEquals(without(structure(forms), "_html", "_own", "bb"), without(ujson.read(out("dot_json")), "bb"))
+    assertEquals(without(structure(forms), "_html", "_own", "_defaults", "_reach", "bb"), without(ujson.read(out("dot_json")), "bb"))
 
   // ── dot_json: pure structure ────────────────────────────────────────────
   corpus.foreach { name =>

@@ -83,7 +83,15 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{
   Vertices,
   Width
 }
-import org.jpablo.graphexplorer.viewer.graph.{AttributePlaces, RankPlacement, ViewerGraph, VizViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{
+  AttributePlaces,
+  DefaultStatement,
+  RankPlacement,
+  SourceDefaults,
+  StatementId,
+  ViewerGraph,
+  VizViewerGraphElements
+}
 import org.jpablo.graphexplorer.viewer.models.{AttributeId, Attributes, GroupId}
 import org.jpablo.graphexplorer.viewer.notation.Notation
 
@@ -677,6 +685,23 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
 
   val finalNodes = finalNodesBuilder.result()
 
+  // The default statements of the text, and the statements that reach each element (ADR 0007). The values stay as in the
+  // text: `ViewerGraphElements.baseOf` changes them into the form of the values of an element.
+  val statements = simpleGraph._defaults.getOrElse(Vector.empty).zipWithIndex.map: (statement, i) =>
+    val values = statement.values.toVector.sortBy(_._1).map: (key, text) =>
+      val attrId = AttributeId(key)
+      val value  = if key == Label.attrId.value then sanitizeSingleLabel(text) else text
+      attrId -> LabelForms.valueOf(attrId, value, Some(statement._html))
+    StatementId(i) -> DefaultStatement(statement.scope.flatMap(groupIdByGvid.get), statement.target, Attributes.fromOrdered(values))
+  def reachOf[A](elements: Iterable[(A, Option[Vector[Int]])]): Map[A, Vector[StatementId]] =
+    elements.iterator.collect { case (id, Some(reach)) => id -> reach.map(StatementId(_)) }.toMap
+  val reachOfEdge = simpleGraph.edges.getOrElse(Nil).map(e => e._gvid -> e._reach).toMap
+  val sourceDefaults = SourceDefaults(
+    statements = VectorMap.from(statements),
+    nodes = reachOf(simpleGraph.nodes.map(n => NodeId(n.name) -> n._reach)),
+    arrows = reachOf(edgeArrowPairs.map((gvid, arrow) => arrow.id -> reachOfEdge.get(gvid).flatten))
+  )
+
   VizViewerGraphElements(
     nodes = finalNodes,
     arrows = arrows,
@@ -685,5 +710,6 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
     groups = groupsBuilder,
     graphAttributes = graphAttrs,
     rankMembers = rankMembers,
-    attributePlaces = attributePlaces
+    attributePlaces = attributePlaces,
+    sourceDefaults = sourceDefaults
   )

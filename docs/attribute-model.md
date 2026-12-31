@@ -9,7 +9,7 @@ This document explains how Graph Explorer represents DOT attributes in a simpler
 ## Overview
 
 1) DOT → Graphviz (flattened)
-   - Graphviz parses DOT and returns a flattened structure — no `node[...]`/`edge[...]` default scopes remain.
+   - Graphviz parses DOT and returns a flattened structure: each element has its effective values. The structure also gives the `node[...]`/`edge[...]` statements and the statements that reach each element (`SourceDefaults`, [ADR 0007](adr/0007-the-model-knows-the-default-statements.md)). A reset uses them.
    - See: viewer/src/main/scala/org/jpablo/graphexplorer/viewer/state/InternalPhases.scala:116
 
 2) Flattened → Internal model
