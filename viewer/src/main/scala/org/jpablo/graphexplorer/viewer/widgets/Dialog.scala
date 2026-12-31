@@ -50,6 +50,23 @@ def SearchDialog(onDismiss: () => Unit, name: String)(contents: Mods*) =
     div(cls := "gx-search-box", contents)
   )
 
+/** A window for settings. Each change applies at once, so it has no row of buttons: the caller puts a close button in
+  * `contents`. Escape and a press outside of the window also close it.
+  */
+def SettingsWindow(open: Var[Boolean], name: String, mods: Mods*)(contents: Mods*) =
+  div(
+    child(
+      NativeDialog(
+        () => open.set(false),
+        cls        := "modal",
+        aria.label := name,
+        // The dialog fills the page, as in SearchDialog.
+        inContext(dialog => onMouseDown.filter(_.target eq dialog.ref) --> open.set(false)),
+        div(cls := "modal-box", mods, contents)
+      )
+    ) <-- open
+  )
+
 /** The behavior that all dialogs have (see [[Dialog]]). */
 private def NativeDialog(onDismiss: () => Unit, mods: Mods*) =
   dialog(

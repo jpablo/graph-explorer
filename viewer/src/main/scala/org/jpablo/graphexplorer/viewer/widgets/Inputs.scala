@@ -72,12 +72,16 @@ def RangeSlider(mods: Mods*) =
   input(tpe := "range", cls := "range range-xs", mods)
 
 /** daisyUI toggle bound to a Boolean Var (the preferences switches). */
-def Toggle(flag: Var[Boolean], mods: Mods*) =
+def Toggle(flag: Var[Boolean], mods: Mods*): Input =
+  Toggle(flag.signal, flag.set, mods)
+
+/** The same switch for a value that the caller computes, for example from an `Option`. */
+def Toggle(on: Signal[Boolean], set: Boolean => Unit, mods: Mods*): Input =
   input(
     tpe := "checkbox",
     cls := "toggle toggle-sm",
-    checked <-- flag,
-    onChange.mapToChecked --> flag,
+    checked <-- on,
+    onChange.mapToChecked --> set,
     mods
   )
 

@@ -78,20 +78,10 @@ class CanvasPatternSpec extends FunSuite with TestHelpers:
   test("the preferences dialog has one choice for each pattern, and a click on a choice selects it"):
     val box = dom.document.createElement("div").asInstanceOf[dom.html.Element]
     dom.document.body.appendChild(box)
-    val pattern = Var(CanvasPattern.Theme)
-    val app = render(
-      box,
-      PreferencesDialog(
-        open = Var(true),
-        currentTheme = Signal.fromValue(None),
-        onSelectTheme = _ => (),
-        promptLabelBeforeNewNode = Var(true),
-        enable3D = Var(false),
-        mermaidSheet = Var(true),
-        diagramDarkColors = Var(true),
-        canvasPattern = pattern
-      )
-    )
+    val preferences = PreferencesFixture()
+    val pattern     = preferences.canvasPattern
+    val app         = render(box, preferences.dialog)
+    preferences.show(PreferencesSection.Canvas)
     try
       def choices = box.querySelectorAll(s"[${CanvasPattern.choiceAttr}]").toSeq.collect { case e: dom.html.Element => e }
       def choice(p: CanvasPattern) = choices.find(_.getAttribute(CanvasPattern.choiceAttr) == p.toString)
@@ -100,8 +90,8 @@ class CanvasPatternSpec extends FunSuite with TestHelpers:
       CanvasPattern.values.foreach: p =>
         val c = choice(p)
         check(c.isDefined, s"the dialog has no choice for $p")
-        val name = Option(c.get.getAttribute("title")).orElse(Option(c.get.getAttribute("aria-label"))).getOrElse("")
-        check(name.contains(p.label), s"the choice for $p has no name with its label ${p.label}: '$name'")
+        val name = c.get.textContent.trim
+        check(name == p.label, s"the choice for $p shows the name '$name', and not ${p.label}")
       check(pressed(CanvasPattern.Theme), "the choice of the current pattern is not pressed")
       choice(CanvasPattern.Grid).get.click()
       check(pattern.now() == CanvasPattern.Grid, s"a click on the grid choice gives ${pattern.now()}")

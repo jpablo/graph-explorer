@@ -6,5 +6,6 @@ import './style.css'
 import './style.scss'
 import './menus.scss'
 import './empty.scss'
+import './preferences.scss'
 // After style.scss: its rules replace the rules there for one theme.
 import './theme-islands.scss'
