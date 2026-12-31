@@ -14,12 +14,14 @@ import org.scalajs.dom
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
-/** The lists and the headings show the text of a label with markup as the canvas draws it: with no tag, and each
-  * backslash one time.
+/** The lists and the headings show the text of a label as the canvas draws it: with no tag, with each backslash one
+  * time, and with no escape for a line end.
   *
   * Found on 2026-12-30: for `label=<<b>C:\\logs</b>>`, the canvas showed `C:\logs`, and the Elements list and the
   * headings showed `C:\\logs`. The rows for the cells of a table also showed the tags of a cell. A Mermaid label with
   * markup and a `<br/>` showed `\n`.
+  *
+  * Also found then: for `label="one\ltwo\l"`, the lists showed `\l`. A record field `C:\\logs` showed two backslashes.
   */
 class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
 
@@ -40,7 +42,10 @@ class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
     /** The labels of the elements in the Elements list, in the order of the list. The titles of its parts are no elements. */
     def rows: List[String] = all("#elements-list .el-label").map(_.textContent).filterNot(Set("Nodes", "Arrows"))
 
-    /** The labels of the rows for the cells of a table, with their tooltips. */
+    /** The dim texts at the end of a row: an id, a port or the label of an arrow. */
+    def ids: List[String] = all("#elements-list .el-id").map(_.textContent)
+
+    /** The labels of the rows for the cells of a table or a record, with their tooltips. */
     def cells: List[(String, String)] =
       all("#elements-list .el-cell-row .el-label").map(r => r.textContent -> r.getAttribute("title"))
 
@@ -76,11 +81,14 @@ class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
     check(found == want, s"$what: $found, not $want")
 
   for (language, source, shown) <- List(
-      ("DOT", """digraph Gr { nd [label=<<b>C:\\logs</b><br/>x>]; nd -> t }""", """C:\logs x"""),
-      ("Mermaid", "flowchart TD\n  nd[\"<b>C:\\logs</b><br/>x\"] --> t\n", """C:\logs x""")
+      ("DOT, markup", """digraph Gr { nd [label=<<b>C:\\logs</b><br/>x>]; nd -> t }""", """C:\logs x"""),
+      ("Mermaid, markup", "flowchart TD\n  nd[\"<b>C:\\logs</b><br/>x\"] --> t\n", """C:\logs x"""),
+      ("DOT, no markup", """digraph Gr { nd [label="C:\\logs\lx\l"]; nd -> t }""", """C:\logs x"""),
+      ("DOT, record", """digraph Gr { nd [shape=record, label="C:\\logs\lx\l"]; nd -> t }""", """C:\logs x"""),
+      ("Mermaid, no markup", "flowchart TD\n  nd[\"C:\\logs<br/>x\"] --> t\n", """C:\logs x""")
     )
   do
-    test(s"$language: the list and the headings show the drawn text of a label with markup"):
+    test(s"$language: the list and the headings show the drawn text of a label"):
       withLists(source): view =>
         same(view.rows.filter(_.contains("logs")), List(shown, s"$shown → t"), "the rows")
         view.state.selection.set(ElementIds(Set(NodeId("nd"))))
@@ -90,7 +98,7 @@ class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
             same(view.heading, List(shown), "the heading")
             same(view.path, List(shown), "the path")
 
-    test(s"$language: the filter finds the drawn text of a label with markup"):
+    test(s"$language: the filter finds the drawn text of a label"):
       withLists(source): view =>
         view.filter("""C:\logs x""")
         Waits
@@ -110,6 +118,31 @@ class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
           // The Cell list of the Arrow ends card.
           val choices = view.state.recordCells.cellChoicesIn(view.state.fullGraphNow(), NodeId("nd"))
           same(choices.map(_.text).toList, texts :+ "", "the choices")
+
+  test("the rows for the fields of a record show the drawn text of each field"):
+    val record = """<p> C:\\logs|one\ltwo\l|{a \| b|}"""
+    withLists(s"""digraph Gr { nd [shape=record, label="$record"]; nd:p -> t }"""): view =>
+      Waits
+        .settle(view.cells.nonEmpty, timeoutMs = 2000)
+        .map: _ =>
+          val texts = List("""C:\logs""", "one two", "a | b")
+          same(view.cells.map(_._1), texts :+ "—", "the rows")
+          same(view.cells.map(_._2), texts :+ "", "the tooltips")
+          val cells   = view.state.recordCells
+          val choices = cells.cellChoicesIn(view.state.fullGraphNow(), NodeId("nd"))
+          same(choices.map(_.text).toList, texts :+ "", "the choices")
+          // The Edit Cell dialog edits the escapes, thus its text keeps them.
+          same(
+            cells.cellBoxes(NodeId("nd")).map(b => cells.cellDisplayText(SelectedCell(NodeId("nd"), b.path))).toList,
+            List("""C:\\logs""", """one\ltwo\l""", "a | b", ""),
+            "the texts of the dialog"
+          )
+
+  test("the row of a group and the label of an arrow show the drawn text"):
+    withLists("""digraph Gr { subgraph cluster_g { label="G:\\new\lz\l"; nd }; nd -> t [label="up\rdown\r"] }"""): view =>
+      Future:
+        same(view.rows.take(1), List("""G:\new z"""), "the group")
+        same(view.ids.filter(_.contains("up")), List("up down"), "the label of the arrow")
 
   // The Edit Cell dialog edits the markup, thus its text keeps the tags and each escape.
   test("the text of the Edit Cell dialog keeps the markup"):

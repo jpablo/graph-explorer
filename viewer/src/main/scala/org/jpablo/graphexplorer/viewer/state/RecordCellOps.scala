@@ -96,7 +96,8 @@ final case class DropSpot(cell: Option[RecordCellBox], compass: Option[String]) 
 /** One cell of a node, as the Arrow ends card offers it.
   *
   * @param port the port of the cell, or `None` when the cell has no port
-  * @param text the text of the cell. For a cell of an HTML table, it is the drawn text on one line, with no tags.
+  * @param text the drawn text of the cell on one line, with no tags. An escape for a name (`\N`) stays as it is in the
+  *             source.
   */
 final case class CellChoice(path: RecordTree.Path, port: Option[String], text: String) derives CanEqual:
 
@@ -204,7 +205,7 @@ trait RecordCellOps:
           val root = recordTreeIn(g, node)
           RecordTree.leafPaths(root).flatMap: p =>
             RecordTree.at(root, p).collect:
-              case l: RecordTree.Leaf => CellChoice(p, l.port.map(_.trim).filter(_.nonEmpty), RecordTree.displayText(l.text).trim)
+              case l: RecordTree.Leaf => CellChoice(p, l.port.map(_.trim).filter(_.nonEmpty), LabelSummary.field(l.text))
         case (Some(CellKind.Html), Some(node)) =>
           HtmlLabelOps.parseTable(node.label.toString).fold(Vector.empty): tbl =>
             HtmlLabelOps.declaredPaths(tbl).flatMap: p =>
@@ -512,11 +513,13 @@ trait RecordCellOps:
 
     // ── cell text (dialog plumbing) ───────────────────────────────────────
 
-    /** The text of `cell` in the Elements list. A cell of an HTML table gives its drawn text on one line, with no tags.
-      * A record field gives the text of [[cellDisplayText]].
+    /** The text of `cell` in the Elements list: its drawn text on one line, with no tags. [[cellChoicesIn]] gives the
+      * same text. For the text that a person edits, see [[cellDisplayText]].
       */
     def cellRowText(cell: SelectedCell): String =
-      htmlCellOf(cell).fold(cellDisplayText(cell))(LabelSummary.cell)
+      def recordField = cellTreeOf(cell.nodeId).flatMap(RecordTree.at(_, cell.path)).collect:
+        case l: RecordTree.Leaf => LabelSummary.field(l.text)
+      htmlCellOf(cell).map(LabelSummary.cell).orElse(recordField).getOrElse("")
 
     /** The text of `cell` in the Edit Cell dialog. The text of a cell of an HTML table keeps its markup and its escapes,
       * because the dialog edits them.

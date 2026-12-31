@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.backends.graphviz
 
-import scala.util.matching.Regex
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelSummary}
 
 /** Light source-text scanning for DOT documents, mirroring the mermaid package's
   * MermaidSourceScan. Deliberately regex-level: these helpers feed cosmetic features
@@ -92,33 +92,17 @@ private[backends] object DotSourceScan:
   private object Scan:
     val start = Scan(depth = 0, inGraphAttrs = false, title = None)
 
-  /** The text of a quoted string as one line of a title.
+  /** The text of a quoted string as one line of a title: the text that Graphviz
+    * draws for the label, with a space for each line break. A title is one line
+    * (a library card, the breadcrumb). [[LabelSummary]] has the rule, thus the
+    * title and the lists show the same text.
     *
-    * `\"` becomes `"`. In DOT, `\n`, `\l` and `\r` are line breaks (the letter
-    * sets the alignment). A title is one line (a library card, the breadcrumb),
-    * thus each run of breaks becomes one space, with the blanks around it. A
-    * break at the start or at the end goes. Each other escape stays as it is.
-    *
-    * In a [[QuotedText]] capture, each backslash escapes the next character.
-    * The regex reads the escapes from left to right, thus in `\\n` the first
-    * backslash escapes the second, and the `n` is a plain letter.
+    * A [[QuotedText]] capture can go to that rule as it is. In a string on one
+    * line, the DOT reader changes only `\"` into `"`, and the rule gives the same
+    * character for that pair.
     */
   private def titleText(quoted: String): String =
-    val oneLine = Escape.replaceAllIn(
-      quoted,
-      m =>
-        val text = m.group(1) match
-          case "\""            => "\""
-          case "n" | "l" | "r" => "\n"
-          case _               => m.matched
-        Regex.quoteReplacement(text)
-    )
-    LineBreaks.replaceAllIn(oneLine, " ").trim
-
-  // A backslash and the character that it escapes.
-  private val Escape = """\\([\s\S])""".r
-  // A line break with the blanks around it. The blanks include more breaks.
-  private val LineBreaks = """\s*\n\s*""".r
+    LabelSummary.full(HtmlLabels.labelValue(quoted, html = false))
 
   /** The index after the quote that closes the DOT string that opens just before
     * `from`, or `None` when the string does not close. A backslash escapes the next

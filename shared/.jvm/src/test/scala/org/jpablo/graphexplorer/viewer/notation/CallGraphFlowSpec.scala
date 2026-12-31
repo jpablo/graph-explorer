@@ -94,6 +94,11 @@ class CallGraphFlowSpec extends ScalaCheckSuite:
       val tip   = attr(node(stack, stackNode(stack).value), "tooltip").getOrElse(fail("the stack has no tooltip"))
       assert(tip.split("""\\n(?=base)""").contains("""C:\\New"""), s"the tooltip is $tip")
 
+  // Found on 2026-12-30: the drawing had the two lines `C:` and `ogs`.
+  test("a backslash in the name of a member does not end the line"):
+    val g = draw(source(Types.replace(""""read"""", """"C:\\logs"""")))
+    assertEquals(lines(g, "f"), Vector("■ Settings", """C:\logs"""))
+
   test("the drawing has no box for a package, a type or a file, and it keeps a group with no kind"):
     val g = draw(source(Types + """subgraph cluster_mine { label="my notes"; x; }"""))
     assertEquals(g.groupIds.map(_.value), Set("mine"))

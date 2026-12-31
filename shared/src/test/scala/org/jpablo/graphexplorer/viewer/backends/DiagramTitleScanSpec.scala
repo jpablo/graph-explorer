@@ -189,4 +189,6 @@ class DiagramTitleScanSpec extends FunSuite:
                  |}""".stripMargin
     val title = dotTitle(text)
     assert(title.exists(t => t.startsWith("C:") && !t.contains("rankdir")), s"title: $title")
-    assertEquals(title, readerGraphLabel(text), "the title is not the label that the DOT reader gives")
+    // The reader gives the stored label, and Graphviz draws `\\` as one backslash.
+    assertEquals(readerGraphLabel(text), Some("""C:\\"""), "setup")
+    assertEquals(title, Some("""C:\"""), "the title is not the text that Graphviz draws")

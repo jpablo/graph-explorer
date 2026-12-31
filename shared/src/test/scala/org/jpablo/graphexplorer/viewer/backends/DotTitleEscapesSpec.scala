@@ -24,5 +24,23 @@ class DotTitleEscapesSpec extends FunSuite:
   test("a line break at the end goes, and several breaks in a row give one space"):
     assertEquals(title("""first\n\nsecond\l"""), Some("first second"))
 
+  // Found on 2026-12-30: the title bar and the library showed `C:\\new`, and the canvas showed `C:\new`.
+  test("the title has the text that Graphviz draws"):
+    for (label, shown) <- List(
+        """C:\\new"""        -> """C:\new""",
+        """Top\lC:\\logs\l""" -> """Top C:\logs""",
+        """say \"hi\""""   -> """say "hi"""",
+        """a\{b\}"""        -> "a{b}",
+        """R &amp; D"""     -> "R & D"
+      )
+    do assertEquals(title(label), Some(shown), s"label: $label")
+
+  // The scan does not give a name here, as in the lists (see `LabelSummary`).
+  test("an escape for a name stays as it is in the source"):
+    assertEquals(title("""\G v2"""), Some("""\G v2"""))
+
+  test("a label with only line breaks gives no title"):
+    assertEquals(title("""\l"""), None)
+
   test("a title with no escapes does not change"):
     assertEquals(title("Plain title"), Some("Plain title"))

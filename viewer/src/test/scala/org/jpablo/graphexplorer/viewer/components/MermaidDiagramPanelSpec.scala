@@ -138,6 +138,11 @@ class MermaidDiagramPanelSpec extends FunSuite with TestHelpers with LoggedCheck
     withPanel("---\ntitle: \"C:\\\\new\"\n---\n" + source): p =>
       Future(same(p.find(".gx-identity-id").map(_.textContent), Some("C:\\new"), "the heading"))
 
+  // Mermaid draws the title as plain text, and the canvas shows `&amp;`.
+  test("the heading of the panel shows an entity of the title as text"):
+    withPanel("---\ntitle: \"R &amp; D\"\n---\n" + source): p =>
+      Future(same(p.find(".gx-identity-id").map(_.textContent), Some("R &amp; D"), "the heading"))
+
   // Mermaid draws the title as plain text, and the canvas shows the tag.
   test("the heading of the panel shows a tag of the title as text"):
     withPanel("---\ntitle: \"C:\\\\new<br/>x\"\n---\n" + source): p =>

@@ -2,8 +2,9 @@ package org.jpablo.graphexplorer.viewer.components.inspector
 
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidLabelText
 import org.jpablo.graphexplorer.viewer.components.attributes.views.{DiagramAboutView, KindRows, VerticalAttributesView}
-import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
+import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSummary, LabelSyntax}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
@@ -138,11 +139,18 @@ private def elementIdentity(graph: ViewerGraph, id: ElementId): HtmlElement =
   * "Untitled".
   *
   * Only a DOT source gives a name. The graph of a Mermaid flowchart has an id that the app gives, not the person.
+  *
+  * The title is one line of the text that the canvas draws. Mermaid draws a title as plain text, thus `&amp;` stays.
   */
 private def diagramIdentity(graph: ViewerGraph, format: DiagramFormat): HtmlElement =
   val name = Some(graph.id).filter: id =>
     format == DiagramFormat.DOT && id.nonEmpty && id != ViewerGraphElements.defaultRootId.value
-  val heading = LabelSummary.short(graph.elements.graphAttributes.get(Label).getOrElse(AttrValue.empty))
+  val stored = graph.elements.graphAttributes.get(Label).getOrElse(AttrValue.empty)
+  val heading = LabelSyntax.title(format) match
+    case LabelSyntax.MermaidTitle =>
+      LabelSummary.shortText(MermaidLabelText.titleFromStored(stored.toString))
+    case LabelSyntax.Plain | LabelSyntax.Record | LabelSyntax.Mermaid =>
+      LabelSummary.short(stored)
   div(
     span(cls := "gx-identity-id", name.orElse(Option.when(heading.nonEmpty)(heading)).getOrElse("Untitled")),
     Option.when(name.isDefined && heading.nonEmpty)(div(cls := "gx-identity-label", title := heading, heading))

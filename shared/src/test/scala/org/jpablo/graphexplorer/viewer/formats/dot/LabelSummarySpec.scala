@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.formats.dot
 
 import munit.ScalaCheckSuite
 import org.jpablo.graphexplorer.graphviz.html.HtmlLabel
-import org.jpablo.graphexplorer.graphviz.layout.NodeSize
+import org.jpablo.graphexplorer.graphviz.layout.{NodeSize, RecordLabel}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.scalacheck.Gen
 import org.scalacheck.Prop.forAll
@@ -114,6 +114,75 @@ class LabelSummarySpec extends ScalaCheckSuite:
       val runs   = drawnRuns(drawn).map(_.replaceAll("\\s+", " ").trim).filter(_.nonEmpty)
       val shown = LabelSummary.lines(HtmlLabels.labelValue(markup, html = true), maxLen = Int.MaxValue, maxLines = Int.MaxValue)
       assertEquals(shown.mkString(" "), runs.mkString(" "), s"markup: $markup")
+
+  // Found on 2026-12-30: the lists showed `one\ltwo\l` and `C:\\logs` (in a record). The canvas showed `one two` and
+  // `C:\logs`. The 3D view showed `C:` and `ogs` for the label `C:\\logs`.
+  test("the escapes of a plain label show as Graphviz draws them"):
+    for (label, shown) <- List(
+        """one\ltwo\l"""      -> Vector("one", "two"),
+        """one\rtwo\r"""      -> Vector("one", "two"),
+        """one\ntwo"""        -> Vector("one", "two"),
+        "one\ntwo"            -> Vector("one", "two"),
+        """C:\\logs"""        -> Vector("""C:\logs"""),
+        """C:\\new\\report""" -> Vector("""C:\new\report"""),
+        """a\{b\}"""          -> Vector("a{b}"),
+        """say \"hi\""""      -> Vector("""say "hi""""),
+        """a\"""              -> Vector("a"),
+        "a &amp; b"           -> Vector("a & b")
+      )
+    do
+      val string = HtmlLabels.labelValue(label, html = false)
+      assertEquals(LabelSummary.lines(string), shown, s"label: $label")
+      assertEquals(LabelSummary.short(string), shown.mkString(" "), s"label: $label")
+      assertEquals(LabelSummary.full(string), shown.mkString(" "), s"label: $label")
+
+  test("the escapes of a record field show as Graphviz draws them"):
+    for (label, shown) <- List(
+        """C:\\logs|x\l"""            -> Vector("""C:\logs""", "x"),
+        """{one\ltwo\l|<p> a\rb}"""   -> Vector("one two", "a b"),
+        """a\\ | b"""                 -> Vector("""a\""", "b"),
+        """a\\\|b | c\ \ d"""        -> Vector("""a\|b""", "c d"),
+        "a &amp; b | &lt;c&gt;"       -> Vector("a & b", "<c>")
+      )
+    do
+      val record = HtmlLabels.labelValue(label, html = false)
+      assertEquals(LabelSummary.lines(record, isRecord = true), shown, s"label: $label")
+      assertEquals(LabelSummary.full(record, isRecord = true), shown.mkString(" "), s"label: $label")
+
+  // A list does not have the names of the element and of the graph here. Thus it shows the escape and not a wrong text.
+  test("an escape for a name stays as it is in the source"):
+    for name <- List("N", "G", "E", "T", "H", "L") do
+      val label = HtmlLabels.labelValue(s"\\$name x", html = false)
+      for isRecord <- List(false, true) do assertEquals(LabelSummary.short(label, isRecord), s"\\$name x")
+
+  /** A text of a string label: escapes, blanks, entities and record specials, with no escape for a name. */
+  private def stringLabel: Gen[String] =
+    val piece = Gen.frequency(
+      4 -> Gen.const("\\"),
+      4 -> Gen.oneOf("n", "l", "r", "x", " ", "a", "\n", "\""),
+      1 -> Gen.oneOf("&amp;", "&#92;", "&lt;"),
+      2 -> Gen.oneOf("|", "{", "}", "<p>")
+    )
+    Gen.listOf(piece).map(_.mkString)
+
+  private def oneLine(text: String): String = text.replaceAll("\\s+", " ").trim
+
+  property("the lines of a plain label are the lines that the engine draws"):
+    forAll(stringLabel): text =>
+      val drawn = NodeSize.labelLinesJust(text, NodeSize.LabelCtx.Plain).map(_._1).map(oneLine).filter(_.nonEmpty)
+      val shown = LabelSummary.lines(HtmlLabels.labelValue(text, html = false), maxLen = Int.MaxValue, maxLines = Int.MaxValue)
+      assertEquals(shown.toList, drawn, s"label: $text")
+
+  property("the lines of a record label are the fields that the engine draws"):
+    def fields(f: RecordLabel.Field): Vector[String] =
+      if f.isLeaf then f.text.toVector else f.flds.flatMap(fields)
+    forAll(stringLabel): text =>
+      val drawn = fields(RecordLabel.parse(text, topLR = true))
+        .map(t => oneLine(NodeSize.labelLinesJust(t, NodeSize.LabelCtx.Plain).map(_._1).mkString(" ")))
+        .filter(_.nonEmpty)
+      val shown =
+        LabelSummary.lines(HtmlLabels.labelValue(text, html = false), isRecord = true, maxLen = Int.MaxValue, maxLines = Int.MaxValue)
+      assertEquals(shown, drawn, s"label: $text")
 
   test("record escapes are unescaped, not shown raw"):
     assertEquals(LabelSummary.short("{<f0> a \\| b | <f1> c}", isRecord = true), "a | b")
