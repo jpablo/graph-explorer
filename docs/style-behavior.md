@@ -55,8 +55,16 @@ Internal attribute names used in code:
 - A `fillcolor` that the same write changes fills the node: `style=dashed` and `fillcolor=red` give `style="filled,dashed"`.
 - An empty `style` is a reset: the node gets `BorderStyle=solid`, and the export writes `style="solid"`. Thus the node has no fill, also with `node [style=filled]` or with the look of a `kind`.
 - The Style row of the panel writes `BorderStyle`, not a raw `style`. Thus it keeps the fill.
-- An arrow keeps the raw `style` attribute until the next load.
-- A group also gets the sub‑attributes (see "The fill of a group").
+- A raw `style` that is equal to the tokens with no sub‑attribute is also a new style. An example is `gx set a style=radial` on `style="radial,dashed"`: the dashed border goes away. The panel carries over the same value together with the sub‑attributes, and then the style does not change.
+- An arrow and a group also get the sub‑attributes (see "A new `style` of an arrow" and "The fill of a group").
+
+**A new `style` of an arrow**
+- The Style row of the arrow panel reads and writes the raw `style`. It reads the whole style, as the export writes it: `dashed` for `style=dashed`, and `dashed,tapered` for `style="tapered,dashed"`. Thus the row shows the same value before and after a load.
+- A `style` that is equal to this whole text changes nothing. Each other `style` replaces the whole style: `style=tapered` on `style="tapered,dashed"` gives `style="tapered"`.
+- The write changes the raw `style` into its sub‑attributes, as the load does. The raw attribute keeps only the tokens with no sub‑attribute, for example `tapered`.
+- An empty `style` is a reset: the arrow gets `BorderStyle=solid`, and the export writes `style="solid"`. Thus the arrow has no dashed line, also with `edge [style=dashed]` or with the look of a `kind`.
+- The removal of the `style` (the reset of the Style row, or `gx set <file> <arrow> style=`) removes the raw attribute and the sub‑attributes. The arrow then has the default style, or the look of its `kind`.
+- A Mermaid arrow has a raw `style` with no sub‑attributes after a load. It gets the sub‑attributes at the first new style. The stroke of the link is the same with the two forms.
 
 **A new `kind`**
 - The source holds the role of an element (its `kind` and its modifiers), not the look (ADR 0006).
@@ -221,7 +229,8 @@ Order within `style` is deterministic from our combiner (`filled`, `bold`, `corn
 **References in Code**
 - The fill of a group: `ViewerGraphElements.isFilled`, `ViewerGraphElements.ownFillColor`, `AttributesOps.normalizeGroupFill`.
 - The fill of a node with a `kind`: `ViewerGraphElements.isFilledWith`, `Notation.fills`, and the same `ownFillColor` and `normalizeGroupFill`.
-- A new raw `style`: `AttributesOps.withLoadedStyle` (a node), `AttributesOps.withLoadedGroupStyle` (a group).
+- A new raw `style`: `AttributesOps.styleWrite` (the decision), `AttributesOps.withLoadedStyle` (a node or an arrow), `AttributesOps.withLoadedGroupStyle` (a group).
+- The value of the Style row of an arrow: `StyleSubAttributes.styleText`.
 - Expand/import: `VizViewerGraphElements.expandStyleAttributes`, `StyleSubAttributes.fromStyleString`, `StyleSubAttributes.removeIncorrectCombos`.
 - Combine/export: `ViewerGraphElements.combineStyleAttributes`, `StyleSubAttributes.toStyleStrings`.
 - A `solid` of a group that changes nothing: `ViewerGraphElements.isNeedlessSolid`.

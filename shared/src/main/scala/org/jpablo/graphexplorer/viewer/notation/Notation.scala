@@ -348,8 +348,8 @@ object Notation:
     val shown = view(drawnFull, hidden, collapsed, openStacks)
     of(drawnFull).fold(shown)(_.graphRules.arrange(drawnFull, shown, freeLayout))
 
-  /** True when `attrs` have a style: a part of `style`, or a `style` attribute. A load gives only the parts, but a
-    * panel edit of an arrow writes `style`.
+  /** True when `attrs` have a style: a part of `style`, or a `style` attribute. The `style` attribute holds the tokens
+    * with no part, for example `tapered`.
     */
   def hasStyle(attrs: Attributes): Boolean =
     attrs.values.keysIterator.exists(StyleSubAttributes.subAttributeIds) || attrs.contains(Style.attrId)
