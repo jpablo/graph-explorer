@@ -38,7 +38,12 @@ final case class REdge(
     head:     String,
     attrs:    Attrs,
     tailPort: Option[ast.Port] = None,
-    headPort: Option[ast.Port] = None
+    headPort: Option[ast.Port] = None,
+    /** The name of the edge: the `key` of the list of the statement that made it
+      * ([[EdgeList]]). It is not in [[attrs]], because cgraph makes no attribute
+      * for it. A string and an HTML-like string with the same text are different
+      * names. */
+    key:      Option[ast.Id] = None
 ) derives CanEqual:
   /** `field` / `field:compass` / `compass` string (json0/dot_json form). */
   private def portStr(p: ast.Port): String =
@@ -91,8 +96,8 @@ final case class REdge(
   *                 Raw membership; the emitter applies the ownership
   *                 rule (rank-constraint eviction) and re-orders by global id.
   * @param edgeIdxs indices into [[RGraph.edges]] for edges declared *directly*
-  *                 in this subgraph. In a strict graph, two subgraphs can
-  *                 declare the same edge.
+  *                 in this subgraph. Two subgraphs can declare the same edge
+  *                 ([[EdgeTable]]).
   * @param children nested subgraphs, in declaration order.
   *
   * One [[RSubgraph]] holds all bodies of one cgraph subgraph. Sibling bodies
@@ -142,6 +147,14 @@ final case class RGraph(
     // cluster (e.g. `label` via `cluster_0`) still surfaces at the root with
     // its default value.
     graphAttrKeys: Vector[String] = Vector.empty,
+    // Every edge attribute key that a list declares *anywhere*: the list of an
+    // `edge [...]` statement or of an edge statement, at each level, also when
+    // the statement writes no edge (`bindattrs` in grammar.y). When `label` is
+    // in it, gv's `write_attrs` prints a `label` for each edge. `key` is never
+    // in it ([[EdgeList]]). A port of an arrow end (`a:n -> b`) also declares
+    // `tailport` or `headport` in gv, but it is not here, because no output
+    // reads it.
+    edgeAttrKeys: Set[String] = Set.empty,
     // External image-dimension table (src → natural size). Not in the DOT —
     // supplied by the caller, mirroring viz-js's `images` render option — so a
     // referenced `<IMG>`/`image=` can be sized and an `<image>` element emitted.
@@ -213,8 +226,9 @@ object AttrResolver:
     * @param localEdge the edge defaults that the bodies declare, as for nodes.
     * @param ownKeys   the keys that the graph-attribute statements of the bodies
     *                  set ([[RSubgraph.ownKeys]]).
+    * @param edges     the edges that cgraph finds in this subgraph.
     */
-  private final class Builder(val id: String, var graph: Attrs, val seq: Int = 0):
+  private final class Builder(val id: String, var graph: Attrs, val edges: EdgeTable#Scope, val seq: Int = 0):
     val nodeIds   = mutable.LinkedHashSet.empty[String] // first-mention order
     val edgeIdxs  = mutable.LinkedHashSet.empty[Int]
     val children  = mutable.ListBuffer.empty[Builder]   // first-body order
@@ -226,16 +240,15 @@ object AttrResolver:
   def resolve(g: ast.Graph): RGraph =
     val nodes     = mutable.LinkedHashMap.empty[String, Attrs]
     val edges     = mutable.ArrayBuffer.empty[REdge]
-    val strict    = StrictEdges(g.strict, g.directed)
     var rootAttrs = Attrs.empty
 
-    // Anonymous cgraph object ids (id.c `idmap`): a *single* counter shared by
-    // the unnamed root graph, every new edge (all DOT edges are keyless ⇒
-    // anonymous), and every anonymous subgraph, ticked in parse/creation
-    // order. The Nth anon object gets id `counter*2+1`; an anonymous subgraph
-    // prints as `%<id>` (id.c `agnameof`). Named nodes/subgraphs use a string
-    // id ⇒ they do **not** tick. Derived + oracle-verified (PORT.md §5.2).
-    var anonCtr = if g.id.isEmpty then 1 else 0 // unnamed root consumes id 1
+    // The table gives the edge of each pair of ends, and it counts the anonymous
+    // cgraph object ids (id.c `idmap`): a *single* counter shared by the unnamed
+    // root graph, every new edge with no `key`, and every anonymous subgraph,
+    // ticked in parse/creation order. An anonymous subgraph prints as `%<id>`
+    // (id.c `agnameof`). Named nodes/subgraphs use a string id ⇒ they do **not**
+    // tick. Derived + oracle-verified (PORT.md §5.2).
+    val edgeTable = EdgeTable(g.strict, g.directed, unnamedRoot = g.id.isEmpty)
 
     // cgraph AGSEQ of the subgraphs (RSubgraph.seq): one counter for all
     // subgraphs, in creation order. The first subgraph gets 1.
@@ -243,6 +256,8 @@ object AttrResolver:
 
     // graph-attribute keys in first-declaration order, across all levels
     val graphAttrKeys = mutable.LinkedHashSet.empty[String]
+    // edge-attribute keys, across all levels (RGraph.edgeAttrKeys)
+    val edgeAttrKeys  = mutable.Set.empty[String]
 
     def ensureNode(id: String, sc: Scope): Unit =
       if !nodes.contains(id) then nodes(id) = sc.node
@@ -250,18 +265,20 @@ object AttrResolver:
     def mergeNode(id: String, sc: Scope, explicit: Attrs): Unit =
       nodes(id) = (if nodes.contains(id) then nodes(id) else sc.node) ++ explicit
 
-    /** The edge of one pair of ends, as cgraph `agedge` gives it: the edge that
-      * a strict graph already has between the two nodes, or else a new one.
-      * Only a new edge gets the values of the `edge [...]` statements, also
-      * their ports, and takes an anonymous id. The result is its index. */
-    def edgeOf(t: String, h: String, sc: Scope): Int =
-      strict.find(t, h).getOrElse:
-        def port(key: String) = sc.edge.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
-        val ix = edges.length
-        edges += REdge(t, h, sc.edge, port("tailport"), port("headport"))
-        strict.add(t, h, ix)
-        anonCtr += 1
-        ix
+    /** The edge that a statement in the body of `level` writes for one pair of
+      * ends, as cgraph `agedge` gives it ([[EdgeTable.Scope.write]]): an edge
+      * that the graph already has, or a new one. The result is its index, or
+      * None when the pair writes nothing.
+      * Only a new edge gets the name, and the values of the `edge [...]`
+      * statements, also their ports. */
+    def edgeOf(t: String, h: String, name: Option[ast.Id], sc: Scope, level: Builder): Option[Int] =
+      level.edges.write(t, h, name) match
+        case EdgeTable.Outcome.Found(ix) => Some(ix)
+        case EdgeTable.Outcome.New(ix) =>
+          def port(key: String) = sc.edge.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
+          edges += REdge(t, h, sc.edge, port("tailport"), port("headport"), name)
+          Some(ix)
+        case EdgeTable.Outcome.NoEdge => None
 
     /** Open a subgraph body, as cgraph `agsubg(parent, name, TRUE)` does.
       *
@@ -275,12 +292,12 @@ object AttrResolver:
     def enterSub(sg: ast.Subgraph, sc: Scope, parent: Builder): Builder =
       def create(id: String): Builder =
         sgSeq += 1
-        val b = Builder(id, sc.graph, sgSeq)
+        val b = Builder(id, sc.graph, parent.edges.subgraph(), sgSeq)
         parent.children += b
         b
       val b = sg.id match
         case Some(name) => parent.named.getOrElseUpdate(name.value, create(name.value))
-        case None       => val s = s"%${anonCtr * 2 + 1}"; anonCtr += 1; create(s)
+        case None       => create(edgeTable.anonymousSubgraphName())
       // The node and edge dictionaries of a subgraph view the dictionaries of
       // its parent (cgraph `dtview`). Thus a body sees the current defaults of
       // the parent, and the defaults of this subgraph replace them. The graph
@@ -336,8 +353,10 @@ object AttrResolver:
               sc = sc.copy(node = sc.node ++ a)
               level.localNode = level.localNode ++ a
             case ast.AttrTarget.Edge =>
-              sc = sc.copy(edge = sc.edge ++ a)
-              level.localEdge = level.localEdge ++ a
+              val ea = Attrs.of(EdgeList.of(as).attrs) // its `key` has no effect
+              edgeAttrKeys ++= ea.toMap.keySet
+              sc = sc.copy(edge = sc.edge ++ ea)
+              level.localEdge = level.localEdge ++ ea
             case ast.AttrTarget.Graph =>
               as.foreach { case (k, _) => graphAttrKeys += k.value }
               setGraph(a)
@@ -351,16 +370,26 @@ object AttrResolver:
           level.nodeIds += nid.id.value
 
         case ast.Stmt.EdgeStmt(ends, as) =>
-          val ea = Attrs.of(as)
-          val ids = ends.map {
+          val EdgeList(list, name) = EdgeList.of(as)
+          val ea = Attrs.of(list)
+          edgeAttrKeys ++= ea.toMap.keySet
+          // Read all ends first. cgraph makes the edges at the end of the
+          // statement (`endedge`), so the node set of a subgraph end also has
+          // the nodes of a later body of that subgraph in the same statement:
+          // `x -> subgraph t { a } -> subgraph t { b }` also gives `x -> b`.
+          val read: List[Either[ast.NodeId, Builder]] = ends.map {
             case ast.EdgeEnd.Node(n) =>
               // cgraph appendnode: an edge endpoint declares its node THE
               // MOMENT it is parsed — before any later subgraph end declares
               // its members (`A -> {B,C}` seq-numbers A before B/C).
               ensureNode(n.id.value, sc)
-              List((n.id.value, n.port))
-            case ast.EdgeEnd.Sub(sg) =>
-              val sub = enterSub(sg, sc, level)
+              Left(n)
+            case ast.EdgeEnd.Sub(sg) => Right(enterSub(sg, sc, level))
+          }
+          lazy val seqIdx = nodes.keysIterator.zipWithIndex.toMap
+          val ids: List[Seq[(String, Option[ast.Port])]] = read.map {
+            case Left(n) => List((n.id.value, n.port))
+            case Right(sub) =>
               // cgraph expands a subgraph endpoint via agfstnode/agnxtnode
               // over the subgraph's node SET — ordered by global node seq
               // (creation order), NOT brace order: `2 -> {3;T1}` creates the
@@ -371,7 +400,6 @@ object AttrResolver:
               // set also has the nodes of each inner subgraph:
               // `x -> subgraph s { subgraph t { a } b }` gives `x -> a` and
               // `x -> b`.
-              val seqIdx = nodes.keysIterator.zipWithIndex.toMap
               allNodeIds(sub).distinct.toVector.sortBy(seqIdx).map((_, None))
           }
           // cgraph `agedge` puts the two ends of each edge in the subgraph of
@@ -380,12 +408,9 @@ object AttrResolver:
           // edge to that node.
           ids.foreach(_.foreach { case (nm, _) => level.nodeIds += nm })
           ids.zip(ids.drop(1)).foreach { case (tails, heads) =>
-            for (t, tp) <- tails; (h, hp) <- heads do
-              ensureNode(t, sc)
-              ensureNode(h, sc)
-              val ix = edgeOf(t, h, sc)
+            for (t, tp) <- tails; (h, hp) <- heads; ix <- edgeOf(t, h, name, sc, level) do
               level.edgeIdxs += ix
-              // `newedge` (grammar.y): an undirected edge that a strict graph
+              // `newedge` (grammar.y): an undirected edge that the graph
               // already has can have its ends in the other order. Then the
               // ports of the arrow ends change over. The `tailport` and
               // `headport` of the list do not.
@@ -398,7 +423,7 @@ object AttrResolver:
           enterSub(sg, sc, level)
       }
 
-    val root = Builder(g.id.fold("")(_.value), Attrs.empty)
+    val root = Builder(g.id.fold("")(_.value), Attrs.empty, edgeTable.root)
     walk(g.stmts, Scope(Attrs.empty, Attrs.empty, Attrs.empty), root, isRoot = true)
 
     RGraph(
@@ -409,7 +434,8 @@ object AttrResolver:
       nodes     = nodes.iterator.map { case (id, a) => RNode(id, a) }.toVector,
       edges     = edges.toVector,
       subgraphs = root.children.iterator.map(build).toVector,
-      graphAttrKeys = graphAttrKeys.toVector
+      graphAttrKeys = graphAttrKeys.toVector,
+      edgeAttrKeys  = edgeAttrKeys.toSet
     )
 
 end AttrResolver

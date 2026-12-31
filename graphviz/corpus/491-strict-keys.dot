@@ -1,0 +1,23 @@
+// A strict graph and the names of the edges (`key`). A statement with a new
+// name makes no edge when its subgraph already has an edge with the same ends
+// in the same order. Then the statement writes nothing.
+strict graph G {
+  a -- b
+  a -- b [key=x, color=red]
+  // the other order of the ends makes an edge
+  b -- a [key=x, color=red]
+  // no key: the edge with the same order of the ends
+  a -- b [style=dashed]
+  b -- a [penwidth=2]
+  // an edge with a name, then a statement with no name
+  b -- c [key=x]
+  c -- b [color=blue]
+  // the subgraph does not have the edge, so the new name makes one there
+  c -- d
+  subgraph s {
+    c -- d [key=x, color=green]
+    c -- d [arrowhead=dot, dir=both]
+  }
+  { e }
+  d -- e
+}

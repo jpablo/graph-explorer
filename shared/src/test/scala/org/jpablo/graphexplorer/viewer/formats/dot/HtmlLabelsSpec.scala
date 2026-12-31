@@ -40,7 +40,7 @@ class HtmlLabelsSpec extends FunSuite:
     // Equal to the value that each other source gives for the same text.
     assertEquals(HtmlLabels.labelValue("hello", html = false), AttrValue("hello"))
 
-  test("only a label key can have an HTML-like value"):
+  test("only a label and the name of an arrow can have an HTML-like value"):
     val markup = AttrValue(AttrEq("<b>x</b>", html = true))
-    for key <- List("label", "xlabel", "headlabel", "taillabel") do assert(HtmlLabels.isHtmlFor(key, markup), key)
+    for key <- List("label", "xlabel", "headlabel", "taillabel", "key") do assert(HtmlLabels.isHtmlFor(key, markup), key)
     assert(!HtmlLabels.isHtmlFor("tooltip", markup))

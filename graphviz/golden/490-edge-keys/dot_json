@@ -1,0 +1,157 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 241 340",
+  "_subgraph_cnt": 4,
+  "objects": [
+    {
+      "name": "%9",
+      "_gvid": 0,
+      "nodes": [
+        9
+      ]
+    },
+    {
+      "name": "cluster_s",
+      "_gvid": 1,
+      "nodes": [
+        10,11
+      ],
+      "edges": [
+        11
+      ]
+    },
+    {
+      "name": "t",
+      "_gvid": 2,
+      "nodes": [
+        10,11
+      ],
+      "edges": [
+        11
+      ]
+    },
+    {
+      "name": "%11",
+      "_gvid": 3,
+      "nodes": [
+        12
+      ]
+    },
+    {
+      "_gvid": 4,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "e",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "f",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "g",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "h",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "i",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 4,
+      "head": 5,
+      "color": "blue"
+    },
+    {
+      "_gvid": 1,
+      "tail": 4,
+      "head": 5,
+      "style": "dashed"
+    },
+    {
+      "_gvid": 2,
+      "tail": 4,
+      "head": 5
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 5,
+      "penwidth": "2"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 4
+    },
+    {
+      "_gvid": 6,
+      "tail": 6,
+      "head": 7,
+      "color": "green"
+    },
+    {
+      "_gvid": 8,
+      "tail": 7,
+      "head": 8
+    },
+    {
+      "_gvid": 9,
+      "tail": 7,
+      "head": 8
+    },
+    {
+      "_gvid": 7,
+      "tail": 6,
+      "head": 8,
+      "style": "dotted"
+    },
+    {
+      "_gvid": 11,
+      "tail": 10,
+      "head": 11,
+      "arrowhead": "dot"
+    },
+    {
+      "_gvid": 5,
+      "tail": 5,
+      "head": 9,
+      "color": "orange"
+    },
+    {
+      "_gvid": 10,
+      "tail": 9,
+      "head": 10
+    }
+  ]
+}

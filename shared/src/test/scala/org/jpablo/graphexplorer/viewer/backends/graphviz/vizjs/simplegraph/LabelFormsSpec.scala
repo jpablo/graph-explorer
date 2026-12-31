@@ -110,6 +110,17 @@ class LabelFormsSpec extends FunSuite:
     val renamed = LabelForms.withFormsOf(withNoForms(text), structure(text.replace("cluster_a", "cluster_c")))
     assertEquals(ownKeys(renamed), Map("cluster_a" -> None, "cluster_b" -> Some(Set.empty[String])))
 
+  // The `dot_json` of Graphviz has no `key`, the name of an arrow. Without the merge, a print of the whole text loses it.
+  test("the merge gives each arrow its key, and not to an arrow with a different end"):
+    def keys(graph: SimpleGraph) =
+      toViewerGraph(graph).arrows.values.toVector.sortBy(_.seq).map(a => value(a.attributes, "key"))
+    val text  = "digraph G { a -> b [key=x]; a -> b; b -> c [key=y] }"
+    val noKey = structure("digraph G { a -> b; a -> b; b -> c }")
+    assertEquals(keys(noKey), Vector(None, None, None))
+    assertEquals(keys(LabelForms.withFormsOf(noKey, structure(text))), Vector(notKnown("x"), None, notKnown("y")))
+    val changed = structure(text.replace("b -> c", "b -> d"))
+    assertEquals(keys(LabelForms.withFormsOf(noKey, changed)), Vector(notKnown("x"), None, None))
+
   test("the merge gives each element the form from the structure of the same text"):
     val merged = LabelForms.withFormsOf(withNoForms(source), structure(source))
     assertEquals(labels(toViewerGraph(merged)), knownLabels)

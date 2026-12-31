@@ -11,8 +11,8 @@ import org.scalacheck.{Gen, Prop}
 /** [[DotIndex]] repeats the rules of the resolver (`AttrResolver`) on the concrete syntax tree. The two must give the
   * same edges and the same subgraphs for each text. If they do not agree, an edit can change the wrong statement.
   *
-  * The texts are random, with few nodes. Thus many statements have the same two ends, and a strict graph has many
-  * duplicates.
+  * The texts are random, with few nodes. Thus many statements have the same two ends, and one edge can have many
+  * statements.
   */
 class DotIndexSpec extends ScalaCheckSuite:
 
@@ -34,22 +34,22 @@ class DotIndexSpec extends ScalaCheckSuite:
   private val node = Gen.oneOf("a", "b", "c")
   private val port = Gen.oneOf("n", "s", "e", "w")
 
-  private val attrs: Gen[String] =
-    val attr = Gen.oneOf(
-      Gen.oneOf("red", "blue").map(v => s"color=$v"),
-      Gen.oneOf("x", "y").map(v => s"label=$v"),
-      port.map(v => s"tailport=$v"),
-      port.map(v => s"headport=$v")
+  /** An attribute list. With `keys`, it can have a `key`, the name of an edge. */
+  private def attrs(keys: Boolean): Gen[String] =
+    val attr = Gen.frequency(
+      1 -> Gen.oneOf("red", "blue").map(v => s"color=$v"),
+      1 -> Gen.oneOf("x", "y").map(v => s"label=$v"),
+      1 -> port.map(v => s"tailport=$v"),
+      1 -> port.map(v => s"headport=$v"),
+      (if keys then 2 else 0) -> Gen.oneOf("k", "m").map(v => s"key=$v")
     )
     Gen.choose(1, 2).flatMap(Gen.listOfN(_, attr)).map(_.mkString(" [", ", ", "]"))
 
-  private val optAttrs: Gen[String] = Gen.frequency(2 -> Gen.const(""), 1 -> attrs)
-
-  private def stmts(op: String, depth: Int): Gen[String] =
+  private def stmts(op: String, depth: Int, keys: Boolean): Gen[String] =
     def block: Gen[String] =
       for
         name <- Gen.oneOf("", "subgraph s ", "subgraph t ", "subgraph cluster_u ")
-        body <- stmts(op, depth - 1)
+        body <- stmts(op, depth - 1, keys)
       yield s"$name{ $body }"
     val ref = Gen.frequency(3 -> node, 1 -> Gen.zip(node, port).map((n, p) => s"$n:$p"))
     val end =
@@ -59,24 +59,24 @@ class DotIndexSpec extends ScalaCheckSuite:
       for
         n    <- Gen.frequency(4 -> 2, 1 -> 3, 1 -> 4)
         ends <- Gen.listOfN(n, end)
-        list <- optAttrs
+        list <- Gen.frequency(2 -> Gen.const(""), 1 -> attrs(keys))
       yield ends.mkString(s" $op ") + list
     val stmt =
-      if depth == 0 then Gen.frequency(5 -> edge, 1 -> attrs.map("edge" + _))
-      else Gen.frequency(8 -> edge, 1 -> attrs.map("edge" + _), 2 -> block)
+      if depth == 0 then Gen.frequency(5 -> edge, 1 -> attrs(keys).map("edge" + _))
+      else Gen.frequency(8 -> edge, 1 -> attrs(keys).map("edge" + _), 2 -> block)
     Gen.choose(1, 5).flatMap(Gen.listOfN(_, stmt)).map(_.mkString("; "))
 
-  private def texts(strict: Gen[Boolean]): Gen[String] =
+  private def texts(strict: Gen[Boolean], keys: Boolean): Gen[String] =
     for
       s        <- strict
       directed <- Gen.oneOf(true, false)
-      body     <- stmts(if directed then "->" else "--", depth = 2)
+      body     <- stmts(if directed then "->" else "--", depth = 2, keys)
     yield s"${if s then "strict " else ""}${if directed then "digraph" else "graph"} { $body }"
 
   // -------------------------------------------------------- agreement
 
   property("the index has the edges, the numbers and the subgraphs of the resolver"):
-    Prop.forAllNoShrink(texts(Gen.oneOf(true, false))): text =>
+    Prop.forAllNoShrink(texts(Gen.oneOf(true, false), keys = true)): text =>
       val (g, ix) = (resolve(text), index(text))
       val nodeIdx = g.nodes.map(_.id).zipWithIndex.toMap
       val byGvid  = g.edges.indices.sortBy(i => (nodeIdx(g.edges(i).tail), nodeIdx(g.edges(i).head), i))
@@ -86,8 +86,8 @@ class DotIndexSpec extends ScalaCheckSuite:
         Prop(ix.subgraphs.map(_.name) == preorder(g).map(_.id)) :| "the names of the subgraphs"
       ) :| text
 
-  property("a strict graph has at most one edge between the same two nodes"):
-    Prop.forAllNoShrink(texts(Gen.const(true))): text =>
+  property("a strict graph with no keys has at most one edge between the same two nodes"):
+    Prop.forAllNoShrink(texts(Gen.const(true), keys = false)): text =>
       val g    = resolve(text)
       val ends = g.edges.map(e => if g.directed then Vector(e.tail, e.head) else Vector(e.tail, e.head).sorted)
       Prop(ends.distinct == ends) :| text
@@ -96,7 +96,7 @@ class DotIndexSpec extends ScalaCheckSuite:
 
   private val edits: Gen[(String, ArrowId, SourceCommand)] =
     for
-      text  <- texts(Gen.const(true)).suchThat(t => resolve(t).edges.nonEmpty)
+      text  <- texts(Gen.oneOf(true, false), keys = true).suchThat(t => resolve(t).edges.nonEmpty)
       arrow <- Gen.oneOf(DiagramText.parse(text).fold(e => fail(s"$e\n$text"), identity).arrows.values.toVector.sortBy(_.seq))
       set   <- Gen.oneOf("color" -> "green", "label" -> "new", "tailport" -> "nw", "headport" -> "se")
       gone  <- Gen.frequency(2 -> false, 1 -> true)
@@ -111,7 +111,7 @@ class DotIndexSpec extends ScalaCheckSuite:
       e.tailPortStr.map("tailport" -> _) ++ e.headPortStr.map("headport" -> _)).filter((_, v) => v.nonEmpty)
 
   // A loop and not a property: the test also counts the patches. A planner that always falls back must not pass.
-  test("strict: a patch changes only the named value of the named arrow"):
+  test("a patch changes only the named value of the named arrow"):
     var patches = 0
     for seed <- 1 to 1500; (text, id, command) <- edits(Gen.Parameters.default, Seed(seed.toLong)) do
       val before = DiagramText.parse(text).fold(e => fail(e), identity)

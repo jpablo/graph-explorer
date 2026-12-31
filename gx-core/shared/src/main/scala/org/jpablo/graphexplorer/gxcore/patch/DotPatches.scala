@@ -91,9 +91,10 @@ final case class Planned(patch: TextPatch, text: String) derives CanEqual
   *        because the reader drops a `fillcolor` that the style of the node does not use.
   *      - An arrow: its edge statement. A statement with more than two ends splits when the edit names only some of
   *        its arrows (`a -> b -> c` becomes `a -> b; b -> c`). A statement with a subgraph end has no patch then.
-  *        In a strict graph, more than one statement can write an arrow, and the last write wins. A value then changes
-  *        in the last statement that sets it, or else in the last statement of the arrow. A remove changes each
-  *        statement that sets the value.
+  *        In a strict graph, or with the same `key`, more than one statement can write an arrow, and the last write
+  *        wins. A value then changes in the last statement that sets it, or else in the last statement of the arrow. A
+  *        remove changes each statement that sets the value. An edit of a `key` can change which arrows the text has.
+  *        It has no special rule, because step 3 finds each such text.
   *      - A group or the diagram: the last statement in its bodies that sets the value. The inner groups that get
   *        the value from this scope get the change too, as in Graphviz (decision M.15). A new value goes at the top
   *        of the scope when the scope has inner groups, because the model puts a value with no place there
@@ -386,7 +387,9 @@ object DotPatches:
         refuse(Fallback.Unmapped(s"the edge of the arrow $id has other ends in the text"))
       ix
 
-    /** The statements of an arrow that take a change. Only an arrow of a strict graph has more than one statement. */
+    /** The statements of an arrow that take a change. Only an arrow of a strict graph and an arrow with a `key` can have
+      * more than one statement.
+      */
     private def stmtsFor(edge: DotIndex.Edge, change: Change): Vector[Cst.Stmt.Edge] =
       val stmts   = edge.stmts
       val setters = stmts.filter(s => lastAttr(s.lists, change.key).isDefined)

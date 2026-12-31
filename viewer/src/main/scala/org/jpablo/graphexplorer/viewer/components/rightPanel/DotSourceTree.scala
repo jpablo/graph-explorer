@@ -117,7 +117,7 @@ private[rightPanel] object DotSourceTree:
         yield scope
       scope.toVector.flatMap(_.bodies.map(body => s"group-${body.open}"))
 
-    /** Each statement that writes the arrow. In a strict graph, an arrow can have more than one. */
+    /** Each statement that writes the arrow. In a strict graph, or with a `key`, an arrow can have more than one. */
     private def arrowRows(arrow: Arrow): Vector[String] =
       index.edgeOfGvid.get(arrow.seq).map(index.edges).toVector
         .filter(edge => edge.tail == arrow.source.value && edge.head == arrow.target.value)

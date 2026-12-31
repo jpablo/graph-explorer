@@ -282,6 +282,45 @@ class DotPatchesSpec extends FunSuite:
     val text = "strict digraph { a -> b; a -> {b c} [color=red]; }"
     assertFallback(set(text, arrow(text, "a", "b"), "color", "blue"), "shared-statement")
 
+  // The attribute `key` is the name of an arrow. Two statements with the same ends and the same key write one arrow.
+
+  test("key: an edit changes the last statement of the arrow with that key"):
+    val text = "digraph { a -> b [key=x, color=red]; a -> b [key=x, color=blue]; }"
+    assertPatch(
+      set(text, arrow(text, "a", "b"), "color", "green"),
+      "digraph { a -> b [key=x, color=red]; a -> b [key=x, color=green]; }"
+    )
+
+  test("key: an edit skips a statement that writes nothing"):
+    // In a strict graph, the second statement has a new key, thus it writes nothing.
+    val text = "strict digraph { a -> b; a -> b [key=x, color=red]; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "color", "blue"), "strict digraph { a -> b [color=blue]; a -> b [key=x, color=red]; }")
+
+  test("key: a new key for the only arrow between two nodes is a patch"):
+    val text = "digraph { a -> b; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "key", "x"), "digraph { a -> b [key=x]; }")
+
+  test("key: an edit of a key that changes the number of arrows gives no patch"):
+    val joins = "digraph { a -> b [key=x]; a -> b [key=y]; }"
+    assertFallback(set(joins, arrow(joins, "a", "b"), "key", "y"), "disagrees")
+    val splits = "digraph { a -> b [key=x]; a -> b [key=x, color=red]; }"
+    assertFallback(remove(splits, arrow(splits, "a", "b"), "key"), "disagrees")
+
+  test("key: a print of the whole text keeps the key"):
+    val text = DiagramText.render(parse("digraph { a -> b [key=x]; a -> b [key=y]; }"))
+    assertEquals(parse(text).arrows.values.flatMap(_.attributes.get(AttributeId("key"))).map(_.toString).toSet, Set("x", "y"))
+
+  test("key: a print of the whole text keeps the form of the key, so it joins no arrows"):
+    // `<x>` and `x` are two names. With the same form, the next read finds only one arrow.
+    val text = DiagramText.render(parse("digraph { a -> b [key=<x>, color=red]; a -> b [key=x]; a -> b [key=\"<b>x</b>\"] }"))
+    assertEquals(parse(text).arrows.size, 3, text)
+    assert(text.contains("key=<x>") && text.contains("key=\"x\"") && text.contains("key=\"<b>x</b>\""), text)
+
+  test("key: a new HTML-like value of a key keeps its form in a patch"):
+    val text = "digraph { a -> b [key=<x>]; a -> b [key=x, color=red]; }"
+    val red  = parse(text).arrows.collectFirst { case (id, a) if a.attributes.get(AttributeId("color")).isDefined => id }.get
+    assertPatch(set(text, red, "color", "blue"), "digraph { a -> b [key=<x>]; a -> b [key=x, color=blue]; }")
+
   // ------------------------------------------------------------- groups
 
   test("a group: change one value"):

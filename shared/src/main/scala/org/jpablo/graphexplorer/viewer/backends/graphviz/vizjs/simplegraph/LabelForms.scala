@@ -9,7 +9,8 @@ import org.jpablo.graphexplorer.viewer.models.AttributeId
   * The structure JSON of our engine gives the forms in the field `_html` (`Output.dotJsonStructure`). The `dot_json` of
   * viz-js has no form. Then `_html` is None, and the form is not known.
   *
-  * The own keys of a subgraph (`_own`) have the same source and the same limit. Thus [[withFormsOf]] merges them too.
+  * The own keys of a subgraph (`_own`) and the name of an edge (`key`) have the same source and the same limit. Thus
+  * [[withFormsOf]] merges them too.
   */
 object LabelForms:
 
@@ -19,23 +20,25 @@ object LabelForms:
       case Some(keys) if HtmlLabels.acceptsHtml(key.value) => HtmlLabels.labelValue(text, html = keys(key.value))
       case _                                               => AttrValue(text)
 
-  /** `graph` with the form of each label and the own keys of each subgraph from `structure`: the structure that our
-    * engine reads from the same text.
+  /** `graph` with the form of each label, the own keys of each subgraph and the name of each edge from `structure`: the
+    * structure that our engine reads from the same text.
     *
     * The engines other than `dot` draw with viz-js, so their graph comes from the `dot_json` of viz-js. An element gets
-    * the form and the own keys only from its own element in `structure`: the same `_gvid` and the same name, or for an
-    * edge the same `_gvid` and the same names of its two ends. For each other element they stay not known, because the
-    * data of a different element can be wrong. A text has only one root, so the root needs no check.
+    * this data only from its own element in `structure`: the same `_gvid` and the same name, or for an edge the same
+    * `_gvid` and the same names of its two ends. For each other element the data stays not known, because the data of a
+    * different element can be wrong. A text has only one root, so the root needs no check.
     */
   def withFormsOf(graph: SimpleGraph, structure: SimpleGraph): SimpleGraph =
-    val objects   = structure.objects.getOrElse(Nil).map(o => objectKey(o) -> o).toMap
-    val edgeForms = edgeKeys(structure).map((key, e) => key -> e._html).toMap
+    val objects = structure.objects.getOrElse(Nil).map(o => objectKey(o) -> o).toMap
+    val edges   = edgePositions(structure).toMap
     graph.copy(
       _html = structure._html,
       objects = graph.objects.map(_.map: o =>
         val source = objects.get(objectKey(o))
         withOwn(withHtml(o, source.flatMap(htmlOf)), source.flatMap(ownOf))),
-      edges = graph.edges.map(_ => edgeKeys(graph).map((key, e) => e.copy(_html = edgeForms.get(key).flatten)))
+      edges = graph.edges.map(_ => edgePositions(graph).map: (position, e) =>
+        val source = edges.get(position)
+        withName(e.copy(_html = source.flatMap(_._html)), source.flatMap(nameOf)))
     )
 
   /** `graph`, where an element with no `_html` has no HTML-like value. */
@@ -62,11 +65,17 @@ object LabelForms:
     case SimpleGraphObject.Node(_)          => obj
     case SimpleGraphObject.Cluster(cluster) => SimpleGraphObject.Cluster(cluster.copy(_own = own))
 
+  /** The name of an edge. It has no typed field in [[SimpleGraphEdge]]. */
+  private def nameOf(edge: SimpleGraphEdge): Option[String] = edge.extraAttrs.get(HtmlLabels.arrowName)
+
+  private def withName(edge: SimpleGraphEdge, name: Option[String]): SimpleGraphEdge =
+    edge.copy(extraAttrs = edge.extraAttrs - HtmlLabels.arrowName ++ name.map(HtmlLabels.arrowName -> _))
+
   private def objectKey(obj: SimpleGraphObject): (Int, String) = obj match
     case SimpleGraphObject.Node(node)       => (node._gvid, node.name)
     case SimpleGraphObject.Cluster(cluster) => (cluster._gvid, cluster.name)
 
-  /** Each edge of `graph` with its key: its `_gvid` and the names of its two ends. */
-  private def edgeKeys(graph: SimpleGraph): List[((Int, Option[String], Option[String]), SimpleGraphEdge)] =
+  /** Each edge of `graph` with its position: its `_gvid` and the names of its two ends. */
+  private def edgePositions(graph: SimpleGraph): List[((Int, Option[String], Option[String]), SimpleGraphEdge)] =
     val names = graph.nodes.map(n => n._gvid -> n.name).toMap
     graph.edges.getOrElse(Nil).map(e => (e._gvid, names.get(e.tail), names.get(e.head)) -> e)

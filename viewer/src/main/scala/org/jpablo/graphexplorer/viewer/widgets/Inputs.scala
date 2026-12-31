@@ -415,8 +415,8 @@ def InputWithValue(
 /** Connects a one-line text box to the value of `row`. The box shows each escape as it is in the source, and a line
   * break as `\n`. The text of an HTML-like label stays as it is. The rule is the same for each format of the diagram.
   *
-  * A label keeps its form (see [[LabelSyntax.typed]]). Each other value, for example a URL, is a string, also when it has
-  * tags, because the DOT printer writes it as a quoted string.
+  * A label and the name of an arrow keep their form (see [[LabelSyntax.typed]]). Each other value, for example a URL,
+  * is a string, also when it has tags, because the DOT printer writes it as a quoted string.
   *
   * The box writes at each key. For the typed text `a\`, the stored value is `a\\`. The box then keeps the typed text,
   * because that text already gives the stored value. Thus the person can continue with `a\l`. The box shows each other

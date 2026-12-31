@@ -1059,7 +1059,7 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
 
 | Feature | Status | Test | Notes |
 |---|---|---|---|
-| `graph` / `digraph` / `strict` | ✅ | DotParserSpec + StrictEdgeSpec | directed/strict flags + graph id; a strict graph has one edge for each pair of ends (484, 485) |
+| `graph` / `digraph` / `strict` | ✅ | DotParserSpec + StrictEdgeSpec | directed/strict flags + graph id; a strict graph has one edge for each pair of ends (484, 485); `key` is the name of an edge (EdgeKeySpec, 490, 491) |
 | Node / edge / subgraph statements | ✅ | DotParserSpec | |
 | `node`/`edge`/`graph` default attr statements | ✅ | AttrResolveSpec | scope resolution + inheritance + node/edge merge |
 | Attribute lists, `=`, multi-`[]` | ✅ | DotParserSpec | flattened across `[..][..]` |
@@ -4422,26 +4422,60 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   - **485-strict-undirected**: `a -- b` and `b -- a` are the same edge. The
     ports of the arrow ends change over, but `tailport` and `headport` do not.
     Thus `a:s -- b; b:n -- a [tailport=w]` gives `a:w -- b:n`.
-  - `StrictEdges` has the rule. The resolver and the index of the text patches
-    (`DotIndex`) both use it. An edge of the index now has all statements that
-    write it. A new value goes in the last statement that sets it, or else in
+  - `StrictEdges` has the rule (now `EdgeTable`, see the next entry). The
+    resolver and the index of the text patches (`DotIndex`) both use it. An edge
+    of the index now has all statements that write it. A new value goes in the last statement that sets it, or else in
     the last statement of the arrow. A remove changes each statement that sets
     the value.
   - The `dot_json`, `json0` and `svg` of the 482 other `.dot` files did not
     change. A test compared 1600 random strict graphs with viz-js. The structure
-    (`dot_json` with no `bb`) is equal for 1552 of them. The last two points
-    below are the cause for the other 48.
-  - **Open** (older than this change):
-    - `agedge` uses the attribute `key` as the name of an edge. Two edges with
-      the same ends and the same `key` are one edge, also in a graph that is
-      not strict. In a
-      strict graph, a duplicate with a new `key` changes nothing. In some cases
-      it makes a second edge: `strict graph { a -- b; b -- a [key=x] }`. The
-      port does not read `key`.
-    - gv makes the edges at the end of the statement. The port reads the nodes
-      of a subgraph end immediately. Thus, for `x -> subgraph t { a } ->
-      subgraph t { b }`, the port does not make `x -> b`.
-    - When an `edge [label=x]` statement comes after all edges, gv prints
-      `"label": ""` for each edge. The port does not.
+    (`dot_json` with no `bb`) is equal for 1552 of them. The late nodes of a
+    subgraph end and the empty label (see below) are the cause for the other 48.
+  - These older differences were open: the name of an edge (`key`), the late
+    nodes of a subgraph end, and the empty label. The next entry corrects them.
   Corpus 416/424. graphvizJVM 1802/1802. `testFull` passes in all modules.
+- **2026-12-31 (490, 491, 492)** — **The name of an edge (`key`), the late nodes of
+  a subgraph end, and the empty label of an edge.**
+  - **490-edge-keys**: `agedge` (edge.c) uses the attribute `key` as the name of
+    the edge. A statement with the same ends and the same `key` writes the edge
+    that has the name, also in a graph that is not strict. The last `key` of the
+    list counts. A string and an HTML-like string are different names, and an
+    empty string is a name. `edge [key=x]` has no effect.
+  - An edge with a name takes no anonymous id. A name that starts with `%` takes
+    one, for the first edge of the graph with that name (`agmapnametoid`).
+  - **491-strict-keys**: `agedge` looks in the subgraph of the statement first,
+    and then in the root. When a strict graph has no edge with the new name, it
+    makes one only if that subgraph has no edge from the tail to the head. Thus
+    `strict graph { a -- b; b -- a [key=x] }` has two edges, and a second
+    `a -- b [key=x]` writes nothing.
+  - `EdgeTable` has these rules and the counter of the anonymous ids. The
+    resolver and `DotIndex` both use it. It replaces `StrictEdges`.
+  - `key` is not an attribute, so `dot_json` and `json0` do not have it. The
+    structure JSON has it, and `LabelForms.withFormsOf` adds it to the graph of
+    viz-js. `_html` gives its form, because a print of `key=<x>` as `key="x"`
+    joins two arrows. Thus a print of the whole text keeps each arrow.
+  - **492-late-subgraph-end**: gv makes the edges at the end of the statement
+    (`endedge`). Thus, for `x -> subgraph t { a } -> subgraph t { b }`, the first
+    end also has `b`. The port now reads all ends first.
+  - 492 also has an `edge [label=x]` statement after all edges. gv declares the
+    attribute for the whole graph, and then prints `"label": ""` for each edge.
+    A list of an edge statement declares it too, also when the statement makes
+    no edge (`RGraph.edgeAttrKeys`).
+  - The `dot_json`, `json0` and `svg` of the 482 older `.dot` files did not
+    change. A test compared 2000 random graphs with viz-js. The structure
+    (`dot_json` with no `bb`) is equal for all 1000 graphs that are not strict,
+    and for 993 of the 1000 strict graphs. The first limit below is the cause
+    for the other 7. A `key` has no effect on the layout of gv.
+  - **Open**:
+    - In a strict graph, a subgraph can have more than one edge with the same
+      ends, when they have different names. A statement with no `key` then
+      writes one of them. The search tree of cgraph selects it, and its order
+      comes from the memory addresses of the names. The port takes the edge that
+      the statements wrote last. This is a guess, and it is frequently wrong.
+    - A node list as an end (`a:n, b:s -> c`) is not a subgraph in gv. The port
+      makes an anonymous subgraph of it: it takes an anonymous id, and the ports
+      are lost.
+    - gv gives an anonymous id also to a node or a subgraph whose name starts
+      with `%`, and changes its printed name. The port does not.
+  Corpus 419/427. graphvizJVM 1838/1838. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

@@ -24,14 +24,19 @@ object HtmlLabels:
 
   /** The attributes that accept an HTML-like label, per the Graphviz docs.
     *
-    * The DOT printer writes the value of one of these keys in the `<...>` form
-    * when the value is an HTML-like label. The printer writes the value of each
-    * other key as a quoted string.
+    * The DOT printer writes the value of one of these keys, and of [[arrowName]],
+    * in the `<...>` form when the value is an HTML-like string. The printer
+    * writes the value of each other key as a quoted string.
     */
   val labelKeys: Set[String] = Set("label", "xlabel", "headlabel", "taillabel")
 
-  /** True when the attribute `key` accepts an HTML-like label. */
-  def acceptsHtml(key: String): Boolean = labelKeys.contains(key)
+  /** The attribute with the name of an arrow. Graphviz reads `key=<x>` and `key="x"` as two names, and two statements
+    * with the same ends and the same name write one arrow. Thus a print that changes the form can join two arrows.
+    */
+  val arrowName: String = "key"
+
+  /** True when the form of the attribute `key` has a meaning: a label, or the name of an arrow. */
+  def acceptsHtml(key: String): Boolean = labelKeys.contains(key) || key == arrowName
 
   /** True when the printer writes `value` of the attribute `key` in the `<...>` form. */
   def isHtmlFor(key: String, value: AttrValue): Boolean = acceptsHtml(key) && isHtml(value)
