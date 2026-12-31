@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import munit.ScalaCheckSuite
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BorderStyle, Label, Style}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ViewerGroup.group
 import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeWithId
@@ -43,11 +43,12 @@ class ViewerGraphSpec extends ScalaCheckSuite:
           arrows = Map(arrow.id -> arrow)
         )
       )
+    // The write gives the style as the load gives it: `dashed` is the border part.
     val expected =
       ViewerGraph(
         ViewerGraphElements(
           nodes = VectorMap(nodeWithId(a), nodeWithId(b)),
-          arrows = Map(arrow.id -> Arrow(a, b, Attributes.of(Style -> Style.dashed)))
+          arrows = Map(arrow.id -> Arrow(a, b, Attributes.of(BorderStyle -> BorderStyle.dashed)))
         )
       )
 
