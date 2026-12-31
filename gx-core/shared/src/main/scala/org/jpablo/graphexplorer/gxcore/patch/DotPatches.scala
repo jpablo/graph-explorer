@@ -40,7 +40,9 @@ enum Fallback derives CanEqual:
   /** The patched text does not agree with the model edit (law L1). */
   case Disagrees(detail: String)
 
-  /** The model refuses the edit, for example `fillcolor` on an arrow. The path of today gives the same error. */
+  /** The model refuses the edit, for example an edit that leaves a node with a `fillcolor` and no fill. The path of
+    * today gives the same error.
+    */
   case ModelError(detail: String)
 
   /** A short name of the reason, for a count. */

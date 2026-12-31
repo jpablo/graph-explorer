@@ -17,8 +17,10 @@ import scala.collection.immutable.VectorMap
   *   - style inheritance (with sub-attributes): supported
   *   - default attributes: supported
   *   - meaning of missing or empty style attribute: inherit from global defaults (or hardcoded)
-  *   - `fillcolor` of a node or an arrow: only with a style that fills, for example `filled` (the printer asserts
-  *     this). The value can be `none`
+  *   - `fillcolor` of a node: only with a style that fills, for example `filled` (the printer asserts this). The value
+  *     can be `none`
+  *   - `fillcolor` of an arrow: the value of the text, with each style. Graphviz draws the ends of the arrow with it, and
+  *     `none` gives open ends
   *   - `fillcolor` of a group or of the root graph: the value of the text, which a nested group inherits. It does not
   *     tell that the group has a fill (see `isFilled`)
   */
@@ -113,15 +115,14 @@ object ViewerGraphElements:
       val arrowDefaultsSubAttrs = fromExpandedAttributes(elements.defaultArrowAttributes)
       val graphSubAttrs         = fromExpandedAttributes(elements.graphAttributes)
       // A default `style` with `radial` (for example) fills each node that has no style of its own.
-      val nodeDefaultsFill  = StyleSubAttributes.hasFillTokenWithoutPart(elements.defaultNodeAttributes)
-      val arrowDefaultsFill = StyleSubAttributes.hasFillTokenWithoutPart(elements.defaultArrowAttributes)
+      val nodeDefaultsFill = StyleSubAttributes.hasFillTokenWithoutPart(elements.defaultNodeAttributes)
 
       elements.copy(
         nodes = elements.nodes.transform { (_, n) =>
-          n.modifyAttrs.using(attrs => combineAttributes(attrs, nodeDefaultsSubAttrs, nodeDefaultsFill))
+          n.modifyAttrs.using(attrs => combineNodeAttributes(attrs, nodeDefaultsSubAttrs, nodeDefaultsFill))
         },
         arrows = elements.arrows.transform { (_, a) =>
-          a.modifyAttrs.using(attrs => combineAttributes(attrs, arrowDefaultsSubAttrs, arrowDefaultsFill))
+          a.modifyAttrs.using(attrs => combineAttributes(attrs, arrowDefaultsSubAttrs))
         },
         groups = elements.groups.transform { (_, g) => g.modifyAttrs.using(combineAttributes(_, hasParent = true)) },
         graphAttributes = combineAttributes(elements.graphAttributes, hasParent = false),
@@ -219,27 +220,35 @@ object ViewerGraphElements:
       else keptStyle(expandedAttrs).orElse(Option.when(hasParent)(""))
     addStyle(expandedAttrs, subAttrs.toStyleStrings.orElse(onlyDefaults))
 
-  /** @param defaultsFill
+  /** As [[combineAttributes]] with the defaults, for a node. It also asserts that a node with a `fillcolor` has a fill.
+    * An arrow has no such rule, because Graphviz draws its ends with the `fillcolor` and with each style.
+    *
+    * @param defaultsFill
     *   true when the `style` attribute of the defaults has a fill token with no part, for example `radial` (see
     *   [[StyleSubAttributes.fillTokensWithoutPart]]).
     */
-  private def combineAttributes(expandedAttrs: Attributes, defaults: StyleSubAttributes, defaultsFill: Boolean): Attributes =
-    // Merge element sub-attributes with defaults to simulate inheritance for DOT export.
-    // The fill part does not read the colors, as for a group: with `fillcolor=none`, Graphviz draws no fill also when the
-    // text has `filled`. Without `filled`, the next load removes `fillcolor=none`, and an arrow then gets a filled head.
-    val elementSubAttrs  = fromExpandedScope(expandedAttrs)
-    val effectiveSubAttr = elementSubAttrs.combine(defaults)
-
+  private def combineNodeAttributes(expandedAttrs: Attributes, defaults: StyleSubAttributes, defaultsFill: Boolean): Attributes =
     // Forbid invalid expanded state: an explicit fillcolor without an effective filled style.
-    // An element with a `kind` can have one: the source color wins over the look of the
-    // notation, and the notation fills the element (ADR 0006). Graphviz ignores it.
-    // `radial`, `striped` and `wedged` in the style of the element or of the defaults also
-    // fill the element with the fillcolor, with no `filled` token.
+    // A node with a `kind` can have one: the source color wins over the look of the
+    // notation, and the notation fills the node (ADR 0006). Graphviz ignores it.
+    // `radial`, `striped` and `wedged` in the style of the node or of the defaults also
+    // fill the node with the fillcolor, with no `filled` token.
     val hasFillColor   = expandedAttrs.get(FillColor).isDefined
     val effectiveFilled =
-      effectiveSubAttr.fill.is(true) || defaultsFill || StyleSubAttributes.hasFillTokenWithoutPart(expandedAttrs)
+      fromExpandedScope(expandedAttrs).combine(defaults).fill.is(true) || defaultsFill ||
+        StyleSubAttributes.hasFillTokenWithoutPart(expandedAttrs)
     assert(!(hasFillColor && !effectiveFilled) || hasKind(expandedAttrs),
-      s"Invalid attributes: 'fillcolor' present without 'filled' style in element: ${expandedAttrs.values}")
+      s"Invalid attributes: 'fillcolor' present without 'filled' style in node: ${expandedAttrs.values}")
+    combineAttributes(expandedAttrs, defaults)
+
+  /** Merges the own sub-attributes of a node or an arrow with `defaults`, and collapses them into `style`. */
+  private def combineAttributes(expandedAttrs: Attributes, defaults: StyleSubAttributes): Attributes =
+    // Merge element sub-attributes with defaults to simulate inheritance for DOT export.
+    // The fill part does not read the colors, as for a group: with `fillcolor=none`, Graphviz draws no fill also when the
+    // text has `filled`. Without `filled`, the next load removes the `fillcolor=none` of a node, and the next print is
+    // different.
+    val elementSubAttrs  = fromExpandedScope(expandedAttrs)
+    val effectiveSubAttr = elementSubAttrs.combine(defaults)
 
     // If the element has no explicit style sub-attributes, do not emit a style
     // attribute here. Rely on defaults in the `node [...]` block instead.

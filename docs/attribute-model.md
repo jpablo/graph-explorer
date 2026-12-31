@@ -61,7 +61,7 @@ DOT text
 - `StyleSubAttributes` expands and contracts style:
   - Expansion on import: shared/src/main/scala/org/jpablo/graphexplorer/viewer/graph/VizViewerGraphElements.scala
   - Recombination on export: shared/src/main/scala/org/jpablo/graphexplorer/viewer/graph/ViewerGraphElements.scala
-- Consistency cleanup: remove `fillcolor` if `filled` isn’t effectively set (to mirror Graphviz behavior):
+- Consistency cleanup: remove the `fillcolor` of a node if `filled` isn’t effectively set (to mirror Graphviz behavior). An arrow, a group and the root graph keep it (see [style-behavior.md](style-behavior.md)):
   - shared/src/main/scala/org/jpablo/graphexplorer/viewer/attributes/styleSubAttributes/StyleSubAttributes.scala
 
 ## Reading Effective Values

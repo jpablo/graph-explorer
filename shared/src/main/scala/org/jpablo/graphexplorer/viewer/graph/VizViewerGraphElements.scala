@@ -4,7 +4,7 @@ import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAtt
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes.removeIncorrectCombos
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{EdgeStyle, NodeStyle, Style}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements.nodeMapRW
-import org.jpablo.graphexplorer.viewer.graph.VizViewerGraphElements.{expandElementStyleAttributes, expandScopeStyleAttributes}
+import org.jpablo.graphexplorer.viewer.graph.VizViewerGraphElements.{expandKeepingFillColor, expandNodeStyleAttributes}
 import org.jpablo.graphexplorer.viewer.models.*
 import upickle.default.*
 
@@ -77,10 +77,10 @@ case class VizViewerGraphElements(
   private[graph] def expandStyleAttributes: VizViewerGraphElements =
     this
       .copy(
-        nodes = nodes.transform((_, n) => n.modifyAttrs.using(expandElementStyleAttributes)),
-        groups = groups.transform((_, g) => g.modifyAttrs.using(expandScopeStyleAttributes)),
-        arrows = arrows.transform((_, a) => a.modifyAttrs.using(expandElementStyleAttributes)),
-        graphAttributes = expandScopeStyleAttributes(graphAttributes)
+        nodes = nodes.transform((_, n) => n.modifyAttrs.using(expandNodeStyleAttributes)),
+        groups = groups.transform((_, g) => g.modifyAttrs.using(expandKeepingFillColor)),
+        arrows = arrows.transform((_, a) => a.modifyAttrs.using(expandKeepingFillColor)),
+        graphAttributes = expandKeepingFillColor(graphAttributes)
       )
 
 
@@ -89,28 +89,30 @@ object VizViewerGraphElements:
   val defaultRootId = GroupId("G")
   val minimal       = VizViewerGraphElements()
 
-  /** Expands the "style" attribute of a graph element into its corresponding sub-attributes. For example, deconstructs a "style" attribute
+  /** Expands the "style" attribute of a node into its corresponding sub-attributes. For example, deconstructs a "style" attribute
     * string (e.g., "filled,bold") into specific sub-attributes such as fill, bold, invisible, border, and corner styles.
     *
     * Used in: DOT -> SimpleGraph -> ViewerGraph
     *
     * @param attrs
-    *   the set of attributes associated with a graph element, which may contain a "style" attribute
+    *   the set of attributes associated with a node, which may contain a "style" attribute
     * @return
     *   a new set of attributes where the "style" attribute, if present, is replaced with its sub-attributes. The
     *   tokens with no sub-attribute (for example `tapered`, `radial` or `setlinewidth(2)`) stay in the "style"
-    *   attribute (see [[StyleSubAttributes.expandStyle]]). A `fillcolor` with no fill goes away. For a group or the
-    *   root graph, use [[expandScopeStyleAttributes]].
+    *   attribute (see [[StyleSubAttributes.expandStyle]]). A `fillcolor` with no fill goes away. For an arrow, a group
+    *   or the root graph, use [[expandKeepingFillColor]].
     */
-  private[viewer] def expandElementStyleAttributes(attrs: Attributes): Attributes =
-    val expanded = expandScopeStyleAttributes(attrs)
+  private def expandNodeStyleAttributes(attrs: Attributes): Attributes =
+    val expanded = expandKeepingFillColor(attrs)
     removeIncorrectCombos(expanded, StyleSubAttributes.fromStyleString(styleOf(attrs)))
 
-  /** As [[expandElementStyleAttributes]], for a group or the root graph: the `fillcolor` stays, also with no fill. A
-    * subgraph inherits `style` and `fillcolor` one by one, so the fill can come from the parent, or the color can fill
-    * only a nested group (see [[ViewerGraphElements.isFilled]]).
+  /** As [[expandNodeStyleAttributes]], for an arrow, a group or the root graph: the `fillcolor` stays, also with no fill.
+    *
+    *   - Graphviz draws the ends of an arrow with its `fillcolor`. The style does not decide.
+    *   - A subgraph inherits `style` and `fillcolor` one by one, so the fill can come from the parent, or the color can
+    *     fill only a nested group (see [[ViewerGraphElements.isFilled]]).
     */
-  private def expandScopeStyleAttributes(attrs: Attributes): Attributes =
+  private[viewer] def expandKeepingFillColor(attrs: Attributes): Attributes =
     // Sub-attributes are synthetic: they exist inside a ViewerGraph and nowhere
     // in the DOT language, so text arriving here should carry none.
     //
