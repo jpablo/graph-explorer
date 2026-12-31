@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.notation
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, FillStyle, Label, Style}
-import org.jpablo.graphexplorer.viewer.graph.{NodeStack, ViewerGraph, VizViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{NodeStack, ViewerGraph, ViewerGraphElements, VizViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.HiddenElements
 
@@ -275,7 +275,7 @@ final case class Notation(
       e.copy(
         nodes = e.nodes.transform((id, n) => n.modifyAttrs.using(drawn(id, _, nodeDefaults))),
         arrows = e.arrows.transform((id, a) => a.modifyAttrs.using(drawn(id, _, arrowDefaults))),
-        groups = e.groups.transform((id, g) => g.modifyAttrs.using(drawn(id, _, StyleSubAttributes.missing))),
+        groups = e.groups.transform((id, g) => g.modifyAttrs.using(a => Notation.mergeGroup(lookOf(id, a, derived), a))),
         graphAttributes = graphLook.attributes ++ e.graphAttributes
       )
 
@@ -355,7 +355,8 @@ object Notation:
   def hasStyle(attrs: Attributes): Boolean =
     attrs.values.keysIterator.exists(StyleSubAttributes.subAttributeIds) || attrs.contains(Style.attrId)
 
-  /** The drawn attributes of one element: the source attributes `source` over the attributes `look` of the notation.
+  /** The drawn attributes of a node or an arrow: the source attributes `source` over the attributes `look` of the
+    * notation. For a group, see [[mergeGroup]].
     *
     *   - An attribute in the source wins over the same attribute of the look.
     *   - A style in the source replaces the whole style of the look, as in Graphviz. Thus `style="dashed"` on a trait
@@ -371,14 +372,27 @@ object Notation:
     *   the style parts of the graph defaults for this type of element. The printer adds them to the element.
     */
   private[notation] def merge(look: Attributes, source: Attributes, defaults: StyleSubAttributes): Attributes =
-    val lookPart  = if hasStyle(source) then look -- StyleSubAttributes.subAttributeIds else look
-    val emptyText = source.get(Label).exists(_.toString.isEmpty) && lookPart.contains(Label.attrId)
-    val merged    = lookPart ++ withStyleParts(if emptyText then source - Label else source)
+    val merged    = sourceOverLook(look, source)
     val filled    = StyleSubAttributes.fromExpandedAttributes(merged).combine(defaults).fill.is(true) ||
       StyleSubAttributes.hasFillTokenWithoutPart(merged)
     if filled then merged
     else if merged.contains(FillStyle.attrId) then merged - FillColor + (FillStyle.attrId -> AttrValue(false.toString))
     else merged - FillColor
+
+  /** As [[merge]], for a group. The `fillcolor` of the source stays, also when the group has no fill of its own: the fill
+    * can come from the parent, or the color can fill only a nested group (see [[ViewerGraphElements.isFilled]]). A
+    * `fillcolor` that only the look gives goes away with the fill.
+    */
+  private[notation] def mergeGroup(look: Attributes, source: Attributes): Attributes =
+    val merged = sourceOverLook(look, source)
+    val filled = ViewerGraphElements.ownFill(merged).contains(true)
+    if filled || source.contains(FillColor.attrId) then merged else merged - FillColor
+
+  /** The first three rules of [[merge]]: `source` over `look`. */
+  private def sourceOverLook(look: Attributes, source: Attributes): Attributes =
+    val lookPart  = if hasStyle(source) then look -- StyleSubAttributes.subAttributeIds else look
+    val emptyText = source.get(Label).exists(_.toString.isEmpty) && lookPart.contains(Label.attrId)
+    lookPart ++ withStyleParts(if emptyText then source - Label else source)
 
   /** `attrs` with a `style` attribute changed into its parts, as the load changes it. A style with no known part
     * stays, for example `tapered`, and the printer writes it. The tokens with no part of a style with parts also stay

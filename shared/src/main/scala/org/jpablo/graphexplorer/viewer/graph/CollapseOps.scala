@@ -205,7 +205,7 @@ trait CollapseOps:
           .sortBy(_.value) // deterministic emission order
           .map: g =>
             val proxyId = CollapseOps.proxyIdFor(g)
-            proxyId -> nodeNoDefaults(proxyId, CollapseOps.proxyAttributes(groups.get(g), g))
+            proxyId -> nodeNoDefaults(proxyId, CollapseOps.proxyAttributes(groups.get(g), g, elements.isFilled(g)))
 
       val remainingNodes = nodes.filterNot((id, _) => proxyOf.contains(id))
       // The proxy sits where its group sat: inside the group's parent, if any.
@@ -278,8 +278,11 @@ object CollapseOps:
   /** The box wears the group's clothes — its label, fill and border — so it
     * still reads as a group rather than as a new node, plus `shape=folder`,
     * which is the affordance: a folded container you can open.
+    *
+    * @param isFilled
+    *   true when Graphviz fills the group. The `fillcolor` of an other group is not the color of the group.
     */
-  def proxyAttributes(source: Option[ViewerGroup], g: GroupId): Attributes =
+  def proxyAttributes(source: Option[ViewerGroup], g: GroupId, isFilled: Boolean): Attributes =
     val groupAttrs = source.map(_.attributes).getOrElse(Attributes.empty)
     // AttrValue is `String | AttrEq`; toString is the rendered spelling of both.
     def carry(from: AttributeId, to: AttributeId): Option[(String, String)] =
@@ -289,7 +292,8 @@ object CollapseOps:
     val label = groupAttrs.get(Label).filter(_.toString.nonEmpty).getOrElse(AttrValue(g.value))
     // A cluster's background is `bgcolor`; a node's is `fillcolor`. Either one
     // the user set on the group should paint the box.
-    val fill = carry(BgColor.attrId, FillColor.attrId).orElse(carry(FillColor.attrId, FillColor.attrId))
+    val fill = carry(BgColor.attrId, FillColor.attrId)
+      .orElse(Option.when(isFilled)(carry(FillColor.attrId, FillColor.attrId)).flatten)
 
     // `filled` is carried as the EXPANDED sub-attribute, not a raw `style`
     // string: the graph's internal form is post-expandStyleAttributes, and

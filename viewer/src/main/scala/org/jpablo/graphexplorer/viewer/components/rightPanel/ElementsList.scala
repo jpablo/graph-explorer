@@ -74,13 +74,13 @@ def ElementsList(state: ViewerState): Div =
         if lbl.nonEmpty then lbl else groupId.value
       .getOrElse(groupId.value)
 
-  /** A cluster's background is `bgcolor`; `fillcolor` also paints one. Either
-    * tints the folder glyph, the way the same rule paints the collapsed box.
+  /** A cluster's background is `bgcolor`; `fillcolor` also paints one when
+    * Graphviz fills the group. Either tints the folder glyph, the way the same
+    * rule paints the collapsed box.
     */
   def groupFill(graph: ViewerGraph, groupId: GroupId): Option[String] =
     graph.groups.get(groupId).flatMap { g =>
-      val vs = g.attributes.values
-      vs.get(BgColor.attrId).orElse(vs.get(FillColor.attrId)).map(_.toString).filter(_.nonEmpty)
+      g.attributes.get(BgColor).orElse(graph.elements.ownFillColor(groupId)).map(_.toString).filter(_.nonEmpty)
     }
 
   def groupMatches(graph: ViewerGraph, groupId: GroupId, filter: String): Boolean =

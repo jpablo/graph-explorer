@@ -184,7 +184,7 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
   emitShapeDataClassLines(lines, graph, ids)
   sortedGroups.foreach { case (groupId, group) =>
     if groupId != rootGroupId then
-      groupStyleDirectiveCss(group).foreach { css =>
+      groupStyleDirectiveCss(group, graph.elements.ownFillColor(groupId)).foreach { css =>
         lines.append(s"  style ${ids.group(groupId)} $css\n")
       }
   }
@@ -774,13 +774,17 @@ private def edgeStyleDirectiveCss(arrow: Arrow): Option[String] =
     )
   )
 
-private[mermaid] def groupStyleDirectiveCss(group: ViewerGroup): Option[String] =
+/** @param fillColor
+  *   the `fillcolor` of a group with a fill (see `ViewerGraphElements.ownFillColor`). Mermaid fills each group with a
+  *   `fill`, and Graphviz does not.
+  */
+private[mermaid] def groupStyleDirectiveCss(group: ViewerGroup, fillColor: Option[AttrValue]): Option[String] =
   val attrs       = group.attributes.values
   val borderColor = attrs.get(PenColor.attrId).orElse(attrs.get(Color.attrId)).map(_.toString).filter(_.nonEmpty)
   mergeCssOverrides(
     cssDeclarationsOf(attrs, Style.attrId),
     Seq(
-      "fill"         -> cssValue(attrs, FillColor.attrId),
+      "fill"         -> fillColor.map(_.toString).filter(_.nonEmpty),
       "stroke"       -> borderColor,
       "stroke-width" -> cssPx(attrs, PenWidth.attrId),
       "color"        -> cssValue(attrs, FontColor.attrId),

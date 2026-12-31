@@ -58,7 +58,7 @@ class RightPanelModesSpec extends FunSuite with TestHelpers:
         new dom.KeyboardEvent("keydown", js.Dynamic.literal(key = name, bubbles = true).asInstanceOf[dom.KeyboardEventInit])
       )
 
-  private def withPanel(name: String)(body: View => Future[Unit]): Future[Unit] =
+  private def withPanel(name: String, source: String = source)(body: View => Future[Unit]): Future[Unit] =
     val owner = ManualOwner()
     val box   = dom.document.createElement("div").asInstanceOf[dom.html.Element]
     dom.document.body.appendChild(box)
@@ -125,6 +125,22 @@ class RightPanelModesSpec extends FunSuite with TestHelpers:
         assert(first.classList.contains("el-tools"), s"the first row is not the filter row: ${first.getAttribute("class")}")
         assert(first.querySelector("input[placeholder='Filter elements']") != null, "the first row has no filter")
         assertEquals((list.getAttribute("role"), list.getAttribute("aria-label")), ("region", "Elements"))
+
+  test("the folder of a group has the color of the group only when Graphviz fills the group"):
+    val clusters =
+      """digraph G {
+        |  color=red; fillcolor=green
+        |  subgraph cluster_filled { style=filled; fillcolor=blue; a }
+        |  subgraph cluster_plain { fillcolor=yellow; b }
+        |  a -> b -> c -> a
+        |}
+        |""".stripMargin
+    withPanel("modes-group-folder", clusters): view =>
+      Future:
+        view.open(RightPanelSection.elements)
+        assertEquals(view.count("#elements-list .el-group-head .bi-folder, #elements-list .el-group-head .bi-folder-fill"), 2)
+        val colored = view.box.querySelectorAll("#elements-list .bi-folder-fill")
+        assertEquals((0 until colored.length).map(colored(_).getAttribute("style")).toList, List("color: blue"))
 
   test("the divider: the arrow keys move it in steps between its bounds, and a double-click puts back the default"):
     withPanel("modes-divider"): view =>

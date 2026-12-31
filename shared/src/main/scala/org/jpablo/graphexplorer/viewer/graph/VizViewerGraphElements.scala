@@ -4,7 +4,7 @@ import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAtt
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes.removeIncorrectCombos
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{EdgeStyle, NodeStyle, Style}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements.nodeMapRW
-import org.jpablo.graphexplorer.viewer.graph.VizViewerGraphElements.expandElementStyleAttributes
+import org.jpablo.graphexplorer.viewer.graph.VizViewerGraphElements.{expandElementStyleAttributes, expandScopeStyleAttributes}
 import org.jpablo.graphexplorer.viewer.models.*
 import upickle.default.*
 
@@ -78,9 +78,9 @@ case class VizViewerGraphElements(
     this
       .copy(
         nodes = nodes.transform((_, n) => n.modifyAttrs.using(expandElementStyleAttributes)),
-        groups = groups.transform((_, g) => g.modifyAttrs.using(expandElementStyleAttributes)),
+        groups = groups.transform((_, g) => g.modifyAttrs.using(expandScopeStyleAttributes)),
         arrows = arrows.transform((_, a) => a.modifyAttrs.using(expandElementStyleAttributes)),
-        graphAttributes = expandElementStyleAttributes(graphAttributes)
+        graphAttributes = expandScopeStyleAttributes(graphAttributes)
       )
 
 
@@ -99,9 +99,18 @@ object VizViewerGraphElements:
     * @return
     *   a new set of attributes where the "style" attribute, if present, is replaced with its sub-attributes. The
     *   tokens with no sub-attribute (for example `tapered`, `radial` or `setlinewidth(2)`) stay in the "style"
-    *   attribute (see [[StyleSubAttributes.expandStyle]]).
+    *   attribute (see [[StyleSubAttributes.expandStyle]]). A `fillcolor` with no fill goes away. For a group or the
+    *   root graph, use [[expandScopeStyleAttributes]].
     */
   private[viewer] def expandElementStyleAttributes(attrs: Attributes): Attributes =
+    val expanded = expandScopeStyleAttributes(attrs)
+    removeIncorrectCombos(expanded, StyleSubAttributes.fromStyleString(styleOf(attrs)))
+
+  /** As [[expandElementStyleAttributes]], for a group or the root graph: the `fillcolor` stays, also with no fill. A
+    * subgraph inherits `style` and `fillcolor` one by one, so the fill can come from the parent, or the color can fill
+    * only a nested group (see [[ViewerGraphElements.isFilled]]).
+    */
+  private def expandScopeStyleAttributes(attrs: Attributes): Attributes =
     // Sub-attributes are synthetic: they exist inside a ViewerGraph and nowhere
     // in the DOT language, so text arriving here should carry none.
     //
@@ -120,12 +129,11 @@ object VizViewerGraphElements:
     // only way that stays truthful: it renders the way `dot` renders it.
     val cleaned = attrs -- StyleSubAttributes.subAttributeIds
 
-    // Check for either NodeStyle or Style (EdgeStyle uses Style.attrId)
-    val style         = cleaned.get(NodeStyle) orElse cleaned.get(Style) orElse cleaned.get(EdgeStyle)
-    val styleSubAttrs = StyleSubAttributes.fromStyleString(style.map(_.toString))
-    // 1. Normalize fill color if present
-    // 2. Add the expanded style sub-attributes to the attributes map (which the UI will use)
-    // 3. Keep in the "style" attribute only the tokens with no part, for example `tapered`. With no such token,
+    // 1. Add the expanded style sub-attributes to the attributes map (which the UI will use)
+    // 2. Keep in the "style" attribute only the tokens with no part, for example `tapered`. With no such token,
     //    remove the "style" attribute. The printer writes these tokens after the tokens of the parts.
-    val normalized = removeIncorrectCombos(cleaned, styleSubAttrs)
-    style.fold(normalized)(s => StyleSubAttributes.expandStyle(normalized, s.toString))
+    styleOf(cleaned).fold(cleaned)(StyleSubAttributes.expandStyle(cleaned, _))
+
+  /** The style text of `attrs`: NodeStyle or Style (EdgeStyle uses Style.attrId). */
+  private def styleOf(attrs: Attributes): Option[String] =
+    (attrs.get(NodeStyle) orElse attrs.get(Style) orElse attrs.get(EdgeStyle)).map(_.toString)
