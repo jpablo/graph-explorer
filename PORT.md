@@ -4398,7 +4398,7 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   - No other file of the corpus or of the examples has this case. The
     `dot_json`, `json0` and `svg` of all 481 `.dot` files of the repository
     did not change.
-  - **Open** (older than this change): a port with only a compass point on a
+  - ~~**Open**~~ (closed by 483, 486, 487): a port with only a compass point on a
     record node, for example `r:w -> e` or `r -> e [tailport=w]`, gives other x
     coordinates than gv in some graphs. The two forms also give different
     results: the parser makes `r:w` a compass point, but `chkPortSplit` keeps
@@ -4408,4 +4408,89 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     `digraph G { r [shape=record label="<f0> A|<f1> B|<f2> C"] r:w -> e
     subgraph s { g:e -> j:w } }`.
   Corpus 414/422. graphvizJVM 1772/1772. `testFull` passes in all modules.
+- **2026-12-31 (483, 486, 487)** — **A port with only a compass point on a record
+  node: each step of the layout reads the same point.** This closes the open
+  item of 482.
+  - **483-record-compass-port**, **486-compass-name-cell**: these files fail
+    with the code before this change. **487-curved-port-points** fails with
+    the ports in the attribute form, before this change also.
+  - **The rule**: cgraph keeps the port of an arrow end as one string. `chkPort`
+    (utils.c:486) cuts it at the first `:` and gives the first part, the name,
+    to `record_port` or `poly_port` (shapes.c). They look for a cell with that
+    name. If no cell has it, they read the NAME as a compass point of the node.
+    Then they ignore the second part. The result is one struct, and `p` of this
+    struct goes to mincross (`VAL`), to `make_edge_pairs` and to the route.
+  - **Cause of the x fault**: the port had two functions for this rule.
+    `PortAnchor.gvPort` was for the route. `PortAnchor.canonical` was for the
+    order and the x coordinates, and it knew only the cells of a record. For
+    `r:w` it gave the point (0, 0). Thus the slack node of the arrow pulled `e`
+    below the center of `r`. In gv, `e` goes below the west side. `canonical`
+    now takes its point from `gvPort`, and the second copy of the rule
+    (`resolve`, `fromBox`, `htmlCellPort`) is gone.
+  - **Cause of the two results**: the parser makes `r:w` a compass point, but
+    `[tailport=w]` stays a name. `AttrResolver.chkPort` now gives the name for
+    the two forms. Thus a cell with the name `w` also wins for `r:w`, in a
+    record and in an HTML table.
+  - **Two more faults of the same rule**, on a node with no cell:
+    - `a:foo:w` is `a`, and `a:w:s` is `a:w`. The port used the second part.
+    - `a:_` is the center of the node, and the node clips the arrow
+      (`resolvePort`, shapes.c). The port did not clip it, so the arrow started
+      at the center.
+  - **`splines=curved`** (487): a back arrow goes in the group of its opposite
+    arrow if the ports are equal. C compares the points (`ports_eq`), but this
+    code compared the names. The points of `r:n` and `d:n` are different when
+    the two nodes have different heights. The order step had the correct
+    comparison.
+  - **Checks**: random graphs with one or two record nodes, against viz-js, in
+    dot_json, json0 and svg. Of the ports on a record, 70 of 100 have only a
+    compass point. The table gives the number of exact graphs, from 400 for
+    each set. No graph got worse.
+
+    | Set | Before | After |
+    |---|---|---|
+    | records | 73 | 399 |
+    | LR/RL/BT | 54 | 398 |
+    | arrows in a subgraph | 38 | 398 |
+    | clusters | 57 | 392 |
+    | clusters, LR/RL/BT | 65 | 395 |
+    | cells with the names of compass points | 55 | 400 |
+    | the same, LR/RL/BT | 55 | 399 |
+    | the same, with HTML tables | 115 | 400 |
+    | node shapes and sizes | 65 | 399 |
+    | separations and sizes | 59 | 399 |
+    | `samehead` and `sametail` | 57 | 399 |
+    | `concentrate=true` | 60 | 395 |
+    | `splines=ortho` | 63 | 400 |
+    | `splines=line` | 57 | 400 |
+    | `splines=polyline` | 57 | 390 |
+    | `splines=curved` | 46 | 369 |
+    | labels | 54 | 268 |
+
+    The last three sets have more differences. A control has boxes in the place
+    of the records, and the same number of compass ports. It gives almost the
+    same result: 390 with polyline, 361 with curved, and 284 with labels. Thus
+    most of these differences do not come from the records.
+  - The `dot_json`, `json0` and `svg` of the 482 other `.dot` files of the
+    repository did not change.
+  - **Open** (all are older than this change, and viz-js confirms each one):
+    - A corner port against the direction of the arrow gives another route:
+      `a:se -> b:se` with `b [shape=box]`, and with `splines=polyline`,
+      `a -> b:se`. A record cell and a box have the same difference.
+    - A long arrow that is almost vertical: the port makes its last part
+      straight, and gv does not. Example: `r [shape=box width=0.93 height=0.7];
+      subgraph s { r:w -> a; r -> b:sw } r -> c; a -> r; a -> b; a -> c;
+      r -> b [tailport=w]`, the arrow `a -> b`.
+    - With `splines=curved`, the two arrows of one chain, for example
+      `k -> r [headport=n]; r -> k [headport=n]`. gv gives the two curves to
+      one arrow and no `pos` to the other arrow. The port gives one curve to
+      each arrow.
+    - A self arrow with a port on the left or on the bottom. `selfLeft` and
+      `selfBottom` are not ported, and `selfRight` does not read the ports. The
+      loop goes to the right. gv reserves no space there, so the loop can touch
+      the next node. Before this change, `r:w -> r:w` on a record had that
+      space, but `r -> r [tailport=w headport=w]` did not.
+    - A second part that is not a compass point (`r:f0:foo`). gv keeps it in
+      json0 and in the title, and it uses the center of the cell. The port
+      removes it, and the route selects a side of the cell.
+  Corpus 417/425. graphvizJVM 1839/1839. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

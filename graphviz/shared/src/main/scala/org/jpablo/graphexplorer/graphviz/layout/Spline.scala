@@ -1428,13 +1428,14 @@ object Spline:
       val seen   = mutable.HashSet.empty[Int]
       // class2.c:256: an unlabelled back edge merges into the chain of the
       // first unlabelled opposite edge with equal ports (merge_chain).
+      // ports_eq compares the points of the ports, not their names.
+      val portsOf = PortAnchor.edgePorts(g, flatDedges)
       def backRep(d: Int): Option[Int] =
         val e = flatDedges(d)
         if rankOf(e.head) >= rankOf(e.tail) || hasLabel(e) then None
         else flatDedges.indices // agfstout(head): all have one head, so by AGSEQ
           .filter(k => flatDedges(k).tail == e.head && flatDedges(k).head == e.tail)
-          .find(k => !hasLabel(flatDedges(k)) && flatDedges(k).tailPort == e.tailPort &&
-            flatDedges(k).headPort == e.headPort)
+          .find(k => !hasLabel(flatDedges(k)) && portsOf(d).portsEq(portsOf(k)))
           .map(k => res.mergedInto(k))
       val regMembers: Map[Int, Vector[Int]] =
         flatDedges.indices.filterNot(d => isFlatE(flatDedges(d)))

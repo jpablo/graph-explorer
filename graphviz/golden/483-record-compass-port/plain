@@ -1,0 +1,23 @@
+graph 1 3.8611 3.7167
+node r 1.375 3.4597 1.0665 0.51389 "<f0> A|<f1> B|<f2> C" solid record black lightgrey
+node q 1.7778 1.3514 1.0376 0.70278 "{<f0> long name|{<f1> B|<f2> C}}" solid Mrecord black lightgrey
+node e 0.375 2.4528 0.75 0.5 e solid ellipse black lightgrey
+node a 2.4861 2.4528 0.75 0.5 a solid ellipse black lightgrey
+node b 1.375 2.4528 0.75 0.5 b solid ellipse black lightgrey
+node c 1.2083 0.25 0.75 0.5 c solid ellipse black lightgrey
+node d 3.2083 0.25 0.75 0.5 d solid ellipse black lightgrey
+node h 2.2083 0.25 0.75 0.5 h solid ellipse black lightgrey
+node g 2.7361 3.4597 0.75 0.5 g solid ellipse black lightgrey
+node j 3.4861 2.4528 0.75 0.5 j solid ellipse black lightgrey
+edge r e 4 0.82787 3.4597 0.55226 3.4597 0.44364 3.1391 0.40123 2.8623 solid black
+edge r a 4 1.9082 3.2028 2.0276 3.0834 2.1453 2.9397 2.243 2.811 solid black
+edge r b 4 1.3804 3.2028 1.3804 3.0925 1.3798 2.9728 1.3789 2.8627 solid black
+edge q c 4 1.5945 1.0013 1.5325 0.88301 1.4632 0.75063 1.4006 0.63104 solid black
+edge q d 4 2.2383 1.0013 2.4342 0.85242 2.6593 0.68124 2.8434 0.5413 solid black
+edge q h 4 1.9164 1.0013 1.9622 0.88561 2.0133 0.75644 2.0598 0.63895 solid black
+edge a q 4 2.4861 2.2028 2.4861 2.0245 2.474 1.9269 2.3971 1.8184 solid black
+edge a d 4 2.5648 2.202 2.689 1.8277 2.932 1.0962 3.0812 0.64667 solid black
+edge a h 7 2.4911 2.1978 2.4933 1.9106 2.4848 1.4171 2.4167 1 2.398 0.88551 2.3678 0.76346 2.3361 0.65233 solid black
+edge b q 4 1.2595 2.2136 1.1391 1.9597 0.98288 1.563 1.0985 1.4122 solid black
+edge g j 4 3.1285 3.4597 3.2982 3.4597 3.0621 2.8815 3.0353 2.6014 solid black
+stop
