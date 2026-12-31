@@ -269,11 +269,32 @@ final case class Notation(
     graph.modifyElements.using: e =>
       val nodeDefaults = StyleSubAttributes.fromExpandedAttributes(e.defaultNodeAttributes)
       e.copy(
-        nodes = e.nodes.transform((id, n) => n.modifyAttrs.using(a => Notation.merge(lookOf(id, a, derived), a, nodeDefaults))),
-        arrows = e.arrows.transform((id, r) => r.modifyAttrs.using(a => Notation.sourceOverLook(lookOf(id, a, derived), a))),
-        groups = e.groups.transform((id, g) => g.modifyAttrs.using(a => Notation.mergeGroup(lookOf(id, a, derived), a))),
+        nodes = e.nodes.transform((id, n) => n.modifyAttrs.using(drawnOf(id, _, derived, nodeDefaults))),
+        arrows = e.arrows.transform((id, r) => r.modifyAttrs.using(drawnOf(id, _, derived, nodeDefaults))),
+        groups = e.groups.transform((id, g) => g.modifyAttrs.using(drawnOf(id, _, derived, nodeDefaults))),
         graphAttributes = graphLook.attributes ++ e.graphAttributes
       )
+
+  /** The drawn attributes of the element `id` with the source attributes `source`: the source over the look of the
+    * element. This is the only definition of what the canvas draws for one element. [[applyTo]] and the panels
+    * ([[Notation.lookValues]]) use it.
+    *
+    * @param derived
+    *   the result of [[GraphRules.derived]] for the full graph
+    * @param nodeDefaults
+    *   the style parts of the graph defaults for the nodes (see [[Notation.merge]])
+    */
+  private[notation] def drawnOf(
+      id:           ElementId,
+      source:       Attributes,
+      derived:      Map[ElementId, Attributes],
+      nodeDefaults: StyleSubAttributes
+  ): Attributes =
+    val look = lookOf(id, source, derived)
+    id match
+      case _: NodeId  => Notation.merge(look, source, nodeDefaults)
+      case _: ArrowId => Notation.sourceOverLook(look, source)
+      case _: GroupId => Notation.mergeGroup(look, source)
 
   /** The look of the element `id` with the source attributes `source`. `derived` comes from
     * [[GraphRules.derived]] of the full graph.
@@ -413,25 +434,48 @@ object Notation:
       if parts == StyleSubAttributes.missing then attrs
       else StyleSubAttributes.expandStyle(attrs -- StyleSubAttributes.subAttributeIds, style.toString)
 
-  /** The look that the notation of `graph` gives to the elements `ids`, as the panels read the values of a selection.
-    * An attribute that two elements give different values is `Multiple`. An attribute that the look of one element
-    * gives, and the look of an other element does not give, is also `Multiple`. The look comes from the source
-    * attributes of each element (its kind and its modifiers) and from its place in the full graph `graph`. It does not
-    * hold the source values. The look also gives `style`, the style text of its parts, for a row that reads `style` (the
-    * Style row of an arrow).
+  /** The values that the notation of `graph` gives to the elements `ids`, as the panels read the values of a selection.
+    * An attribute that two elements give different values is `Multiple`. An attribute that the notation gives to one
+    * element, and does not give to an other element, is also `Multiple`. The values come from the source attributes of
+    * each element and from its place in the full graph `graph`. They do not hold the source values. See
+    * [[drawnLookOf]] for the values of one element.
     */
   def lookValues(graph: ViewerGraph, ids: ElementIds): LookValues =
     of(graph).fold(LookValues.none): n =>
-      val derived = n.graphRules.derived(graph)
-      val looks   = ids.ids.toSeq.map(id => withStyleText(n.lookOf(id, graph.getAttributesById(id), derived)))
+      val derived      = n.graphRules.derived(graph)
+      val nodeDefaults = StyleSubAttributes.fromExpandedAttributes(graph.elements.defaultNodeAttributes)
+      val looks        = ids.ids.toSeq.map(id => drawnLookOf(n, id, graph.getAttributesById(id), derived, nodeDefaults))
       LookValues(n.title, combine(looks))
 
   /** The graph attributes that the notation of `graph` gives, for the Diagram panel. */
   def graphLookValues(graph: ViewerGraph): LookValues =
     of(graph).fold(LookValues.none)(n => LookValues(n.title, combine(Seq(n.graphLook.attributes))))
 
-  private def withStyleText(look: Attributes): Attributes =
-    StyleSubAttributes.fromExpandedAttributes(look).toStyleStrings.fold(look)(s => look + (Style.attrId -> AttrValue(s)))
+  /** The attributes of the look of the element `id` that the canvas draws, for the rows of the panels. The parameters are
+    * those of [[Notation.drawnOf]].
+    *
+    * The look gives an attribute here only when the drawing has the same value while the source has no value for it.
+    * Thus a style in the source removes the style parts of the look, and a node with no fill gets no fill color:
+    *   - With no source value, the result is the drawn value.
+    *   - With a source value, the result is the value that the canvas draws after a reset of the row.
+    *
+    * The result also has `style`, the style text of the whole look, for the Style row of an arrow. A reset of that row
+    * removes each part of the style from the source, thus the arrow gets the whole style of the look again.
+    */
+  private def drawnLookOf(
+      notation:     Notation,
+      id:           ElementId,
+      source:       Attributes,
+      derived:      Map[ElementId, Attributes],
+      nodeDefaults: StyleSubAttributes
+  ): Attributes =
+    val look  = notation.lookOf(id, source, derived)
+    val drawn = notation.drawnOf(id, source, derived, nodeDefaults)
+    // Most elements have no source value for an attribute of the look. Then `drawn` is the answer for each attribute.
+    def drawnWithout(key: AttributeId): Attributes =
+      if source.contains(key) then notation.drawnOf(id, source - key, derived, nodeDefaults) else drawn
+    val values = look.filter((key, value) => drawnWithout(key).contains(key, value))
+    StyleSubAttributes.fromExpandedAttributes(look).toStyleStrings.fold(values)(s => values + (Style.attrId -> AttrValue(s)))
 
   /** The value of each attribute of `looks`: `Single` when each look gives the attribute the same value, else
     * `Multiple`.

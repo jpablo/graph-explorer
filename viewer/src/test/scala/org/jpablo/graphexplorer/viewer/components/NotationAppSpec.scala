@@ -4,8 +4,12 @@ import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.render
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Rankdir, Shape}
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.InputAttribute
+import org.jpablo.graphexplorer.viewer.components.attributes.views.KindRows
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{CornerStyle, FillColor, Label, Rankdir, Shape}
 import org.jpablo.graphexplorer.viewer.models.{AttributeId, ElementId, ElementIds, NodeId}
+import org.jpablo.graphexplorer.viewer.settings.Kind
 import org.jpablo.graphexplorer.viewer.state.{ThumbnailRenderer, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
 import org.scalajs.dom
@@ -53,6 +57,22 @@ class NotationAppSpec extends FunSuite with TestHelpers with LoggedChecks:
     withState("notation-app-contexts"): (state, owner) =>
       val contexts = state.elementContexts(ElementIds(Set(NodeId("O")))).observe(using owner).now()
       check(contexts.headOption.flatMap(_.shape).contains(Shape.ellipse), s"the context of an object: $contexts")
+      Future.unit
+
+  test("the rows of a node with its own style show the drawing, and not the look of its kind"):
+    val source = """digraph G { notation="type-hierarchy"; O [kind="trait", style="dashed"]; T [kind="trait"] }"""
+    withState("notation-app-own-style", source): (state, owner) =>
+      def shown(node: String, attrId: AttributeId): (String, Option[String]) =
+        val row = AttributeRow
+          .inline(KindRows.of(state, Kind.Node, ElementIds(Set(NodeId(node)))))
+          .collectFirst { case r: InputAttribute if r.attrId.value == attrId.value => r }
+          .getOrElse(throw AssertionError(s"[$checkPrefix] no row ${attrId.value}"))
+        (row.combineDefaultString.observe(using owner).now(), row.notationNote.observe(using owner).now())
+      val note = Some("From the Type hierarchy notation.")
+      same(shown("T", FillColor.attrId), ("#56B4E9", note), "the Fill row of a trait")
+      same(shown("T", CornerStyle.attrId), ("rounded", note), "the Corner row of a trait")
+      same(shown("O", FillColor.attrId), (FillColor.default.toString, None), "the Fill row of a trait with its own style")
+      same(shown("O", CornerStyle.attrId), (CornerStyle.default.toString, None), "the Corner row of a trait with its own style")
       Future.unit
 
   test("the DOT export has the looks of the notation"):

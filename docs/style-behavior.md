@@ -92,6 +92,8 @@ Internal attribute names used in code:
 - A node with a `kind` keeps its `fillcolor` at the load, because the look can fill the node (ADR 0006). Thus the node can have an unused `fillcolor`. An example is `a [kind=trait, style=dashed, fillcolor=red]`.
 - The fill comes from the own style of the node, or else from its look. The graph defaults give the fill when neither one gives it. With no known notation, a `kind` gives no look.
 - The Fill row of the panel shows no color when the drawing does not fill the node. A `fillcolor=none` in the source shows as `none`.
+- A row with no source value shows a value of the look only when the drawing has that value. Thus `a [kind=trait, style=dashed]` shows no fill color and no rounded corners of a trait.
+- A row with a source value keeps the value that the drawing has after a reset of the row. The reset dot reads it.
 - A write to a node with a `kind`:
   - A new `fillcolor` fills the node. The node gets `FillStyle=true` only when the drawing does not fill it with its attributes after the write. When the look fills the node, the text gets only the `fillcolor`.
   - A choice of the unused color in the Fill row, or a direct write of the same color, also fills the node.
@@ -243,6 +245,7 @@ Order within `style` is deterministic from our combiner (`filled`, `bold`, `corn
 **References in Code**
 - The fill of a group: `ViewerGraphElements.isFilled`, `ViewerGraphElements.ownFillColor`, `AttributesOps.normalizeGroupFill`.
 - The fill of a node with a `kind`: `ViewerGraphElements.isFilledWith`, `Notation.fills`, and the same `ownFillColor` and `normalizeGroupFill`.
+- The values of a look in the rows of a panel: `Notation.lookValues`. It uses `Notation.drawnOf`, which also gives the drawing.
 - A new raw `style`: `AttributesOps.styleWrite` (the decision), `AttributesOps.withLoadedStyle` (a node or an arrow), `AttributesOps.withLoadedGroupStyle` (a group).
 - The value of the Style row of an arrow: `StyleSubAttributes.styleText`.
 - Expand/import: `VizViewerGraphElements.expandStyleAttributes`, `StyleSubAttributes.fromStyleString`, `StyleSubAttributes.removeIncorrectCombos`.
