@@ -32,3 +32,7 @@ object MermaidStyleDeclarations:
           val value = fragment.substring(separatorIdx + 1).trim
           acc + (key -> value)
     }
+
+  /** The text of `declarations`, in their order. [[parse]] gives the same declarations back. */
+  def print(declarations: VectorMap[String, String]): String =
+    declarations.map((key, value) => s"$key:$value").mkString(",")

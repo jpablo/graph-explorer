@@ -454,3 +454,48 @@ class AttributesOpsSpec extends FunSuite:
     assertEquals(result.statuses(FontName.attrId), AttrStatus.Single(AttrValue("Verdana")))
     assertEquals(result.statuses(FontSize.attrId), AttrStatus.Single(AttrValue("14")))
   }
+
+  // The rows that read the CSS of a Mermaid text. For the laws of the writes, see `MermaidRowResetSpec` (gx-core).
+
+  private def dashText = AttrValue(" Stroke : #333 , stroke-dasharray:5 5")
+
+  /** A Mermaid graph with the class `x`, a default class, the node `a` with the attributes `attrs`, and a group. */
+  private def mermaidGraph(attrs: (AttributeId, AttrValue)*): ViewerGraph =
+    ViewerGraph(
+      ViewerGraphElements(
+        nodes = VectorMap(a -> nodeWithDefaults(a, Attributes(attrs.toMap))),
+        groups = Map(groupId -> group(groupId, Attributes(Map(Style.attrId -> dashText)))),
+        graphAttributes = Attributes(
+          Map(
+            AttributeId("mermaid_classDef_default") -> AttrValue("fill:#0f0"),
+            AttributeId("mermaid_classDef_x")       -> AttrValue("fill:#f00,stroke-width:3px")
+          )
+        )
+      )
+    )
+
+  test("a copy of a Mermaid node keeps its own color, also when the default class has the same color"):
+    val graph = mermaidGraph(
+      AttributeId("mermaid_class") -> AttrValue("x"),
+      FillColor.attrId             -> AttrValue("#0f0"),
+      FillStyle.attrId             -> trueAttr
+    )
+    val (copied, _) = graph.duplicateSelection(ElementIds.from(a).classify)
+    assertEquals(copied.nodes.size, 2)
+    copied.nodes.values.foreach(node => assertEquals(node.attributes.get(FillColor), Some(AttrValue("#0f0")), s"node ${node.id}"))
+
+  test("the dash of a Mermaid group stays, because the printer does not write the border style of a group"):
+    for update <- List(AttributeUpdates.of(BorderStyle -> BorderStyle.solid), AttributeUpdates.remove(Set(BorderStyle.attrId))) do
+      val after = mermaidGraph().updateAttributes(ElementIds.from(groupId), update)
+      assertEquals(after.getAttributesById(groupId).get(Style), Some(dashText))
+
+  test("a write of a row with no declaration does not change the CSS text of a Mermaid element"):
+    val after = mermaidGraph(Style.attrId -> dashText).updateAttributes(ElementIds.from(a), AttributeUpdates.of(FontColor -> "red"))
+    assertEquals(after.getAttributesById(a).get(Style), Some(dashText))
+
+  test("classOnlyRows gives the rows whose value no element has in its style line or as its own value"):
+    val both = mermaidGraph(AttributeId("mermaid_class") -> AttrValue("x"), Style.attrId -> AttrValue("fill:#f9f"))
+      .updateAttributes(ElementIds.from(b), AttributeUpdates.of(PenWidth -> 3.0))
+    assertEquals(both.classOnlyRows(ElementIds.from(a)), Set(PenWidth.attrId))
+    assertEquals(both.classOnlyRows(ElementIds.from(b)), Set(FillColor.attrId))
+    assertEquals(both.classOnlyRows(ElementIds.from(a, b)), Set.empty[AttributeId])

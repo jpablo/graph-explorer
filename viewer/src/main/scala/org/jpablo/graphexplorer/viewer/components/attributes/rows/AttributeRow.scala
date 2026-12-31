@@ -55,7 +55,10 @@ object AttributeRow:
       notationNote: Signal[Option[String]] = Signal.fromValue(None),
       // The value that the notation of the diagram gives to the selection (ADR 0006): `Single`, `Multiple` when the
       // elements of the selection get different values, or `Missing` when the notation gives no value.
-      notationValue: Signal[AttrValueWithStatus] = Signal.fromValue(AttrStatus.Missing)
+      notationValue: Signal[AttrValueWithStatus] = Signal.fromValue(AttrStatus.Missing),
+      // False when a reset of the row changes nothing: the value of the selection comes only from a Mermaid class or from
+      // `linkStyle default`. The row then shows the value with no reset button.
+      resettable: Signal[Boolean] = Signal.fromValue(true)
   ) extends AttributeRow:
     override def concealed: Signal[Boolean] =
       hidden.combineWithFn(effect)((h, e) => h || !e.effect.applies).distinct
@@ -138,10 +141,14 @@ object AttributeRow:
       * With no notation, a source value counts as a change when it differs from the default. Under a notation (ADR
       * 0006), the default is the value of the notation, and a source value equal to it still replaces the look. Thus,
       * when the notation gives a value, each source value counts as a change.
+      *
+      * A value that comes only from a Mermaid class or from `linkStyle default` is not a change of the selection, and the
+      * row cannot reset it (see `resettable`).
       */
     def isChanged: Signal[Boolean] =
-      row.inputVar.signal.combineWithFn(row.default, row.notationValue): (attr, d, notation) =>
+      row.inputVar.signal.combineWithFn(row.default, row.notationValue, row.resettable): (attr, d, notation, resettable) =>
         attr match
+          case _ if !resettable                                       => false
           case AttrStatus.Single(_) if notation != AttrStatus.Missing => true
           case _                                                      => attr.exists(_.toString != d)
 

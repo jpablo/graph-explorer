@@ -1078,6 +1078,14 @@ case class ViewerState(
     val targets = editTargets(elementIds)
     fullGraph.map(Notation.lookValues(_, targets)).distinct
 
+  /** The rows of the elements `elementIds` whose value comes only from a Mermaid class or from `linkStyle default`
+    * (`ViewerGraph.classOnlyRows`). The panels show such a row with no reset button. They read the same elements as
+    * [[elementAttributesUpdates]].
+    */
+  def classOnlyRows(elementIds: ElementIds): Signal[Set[AttributeId]] =
+    val targets = editTargets(elementIds)
+    fullGraph.map(_.classOnlyRows(targets)).distinct
+
   /** The graph attributes that the notation of the diagram gives, for the Diagram panel. */
   lazy val diagramNotationLook: Signal[LookValues] =
     fullGraph.map(Notation.graphLookValues).distinct

@@ -20,12 +20,15 @@ import org.jpablo.graphexplorer.viewer.widgets.InputType
   * @param kind     the kind of the elements
   * @param look     the values that the notation of the diagram gives to the selection (ADR 0006). A row with no source
   *   value shows the value of the notation, with a note. The row writes only to the source.
+  * @param classOnly the rows whose value comes only from a Mermaid class or from `linkStyle default`. These rows have no
+  *   reset button, because a row cannot remove such a value.
   */
 class RowBuilder(
-    updates:  Var[AttributeUpdates],
-    contexts: Signal[Seq[Context]],
-    kind:     Kind,
-    look:     Signal[LookValues] = Signal.fromValue(LookValues.none)
+    updates:   Var[AttributeUpdates],
+    contexts:  Signal[Seq[Context]],
+    kind:      Kind,
+    look:      Signal[LookValues] = Signal.fromValue(LookValues.none),
+    classOnly: Signal[Set[AttributeId]] = Signal.fromValue(Set.empty)
 ):
   private type BuildRowsInput = DotAttribute[?]
     | AttributeRow
@@ -93,7 +96,8 @@ class RowBuilder(
     ).copy(
       effect = effectOf(attr),
       notationNote = RowBuilder.notationNote(inputVar.signal, attr.attrId, look),
-      notationValue = look.map(_.values.statuses.getOrElse(attr.attrId, Missing)).distinct
+      notationValue = look.map(_.values.statuses.getOrElse(attr.attrId, Missing)).distinct,
+      resettable = classOnly.map(!_.contains(attr.attrId)).distinct
     )
 
 object RowBuilder:

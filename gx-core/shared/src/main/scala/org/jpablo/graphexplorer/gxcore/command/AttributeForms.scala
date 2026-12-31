@@ -16,19 +16,20 @@ object AttributeForms:
 
   /** The commands of a write of the selection toolbar: `next` is the new map of the rows of `targets`.
     *
-    * The map of the toolbar also has the values that a Mermaid class or style gives to an element
-    * (`AttributesOps.getAttributesUpdatesById`). A write of the map gives these values to the element as its own
-    * values. Thus the change is the difference from the own values of each target ([[ViewerGraph.ownRowValues]]),
-    * not from the map that the rows read. This keeps the behavior of the toolbar.
+    * The map of the toolbar also has the values that the CSS of a Mermaid text gives to an element
+    * (`AttributesOps.getAttributesUpdatesById`). Thus the change is the difference from the values that the rows of each
+    * target read ([[ViewerGraph.rowValues]]). A value that the rows only carry over is not a change, so the element does
+    * not get it as its own value. The reset of a value of the style line is a change: the write removes the declaration
+    * (`AttributesOps.updateAttributes`).
     *
     * A `Multiple` value keeps the value of each element, so it is not a change. The shape and the kept Mermaid name
     * of the shape go together: a new shape with no kept name removes the kept name (`MermaidShapes.forWrite`).
     */
   def elements(graph: ViewerGraph, targets: Set[ElementId], next: AttributeUpdates): Vector[SourceCommand] =
-    val own = targets.toVector.map(graph.ownRowValues)
+    val before = graph.rowValues(ElementIds(targets))
     def changes(key: AttributeId, status: AttrValueWithStatus): Boolean = status match
-      case AttrStatus.Single(v) => own.exists(a => !a.get(key).contains(v))
-      case AttrStatus.Missing   => own.exists(_.values.contains(key))
+      case AttrStatus.Single(v) => before.exists(a => !a.get(key).contains(v))
+      case AttrStatus.Missing   => before.exists(_.values.contains(key))
       case AttrStatus.Multiple  => false
     val changed = next.statuses.collect { case (key, status) if changes(key, status) => key }.toSet
     val keys =
