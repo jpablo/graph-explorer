@@ -3,7 +3,8 @@ package org.jpablo.graphexplorer.viewer.components.rightPanel
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.render
 import munit.FunSuite
-import org.jpablo.graphexplorer.viewer.models.{ElementIds, GroupId, NodeId}
+import org.jpablo.graphexplorer.viewer.backends.graphviz.DotExtractor
+import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewTarget, ViewerState}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
 import org.scalajs.dom
@@ -58,6 +59,19 @@ class SourceTreeSpec extends FunSuite with TestHelpers:
     assert(document.replace(node, node.field.get, "other; extra").isLeft)
     assert(document.replace(arrow, arrow.field.get, "a").isLeft)
     assert(document.replace(group, group.field.get, "other").isLeft)
+
+  test("strict: an arrow selects each statement that writes it, and each statement selects the arrow"):
+    val text = "strict digraph { a -> b; b -> c; a -> b [color=red]; a -> b -> c }"
+    TestHelpers.sharedGraphviz.map: graphviz =>
+      val model    = DotExtractor(graphviz).parseNow(text).fold(throw _, identity)
+      val document = DotSourceTree.parse(text).fold(fail(_), identity)
+      val rows     = document.rows
+      def arrow(source: String) = model.arrows.values.find(_.source == NodeId(source)).fold(fail(s"no arrow $source"))(_.id)
+      assertEquals(model.arrows.size, 2)
+      assertEquals(document.matches(Set(arrow("a")), model), Set(rows(0), rows(2), rows(3)).map(_.key))
+      assertEquals(document.matches(Set(arrow("b")), model), Set(rows(1), rows(3)).map(_.key))
+      assertEquals(document.elements(rows(2), model), Set[ElementId](arrow("a")))
+      assertEquals(document.elements(rows(3), model), Set[ElementId](arrow("a"), arrow("b")))
 
   test("the Source tab starts in Tree, synchronizes selection in both directions, and saves an undoable edit"):
     val owner = ManualOwner()

@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.gxcore.fs.LineEnding
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, Name, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, HeadPort, Name, Style, TailPort}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, viewerGraphElementsToText}
 import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, Attributes, GroupId, NodeId}
 
@@ -91,6 +91,9 @@ final case class Planned(patch: TextPatch, text: String) derives CanEqual
   *        because the reader drops a `fillcolor` that the style of the node does not use.
   *      - An arrow: its edge statement. A statement with more than two ends splits when the edit names only some of
   *        its arrows (`a -> b -> c` becomes `a -> b; b -> c`). A statement with a subgraph end has no patch then.
+  *        In a strict graph, more than one statement can write an arrow, and the last write wins. A value then changes
+  *        in the last statement that sets it, or else in the last statement of the arrow. A remove changes each
+  *        statement that sets the value.
   *      - A group or the diagram: the last statement in its bodies that sets the value. The inner groups that get
   *        the value from this scope get the change too, as in Graphviz (decision M.15). A new value goes at the top
   *        of the scope when the scope has inner groups, because the model puts a value with no place there
@@ -383,15 +386,29 @@ object DotPatches:
         refuse(Fallback.Unmapped(s"the edge of the arrow $id has other ends in the text"))
       ix
 
+    /** The statements of an arrow that take a change. Only an arrow of a strict graph has more than one statement. */
+    private def stmtsFor(edge: DotIndex.Edge, change: Change): Vector[Cst.Stmt.Edge] =
+      val stmts   = edge.stmts
+      val setters = stmts.filter(s => lastAttr(s.lists, change.key).isDefined)
+      // The arrow end of a later statement (`a:s -> b`) also writes the port, thus only the last statement is safe.
+      val isPort = change.key == TailPort.attrId.value || change.key == HeadPort.attrId.value
+      if stmts.sizeIs == 1 then stmts
+      else
+        change.value match
+          case Some(_) if isPort => stmts.takeRight(1)
+          case Some(_)           => setters.lastOption.orElse(stmts.lastOption).toVector
+          case None              => setters
+
     private def planArrows(changes: Vector[(ArrowId, Change)]): Unit =
-      val byEdge: Map[Int, Vector[Change]] = changes.groupMap((id, _) => edgeOf(id))(_._2)
-      val stmts = byEdge.keys.toVector.sorted.map(index.edges(_).stmt).distinctBy(_.span.start)
-      stmts.foreach: stmt =>
+      val byEdge = changes.map((id, c) => edgeOf(id) -> c).sortBy(_._1)
+      byEdge.foreach: (ix, c) =>
+        if c.value.isEmpty && index.edges(ix).defaults.contains(c.key) then
+          refuse(Fallback.InheritedValue(s"an arrow gets ${c.key} from an edge default"))
+      val byStmt = byEdge.flatMap((ix, c) => stmtsFor(index.edges(ix), c).map(stmt => (stmt, ix, c)))
+      byStmt.map(_._1).distinctBy(_.span.start).foreach: stmt =>
         val all     = index.edgesOf(stmt)
-        val perEdge = all.map(ix => byEdge.getOrElse(ix, Vector.empty))
-        perEdge.flatten.filter(_.value.isEmpty).foreach: c =>
-          if all.exists(ix => byEdge.get(ix).exists(_.contains(c)) && index.edges(ix).defaults.contains(c.key)) then
-            refuse(Fallback.InheritedValue(s"an arrow gets ${c.key} from an edge default"))
+        val ofEdge  = byStmt.collect { case (s, ix, c) if s eq stmt => ix -> c }.groupMap(_._1)(_._2)
+        val perEdge = all.map(ix => ofEdge.getOrElse(ix, Vector.empty))
         if perEdge.map(_.map(c => (c.key, c.value)).toSet).distinct.sizeIs == 1 then
           perEdge.head.foreach: c =>
             c.value match
@@ -401,9 +418,11 @@ object DotPatches:
                   case None    => add(stmt, c.key, v)
               case None => allAttrs(stmt.lists, c.key).foreach(remove(stmt, _))
         else if stmt.ends.forall { case Cst.End.Nodes(ns, _) => ns.sizeIs == 1; case _ => false } then
-          splits(stmt.span.start) = (stmt, all.map(ix => index.edges(ix).pair -> byEdge.getOrElse(ix, Vector.empty)).toMap)
+          val pairs = all.zip(perEdge).flatMap: (ix, cs) =>
+            index.edges(ix).writes.filter(_.stmt eq stmt).map(_.pair -> cs)
+          splits(stmt.span.start) = (stmt, pairs.toMap)
         else
-          refuse(Fallback.SharedStatement("an edge statement with a subgraph end makes more arrows than the edit names"))
+          refuse(Fallback.SharedStatement("an edge statement with a subgraph end writes more arrows than the edit names"))
 
     private def scopeOf(id: GroupId): DotIndex.Scope =
       val group = before.elements.groups.getOrElse(id, refuse(Fallback.Unmapped(s"no group $id")))

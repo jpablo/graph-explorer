@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.gxcore.patch
 
 import org.jpablo.graphexplorer.graphviz.dotlang.{AttrTarget, Cst}
+import org.jpablo.graphexplorer.graphviz.model.StrictEdges
 
 import scala.collection.mutable
 
@@ -8,8 +9,9 @@ import scala.collection.mutable
   *
   * The index reads the [[Cst]] with the rules of the resolver of the port (`AttrResolver`): a default statement
   * applies to the elements that come after it in its scope, a node gets the node defaults of its first mention, a
-  * named subgraph can have more than one body, and a subgraph gets the graph values of its parent when it starts. The
-  * index also gives each edge the `_gvid` of the JSON output (`Output.doc`), because the id of an arrow holds it.
+  * named subgraph can have more than one body, and a subgraph gets the graph values of its parent when it starts. In a
+  * strict graph, the statements with the same two ends write one edge ([[StrictEdges]]). The index also gives each edge
+  * the `_gvid` of the JSON output (`Output.doc`), because the id of an arrow holds it.
   *
   * The planner checks the index against the model: an arrow must have the ends of its edge, and a group must have the
   * name of its subgraph. When they do not agree, the planner gives no patch.
@@ -31,9 +33,11 @@ final class DotIndex private (
     /** Each subgraph, in preorder. The position is the `_gvid` of the subgraph. */
     val subgraphs:    Vector[DotIndex.Scope]
 ):
-  /** The edges that one edge statement makes. */
+  /** The edges that one edge statement writes: the edges that it makes, and in a strict graph also the edges that it
+    * finds.
+    */
   def edgesOf(stmt: Cst.Stmt.Edge): Vector[Int] =
-    edges.indices.filter(i => edges(i).stmt eq stmt).toVector
+    edges.indices.filter(i => edges(i).writes.exists(_.stmt eq stmt)).toVector
 
 object DotIndex:
 
@@ -42,10 +46,22 @@ object DotIndex:
     */
   final case class Mention(stmt: Cst.Stmt.Node, shared: Boolean)
 
-  /** One edge. `pair` is the position of the pair of ends in the statement: 0 for the first `->`. `defaults` are the
-    * edge defaults of the scope of the statement.
+  /** One pair of ends of an edge statement. `pair` is its position in the statement: 0 for the first `->`. */
+  final case class Write(stmt: Cst.Stmt.Edge, pair: Int)
+
+  /** One edge.
+    *
+    * @param first    the pair of ends that makes the edge.
+    * @param later    the later pairs that write the same edge, in the order of the text. Only an edge of a strict graph
+    *                 has them. The last write of a value wins.
+    * @param defaults the edge defaults of the scope of `first`. A later pair gives no defaults to the edge.
     */
-  final case class Edge(tail: String, head: String, stmt: Cst.Stmt.Edge, pair: Int, defaults: Map[String, String])
+  final case class Edge(tail: String, head: String, first: Write, later: Vector[Write], defaults: Map[String, String]):
+    /** Each pair of ends that writes the edge, in the order of the text. */
+    def writes: Vector[Write] = first +: later
+
+    /** The statements that write the edge, in the order of the text. */
+    def stmts: Vector[Cst.Stmt.Edge] = writes.map(_.stmt).distinctBy(_.span.start)
 
   /** A graph value in the text: `key = value`, or one attribute of `graph [...]`. */
   final case class Setting(key: String, stmt: Cst.Stmt, attr: Option[Cst.Attr]):
@@ -94,7 +110,8 @@ object DotIndex:
     val mentions     = mutable.HashMap.empty[String, Vector[Mention]]
     val firstRef     = mutable.HashMap.empty[String, Cst.NodeRef]
     val nodeDefaults = mutable.HashMap.empty[String, Map[String, String]]
-    val edges        = mutable.ListBuffer.empty[Edge]
+    val edges        = mutable.ArrayBuffer.empty[Edge]
+    val strict       = StrictEdges(graph.strict, graph.directed)
     var anonCtr      = if graph.id.isEmpty then 1 else 0
 
     def see(ref: Cst.NodeRef): Unit = firstRef.getOrElseUpdate(ref.id.id.value, ref)
@@ -177,8 +194,13 @@ object DotIndex:
           ids.zip(ids.drop(1)).zipWithIndex.foreach:
             case ((tails, heads), pair) =>
               for t <- tails; h <- heads do
-                edges += Edge(t, h, stmt, pair, sc.edge)
-                anonCtr += 1
+                val write = Write(stmt, pair)
+                strict.find(t, h) match
+                  case Some(ix) => edges(ix) = edges(ix).copy(later = edges(ix).later :+ write)
+                  case None =>
+                    strict.add(t, h, edges.length)
+                    edges += Edge(t, h, write, Vector.empty, sc.edge)
+                    anonCtr += 1
 
         case Cst.Stmt.Sub(sg, _, _, _) =>
           subgraph(sg, sc, level)

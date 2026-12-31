@@ -1,0 +1,19 @@
+// In a strict undirected graph, `a -- b` and `b -- a` are the same edge. The
+// ports of the arrow ends change over. `tailport` and `headport` do not,
+// because they are the ports of the tail and the head of the edge.
+strict graph G {
+  a:s -- b
+  b:n -- a [tailport=w]
+  b -- c [color=red]
+  c -- b [color=blue, headport=e]
+  c:s -- d
+  d:n -- c:w
+  a -- d
+  { x }
+  d -- a [label=q]
+  d -- d
+  d -- d [color=red]
+  subgraph cluster_s { c -- b [style=dashed]; b -- e }
+  e -- b -- c -- e
+  { y -- e }
+}

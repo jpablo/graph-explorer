@@ -1,0 +1,223 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": true,
+  "bb": "0 0 371 223",
+  "_subgraph_cnt": 7,
+  "objects": [
+    {
+      "name": "%13",
+      "_gvid": 0,
+      "nodes": [
+        13
+      ]
+    },
+    {
+      "name": "s",
+      "_gvid": 1,
+      "nodes": [
+        7,8,14,15
+      ],
+      "edges": [
+        0,10
+      ]
+    },
+    {
+      "name": "cluster_t",
+      "_gvid": 2,
+      "subgraphs": [
+        3
+      ],
+      "nodes": [
+        10,11
+      ],
+      "edges": [
+        4
+      ]
+    },
+    {
+      "name": "u",
+      "_gvid": 3,
+      "nodes": [
+        10,11
+      ],
+      "edges": [
+        4
+      ]
+    },
+    {
+      "name": "%21",
+      "_gvid": 4,
+      "nodes": [
+        13,14
+      ]
+    },
+    {
+      "name": "%23",
+      "_gvid": 5,
+      "nodes": [
+        12,15
+      ]
+    },
+    {
+      "name": "%31",
+      "_gvid": 6,
+      "nodes": [
+        16
+      ]
+    },
+    {
+      "_gvid": 7,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "e",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "i",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 13,
+      "name": "f",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 14,
+      "name": "g",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 15,
+      "name": "h",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 16,
+      "name": "j",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 7,
+      "head": 8,
+      "arrowhead": "dot",
+      "color": "blue",
+      "label": "x",
+      "tailport": "n"
+    },
+    {
+      "_gvid": 2,
+      "tail": 8,
+      "head": 9,
+      "headport": "w",
+      "label": "",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 3,
+      "tail": 9,
+      "head": 8,
+      "label": "",
+      "style": "dashed"
+    },
+    {
+      "_gvid": 1,
+      "tail": 7,
+      "head": 10,
+      "label": "",
+      "penwidth": "2"
+    },
+    {
+      "_gvid": 4,
+      "tail": 10,
+      "head": 11,
+      "arrowtail": "dot",
+      "color": "green",
+      "dir": "both",
+      "headport": "n",
+      "label": ""
+    },
+    {
+      "_gvid": 5,
+      "tail": 12,
+      "head": 12,
+      "color": "red",
+      "label": "",
+      "penwidth": "2"
+    },
+    {
+      "_gvid": 10,
+      "tail": 14,
+      "head": 15,
+      "color": "orange",
+      "headport": "n",
+      "label": "",
+      "weight": "2"
+    },
+    {
+      "_gvid": 7,
+      "tail": 13,
+      "head": 14,
+      "color": "orange",
+      "headport": "n",
+      "label": ""
+    },
+    {
+      "_gvid": 11,
+      "tail": 15,
+      "head": 13,
+      "color": "orange",
+      "headport": "n",
+      "label": ""
+    },
+    {
+      "_gvid": 6,
+      "tail": 13,
+      "head": 12,
+      "color": "green",
+      "headport": "n",
+      "label": "",
+      "weight": "2"
+    },
+    {
+      "_gvid": 8,
+      "tail": 13,
+      "head": 15,
+      "color": "green",
+      "headport": "n",
+      "label": "",
+      "weight": "2"
+    },
+    {
+      "_gvid": 9,
+      "tail": 14,
+      "head": 12,
+      "color": "green",
+      "headport": "n",
+      "label": "",
+      "weight": "2"
+    }
+  ]
+}

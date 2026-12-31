@@ -91,7 +91,8 @@ final case class REdge(
   *                 Raw membership; the emitter applies the ownership
   *                 rule (rank-constraint eviction) and re-orders by global id.
   * @param edgeIdxs indices into [[RGraph.edges]] for edges declared *directly*
-  *                 in this subgraph.
+  *                 in this subgraph. In a strict graph, two subgraphs can
+  *                 declare the same edge.
   * @param children nested subgraphs, in declaration order.
   *
   * One [[RSubgraph]] holds all bodies of one cgraph subgraph. Sibling bodies
@@ -172,6 +173,26 @@ object AttrResolver:
       case ast.Port(Some(nm), None) if !nm.html && nm.value.contains(':') => chkPortSplit(nm.value)
       case _                                                              => p
 
+  /** Write the ports of the arrow ends and the attribute list of a statement on
+    * an edge. `tailport`/`headport` ATTRS are the same channel as `:port`
+    * syntax (the DOT parser stores syntax ports into these attrs;
+    * common_init_edge reads them back). The last write wins: `mkport` writes
+    * the syntax port, then `applyattrs` writes the attribute list. An empty
+    * value in that list is also a write, and it removes the port. An end with
+    * no write keeps the port that the edge has.
+    * A single token stays a NAME; poly/record resolution decides whether it is
+    * a compass (chkPort splits at the first ':'). */
+  private def write(e: REdge, tail: Option[ast.Port], head: Option[ast.Port], list: Attrs): REdge =
+    def port(key: String, syntax: Option[ast.Port], old: Option[ast.Port]): Option[ast.Port] =
+      list.get(key) match
+        case Some(v) => Option.when(v.nonEmpty)(chkPortSplit(v))
+        case None    => syntax.map(chkPort).orElse(old)
+    e.copy(
+      attrs    = e.attrs ++ list,
+      tailPort = port("tailport", tail, e.tailPort),
+      headPort = port("headport", head, e.headPort)
+    )
+
   private final case class Scope(node: Attrs, edge: Attrs, graph: Attrs)
 
   /** One subgraph (or the root) while the resolver reads the AST. It becomes
@@ -195,7 +216,7 @@ object AttrResolver:
     */
   private final class Builder(val id: String, var graph: Attrs, val seq: Int = 0):
     val nodeIds   = mutable.LinkedHashSet.empty[String] // first-mention order
-    val edgeIdxs  = mutable.ListBuffer.empty[Int]
+    val edgeIdxs  = mutable.LinkedHashSet.empty[Int]
     val children  = mutable.ListBuffer.empty[Builder]   // first-body order
     val named     = mutable.HashMap.empty[String, Builder] // named children, by name
     var localNode = Attrs.empty
@@ -204,11 +225,12 @@ object AttrResolver:
 
   def resolve(g: ast.Graph): RGraph =
     val nodes     = mutable.LinkedHashMap.empty[String, Attrs]
-    val edges     = mutable.ListBuffer.empty[REdge]
+    val edges     = mutable.ArrayBuffer.empty[REdge]
+    val strict    = StrictEdges(g.strict, g.directed)
     var rootAttrs = Attrs.empty
 
     // Anonymous cgraph object ids (id.c `idmap`): a *single* counter shared by
-    // the unnamed root graph, every edge (all DOT edges are keyless ⇒
+    // the unnamed root graph, every new edge (all DOT edges are keyless ⇒
     // anonymous), and every anonymous subgraph, ticked in parse/creation
     // order. The Nth anon object gets id `counter*2+1`; an anonymous subgraph
     // prints as `%<id>` (id.c `agnameof`). Named nodes/subgraphs use a string
@@ -227,6 +249,19 @@ object AttrResolver:
 
     def mergeNode(id: String, sc: Scope, explicit: Attrs): Unit =
       nodes(id) = (if nodes.contains(id) then nodes(id) else sc.node) ++ explicit
+
+    /** The edge of one pair of ends, as cgraph `agedge` gives it: the edge that
+      * a strict graph already has between the two nodes, or else a new one.
+      * Only a new edge gets the values of the `edge [...]` statements, also
+      * their ports, and takes an anonymous id. The result is its index. */
+    def edgeOf(t: String, h: String, sc: Scope): Int =
+      strict.find(t, h).getOrElse:
+        def port(key: String) = sc.edge.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
+        val ix = edges.length
+        edges += REdge(t, h, sc.edge, port("tailport"), port("headport"))
+        strict.add(t, h, ix)
+        anonCtr += 1
+        ix
 
     /** Open a subgraph body, as cgraph `agsubg(parent, name, TRUE)` does.
       *
@@ -348,23 +383,15 @@ object AttrResolver:
             for (t, tp) <- tails; (h, hp) <- heads do
               ensureNode(t, sc)
               ensureNode(h, sc)
-              level.edgeIdxs += edges.length // record index before append
-              // `tailport`/`headport` ATTRS are the same channel as `:port`
-              // syntax (the DOT parser stores syntax ports into these attrs;
-              // common_init_edge reads them back). The last write wins:
-              // `newedge` copies the `edge [...]` values, then `mkport` writes
-              // the syntax port, then `applyattrs` writes the attribute list
-              // of the statement. An empty value in that list is also a write,
-              // and it removes the port.
-              // A single token stays a NAME; poly/record resolution decides
-              // whether it is a compass (chkPort splits at the first ':').
-              val eAttrs = sc.edge ++ ea
-              def endPort(key: String, syntax: Option[ast.Port]): Option[ast.Port] =
-                def attrPort = eAttrs.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
-                if ea.get(key).isDefined then attrPort
-                else syntax.map(AttrResolver.chkPort).orElse(attrPort)
-              edges += REdge(t, h, eAttrs, endPort("tailport", tp), endPort("headport", hp))
-              anonCtr += 1                    // every edge is anonymous ⇒ tick
+              val ix = edgeOf(t, h, sc)
+              level.edgeIdxs += ix
+              // `newedge` (grammar.y): an undirected edge that a strict graph
+              // already has can have its ends in the other order. Then the
+              // ports of the arrow ends change over. The `tailport` and
+              // `headport` of the list do not.
+              val e        = edges(ix)
+              val opposite = e.tail != e.head && e.head == t
+              edges(ix) = if opposite then write(e, hp, tp, ea) else write(e, tp, hp, ea)
           }
 
         case ast.Stmt.SubStmt(sg) =>
