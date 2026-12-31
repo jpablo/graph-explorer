@@ -103,10 +103,11 @@ class PreviewColorsSpec extends FunSuite with TestHelpers with TimerHelpers with
         _ <- waitForPaper(page, selector, count, "#ffffff", "a light theme")
       yield ()
 
-  /** Add a DOT diagram and a Mermaid diagram, and give the number of diagrams in the library. The storage of the test
-    * page keeps the diagrams of an earlier test.
+  /** Make a library with one DOT diagram and one Mermaid diagram, and give the number of diagrams. The library starts
+    * empty: a preview draws only when it comes in the view, so the diagrams of earlier tests must not fill the page.
     */
   private def addDiagrams(): Int =
+    LibraryFixture.clear()
     Library.createDiagram("Orders", dot)
     Library.createDiagram("Login flow", mermaid)
     Library.indexNow().diagrams.size

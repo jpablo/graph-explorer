@@ -96,10 +96,19 @@ class CardTitleSpec extends FunSuite with TestHelpers with LoggedChecks:
           check(badges.isDefined, "the card has no .card-badges row")
           check(!title.get.contains(badges.get) && !badges.get.contains(title.get), "the badges and the title are in one element")
           val texts = badges.get.querySelectorAll(".badge").toSeq.map(_.textContent.trim)
-          check(texts == Seq("DOT", "digraph"), s"the badges are $texts, not DOT and digraph")
+          check(texts == Seq("DOT"), s"the badges are $texts, not DOT")
         finally
           root.unmount()
           box.remove()
+
+  // Almost each DOT diagram is a `digraph`, so the word on each card did not help. Requested as a small point of the
+  // library page in the UI revamp.
+  test("the kind of a diagram shows only when it tells something"):
+    def word(format: DiagramFormat, kind: Option[String]) = kindWord(DiagramCardInfo(format, "x", kind))
+    check(word(DiagramFormat.DOT, Some("digraph")).isEmpty, "digraph shows on the card")
+    check(word(DiagramFormat.DOT, Some("graph")).contains("undirected"), "a graph does not show as undirected")
+    check(word(DiagramFormat.Mermaid, Some("sequence")).contains("sequence"), "the kind of a Mermaid diagram does not show")
+    check(word(DiagramFormat.PlantUML, None).isEmpty, "a diagram with no kind shows a kind")
 
   // ------------------------------------------------------------ the card of an example
 

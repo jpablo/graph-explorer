@@ -15,7 +15,7 @@ import org.jpablo.graphexplorer.viewer.logging.Level
 import org.jpablo.graphexplorer.viewer.models.ClientSize
 import org.jpablo.graphexplorer.viewer.state.{DocumentSessionId, LeftPanelSection, RightPanelSection, Settings3D, ViewerSettings, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.Platform
-import org.jpablo.graphexplorer.viewer.widgets.{Button, primary, small, tiny}
+import org.jpablo.graphexplorer.viewer.widgets.{Button, EmptyState, primary, small, tiny}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -342,36 +342,21 @@ object AppRoutes:
       ).primary.tiny
     )
 
+  /** A page for an address that shows nothing. */
+  private def missingPage(icon: String, title: String, text: String, routerCmds: RouterCommands) =
+    div(
+      cls := "gx-missing-page",
+      EmptyState(icon, title, text)(
+        Button("Back to the library", onClick --> (_ => routerCmds.navigateHome.execute())).primary.small
+      )
+    )
+
   /** A `/documents/<id>` route whose session the page does not hold. */
   private def unknownDocumentSession(routerCmds: RouterCommands) =
-    div(
-      cls := "loose-document-placeholder",
-      h2("No such document session"),
-      p("This page shows a file the desktop opened. That session is not open now."),
-      Button(
-        "Back to the library",
-        onClick --> (_ => routerCmds.navigateHome.execute())
-      ).primary.small
-    )
+    missingPage("bi-file-earmark-x", "This file is not open", "Open it again from the library, or from its folder.", routerCmds)
 
   private def unknownBoard(routerCmds: RouterCommands) =
-    div(
-      cls := "unknown-example",
-      h2("No such board"),
-      p("This browser has no board with this address."),
-      Button(
-        "Back to the library",
-        onClick --> (_ => routerCmds.navigateHome.execute())
-      ).primary.small
-    )
+    missingPage("bi-easel", "This board does not exist", "It is not in this browser. Someone deleted it, or the address is wrong.", routerCmds)
 
   private def unknownExample(slug: String, routerCmds: RouterCommands) =
-    div(
-      cls := "unknown-example",
-      h2("No such example"),
-      p("There is no example named ", code(slug), " any more."),
-      Button(
-        "Back to the library",
-        onClick --> (_ => routerCmds.navigateHome.execute())
-      ).primary.small
-    )
+    missingPage("bi-collection", "This example does not exist", s"The app has no example with the name “$slug”.", routerCmds)

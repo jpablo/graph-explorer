@@ -594,7 +594,7 @@ Status: proposed on 2026-12-02, from the answers of the user to question 16. An 
 - A diagram with a notation is a specialized diagram. The schema of the notation names one home language: the language that holds the most of its meaning in its own syntax, so that the overlay stays small. When two languages are equal, the home language is the one that more tools can show.
 - A diagram with no notation is a general diagram. Its language is DOT, the most versatile language at level D (any attribute, clusters, HTML-like tables, ports, several layout engines). The app also supports DOT best today.
 - The home language is a default, not a requirement. A person or an agent can write any language that holds the data of the notation, and `gx` and the app keep that language.
-- "Create Diagram" makes a general DOT diagram, as before. Each notation gets its own entry, for example "Create new class diagram", which picks the notation, its default renderer and its home language (see "The entries to make a diagram" below).
+- "Create diagram" makes a general DOT diagram, as before. Each notation gets its own entry, for example "Create new class diagram", which picks the notation, its default renderer and its home language (see "The entries to make a diagram" below).
 - A diagram can change its notation. For example, the person adds class members to a general DOT diagram. The app then offers a change of the language to the home language of the new notation (question 12 (b), "Change the language" in M.16), but it does not force the change.
 
 The first proposal for the home languages:
@@ -612,7 +612,7 @@ PlantUML can replace Mermaid for a notation later. M.17 gives the engine (`@plan
 
 **The entries to make a diagram.** The person must be able to make a specialized diagram, not only a general one. Before this decision, the library had one button, "Create Diagram", and the palette had one command, "Create new diagram". Both made an empty DOT diagram (`minimalGraphText`).
 
-- "Create Diagram" is a button with a menu. The button makes a general DOT diagram, as before. The menu has one entry for each notation: class diagram, sequence diagram, ER diagram, state diagram.
+- "Create diagram" is a button with a menu. The button makes a general DOT diagram, as before. The menu has one entry for each notation: class diagram, sequence diagram, ER diagram, state diagram.
 - The ⌘K palette has one command for each entry, for example "Create new class diagram". `gx` gets the same choice.
 - Each entry makes a file in the home language of its notation, with a small starter text, for example two classes, one member and one relation. The starter text shows the notation, and it gives the person an element to select.
 - The name of a new diagram gives its kind, for example "Untitled class diagram".
@@ -880,6 +880,35 @@ Status: accepted on 2026-12-30, after a mockup in the app. It is step 2b of the 
 **The cost.** We keep the code for the place and the keys of a menu. The `popover` needs Safari 17, Chrome 114 or Firefox 125.
 
 **Not in this step.** The pickers of the inspector and the cards of the selection bar keep the behavior of daisyUI.
+
+### M.22 Decision: one card for each object of the library, and a next step on each empty screen
+
+Status: accepted on 2026-12-31, after a mockup in the app. It is step 3 of the UI revamp.
+
+**The problem.** A diagram had a card with a picture, and a board had only a line of text. Each card showed two dates and the word `digraph`, and each row showed a delete button. An empty library, a search with no result, a new diagram and an empty Elements list showed an empty area with no text. A person did not know if the app was empty, slow or broken.
+
+**The decision for the library page.**
+
+1. **The page has two sections, Diagrams and Boards,** each with a count. A board has the same card and the same row as a diagram. Its picture shows the drawings of its items at their places.
+2. **A card shows one date: the date of the sort.** "Creation date" shows "Created 2 days ago". "Last modified" and "Title" show "Modified 2 days ago". After one week, the text is a date. The tooltip has the full dates.
+3. **The kind of a diagram shows only when it tells something.** Almost each DOT diagram is a `digraph`, so this word does not show. A `graph` shows as "undirected".
+4. **The delete button shows when the pointer or the keyboard focus is on the card.** On a touch screen it always shows.
+5. **The search also finds boards.** A filter by kind leaves the boards out, because a board has no kind. A section with no result goes away.
+6. **The labels use sentence case,** for example "Create diagram".
+
+**The decision for the empty screens.**
+
+1. **An empty area says what it is, and gives the next step when there is one.** All of them use one widget, `EmptyState`.
+2. **The first start of the app is a state of its own:** no diagram and no board. The page shows "Make your first diagram" and four examples. The search, the filters and the sections do not show, because they have nothing to work on.
+3. **"Nothing found" names the search text and the filter in use,** and it has a button that removes each of them. It never shows for an empty library.
+4. **The hint on an empty canvas has three steps:** add a node, paste a diagram, and write the source. It shows the keys of the commands. When all the elements are hidden, the hint says so and shows them again.
+5. **The hint takes no pointer events, but its buttons do.** Thus a drop, a paste and a pan work under it. It does not show before the first parse ends, and it does not show for a source with an error.
+
+**The structure.** The type `LibraryContent` has the content of the Library tab. It is either a cause, or at least one diagram or board. Thus the page cannot be empty with no text.
+
+**The cost.** The picture of a board needs the drawing of each of its diagrams. The page draws it only when the card comes in view.
+
+**On the desktop.** The card of a board shows no date, because the time of the library entry is not the time of the board file.
 
 ## Questions for you
 

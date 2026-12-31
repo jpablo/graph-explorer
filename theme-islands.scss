@@ -1238,279 +1238,147 @@
       font-size: 10px;
     }
 
-    // ---- The grids ----
-    #projects-grid {
-      padding: 20px;
-      gap: 28px 20px;
-      grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    // ---- The sections ----
+    .library-section {
+      padding: 14px 20px 28px;
 
-      // The band under the pointer joins the name and the button at the end of a row,
-      // so a row can have the full width.
-      &.list-mode {
-        gap: 0;
-        max-width: none;
-        padding: 8px 12px;
+      & + .library-section {
+        padding-top: 0;
       }
     }
 
-    #boards-grid {
-      margin: 0;
-      padding: 20px;
-      border-top: 1px solid var(--gx-field-hover);
+    .library-section-head {
+      min-height: 28px;
+      margin-bottom: 10px;
+
+      .btn {
+        height: 26px;
+        min-height: 26px;
+        padding: 0 8px;
+        border-color: transparent;
+        background-color: transparent;
+        box-shadow: none;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--gx-muted);
+        // The text of the control ends on the edge of the grid.
+        margin-right: -8px;
+
+        &:hover, &:focus-visible {
+          background-color: var(--gx-field);
+          color: var(--color-base-content);
+        }
+      }
     }
 
     #examples-grid {
       gap: 28px;
       padding: 20px;
-    }
 
-    #boards-grid > .grid,
-    #examples-grid .grid {
-      gap: 20px;
-      grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+      .grid {
+        gap: 20px;
+        grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+      }
     }
 
     // The title of a group of cards.
-    #boards-grid h1,
+    .library-section-head h2,
     #examples-grid h2 {
       align-items: center;
-      margin-bottom: 10px;
       font-size: 13px;
       font-weight: 600;
 
-      > .font-normal {
+      > span {
+        font-size: 12px;
         color: var(--gx-muted);
       }
     }
 
-    #boards-grid h1 {
-      margin: 0;
-    }
-
-    #new-board {
-      height: 26px;
-      min-height: 26px;
-      padding: 0 8px;
-      border-color: transparent;
-      background-color: var(--gx-field);
-      box-shadow: none;
-      font-weight: 500;
-
-      &:hover {
-        background-color: var(--gx-field-hover);
-      }
+    #examples-grid h2 {
+      margin-bottom: 10px;
     }
 
     // ---- A card ----
-    // The preview is a small canvas with a thin edge. The text under it has no box.
-    #projects-grid .project-card,
-    #examples-grid .example-card {
-      max-width: none;
+    .library-card, .example-card {
       border: 0;
       background: none;
       box-shadow: none;
 
       figure {
+        border: 0;
         border-radius: 8px;
-        background-color: var(--gx-canvas-bg);
-        background-image: var(--gx-canvas-img);
-        background-size: var(--gx-canvas-size);
         box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.1);
         transition: box-shadow 120ms;
-
-        > div {
-          padding: 10px;
-          background: none;
-        }
-
-        // The preview has the pattern, so the drawing on it has none.
-        svg {
-          background: none;
-        }
       }
 
       &:hover figure {
         box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.22), 0 4px 12px -4px rgb(var(--gx-shade-rgb) / 0.2);
       }
 
-      &:focus-within figure {
+      &:has(:focus-visible) figure {
+        outline: none;
         box-shadow: 0 0 0 2px var(--color-primary);
       }
 
-      .card-badges {
-        gap: 4px;
-      }
-
-      .badge {
-        height: 18px;
-        padding: 0 6px;
-        border: 0;
-        border-radius: 4px;
-        background-color: var(--gx-field);
-        font-size: 11px;
-        color: var(--gx-muted);
-      }
-    }
-
-    #projects-grid .project-card {
-      figure > div {
-        height: 11.5rem;
-      }
-
-      // The name and the kind are on one line. A long name takes a second line, and
-      // the kind keeps its place.
       .card-body {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
         gap: 2px 8px;
         padding: 9px 2px 0;
-
-        > :first-child {
-          min-width: 0;
-        }
-
-        // The dates.
-        > :last-child {
-          grid-column: 1 / -1;
-          flex-flow: row wrap;
-          gap: 0 14px;
-          font-size: 11.5px;
-          color: var(--gx-muted);
-
-          span {
-            display: none;
-          }
-        }
       }
 
-      .card-title {
+      .card-title, h3 {
         font-size: 13px;
         line-height: 1.4;
-      }
-
-      // The remove button is on the preview, and it shows when the card is in use.
-      .card-body > :first-child > .shrink-0 {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        opacity: 0;
-        transition: opacity 120ms;
-
-        .gx-icon-btn {
-          width: 28px;
-          height: 28px;
-          background-color: var(--gx-tile);
-          box-shadow: var(--gx-tile-shadow);
-          font-size: 14px;
-
-          &:hover {
-            background-color: color-mix(in oklab, var(--color-error) 12%, var(--gx-tile));
-          }
-        }
-      }
-
-      &:hover .card-body > :first-child > .shrink-0,
-      &:focus-within .card-body > :first-child > .shrink-0 {
-        opacity: 1;
-      }
-
-      // A touch screen has no pointer over a card, so the button always shows.
-      @media (hover: none) {
-        .card-body > :first-child > .shrink-0 {
-          opacity: 1;
-        }
+        text-align: left;
       }
     }
 
-    #examples-grid .example-card {
-      figure > div {
-        height: 9rem;
-      }
+    .badge {
+      height: 18px;
+      padding: 0 6px;
+      border: 0;
+      border-radius: 4px;
+      background-color: var(--gx-field);
+      font-size: 11px;
+      color: var(--gx-muted);
+    }
 
-      .card-body {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: start;
-        gap: 8px;
-        padding: 9px 2px 0;
-        text-align: left;
-      }
+    .library-detail {
+      font-size: 11.5px;
+      color: var(--gx-muted);
+    }
 
-      h3 {
-        font-size: 13px;
-        line-height: 1.4;
-        text-align: left;
+    .library-card .library-remove .gx-icon-btn {
+      background-color: var(--gx-tile);
+      box-shadow: var(--gx-tile-shadow);
+      font-size: 14px;
+
+      &:hover {
+        background-color: color-mix(in oklab, var(--color-error) 12%, var(--gx-tile));
       }
     }
 
     // ---- A row of the list ----
-    #projects-grid .project-row {
+    // The band under the pointer starts at the edge of the heading, and its content is on the line of the heading.
+    .library-row {
+      margin: 0 -8px;
       padding: 7px 8px;
-      border: 0;
-      border-radius: var(--radius-field);
-      background: none;
-      box-shadow: none;
 
       &:hover {
         background-color: var(--gx-field);
       }
 
-      // The line between two rows.
-      & + .project-row {
-        background-image: linear-gradient(var(--gx-field-hover) 0 0);
-        background-position: center top;
-        background-size: calc(100% - 16px) 1px;
-        background-repeat: no-repeat;
+      .library-detail {
+        font-size: 12px;
       }
 
       .row-thumb {
-        width: 64px;
-        height: 40px;
+        border: 0;
         border-radius: 5px;
-        background-color: var(--gx-canvas-bg);
         box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.1);
-
-        svg {
-          background: none;
-        }
       }
 
       .badge {
-        height: 18px;
-        padding: 0 6px;
-        border: 0;
-        border-radius: 4px;
         background-color: var(--gx-field-hover);
-        font-size: 11px;
-        color: var(--gx-muted);
-      }
-
-      &:hover .badge {
-        color: var(--color-base-content);
-      }
-
-      .row-date {
-        font-size: 12px;
-        color: var(--gx-muted);
-      }
-    }
-
-    #boards-grid .board-card {
-      max-width: none;
-      border: 0;
-      border-radius: 8px;
-      box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.1);
-
-      &:hover {
-        box-shadow: 0 0 0 1px rgb(var(--gx-edge-rgb) / 0.22), 0 4px 12px -4px rgb(var(--gx-shade-rgb) / 0.2);
-      }
-
-      .card-body {
-        padding: 10px 12px;
-      }
-
-      .bi-easel {
-        color: var(--gx-muted);
       }
     }
   }
@@ -1552,14 +1420,6 @@
     margin: 0 var(--gx-gap) var(--gx-gap);
     border-radius: var(--radius-box);
     box-shadow: var(--gx-island-shadow);
-
-    .board-message {
-      border: 0;
-      background-color: var(--gx-float);
-      font-size: 13px;
-      color: var(--gx-muted);
-      box-shadow: var(--gx-float-shadow);
-    }
   }
 
   .board-item {

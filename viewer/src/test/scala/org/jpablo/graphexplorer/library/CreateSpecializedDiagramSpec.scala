@@ -108,7 +108,7 @@ class CreateSpecializedDiagramSpec extends FunSuite with TestHelpers with Logged
   test("the Create Diagram button still makes a general DOT diagram"):
     withBody: (box, router) =>
       val button = box.querySelector("#create-diagram > button").asInstanceOf[dom.html.Element]
-      check(button != null && button.textContent.contains("Create Diagram"), "the header has no Create Diagram button")
+      check(button != null && button.textContent.contains("Create diagram"), "the header has no Create Diagram button")
       button.click()
       routeOf(router) match
         case Route.Diagram(_, source) => same(source, Some(DiagramSnapshot.minimalGraphText), "the new general diagram")

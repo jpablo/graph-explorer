@@ -102,6 +102,7 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
       case true  => Signal.fromValue(Some(Scene3D(state)): Option[ChildNode.Base])
       case false => state.finalSVG.map(svg => svg: Option[ChildNode.Base])
     ,
+    EmptyCanvas(state, commands),
     // Render-only diagram kinds (Mermaid beyond flowcharts): the notice used to
     // live only inside the sources panel, invisible unless that panel was open.
     // The chip sits on the canvas itself — the place where the limitation bites.

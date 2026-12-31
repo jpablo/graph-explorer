@@ -1,0 +1,172 @@
+// ── The empty parts of the app ───────────────────────────────────────────────
+// A page, a canvas or a panel with nothing to show (widgets/EmptyState.scala). As menus.scss: each rule reads the tokens
+// of the theme `islands`, and it has a value from the tokens of daisyUI for the other themes.
+.gx-empty {
+  --gx-quiet: var(--gx-muted, color-mix(in oklab, var(--color-base-content) 62%, transparent));
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: min(24rem, 100%);
+  margin: 0 auto;
+  padding: 24px;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.gx-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background-color: var(--gx-field, color-mix(in oklab, var(--color-base-content) 7%, transparent));
+  font-size: 20px;
+  color: var(--gx-quiet);
+
+  .bi::before {
+    display: block;
+  }
+}
+
+.gx-empty-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.gx-empty-text {
+  margin-top: 4px;
+  color: var(--gx-quiet);
+}
+
+.gx-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+
+  &:has(.gx-empty-step) {
+    flex-direction: column;
+    gap: 2px;
+    width: 15rem;
+  }
+
+  .btn {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 12px;
+    border-color: transparent;
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 500;
+
+    &:not(.btn-primary) {
+      background-color: var(--gx-field, color-mix(in oklab, var(--color-base-content) 8%, transparent));
+
+      &:hover {
+        background-color: var(--gx-field-hover, color-mix(in oklab, var(--color-base-content) 13%, transparent));
+      }
+    }
+
+    .bi-chevron-down {
+      font-size: 10px;
+    }
+  }
+}
+
+// One step with its key, as a row of a menu.
+.gx-empty-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-field);
+  text-align: start;
+  cursor: pointer;
+
+  > .bi {
+    font-size: 14px;
+    color: var(--gx-quiet);
+  }
+
+  &:hover, &:focus-visible {
+    background-color: var(--gx-field-hover, color-mix(in oklab, var(--color-base-content) 9%, transparent));
+  }
+}
+
+// One section of a page, or a panel: less space, and smaller parts.
+.gx-empty-section {
+  padding: 28px 16px;
+
+  .gx-empty-icon {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 10px;
+    border-radius: 9px;
+    font-size: 16px;
+  }
+
+  .gx-empty-title {
+    font-size: 13px;
+  }
+
+  .gx-empty-text {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .gx-empty-actions {
+    margin-top: 12px;
+
+    .btn {
+      height: 26px;
+      min-height: 26px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+  }
+}
+
+// ---- On a canvas ----
+// The hint is in the middle of the canvas. It takes no pointer events, so that a drop and a pan work under it.
+#canvas-empty, .board-canvas > .gx-empty {
+  // The fade keeps the pattern of the canvas away from the text.
+  position: absolute;
+  inset: 0;
+  width: 24rem;
+  height: fit-content;
+  margin: auto;
+  padding-block: 56px;
+  background: radial-gradient(closest-side, var(--gx-canvas-bg) 62%, transparent);
+  color: var(--gx-canvas-text);
+  pointer-events: none;
+
+  // The canvas of a dark theme can be light paper, so the colors come from the text of the canvas.
+  --gx-quiet: color-mix(in oklab, var(--gx-canvas-text) 65%, transparent);
+
+  .gx-empty-icon {
+    background-color: color-mix(in oklab, var(--gx-canvas-text) 7%, transparent);
+  }
+
+  .gx-empty-step:is(:hover, :focus-visible) {
+    background-color: color-mix(in oklab, var(--gx-canvas-text) 9%, transparent);
+  }
+
+  button, .gx-dropdown, .gx-menu {
+    pointer-events: auto;
+  }
+}
+
+// ---- A page with no document ----
+.gx-missing-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background-color: var(--gx-frame, var(--color-base-200));
+}

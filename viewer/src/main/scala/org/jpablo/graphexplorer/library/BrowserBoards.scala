@@ -112,11 +112,11 @@ object BrowserBoards:
   def textOf(id: String): Option[String] =
     Try(BrowserLibrary.readKey(boardKey(id))).toOption.flatten
 
-  /** The number of items of the board, as a Signal. `None` when the board
-    * cannot be read. A write of this tab reads the board again.
+  /** The board, as a Signal. `None` when the board cannot be read. A write of
+    * this tab reads the board again.
     */
-  def itemCount(id: String): Signal[Option[Int]] =
-    writes.signal.map(_ => read(id).toOption.map(_.items.size)).distinct
+  def board(id: String): Signal[Option[Board]] =
+    writes.signal.map(_ => read(id).toOption).distinct
 
   /** The board in `text`, or the cause when there is no text or it does not parse. */
   def parse(text: Option[String]): Either[String, Board] =

@@ -2,38 +2,36 @@ package org.jpablo.graphexplorer.library
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
-import com.raquo.laminar.nodes.ReactiveSvgElement
+import org.jpablo.graphexplorer.Mods
 import org.jpablo.graphexplorer.gxcore.model.DiagramMetadata
-import org.jpablo.graphexplorer.router.{Route, Router}
-import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, Command, PreferencesDialog, RouterCommands}
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
-import org.jpablo.graphexplorer.viewer.state.ViewerSettings
-import org.jpablo.graphexplorer.viewer.formats.dot.DotText
-import org.jpablo.graphexplorer.viewer.widgets.Icons.*
-import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, ConfirmDialog, Dropdown, IconButton, MenuEntry, MenuPlace, SplitButton, small}
-import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.{MenuOption, Sep}
-import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconRadioGroup, InputBox, InputVariant, SelectBox, SelectVariant, TooltipPos}
-import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
-import org.jpablo.graphexplorer.viewer.backends.graphviz.DotExamples
+import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.backends.graphviz.DotExamples.{ExampleEngine, ExampleSource}
+import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExamples, Graphviz}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
-import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
-import org.jpablo.graphexplorer.viewer.state.{ThumbnailRenderer, ThumbnailView}
-import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
+import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
+import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, Command, PreferencesDialog, RouterCommands}
+import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.models.DiagramId
+import org.jpablo.graphexplorer.viewer.state.{ThumbnailRenderer, ThumbnailView, ViewerSettings}
+import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
+import org.jpablo.graphexplorer.viewer.widgets.Icons.*
+import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.{MenuOption, Sep}
+import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, ConfirmDialog, Dropdown, EmptyState, MenuEntry, MenuPlace, SplitButton, ghost, primary, small}
+import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconRadioGroup, InputBox, InputVariant, SelectBox, SelectVariant}
 
 import org.scalajs.dom
 
-import scala.scalajs.js
 import scala.concurrent.ExecutionContext.Implicits.global
+import scala.scalajs.js
 
 enum SortOption derives CanEqual:
   case LastModified, Title, CreationDate
 
   def label: String = this match
-    case LastModified => "Last Modified"
+    case LastModified => "Last modified"
     case Title        => "Title"
-    case CreationDate => "Creation Date"
+    case CreationDate => "Creation date"
 
 object SortOption:
   /** Newest first, so a diagram you just made is at the top of the library. */
@@ -127,32 +125,6 @@ private[library] object ExampleFacets:
       case ExamplesGroupBy.Engine =>
         ExampleEngine.values.toSeq.map(e => e.toString -> kept.filter(_._2.engine == e))
     groups.filter(_._2.nonEmpty)
-
-/** Badge marking a card's diagram kind, so DOT and Mermaid documents are
-  * distinguishable at a glance in the library and the examples gallery.
-  * Text comes from the format itself; only the accent color is per-format,
-  * with a neutral default so a new backend is badged without editing here.
-  */
-private val badgeColorByFormat = Map[DiagramFormat, String](
-  DiagramFormat.DOT      -> "badge-neutral",
-  DiagramFormat.Mermaid  -> "badge-secondary",
-  DiagramFormat.PlantUML -> "badge-accent"
-)
-
-private def formatBadge(format: DiagramFormat) =
-  val color = badgeColorByFormat.getOrElse(format, "badge-neutral")
-  span(cls := s"badge badge-xs $color badge-outline shrink-0", format.toString)
-
-/** The diagram's kind beside its format: `digraph`/`graph` for DOT, the header
-  * keyword (flowchart, sequence, ...) for Mermaid. Ghost, not outline — it
-  * qualifies the format badge rather than competing with it.
-  */
-private def kindBadge(info: DiagramCardInfo) =
-  info.diagramKind.map(qualifierBadge)
-
-/** A ghost badge that qualifies the format badge: the kind of a diagram, or the layout word of an example. */
-private def qualifierBadge(text: String) =
-  span(cls := "badge badge-xs badge-ghost shrink-0", text)
 
 def LibraryView(
     graphviz:       Graphviz,
@@ -354,15 +326,16 @@ private[library] def libraryBody(
   // so only the Library tab shows them.
   def listControls =
     div(
-      cls := "flex flex-wrap md:flex-nowrap justify-end items-center gap-2",
+      cls := "flex flex-wrap justify-end items-center gap-2",
       // Search input
       InputBox(
         InputVariant.sm,
+        cls := "library-search",
         i(cls := "bi bi-search"),
         input(
           cls         := "grow",
           tpe         := "search",
-          placeholder := "Search library...",
+          placeholder := "Search the library",
           controlled(
             value <-- searchTermVar,
             onInput.mapToValue --> searchTermVar
@@ -381,7 +354,7 @@ private[library] def libraryBody(
       // Sort dropdown
       SelectBox(
         SelectVariant.sm,
-        cls := "h-8",
+        cls := "h-8 w-auto",
         SortOption.values.toSeq.map { opt =>
           option(
             value := opt.toString,
@@ -406,7 +379,7 @@ private[library] def libraryBody(
   // section headings. They look like the controls of the Library tab.
   def examplesControls =
     div(
-      cls := "flex flex-wrap md:flex-nowrap justify-end items-center gap-2",
+      cls := "flex flex-wrap justify-end items-center gap-2",
       FilterChips(
         groupName  = "examples-engine-filter",
         options    = DotExamples.shownEngines,
@@ -438,58 +411,76 @@ private[library] def libraryBody(
       )
     )
 
-  // The grid of the diagrams, with the search filter.
-  def projectsGrid =
+  // What the Library tab shows, from the library and the controls. It is one signal, so that the parts of the tab
+  // always agree. The tab makes it at each visit.
+  def libraryContent: Signal[ShownLibrary] =
+    // The tab mounts again after a visit to the Examples tab, and the search box keeps its text. Thus the first value is
+    // the current term. An empty term counts at once: "Clear the search" must not wait.
+    val term = searchTermVar.signal.changes
+      .flatMapSwitch(t => if t.isEmpty then EventStream.fromValue(t) else EventStream.fromValue(t).delay(300))
+      .startWith(searchTermVar.now())
+    val languages = DefaultDiagramLanguages(graphviz)
+    // The key is only the library index. Each entry is a synchronous `localStorage` read and a JSON parse of the full
+    // payload. Thus this must NOT be in the combine below, because each new term then reads the whole library again.
+    val cardInfos: Signal[(LibraryIndex, Map[DiagramId, DiagramCardInfo])] =
+      Library.index.map: index =>
+        index -> index.diagrams.flatMap(d => Library.diagramCardInfo(d.id, languages).map(d.id -> _)).toMap
+    val query = term.combineWithFn(kindFilterVar.signal, sortOptionVar.signal)(LibraryQuery(_, _, _)).distinct
+    cardInfos.combineWithFn(Library.boards, query): (indexed, boards, query) =>
+      val (index, infos) = indexed
+      Telemetry.time(
+        "home.projects.computeCards",
+        "projectsTotal" -> index.diagrams.size,
+        "searchLen"     -> query.words.length,
+        "sort"          -> query.sort.toString,
+        "kind"          -> query.kind.fold("AllKinds")(_.toString)
+      )(ShownLibrary(LibraryContent.of(index.diagrams, boards, infos, query), infos, query.sort))
+
+  // The Library tab: the diagrams and the boards, or what to do when there is nothing.
+  def libraryTab =
+    val library = libraryContent
+    val content = library.map(_.content)
+    // The dates are relative ("5 minutes ago"), so the clock of the page moves them.
+    val now     = EventStream.periodic(60_000).map(_ => js.Date.now().toLong).startWith(js.Date.now().toLong)
+    val sort    = sortOptionVar.signal.distinct
     div(
-      idAttr := "projects-grid",
-      cls("list-mode") <-- viewModeVar.signal.map(_ == LibraryViewMode.Rows),
-      children <-- {
-        // The grid mounts again after a visit to the Examples tab, and the
-        // search box keeps its text. Thus the first value is the current term.
-        val debouncedSearch = searchTermVar.signal.changes
-          .debounce(300)
-          .startWith(searchTermVar.now())
-
-        val languages = DefaultDiagramLanguages(graphviz)
-
-        // The key is only the library index. Each entry is a synchronous
-        // `localStorage` read and a JSON parse of the full payload. Thus this
-        // must NOT be in the search, sort and filter combine below, because each
-        // debounce tick then reads the whole library again. The thumbnails stay
-        // lazy behind the IntersectionObserver in all cases.
-        val cardInfoSignal: Signal[Map[DiagramId, DiagramCardInfo]] =
-          Library.index.map: index =>
-            index.diagrams.flatMap(d => Library.diagramCardInfo(d.id, languages).map(d.id -> _)).toMap
-
-        Library.index
-          .combineWithFn(debouncedSearch, sortOptionVar.signal, kindFilterVar.signal, cardInfoSignal, viewModeVar.signal):
-            (index, searchTerm, sortOption, kindFilter, infos, viewMode) =>
-              Telemetry.time(
-                "home.projects.computeCards",
-                "projectsTotal" -> index.diagrams.size,
-                "searchLen"     -> searchTerm.length,
-                "sort"          -> sortOption.toString,
-                "kind"          -> kindFilter.fold("AllKinds")(_.toString),
-                "view"          -> viewMode.toString
-              ):
-                // The search and the Title sort use the name that the card shows.
-                // For a diagram that a person did not rename, that is the title of
-                // the diagram. The stored name also still matches.
-                def shownName(d: DiagramSummary) = infos.get(d.id).map(_.displayName).getOrElse(d.name)
-                val filteredDiagrams = index.diagrams
-                  .filter(d => s"${d.name} ${shownName(d)}".toLowerCase.contains(searchTerm.toLowerCase))
-                  .filter(d => kindFilter.forall(k => infos.get(d.id).exists(_.format == k)))
-                val sorted =
-                  sortOption match
-                    case SortOption.LastModified => filteredDiagrams.sortBy(-_.lastModified)
-                    case SortOption.Title        => filteredDiagrams.sortBy(shownName(_).toLowerCase)
-                    case SortOption.CreationDate => filteredDiagrams.sortBy(-_.creationTime)
-                Telemetry.log("home.projects.cardsReady", "projectsShown" -> sorted.size)
-                val render = viewMode match
-                  case LibraryViewMode.Cards => diagramCard(graphviz, router, darkColors, _, _)
-                  case LibraryViewMode.Rows  => diagramRow(graphviz, router, darkColors, _, _)
-                sorted.map(d => render(infos.get(d.id), d))
-      }
+      child.maybe <-- content.map(_.emptyCause).distinct.map(_.map(emptyLibrary(
+        graphviz,
+        routerCmds,
+        darkColors,
+        _,
+        showExamples = () => tabVar.set(LibraryTab.Examples),
+        clearSearch = () => searchTermVar.set(""),
+        showAllKinds = () => kindFilterVar.set(None)
+      ))),
+      sectionTag(
+        cls := "library-section",
+        cls("hidden") <-- content.map(!_.hasDiagramSection),
+        sectionHead("Diagrams", content.map(_.shownDiagrams.size)),
+        div(
+          idAttr := "projects-grid",
+          cls    := "library-grid",
+          cls("list-mode") <-- viewModeVar.signal.map(_ == LibraryViewMode.Rows),
+          children <-- library.combineWithFn(viewModeVar.signal.distinct): (shown, viewMode) =>
+            val render = viewMode match
+              case LibraryViewMode.Cards => diagramCard(graphviz, router, darkColors, _, _, shown.sort, now)
+              case LibraryViewMode.Rows  => diagramRow(graphviz, router, darkColors, _, _, shown.sort, now)
+            shown.content.shownDiagrams.map(d => render(shown.infos.get(d.id), d))
+        ),
+        child.maybe <-- content.map(_.shownDiagrams.isEmpty).distinct.map(Option.when(_)(
+          p(cls := "library-section-empty", "There are no diagrams yet.")
+        ))
+      ),
+      child.maybe <-- content.map(_.hasBoardSection).distinct.map(Option.when(_)(
+        boardsSection(
+          router,
+          content.map(_.shownBoards).distinct,
+          id => diagramDrawing(graphviz, id, id.value).map(d => d.amend(DiagramColors.follow(d.ref, darkColors))),
+          sort,
+          now,
+          viewModeVar.signal.distinct
+        )
+      ))
     )
 
   // The grid of the examples: one section for each group, with a heading.
@@ -523,7 +514,13 @@ private[library] def libraryBody(
       // right side
       div(
         cls := "flex flex-wrap justify-end items-center gap-2",
-        child.maybe <-- tabSignal.map(t => Option.when(t == LibraryTab.Library)(listControls)),
+        // An empty library has nothing to search, to filter or to sort.
+        child.maybe <-- tabSignal
+          .combineWithFn(Library.index, Library.boards)((t, index, boards) =>
+            t == LibraryTab.Library && !LibraryContent.isFirstStart(index.diagrams, boards)
+          )
+          .distinct
+          .map(Option.when(_)(listControls)),
         child.maybe <-- tabSignal.map(t => Option.when(t == LibraryTab.Examples)(examplesControls)),
         // Both tabs have this button: a new diagram is a frequent start from either tab.
         createDiagramButton(routerCmds)
@@ -534,12 +531,7 @@ private[library] def libraryBody(
       role := "tabpanel",
       aria.labelledBy <-- tabSignal.map(tabId),
       child <-- tabSignal.map:
-        case LibraryTab.Library =>
-          div(
-            projectsGrid,
-            // -------- Boards Section --------
-            boardsSection(router)
-          )
+        case LibraryTab.Library  => libraryTab
         case LibraryTab.Examples => examplesGrid
     )
   )
@@ -561,38 +553,9 @@ private def createDiagramButton(routerCmds: RouterCommands) =
     menuId    = "create-diagram-menu"
   )(
     span().plusCircleIcon,
-    "Create Diagram",
+    "Create diagram",
     onClick --> routerCmds.createDiagram.execute()
   ).amend(idAttr := "create-diagram")
-
-/** Mount hooks that call `enable` the first time the element scrolls into view,
-  * then disconnect. Falls back to eager when IntersectionObserver is absent.
-  * Every thumbnail shell on this page mounts these, so the library only renders
-  * previews the user actually scrolls to.
-  */
-private def enableWhenFirstVisible(enable: () => Unit): Seq[Modifier[HtmlElement]] =
-  var observerOpt: Option[js.Dynamic] = None
-  Seq(
-    onMountCallback: ctx =>
-      val ioCtor = js.Dynamic.global.selectDynamic("IntersectionObserver")
-      if js.typeOf(ioCtor) == "function" then
-        var obs: js.Dynamic = null
-        obs = js.Dynamic.newInstance(ioCtor)(
-          (entries: js.Array[js.Dynamic], _: js.Dynamic) =>
-            val entry0 = entries(0)
-            if entry0 != null && entry0.selectDynamic("isIntersecting").asInstanceOf[Boolean] then
-              enable()
-              if obs != null then obs.disconnect()
-        )
-        obs.observe(ctx.thisNode.ref)
-        observerOpt = Some(obs)
-      else
-        enable()
-    ,
-    onUnmountCallback: _ =>
-      observerOpt.foreach(_.disconnect())
-      observerOpt = None
-  )
 
 /** Clicking an example OPENS it; it lands in the library only if the reader asks
   * for it from the banner there. It used to create a copy on the way in, so
@@ -641,18 +604,17 @@ private def exampleCard(
       previewEnabled.set(true)
 
   div(
-    cls := "example-card card card-sm", // v5: card-compact became card-sm
+    cls := "example-card card",
     dataAttr("example-name") := name,
     figure(
       div(
-        cls := "w-full h-32 overflow-hidden bg-base-200 flex items-center justify-center cursor-pointer",
+        cls := "example-preview cursor-pointer",
         enableWhenFirstVisible(() => enablePreview()),
         // --- Generate SVG preview (lazy) ---
         child <-- previewEnabled.signal.map:
           case false =>
             div(
-              cls := "w-full h-full p-1 flex items-center justify-center text-base-content/40 text-xs",
-              "Loading preview…",
+              cls   := "w-full h-full",
               title := openExampleTitle,
               onClick --> routerCmds.openExample.execute(Some(DotExamples.slugFor(name)))
             )
@@ -684,11 +646,11 @@ private def exampleCard(
       )
     ),
     div(
-      cls := "card-body p-2",
+      cls := "card-body",
       // An h3: the h2 is the heading of the section. The title holds only the name, cut to two lines; the
       // `title` attribute shows the full name on hover.
       h3(
-        cls := "text-sm font-semibold text-center line-clamp-2 break-words",
+        cls := "text-sm font-semibold leading-snug line-clamp-2 break-words",
         dataAttr("card-title") := "",
         title                  := name,
         name
@@ -696,65 +658,13 @@ private def exampleCard(
       // The badges are in their own row, so a long name cannot push them out of the card. The layout word
       // qualifies the format badge.
       div(
-        cls := "card-badges flex flex-wrap items-center justify-center gap-1",
+        cls := "card-badges",
         formatBadge(example.format),
         qualifierBadge(example.layoutWord)
       )
     )
   )
 }
-
-/** The rendered thumbnail of a diagram. The function reads the source and the
-  * view of the diagram (the parts of its metadata and its layout that change
-  * the drawing), renders them as the view does, and wraps the drawing to fill
-  * the box of the caller. The card and the list row both use it, so the two
-  * modes show a diagram preview in the same way.
-  */
-private def diagramThumbnail(graphviz: Graphviz, darkColors: Signal[Boolean], diagram: DiagramSummary): Signal[Div] =
-  Library.diagramSource(diagram.id)
-    .combineWith(Library.diagramView(diagram.id))
-    .distinct
-    .flatMapSwitch: (str, view) =>
-      Telemetry.log(
-        "home.thumb.start",
-        "projectId"   -> diagram.id.value,
-        "name"        -> diagram.name,
-        "sourceChars" -> str.length
-      )
-      ThumbnailRenderer.processDotText(
-        graphviz,
-        DotText(str),
-        view,
-        telemetryContext = Seq(
-          "projectId" -> diagram.id.value,
-          "name"      -> diagram.name
-        )
-      )
-    .map(previewDrawing(_, darkColors))
-
-/** The drawing of a preview, which fills the box of the caller. Its colors
-  * follow the theme and the setting `darkColors`, as on the canvas of the
-  * editor.
-  */
-private def previewDrawing(drawing: ReactiveSvgElement[dom.svg.SVG], darkColors: Signal[Boolean]): Div =
-  div(
-    cls := "w-full h-full p-1 flex items-center justify-center",
-    div(
-      cls := "w-full h-full relative",
-      div(
-        cls := "absolute inset-0 w-full h-full",
-        drawing.amend(
-          svg.width               := "100%",
-          svg.height              := "100%",
-          svg.preserveAspectRatio := "xMidYMid meet",
-          DiagramColors.follow(drawing.ref, darkColors)
-        )
-      )
-    )
-  )
-
-private def logThumbVisible(diagram: DiagramSummary): Unit =
-  Telemetry.log("home.thumb.visible", "projectId" -> diagram.id.value, "name" -> diagram.name)
 
 /** The lines of [[Library.notice]], until the person closes them: the report
   * of a migration, or a failure of an open.
@@ -775,240 +685,113 @@ private[library] def libraryNotice =
 /** The boards: a control that makes a board, and one card for each board
   * (ADR 0003). The web app keeps a board in the browser. The desktop app
   * keeps it as a `.gxboard` file with a library entry.
+  *
+  * @param boards    the boards that the section shows
+  * @param drawingOf the drawing of a diagram for the picture of a board
   */
-private[library] def boardsSection(router: Router) =
-  div(
+private[library] def boardsSection(
+    router:     Router,
+    boards:     Signal[List[BoardSummary]] = Library.boards,
+    drawingOf:  DiagramId => Signal[BoardPreview.Drawing] = _ => Val(svg.svg()),
+    sort:       Signal[SortOption] = Val(SortOption.default),
+    now:        Signal[Long] = Val(js.Date.now().toLong),
+    viewMode:   Signal[LibraryViewMode] = Val(LibraryViewMode.Cards)
+): HtmlElement =
+  sectionTag(
     idAttr := "boards-grid",
-    div(
-      cls := "flex items-center gap-3 mb-4",
-      h1(
-        cls := "text-2xl font-bold gap-2 flex",
-        span(cls := "bi bi-easel"),
-        "Boards"
-      ),
+    cls    := "library-section",
+    sectionHead(
+      "Boards",
+      boards.map(_.size),
       Button(
         idAttr := "new-board",
-        span().plusCircleIcon,
+        i(cls := "bi bi-plus-lg"),
         "New board",
         onClick --> (_ => showBoard(router, Library.newBoard()))
       ).small
     ),
     div(
-      cls := "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4",
-      children <-- Library.boards.map(_.map(boardCard(router, _)))
+      cls := "library-grid",
+      cls("list-mode") <-- viewMode.map(_ == LibraryViewMode.Rows),
+      children <-- boards.combineWithFn(sort, viewMode): (shown, sort, viewMode) =>
+        shown.map: board =>
+          val item             = boardItem(router, board, sort, now, drawingOf)
+          val mods: Seq[Mods] = Seq(cls := "board-card", dataAttr("board-id") := board.id)
+          viewMode match
+            case LibraryViewMode.Cards => itemCard(item, mods*)
+            case LibraryViewMode.Rows  => itemRow(item, mods*)
     ),
-    child.maybe <-- Library.boards.map: boards =>
-      Option.when(boards.isEmpty):
-        p(cls := "text-sm text-base-content/60", "A board shows many diagrams on one canvas.")
+    child.maybe <-- boards.map(_.isEmpty).distinct.map(Option.when(_)(
+      p(cls := "library-section-empty", "A board shows many diagrams on one canvas.")
+    ))
   )
 
-/** Go to the board of `result`. A failure goes to the notice of the home page. */
-private def showBoard(router: Router, result: scala.concurrent.Future[Either[String, Route]]): Unit =
-  result.foreach:
-    case Right(route)  => router.navigateTo(route)
-    case Left(message) => Library.showNotice(Vector(message))
-
-private def boardCard(router: Router, board: BoardSummary) =
-  // The count follows the board, so that the card shows the count after a save.
-  val items = Library.boardItemCount(board.id).map(_.map(count => if count == 1 then "1 item" else s"$count items"))
-  // On the desktop, the time of the entry is not the time of the board file.
-  val modified = Option.when(!Library.isDesktop)(s"Modified ${formatDate(board.lastModified)}")
-  val removeLabel = if Library.isDesktop then "Remove from library" else "Delete board"
-  val removeQuestion =
-    if Library.isDesktop then "Remove this board from the library? The board file stays where it is."
-    else "Delete this board? Its diagrams stay in the library."
+/** The heading of a section of the page: its name, the count of its objects, and its control. */
+private def sectionHead(name: String, count: Signal[Int], control: Mods*): Div =
   div(
-    cls := "board-card card card-sm",
-    dataAttr("board-id") := board.id,
-    div(
-      cls := "card-body p-3 flex-row items-center gap-3",
-      a(
-        cls  := "flex-1 min-w-0 flex items-center gap-3 cursor-pointer hover:text-primary transition-colors",
-        role := "button",
-        onClick --> (_ => showBoard(router, Library.openBoard(board.id))),
-        i(cls := "bi bi-easel text-lg"),
-        div(
-          cls := "min-w-0",
-          div(cls := "font-medium truncate", board.name),
-          div(cls := "text-xs text-base-content/70", text <-- items.map(count => (count ++ modified).mkString(" · ")))
-        )
-      ),
-      IconButton(if Library.isDesktop then "bi-x-circle" else "bi-trash", removeLabel, TooltipPos.left, cls := "danger")(
-        ConfirmDialog.ask(removeQuestion, removeLabel)(Library.deleteBoard(board.id))
-      )
-    )
+    cls := "library-section-head",
+    h2(name, span(cls := "library-count", child.text <-- count.map(_.toString))),
+    control
   )
 
-/** Open a diagram of the list. A failure goes to the notice of the home page. */
-private def openDiagram(router: Router, diagram: DiagramSummary): Unit =
-  LibraryNavigation.open(router, diagram.id, message => Library.showNotice(Vector(message)))
+/** The examples of the first start, in their order. Each name is a name of the Examples tab. */
+private[library] val firstExamples: Seq[String] =
+  Seq("Hierarchical: CI/CD pipeline", "Sequence Diagram", "Clustered: Cloud deployment", "Type hierarchy: Scala ADTs")
 
-/** The control that takes a diagram out of the library. On the desktop, the
-  * file stays, so the control says "Remove from library".
-  */
-private def removeButton(diagram: DiagramSummary) =
-  IconButton(if Library.isDesktop then "bi-x-circle" else "bi-trash", LibraryNavigation.removeLabel, TooltipPos.left, cls := "danger")(
-    ConfirmDialog.ask(LibraryNavigation.removeQuestion, LibraryNavigation.removeLabel)(Library.deleteDiagram(diagram.id))
-  )
-
-/** The place of the thumbnail of a diagram whose file is missing or cannot be
-  * read. It says why, and it does not open the diagram.
-  */
-private def problemPlaceholder(problem: String) =
-  div(
-    cls := "w-full h-full p-2 flex items-center justify-center text-center text-warning text-xs",
-    i(cls := "bi bi-exclamation-triangle mr-1"),
-    problem
-  )
-
-private[library] def diagramCard(
-    graphviz:   Graphviz,
-    router:     Router,
-    darkColors: Signal[Boolean],
-    info:       Option[DiagramCardInfo],
-    diagram:    DiagramSummary
-) =
-  val previewEnabled = Var(false)
-  val problem        = info.flatMap(_.problem)
-  val shownName      = info.map(_.displayName).getOrElse(diagram.name)
-
-  def enablePreview(): Unit =
-    if !previewEnabled.now() then
-      logThumbVisible(diagram)
-      previewEnabled.set(true)
-
-  div(
-    cls := "project-card card",
-    figure(
-      // Preview SVG
+/** The Library tab with nothing in it: what is not here, and the next steps. */
+private def emptyLibrary(
+    graphviz:     Graphviz,
+    routerCmds:   RouterCommands,
+    darkColors:   Signal[Boolean],
+    cause:        EmptyLibrary,
+    showExamples: () => Unit,
+    clearSearch:  () => Unit,
+    showAllKinds: () => Unit
+): HtmlElement =
+  cause match
+    case EmptyLibrary.FirstStart =>
       div(
-        cls := "w-full h-48 overflow-hidden bg-base-200 flex items-center justify-center cursor-pointer",
-        enableWhenFirstVisible(() => enablePreview()),
-        problem match
-          case Some(why) => Seq[Modifier[HtmlElement]](problemPlaceholder(why))
-          case None =>
-            Seq[Modifier[HtmlElement]](
-              child <-- previewEnabled.signal.flatMapSwitch:
-                case false =>
-                  Signal.fromValue(
-                    div(
-                      cls := "w-full h-full p-1 flex items-center justify-center text-base-content/40 text-xs",
-                      "Loading preview…"
-                    )
-                  )
-                case true =>
-                  diagramThumbnail(graphviz, darkColors, diagram)
-              ,
-              onClick.preventDefault --> openDiagram(router, diagram)
+        idAttr := "library-first-start",
+        EmptyState(
+          "bi-diagram-3",
+          "Make your first diagram",
+          Seq[Modifier[HtmlElement]](
+            "Draw it on the canvas, or write it as text.",
+            br(),
+            if Library.isDesktop then "Each diagram is a file on this computer." else "Your diagrams stay in this browser."
+          )
+        )(
+          Button("Create diagram", onClick --> (_ => routerCmds.createDiagram.execute())).primary.small
+        ),
+        sectionTag(
+          cls := "library-section",
+          div(
+            cls := "library-section-head",
+            h2("Or look at an example"),
+            Button("See all the examples", onClick --> (_ => showExamples())).small.ghost
+          ),
+          div(
+            cls := "library-grid library-grid-small",
+            firstExamples.flatMap(name => DotExamples.shownExamples.get(name).map(exampleCard(graphviz, routerCmds, darkColors, name, _)))
+          )
+        )
+      )
+    case EmptyLibrary.NothingFound(words, kind) =>
+      div(
+        idAttr := "library-nothing-found",
+        role   := "status",
+        (words, kind) match
+          case ("", Some(k)) =>
+            EmptyState("bi-funnel", s"No $k diagrams", s"The list shows only $k diagrams now.")(
+              Button("Show all kinds", onClick --> (_ => showAllKinds())).small
+            )
+          case (_, None) =>
+            EmptyState("bi-search", s"Nothing found for “$words”", "The search reads the names of the diagrams and the boards.")(
+              Button("Clear the search", onClick --> (_ => clearSearch())).small
+            )
+          case (_, Some(k)) =>
+            EmptyState("bi-search", s"No $k diagram found for “$words”", s"The list shows only $k diagrams now.")(
+              Button("Clear the search", onClick --> (_ => clearSearch())).small,
+              Button("Show all kinds", onClick --> (_ => showAllKinds())).small
             )
       )
-    ),
-    div(
-      cls := "card-body p-3 pt-2",
-
-      // The header has the title and the remove button. The title holds only the name, cut to two lines; the
-      // `title` attribute shows the full name on hover. min-w-0 lets the title shrink, so the button stays in the card.
-      div(
-        cls := "flex items-start justify-between gap-2",
-        h2(
-          cls := "card-title min-w-0 flex-1",
-          a(
-            href := s"#/${diagram.id.value}",
-            cls  := "min-w-0 line-clamp-2 break-words hover:text-primary transition-colors",
-            dataAttr("card-title") := "",
-            title                  := shownName,
-            shownName,
-            onClick.preventDefault --> (if problem.isEmpty then openDiagram(router, diagram))
-          )
-        ),
-        // Neutral until you reach for it: a wall of cards should not read as a wall of red
-        // buttons, but the hover has to say plainly what this one does.
-        div(cls := "shrink-0", removeButton(diagram))
-      ),
-
-      // The badges are in their own row, so a long title cannot push them out of the card.
-      div(
-        cls := "card-badges flex flex-wrap items-center gap-1",
-        info.map(i => formatBadge(i.format)),
-        info.flatMap(kindBadge),
-        problem.map(_ => span(cls := "badge badge-xs badge-warning shrink-0", "missing"))
-      ),
-
-      // Last modified and created at dates
-      div(
-        cls := "text-sm text-base-content/70 flex flex-col gap-1",
-        div(
-          cls := "flex items-center gap-1",
-          span().listIcon,
-          s"Last modified: ${formatDate(diagram.lastModified)}"
-        ),
-        div(
-          cls := "flex items-center gap-1",
-          span().fileCodeIcon,
-          s"Created: ${formatDate(diagram.creationTime)}"
-        )
-      )
-    )
-  )
-
-/** A diagram in list mode: one compact row that a person can click at any
-  * point. The row has a small lazy thumbnail, then the name, the badge, and
-  * the dates in columns. It shows the same information as the card, without
-  * the date icons. The remove control works the same as on the card.
-  */
-private[library] def diagramRow(
-    graphviz:   Graphviz,
-    router:     Router,
-    darkColors: Signal[Boolean],
-    info:       Option[DiagramCardInfo],
-    diagram:    DiagramSummary
-) =
-  val previewEnabled = Var(false)
-  val problem        = info.flatMap(_.problem)
-
-  def enablePreview(): Unit =
-    if !previewEnabled.now() then
-      logThumbVisible(diagram)
-      previewEnabled.set(true)
-
-  div(
-    cls := "project-row",
-    onClick --> (if problem.isEmpty then openDiagram(router, diagram)),
-    div(
-      cls := "row-thumb",
-      enableWhenFirstVisible(() => enablePreview()),
-      // Too small a box for a "Loading preview…" legend; the bg reads as a placeholder.
-      child.maybe <-- previewEnabled.signal.flatMapSwitch:
-        case _ if problem.isDefined => Signal.fromValue(None)
-        case false                  => Signal.fromValue(None)
-        case true                   => diagramThumbnail(graphviz, darkColors, diagram).map(Some(_))
-    ),
-    div(
-      cls := "flex-1 min-w-0 flex items-center gap-2",
-      // The name is cut to one line, so the badges stay in the row. The `title` attribute shows the full name.
-      a(
-        href  := s"#/${diagram.id.value}",
-        cls   := "font-medium truncate hover:text-primary transition-colors",
-        title := info.map(_.displayName).getOrElse(diagram.name),
-        info.map(_.displayName).getOrElse(diagram.name),
-        // The row already navigates; the anchor exists so middle-click and
-        // "open in new tab" keep their usual meaning.
-        onClick.preventDefault.stopPropagation --> (if problem.isEmpty then openDiagram(router, diagram))
-      ),
-      info.map(i => formatBadge(i.format)),
-      info.flatMap(kindBadge),
-      problem.map(why => span(cls := "badge badge-xs badge-warning shrink-0", title := why, "missing"))
-    ),
-    span(cls := "row-date hidden sm:block", s"Modified ${formatDate(diagram.lastModified)}"),
-    span(cls := "row-date hidden md:block", s"Created ${formatDate(diagram.creationTime)}"),
-    span(
-      // A click on the row opens the diagram. Without this fence, a remove
-      // also opens the diagram, or a dead route after the remove.
-      onClick.stopPropagation --> Observer.empty,
-      removeButton(diagram)
-    )
-  )
-
-private def formatDate(timestamp: Long): String =
-  val date = new js.Date(timestamp.toDouble)
-  date.toLocaleDateString()

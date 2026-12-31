@@ -12,7 +12,7 @@ import org.jpablo.graphexplorer.viewer.components.ErrorAlert
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
 import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.MenuOption
-import org.jpablo.graphexplorer.viewer.widgets.{Button, Dropdown, IconButton, MenuEntry, MenuPlace, TooltipPos, ghost, small}
+import org.jpablo.graphexplorer.viewer.widgets.{Button, Dropdown, EmptyState, IconButton, MenuEntry, MenuPlace, PrimaryDropdown, TooltipPos, ghost, small}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -60,6 +60,14 @@ def BoardView(
   val candidates = Var(List.empty[BoardCandidate])
   def readCandidates(): Unit = store.candidates().foreach(candidates.set)
 
+  // The entries of the add menu. `None` is the note of an empty library.
+  val addEntries: Signal[Seq[MenuEntry[Option[BoardCandidate]]]] = candidates.signal.map:
+    case Nil => Seq(MenuOption("The library has no diagrams.", None))
+    case all => all.map(candidate => MenuOption(candidate.name, Some(candidate)))
+
+  def add(selected: Option[BoardCandidate]): Unit =
+    selected.foreach(candidate => state.add(candidate.location, Some(candidate.name)))
+
   // A drag of the background moves the view. The value is the last place of the pointer.
   var pan: Option[(Double, Double)] = None
 
@@ -103,16 +111,20 @@ def BoardView(
     child.maybe <-- state.status.signal.combineWithFn(state.board.signal): (status, board) =>
       status match
         case BoardStatus.Failed(message) =>
-          Some(div(cls := "board-message", i(cls := "bi bi-exclamation-triangle mr-1"), s"The app cannot read this board: $message"))
+          Some(EmptyState("bi-exclamation-triangle", "The app cannot read this board", message)())
         case BoardStatus.Ready if board.items.isEmpty =>
-          Some(div(cls := "board-message", idAttr := "board-empty", "This board has no items. Use \"Add diagram\" to put a diagram on it."))
+          Some(
+            EmptyState("bi-easel", "This board is empty", "Put diagrams of your library side by side on one canvas.")(
+              PrimaryDropdown[Option[BoardCandidate]](
+                label = "Add diagram",
+                options = addEntries,
+                onSelect = add,
+                onOpen = () => readCandidates()
+              )
+            ).amend(idAttr := "board-empty")
+          )
         case _ => None
   )
-
-  // The entries of the add menu. `None` is the note of an empty library.
-  val addEntries: Signal[Seq[MenuEntry[Option[BoardCandidate]]]] = candidates.signal.map:
-    case Nil => Seq(MenuOption("The library has no diagrams.", None))
-    case all => all.map(candidate => MenuOption(candidate.name, Some(candidate)))
 
   div(
     idAttr := "board-view",
@@ -142,9 +154,7 @@ def BoardView(
           "Add diagram"
         ),
         options = addEntries,
-        onPick = _ --> { selected =>
-          selected.foreach(candidate => state.add(candidate.location, Some(candidate.name)))
-        },
+        onPick = _ --> add,
         menuCls = "board-add-menu",
         place = MenuPlace.belowEnd,
         // The list is read at each open, because the library can change.

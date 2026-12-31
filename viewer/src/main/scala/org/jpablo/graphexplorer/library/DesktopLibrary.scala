@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.library
 
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.gxcore.model.{Board, DiagramLayout, DiagramMetadata, LibraryEntry}
+import org.jpablo.graphexplorer.gxcore.model.{Board, BoardItem, BoardLocation, DiagramLayout, DiagramMetadata, LibraryEntry}
 import org.jpablo.graphexplorer.gxcore.store.{MetadataMigration, SafeFileName}
 import org.jpablo.graphexplorer.router.Route
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguages, SourceTitle}
@@ -149,20 +149,28 @@ final class DesktopLibrary private () extends LibraryListing:
   /** The number of items of a board, when the library read its file and the
     * file parses.
     */
-  def boardItemCount(id: String): Option[Int] = itemCountOf(fileState(DiagramId(id)))
+  def boardItemCount(id: String): Option[Int] = boardIn(fileState(DiagramId(id))).map(_.items.size)
 
-  /** The number of items of a board, as a Signal. It changes when the
-    * library reads the board file again, for example at the mount of the home
-    * page. Thus the card of a board shows the count of the file after a save.
+  /** A board, as a Signal. It changes when the library reads the board file
+    * again, for example at the mount of the home page. Thus the card of a
+    * board shows the board of the file after a save.
     */
-  def boardItemCountSignal(id: String): Signal[Option[Int]] =
+  def board(id: String): Signal[Option[Board]] =
     entries.signal
       .combineWith(files.signal)
-      .map((byKey, fileStates) => itemCountOf(byKey.get(id).flatMap(e => fileStates.get(e.path))))
+      .map((byKey, fileStates) => boardIn(byKey.get(id).flatMap(e => fileStates.get(e.path))))
       .distinct
 
-  private def itemCountOf(state: Option[FileState]): Option[Int] =
-    state.collect { case FileState.Loaded(text, _) => Board.parse(text).toOption.map(_.items.size) }.flatten
+  private def boardIn(state: Option[FileState]): Option[Board] =
+    state.collect { case FileState.Loaded(text, _) => Board.parse(text).toOption }.flatten
+
+  /** The diagram of the library that an item of the board `boardId` shows.
+    * `None` when the library has no entry for its file.
+    */
+  def diagramOfBoard(boardId: String, item: BoardItem): Option[DiagramId] =
+    entries.now().get(boardId).map(board => BoardLocation.resolve(board.path, item.location)).flatMap:
+      case BoardLocation.Resolved.File(path) => entries.now().collectFirst { case (key, e) if e.path == path => DiagramId(key) }
+      case BoardLocation.Resolved.Uri(_)     => None
 
   /** "New board": a new `.gxboard` file in the folder for new diagrams, with
     * an entry, open on the screen.
