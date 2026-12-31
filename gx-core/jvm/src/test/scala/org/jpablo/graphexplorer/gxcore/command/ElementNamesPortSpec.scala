@@ -57,6 +57,21 @@ class ElementNamesPortSpec extends FunSuite:
     assertEquals(ok(ported, "r:f1..y").size, 1)
     assertEquals(ok(ported, "r:f1:s..y").size, 1)
 
+  test("a tailport attribute wins over the port in the arrow statement"):
+    val n = names("""digraph G { r [shape=record label="<f0> A|<f1> B"]; r:f0 -> y [tailport="f1:s"] }""")
+    assertEquals(ok(n, "r:f1:s..y").size, 1)
+    val why = refused(n, "r:f0..y")
+    assert(why.contains("no arrow"), why)
+
+  // The id of an arrow has its structural ports. A load gives the drawn port as the structural port, thus the id does
+  // not depend on the place of the port in the text, and a print and a load keep it.
+  test("the id of an arrow has the port of the attribute, as in a text with only that port"):
+    def graph(text: String) = DiagramText.parse(text).fold(e => fail(e), identity)
+    val both = graph("digraph { c:s -> d:w [tailport=n, headport=e] }")
+    assertEquals(both.arrows.keySet, Set(ArrowId("c:n->d:e/0")))
+    assertEquals(both.arrows.keySet, graph("digraph { c:n -> d:e }").arrows.keySet)
+    assertEquals(graph(DiagramText.render(both)).arrows.keySet, both.arrows.keySet)
+
   test("a cell matches each compass point of that cell, and a compass point matches only itself"):
     val why = refused(ported, "r:f1:n..y")
     assert(why.contains("no arrow"), why)

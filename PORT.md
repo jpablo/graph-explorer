@@ -4386,4 +4386,26 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
       `shape=cylinder` with `peripheries=0` and `style="filled,diagonals"`
       stops the render.
   Corpus 413/421. graphvizJVM 1749/1749. `testFull` passes in all modules.
+- **2026-12-31 (482)** — **The attribute list of an arrow wins over the port of
+  the arrow end.**
+  - **482-port-attribute-order**: for `c:s -> d [tailport=n]`, gv draws `c:n`.
+    The port drew `c:s`. `newedge` (grammar.y) makes the edge with the values
+    of the `edge [...]` statements. Then `mkport` writes the port of the arrow
+    end, and `applyattrs` writes the attribute list. The last write wins, also
+    with an empty value: `c:s -> d [tailport=""]` has no port. A port of an
+    `edge [...]` statement does not win over the arrow end, as before.
+    `AttrResolver` has this order in `endPort`.
+  - No other file of the corpus or of the examples has this case. The
+    `dot_json`, `json0` and `svg` of all 481 `.dot` files of the repository
+    did not change.
+  - **Open** (older than this change): a port with only a compass point on a
+    record node, for example `r:w -> e` or `r -> e [tailport=w]`, gives other x
+    coordinates than gv in some graphs. The two forms also give different
+    results: the parser makes `r:w` a compass point, but `chkPortSplit` keeps
+    `w` as a cell name. A test used 400 graphs with a part of the statements
+    of 482 and of `r:f1 -> e [tailport=w]`. The 181 graphs with no such record
+    port are exact, and 184 of the other 219 are not. Example:
+    `digraph G { r [shape=record label="<f0> A|<f1> B|<f2> C"] r:w -> e
+    subgraph s { g:e -> j:w } }`.
+  Corpus 414/422. graphvizJVM 1772/1772. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

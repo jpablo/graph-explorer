@@ -351,15 +351,19 @@ object AttrResolver:
               level.edgeIdxs += edges.length // record index before append
               // `tailport`/`headport` ATTRS are the same channel as `:port`
               // syntax (the DOT parser stores syntax ports into these attrs;
-              // common_init_edge reads them back) — syntax wins when both.
+              // common_init_edge reads them back). The last write wins:
+              // `newedge` copies the `edge [...]` values, then `mkport` writes
+              // the syntax port, then `applyattrs` writes the attribute list
+              // of the statement. An empty value in that list is also a write,
+              // and it removes the port.
               // A single token stays a NAME; poly/record resolution decides
               // whether it is a compass (chkPort splits at the first ':').
               val eAttrs = sc.edge ++ ea
-              def attrPort(key: String): Option[ast.Port] =
-                eAttrs.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
-              edges += REdge(t, h, eAttrs,
-                tp.map(AttrResolver.chkPort).orElse(attrPort("tailport")),
-                hp.map(AttrResolver.chkPort).orElse(attrPort("headport")))
+              def endPort(key: String, syntax: Option[ast.Port]): Option[ast.Port] =
+                def attrPort = eAttrs.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
+                if ea.get(key).isDefined then attrPort
+                else syntax.map(AttrResolver.chkPort).orElse(attrPort)
+              edges += REdge(t, h, eAttrs, endPort("tailport", tp), endPort("headport", hp))
               anonCtr += 1                    // every edge is anonymous ⇒ tick
           }
 

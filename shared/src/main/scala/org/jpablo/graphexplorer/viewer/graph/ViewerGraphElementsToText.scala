@@ -313,10 +313,9 @@ def viewerGraphElementsToText(
   // level changes the whole layout ("wrong ownership of arrows").
   val emittedArrows = scala.collection.mutable.Set[org.jpablo.graphexplorer.viewer.models.ArrowId]()
   def emitArrow(arrow: Arrow, level: Int): Unit = {
-    // A port has two homes (see `Arrow.drawnSourcePort`). An edge with both forms contradicts
-    // itself, for example `"A":"se" -> "B" [tailport="n"]`. Graphviz then uses the node-reference
-    // port, and the drawing kept the old value that the panel replaced. Thus the writer writes
-    // only the drawn port, as a node-reference port.
+    // A port has two homes (see `Arrow.drawnSourcePort`). In an edge with both forms, for example
+    // `"A":"se" -> "B" [tailport="n"]`, Graphviz uses the attribute, and the port of the arrow end
+    // has no effect. Thus the writer writes only the drawn port, as the port of the arrow end.
     val tailPort = arrow.drawnSourcePort.map(p => ":" + quoted(p)).getOrElse("")
     val headPort = arrow.drawnTargetPort.map(p => ":" + quoted(p)).getOrElse("")
 
