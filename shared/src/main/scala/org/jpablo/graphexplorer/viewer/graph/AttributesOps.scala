@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.graph
 import org.jpablo.graphexplorer.graphviz.html.{HtmlCell, HtmlTable}
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
-import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidShapes, MermaidStyleDeclarations}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidCssRows, MermaidShapes, MermaidStyleDeclarations}
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabelOps
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
@@ -71,6 +71,12 @@ trait AttributesOps:
     * style, the style parts come from the new look. An update that gives the new role and the style parts gives the whole
     * style, as a copy of an element does, so the element gets no other part from the look.
     *
+    * A row of a Mermaid element can show a value of the CSS of the text (see [[MermaidCssRows]]). A panel write carries
+    * over these values too. A value that the CSS already gives is not a change, thus the element does not get it (see
+    * [[AttributesOps.withoutCarriedCss]]). A new value of such a row, or its removal, takes the place of the declaration
+    * in the style line of the element (see [[AttributesOps.withoutCssOf]]). The write does not change a class or the
+    * default link style, because other elements can use them.
+    *
     * @return
     *   Updated ViewerGraphData with the new attributes applied
     */
@@ -81,12 +87,15 @@ trait AttributesOps:
     val selectionAttrs = MermaidShapes.forWrite(updates)
     val notation       = Notation.of(this)
     // The Tail Port and Head Port rows have their own write (AttributesOps.writePortRows).
-    val arrowAttrs = selectionAttrs - TailPort.attrId - HeadPort.attrId
+    val arrowAttrs        = selectionAttrs - TailPort.attrId - HeadPort.attrId
+    val mermaidStyleIndex = AttributesOps.MermaidStyleIndex.fromGraphAttributes(elements.graphAttributes)
 
     def updated(id: ElementId, attrs: Attributes): Attributes =
-      val forElement = id match
+      val forKind = id match
         case _: ArrowId => arrowAttrs
         case _          => selectionAttrs
+      val ownValues   = ownRowValues(id)
+      val forElement  = AttributesOps.withoutCarriedCss(id, forKind, ownValues, mermaidStyleIndex)
       val fromMermaid = isFromMermaid(id, attrs)
       val styleWrite  = AttributesOps.styleWrite(id, forElement, attrs, fromMermaid)
       val newStyle    = styleWrite == StyleWrite.Replace
@@ -124,16 +133,19 @@ trait AttributesOps:
           a =>
             val applied = elementUpdates.applyTo(a)
             withNeededFill(g, if newStyle then AttributesOps.withLoadedGroupStyle(applied) else applied)
-      if losesParts then
-        val parts = StyleSubAttributes.subAttributeIds
-        write(attrs -- (if fromMermaid then parts - CornerStyle.attrId else parts))
-      else
-        val result     = write(attrs)
-        val wholeStyle = newRole && Notation.hasStyle(elementUpdates.applyTo(Attributes.empty))
-        notation match
-          case Some(n) if !wholeStyle && !Notation.hasStyle(attrs) && Notation.hasStyle(result) =>
-            write(attrs ++ n.lookStyleOf(id, result))
-          case _ => result
+      val afterWrite =
+        if losesParts then
+          val parts = StyleSubAttributes.subAttributeIds
+          write(attrs -- (if fromMermaid then parts - CornerStyle.attrId else parts))
+        else
+          val result     = write(attrs)
+          val wholeStyle = newRole && Notation.hasStyle(elementUpdates.applyTo(Attributes.empty))
+          notation match
+            case Some(n) if !wholeStyle && !Notation.hasStyle(attrs) && Notation.hasStyle(result) =>
+              write(attrs ++ n.lookStyleOf(id, result))
+            case _ => result
+      // The update of a panel carries over the old CSS text, thus the declarations go away after the write.
+      AttributesOps.withoutCssOf(id, forElement, ownValues, afterWrite)
 
     val updatedArrows = arrows.view
       .filterKeys(classified.arrows)
@@ -182,13 +194,11 @@ trait AttributesOps:
     *
     * A panel write gives all these values back to `updateAttributes`. A `Single` value goes to each element, and a
     * `Multiple` value keeps the value of each element. Thus a value that only some elements have does not go to the
-    * other elements. The values of an element include the Mermaid values of its classes and its inline style. The
-    * values of an arrow include the compass points of its drawn ports (see [[AttributesOps.readPortRows]]).
+    * other elements. The values of each element come from [[rowValues]], thus they include the values of the CSS of a
+    * Mermaid text. `updateAttributes` does not write a carried value of the CSS to the element.
     */
   def getAttributesUpdatesById(elementIds: ElementIds): AttributeUpdates =
-    val mermaidStyleIndex = AttributesOps.MermaidStyleIndex.fromGraphAttributes(elements.graphAttributes)
-    val selected = elementIds.ids.toSeq.map: elementId =>
-      AttributesOps.withMermaidEffectiveAttrs(elementId, ownRowValues(elementId), mermaidStyleIndex)
+    val selected = rowValues(elementIds)
     AttributeUpdates(
       selected
         .flatMap(_.values.keys)
@@ -201,8 +211,28 @@ trait AttributesOps:
         .toMap
     )
 
+  /** The values that the rows of each element of `elementIds` read. A row shows the own value of the element
+    * ([[ownRowValues]]). With no own value, it shows the value that the CSS of a Mermaid text gives (see
+    * [[MermaidCssRows]]). The CSS is the style line of the element, its classes, `classDef default` and `linkStyle
+    * default`.
+    */
+  def rowValues(elementIds: ElementIds): Seq[Attributes] =
+    val mermaidStyleIndex = AttributesOps.MermaidStyleIndex.fromGraphAttributes(elements.graphAttributes)
+    elementIds.ids.toSeq.map: elementId =>
+      AttributesOps.withMermaidEffectiveAttrs(elementId, ownRowValues(elementId), mermaidStyleIndex)
+
+  /** The rows of the elements `elementIds` whose value comes only from a Mermaid class (`classDef`) or from `linkStyle
+    * default`. At least one element shows a value for such a row. No element has an own value for it, or a declaration in
+    * its style line. A write of the row cannot remove the value, because other elements can use it. Thus the row has no
+    * reset button.
+    */
+  def classOnlyRows(elementIds: ElementIds): Set[AttributeId] =
+    val fromElement = elementIds.ids.toSeq.flatMap: elementId =>
+      AttributesOps.withMermaidEffectiveAttrs(elementId, ownRowValues(elementId), AttributesOps.MermaidStyleIndex.empty).values.keys
+    rowValues(elementIds).flatMap(_.values.keys).toSet -- fromElement
+
   /** The values of the element `id` that its rows read, with no value of a Mermaid class or style (see
-    * [[getAttributesUpdatesById]]). The values of an arrow include the compass points of its drawn ports (see
+    * [[rowValues]]). The values of an arrow include the compass points of its drawn ports (see
     * [[AttributesOps.readPortRows]]). The `style` of an arrow is the whole style text, because the Style row reads it (see
     * [[StyleSubAttributes.styleText]]). The values of a group, or of a node with a `kind`, have no `fillcolor` when the
     * drawing does not use it (see [[ViewerGraphElements.ownFillColor]]). A write of these values changes nothing.
@@ -573,66 +603,82 @@ object AttributesOps:
         defaultEdgeStyles = defaultEdgeStyles
       )
 
+  /** `attrs`, and the values of the CSS for the rows with no value in `attrs` (see [[mermaidCssValues]]). */
   private[graph] def withMermaidEffectiveAttrs(
       elementId:         ElementId,
       attrs:             Attributes,
       mermaidStyleIndex: MermaidStyleIndex
   ): Attributes =
-    elementId match
-      case _: NodeId  => withMermaidEffectiveMemberAttrs(attrs, mermaidStyleIndex, strokeAttr = Color.attrId)
-      case _: ArrowId => withMermaidEffectiveEdgeAttrs(attrs, mermaidStyleIndex)
-      case _: GroupId => withMermaidEffectiveMemberAttrs(attrs, mermaidStyleIndex, strokeAttr = PenColor.attrId)
+    attrs ++ mermaidCssValues(elementId, attrs, mermaidStyleIndex)
 
-  /** Derive DOT attributes from the resolved Mermaid class/inline css for a node or
-    * group. The only difference between the two kinds is which DOT attribute the css
-    * `stroke` maps to (nodes: Color, groups: PenColor).
+  /** The values that the CSS of a Mermaid text gives to the rows of the element `elementId`, for each row with no value in
+    * `attrs`. The table [[MermaidCssRows]] gives the row of each declaration. When no declaration gives a font color, the
+    * `fill` of the text styles of a class gives it.
     */
-  private def withMermaidEffectiveMemberAttrs(
-      memberAttrs:       Attributes,
-      mermaidStyleIndex: MermaidStyleIndex,
-      strokeAttr:        AttributeId
-  ): Attributes =
-    val (effectiveStyles, effectiveTextStyles) = resolveMermaidClassAndInlineStyles(memberAttrs, mermaidStyleIndex)
-
-    if effectiveStyles.isEmpty && effectiveTextStyles.isEmpty then memberAttrs
-    else
-      val derived = scala.collection.mutable.ListBuffer.empty[(AttributeId, AttrValue)]
-      effectiveStyles.get("fill").foreach(v => derived += FillColor.attrId -> AttrValue(v))
-      effectiveStyles.get("stroke").foreach(v => derived += strokeAttr -> AttrValue(v))
-      effectiveStyles.get("stroke-width").flatMap(parseCssNumber).foreach(v => derived += PenWidth.attrId -> AttrValue(v))
-      effectiveStyles.get("font-family").foreach(v => derived += FontName.attrId -> AttrValue(v))
-      effectiveStyles.get("font-size").flatMap(parseCssNumber).foreach(v => derived += FontSize.attrId -> AttrValue(v))
-      effectiveStyles
-        .get("color")
-        .orElse(effectiveTextStyles.get("fill"))
-        .foreach(v => derived += FontColor.attrId -> AttrValue(v))
-
-      val derivedMissingOnly = derived.filterNot((attrId, _) => memberAttrs.values.contains(attrId)).toMap
-      memberAttrs ++ derivedMissingOnly
-
-  private def withMermaidEffectiveEdgeAttrs(
-      edgeAttrs:         Attributes,
+  private def mermaidCssValues(
+      elementId:         ElementId,
+      attrs:             Attributes,
       mermaidStyleIndex: MermaidStyleIndex
-  ): Attributes =
-    val perEdgeStyle = edgeAttrs
-      .get(MermaidEdgeStyleAttr)
-      .map(v => MermaidStyleDeclarations.parse(v.toString))
-      .getOrElse(VectorMap.empty)
+  ): Map[AttributeId, AttrValue] =
+    val (styles, textStyles) = elementId match
+      case _: ArrowId       => (mermaidStyleIndex.defaultEdgeStyles ++ cssOf(attrs, MermaidEdgeStyleAttr), VectorMap.empty[String, String])
+      case _: GroupMemberId => resolveMermaidClassAndInlineStyles(attrs, mermaidStyleIndex)
+    val fromText = textStyles.get("fill").map(color => FontColor.attrId -> AttrValue(color)).toMap
+    (fromText ++ MermaidCssRows.values(MermaidCssRows.of(elementId), styles)) -- attrs.values.keySet
 
-    val effectiveStyles =
-      mermaidStyleIndex.defaultEdgeStyles ++ perEdgeStyle
+  /** The CSS declarations of the attribute `key` of `attrs`. */
+  private def cssOf(attrs: Attributes, key: AttributeId): VectorMap[String, String] =
+    MermaidStyleDeclarations.parse(attrs.get(key).fold("")(_.toString))
 
-    if effectiveStyles.isEmpty then edgeAttrs
+  /** `updates` for the element `id`, with no value that the CSS of a Mermaid text already gives to a row. A panel write
+    * carries over all the values that the rows read (see [[elementAttributesUpdates]]). Such a value is not a change, and
+    * the element must not get it as its own value.
+    *
+    * An update that gives other classes to the element is not a panel write, for example the write of a copy. The classes
+    * then give other values, thus the update stays as it is.
+    *
+    * @param ownValues
+    *   the own values of the rows (see [[ownRowValues]])
+    */
+  private def withoutCarriedCss(
+      id:                ElementId,
+      updates:           AttributeUpdates,
+      ownValues:         Attributes,
+      mermaidStyleIndex: MermaidStyleIndex
+  ): AttributeUpdates =
+    if changesValue(updates, ownValues, Set(MermaidClassAttr)) then updates
     else
-      val derived = scala.collection.mutable.ListBuffer.empty[(AttributeId, AttrValue)]
-      effectiveStyles.get("stroke").foreach(v => derived += Color.attrId -> AttrValue(v))
-      effectiveStyles.get("stroke-width").flatMap(parseCssNumber).foreach(v => derived += PenWidth.attrId -> AttrValue(v))
-      effectiveStyles.get("color").foreach(v => derived += FontColor.attrId -> AttrValue(v))
-      effectiveStyles.get("font-family").foreach(v => derived += FontName.attrId -> AttrValue(v))
-      effectiveStyles.get("font-size").flatMap(parseCssNumber).foreach(v => derived += FontSize.attrId -> AttrValue(v))
+      val fromCss = mermaidCssValues(id, ownValues, mermaidStyleIndex)
+      AttributeUpdates(updates.statuses.filterNot((key, status) => fromCss.get(key).exists(value => status == Single(value))))
 
-      val derivedMissingOnly = derived.filterNot((attrId, _) => edgeAttrs.values.contains(attrId)).toMap
-      edgeAttrs ++ derivedMissingOnly
+  /** `attrs`, the attributes of the element `id` after the write of `updates`, with no CSS declaration of a row that
+    * `updates` change. A row changes with its removal, or with a value that is not its own value (`ownValues`). Thus a new
+    * value takes the place of the declaration, and a removal shows the value of the class again.
+    *
+    * The dash row of a link reads the attribute `style`. A direct write can also give CSS to this attribute
+    * (`stroke:#f00,stroke-dasharray:3 3`). Such a text is not a value of the dash row, thus it is not a change of that row,
+    * and each declaration of the text stays. This rule is only for `style`. In an other attribute, a `:` can be a part of
+    * the value, for example in the color list `fillcolor="red:blue"`.
+    *
+    * The declarations are in the style line of the element: the `style` attribute with CSS, and `mermaid_edgeStyle`. The
+    * other declarations stay. An attribute with none of these declarations keeps its text. An attribute with no other
+    * declaration goes away.
+    */
+  private def withoutCssOf(id: ElementId, updates: AttributeUpdates, ownValues: Attributes, attrs: Attributes): Attributes =
+    def isCssText(row: MermaidCssRows.CssRow, value: AttrValue): Boolean =
+      row.attribute.value == Style.attrId.value && isCss(value)
+    val changed = MermaidCssRows.of(id).filter: row =>
+      updates.statuses.get(row.attribute).exists:
+        case Single(v)          => !ownValues.get(row.attribute).contains(v) && !isCssText(row, v)
+        case AttrStatus.Missing => true
+        case Multiple           => false
+    val properties = changed.map(_.property)
+    Vector(Style.attrId, MermaidEdgeStyleAttr).foldLeft(attrs): (acc, key) =>
+      val css  = cssOf(acc, key)
+      val kept = css -- properties
+      if kept.size == css.size then acc
+      else if kept.isEmpty then acc - key
+      else acc + (key -> AttrValue(MermaidStyleDeclarations.print(kept)))
 
   private def resolveMermaidClassAndInlineStyles(
       attrs:             Attributes,
@@ -650,7 +696,7 @@ object AttributesOps:
     val defaultTextStyles  = mermaidStyleIndex.classDefTexts.getOrElse("default", VectorMap.empty)
     val classStyleLayers   = classNames.map(name => mermaidStyleIndex.classDefs.getOrElse(name, VectorMap.empty))
     val classTextLayers    = classNames.map(name => mermaidStyleIndex.classDefTexts.getOrElse(name, VectorMap.empty))
-    val inlineStyleLayer   = MermaidStyleDeclarations.parse(attrs.get(Style.attrId).fold("")(_.toString))
+    val inlineStyleLayer   = cssOf(attrs, Style.attrId)
 
     val effectiveStyles =
       (defaultStyles +: classStyleLayers :+ inlineStyleLayer)
@@ -661,10 +707,3 @@ object AttributesOps:
         .foldLeft(VectorMap.empty[String, String])(_ ++ _)
 
     (effectiveStyles, effectiveTextStyles)
-
-  private val CssNumberWithOptionalUnit = raw"""([+-]?\d*\.?\d+)(?:[a-zA-Z%]+)?""".r
-
-  private def parseCssNumber(rawValue: String): Option[String] =
-    rawValue.trim match
-      case CssNumberWithOptionalUnit(number) => Some(number)
-      case _                                 => None

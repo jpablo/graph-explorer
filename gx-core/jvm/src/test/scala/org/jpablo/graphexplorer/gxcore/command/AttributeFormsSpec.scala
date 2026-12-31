@@ -62,12 +62,12 @@ class AttributeFormsSpec extends FunSuite:
       toolbar(text, Set(GroupId("g")))(row("fillcolor", "green"))
       toolbar(text, Set(GroupId("g")))(row(BorderStyle.attrId.value, "dashed"))
 
-  test("a row of a Mermaid node with a class: the toolbar writes the values of the class to the node"):
-    // The map of the toolbar has the values that the class gives, and the write of the lens gives them to the node.
-    // The commands keep this behavior. A later change can stop it (see `AttributeForms.elements`).
+  test("a row of a Mermaid node with a class: the toolbar does not write the values of the class to the node"):
+    // The map of the toolbar has the values that the class gives. A write of another row carries them over, and a carried
+    // value is not a change. Before 2026-12-30, the write gave them to the node.
     val text = "flowchart LR\n  classDef foo fill:#f00,stroke:#0f0\n  a:::foo --> b\n"
     val out  = toolbar(text, Set(NodeId("a")))(row("label", "Hello"))
-    assert(out.contains("style a fill:#f00,stroke:#0f0"), out)
+    assert(out.contains("Hello") && !out.contains("style a"), out)
 
   test("a row of a Mermaid arrow with a default link style"):
     val text = "flowchart LR\n  a --> b\n  linkStyle default stroke:#00f\n"

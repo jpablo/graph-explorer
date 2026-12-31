@@ -701,8 +701,8 @@ private def mergeMermaidCssBodies(styleBodyOpt: Option[String], extraBodyOpt: Op
 
 // --- css directive helpers -----------------------------------------------------------
 // The DOT-attribute -> css-declaration mapping lives once here, shared by the
-// node/edge/group style directives (it is the inverse of the css -> DOT derivation in
-// graph.AttributesOps).
+// node/edge/group style directives (it is the inverse of the css -> DOT table in
+// MermaidCssRows).
 
 private def cssValue(attrs: Map[AttributeId, AttrValue], attrId: AttributeId): Option[String] =
   attrs.get(attrId).map(_.toString).filter(_.nonEmpty)
@@ -746,10 +746,7 @@ private[mermaid] def nodeStyleDirectiveCss(node: ViewerNode): Option[String] =
       "font-size"    -> cssPx(attrs, FontSize.attrId),
       // Border style / invisibility ride on css (Mermaid has no attribute for them);
       // the distinct dash patterns keep dashed vs dotted recoverable
-      "stroke-dasharray" -> attrs.get(BorderStyle.attrId).map(_.toString).collect {
-        case "dashed" => "6 4"
-        case "dotted" => "2 2"
-      },
+      "stroke-dasharray" -> attrs.get(BorderStyle.attrId).flatMap(style => MermaidCssRows.dashPattern(style.toString)),
       "opacity" -> attrs.get(InvisibleStyle.attrId).map(_.toString).collect { case "true" => "0" }
     )
   )

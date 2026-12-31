@@ -31,7 +31,8 @@ object KindRows:
     * several elements write to each of them. A table cell has no rows here yet.
     */
   def of(state: ViewerState, kind: Kind, ids: ElementIds): Seq[AttributeRow] =
-    def builder = RowBuilder(state.elementAttributesUpdates(ids), state.elementContexts(ids), kind, state.notationLook(ids))
+    def builder =
+      RowBuilder(state.elementAttributesUpdates(ids), state.elementContexts(ids), kind, state.notationLook(ids), state.classOnlyRows(ids))
     kind match
       case Kind.Diagram => diagram(state)
       case Kind.Node    => node(state, builder)

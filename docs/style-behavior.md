@@ -80,6 +80,37 @@ Internal attribute names used in code:
 - A Mermaid node or subgraph loses only its CSS declarations (`style a fill:#f9f`). The sub‑attributes stay, because the corner of the node `a(x)` is its shape. The code finds a Mermaid element by its CSS, or else by two signs: the graph has the id `mermaid`, and the element has no `_gvid`. Each element of a DOT text has a `_gvid`.
 - Known limit: with no notation, the load does not keep a `style=""` of a group in a group with a style. It gives the style to the parent after the group, which has the same drawing. Thus the group has no style that the removal can remove, and `style=""` stays in the text.
 
+**The CSS of a Mermaid text in the rows of a panel**
+- The model keeps the CSS of a Mermaid text as it is. The line `style a fill:#f9f` is the raw `style` of the node or of the subgraph. The line `linkStyle 0 stroke:#f00` is the attribute `mermaid_edgeStyle` of the arrow. The body of a `classDef`, and `linkStyle default`, are attributes of the graph.
+- A row shows the value of a CSS declaration when the element has no attribute of its own for the row:
+
+| CSS | Node | Subgraph | Link |
+|---|---|---|---|
+| `fill` | `fillcolor` | `fillcolor` | no row |
+| `stroke` | `color` | `pencolor` | `color` |
+| `stroke-width` | `penwidth` | `penwidth` | `penwidth` |
+| `color` | `fontcolor` | `fontcolor` | `fontcolor` |
+| `font-family` | `fontname` | `fontname` | `fontname` |
+| `font-size` | `fontsize` | `fontsize` | `fontsize` |
+| `stroke-dasharray` | `borderstyle` | no row | `style` |
+
+- A dash pattern gives `dotted` for `2 2`, `solid` for `none` and for zeros, and `dashed` for each other pattern. The printer writes `6 4` for `dashed` and `2 2` for `dotted`.
+- A write of a row takes the place of its declaration. This rule applies to a new value and to a reset:
+  - The write removes the declaration of that row from the style line of the element. The other declarations, the classes and the shape of the node stay.
+  - A new value goes into the attribute of the row, and the printer writes it in the style line.
+  - `solid` in the Border row, and `none` in the Fill row, thus remove the declaration. The class or the theme of Mermaid then gives the value.
+- CSS as the `style` of a link, for example `gx set <arrow> style="stroke-dasharray:3 3"`, is not a value of the Style row. Each declaration of that CSS stays, and it wins over the same declaration of the `linkStyle` line.
+- A write of one row does not change the other rows. The panel gives back all the values that it read. A value that the CSS already gives is not a change, thus the write does not copy it to the element.
+- A value can also come from a class (`classDef x`, with `:::x` or `class a x`), from `classDef default`, or from `linkStyle default`. Other elements can use it, thus a row does not remove it:
+  - The row shows the value with no reset button.
+  - A new value goes into the style line of the element, and it replaces the value of the class for that element only.
+  - The reset of that new value gives the value of the class again.
+  - In a selection of several elements, the reset removes the value of each element that has it in its own style line.
+- Known limits:
+  - The Border row of a subgraph has no effect with Mermaid, because the printer does not write the dash of a subgraph. Thus no row removes a `stroke-dasharray` of a subgraph.
+  - The row of an invisible node does not read `opacity:0` from the CSS.
+  - `solid` in the Border row does not stop a dash that comes from a class.
+
 **A new `kind`**
 - The source holds the role of an element (its `kind` and its modifiers), not the look (ADR 0006).
 - A write that changes the role adds no style to the source. The new look then decides the fill, also when the old look filled the element.
@@ -248,6 +279,7 @@ Order within `style` is deterministic from our combiner (`filled`, `bold`, `corn
 - The values of a look in the rows of a panel: `Notation.lookValues`. It uses `Notation.drawnOf`, which also gives the drawing.
 - A new raw `style`: `AttributesOps.styleWrite` (the decision), `AttributesOps.withLoadedStyle` (a node or an arrow), `AttributesOps.withLoadedGroupStyle` (a group).
 - The value of the Style row of an arrow: `StyleSubAttributes.styleText`.
+- The CSS of a Mermaid text in the rows: `MermaidCssRows` (the table), `AttributesOps.updateAttributes` (the write), `ViewerGraph.classOnlyRows` (the rows with no reset button).
 - Expand/import: `VizViewerGraphElements.expandStyleAttributes`, `StyleSubAttributes.fromStyleString`, `StyleSubAttributes.removeIncorrectCombos`.
 - Combine/export: `ViewerGraphElements.combineStyleAttributes`, `StyleSubAttributes.toStyleStrings`.
 - A `solid` of a group that changes nothing: `ViewerGraphElements.isNeedlessSolid`.
