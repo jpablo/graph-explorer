@@ -1,0 +1,343 @@
+// ── Preferences ──────────────────────────────────────────────────────────────
+// The window of the preferences (components/PreferencesDialog.scala), and the theme cards (components/ThemeSelect.scala).
+// As menus.scss: each rule reads the tokens of the theme `islands`, and it has a value from the tokens of daisyUI for the
+// other themes.
+.modal-box.gx-preferences {
+  --gx-quiet: var(--gx-muted, color-mix(in oklab, var(--color-base-content) 65%, transparent));
+  --gx-line: color-mix(in oklab, var(--color-base-content) 12%, transparent);
+  --gx-fill: var(--gx-field, color-mix(in oklab, var(--color-base-content) 5%, transparent));
+  // These get their value here, in the theme of the page. The picture of a theme has its own `--color-*` values.
+  --gx-window: var(--gx-float, var(--color-base-100));
+  // The primary color of some light themes is too light for a ring, for example the one of `cupcake`.
+  --gx-choice-on: color-mix(in oklab, var(--color-primary) 65%, var(--color-base-content));
+  --gx-choice-edge: color-mix(in oklab, var(--color-base-content) 18%, transparent);
+  --gx-choice-edge-hover: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  width: calc(100vw - 2rem);
+  max-width: 47rem;
+  // One height for all sections, so the window does not jump. Only the page scrolls.
+  height: min(32.5rem, calc(100dvh - 3rem));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+
+  h3, h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+}
+
+// ---- The list of the sections ----
+.gx-preferences-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 10px;
+  border-right: 1px solid var(--gx-line);
+  background-color: color-mix(in oklab, var(--color-base-content) 3%, transparent);
+
+  h3 {
+    padding: 0 10px;
+  }
+}
+
+.gx-preferences-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: var(--radius-field);
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--gx-quiet);
+    cursor: pointer;
+
+    .bi {
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    &:hover {
+      color: var(--color-base-content);
+    }
+
+    &[aria-selected="true"] {
+      background-color: var(--gx-field-hover, color-mix(in oklab, var(--color-base-content) 10%, transparent));
+      color: var(--color-base-content);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: -2px;
+    }
+  }
+}
+
+// ---- The page of a section ----
+.gx-preferences-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.gx-preferences-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 12px 24px;
+}
+
+.gx-preferences-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 0;
+  // The room at the top is for the ring of a selected card.
+  padding: 4px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.gx-setting-group h5 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gx-quiet);
+}
+
+.gx-setting-rows {
+  border-radius: min(var(--radius-box), 10px);
+  background-color: var(--gx-fill);
+}
+
+.gx-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 11px 14px;
+  cursor: pointer;
+
+  + .gx-setting {
+    border-top: 1px solid var(--gx-line);
+  }
+
+  .toggle {
+    flex: none;
+  }
+}
+
+.gx-setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.gx-setting-name {
+  font-weight: 500;
+}
+
+.gx-setting-note {
+  font-size: 12px;
+  color: var(--gx-quiet);
+}
+
+// ---- A choice with a picture ----
+.gx-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 14px;
+}
+
+.gx-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  cursor: pointer;
+
+  // The picture. The second shadow is the ring of the selected choice, with a gap in the color of the window.
+  > :first-child {
+    display: block;
+    height: 68px;
+    border-radius: min(var(--radius-box), 8px);
+    box-shadow: 0 0 0 1px var(--gx-choice-edge);
+    overflow: hidden;
+    transition: box-shadow 120ms ease;
+  }
+
+  &:hover > :first-child {
+    box-shadow: 0 0 0 1px var(--gx-choice-edge-hover);
+  }
+
+  &[aria-pressed="true"] {
+    > :first-child {
+      box-shadow: 0 0 0 2px var(--gx-window), 0 0 0 4px var(--gx-choice-on);
+    }
+
+    .gx-choice-name {
+      font-weight: 600;
+      color: var(--color-base-content);
+    }
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--gx-choice-on);
+    outline-offset: 6px;
+  }
+}
+
+.gx-choice-name {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--gx-quiet);
+}
+
+// The pattern of the canvas (`style.scss`, "Canvas patterns").
+.gx-canvas-swatch {
+  // On the canvas, the pattern is light on purpose. On a small tile, the person must see which pattern it is.
+  --gx-canvas-ink: color-mix(in oklab, var(--gx-canvas-text) 32%, var(--gx-canvas-bg));
+
+  background-color: var(--gx-canvas-bg);
+  background-image: var(--gx-canvas-img);
+  background-size: var(--gx-canvas-size);
+  background-position: var(--gx-canvas-pos);
+}
+
+.gx-choice > .gx-canvas-swatch {
+  height: 56px;
+}
+
+// ---- The picture of a theme ----
+// All colors come from the theme of the picture, and not from the theme of the page.
+.gx-choice > .gx-theme-preview {
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  gap: 1px;
+  background-color: var(--color-base-300);
+}
+
+.gx-theme-preview-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 7px;
+  background-color: var(--color-base-100);
+
+  span {
+    height: 4px;
+    border-radius: 2px;
+    background-color: color-mix(in oklab, var(--color-base-content) 28%, transparent);
+
+    &:nth-child(1) {
+      width: 55%;
+      background-color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+    }
+
+    &:nth-child(3) {
+      background-color: var(--color-primary);
+    }
+
+    &:nth-child(4) {
+      width: 70%;
+    }
+  }
+}
+
+.gx-theme-preview-canvas {
+  background-color: var(--gx-canvas-bg);
+  background-image: var(--gx-canvas-img);
+  background-size: var(--gx-canvas-size);
+  background-position: var(--gx-canvas-pos);
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.gx-theme-preview-first {
+  fill: var(--color-primary);
+}
+
+.gx-theme-preview-second {
+  fill: var(--color-base-100);
+  stroke: color-mix(in oklab, var(--gx-canvas-text) 60%, var(--gx-canvas-bg));
+}
+
+.gx-theme-preview-arrow {
+  fill: none;
+  stroke: color-mix(in oklab, var(--gx-canvas-text) 60%, var(--gx-canvas-bg));
+  stroke-width: 1.5;
+}
+
+// ---- A narrow window: the list is a row above the page ----
+@media (max-width: 40rem) {
+  .modal-box.gx-preferences {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gx-preferences-side {
+    gap: 8px;
+    padding: 12px 10px 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--gx-line);
+  }
+
+  .gx-preferences-sections {
+    flex-direction: row;
+    overflow-x: auto;
+
+    button {
+      padding: 0 8px;
+    }
+
+    .bi {
+      display: none;
+    }
+  }
+
+  // The list shows the name of the section. The close button goes to the line of the title.
+  .gx-preferences-head {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 12px;
+
+    h4 {
+      display: none;
+    }
+  }
+
+  .gx-preferences-page {
+    padding: 16px;
+  }
+
+  .gx-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

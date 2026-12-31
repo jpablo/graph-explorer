@@ -10,7 +10,7 @@ import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExamples, Graphviz}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
-import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, Command, PreferencesDialog, RouterCommands}
+import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, Command, PreferencesDialog, RouterCommands, SystemScheme, resolveTheme}
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.{ThumbnailRenderer, ThumbnailView, ViewerSettings}
@@ -135,12 +135,13 @@ def LibraryView(
 ) =
   val aboutDialogOpen       = Var(false)
   val preferencesDialogOpen = Var(false)
-  // Same zoom trick as the view mode of `libraryBody` for the one editing
-  // preference the dialog carries. It only takes effect on the detail page,
-  // but a preference the user can see in one place and not the other is the
-  // inconsistency this whole change is about.
+  // Preferences has the same settings on this page and on the page of a
+  // diagram, also the settings that have an effect only on a diagram. Each Var
+  // is a view of one field, as the view mode of `libraryBody`.
   val promptLabelVar: Var[Boolean] =
     viewerSettings.zoomLazy(_.promptLabelBeforeNewNode)((s, b) => s.copy(promptLabelBeforeNewNode = b))
+  val wrapSourceLinesVar: Var[Boolean] =
+    viewerSettings.zoomLazy(_.wrapSourceLines)((s, b) => s.copy(wrapSourceLines = b))
   val enable3DVar: Var[Boolean] =
     viewerSettings.zoomLazy(_.enable3D)((s, b) => s.copy(enable3D = b))
   val mermaidSheetVar: Var[Boolean] =
@@ -202,10 +203,11 @@ def LibraryView(
       open = preferencesDialogOpen,
       currentTheme = viewerSettings.signal.map(_.currentTheme),
       onSelectTheme = theme =>
-        viewerSettings.update(_.copy(currentTheme = Some(theme)))
-        setTheme(theme)
+        viewerSettings.update(_.copy(currentTheme = theme))
+        setTheme(resolveTheme(theme, SystemScheme.isDark.now()))
       ,
       promptLabelBeforeNewNode = promptLabelVar,
+      wrapSourceLines = wrapSourceLinesVar,
       enable3D = enable3DVar,
       mermaidSheet = mermaidSheetVar,
       diagramDarkColors = diagramDarkColorsVar,

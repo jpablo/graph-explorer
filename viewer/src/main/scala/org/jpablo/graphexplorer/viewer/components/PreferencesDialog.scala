@@ -3,123 +3,243 @@ package org.jpablo.graphexplorer.viewer.components
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
 import org.jpablo.graphexplorer.viewer.state.ViewerState
-import org.jpablo.graphexplorer.viewer.widgets.{SimpleDialog, Toggle}
+import org.jpablo.graphexplorer.viewer.widgets.{IconButtonTitled, SettingsWindow, Toggle}
+import org.scalajs.dom.KeyValue
 
-/** User preferences, gathered off the toolbar. A theme is a preference, not a
-  * document action — reference apps (Excalidraw, tldraw, Linear) all keep it
-  * behind a settings surface, and the toolbar research doc makes the argument.
+/** A section of Preferences, in the order of the list. */
+enum PreferencesSection(val icon: String) derives CanEqual:
+  case Appearance extends PreferencesSection("bi-palette")
+  case Canvas extends PreferencesSection("bi-grid-3x3")
+  case Editing extends PreferencesSection("bi-pencil")
+  case Experimental extends PreferencesSection("bi-lightbulb")
+
+object PreferencesSection:
+
+  /** The section that the key `key` selects when `from` is the selected section. `None` when the key selects nothing.
+    *
+    * The list is a column, and a row in a narrow window. Thus the two pairs of arrow keys work. The last section and the
+    * first one are neighbors.
+    */
+  def afterKey(from: PreferencesSection, key: String): Option[PreferencesSection] =
+    def at(index: Int) = Some(fromOrdinal(Math.floorMod(index, values.length)))
+    key match
+      case KeyValue.ArrowDown | KeyValue.ArrowRight => at(from.ordinal + 1)
+      case KeyValue.ArrowUp | KeyValue.ArrowLeft    => at(from.ordinal - 1)
+      case KeyValue.Home                            => at(0)
+      case KeyValue.End                             => at(values.length - 1)
+      case _                                        => None
+
+/** The preferences of the app: a list of sections at the left, and the page of the selected section at the right.
   *
-  * Stated in terms of the individual settings rather than a [[ViewerState]], so
-  * the library page — which has no ViewerState, only the persisted
-  * `ViewerSettings` Var — can mount the SAME dialog instead of scattering a
-  * theme picker across the chrome. Both spellings write through Vars that
-  * already persist, so neither page has to know how the other saves.
+  * The parameters are the single settings and not a [[ViewerState]]. The library page has no ViewerState, only the
+  * stored `ViewerSettings`, and it shows this same dialog. Each parameter writes to a Var that the page stores, so a
+  * change applies at once and there is nothing to save here.
+  *
+  * `currentTheme` is `None` when the app follows the system (see [[chosenTheme]]).
   */
 def PreferencesDialog(
     open:                     Var[Boolean],
     currentTheme:             Signal[Option[String]],
-    onSelectTheme:            String => Unit,
+    onSelectTheme:            Option[String] => Unit,
     promptLabelBeforeNewNode: Var[Boolean],
+    wrapSourceLines:          Var[Boolean],
     enable3D:                 Var[Boolean],
     mermaidSheet:             Var[Boolean],
     diagramDarkColors:        Var[Boolean],
     canvasPattern:            Var[CanvasPattern]
 ): HtmlElement =
-  SimpleDialog(
-    open,
-    // On the modal box itself: room for the rows, and overflow-visible so the
-    // theme picker's menu can drop past the box edge instead of being clipped
-    // by the modal's default overflow-y auto.
-    cls := "gx-preferences min-w-[26rem] overflow-visible",
-    div(
-      cls := "space-y-4",
-      // `showModal()` focuses the first focusable descendant unless something
-      // carries `autofocus` — and that first descendant is the theme dropdown's
-      // trigger, which daisyUI opens on `:focus-within`. So the dialog used to
-      // open with the theme menu already down, covering the row beneath it.
-      // Claiming focus for the heading fixes it here WITHOUT touching Dialog:
-      // the label and rename dialogs depend on that same first-focusable rule to
-      // put the caret in their text input, so moving focus for everyone would
-      // break opening one and typing straight into it.
-      h3(cls := "text-lg font-semibold", tabIndex := -1, autoFocus := true, "Preferences"),
-      // The look of the app, then how it works. The class `gx-preference-group` is for a theme that draws the groups.
-      div(
-        cls := "gx-preference-group space-y-4",
-        div(
-          cls := "flex items-center justify-between gap-6",
-          span(cls := "text-sm", "Theme"),
-          ThemeSelect(currentTheme, onSelectTheme)
-        ),
-        CanvasPatternRow(canvasPattern)
-      ),
-      div(
-        cls := "gx-preference-group space-y-4",
-        label(
-          cls := "flex items-center justify-between gap-6 cursor-pointer",
-          span(cls := "text-sm", "Ask for a label when creating a node"),
-          Toggle(promptLabelBeforeNewNode)
-        ),
-        label(
-          cls := "flex items-center justify-between gap-6 cursor-pointer",
-          span(cls := "text-sm", "3D view (experimental)"),
-          Toggle(enable3D)
-        ),
-        label(
-          cls := "flex items-center justify-between gap-6 cursor-pointer",
-          span(cls := "text-sm", "Sheet behind Mermaid drawings"),
-          Toggle(mermaidSheet)
-        ),
-        label(
-          cls := "flex items-center justify-between gap-6 cursor-pointer",
-          span(cls := "text-sm", "Adapt diagram colors to dark themes"),
-          Toggle(diagramDarkColors)
+  // The dialog keeps the section between two visits of the same page.
+  val section = Var(PreferencesSection.Appearance)
+
+  def page(s: PreferencesSection): HtmlElement =
+    s match
+      case PreferencesSection.Appearance =>
+        preferencesPage(
+          settingGroup(
+            None,
+            switchRow(
+              "follow-system",
+              "Follow the system",
+              s"${themeLabel(resolveTheme(None, systemIsDark = false))} on a light system, and " +
+                s"${themeLabel(resolveTheme(None, systemIsDark = true))} on a dark system.",
+              Toggle(
+                currentTheme.map(chosenTheme(_).isEmpty),
+                // With the switch off, the theme on the screen stays.
+                on => onSelectTheme(Option.unless(on)(resolveTheme(None, SystemScheme.isDark.now())))
+              )
+            )
+          ),
+          choiceGroup("Theme", ThemePicker(currentTheme, theme => onSelectTheme(Some(theme))))
         )
-      )
+      case PreferencesSection.Canvas =>
+        preferencesPage(
+          choiceGroup("Pattern", patternPicker(canvasPattern)),
+          settingGroup(
+            Some("Diagrams"),
+            switchRow(
+              "dark-colors",
+              "Adapt the colors to a dark theme",
+              "The canvas shows dark versions of the colors. The source does not change.",
+              Toggle(diagramDarkColors)
+            ),
+            switchRow(
+              "mermaid-sheet",
+              "Sheet behind Mermaid drawings",
+              "A page under the drawing, as Graphviz draws it. An export has it too.",
+              Toggle(mermaidSheet)
+            )
+          )
+        )
+      case PreferencesSection.Editing =>
+        preferencesPage(
+          settingGroup(
+            None,
+            switchRow(
+              "prompt-label",
+              "Ask for the label of a new node",
+              "A small window asks for it before the node goes on the canvas.",
+              Toggle(promptLabelBeforeNewNode)
+            ),
+            switchRow(
+              "wrap-lines",
+              "Wrap long lines in the source",
+              "The Source tab has a button for this too.",
+              Toggle(wrapSourceLines)
+            )
+          )
+        )
+      case PreferencesSection.Experimental =>
+        preferencesPage(
+          settingGroup(
+            None,
+            switchRow(
+              "view-3d",
+              "3D view",
+              "Adds a 3D button to the bar at the bottom of the canvas.",
+              Toggle(enable3D)
+            )
+          )
+        )
+
+  SettingsWindow(open, "Preferences", cls := "gx-preferences")(
+    div(
+      cls := "gx-preferences-side",
+      // The heading takes the first focus, so the window opens with no focus frame on a control.
+      h3(tabIndex := -1, autoFocus := true, "Preferences"),
+      sectionList(section)
+    ),
+    div(
+      cls    := "gx-preferences-main",
+      role   := "tabpanel",
+      idAttr := sectionPanelId,
+      aria.labelledBy <-- section.signal.map(sectionTabId),
+      div(
+        cls := "gx-preferences-head",
+        h4(text <-- section.signal.map(_.toString)),
+        IconButtonTitled("bi bi-x-lg", "Close", cls := "gx-preferences-close")(open.set(false))
+      ),
+      // A new page for each section, so each one starts at its top.
+      child <-- section.signal.distinct.map(page)
     )
   )
 
-/** The row of the canvas pattern: one preview tile for each pattern.
+private val sectionPanelId = "preferences-page"
+
+private def sectionTabId(s: PreferencesSection): String = s"preferences-tab-${s.toString.toLowerCase}"
+
+/** The list of the sections. Tab goes to the selected section, and the arrow keys select a different one. */
+private def sectionList(section: Var[PreferencesSection]): HtmlElement =
+  div(
+    cls              := "gx-preferences-sections",
+    role             := "tablist",
+    aria.orientation := "vertical",
+    PreferencesSection.values.toSeq.map: s =>
+      val isSelected = section.signal.map(_ == s).distinct
+      button(
+        tpe           := "button",
+        role          := "tab",
+        idAttr        := sectionTabId(s),
+        aria.controls := sectionPanelId,
+        aria.selected <-- isSelected,
+        tabIndex <-- isSelected.map(if _ then 0 else -1),
+        onClick --> (_ => section.set(s)),
+        // Without this, the glyph of the icon is a part of the name for a screen reader.
+        i(cls := s"bi ${s.icon}", aria.hidden := true),
+        s.toString
+      )
+    ,
+    inContext: list =>
+      onKeyDown --> { event =>
+        PreferencesSection.afterKey(section.now(), event.key).foreach: next =>
+          event.preventDefault()
+          section.set(next)
+          list.ref.querySelector(s"#${sectionTabId(next)}") match
+            case tab: org.scalajs.dom.html.Element => tab.focus()
+            case _                                 => ()
+      }
+  )
+
+private def preferencesPage(groups: HtmlElement*): HtmlElement =
+  div(cls := "gx-preferences-page", groups)
+
+/** Rows with one setting in each row. */
+private def settingGroup(name: Option[String], rows: HtmlElement*): HtmlElement =
+  div(
+    cls := "gx-setting-group",
+    name.map(h5(_)),
+    div(cls := "gx-setting-rows", rows)
+  )
+
+/** A setting with a picture for each choice. */
+private def choiceGroup(name: String, choices: HtmlElement): HtmlElement =
+  div(cls := "gx-setting-group", h5(name), choices)
+
+/** A setting with a switch. A press on the text also changes the switch. */
+private def switchRow(key: String, name: String, note: String, switch: Input): HtmlElement =
+  val nameId = s"setting-$key"
+  val noteId = s"setting-$key-note"
+  label(
+    cls := "gx-setting",
+    span(
+      cls := "gx-setting-text",
+      span(idAttr := nameId, cls := "gx-setting-name", name),
+      span(idAttr := noteId, cls := "gx-setting-note", note)
+    ),
+    switch.amend(aria.labelledBy := nameId, aria.describedBy := noteId)
+  )
+
+/** One tile for each pattern of the canvas.
   *
-  * Each tile shows its pattern on the canvas color of the theme (`style.scss`, "Canvas patterns"). The Theme tile
-  * shows the pattern of the current theme. A ring marks the selected tile. The name of the selected pattern shows
-  * below the row label.
+  * Each tile shows its pattern on the canvas color of the theme (`style.scss`, "Canvas patterns"). The first tile shows
+  * the pattern of the current theme.
   */
-private def CanvasPatternRow(canvasPattern: Var[CanvasPattern]): HtmlElement =
+private def patternPicker(canvasPattern: Var[CanvasPattern]): HtmlElement =
   val choiceAttr = htmlAttr(CanvasPattern.choiceAttr, StringAsIsCodec)
   val swatchAttr = htmlAttr(CanvasPattern.swatchAttr, StringAsIsCodec)
   div(
-    cls := "flex items-center justify-between gap-6",
-    div(
-      cls := "flex flex-col",
-      span(cls := "text-sm", "Canvas"),
-      span(cls := "text-xs text-base-content/60", text <-- canvasPattern.signal.map(_.label))
-    ),
-    div(
-      cls := "flex items-center gap-1",
-      role := "group",
-      aria.label := "Canvas pattern",
-      CanvasPattern.values.toSeq.map: pattern =>
-        button(
-          tpe := "button",
-          cls := "gx-canvas-swatch",
-          choiceAttr := pattern.toString,
-          swatchAttr := pattern.cssName,
-          title := (if pattern == CanvasPattern.Theme then "Theme: the pattern of the theme" else pattern.label),
-          aria.pressed <-- canvasPattern.signal.map(p => (p == pattern).toString),
-          onClick.mapTo(pattern) --> canvasPattern
-        )
-    )
+    cls        := "gx-choices",
+    role       := "group",
+    aria.label := "Canvas pattern",
+    CanvasPattern.values.toSeq.map: pattern =>
+      button(
+        tpe        := "button",
+        cls        := "gx-choice",
+        choiceAttr := pattern.toString,
+        aria.pressed <-- canvasPattern.signal.map(p => (p == pattern).toString),
+        onClick.mapTo(pattern) --> canvasPattern,
+        span(cls := "gx-canvas-swatch", swatchAttr := pattern.cssName, aria.hidden := true),
+        span(cls := "gx-choice-name", pattern.label)
+      )
   )
 
-/** The detail page's spelling: its settings live on the ViewerState, which
-  * persists them through ViewerSettings all the same.
-  */
+/** The dialog of the page of a diagram. Its settings are in the ViewerState, which stores them. */
 def PreferencesDialog(state: ViewerState): HtmlElement =
   PreferencesDialog(
     open = state.preferencesDialogOpen,
     currentTheme = state.currentTheme.signal,
-    onSelectTheme = theme => state.currentTheme.set(Some(theme)),
+    onSelectTheme = state.currentTheme.set,
     promptLabelBeforeNewNode = state.promptLabelBeforeNewNode,
+    wrapSourceLines = state.wrapSourceLines,
     enable3D = state.enable3D,
     mermaidSheet = state.mermaidSheet,
     diagramDarkColors = state.diagramDarkColors,

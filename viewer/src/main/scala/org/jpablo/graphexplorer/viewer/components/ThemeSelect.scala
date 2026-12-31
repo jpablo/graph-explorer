@@ -1,8 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.widgets.{Dropdown, MenuEntry, MenuPlace}
-import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.MenuOption
+import com.raquo.laminar.codecs.StringAsIsCodec
 
 /** The theme applied when nothing is stored: `islands`, or `islands-dark` on a
   * dark system. Also what a stored theme we no longer offer falls back to; see
@@ -13,8 +12,7 @@ import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.MenuOption
 private def defaultTheme(systemIsDark: Boolean): String =
   if systemIsDark then "islands-dark" else "islands"
 
-/** The themes offered by the theme selector. Shared by the detail toolbar and
-  * the library navbar, so the two lists cannot drift.
+/** The themes that Preferences offers, in the order of their cards: the default theme first, then the neutral themes.
   *
   * A curated set, not everything daisyUI ships: 35 built-ins meant a long menu
   * where most rows were a slightly different pastel, and the ones worth picking
@@ -49,83 +47,81 @@ private def defaultTheme(systemIsDark: Boolean): String =
   * adding it there yields a theme that selects but does not paint.
   */
 val daisyThemes = Seq(
-  "light",
-  "dark",
-  "workbench",
-  "drafting",
-  "signal",
   "islands",
   "islands-dark",
-  "cupcake",
+  "light",
+  "dark",
+  "drafting",
+  "signal",
   "nord",
+  "workbench",
+  "cupcake",
   "retro",
   "night",
   "synthwave"
 )
 
-/** The theme to actually apply for a stored preference. A theme that has been
-  * dropped from [[daisyThemes]] no longer has CSS compiled for it, so honoring
-  * an old preference for one would leave the app with no palette at all —
-  * every call site resolves through here instead of reading the raw Option.
-  * `systemIsDark` (see [[SystemScheme]]) counts only when no theme is stored.
+/** The theme that the person chose. `None` follows the system.
+  *
+  * A stored theme that is no longer in [[daisyThemes]] has no CSS, so it also gives `None`. This is the one check of a
+  * stored theme: the page, the cards and the switch "Follow the system" agree on it.
+  */
+def chosenTheme(stored: Option[String]): Option[String] =
+  stored.filter(daisyThemes.contains)
+
+/** The theme to apply for a stored theme. `systemIsDark` (see [[SystemScheme]]) counts only when the person chose no
+  * theme.
   */
 def resolveTheme(stored: Option[String], systemIsDark: Boolean): String =
-  stored.filter(daisyThemes.contains).getOrElse(defaultTheme(systemIsDark))
+  chosenTheme(stored).getOrElse(defaultTheme(systemIsDark))
 
-/** A theme's palette at a glance: a chip painted in the theme's OWN tokens.
-  * daisyUI scopes `data-theme` per element, so the chip's base-100 background
-  * (the light/dark tell) and its content/primary/secondary/accent bars are read
-  * from the real theme — nothing is hardcoded, and a new custom theme gets an
-  * accurate swatch for free.
+/** The name of a theme on the screen, for example "Islands dark". */
+def themeLabel(theme: String): String =
+  theme.replace('-', ' ').capitalize
+
+/** The attribute on each card of [[ThemePicker]]. Its value is the name of the theme. */
+val themeChoiceAttr = "data-theme-choice"
+
+/** One card for each theme. A click applies the theme at once, and the window stays open to compare the themes.
+  *
+  * The card of the theme on the screen is the marked one, also when the theme comes from the system.
   */
-private def themeSwatch(theme: String): HtmlElement =
+def ThemePicker(current: Signal[Option[String]], onSelect: String => Unit): HtmlElement =
+  val shown      = current.combineWithFn(SystemScheme.isDark)(resolveTheme).distinct
+  val choiceAttr = htmlAttr(themeChoiceAttr, StringAsIsCodec)
+  div(
+    cls        := "gx-choices",
+    role       := "group",
+    aria.label := "Theme",
+    daisyThemes.map: theme =>
+      button(
+        tpe := "button",
+        cls := "gx-choice",
+        choiceAttr := theme,
+        aria.pressed <-- shown.map(t => (t == theme).toString),
+        onClick --> (_ => onSelect(theme)),
+        themePreview(theme),
+        span(cls := "gx-choice-name", themeLabel(theme))
+      )
+  )
+
+/** A small picture of the app in the theme `theme`: a side panel, and a canvas with two nodes.
+  *
+  * `data-theme` on the picture gives it the colors of that theme (`preferences.scss`), so a new theme needs no picture.
+  */
+private def themePreview(theme: String): HtmlElement =
   span(
     dataAttr("theme") := theme,
-    cls := "flex items-center gap-0.5 rounded-selector border border-base-300 bg-base-100 p-0.5 shrink-0",
-    span(cls := "w-1 h-3 rounded-full bg-base-content"),
-    span(cls := "w-1 h-3 rounded-full bg-primary"),
-    span(cls := "w-1 h-3 rounded-full bg-secondary"),
-    span(cls := "w-1 h-3 rounded-full bg-accent")
-  )
-
-private def themeRow(theme: String, current: Signal[String]): HtmlElement =
-  span(
-    cls := "flex items-center gap-2 w-full",
-    themeSwatch(theme),
-    span(theme),
+    cls         := "gx-theme-preview",
+    aria.hidden := true,
+    span(cls := "gx-theme-preview-side", Seq.fill(4)(span())),
     span(
-      cls := "ml-auto",
-      child.maybe <-- current.map(c => Option.when(c == theme)(i(cls := "bi bi-check-lg")))
+      cls := "gx-theme-preview-canvas",
+      svg.svg(
+        svg.viewBox := "0 0 80 64",
+        svg.path(svg.cls := "gx-theme-preview-arrow", svg.d := "M28 25 C28 37 52 31 52 41"),
+        svg.rect(svg.cls := "gx-theme-preview-first", svg.x := "14", svg.y := "11", svg.width := "28", svg.height := "14", svg.rx := "3"),
+        svg.rect(svg.cls := "gx-theme-preview-second", svg.x := "38", svg.y := "41", svg.width := "28", svg.height := "14", svg.rx := "3")
+      )
     )
   )
-
-/** The theme dropdown, identical on every page that offers it. Each row (and
-  * the trigger) carries a swatch chip so a theme's darkness and palette are
-  * visible before committing to it. Ghost, like the editor's language select: a
-  * theme is a preference you set once, so it should not draw a box around
-  * itself in a bar full of actions.
-  */
-def ThemeSelect(current: Signal[Option[String]], onSelect: String => Unit) =
-  val currentName = current.combineWithFn(SystemScheme.isDark)(resolveTheme)
-  Dropdown(
-    title = span(
-      cls := "flex items-center gap-1.5 font-normal",
-      child <-- currentName.map(themeSwatch),
-      span(child.text <-- currentName)
-    ),
-    options = Signal.fromValue(
-      daisyThemes.map[MenuEntry[String]](theme =>
-        MenuOption(
-          elem = themeRow(theme, currentName),
-          value = theme,
-          description = Some(s"Switch to the $theme theme")
-        )
-      )
-    ),
-    // The menu stays open on selection ON PURPOSE: themes are something you
-    // audition, and closing after each pick turns comparison into re-opening
-    // drudgery. A press outside and Escape close it.
-    onPick = _ --> { theme => onSelect(theme) },
-    place = MenuPlace.belowEnd,
-    closeOnPick = false
-  ).amend(cls := "theme-select")

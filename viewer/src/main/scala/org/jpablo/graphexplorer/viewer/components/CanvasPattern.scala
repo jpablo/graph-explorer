@@ -12,7 +12,7 @@ import org.scalajs.dom
   */
 enum CanvasPattern(val label: String, val cssName: String) derives CanEqual:
   /** The pattern of the theme. The document element gets no attribute. */
-  case Theme extends CanvasPattern("Theme", "theme")
+  case Theme extends CanvasPattern("Theme default", "theme")
 
   /** No pattern: the canvas color only. */
   case Plain extends CanvasPattern("Plain", "plain")

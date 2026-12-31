@@ -65,10 +65,9 @@ class AppLookSpec extends FunSuite with TestHelpers with TimerHelpers with Logge
             same(widths.head, widths.last, s"$theme: the width of a number field, and of a text field")
 
   /** Open the dialog that `dialog` makes, and check the element that has the focus. */
-  private def opensWithNoFrame(theme: String)(dialog: Var[Boolean] => HtmlElement): Future[Unit] =
+  private def opensWithNoFrame(theme: String, open: Var[Boolean] = Var(false))(dialog: Var[Boolean] => HtmlElement): Future[Unit] =
     AppStyles.withTheme(Some(theme)):
       withBox: box =>
-        val open = Var(false)
         val root = render(box, dialog(open))
         open.set(true)
         waitFor(s"$theme: the dialog is open")(box.querySelector("dialog[open]") != null)
@@ -94,14 +93,5 @@ class AppLookSpec extends FunSuite with TestHelpers with TimerHelpers with Logge
         outcome
 
     test(s"$theme: the Preferences dialog opens with no focus frame"):
-      opensWithNoFrame(theme): open =>
-        PreferencesDialog(
-          open = open,
-          currentTheme = Signal.fromValue(None),
-          onSelectTheme = _ => (),
-          promptLabelBeforeNewNode = Var(false),
-          enable3D = Var(false),
-          mermaidSheet = Var(false),
-          diagramDarkColors = Var(false),
-          canvasPattern = Var(CanvasPattern.Theme)
-        )
+      val fixture = PreferencesFixture(isOpen = false)
+      opensWithNoFrame(theme, fixture.open)(_ => fixture.dialog)

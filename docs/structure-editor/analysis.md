@@ -910,6 +910,27 @@ Status: accepted on 2026-12-31, after a mockup in the app. It is step 3 of the U
 
 **On the desktop.** The card of a board shows no date, because the time of the library entry is not the time of the board file.
 
+### M.23 Decision: Preferences is a window with sections
+
+Status: accepted on 2026-12-31, after a mockup in the app. It is step 4 of the UI revamp, and the last step.
+
+**The problem.** Preferences was one flat list with a title, a menu of themes, a row of small patterns and some switches. The menu showed only the names of the themes and a few colors. After a person chose a theme one time, the app could not follow the system again. A switch had no text that explained it.
+
+**The decision.**
+
+1. **The window has a list of sections at the left, and one section at the right:** Appearance, Canvas, Editing and Experimental. The window keeps its size when the section changes. On a narrow screen, the list is a row at the top.
+2. **Each theme is a card with a small picture of the app.** The picture uses the real colors, the canvas and the pattern of that theme. The card of the theme in use has a ring.
+3. **"Follow the system" is a switch.** It gives Islands on a light system, and Islands dark on a dark system. When a person chooses a theme, the switch goes off. When the switch goes on, the chosen theme goes away.
+4. **A pattern is a tile with a name.** The first tile is the pattern of the theme.
+5. **Each switch has a short text that explains it.**
+6. **"Wrap long lines in the source" is also in Preferences.** It is the same setting as the button in the Source tab.
+7. **Each change applies at once.** Thus the window has no button row. Escape, the close button and a press outside the window close it.
+8. **The library page and the editor open the same window.**
+
+**The structure.** The section is an `enum`, so exactly one section shows. The theme and the switch share one `Option[String]`: `None` follows the system. Thus the two controls cannot disagree. The stored settings did not change, because `None` was legal before. A stored theme that the app no longer has reads as "follow the system".
+
+**The cost.** Editing and Experimental have only one or two settings, so these sections are almost empty. They stay, because a later setting then has a place.
+
 ## Questions for you
 
 These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place. M.17 answers question 14: a PlantUML renderer in the app with `@plantuml/core`, and an export to `.puml`. M.18 answers question 15: sequence edits are in scope, last, with their own model. M.19 and M.20 change the answer to question 5.
