@@ -376,13 +376,19 @@ object Notation:
     *   the style parts of the graph defaults for this type of element. The printer adds them to the element.
     */
   private[notation] def merge(look: Attributes, source: Attributes, defaults: StyleSubAttributes): Attributes =
-    val merged    = sourceOverLook(look, source)
-    val colors    = if source.contains(FillColor.attrId) then merged else merged - FillColor
-    val filled    = StyleSubAttributes.fromExpandedAttributes(colors).combine(defaults).fill.is(true) ||
-      StyleSubAttributes.hasFillTokenWithoutPart(merged)
-    if filled then merged
+    val merged = sourceOverLook(look, source)
+    if fills(look, source, defaults) then merged
     else if merged.contains(FillStyle.attrId) then merged - FillColor + (FillStyle.attrId -> AttrValue(false.toString))
     else merged - FillColor
+
+  /** True when [[merge]] of the same arguments gives a node or an arrow with a fill. To know if the drawing fills a
+    * node, use [[ViewerGraphElements.isFilledWith]].
+    */
+  private[viewer] def fills(look: Attributes, source: Attributes, defaults: StyleSubAttributes): Boolean =
+    val merged = sourceOverLook(look, source)
+    val colors = if source.contains(FillColor.attrId) then merged else merged - FillColor
+    StyleSubAttributes.fromExpandedAttributes(colors).combine(defaults).fill.is(true) ||
+      StyleSubAttributes.hasFillTokenWithoutPart(merged)
 
   /** As [[merge]], for a group. The `fillcolor` of the source stays, also when the group has no fill of its own: the fill
     * can come from the parent, or the color can fill only a nested group (see [[ViewerGraphElements.isFilled]]). A

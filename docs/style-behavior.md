@@ -34,14 +34,14 @@ Internal attribute names used in code:
     - Local (element) sub-attributes are merged with defaults to produce a single `style` value for each element.
     - Default attributes (e.g., `node [ ... ]`) also get a `style` if non-empty.
   - Invariants/assertions:
-    - A node or an arrow must not have `fillcolor` present unless `FillStyle=true`. Violations assert during combine. This rule does not apply to a group or to the root graph.
+    - A node or an arrow must not have `fillcolor` present unless `FillStyle=true`. Violations assert during combine. This rule does not apply to an element with a `kind`, to a group or to the root graph.
 
 **Write‑Path Normalization (Core)**
 - To keep the model coherent without pushing logic to export, we normalize at attribute update time:
   - When `fillcolor` is set to a concrete color (not `none`) → also set `FillStyle=true`.
   - A new raw `style` or a new role changes this rule (see "A new `style` of a node" and "A new `kind`").
   - When `fillcolor` is set to `none` → set `FillStyle=false`.
-  - A group gets `FillStyle=true` only when it is not already filled, for example by its parent (see "The fill of a group").
+  - A group, or a node with a `kind`, gets `FillStyle=true` only when the drawing does not fill it without that part (see "The fill of a group" and "The fill of a node with a `kind`").
   - This normalization currently runs in element/group update paths (`updateAttributes`). There is no dedicated default‑attributes update lens; when defaults are set programmatically, callers should ensure consistency if they touch fill.
   - Note: If only `FillStyle` is toggled without changing `fillcolor`, we do not re‑write `fillcolor`. The UI should co‑edit both when necessary to keep the invariant. If not, the combine step will assert if it encounters `fillcolor` with `FillStyle=false`.
 
@@ -53,14 +53,27 @@ Internal attribute names used in code:
 - A `fillcolor` that the same write changes fills the node: `style=dashed` and `fillcolor=red` give `style="filled,dashed"`.
 - An empty `style` is a reset: the node gets `BorderStyle=solid`, and the export writes `style="solid"`. Thus the node has no fill, also with `node [style=filled]` or with the look of a `kind`.
 - The Style row of the panel writes `BorderStyle`, not a raw `style`. Thus it keeps the fill.
-- An arrow and a group keep the raw `style` attribute until the next load.
+- An arrow keeps the raw `style` attribute until the next load.
+- A group also gets the sub‑attributes (see "The fill of a group").
 
 **A new `kind`**
 - The source holds the role of an element (its `kind` and its modifiers), not the look (ADR 0006).
 - A write that changes the role adds no style to the source. The new look then decides the fill, also when the old look filled the element.
 - The same `kind` in a write is not a change. The panel gives back all the values that it read.
-- A write that changes the role and also starts a style (for example a new `fillcolor`) uses the other style parts of the new look.
+- A write that changes the role and also starts a style uses the other style parts of the new look. An example is a new `fillcolor` with a new look that has no fill.
 - A write that changes the role and gives style parts gives the whole style. The element gets no other part from the look. A copy of an element is such a write.
+
+**The fill of a node with a `kind`**
+- A node with no `kind` always uses its `fillcolor`: the load removes an unused one.
+- A node with a `kind` keeps its `fillcolor` at the load, because the look can fill the node (ADR 0006). Thus the node can have an unused `fillcolor`. An example is `a [kind=trait, style=dashed, fillcolor=red]`.
+- The fill comes from the own style of the node, or else from its look. The graph defaults give the fill when neither one gives it. With no known notation, a `kind` gives no look.
+- The Fill row of the panel shows no color when the drawing does not fill the node. A `fillcolor=none` in the source shows as `none`.
+- A write to a node with a `kind`:
+  - A new `fillcolor` fills the node. The node gets `FillStyle=true` only when the drawing does not fill it with its attributes after the write. When the look fills the node, the text gets only the `fillcolor`.
+  - A choice of the unused color in the Fill row, or a direct write of the same color, also fills the node.
+  - A write of an attribute that is not a part of the style does not change the fill, and it adds no style to the source. A `fillcolor=none` also stays.
+  - `fillcolor=none` removes the `fillcolor` and sets `FillStyle=false`. The node keeps the other style parts of its look.
+  - The removal of the `kind` removes a `fillcolor` that the node then does not use.
 
 **The fill of a group**
 - In Graphviz, a subgraph inherits `style` and `fillcolor` one by one. Thus the fill and the color of one cluster can come from two scopes:
@@ -78,6 +91,9 @@ Internal attribute names used in code:
     - The look can also have a style with no fill. That style replaces the inherited style, thus the group gets `FillStyle=true`.
   - A write of an other attribute keeps the fill of a group with a `fillcolor`, and it does not fill a group with an unused `fillcolor`. A new `kind` is an exception (see "A new `kind`").
   - A new `style` attribute replaces the whole style, also the fill. The `fillcolor` stays.
+    - The write changes the raw `style` into its sub‑attributes, as for a node. Thus a `fillcolor` in the same write or in a later write keeps each token: `style=dashed` and `fillcolor=red` give `style="filled,dashed"`.
+    - An empty `style` gives `BorderStyle=solid`.
+    - A raw `style=solid` stays a raw `style`. It has only default values, so a later write loses nothing. It tells `DotPatches` that the edit wrote the value.
   - `fillcolor=none` removes the `fillcolor` and sets `FillStyle=false`.
 
 **Global vs. Local Precedence**
@@ -179,6 +195,8 @@ Order within `style` is deterministic from our combiner (`filled`, `bold`, `corn
 
 **References in Code**
 - The fill of a group: `ViewerGraphElements.isFilled`, `ViewerGraphElements.ownFillColor`, `AttributesOps.normalizeGroupFill`.
+- The fill of a node with a `kind`: `ViewerGraphElements.isFilledWith`, `Notation.fills`, and the same `ownFillColor` and `normalizeGroupFill`.
+- A new raw `style`: `AttributesOps.withLoadedStyle` (a node), `AttributesOps.withLoadedGroupStyle` (a group).
 - Expand/import: `VizViewerGraphElements.expandStyleAttributes`, `StyleSubAttributes.fromStyleString`, `StyleSubAttributes.removeIncorrectCombos`.
 - Combine/export: `ViewerGraphElements.combineStyleAttributes`, `StyleSubAttributes.toStyleStrings`.
 - A `solid` of a group that changes nothing: `ViewerGraphElements.isNeedlessSolid`.

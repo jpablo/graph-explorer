@@ -12,13 +12,14 @@ import scala.collection.immutable.VectorMap
 
 /** Internal representation of a graph in the viewer.
   *   - style attribute: only for the tokens with no sub-attribute (for example `tapered`), or for a style that the
-  *     arrow Style row writes
+  *     arrow Style row writes. A group can also have `style=solid` from an edit
   *   - sub-attributes: supported
   *   - style inheritance (with sub-attributes): supported
   *   - default attributes: supported
   *   - meaning of missing or empty style attribute: inherit from global defaults (or hardcoded)
   *   - `fillcolor` of a node or an arrow: only with a style that fills, for example `filled` (the printer asserts
-  *     this). The value can be `none`
+  *     this). The value can be `none`. With a `kind`, the element can also have a `fillcolor` that the drawing does
+  *     not use, because the look can fill the element (see `isFilledWith`)
   *   - `fillcolor` of a group or of the root graph: the value of the text, which a nested group inherits. It does not
   *     tell that the group has a fill (see `isFilled`)
   */
@@ -160,26 +161,47 @@ object ViewerGraphElements:
     def isFilled(id: GroupId): Boolean =
       elements.groups.get(id).exists(g => isFilledWith(id, g.attributes))
 
-    /** True when the drawing fills the group `id` while the group has the attributes `attrs`. The nearest scope with a
-      * style decides, from the group up to the root graph. Under a notation (ADR 0006), a group with no style of its own
-      * has the style of its look. This rule also applies to each parent group, but not to the root graph: a `kind` gives
-      * the root graph no look.
+    /** True when the drawing fills the node or the group `id` while the element has the attributes `attrs`. Under a
+      * notation (ADR 0006), an element with no style of its own has the style of its look.
       *
-      * This is the only definition of the rule. Its law is `isFilled(id) == Notation.drawn(graph).elements.isFilled(id)`.
+      *   - A node: its style decides, or else its look. The graph defaults give each part that is not there. The value
+      *     `none` of the used color turns off a `filled` style. The rule does not read the place of the node in the graph,
+      *     because the grades of a notation give only colors to a node.
+      *   - A group: the nearest scope with a style decides, from the group up to the root graph. The look also applies to
+      *     each parent group, but not to the root graph: a `kind` gives the root graph no look.
+      *
+      * This is the only definition of the rule. Its law: the source graph and `Notation.drawn` of that graph give the same
+      * result for each element.
+      *
       * The drawn graph has all the groups. The rule does not know that [[Notation.view]] removes the groups that the
-      * labels show. The function reads only the group and its parents, thus a caller can use it for each group.
+      * labels show. The function reads only the element and its parents, thus a caller can use it for each element.
       */
-    private[graph] def isFilledWith(id: GroupId, attrs: Attributes): Boolean =
+    private[graph] def isFilledWith(id: GroupMemberId, attrs: Attributes): Boolean =
       val notation = Notation.of(elements)
       def ofGroup(group: Attributes): Option[Boolean] =
         ownFill(group).orElse(notation.flatMap(n => ownFill(n.groups.lookOf(group))))
-      ofGroup(attrs).orElse(nearestStyle(id, ofGroup, ofGraph = ownFill)).contains(true)
+      id match
+        case _: NodeId =>
+          val look = notation.fold(Attributes.empty)(_.nodes.lookOf(attrs))
+          Notation.fills(look, attrs, defaults = fromExpandedAttributes(elements.defaultNodeAttributes))
+        case group: GroupId =>
+          ofGroup(attrs).orElse(nearestStyle(group, ofGroup, ofGraph = ownFill)).contains(true)
 
-    /** The own `fillcolor` of the group `id` when the drawing fills the group. Read the fill color of a group here, not
-      * in its attributes.
+    /** The own `fillcolor` of the node or the group `id` when the drawing uses it. Read the fill color of a group, or of a
+      * node with a `kind`, here and not in its attributes.
+      *
+      *   - A group uses its `fillcolor` when the drawing fills the group (see [[isFilledWith]]).
+      *   - A node with a `kind` uses its `fillcolor` when the drawing fills the node, or when the value is `none`.
+      *   - A node with no `kind` always uses its `fillcolor`. The load removes an unused one, and a Mermaid node can have a
+      *     `fillcolor` with no fill part.
       */
-    def ownFillColor(id: GroupId): Option[AttrValue] =
-      elements.groups.get(id).flatMap(_.attributes.get(FillColor)).filter(_ => isFilled(id))
+    def ownFillColor(id: GroupMemberId): Option[AttrValue] =
+      id match
+        case node: NodeId =>
+          val attrs = elements.nodes.get(node).fold(Attributes.empty)(_.attributes)
+          attrs.get(FillColor).filter(c => !hasKind(attrs) || c.toString == FillColor.none || isFilledWith(node, attrs))
+        case group: GroupId =>
+          elements.groups.get(group).flatMap(_.attributes.get(FillColor)).filter(_ => isFilled(group))
 
   /** The fill of a scope (a group or the root graph) with the attributes `attrs`: true for `filled`, `radial`, `striped`
     * or `wedged`. None when `attrs` have no style. The look of the scope or its parent then gives the fill (see
@@ -188,7 +210,8 @@ object ViewerGraphElements:
   private[viewer] def ownFill(attrs: Attributes): Option[Boolean] =
     Option.when(Notation.hasStyle(attrs)):
       val parts = fromExpandedScope(attrs)
-      // With no part, the printer writes the `style` attribute as it is, for example after `gx set a style=filled`.
+      // With no part, the printer writes the `style` attribute as it is, for example a `style=filled` that an edit
+      // writes to the root graph.
       val style = if parts == StyleSubAttributes.missing then fromStyleString(attrs.get(Style).map(_.toString)) else parts
       style.fill.is(true) || StyleSubAttributes.hasFillTokenWithoutPart(attrs)
 
