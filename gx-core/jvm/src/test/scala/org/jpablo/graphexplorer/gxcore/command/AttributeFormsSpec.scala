@@ -5,10 +5,10 @@ import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidShapeAttr
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidShapes
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Shape
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BorderStyle, Shape}
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.notation.TypeHierarchy
+import org.jpablo.graphexplorer.viewer.notation.{CallGraph, TypeHierarchy}
 
 /** The commands of a form write give the same graph as the write of the new map through the lens of the form.
   *
@@ -53,6 +53,14 @@ class AttributeFormsSpec extends FunSuite:
     val text = s"""digraph { notation="${TypeHierarchy.notation.id}"; t [kind=trait]; c [kind=class, style=dashed] }"""
     toolbar(text, Set(NodeId("t")))(row("fillstyle", "false"))
     toolbar(text, Set(NodeId("t"), NodeId("c")))(row("color", "red"))
+
+  test("a row of a group with a fill color under a notation, where the look decides the fill"):
+    // The look of `package` fills the group in a call graph, and it gives no fill in a type hierarchy.
+    for notation <- Vector(TypeHierarchy.notation.id, CallGraph.notation.id); graph <- Vector("", "style=filled; ") do
+      val text = s"""digraph { notation="$notation"; ${graph}subgraph cluster_g { kind=package; fillcolor=blue; label="G"; a } }"""
+      toolbar(text, Set(GroupId("g")))(row("fontcolor", "red"))
+      toolbar(text, Set(GroupId("g")))(row("fillcolor", "green"))
+      toolbar(text, Set(GroupId("g")))(row(BorderStyle.attrId.value, "dashed"))
 
   test("a row of a Mermaid node with a class: the toolbar writes the values of the class to the node"):
     // The map of the toolbar has the values that the class gives, and the write of the lens gives them to the node.

@@ -17,7 +17,8 @@ import scala.collection.immutable.VectorMap
   *   - style inheritance (with sub-attributes): supported
   *   - default attributes: supported
   *   - meaning of missing or empty style attribute: inherit from global defaults (or hardcoded)
-  *   - `fillcolor` of a node or an arrow: only with an effective fill (the printer asserts this)
+  *   - `fillcolor` of a node or an arrow: only with a style that fills, for example `filled` (the printer asserts
+  *     this). The value can be `none`
   *   - `fillcolor` of a group or of the root graph: the value of the text, which a nested group inherits. It does not
   *     tell that the group has a fill (see `isFilled`)
   */
@@ -133,38 +134,56 @@ object ViewerGraphElements:
       * `style` of its parent. A `style` statement after the group does not reach it (see [[AttributePlaces]]). A group
       * with no `_gvid` (a new group) comes after its siblings, as in the writer.
       *
+      * This is the style of the source text, with no look of a notation. To know if a group has a fill, use [[isFilled]].
+      *
       * @param styleOf
       *   the style of one scope, or None when the attributes of the scope have no style
       */
     def inheritedStyle[A](id: GroupId)(styleOf: Attributes => Option[A]): Option[A] =
+      nearestStyle(id, ofGroup = styleOf, ofGraph = styleOf)
+
+    /** As [[inheritedStyle]], with one function for the style of a parent group and one for the style of the root graph. */
+    private def nearestStyle[A](id: GroupId, ofGroup: Attributes => Option[A], ofGraph: Attributes => Option[A]): Option[A] =
       // `path` stops the walk at a cycle in the memberships.
       def walk(child: GroupId, path: Set[GroupId]): Option[A] =
         val parent = elements.memberships.get(child).filter(p => elements.groups.contains(p) && !path(p))
-        val scope  = parent.fold(elements.graphAttributes)(elements.groups(_).attributes)
+        def style  = parent.fold(ofGraph(elements.graphAttributes))(p => ofGroup(elements.groups(p).attributes))
         val places = parent.fold(elements.attributePlaces.root)(elements.attributePlaces.groups.getOrElse(_, Map.empty))
         val order  = elements.groups.get(child).fold(NoGvid)(g => gvidOrder(g.attributes))
         val reaches = places.get(Style.attrId).forall(place => place != AttributePlaces.AfterAll && place <= order)
-        Option.when(reaches)(scope).flatMap(styleOf).orElse(parent.flatMap(p => walk(p, path + p)))
+        Option.when(reaches)(style).flatten.orElse(parent.flatMap(p => walk(p, path + p)))
       walk(id, Set(id))
 
-    /** True when Graphviz fills the group `id`. The own style of the group decides, else the style that it inherits. The
-      * `fillcolor` does not decide: a group can have a color with no fill, for example a color that fills only a nested
-      * group.
+    /** True when the drawing fills the group `id` (see [[isFilledWith]]). The `fillcolor` does not decide: a group can
+      * have a color with no fill, for example a color that fills only a nested group.
       */
     def isFilled(id: GroupId): Boolean =
-      elements.groups.get(id).exists: g =>
-        ownFill(g.attributes).orElse(inheritedStyle(id)(ownFill)).contains(true)
+      elements.groups.get(id).exists(g => isFilledWith(id, g.attributes))
 
-    /** The own `fillcolor` of the group `id` when it is the color of the group: Graphviz fills the group, or the look of
-      * its `kind` can fill it (ADR 0006). Read the fill of a group here, not in its attributes.
+    /** True when the drawing fills the group `id` while the group has the attributes `attrs`. The nearest scope with a
+      * style decides, from the group up to the root graph. Under a notation (ADR 0006), a group with no style of its own
+      * has the style of its look. This rule also applies to each parent group, but not to the root graph: a `kind` gives
+      * the root graph no look.
+      *
+      * This is the only definition of the rule. Its law is `isFilled(id) == Notation.drawn(graph).elements.isFilled(id)`.
+      * The drawn graph has all the groups. The rule does not know that [[Notation.view]] removes the groups that the
+      * labels show. The function reads only the group and its parents, thus a caller can use it for each group.
+      */
+    private[graph] def isFilledWith(id: GroupId, attrs: Attributes): Boolean =
+      val notation = Notation.of(elements)
+      def ofGroup(group: Attributes): Option[Boolean] =
+        ownFill(group).orElse(notation.flatMap(n => ownFill(n.groups.lookOf(group))))
+      ofGroup(attrs).orElse(nearestStyle(id, ofGroup, ofGraph = ownFill)).contains(true)
+
+    /** The own `fillcolor` of the group `id` when the drawing fills the group. Read the fill color of a group here, not
+      * in its attributes.
       */
     def ownFillColor(id: GroupId): Option[AttrValue] =
-      elements.groups.get(id).flatMap: g =>
-        val look = hasKind(g.attributes) && !Notation.hasStyle(g.attributes)
-        g.attributes.get(FillColor).filter(_ => look || isFilled(id))
+      elements.groups.get(id).flatMap(_.attributes.get(FillColor)).filter(_ => isFilled(id))
 
   /** The fill of a scope (a group or the root graph) with the attributes `attrs`: true for `filled`, `radial`, `striped`
-    * or `wedged`. None when the scope has no style of its own, thus it inherits the fill of its parent.
+    * or `wedged`. None when `attrs` have no style. The look of the scope or its parent then gives the fill (see
+    * [[isFilled]]).
     */
   private[viewer] def ownFill(attrs: Attributes): Option[Boolean] =
     Option.when(Notation.hasStyle(attrs)):
@@ -205,8 +224,10 @@ object ViewerGraphElements:
     *   [[StyleSubAttributes.fillTokensWithoutPart]]).
     */
   private def combineAttributes(expandedAttrs: Attributes, defaults: StyleSubAttributes, defaultsFill: Boolean): Attributes =
-    // Merge element sub-attributes with defaults to simulate inheritance for DOT export
-    val elementSubAttrs  = fromExpandedAttributes(expandedAttrs)
+    // Merge element sub-attributes with defaults to simulate inheritance for DOT export.
+    // The fill part does not read the colors, as for a group: with `fillcolor=none`, Graphviz draws no fill also when the
+    // text has `filled`. Without `filled`, the next load removes `fillcolor=none`, and an arrow then gets a filled head.
+    val elementSubAttrs  = fromExpandedScope(expandedAttrs)
     val effectiveSubAttr = elementSubAttrs.combine(defaults)
 
     // Forbid invalid expanded state: an explicit fillcolor without an effective filled style.

@@ -48,11 +48,18 @@ trait AttributesOps:
     * it. The update removes the old style parts of the element, because the printer writes the parts in place of the
     * `style` attribute. The update also does not apply the style parts that it carries over: a panel write carries
     * over all the values of the selection. The decision is for each element (see [[AttributesOps.replacesStyle]]).
+    * A node gets the new style as the load gives it (see [[AttributesOps.withLoadedStyle]]). An arrow and a group keep
+    * the raw `style` attribute.
     *
     * Under a notation (ADR 0006), a style in the source replaces the whole style of the look. So when the update gives
     * the first style to an element, the element first gets the style parts of its look. Thus it keeps the parts of its
     * drawn style that the update does not change. A new `style` attribute replaces the whole style, so the element does
     * not get these parts.
+    *
+    * A new role of an element (its `kind` or a modifier) gives it a new look. The source holds the role and not the
+    * look, so a new role alone adds no style, also when the old look filled the element. When the update also starts a
+    * style, the style parts come from the new look. An update that gives the new role and the style parts gives the whole
+    * style, as a copy of an element does, so the element gets no other part from the look.
     *
     * @return
     *   Updated ViewerGraphData with the new attributes applied
@@ -70,29 +77,36 @@ trait AttributesOps:
         case _: ArrowId => arrowAttrs
         case _          => selectionAttrs
       val newStyle = AttributesOps.replacesStyle(forElement, attrs)
+      val newRole  = notation.exists(n => AttributesOps.changesValue(forElement, attrs, n.rulesFor(id).roleAttributes))
+      // The new style or the new look decides the fill. A fill color that the update carries over does not.
+      val newFill  = newStyle || newRole
       // A new style replaces the old parts. The parts that the update carries over are old parts too.
       val elementUpdates =
         if newStyle then AttributeUpdates(forElement.statuses -- StyleSubAttributes.subAttributeIds)
         else forElement
+      val written = AttributesOps.writtenFillColor(elementUpdates, attrs, newFill)
       val write: Attributes => Attributes = id match
         case _: ArrowId => elementUpdates.applyTo
-        case _: NodeId  => a => AttributesOps.normalizeFill(elementUpdates.applyTo(a))
+        case _: NodeId =>
+          a =>
+            val applied = elementUpdates.applyTo(a)
+            val result  = if newStyle then AttributesOps.withLoadedStyle(applied) else applied
+            if newFill && written.isEmpty then AttributesOps.withoutUnusedFillColor(result)
+            else AttributesOps.normalizeFill(result)
         case g: GroupId =>
-          // A new style also decides the fill of the group.
-          val keepsFill    = !newStyle && elements.isFilled(g)
-          // The style of the look replaces the inherited style, as an own style does.
-          val lookHasStyle = notation.exists(n => Notation.hasStyle(n.lookStyleOf(g, attrs)))
-          val inheritsFill = !lookHasStyle && elements.inheritedStyle(g)(ViewerGraphElements.ownFill).contains(true)
-          val written      = AttributesOps.writtenFillColor(elementUpdates, attrs, newStyle)
-          a => AttributesOps.normalizeGroupFill(elementUpdates.applyTo(a), written, keepsFill, inheritsFill)
+          val keepsFill = !newFill && elements.isFilled(g)
+          a =>
+            val result = elementUpdates.applyTo(a)
+            AttributesOps.normalizeGroupFill(result, written, keepsFill, elements.isFilledWith(g, result))
       if newStyle then
         val result = write(attrs -- StyleSubAttributes.subAttributeIds)
-        if id.isGroupId then result else AttributesOps.withoutUnusedFillColor(result)
+        if id.isArrowId then AttributesOps.withoutUnusedFillColor(result) else result
       else
-        val result = write(attrs)
+        val result     = write(attrs)
+        val wholeStyle = newRole && Notation.hasStyle(elementUpdates.applyTo(Attributes.empty))
         notation match
-          case Some(n) if !Notation.hasStyle(attrs) && AttributesOps.startsStyle(id, result) =>
-            write(attrs ++ n.lookStyleOf(id, attrs))
+          case Some(n) if !wholeStyle && !Notation.hasStyle(attrs) && AttributesOps.startsStyle(id, result) =>
+            write(attrs ++ n.lookStyleOf(id, result))
           case _ => result
 
     val updatedArrows = arrows.view
@@ -151,7 +165,7 @@ trait AttributesOps:
 
   /** The values of the element `id` that its rows read, with no value of a Mermaid class or style (see
     * [[getAttributesUpdatesById]]). The values of an arrow include the compass points of its drawn ports (see
-    * [[AttributesOps.readPortRows]]). The values of a group have no `fillcolor` when Graphviz does not fill the group.
+    * [[AttributesOps.readPortRows]]). The values of a group have no `fillcolor` when the drawing does not fill the group.
     * A write of these values changes nothing.
     */
   def ownRowValues(id: ElementId): Attributes =
@@ -266,7 +280,8 @@ trait AttributesOps:
 
 object AttributesOps:
   /** `attrs` of a node with the fill part that agrees with `fillcolor`. A panel write carries over all the values of the
-    * selection (see [[elementAttributesUpdates]]), so each write of a node with a `fillcolor` comes here with it. For a
+    * selection (see [[elementAttributesUpdates]]), so each write of a node with a `fillcolor` comes here with it. A new
+    * style or a new role comes here only when the write gives a `fillcolor` too (see [[withoutUnusedFillColor]]). For a
     * group, see [[normalizeGroupFill]].
     *
     *   - `fillcolor="none"` removes the color and sets the fill part to false.
@@ -288,14 +303,15 @@ object AttributesOps:
       case Some(_)                                 => attrs + (FillStyle.attrId -> AttrValue(true.toString))
       case None                                    => attrs
 
-  /** The `fillcolor` that `updates` write to a group with the attributes `before`, or None. A value that is equal to the
-    * old one is not a write in two cases: it is `none`, or the update also gives a new style. The panel only carried it
-    * over then (see [[elementAttributesUpdates]]). In the other cases, an equal value is a choice of the person: the
-    * panel does not show the `fillcolor` of a group with no fill, thus it does not carry it over.
+  /** The `fillcolor` that `updates` write to a node or a group with the attributes `before`, or None. A value that is
+    * equal to the old one is not a write in two cases: it is `none`, or the update also gives a new style or a new role
+    * (`newFill`). The panel only carried it over then (see [[elementAttributesUpdates]]). In the other cases, an equal
+    * value is a choice of the person: the panel does not show the `fillcolor` of a group with no fill, thus it does not
+    * carry it over.
     */
-  private def writtenFillColor(updates: AttributeUpdates, before: Attributes, newStyle: Boolean): Option[AttrValue] =
+  private def writtenFillColor(updates: AttributeUpdates, before: Attributes, newFill: Boolean): Option[AttrValue] =
     updates.statuses.get(FillColor.attrId).collect:
-      case Single(v) if !(before.get(FillColor).contains(v) && (newStyle || v.toString == FillColor.none)) => v
+      case Single(v) if !(before.get(FillColor).contains(v) && (newFill || v.toString == FillColor.none)) => v
 
   /** `attrs` of a group with the fill part that a write needs. A `fillcolor` alone does not fill a group (see
     * [[ViewerGraphElements.isFilled]]), so a group with a color that it does not use gets no fill from a write of an
@@ -304,25 +320,24 @@ object AttributesOps:
     *   - `written` is `none`: the color goes away, and the fill part becomes false, as for a node (see
     *     [[normalizeFill]]).
     *   - The group has a color, and `written` or `keepsFill` asks for a fill: the group gets the fill part, but only when
-    *     neither its own style nor its inherited style fills it. Thus a new color does not replace an inherited style.
+    *     `isFilled` is false. Thus a new color does not replace the style of the look or an inherited style.
     *
     * @param attrs
     *   the attributes after the write
     * @param written
     *   the `fillcolor` that the write gives (see [[writtenFillColor]])
     * @param keepsFill
-    *   true when Graphviz filled the group before the write, and the write gives no new style
-    * @param inheritsFill
-    *   true when the inherited style of the group fills it, and no look replaces that style
+    *   true when the drawing filled the group before the write, and the write gives no new style and no new role
+    * @param isFilled
+    *   true when the drawing fills the group with the attributes `attrs` (see [[ViewerGraphElements.isFilledWith]])
     */
   private def normalizeGroupFill(
-      attrs:        Attributes,
-      written:      Option[AttrValue],
-      keepsFill:    Boolean,
-      inheritsFill: Boolean
+      attrs:     Attributes,
+      written:   Option[AttrValue],
+      keepsFill: Boolean,
+      isFilled:  Boolean
   ): Attributes =
     def isNone(color: AttrValue): Boolean = color.toString == FillColor.none
-    val isFilled = ViewerGraphElements.ownFill(attrs).getOrElse(inheritsFill)
     if written.exists(isNone) && !StyleSubAttributes.hasFillTokenWithoutPart(attrs) then
       (attrs - FillColor) + (FillStyle.attrId -> AttrValue(false.toString))
     else if !isFilled && attrs.get(FillColor).exists(!isNone(_)) && (written.isDefined || keepsFill) then
@@ -383,13 +398,30 @@ object AttributesOps:
       case _         => false
     setsDotStyle && changes(Style.attrId) && !StyleSubAttributes.subAttributeIds.exists(changes)
 
-  /** `attrs` of a node or an arrow with no fill color when the element has no fill. The new style of an arrow can remove
-    * the `filled` part. Graphviz then ignores the color, the load removes it (see
-    * [[StyleSubAttributes.removeIncorrectCombos]]), and the printer requires this. A node keeps its fill, because
-    * [[normalizeFill]] gives it back.
+  /** True when `updates` change the value of one of `attrIds` in `attrs`, or remove it. A panel write carries over all
+    * the values of the selection (see [[elementAttributesUpdates]]), so an equal value is not a change.
+    */
+  private def changesValue(updates: AttributeUpdates, attrs: Attributes, attrIds: Set[AttributeId]): Boolean =
+    val after = updates.applyTo(attrs)
+    attrIds.exists(id => after.get(id) != attrs.get(id))
+
+  /** `attrs` of a node with its raw `style` attribute changed as the load changes it: the parts, and the tokens with no
+    * part (see [[StyleSubAttributes.expandStyle]]). Thus a node has only one form of a style after a write, and a later
+    * write of a part, or of a `fillcolor`, keeps each token. An empty `style` is a reset. It gives the default border,
+    * `solid`, because the structure JSON has no empty `style`: with no part, the look of the node or a `node [...]`
+    * statement of the text gives the style again.
+    */
+  private def withLoadedStyle(attrs: Attributes): Attributes =
+    val loaded = attrs.get(Style).fold(attrs)(style => StyleSubAttributes.expandStyle(attrs, style.toString))
+    if Notation.hasStyle(loaded) then loaded else loaded + (BorderStyle.attrId -> AttrValue(BorderStyle.default.toString))
+
+  /** `attrs` of a node or an arrow with no fill color when the element has no fill. A new style can remove the `filled`
+    * part, and a removal of the `kind` can remove the look that fills. Graphviz then ignores the color, the load removes
+    * it (see [[StyleSubAttributes.removeIncorrectCombos]]), and the printer requires this. With a style that fills,
+    * `fillcolor=none` stays, because Graphviz then draws no fill.
     */
   private def withoutUnusedFillColor(attrs: Attributes): Attributes =
-    StyleSubAttributes.removeIncorrectCombos(attrs, StyleSubAttributes.fromExpandedAttributes(attrs))
+    StyleSubAttributes.removeIncorrectCombos(attrs, StyleSubAttributes.fromExpandedScope(attrs))
 
   /** True when the attributes `result` of the element `id` have a style. A `style` attribute on an arrow does not
     * count: the Style row of an arrow writes it, and it replaces the whole style.

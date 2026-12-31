@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAtt
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotJsonToViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BorderStyle, CornerStyle, FillColor, Style}
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.viewerGraphToText
 import org.jpablo.graphexplorer.viewer.models.*
 import upickle.default.read
@@ -44,6 +44,13 @@ class SourceOverrideSpec extends FunSuite:
   private def set(g: ViewerGraph, id: ElementId, values: (AttributeId, String)*): ViewerGraph =
     g.updateAttributes(ElementIds(Set(id)), AttributeUpdates(values.map((k, v) => k -> AttrStatus.Single(AttrValue(v))).toMap))
 
+  /** As [[set]], as the panel writes: it gives back all the values that it read. */
+  private def setInPanel(g: ViewerGraph, id: ElementId, values: (AttributeId, String)*): ViewerGraph =
+    val lens = AttributesOps.elementAttributesUpdates(ElementIds(Set(id)))
+    lens.update(g, AttributeUpdates(lens.get(g).statuses ++ values.map((k, v) => k -> AttrStatus.Single(AttrValue(v)))))
+
+  private val ways = Seq("direct" -> set, "panel" -> setInPanel)
+
   private val A = NodeId("A")
 
   // ------------------------------------------------------------ no fill
@@ -54,6 +61,12 @@ class SourceOverrideSpec extends FunSuite:
     save(drawn) // the printer must not assert
     assertEquals(attr(drawn.nodes(A).attributes, "fillcolor"), None)
     assert(!styleTokens(drawn.nodes(A).attributes).contains("filled"), styleTokens(drawn.nodes(A).attributes))
+
+  test("a node with color none under a notation keeps the fill color of the source"):
+    val g = typeGraph("""A [kind="class" fillcolor="pink" color="none"]; B [kind="class" style="filled" fillcolor="pink" color="none"];""")
+    for id <- Seq("A", "B"); graph <- Seq(g, reload(g)) do
+      assertEquals(attr(drawnNode(graph, id), "fillcolor"), Some("pink"))
+      assertEquals(styleTokens(drawnNode(graph, id)), Set("filled"))
 
   test("Fill none from the panel draws no fill, and the choice survives a save and a load"):
     val g = set(typeGraph("""A [kind="class"];"""), A, FillColor.attrId -> FillColor.none)
@@ -101,6 +114,55 @@ class SourceOverrideSpec extends FunSuite:
     val border = set(typeGraph("""A [kind="trait" external="true"];"""), A, BorderStyle.attrId -> BorderStyle.solid.toString)
     assertEquals(styleTokens(drawnNode(border, "A")), Set("filled", "rounded"))
     assertEquals(styleTokens(drawnNode(reload(border), "A")), Set("filled", "rounded"), save(border))
+
+  test("a new style on a node replaces the whole style of the look, and the fill color of the source stays"):
+    for (way, write) <- ways; (style, tokens) <- Seq("dashed" -> Set("dashed"), "" -> Set.empty[String]) do
+      val g = write(typeGraph("""A [kind="trait" fillcolor="pink"];"""), A, Seq(Style.attrId -> style))
+      assertEquals(attr(g.nodes(A).attributes, "fillcolor"), Some("pink"), way)
+      for graph <- Seq(g, reload(g)) do
+        assertEquals(styleTokens(drawnNode(graph, "A")), tokens, s"$way: ${save(g)}")
+        assertEquals(attr(drawnNode(graph, "A"), "fillcolor"), None, s"$way: ${save(g)}")
+
+  // ------------------------------------------------------------ a new role
+
+  test("a new kind or a new modifier gives a node its look, and the write adds no style"):
+    val roles = Seq(
+      (Notation.KindAttribute -> "trait", Set("filled", "rounded")),
+      (AttributeId("external") -> "true", Set("filled", "dashed"))
+    )
+    for (way, write) <- ways; (role, tokens) <- roles do
+      val g = write(typeGraph("""A [kind="class" fillcolor="pink"];"""), A, Seq(role))
+      assert(!save(g).contains("style="), s"$way: ${save(g)}")
+      assertEquals(styleTokens(drawnNode(g, "A")), tokens, way)
+      assertEquals(attr(drawnNode(g, "A"), "fillcolor"), Some("pink"), way)
+
+  test("a new kind and a new fill color in one write give a node the style parts of the new look"):
+    for (way, write) <- ways do
+      val g = write(typeGraph("""A [kind="class" fillcolor="pink"];"""), A, Seq(Notation.KindAttribute -> "trait", FillColor.attrId -> "red"))
+      assertEquals(styleTokens(drawnNode(g, "A")), Set("filled", "rounded"), way)
+      assertEquals(attr(drawnNode(g, "A"), "fillcolor"), Some("red"), way)
+
+  test("the removal of the kind removes the look of a node and its unused fill color"):
+    val g = typeGraph("""A [kind="class" fillcolor="pink"];""").updateAttributes(ElementIds(Set(A)), AttributeUpdates.remove(Set(Notation.KindAttribute)))
+    assert(!save(g).contains("style="), save(g)) // the printer must not assert
+    assertEquals(attr(g.nodes(A).attributes, "fillcolor"), None)
+
+  // A copy writes the kind and the style of the original to a new element in one update.
+  test("a copy of an element with a kind and a style has the same style"):
+    def tokens(g: ViewerGraph, id: ElementId): Set[String] = styleTokens(Notation.drawn(g).getAttributesById(id))
+    for
+      (body, style) <- Seq[(String, Set[String])](
+        """A [kind="class" style="dashed"];"""                       -> Set("dashed"),
+        """A [kind="class" style="solid"];"""                        -> Set.empty, // the default border has no token
+        """A [kind="class" style="filled,dashed" fillcolor="pink"];""" -> Set("filled", "dashed"),
+        """B -> A [kind="implements" style="bold"];"""               -> Set("bold")
+      )
+    do
+      val g             = typeGraph(body)
+      val original      = g.arrows.keys.headOption.getOrElse(A)
+      val (copied, ids) = g.duplicateSelection(ElementIds(Set(original)).classify)
+      assertEquals(tokens(g, original), style, body)
+      assertEquals(ids.map(tokens(copied, _)), Set(style), save(copied))
 
   test("an arrow style from the panel replaces the look style, in memory and after a load"):
     val g     = typeGraph("""B -> A [kind="implements"];""")

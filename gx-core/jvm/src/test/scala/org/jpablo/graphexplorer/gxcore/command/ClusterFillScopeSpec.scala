@@ -9,7 +9,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BorderStyle, FillColor, FontColor, Style}
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, CollapseOps, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttributeUpdates, ElementIds, GroupId}
-import org.jpablo.graphexplorer.viewer.notation.Notation
+import org.jpablo.graphexplorer.viewer.notation.{CallGraph, Notation, TypeHierarchy}
 import org.scalacheck.Gen
 import org.scalacheck.Prop.forAllNoShrink
 
@@ -152,9 +152,58 @@ class ClusterFillScopeSpec extends ScalaCheckSuite:
     assertEquals(drawnColor(rootFill.replace("digraph G { ", notation), "a"), Some(AttrValue("blue")))
     assertEquals(drawnColor(colorOfUnfilledParent.replace("digraph G { ", notation), "p"), Some(AttrValue("blue")))
 
-  test("the Fill row shows the color of a group with a kind and no style, because the look can fill the group"):
-    val source = "digraph G { notation=\"type-hierarchy\"; subgraph cluster_a { kind=package; fillcolor=blue; x } }"
+  /** The canvas drawing of `text`: the source with the looks of its notation. */
+  private def canvas(text: String): String = drawing(DiagramText.render(Notation.drawn(parse(text))))
+
+  // The look of `package` is `rounded,filled` in a call graph, and `rounded` in a type hierarchy.
+  test("the Fill row shows the color of a group with a kind and no style when the look fills the group"):
+    val source = "digraph G { notation=\"call-graph\"; subgraph cluster_a { kind=package; fillcolor=blue; x } }"
     assertEquals(fillRow(source, "a"), Some(AttrStatus.Single(AttrValue("blue"))))
+
+  for (name, source, id) <- unfilledLooks do
+    test(s"the Fill row shows no color when the look gives no fill: $name"):
+      assertEquals(fillRow(source, id), None)
+
+    test(s"an edit of an other row does not fill the group when the look gives no fill: $name"):
+      val expected = canvas(source.replace("fillcolor=blue;", "fillcolor=blue; fontcolor=red;"))
+      val panel    = edited(source, id, red)
+      val direct   = parse(source).updateAttributes(ElementIds.from(GroupId(id)), red)
+      val patch    = DotPatches.plan(source, parse(source), panel, DiagramText.parse).fold(f => fail(s"no patch: $f"), _.text)
+      for text <- Vector(DiagramText.render(panel), DiagramText.render(direct), patch) do
+        assertNoDiff(canvas(text), expected, s"the edit changed the fill:\n$source\n$text")
+
+  test("an edit of an other row keeps the fill that the look gives to a group and to its nested group"):
+    for id <- Vector("p", "a") do
+      val expected = canvas(filledLook.replace(s"cluster_$id {", s"cluster_$id { fontcolor=red;"))
+      val text     = DiagramText.render(edited(filledLook, id, red))
+      assertNoDiff(canvas(text), expected, text)
+      assert(!text.contains("style="), s"the look fills the group, so the edit needs no style:\n$text")
+      assertEquals(fillRow(filledLook, id), Some(AttrStatus.Single(AttrValue(if id == "p" then "blue" else "yellow"))))
+
+  // The source holds the kind, not the look (ADR 0006). A style from the write would hide the look of the new kind.
+  for (name, source, kind, expected) <- newKinds do
+    test(s"a new kind gives a group its look, and the write adds no style: $name"):
+      val updates = AttributeUpdates(Map(Notation.KindAttribute -> AttrStatus.Single(AttrValue(kind))))
+      val direct  = parse(source).updateAttributes(ElementIds.from(GroupId("a")), updates)
+      for text <- Vector(DiagramText.render(edited(source, "a", updates)), DiagramText.render(direct)) do
+        assertNoDiff(canvas(text), canvas(expected), text)
+        assertEquals("style=".r.findAllIn(text).size, "style=".r.findAllIn(source).size, text)
+
+  // The panel gives back the `kind` that it read. The same value is not a new kind.
+  test("the Fill row fills a group with a kind with the color that the text already has"):
+    val source = "digraph G { notation=\"type-hierarchy\"; subgraph cluster_a { kind=package; fillcolor=blue; label=A; x } }"
+    val text   = DiagramText.render(edited(source, "a", AttributeUpdates.of(FillColor -> "blue")))
+    assertNoDiff(canvas(text), canvas(source.replace("kind=package;", "kind=package; style=\"filled,rounded\";")), text)
+
+  test("a new kind and a new color in one write fill a group, with the other style parts of the new look"):
+    val source  = "digraph G { notation=\"class-diagram\"; subgraph cluster_a { kind=package; fillcolor=blue; label=A; x } }"
+    val updates = AttributeUpdates(Map(Notation.KindAttribute -> AttrStatus.Single(AttrValue("namespace")))) + (FillColor.attrId, AttrValue("red"))
+    val direct  = parse(source).updateAttributes(ElementIds.from(GroupId("a")), updates)
+    for text <- Vector(DiagramText.render(edited(source, "a", updates)), DiagramText.render(direct)) do
+      assertNoDiff(
+        canvas(text),
+        canvas("digraph G { notation=\"class-diagram\"; subgraph cluster_a { kind=namespace; style=\"rounded,filled\"; fillcolor=red; label=A; x } }"),
+        text)
 
   // The look of `package` is `rounded`, with no fill. It replaces the inherited style, as an own style does.
   test("a new color fills a group in a filled group when the look of its kind has a style with no fill"):
@@ -194,6 +243,19 @@ class ClusterFillScopeSpec extends ScalaCheckSuite:
   property("the laws hold for nested clusters with a style and colors at each place"):
     forAllNoShrink(genDot): source =>
       val _ = checkedPrint(source)
+
+  for notation <- Vector(TypeHierarchy.notation, CallGraph.notation) do
+    property(s"the source and the drawn graph agree on the fill of each group: ${notation.id}"):
+      forAllNoShrink(genKinds(notation)): source =>
+        val graph = parse(source)
+        val drawn = Notation.drawn(graph)
+        // With no `notation`, the functions read only the styles that Graphviz reads, and no look.
+        val plain = drawn.modifyElements.using(e => e.copy(graphAttributes = e.graphAttributes - Notation.NotationAttribute))
+        for (id, group) <- graph.groups; other <- Vector(drawn, plain) do
+          assertEquals(graph.elements.isFilled(id), other.elements.isFilled(id), s"the fill of ${id.value}:\n$source")
+          // With no color in the source, the drawn group can have the color of its look.
+          if group.attributes.contains(FillColor.attrId) then
+            assertEquals(graph.elements.ownFillColor(id), other.elements.ownFillColor(id), s"the color of ${id.value}:\n$source")
 end ClusterFillScopeSpec
 
 private object ClusterFillScopeSpec:
@@ -206,6 +268,37 @@ private object ClusterFillScopeSpec:
 
   val unusedColor           = "digraph G { subgraph cluster_a { fillcolor=blue; x } }"
   val colorOfUnfilledParent = "digraph G { subgraph cluster_p { fillcolor=blue; x; subgraph cluster_a { style=filled; y } } }"
+
+  /** Groups with a `fillcolor` that the canvas does not use, because the look of `package` has a style with no fill: the
+    * name of the case, the text, and the group.
+    */
+  val unfilledLooks: Vector[(String, String, String)] =
+    val notation = "digraph G { notation=\"type-hierarchy\"; "
+    Vector(
+      ("a kind", notation + "subgraph cluster_a { kind=package; fillcolor=blue; label=A; x } }", "a"),
+      ("a kind in a filled graph", notation + "style=filled; subgraph cluster_a { kind=package; fillcolor=blue; label=A; x } }", "a"),
+      (
+        "a group with no kind in a group with a kind",
+        notation + "style=filled; subgraph cluster_p { kind=package; x; subgraph cluster_a { fillcolor=blue; label=A; y } } }",
+        "a"
+      )
+    )
+
+  /** Groups that the canvas fills before a write of `kind`: the name of the case, the text, the new kind of the group `a`,
+    * and a text with the expected drawing.
+    */
+  val newKinds: Vector[(String, String, String, String)] =
+    val typeGraph  = "digraph G { notation=\"type-hierarchy\"; style=filled; subgraph cluster_a { "
+    val classGraph = "digraph G { notation=\"class-diagram\"; subgraph cluster_a { "
+    val body       = "fillcolor=blue; label=A; x } }"
+    Vector(
+      ("the group inherits a fill", typeGraph + body, "package", typeGraph + "kind=package; " + body),
+      ("the look of the old kind fills the group", classGraph + "kind=package; " + body, "namespace", classGraph + "kind=namespace; " + body)
+    )
+
+  /** The look of `package` in a call graph fills `p`, and `a` inherits the fill. */
+  val filledLook =
+    "digraph G { notation=\"call-graph\"; subgraph cluster_p { kind=package; fillcolor=blue; label=P; x; subgraph cluster_a { fillcolor=yellow; label=A; y } } }"
 
   val sources = Vector(
     "the root graph gives the fill"  -> rootFill,
@@ -233,10 +326,17 @@ private object ClusterFillScopeSpec:
     "fillcolor=blue", "fillcolor=yellow", "fillcolor=\"\"", "fillcolor=none", "color=red", "color=green", "color=none"
   )
 
-  /** A DOT text with nested clusters. The root graph and each cluster have zero to three statements between their nested
-    * clusters.
+  val genDot: Gen[String] = genClusters(statements)
+
+  /** As [[genDot]], with `notation`. The root graph and some clusters also have a `kind=package`. */
+  def genKinds(notation: Notation): Gen[String] =
+    genClusters(statements ++ List.fill(statements.size / 2)("kind=package"))
+      .map(_.replace("digraph G {", s"digraph G { notation=\"${notation.id}\";"))
+
+  /** A DOT text with nested clusters. The root graph and each cluster have zero to three of `statements` between their
+    * nested clusters.
     */
-  val genDot: Gen[String] =
+  private def genClusters(statements: List[String]): Gen[String] =
     def body(depth: Int): Gen[String] =
       for
         clusters <- if depth == 0 then Gen.const(Nil) else Gen.choose(0, 3).flatMap(Gen.listOfN(_, cluster(depth - 1)))
