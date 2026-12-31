@@ -111,7 +111,7 @@ class ArrowFillSpec extends ScalaCheckSuite:
       "digraph G { a -> b [style=dashed, color=blue] }")
 
   property("a new style keeps the colors of an arrow"):
-    forAllNoShrink(Gen.option(genEditStyle), genEditStyle, genColors): (oldStyle, newStyle, colors) =>
+    forAllNoShrink(Gen.option(genStyle), genStyle, genColors): (oldStyle, newStyle, colors) =>
       def text(style: Option[String]) = s"digraph G { a -> b ${attributeList(style.map(styleAttribute).toList ++ colors)} }"
       checkEdit(text(oldStyle), style(newStyle), text(Some(newStyle)))
 
@@ -157,15 +157,9 @@ private object ArrowFillSpec:
     "an undirected graph"                     -> "graph G { a -- b [fillcolor=red, dir=forward] }"
   )
 
-  private val editStyles = List("solid", "dashed", "dotted", "bold", "filled", "filled,dashed", "tapered", "setlinewidth(3)")
-
-  /** One style of a text. An empty style is a reset. */
-  val genStyle: Gen[String] = Gen.oneOf("" :: "tapered,dashed" :: editStyles)
-
-  /** One style for an edit. An arrow keeps the raw style of a write until the next load. Thus an empty style, or a style
-    * with a line and `tapered`, has a different form after the load. This difference has no relation to the colors.
-    */
-  val genEditStyle: Gen[String] = Gen.oneOf(editStyles)
+  /** One style of a text or of an edit. An empty style is a reset. */
+  val genStyle: Gen[String] =
+    Gen.oneOf("", "solid", "dashed", "dotted", "bold", "filled", "filled,dashed", "tapered", "tapered,dashed", "setlinewidth(3)")
 
   def styleAttribute(style: String): String = s"style=\"$style\""
 

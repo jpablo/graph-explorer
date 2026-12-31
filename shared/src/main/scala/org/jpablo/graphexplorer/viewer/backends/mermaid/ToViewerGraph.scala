@@ -17,7 +17,7 @@ import scala.collection.immutable.VectorMap
 def toViewerGraph(mermaidGraph: MermaidGraph): ViewerGraph =
   ViewerGraph(
     elements = toViewerGraphElements(mermaidGraph),
-    id = "mermaid",
+    id = MermaidGraphId,
     tpe = GraphType.digraph // Mermaid flowcharts are always directed
   )
 
@@ -157,7 +157,7 @@ def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
 def stateDiagramToViewerGraph(diagram: MermaidStateGraph): ViewerGraph =
   ViewerGraph(
     elements = stateDiagramToViewerGraphElements(diagram),
-    id = "mermaid",
+    id = MermaidGraphId,
     tpe = GraphType.digraph
   )
 

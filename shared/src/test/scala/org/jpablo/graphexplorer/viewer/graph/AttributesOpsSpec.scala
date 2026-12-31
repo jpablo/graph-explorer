@@ -204,6 +204,20 @@ class AttributesOpsSpec extends FunSuite:
     )
   }
 
+  // The load of a text gives each default to the nodes. Only a graph that code makes has a default in the model.
+  for (name, default) <- Vector(
+      "filled" -> Attributes.of(FillStyle.attrId.value -> "true"),
+      "radial" -> Attributes.of(Style.attrId.value -> "radial")
+    )
+  do
+    test(s"the removal of the style of a node keeps the fill color that a $name default of the model uses"):
+      val node  = nodeWithDefaults(a).modifyAttrs.using(_ ++ Attributes.of(FillStyle.attrId.value -> "true", BorderStyle.attrId.value -> "dashed", FillColor.attrId.value -> "red"))
+      val graph = ViewerGraph(ViewerGraphElements(nodes = VectorMap(a -> node), defaultNodeAttributes = default))
+      val after = graph.updateAttributes(ElementIds.from(a), AttributeUpdates.remove(Set(Style.attrId)))
+      assertEquals(after.getAttributesById(a), defaultNodeAttributes ++ Attributes.of(FillColor -> "red"))
+      // The print has an assertion on a fill color with no fill.
+      assertEquals(after.elements.combineStyleAttributes.nodes(a).attributes.get(Style), None)
+
   test("updateAttributes should update attributes for arrows") {
     val graph = createTestGraph()
     // Get the arrow ID from the graph
