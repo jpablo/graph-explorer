@@ -51,6 +51,7 @@ class TypedFieldsKeptSpec extends FunSuite:
     "rankdir"    -> "a root attribute only; Graphviz ignores it on a subgraph",
     "bb"         -> "a layout result; the free layout reads it from the layout JSON (ClusterLabelRoom)",
     "_html"      -> "the form of the labels; the reader puts it in the value of each label",
+    "_own"       -> "the keys that the subgraph sets itself; the reader uses them to find the own values of the group",
     "extraAttrs" -> "the reader copies the keys of the map, not the field"
   )
 

@@ -79,15 +79,36 @@ class OutputSpec extends FunSuite:
     assertEquals(json("edges").arr.map(htmlKeys).toVector, Vector(Some(Vector("headlabel"))))
     assertEquals(htmlKeys(structure("digraph G { label=<x> }")), Some(Vector("label")))
 
-  // The goldens of viz-js have no `_html`, and most of them have no HTML-like value.
-  test("dot_json and json0 have no forms, and the structure JSON adds only the forms and the empty box"):
+  test("the structure JSON gives the keys that each subgraph sets itself"):
+    val json = structure(
+      """digraph G {
+        |  color=red
+        |  subgraph cluster_a { style=""; color=red; graph [label=A, "k\"q"=1]; subgraph cluster_b { x } }
+        |  subgraph cluster_c { node [shape=box]; edge [style=dashed]; y }
+        |  subgraph cluster_a { tooltip=t }
+        |  z -> subgraph cluster_d { subgraph cluster_e { color=blue; v } w }
+        |}""".stripMargin)
+    def ownKeys(o: ujson.Value): Option[Vector[String]] = o.obj.get("_own").map(_.arr.map(_.str).toVector)
+    val own = json("objects").arr.map(o => o("name").str -> ownKeys(o)).toMap
+    // `color` has the value of the root graph, `style` is empty, and `tooltip` comes from the second body.
+    assertEquals(own("cluster_a"), Some(Vector("color", "k\"q", "label", "style", "tooltip")))
+    assertEquals(own("cluster_b"), Some(Vector.empty), "a nested subgraph does not get the own keys of its parent")
+    assertEquals(own("cluster_c"), Some(Vector.empty), "a default of a node or of an edge is not a key of the subgraph")
+    assertEquals(own("cluster_d"), Some(Vector.empty), "a subgraph does not get the own keys of its child")
+    assertEquals(own("cluster_e"), Some(Vector("color")))
+    assertEquals(own("x"), None, "only a subgraph has the array")
+    assertEquals(ownKeys(json), None, "the root graph has no array")
+
+  // The goldens of viz-js have no `_html` and no `_own`, and most of them have no HTML-like value.
+  test("dot_json and json0 have no forms and no own keys, and the structure JSON adds only these and the empty box"):
     val out = Graphviz.renderFormats(forms, Seq("dot_json", "json0")).output
-    for format <- List("dot_json", "json0") do assert(!out(format).contains("_html"), format)
+    for format <- List("dot_json", "json0"); field <- List("_html", "_own") do
+      assert(!out(format).contains(field), s"$format $field")
     def without(v: ujson.Value, keys: String*): ujson.Value = v match
       case o: ujson.Obj => ujson.Obj.from(o.value.iterator.filterNot((k, _) => keys.contains(k)).map((k, x) => k -> without(x, keys*)))
       case a: ujson.Arr => ujson.Arr.from(a.value.map(without(_, keys*)))
       case other        => other
-    assertEquals(without(structure(forms), "_html", "bb"), without(ujson.read(out("dot_json")), "bb"))
+    assertEquals(without(structure(forms), "_html", "_own", "bb"), without(ujson.read(out("dot_json")), "bb"))
 
   // ── dot_json: pure structure ────────────────────────────────────────────
   corpus.foreach { name =>

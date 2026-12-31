@@ -185,8 +185,8 @@ object DotPatches:
       x.seq == y.seq
 
   /** `after` with `style` in one string, as the patch writes it. An edit can give a group only default style parts, and
-    * the model then has `style=solid`. When that `solid` changes nothing, the group gets no `style` here, thus the text
-    * gets no new `solid`. Two values stay:
+    * the model then has `style=solid`. When that `solid` changes nothing (`ViewerGraphElements.isNeedlessSolid`), the
+    * group gets no `style` here, thus the text gets no new `solid`. Two values stay:
     *   - a `solid` that `before` has, because the text has it;
     *   - a `solid` that the edit writes as the value of `style`, for example `gx set b style=solid`.
     */
@@ -197,8 +197,7 @@ object DotPatches:
     a.copy(groups = a.groups.transform: (id, g) =>
       val fromParts = !after.groups(id).attributes.contains(Style.attrId)
       // The result for a new group has no effect: a new group gives `NotAttributeEdit`.
-      def inherited = a.inheritedStyle(id)(_.get(Style.attrId))
-      if fromParts && isNew(id) && ViewerGraphElements.isNeedlessSolid(g.attributes, inherited) then
+      if fromParts && isNew(id) && a.isNeedlessSolid(id) then
         g.modifyAttrs.using(_ - Style.attrId)
       else g)
 

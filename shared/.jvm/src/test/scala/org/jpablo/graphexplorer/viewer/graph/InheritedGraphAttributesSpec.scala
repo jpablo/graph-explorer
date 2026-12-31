@@ -73,6 +73,13 @@ class InheritedGraphAttributesSpec extends FunSuite:
       |}
       |""".stripMargin
 
+  // `a` sets the inherited color and an empty tooltip, and `b` sets no key.
+  private val equalValues = "color=red; subgraph cluster_a { color=red; tooltip=\"\"; x } subgraph cluster_b { y }"
+
+  // The statement of `p` comes after its three groups. `a` and `b` set the same color, and `c` has no color.
+  private val lateStatement =
+    "subgraph cluster_p { subgraph cluster_a { color=red; x } subgraph cluster_b { color=red; y } subgraph cluster_c { z } color=red }"
+
   // The structure JSON of the port: the values of cgraph, with no layout.
   private def structureJson(dot: String): String =
     ScalaGraphviz.structureJson(dot).fold(err => fail(s"the port could not read the text: $err\n$dot"), identity)
@@ -162,3 +169,53 @@ class InheritedGraphAttributesSpec extends FunSuite:
     assertEquals(labels("cluster_before"), Some(""))
     assertEquals(labels("cluster_own"), Some("Own"))
     assertEquals(labels("cluster_empty"), Some(""))
+
+  // ------------------------------------------------------------ a graph with a notation (ADR 0006)
+
+  private def fromStructure(dot: String): ViewerGraph = toViewerGraph(read[SimpleGraph](structureJson(dot)))
+
+  // The JSON of an engine that does not give the own keys.
+  private def fromDotJson(dot: String): ViewerGraph =
+    toViewerGraph(read[SimpleGraph](ScalaGraphviz.renderFormats(dot, Seq("dot_json")).output("dot_json")))
+
+  /** The own values of each group, with no internal attribute. */
+  private def ownValues(graph: ViewerGraph): Map[String, Map[String, String]] =
+    graph.groups.map: (id, group) =>
+      id.value -> group.attributes.values.collect {
+        case (key, value) if !Set("_gvid", "name", "cluster")(key.value) => key.value -> value.toString
+      }.toMap
+    .toMap
+
+  private def withNotation(body: String, notation: String = "no-such-notation"): String =
+    s"digraph G { notation=\"$notation\"; $body }"
+
+  test("a notation: a group keeps each value that it sets, also an equal value and an empty value"):
+    for notation <- List("type-hierarchy", "no-such-notation") do
+      assertEquals(
+        ownValues(fromStructure(withNotation(equalValues, notation))),
+        Map("a" -> Map("color" -> "red", "tooltip" -> ""), "b" -> Map.empty)
+      )
+
+  test("a notation: a group that sets no color gets none when the other groups set the color of a later statement"):
+    val red    = Map("color" -> "red")
+    val source = withNotation(lateStatement)
+    assertEquals(ownValues(fromStructure(source)), Map("p" -> red, "a" -> red, "b" -> red, "c" -> Map.empty))
+    checkReprint(source, fromStructure(source))
+
+  test("a notation: a group between two different kinds of its parent gets no kind"):
+    val source = withNotation("subgraph cluster_p { kind=one; color=red; subgraph cluster_a { x } kind=two; color=blue }")
+    // The model has one color statement for `p`, so `a` needs an own color for the drawing of Graphviz.
+    assertEquals(ownValues(fromStructure(source)), Map("p" -> Map("kind" -> "two", "color" -> "blue"), "a" -> Map("color" -> "red")))
+
+  test("a notation: a key that the reader does not copy gives no empty own value"):
+    val source = withNotation("charset=latin1; subgraph cluster_a { charset=latin1; bb=\"0,0,9,9\"; xlp=\"1,2\"; layout=neato; rankdir=LR; x }")
+    assertEquals(ownValues(fromStructure(source)), Map("a" -> Map.empty))
+
+  test("with no notation, or with no own keys in the JSON, a group keeps only the values that are not equal"):
+    for body <- List(equalValues, lateStatement) do
+      val plain    = ownValues(fromStructure(s"digraph G { $body }"))
+      val expected = if body == equalValues then Map("a" -> Map.empty, "b" -> Map.empty)
+        else Map("p" -> Map("color" -> "red"), "a" -> Map.empty, "b" -> Map.empty, "c" -> Map("color" -> ""))
+      assertEquals(plain, expected)
+      assertEquals(ownValues(fromStructure(withNotation(body, ""))), expected, "an empty notation")
+      assertEquals(ownValues(fromDotJson(withNotation(body))), expected, "dot_json")

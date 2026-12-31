@@ -8,6 +8,8 @@ import org.jpablo.graphexplorer.viewer.models.AttributeId
   *
   * The structure JSON of our engine gives the forms in the field `_html` (`Output.dotJsonStructure`). The `dot_json` of
   * viz-js has no form. Then `_html` is None, and the form is not known.
+  *
+  * The own keys of a subgraph (`_own`) have the same source and the same limit. Thus [[withFormsOf]] merges them too.
   */
 object LabelForms:
 
@@ -17,19 +19,22 @@ object LabelForms:
       case Some(keys) if HtmlLabels.acceptsHtml(key.value) => HtmlLabels.labelValue(text, html = keys(key.value))
       case _                                               => AttrValue(text)
 
-  /** `graph` with the form of each label from `structure`: the structure that our engine reads from the same text.
+  /** `graph` with the form of each label and the own keys of each subgraph from `structure`: the structure that our
+    * engine reads from the same text.
     *
     * The engines other than `dot` draw with viz-js, so their graph comes from the `dot_json` of viz-js. An element gets
-    * the form only from its own element in `structure`: the same `_gvid` and the same name, or for an edge the same
-    * `_gvid` and the same names of its two ends. The form of each other element stays not known, because the form of a
-    * different element can be wrong. A text has only one root, so the root needs no check.
+    * the form and the own keys only from its own element in `structure`: the same `_gvid` and the same name, or for an
+    * edge the same `_gvid` and the same names of its two ends. For each other element they stay not known, because the
+    * data of a different element can be wrong. A text has only one root, so the root needs no check.
     */
   def withFormsOf(graph: SimpleGraph, structure: SimpleGraph): SimpleGraph =
-    val objectForms = structure.objects.getOrElse(Nil).map(o => objectKey(o) -> htmlOf(o)).toMap
-    val edgeForms   = edgeKeys(structure).map((key, e) => key -> e._html).toMap
+    val objects   = structure.objects.getOrElse(Nil).map(o => objectKey(o) -> o).toMap
+    val edgeForms = edgeKeys(structure).map((key, e) => key -> e._html).toMap
     graph.copy(
       _html = structure._html,
-      objects = graph.objects.map(_.map(o => withHtml(o, objectForms.get(objectKey(o)).flatten))),
+      objects = graph.objects.map(_.map: o =>
+        val source = objects.get(objectKey(o))
+        withOwn(withHtml(o, source.flatMap(htmlOf)), source.flatMap(ownOf))),
       edges = graph.edges.map(_ => edgeKeys(graph).map((key, e) => e.copy(_html = edgeForms.get(key).flatten)))
     )
 
@@ -48,6 +53,14 @@ object LabelForms:
   private def withHtml(obj: SimpleGraphObject, html: Option[Set[String]]): SimpleGraphObject = obj match
     case SimpleGraphObject.Node(node)       => SimpleGraphObject.Node(node.copy(_html = html))
     case SimpleGraphObject.Cluster(cluster) => SimpleGraphObject.Cluster(cluster.copy(_html = html))
+
+  private def ownOf(obj: SimpleGraphObject): Option[Set[String]] = obj match
+    case SimpleGraphObject.Node(_)          => None
+    case SimpleGraphObject.Cluster(cluster) => cluster._own
+
+  private def withOwn(obj: SimpleGraphObject, own: Option[Set[String]]): SimpleGraphObject = obj match
+    case SimpleGraphObject.Node(_)          => obj
+    case SimpleGraphObject.Cluster(cluster) => SimpleGraphObject.Cluster(cluster.copy(_own = own))
 
   private def objectKey(obj: SimpleGraphObject): (Int, String) = obj match
     case SimpleGraphObject.Node(node)       => (node._gvid, node.name)

@@ -140,6 +140,10 @@ case class SimpleGraphCluster(
     bb: Option[String] = None,
     /** The keys with an HTML-like value (see [[LabelForms]]). None: the JSON does not give the forms. */
     _html: Option[Set[String]] = None,
+    /** The keys that the subgraph sets itself, also with an empty value or with the value of its parent. None: the JSON
+      * does not give them (`dot_json` and `json0`).
+      */
+    _own: Option[Set[String]] = None,
     // Any attribute not named above (custom mermaid_* metadata, ...)
     extraAttrs: Map[String, String] = Map.empty
 )

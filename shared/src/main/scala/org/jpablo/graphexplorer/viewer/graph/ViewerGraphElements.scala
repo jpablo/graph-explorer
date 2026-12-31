@@ -131,25 +131,28 @@ object ViewerGraphElements:
         defaultArrowAttributes = combineDefaultAttributes(elements.defaultArrowAttributes, arrowDefaultsSubAttrs)
       )
 
+    /** The style of a group with the attributes `group`: its own style, or else the style of the look of its `kind`
+      * (ADR 0006). None when the two have no style.
+      */
+    private def ownOrLook[A](styleOf: Attributes => Option[A])(group: Attributes): Option[A] =
+      styleOf(group).orElse(Notation.of(elements).flatMap(n => styleOf(n.groups.lookOf(group))))
+
     /** The style that the group `id` gets from the scopes above it: its parent group, then the parent of that group, up to
       * the root graph. The nearest scope with a style decides, because the `style` of a subgraph replaces the whole
-      * `style` of its parent. A `style` statement after the group does not reach it (see [[AttributePlaces]]). A group
-      * with no `_gvid` (a new group) comes after its siblings, as in the writer.
+      * `style` of its parent. Under a notation, a parent group with no style of its own has the style of its look. This
+      * rule does not apply to the root graph: a `kind` gives the root graph no look.
       *
-      * This is the style of the source text, with no look of a notation. To know if a group has a fill, use [[isFilled]].
+      * A `style` statement after the group does not reach it (see [[AttributePlaces]]). A group with no `_gvid` (a new
+      * group) comes after its siblings, as in the writer.
       *
       * @param styleOf
-      *   the style of one scope, or None when the attributes of the scope have no style
+      *   the style of one scope or of one look, or None when the attributes have no style
       */
-    def inheritedStyle[A](id: GroupId)(styleOf: Attributes => Option[A]): Option[A] =
-      nearestStyle(id, ofGroup = styleOf, ofGraph = styleOf)
-
-    /** As [[inheritedStyle]], with one function for the style of a parent group and one for the style of the root graph. */
-    private def nearestStyle[A](id: GroupId, ofGroup: Attributes => Option[A], ofGraph: Attributes => Option[A]): Option[A] =
+    private def nearestStyle[A](id: GroupId)(styleOf: Attributes => Option[A]): Option[A] =
       // `path` stops the walk at a cycle in the memberships.
       def walk(child: GroupId, path: Set[GroupId]): Option[A] =
         val parent = elements.memberships.get(child).filter(p => elements.groups.contains(p) && !path(p))
-        def style  = parent.fold(ofGraph(elements.graphAttributes))(p => ofGroup(elements.groups(p).attributes))
+        def style  = parent.fold(styleOf(elements.graphAttributes))(p => ownOrLook(styleOf)(elements.groups(p).attributes))
         val places = parent.fold(elements.attributePlaces.root)(elements.attributePlaces.groups.getOrElse(_, Map.empty))
         val order  = elements.groups.get(child).fold(NoGvid)(g => gvidOrder(g.attributes))
         val reaches = places.get(Style.attrId).forall(place => place != AttributePlaces.AfterAll && place <= order)
@@ -168,8 +171,7 @@ object ViewerGraphElements:
       *   - A node: its style decides, or else its look. The graph defaults give each part that is not there. The value
       *     `none` of the used color turns off a `filled` style. The rule does not read the place of the node in the graph,
       *     because the grades of a notation give only colors to a node.
-      *   - A group: the nearest scope with a style decides, from the group up to the root graph. The look also applies to
-      *     each parent group, but not to the root graph: a `kind` gives the root graph no look.
+      *   - A group: the nearest scope with a style decides, from the group up to the root graph (see [[nearestStyle]]).
       *
       * This is the only definition of the rule. Its law: the source graph and `Notation.drawn` of that graph give the same
       * result for each element.
@@ -178,15 +180,33 @@ object ViewerGraphElements:
       * labels show. The function reads only the element and its parents, thus a caller can use it for each element.
       */
     private[graph] def isFilledWith(id: GroupMemberId, attrs: Attributes): Boolean =
-      val notation = Notation.of(elements)
-      def ofGroup(group: Attributes): Option[Boolean] =
-        ownFill(group).orElse(notation.flatMap(n => ownFill(n.groups.lookOf(group))))
       id match
         case _: NodeId =>
-          val look = notation.fold(Attributes.empty)(_.nodes.lookOf(attrs))
+          val look = Notation.of(elements).fold(Attributes.empty)(_.nodes.lookOf(attrs))
           Notation.fills(look, attrs, defaults = fromExpandedAttributes(elements.defaultNodeAttributes))
         case group: GroupId =>
-          ofGroup(attrs).orElse(nearestStyle(group, ofGroup, ofGraph = ownFill)).contains(true)
+          ownOrLook(ownFill)(attrs).orElse(nearestStyle(group)(ownFill)).contains(true)
+
+    /** True when the own `style` of the group `id` changes nothing. The printer then leaves it out. The elements come from
+      * [[combineStyleAttributes]]. The `style` changes nothing when all these conditions are true:
+      *   - It is `solid`.
+      *   - The group has no `kind`. With a `kind`, the `solid` replaces the look (see [[keptStyle]]).
+      *   - The scopes above the group give it no style, or `solid`. Under a notation, the look of a parent group is also
+      *     such a style (see [[nearestStyle]]).
+      *   - This build knows the notation of the root graph, or the root graph names no notation. A newer build can know
+      *     the notation, and its looks can have a style. The reader has the same rule (`hasNotation` in
+      *     `ToViewerGraph.scala`).
+      */
+    def isNeedlessSolid(id: GroupId): Boolean =
+      def isSolid(style: String): Boolean = style == BorderStyle.default.toString
+      // A scope has its style in `style`, and a look has it in the parts.
+      def styleText(attrs: Attributes): Option[String] =
+        attrs.get(Style.attrId).map(_.toString).orElse(fromExpandedAttributes(attrs).toStyleStrings)
+      def hasUnknownNotation: Boolean =
+        elements.graphAttributes.get(Notation.NotationAttribute).exists(_.toString.nonEmpty) && Notation.of(elements).isEmpty
+      elements.groups.get(id).map(_.attributes).exists: own =>
+        own.get(Style.attrId).exists(s => isSolid(s.toString)) && !hasKind(own) && !hasUnknownNotation &&
+          nearestStyle(id)(styleText).forall(s => s.isEmpty || isSolid(s))
 
     /** The own `fillcolor` of the node or the group `id` when the drawing uses it. Read the fill color of a group, or of a
       * node with a `kind`, here and not in its attributes.
@@ -216,25 +236,14 @@ object ViewerGraphElements:
       val style = if parts == StyleSubAttributes.missing then fromStyleString(attrs.get(Style).map(_.toString)) else parts
       style.fill.is(true) || StyleSubAttributes.hasFillTokenWithoutPart(attrs)
 
-  /** True when the own `style` of a group changes nothing: it is `solid`, and the group inherits no style, or `solid`.
-    * The printer then leaves it out. A group with a `kind` keeps its `solid` (see [[keptStyle]]).
-    *
-    * @param attrs
-    *   the attributes of the group after `combineStyleAttributes`
-    * @param inherited
-    *   the `style` that the parent gives to the group at the place of the group (see [[AttributePlaces]])
-    */
-  def isNeedlessSolid(attrs: Attributes, inherited: Option[AttrValue]): Boolean =
-    def isSolid(style: AttrValue): Boolean = style.toString == BorderStyle.default.toString
-    attrs.get(Style.attrId).exists(isSolid) && !hasKind(attrs) && inherited.forall(s => s.toString.isEmpty || isSolid(s))
-
   /** Collapses only the own sub-attributes of a group or of the root graph into `style`, with no inheritance: the own
     * `style` of a subgraph replaces the whole `style` of its parent.
     *
     * @param hasParent
-    *   true for a group. A group with only default parts gets `solid`, because it can inherit a style that `solid`
-    *   replaces. The printer knows the inherited style, and it leaves out a `solid` that changes nothing (see
-    *   [[isNeedlessSolid]]). The root graph inherits no style, so it gets no `solid`.
+    *   true for a group. A group with only default parts gets `solid`, because it can get a style from the scopes above
+    *   it, and `solid` replaces that style. The function reads only one scope. Thus the printer finds each `solid` that
+    *   changes nothing, and it leaves it out (see [[isNeedlessSolid]]). The root graph inherits no style, so it gets no
+    *   `solid`.
     */
   private def combineAttributes(expandedAttrs: Attributes, hasParent: Boolean): Attributes =
     val subAttrs = fromExpandedScope(expandedAttrs)

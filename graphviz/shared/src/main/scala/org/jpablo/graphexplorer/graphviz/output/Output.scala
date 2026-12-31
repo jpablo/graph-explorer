@@ -128,7 +128,8 @@ object Output:
     // rank-only subgraph omits it).
     final case class SG(gvid: Int, name: String, label: String, rank: Option[String],
         nodeGvids: Vector[Int], edgeGvids: Vector[Int], subgraphGvids: Vector[Int],
-        emitLabel: Boolean, attrs: Map[String, String] = Map.empty, htmlKeys: Set[String] = Set.empty)
+        emitLabel: Boolean, attrs: Map[String, String] = Map.empty, htmlKeys: Set[String] = Set.empty,
+        ownKeys: Set[String] = Set.empty)
 
   private val docMemo = org.jpablo.graphexplorer.graphviz.layout.GraphMemo[Doc]()
   private def doc(g: RGraph): Doc = docMemo(g)(docImpl(g))
@@ -232,7 +233,7 @@ object Output:
       // child subgraph gvids (preorder ⇒ each child's gvid is its index in flat).
       val childGvids = s.children.map(c => flat.indexWhere(_ eq c)).filter(_ >= 0)
       Doc.SG(gv, s.id, s.label, s.rank, mem.map(nodeGvid), edgeGids, childGvids, labelDeclared,
-        s.attrs, s.htmlKeys)
+        s.attrs, s.htmlKeys, s.ownKeys)
     }
 
     // Root graph attributes — gv `write_attrs`: every declared graph-attr key
@@ -253,20 +254,20 @@ object Output:
   /** One subgraph object block (4-space indented, no trailing comma), shared
     * by both writers. gv field order: name, attrs (alphabetical), _gvid,
     * [nodes], [edges]. `attrs` come from [[sgAttrs]] (+ json0's cluster
-    * layout attrs), already filtered + sorted. `forms` has the [[htmlField]]
-    * of the structure JSON, or nothing. */
+    * layout attrs), already filtered + sorted. `extras` has the fields that
+    * only the structure JSON has ([[dotJsonStructure]]), or nothing. */
   private def sgBlockJson(
       sg:     Doc.SG,
       attrs:  Vector[(String, String)],
       latin1: Boolean,
-      forms:  Option[String] = None
+      extras: Iterable[String] = Nil
   ): String =
     def jesc(s: String) = esc(s, latin1)
     val fields = Vector.newBuilder[String]
     fields += s"""      "name": "${jesc(sg.name)}""""
     attrs.foreach((k, v) => fields += s"""      "${jesc(k)}": "${jesc(v)}"""")
     fields += s"""      "_gvid": ${sg.gvid}"""
-    forms.foreach(f => fields += s"      $f")
+    extras.foreach(f => fields += s"      $f")
     if sg.subgraphGvids.nonEmpty then
       // write_subgs (!top): one indent before the FIRST entry only; the
       // ",\n" separator leaves every later gvid at column 0.
@@ -294,9 +295,10 @@ object Output:
       .filter { case (k, v) => v.nonEmpty || (k == "label" && sg.emitLabel) }
       .sortBy(_._1)
 
-  def dotJson(g: RGraph): String = dotJsonWith(g, boundingBox(g), withForms = false)
+  def dotJson(g: RGraph): String = dotJsonWith(g, boundingBox(g), withExtras = false)
 
-  /** `dot_json` minus the one field that needs a layout (P8 / D2.3), plus the form of each value.
+  /** `dot_json` minus the one field that needs a layout (P8 / D2.3), plus the form of each value and the own keys of
+    * each subgraph.
     *
     * `bb` is the ONLY layout-dependent value this writer emits — everything
     * else comes from [[doc]], which is a pure function of the resolved graph.
@@ -315,12 +317,23 @@ object Output:
     * `_html`: the keys with an HTML-like value. The root always has it, also
     * when it is empty. Thus a reader knows that the JSON gives the forms. A
     * node, a subgraph and an edge have it only when it has a key.
+    *
+    * `dot_json` has the effective values of a subgraph, so a reader cannot tell
+    * an own value from an equal value of the parent. In this format, each
+    * subgraph also has the array `_own`: the keys that the subgraph sets
+    * itself, in alphabetical order. A subgraph always has it, also when it is
+    * empty. `_own` also has the key of an empty value. The JSON has no field for
+    * such a value, except for `label`.
     */
-  def dotJsonStructure(g: RGraph): String = dotJsonWith(g, StructureOnlyBB, withForms = true)
+  def dotJsonStructure(g: RGraph): String = dotJsonWith(g, StructureOnlyBB, withExtras = true)
 
   /** The field `_html` of an element with the attributes `attrs` (see [[dotJsonStructure]]). */
   private def htmlField(attrs: Iterable[String], htmlKeys: Set[String], latin1: Boolean): String =
-    s""""_html": [${attrs.filter(htmlKeys).map(k => s"\"${esc(k, latin1)}\"").mkString(", ")}]"""
+    keysField("_html", attrs.filter(htmlKeys), latin1)
+
+  /** A field with an array of attribute keys. */
+  private def keysField(name: String, keys: Iterable[String], latin1: Boolean): String =
+    s""""$name": [${keys.map(k => s"\"${esc(k, latin1)}\"").mkString(", ")}]"""
 
   /** Deliberately degenerate, so a reader that DOES look at `bb` sees an
     * obviously empty box instead of a plausible wrong one. */
@@ -344,13 +357,13 @@ object Output:
       (gvRound(0.0), gvRound(0.0), gvRound(ux - lx), gvRound(uy - ly))
     Vector(blx, bly, bux, buy).map(cFixed(_, 0)).mkString(" ")
 
-  private def dotJsonWith(g: RGraph, bb: String, withForms: Boolean): String =
+  private def dotJsonWith(g: RGraph, bb: String, withExtras: Boolean): String =
     val d = doc(g)
     val latin1 = org.jpablo.graphexplorer.graphviz.html.Entities.isLatin1(g.rootAttrs.get("charset"))
     def jesc(s: String) = esc(s, latin1)
     // The `_html` field of a node, a subgraph or an edge, when it has a key.
     def forms(attrs: Vector[(String, String)], htmlKeys: Set[String]): Option[String] =
-      Option.when(withForms && attrs.exists((k, _) => htmlKeys(k)))(htmlField(attrs.map(_._1), htmlKeys, latin1))
+      Option.when(withExtras && attrs.exists((k, _) => htmlKeys(k)))(htmlField(attrs.map(_._1), htmlKeys, latin1))
     val sb = new StringBuilder
     sb ++= "{\n"
     sb ++= s"""  "name": "${jesc(d.name)}",\n"""
@@ -360,7 +373,7 @@ object Output:
     // more key in it: an upper-case key such as `URL` comes before `bb`.
     (d.rootAttrs.filterNot(_._1 == "bb") :+ ("bb" -> bb)).sortBy(_._1).foreach { case (k, v) =>
       sb ++= s"""  "${jesc(k)}": "${jesc(v)}",\n""" }
-    if withForms then sb ++= s"  ${htmlField(d.rootAttrs.map(_._1), g.rootAttrs.htmlKeys, latin1)},\n"
+    if withExtras then sb ++= s"  ${htmlField(d.rootAttrs.map(_._1), g.rootAttrs.htmlKeys, latin1)},\n"
     sb ++= s"""  "_subgraph_cnt": ${d.sgCnt}""" // comma deferred: gv omits "objects" when empty
     val byId = g.nodes.iterator.map(n => n.id -> n).toMap
     // gv auto-declares node `label` (default \N) always, edge `label` (default
@@ -378,7 +391,8 @@ object Output:
       "    {\n" + fields.result().mkString(",\n") + "\n    }"
     def sgBlock(sg: Doc.SG): String =
       val attrs = sgAttrs(g, sg)
-      sgBlockJson(sg, attrs, latin1, forms(attrs, sg.htmlKeys))
+      val own   = Option.when(withExtras)(keysField("_own", sg.ownKeys.toVector.sorted, latin1))
+      sgBlockJson(sg, attrs, latin1, forms(attrs, sg.htmlKeys) ++ own)
     val objBlocks = d.subgraphs.map(sgBlock) ++ d.nodes.map((id, gv) => nodeBlock(id, gv))
     // gv omits the "objects" array entirely for an empty graph (and an empty
     // objects set implies no edges — edges auto-declare their endpoints).

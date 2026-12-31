@@ -85,6 +85,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{
 }
 import org.jpablo.graphexplorer.viewer.graph.{AttributePlaces, RankPlacement, ViewerGraph, VizViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.{AttributeId, Attributes, GroupId}
+import org.jpablo.graphexplorer.viewer.notation.Notation
 
 import scala.collection.immutable.VectorMap
 import scala.collection.mutable
@@ -103,11 +104,11 @@ def dotSubgraphIds(simpleGraph: SimpleGraph): Vector[(SimpleGraphCluster, GroupI
   subgraphs.zip(GroupId.fromDotNames(subgraphs.map(_.name)))
 
 /** The keys that take no part in the inheritance of graph attributes: the structure of a subgraph, and the keys that
-  * the reader of a subgraph does not copy (`layout` and `rankdir` apply only to the root, see
-  * `toAttributesFromCluster`).
+  * the reader of a subgraph does not copy (`layout` and `rankdir` apply only to the root, and `bb` and `xlp` are layout
+  * results, see `toAttributesFromCluster`).
   */
 private val notInherited: Set[AttributeId] =
-  Set(GvId.attrId, Name.attrId, Cluster.attrId, Layout.attrId, Rankdir.attrId)
+  Set(GvId.attrId, Name.attrId, Cluster.attrId, Layout.attrId, Rankdir.attrId, AttributeId("bb"), AttributeId("xlp"))
 
 /** Graph attribute values by key, with the form of each label. An absent key has the value "", as in cgraph. */
 private type GraphValues = Map[AttributeId, AttrValue]
@@ -123,14 +124,16 @@ private def graphValues(attrs: Attributes): GraphValues =
   *
   * The walk starts at the root. For a scope S with the effective values E, the inherited values B (all "" for the
   * root), and the child subgraphs C_1..C_n in `_gvid` order:
-  *   - The own values of S are the values of E that are not equal to B. A label with the same text and a different
-  *     form (`"<b>x</b>"` and `<<b>x</b>>`) is not equal.
-  *   - A subgraph with no `style` that inherits one resets it. Its own `style` is then `solid`, not "": the two give the
-  *     same drawing, and the model keeps no empty `style`.
+  *   - The own values of S are the values of E that are not equal to B, and the value of each key in `setKeys`. A label
+  *     with the same text and a different form (`"<b>x</b>"` and `<<b>x</b>>`) is not equal. A `kind` is an own value
+  *     only when `setKeys` has it, because a notation reads no inherited `kind`.
+  *   - A subgraph with no `style` resets it when the subgraph inherits one, or when `setKeys` has `style`. Its own
+  *     `style` is then `solid`, not "": the two give the same drawing, and the model keeps no empty `style`.
   *   - The statement of an own key goes at the place p (0..n) that gives the fewest children with an effective value
   *     that is not equal to the inherited value. A child before p inherits B, and a child at or after p inherits E. A
   *     tie goes to the smallest p. Only a place p > 0 is recorded. Here, a child with no `style` is equal to an
-  *     inherited `solid`: the writer can give `solid` to this child, and the next read must find the same p.
+  *     inherited `solid`: the writer can give `solid` to this child, and the next read must find the same p. A child
+  *     with the key in its `setKeys` does not count, because it keeps its own value at each place.
   *   - Each child inherits the values of S at its place, and the walk continues into the child.
   *
   * @param rootValues
@@ -139,13 +142,17 @@ private def graphValues(attrs: Attributes): GraphValues =
   *   each subgraph with the id of its group, in `_gvid` order
   * @param effective
   *   the effective graph values of each group
+  * @param setKeys
+  *   the keys that each group sets itself, for a graph where an own value has an effect also when it is equal to the
+  *   inherited value. A group with no entry keeps only the values that are not equal
   * @return
   *   the own values of each group that the walk found, and the places
   */
 private def ownGraphValues(
     rootValues: GraphValues,
     subgraphs:  Vector[(SimpleGraphCluster, GroupId)],
-    effective:  Map[GroupId, GraphValues]
+    effective:  Map[GroupId, GraphValues],
+    setKeys:    Map[GroupId, Set[AttributeId]]
 ): (Map[GroupId, GraphValues], AttributePlaces) =
   def valueOf(values: GraphValues, key: AttributeId): AttrValue = values.getOrElse(key, AttrValue.empty)
 
@@ -160,20 +167,25 @@ private def ownGraphValues(
 
   val solid = AttrValue(BorderStyle.default.toString)
 
-  // The values of a child, with `solid` for a reset of the `style` of its parent.
-  def withStyleReset(values: GraphValues, inherited: GraphValues): GraphValues =
-    val resets = valueOf(values, Style.attrId).toString.isEmpty && valueOf(inherited, Style.attrId).toString.nonEmpty
+  def valuesOf(id: GroupId): GraphValues           = effective.getOrElse(id, Map.empty)
+  def sets(id: GroupId, key: AttributeId): Boolean = setKeys.get(id).exists(_(key))
+
+  // The values of a child, with `solid` for a reset of its `style`: the child has no `style`, and its parent has one or
+  // the child sets an empty one.
+  def withStyleReset(id: GroupId, values: GraphValues, inherited: GraphValues): GraphValues =
+    val resets = valueOf(values, Style.attrId).toString.isEmpty &&
+      (valueOf(inherited, Style.attrId).toString.nonEmpty || sets(id, Style.attrId))
     if resets then values + (Style.attrId -> solid) else values
 
   // The place p (0..n) of the statement of `key` among the children: the place with the fewest changed children.
-  def placeIndex(key: AttributeId, values: GraphValues, inherited: GraphValues, children: Vector[GraphValues]): Int =
+  // `children` has the value of each child, or None for a child that sets `key` itself.
+  def placeIndex(key: AttributeId, values: GraphValues, inherited: GraphValues, children: Vector[Option[AttrValue]]): Int =
     val before = valueOf(inherited, key)
     val after  = valueOf(values, key)
-    def isChanged(value: AttrValue, from: AttrValue): Boolean =
+    def isChanged(child: Option[AttrValue], from: AttrValue): Boolean = child.exists: value =>
       val sameDrawing = key.value == Style.attrId.value && value.toString.isEmpty && from == solid
       value != from && !sameDrawing
-    val costs = children.scanLeft(children.count(child => isChanged(valueOf(child, key), after))): (cost, child) =>
-      val value = valueOf(child, key)
+    val costs = children.scanLeft(children.count(isChanged(_, after))): (cost, value) =>
       cost + (if isChanged(value, before) then 1 else 0) - (if isChanged(value, after) then 1 else 0)
     costs.indices.minBy(costs)
 
@@ -183,10 +195,17 @@ private def ownGraphValues(
       inherited: GraphValues,
       children:  Vector[(SimpleGraphCluster, GroupId)]
   ): Unit =
-    val keys        = values.keySet ++ inherited.keySet
-    val ownValues   = keys.iterator.filter(k => valueOf(values, k) != valueOf(inherited, k)).map(k => k -> valueOf(values, k)).toMap
-    val childValues = children.map((_, id) => effective.getOrElse(id, Map.empty))
-    val index       = ownValues.keys.map(k => k -> placeIndex(k, values, inherited, childValues)).toMap
+    val scopeKeys = scope.flatMap(setKeys.get)
+    val keys      = values.keySet ++ inherited.keySet ++ scopeKeys.getOrElse(Set.empty)
+    def isOwn(key: AttributeId): Boolean =
+      val isNotEqual = valueOf(values, key) != valueOf(inherited, key)
+      scopeKeys match
+        case Some(set) => set(key) || (isNotEqual && key.value != Notation.KindAttribute.value)
+        case None      => isNotEqual
+    val ownValues = keys.iterator.filter(isOwn).map(k => k -> valueOf(values, k)).toMap
+    val index = ownValues.keys.map: k =>
+      k -> placeIndex(k, values, inherited, children.map((_, id) => Option.unless(sets(id, k))(valueOf(valuesOf(id), k))))
+    .toMap
     val places = index.collect:
       case (key, p) if p > 0 => key -> (if p == children.size then AttributePlaces.AfterAll else children(p)._1._gvid)
     scope match
@@ -200,16 +219,16 @@ private def ownGraphValues(
         val childInherited = keys.iterator.map: k =>
           k -> (if index.get(k).exists(i < _) then valueOf(inherited, k) else valueOf(values, k))
         .toMap
-        walk(Some(id), withStyleReset(childValues(i), childInherited), childInherited, childrenOf(child))
+        walk(Some(id), withStyleReset(id, valuesOf(id), childInherited), childInherited, childrenOf(child))
       case _ => ()
 
   walk(None, rootValues, Map.empty, subgraphs.filterNot((cluster, _) => nested(cluster._gvid)))
   (own.toMap, AttributePlaces(rootPlaces, groupPlaces.toMap))
 
 /** The attributes of a group from the DOT reader: `_gvid`, `name` and the own values in the order of `effective`, then
-  * the cluster flag. An own value that `effective` does not have removes an inherited value: it is `solid` for `style`,
-  * and "" for each other key. With no own values (the walk did not find the subgraph), the group keeps all its
-  * effective values.
+  * the cluster flag. An own value that `effective` does not have is a reset: it removes an inherited value, or it stops
+  * a value of the look of a notation. It is `solid` for `style`, and "" for each other key. With no own values (the walk
+  * did not find the subgraph), the group keeps all its effective values.
   */
 private def ownAttributes(effective: Attributes, own: Option[GraphValues]): Attributes =
   own.fold(effective): values =>
@@ -527,10 +546,19 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
   // toAttributesFromGraph never emits them in the first place.
   val graphAttrs = toAttributesFromGraph(simpleGraph)
 
+  // Under a notation, an own value has an effect also when it is equal to the inherited value: only an own value comes
+  // before the look of the `kind` (ADR 0006). The test reads the attribute, and not `Notation.of`, because a newer build
+  // can know a notation that this build does not know. A key that the reader does not copy is not an own value.
+  val hasNotation = graphAttrs.get(Notation.NotationAttribute).exists(_.toString.nonEmpty)
+  val notCopied   = if decodedFromLatin1 then notInherited + AttributeId("charset") else notInherited
+  val setKeys: Map[GroupId, Set[AttributeId]] =
+    if !hasNotation then Map.empty
+    else subgraphIds.flatMap((cluster, id) => cluster._own.map(keys => id -> (keys.map(AttributeId(_)) -- notCopied))).toMap
+
   // A group keeps only its own values, with no defaults. An inherited value stays in the parent, thus a reprint
   // writes it one time, and an edit of the parent value gets to the subgraph (decision M.15, question 3).
   val (ownValues, attributePlaces) =
-    ownGraphValues(graphValues(graphAttrs), subgraphIds, effectiveAttrs.view.mapValues(graphValues).toMap)
+    ownGraphValues(graphValues(graphAttrs), subgraphIds, effectiveAttrs.view.mapValues(graphValues).toMap, setKeys)
   val groupsBuilder: Map[GroupId, ViewerGroup] =
     effectiveAttrs.map: (groupId, attrs) =>
       groupId -> ViewerGroup.groupNoDefaults(groupId, ownAttributes(attrs, ownValues.get(groupId)))
