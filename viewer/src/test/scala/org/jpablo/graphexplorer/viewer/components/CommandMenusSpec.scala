@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.settings.Language
 import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{AppStyles, CommandWindows, Menus, TestHelpers, Waits}
 import org.jpablo.graphexplorer.viewer.utils.KeyEvents.keyDown
 import org.scalajs.dom
 
@@ -40,22 +40,17 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
   override def munitFixtures = List(mockStorageFixture())
 
   private final class Page(val state: ViewerState, val commands: Commands, val box: dom.Element):
-    private def labelsIn(menu: dom.Element): Seq[String] =
-      menu.querySelectorAll("li > a").toSeq.map(a => Option(a.firstElementChild).fold("")(_.textContent.trim))
-
-    /** The labels of the toolbar menu whose button says `title`. */
+    /** The labels of the menu of the bars whose button says `title`. */
     def menu(title: String): Seq[String] =
-      val dropdowns = box.querySelectorAll(".dropdown").toSeq
-      val found = dropdowns.find: d =>
-        Option(d.querySelector("[role=button]")).exists(_.textContent.trim == title)
-      check(found.isDefined, s"the toolbar has no menu $title")
-      labelsIn(found.get.querySelector("ul.menu"))
+      val found = Menus.buttonsIn(box).find(_.textContent.trim == title)
+      check(found.isDefined, s"the bars have no menu $title")
+      Menus.labels(found.get)
 
     /** The labels of the menu of the diagram, beside its title. */
     def diagramMenu: Seq[String] =
-      val menu = box.querySelector("#diagram-menu ul.menu")
-      check(menu != null, "the title bar has no menu of the diagram")
-      labelsIn(menu)
+      val button = box.querySelector("#diagram-menu > button")
+      check(button != null, "the title bar has no menu of the diagram")
+      Menus.labels(button.asInstanceOf[dom.html.Button])
 
     /** The group of the New node button ("+") and its menu of shapes, in the bar of the canvas. */
     def newNodeGroup: dom.html.Element =
@@ -66,11 +61,8 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
     /** True when the toolbar shows the New node button. */
     def newNodeShows: Boolean = newNodeGroup.style.display != "none"
 
-    /** The labels of the rows of the ⌘K palette, with no search term. */
-    def palette: Seq[String] =
-      val input = box.querySelector("input[type=search]")
-      check(input != null, "the toolbar has no palette")
-      labelsIn(input.closest(".dropdown").querySelector("ul.menu"))
+    /** The labels of the rows of the command window (⌘K), with no search term. */
+    def palette: Seq[String] = CommandWindows.labels(box)
 
   private def withPage(source: String, loaded: ViewerState => Boolean)(body: Page => Future[Unit]): Future[Unit] =
     val owner = ManualOwner()
@@ -129,7 +121,8 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
           val sections = p.commands.sections
           val context  = p.state.commandContextNow()
           val expected =
-            (sections.add ++ sections.select ++ sections.actions ++ sections.importFrom ++ sections.exportAs)
+            (sections.add ++ sections.select ++ sections.actions :+ sections.importFrom :+ sections.exportAs)
+              .flatMap(_.commands)
               .filter(_.offered(p.state.selection.now(), context))
               .map(_.shortLabel)
               .toSet
@@ -137,6 +130,19 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
           check(expected.size > 10, s"precondition: the sections offer only $expected")
           check((expected -- offered).isEmpty, s"with $selection, no menu has ${expected -- offered}")
           check(p.diagramMenu.contains("Rename diagram"), s"the menu of the diagram has no Rename diagram: ${p.diagramMenu}")
+
+  test("each command of the menus and of the command window has an icon that the app has"):
+    AppStyles.withTheme(None):
+      withPage("digraph { a -> b }", hasNode("a")): p =>
+        Future:
+          val probe = dom.document.createElement("i")
+          p.box.appendChild(probe)
+          val wrong = p.commands.byHeader.values.flatten.toList.distinctBy(_.shortLabel).flatMap: command =>
+            probe.setAttribute("class", s"bi ${command.icon.getOrElse("")}")
+            // The rule of an icon gives one glyph. A name with no rule gives `none`.
+            val glyph = dom.window.getComputedStyle(probe, "::before").content
+            Option.when(command.icon.isEmpty || glyph == "none" || glyph == "normal")(s"${command.shortLabel}: ${command.icon}")
+          check(wrong.isEmpty, s"commands with no icon: $wrong")
 
   test("the nudge shows in the palette only in the Manual mode, with a selected node"):
     withPage("digraph { a -> b }", hasNode("a")): p =>
@@ -166,7 +172,7 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
       Future:
         val palette = p.palette
         for label <- List("New node", "Freeze layout", "Arrange", "Select all", "Delete selection", "Hide selection",
-            "Duplicate selection", "Group", "Collapse all groups", "Show roots only", "Hide all", "as DOT", "as JSON")
+            "Duplicate selection", "Group", "Collapse all groups", "Show roots only", "Hide all", "Copy as DOT", "Copy as JSON")
         do check(!palette.contains(label), s"the palette of a render-only diagram has $label: $palette")
         check(palette.contains("Copy full diagram as SVG"), s"the palette has no Copy full diagram as SVG: $palette")
         check(palette.contains("Fit"), s"the palette has no Fit: $palette")
@@ -177,8 +183,8 @@ class CommandMenusSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   /** The editing commands that a diagram with no graph must not offer. */
   private val editing = List("New node", "Freeze layout", "Arrange", "Select all", "Delete selection",
-    "Hide selection", "Duplicate selection", "Group", "Collapse all groups", "Show roots only", "Hide all", "as DOT",
-    "as JSON")
+    "Hide selection", "Duplicate selection", "Group", "Collapse all groups", "Show roots only", "Hide all", "Copy as DOT",
+    "Copy as JSON")
 
   test("the New node button hides, and does not only disable, in a render-only diagram"):
     def renderOnly(s: ViewerState) = s.loadStatus.now() match

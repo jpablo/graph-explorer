@@ -78,29 +78,28 @@ def Toolbar(
     views
       .map: view =>
         val help = view.commands.all.helpKeyboardShortcuts
-        (help.shortLabel, help.description.getOrElse(""), help.shortcut.map(_.toList))
+        (help.shortLabel, help.description)
       .distinct
-      .map: (helpLabel, helpDescription, helpShortcut) =>
+      .map: (helpLabel, helpDescription) =>
         Seq(
           MenuOption(
             "Preferences…",
             (view: DiagramView) => view.state.preferencesDialogOpen.set(true),
             Some("Theme and editing preferences"),
-            None
+            icon = Some("bi-sliders")
           ),
           MenuOption(
             helpLabel,
             (view: DiagramView) => view.commands.all.helpKeyboardShortcuts.execute(),
-            Some(helpDescription),
-            helpShortcut
+            helpDescription,
+            icon = Some("bi-keyboard")
           ),
           Sep,
-          MenuOption("About Graph Explorer", (view: DiagramView) => view.commands.all.openAboutDialog.execute(), None, None),
+          MenuOption("About Graph Explorer", (view: DiagramView) => view.commands.all.openAboutDialog.execute(), icon = Some("bi-info-circle")),
           MenuOption(
             "Source on GitHub",
             (_: DiagramView) => { dom.window.open("https://github.com/jpablo/graph-explorer/tree/viewer", "_blank"); () },
-            None,
-            None
+            icon = Some("bi-github")
           )
         )
 
@@ -159,23 +158,19 @@ def Toolbar(
       Dropdown(
         title = aria.label := "Diagram menu",
         options = ViewMenu.offered(views): commands =>
-          import commands.sections
-          // Built with List.concat rather than chained `++`: inferring across two
-          // `Sep :: …` prepends widens the separator to MenuEntry[Nothing] and
-          // the union collapses. One expected type, applied to every part.
-          val name: List[Command[?] | Sep.type]        = List(commands.all.renameDiagram)
-          val importGroup: List[Command[?] | Sep.type] = Sep :: sections.importFrom
-          val exportGroup: List[Command[?] | Sep.type] = Sep :: sections.exportAs
-          List.concat(name, importGroup, exportGroup)
+          List(
+            CommandGroup(None, List(commands.all.renameDiagram)),
+            commands.sections.importFrom,
+            commands.sections.exportAs
+          )
         ,
-        onClickHandler = ViewMenu.onCurrentView(views),
-        menuCls = MenuSize.menu
+        onPick = ViewMenu.onCurrentView(views)
       ).amend(idAttr := "diagram-menu")
     ),
     // -------- Search · history · panels · settings --------
     div(
       cls := "navbar-end gap-2",
-      CommandsPanel(views, isMac).amend(cls := "dropdown-end hidden sm:block"),
+      CommandSearch(views, isMac),
       div(
         cls := "gx-tool-group",
         historyButton("bi-arrow-counterclockwise", "toolbar-undo", "Undo", "Nothing to undo")(_.all.undo, _.undoLabel),
@@ -186,10 +181,10 @@ def Toolbar(
         // otherwise get "button". Matches the library navbar's gear.
         title = aria.label := "Settings",
         options = gearMenu,
-        onClickHandler = ViewMenu.onCurrentView(views),
+        onPick = ViewMenu.onCurrentView(views),
         icon = i(cls := "bi bi-gear"),
-        menuCls = "w-56"
-      ).amend(cls := "dropdown-end"),
+        place = MenuPlace.belowEnd
+      ),
       RightPanelToggle(views.map(_.state))
     )
   )

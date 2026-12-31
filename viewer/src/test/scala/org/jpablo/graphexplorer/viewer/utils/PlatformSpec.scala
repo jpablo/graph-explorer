@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.utils
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 
-/** `Platform`: the names of the Apple platforms. CommandsPanelSpec tests the
+/** `Platform`: the names of the Apple platforms. CommandSearchSpec tests the
   * command key on each platform.
   */
 class PlatformSpec extends FunSuite with LoggedChecks:

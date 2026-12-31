@@ -235,10 +235,6 @@ label[for ^= show-ns-kind-] {
     .board-name {
       @apply font-semibold truncate flex items-center;
     }
-
-    .board-add-menu {
-      @apply z-20 w-72 max-h-96 overflow-y-auto flex-nowrap;
-    }
   }
 
   .board-canvas {
@@ -934,7 +930,7 @@ button.gx-crumb {
     // a grid item and gets its width from the column.
     @apply flex flex-1 items-center justify-end gap-1 min-w-0;
 
-    > .select, > .dropdown, > .menu-with-extra-dropdown {
+    > .select, > .dropdown, > .gx-dropdown, > .menu-with-extra-dropdown {
       @apply w-full min-w-0;
     }
 
@@ -963,7 +959,7 @@ button.gx-crumb {
     // underneath. The native selects in the diagram panel already fill the column;
     // these are the same kind of control and now have the same footprint. `ml-0`
     // drops the widget's own `ml-1` so the left edges agree too.
-    > .dropdown > .btn {
+    > :is(.dropdown, .gx-dropdown) > .btn {
       @apply w-full min-w-0 max-w-full justify-start ml-0;
 
       > * {
@@ -1396,17 +1392,7 @@ button.gx-crumb {
     }
   }
 
-  // Toolbar menus must beat the context strip: #selection-toolbar is a z-20
-  // OVERLAY on the canvas, and the navbar is not a stacking context, so an
-  // unraised dropdown painted UNDER the strip — only the menu's tail showed
-  // below the bar. Scoped to #toolbar on purpose: the strip's own dropdowns
-  // live inside its stacking context and need nothing. Also outranks the
-  // command palette's inline z-1 (id+class beats a bare utility).
-  #toolbar .dropdown-content, .gx-canvas-bars .dropdown-content {
-    @apply z-30;
-  }
-
-  // Same stacking story, for the bubbles: daisyUI gives a tooltip z-index 2, and
+  // The context strip (#selection-toolbar) is a z-20 overlay on the canvas. daisyUI gives a tooltip z-index 2, and
   // `.tooltip` (position:relative, z-index auto) is no stacking context — so a
   // bottom-positioned tooltip on a toolbar button, which lands exactly ON the
   // z-20 strip, was painted UNDER it and came out frosted by the strip's own

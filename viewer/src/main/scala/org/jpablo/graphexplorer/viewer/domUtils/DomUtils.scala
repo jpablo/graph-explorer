@@ -17,6 +17,15 @@ val summary = htmlTag("summary")
 val onDialogClose = eventProp[org.scalajs.dom.Event]("close")
 
 val ariaLabel = htmlAttr("aria-label", StringAsIsCodec)
+
+/** The element of a list with the highlight, by its id. The focus stays on the list, or on its search field. */
+val ariaActiveDescendant = htmlAttr("aria-activedescendant", StringAsIsCodec)
+
+/** The kind of the part that a button opens: "menu" or "dialog". */
+val ariaHasPopup = htmlAttr("aria-haspopup", StringAsIsCodec)
+
+/** Puts an element in the top layer of the browser after `showPopover()`. */
+val popover = htmlAttr("popover", StringAsIsCodec)
 val dataTabId = htmlAttr("data-tab-id", StringAsIsCodec)
 val dataTip   = htmlAttr("data-tip", StringAsIsCodec)
 val name      = htmlAttr("name", StringAsIsCodec)

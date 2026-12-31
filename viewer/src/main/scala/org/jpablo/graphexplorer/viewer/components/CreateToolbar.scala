@@ -41,6 +41,10 @@ def CreateToolbar(views: Signal[DiagramView]): Div =
       figure.flatMap(f => MermaidShapePreview(f.name, 16)).map(_()).getOrElse(shapePreview(shape))
     case NewNodeShapes.Entry.Mermaid(figure) => MermaidShapePreview(figure, 16).map(_()).getOrElse(figure)
 
+  def entryName(e: NewNodeShapes.Entry): String = e match
+    case NewNodeShapes.Entry.Graphviz(shape) => shape.toString
+    case NewNodeShapes.Entry.Mermaid(figure) => figure
+
   // The shapes that the shape palette of the current view offers (ADR 0005): Graphviz shapes for a DOT source, Mermaid
   // figures for a Mermaid flowchart that Mermaid draws. A click reads the view.
   val shapePreviews: Signal[Seq[MenuEntry[ViewAction]]] =
@@ -51,8 +55,7 @@ def CreateToolbar(views: Signal[DiagramView]): Div =
             MenuOption(
               elem = entryPreview(e, d.drawer == Drawer.Mermaid),
               value = (view: DiagramView) => view.state.createNodeMaybePrompt(e.attributes),
-              description = None,
-              shortcut = None
+              description = Some(entryName(e))
             )
 
   div(
@@ -82,30 +85,31 @@ def CreateToolbar(views: Signal[DiagramView]): Div =
       ),
       // --- extra options ---
       Dropdown(
-        title = emptyMod,
+        title = aria.label := "New node with a shape",
         options = shapePreviews,
-        onClickHandler = ViewMenu.onCurrentView(views),
+        onPick = ViewMenu.onCurrentView(views),
         icon = i().threeDotsVertical,
         join = true,
-        menuCls = "items-center"
-      ).amend(cls := "dropdown-top dropdown-center ml-[-1px]")
+        place = MenuPlace.aboveCenter,
+        columns = 5
+      ).amend(cls := "ml-[-1px]")
     ),
     Dropdown(
       title = span("Add"),
       options = ViewMenu.offered(views)(_.sections.add),
-      onClickHandler = ViewMenu.onCurrentView(views),
-      menuCls = MenuSize.menuAbove
-    ).amend(cls := "dropdown-top"),
+      onPick = ViewMenu.onCurrentView(views),
+      place = MenuPlace.above
+    ),
     Dropdown(
       title = span("Select"),
       options = ViewMenu.offered(views)(_.sections.select),
-      onClickHandler = ViewMenu.onCurrentView(views),
-      menuCls = MenuSize.menuAbove
-    ).amend(cls := "dropdown-top"),
+      onPick = ViewMenu.onCurrentView(views),
+      place = MenuPlace.above
+    ),
     Dropdown(
       title = span("Actions"),
       options = ViewMenu.offered(views)(_.sections.actions),
-      onClickHandler = ViewMenu.onCurrentView(views),
-      menuCls = MenuSize.menuAbove
-    ).amend(cls := "dropdown-top")
+      onPick = ViewMenu.onCurrentView(views),
+      place = MenuPlace.above
+    )
   )

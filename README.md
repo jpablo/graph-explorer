@@ -24,7 +24,8 @@ Graph Explorer has three parts:
 
 - **Large graphs.** Show or hide the nodes before or after the selection, one
   layer at a time or all of them. Collapse a group into one node, or zoom into
-  it. Press `/` to find a node and `⌘K` to find a command.
+  it. Press `/` to filter the elements, and `⌘K` to find a command, an element,
+  or a different diagram.
 - **Edit the diagram.** Change the shape, fill, border, and font from the
   toolbar. Drag from a node to add an arrow. Drag the end of an arrow to connect
   it to a different node. Edit DOT records and HTML tables one cell at a time.
@@ -37,7 +38,7 @@ Graph Explorer has three parts:
 - **Copy and share.** Copy the diagram or the selection as SVG, or copy the
   graph as DOT or JSON. Copy a link that holds the full diagram. The link opens
   in the web app.
-- **Themes.** Ten themes, and an experimental 3D view.
+- **Themes.** Twelve themes, and an experimental 3D view.
 
 ## Desktop app
 

@@ -1,15 +1,16 @@
 package org.jpablo.graphexplorer.viewer.components
 
 import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
-import org.jpablo.graphexplorer.library.Library
+import org.jpablo.graphexplorer.library.{Library, LibraryNavigation}
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.components.Command.{and, selectionNonEmpty, single}
-import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, ElementIds}
+import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, DiagramId, ElementIds}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, SpecializedDiagram}
 import org.jpablo.graphexplorer.viewer.settings.{CommandContext, CommandEffects, CommandRule}
 import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, FitMode, NavDirection, LeftPanelSection, SaveResult, UndoOps, ViewerState}
 import org.jpablo.graphexplorer.viewer.state.DiagramSnapshot.minimalGraphText
 import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
+import org.jpablo.graphexplorer.viewer.utils.Platform
 import com.raquo.airstream.core.Signal
 import org.scalajs.dom.KeyValue
 import org.scalajs.dom
@@ -25,14 +26,34 @@ case class Shortcut(
     alt:   Boolean = false,
     ctrl:  Boolean = false
 ):
-  /** Modifiers first, then the key — the order every keyboard shortcut is
-    * written in, and the order they are pressed in. This used to lead with the
-    * key ("n + Shift", "v + Meta"), which reads as a sequence rather than a
-    * chord.
+  /** The keys as a person reads them: the modifiers, and then the key.
+    *
+    * An Apple platform shows the symbols of its menus, for example ⇧ ⌘ Z. Each other platform shows the names, and its
+    * command key is Ctrl.
     */
-  def toList: List[String] =
-    List((KeyValue.Control, ctrl), (KeyValue.Alt, alt), (KeyValue.Shift, shift), (KeyValue.Meta, meta), (key, true))
-      .collect { case (str, true) => str }
+  def keys(isMac: Boolean = Platform.isMac): List[String] =
+    val modifiers =
+      if isMac then List("⌃" -> ctrl, "⌥" -> alt, "⇧" -> shift, "⌘" -> meta)
+      else List("Ctrl" -> (ctrl || meta), "Alt" -> alt, "Shift" -> shift)
+    modifiers.collect { case (name, true) => name } :+ Shortcut.keyName(key, isMac)
+
+  /** The keys in one text: "⇧⌘Z" on an Apple platform, and "Ctrl+Shift+Z" on each other platform. */
+  def text(isMac: Boolean = Platform.isMac): String = keys(isMac).mkString(if isMac then "" else "+")
+
+object Shortcut:
+
+  /** The name of a key. A letter shows as a capital letter, as on the keyboard. */
+  def keyName(key: String, isMac: Boolean): String =
+    key match
+      case KeyValue.ArrowLeft                   => "←"
+      case KeyValue.ArrowRight                  => "→"
+      case KeyValue.ArrowUp                     => "↑"
+      case KeyValue.ArrowDown                   => "↓"
+      case KeyValue.Escape                      => "Esc"
+      case KeyValue.Enter if isMac              => "↵"
+      case KeyValue.Backspace if isMac          => "⌫"
+      case letter if letter.length == 1         => letter.toUpperCase
+      case name                                 => name
 
 object Command:
   val always = (_: Any) => true
@@ -78,6 +99,7 @@ object CmdAction:
   * @param effect    the rules of the context (ADR 0005, "Commands"): the command has an effect in the language, the
   *                  drawer, the mode and the graph of the view. A command with no effect hides from the palette and
   *                  the menus, and its key does nothing.
+  * @param icon      the name of an icon of Bootstrap Icons, for the menus and the command window
   */
 case class Command[-A](
     shortLabel:         String,
@@ -85,7 +107,8 @@ case class Command[-A](
     isVisible:          ElementIds => Boolean = selectionNonEmpty,
     shortcut:           Option[Shortcut] = None,
     description:        Option[String] = None,
-    effect:             CommandRule = CommandRule.always
+    effect:             CommandRule = CommandRule.always,
+    icon:               Option[String] = None
 ):
   /** True when the palette, the menus and the key offer the command: it applies to the selection, and it has an
     * effect in the context.
@@ -97,7 +120,7 @@ case class Command[-A](
 
   /** The text, and then the shortcut of the command in parentheses, if it has one. */
   def withShortcut(text: String): String =
-    text + shortcut.fold("")(s => s" (${s.toList.mkString(" + ")})")
+    text + shortcut.fold("")(s => s" (${s.text()})")
 
   def execute(arg: Option[A] = None, logEvent: Boolean = true): Unit =
     // Log to GA — unless the caller marks this as a repeat (a held-down arrow
@@ -113,6 +136,10 @@ case class Command[-A](
         )
       )
     action.execute(arg)
+
+/** Some commands that a menu shows together, with an optional title. */
+final case class CommandGroup(title: Option[String], commands: List[Command[Any]]):
+  def untitled: CommandGroup = copy(title = None)
 
 /** The commands that change the route.
   *
@@ -144,6 +171,9 @@ class RouterCommands(router: Router, reportError: String => Unit = message => Li
       case Right(route)  => router.navigateTo(route)
       case Left(message) => reportError(message)
 
+  /** Open a diagram of the library. */
+  def openDiagram(id: DiagramId): Unit = LibraryNavigation.open(router, id, reportError)
+
   /** A command with no argument. The ⌘K palette runs each command with no
     * argument (`cmd.execute()`). Before, this command took the source as its
     * argument, and the palette run threw "argument required".
@@ -153,7 +183,8 @@ class RouterCommands(router: Router, reportError: String => Unit = message => Li
       "Create new diagram",
       () => createDiagramAndNavigate(),
       always,
-      description = Some("Create a new diagram and open it")
+      description = Some("Create a new diagram and open it"),
+      icon = Some("bi-file-earmark-plus")
     )
 
   /** A new specialized diagram (docs/structure-editor/analysis.md, M.13): a diagram in the home language of its
@@ -178,7 +209,8 @@ class RouterCommands(router: Router, reportError: String => Unit = message => Li
         diagram.commandLabel,
         () => createSpecializedAndNavigate(diagram),
         always,
-        description = Some(s"${diagram.commandLabel} in ${diagram.homeFormat.displayName} and open it")
+        description = Some(s"${diagram.commandLabel} in ${diagram.homeFormat.displayName} and open it"),
+        icon = Some("bi-file-earmark-plus")
       ))
 
   /** Copy the example that the person views into the library, with the name
@@ -204,7 +236,8 @@ class RouterCommands(router: Router, reportError: String => Unit = message => Li
             router.navigateTo(Route.Diagram(id.value))
       ,
       always,
-      description = Some("Add a copy of this example to your library")
+      description = Some("Add a copy of this example to your library"),
+      icon = Some("bi-copy")
     )
 
   /** Open a built-in example. This is NOT the `createDiagram` command. Before,
@@ -215,11 +248,12 @@ class RouterCommands(router: Router, reportError: String => Unit = message => Li
       "Open example",
       (slug: String) => router.navigateTo(Route.Example(slug)),
       always,
-      description = Some("Open a built-in example without adding it to the library")
+      description = Some("Open a built-in example without adding it to the library"),
+      icon = Some("bi-box-arrow-up-right")
     )
 
   val navigateHome =
-    Command("Navigate home", () => router.navigateTo(Route.Home), always, description = Some("Navigate to the home page"))
+    Command("Navigate home", () => router.navigateTo(Route.Home), always, description = Some("Navigate to the home page"), icon = Some("bi-house"))
 
 class Commands(state: ViewerState, val routerCmds: RouterCommands):
   import Command.{always, not}
@@ -292,7 +326,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
         always,
         Some(Shortcut("n")),
         Some("Add a new node"),
-        effect = CommandEffects.graph
+        effect = CommandEffects.graph,
+        icon = Some("bi-plus-square")
       )
 
     val newBackwardsNode = Command(
@@ -303,7 +338,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       // so the predecessor family could have the letter every user guesses for it.
       Some(Shortcut("n", shift = true)),
       Some("Add a new node without connections"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrow-left-square")
     )
 
     val editLabel = Command(
@@ -314,7 +350,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       single,
       Some(Shortcut(KeyValue.Enter)),
       description = Some("Edit the label of the selected element (records: select/edit the cell)"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-pencil")
     )
 
     val selectAll = Command(
@@ -323,7 +360,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       always,
       Some(Shortcut("a")),
       description = Some("Select all visible elements (nodes, arrows, and groups)"),
-      effect = CommandEffects.selectAll
+      effect = CommandEffects.selectAll,
+      icon = Some("bi-bounding-box")
     )
 
     val selectAllNodes = Command(
@@ -331,7 +369,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.selectAllVisibleNodes(),
       always,
       description = Some("Select all visible nodes"),
-      effect = CommandEffects.selectAllNodes
+      effect = CommandEffects.selectAllNodes,
+      icon = Some("bi-square")
     )
 
     val selectAllArrows = Command(
@@ -339,7 +378,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.selectAllVisibleArrows(),
       always,
       description = Some("Select all visible arrows"),
-      effect = CommandEffects.selectAllArrows
+      effect = CommandEffects.selectAllArrows,
+      icon = Some("bi-arrow-right")
     )
 
     val selectAllGroups = Command(
@@ -347,7 +387,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.selectAllVisibleGroups(),
       always,
       description = Some("Select all visible groups"),
-      effect = CommandEffects.selectAllGroups
+      effect = CommandEffects.selectAllGroups,
+      icon = Some("bi-folder")
     )
 
     val hideSelection = Command(
@@ -355,7 +396,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.hide(),
       shortcut = Some(Shortcut("h")),
       description = Some("Hide selected nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-eye-slash")
     )
 
     val keep = Command(
@@ -364,7 +406,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       and(not(singleGroupSelected), selectionNonEmpty),
       Some(Shortcut("k")),
       description = Some("Hide all nodes except selected"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-funnel")
     )
 
     val delete = Command(
@@ -376,7 +419,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
         if !state.deleteSelectedBend() && !state.recordCells.removeSelectedCell() then state.selection.deleteSelection(),
       shortcut = Some(Shortcut(KeyValue.Backspace)),
       description = Some("Delete selected nodes (records: the selected cell; arrows: the selected bend point)"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-trash3")
     )
 
     val duplicate = Command(
@@ -385,7 +429,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       selectionNonEmpty,
       shortcut = Some(Shortcut("d")),
       description = Some("Duplicate selected nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-copy")
     )
 
     val group = Command(
@@ -394,7 +439,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       and(not(onlyArrowSelected), selectionNonEmpty),
       shortcut = Some(Shortcut("g")),
       description = Some("Add selected nodes into a new group"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-folder-plus")
     )
 
     val moveToGroup = Command(
@@ -402,7 +448,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.addToGroup(),
       moveToGroupActionVisible,
       description = Some("Move selected nodes to existing group"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-folder-symlink")
     )
 
     val ungroup = Command(
@@ -410,14 +457,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.ungroup(),
       shortcut = Some(Shortcut("u")),
       description = Some("Remove selected nodes from their current group"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-folder-minus")
     )
 
     val clearSelection = Command(
       "Clear selection",
       // Escape pops ONE level: a selected bend point or record cell first, then the selection.
       () => if !state.clearSelectedBend() && !state.recordCells.escapeCell() then state.selection.clear(),
-      shortcut = Some(Shortcut(KeyValue.Escape))
+      shortcut = Some(Shortcut(KeyValue.Escape)),
+      icon = Some("bi-x-lg")
     )
 
     val combineIntoTable = Command(
@@ -426,7 +475,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       canCombineNodesVisible,
       shortcut = Some(Shortcut("b")),
       description = Some("Combine selected nodes into one table node that keeps the style of each node"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-table")
     )
 
     val combineIntoRecord = Command(
@@ -434,7 +484,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.combineIntoRecord(),
       canCombineNodesVisible,
       description = Some("Combine selected nodes into a record node (one style for all fields)"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-layout-three-columns")
     )
 
     val splitRecord = Command(
@@ -443,7 +494,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       canSplitVisible,
       shortcut = Some(Shortcut("b", shift = true)),
       description = Some("Split a record, or a table made by Combine into Table, into individual nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-layout-split")
     )
 
     val matchWidth = Command(
@@ -452,7 +504,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       // Two or more nodes. A Mermaid flowchart has no width attribute: the effect says so.
       canCombineNodesVisible,
       description = Some("Give the selected nodes the width of the widest one"),
-      effect = CommandEffects.matchWidth
+      effect = CommandEffects.matchWidth,
+      icon = Some("bi-arrows")
     )
 
     val transposeRecord = Command(
@@ -461,7 +514,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       canSplitRecordVisible,  // Same visibility condition as split
       shortcut = Some(Shortcut("t")),
       description = Some("Toggle record node between horizontal and vertical orientation"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrow-repeat")
     )
 
     val selectGroupMembers = Command(
@@ -470,7 +524,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       singleGroupSelected,
       shortcut = Some(Shortcut("m")),
       description = Some("Select all nodes that are members of the selected group"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-collection")
     )
 
     val zoomIntoGroup = Command(
@@ -479,7 +534,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       singleGroupSelected,
       shortcut = Some(Shortcut("z")),
       description = Some("Show only the selected group and its members"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-fullscreen")
     )
 
     val toggleCollapseGroup = Command(
@@ -491,7 +547,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       groupOrCollapsedBox,
       shortcut = Some(Shortcut("e")),
       description = Some("Render the selected group as a single box, or unfold it again"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrows-collapse")
     )
 
     // The one-directional versions, for a mixed selection where "toggle" would
@@ -501,7 +558,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.collapse(),
       groupOrCollapsedBox,
       description = Some("Render each selected group as a single box"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrows-angle-contract")
     )
 
     val expandSelectedGroups = Command(
@@ -509,7 +567,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.expand(),
       groupOrCollapsedBox,
       description = Some("Unfold the selected collapsed groups"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrows-angle-expand")
     )
 
     val collapseAllGroups = Command(
@@ -517,7 +576,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.collapseAllGroups(),
       always,
       description = Some("Render every group in the diagram as a single box"),
-      effect = CommandEffects.collapseAllGroups
+      effect = CommandEffects.collapseAllGroups,
+      icon = Some("bi-arrows-angle-contract")
     )
 
     val expandAllGroups = Command(
@@ -525,7 +585,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.expandAllGroups(),
       always,
       description = Some("Unfold every collapsed group"),
-      effect = CommandEffects.expandAllGroups
+      effect = CommandEffects.expandAllGroups,
+      icon = Some("bi-arrows-angle-expand")
     )
 
     // Manual layout (ADR 0004). Each is one step of the undo history.
@@ -534,7 +595,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.freezeLayout(),
       always,
       description = Some("Go to the manual mode: keep each node at its place as a free layout"),
-      effect = CommandEffects.freeze
+      effect = CommandEffects.freeze,
+      icon = Some("bi-pin-angle")
     )
 
     val arrangeLayout = Command(
@@ -542,14 +604,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.arrangeLayout(),
       always,
       description = Some("Leave the manual mode: remove each stored position, and lay out the diagram automatically again"),
-      effect = CommandEffects.arrange
+      effect = CommandEffects.arrange,
+      icon = Some("bi-diagram-3")
     )
 
     val toggleLayoutAnimation = Command(
       "Toggle layout animation",
       () => state.animateLayoutChanges.update(!_),
       always,
-      description = Some("Animate elements to their new place when the layout changes")
+      description = Some("Animate elements to their new place when the layout changes"),
+      icon = Some("bi-play-circle")
     )
 
     val copyAsSVG = Command(
@@ -557,14 +621,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.copySelectionAsSVG(),
       shortcut = Some(Shortcut("c")),
       description = Some("Copy the selected nodes as SVG to the clipboard"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-clipboard")
     )
 
     val showAllSuccessors = Command(
       "Show all successors",
       () => state.showAllSuccessors(),
       description = Some("Show all successors of the selected nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-node-plus")
     )
 
     val showDirectSuccessors = Command(
@@ -572,7 +638,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.showDirectSuccessors(),
       shortcut = Some(Shortcut("+")),
       description = Some("Show direct successors of the selected nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-node-plus")
     )
 
     val hideSuccessorsRecursive = Command(
@@ -580,14 +647,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.hideSuccessors(recursive = true),
       shortcut = Some(Shortcut("-")),
       description = Some("Hide outgoing arrows; hide successors that lose all incoming arrows, recursively"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-node-minus")
     )
 
     val hideSuccessorLayer = Command(
       "Hide successor layer",
       () => state.hideSuccessors(recursive = false),
       description = Some("Hide outgoing arrows; hide successors that lose all incoming arrows (one layer)"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-node-minus")
     )
 
     val selectAllSuccessors = Command(
@@ -596,7 +665,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       // pairs with bare `s` (direct successors), like b/B for combine/split
       shortcut = Some(Shortcut("s", shift = true)),
       description = Some("Select all successors of the selected nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrow-down-square")
     )
 
     val toggleSuccessors = Command(
@@ -607,7 +677,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       ),
       // '.' points forward, ',' backward — a mirror pair like +/- and s/p.
       shortcut = Some(Shortcut(".")),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-plus-slash-minus")
     )
 
     val selectDirectSuccessors = Command(
@@ -619,7 +690,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       // meta/ctrl and is intercepted before shortcut dispatch.
       shortcut = Some(Shortcut("s")),
       description = Some("Select direct successors of the selected nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrow-down-square")
     )
 
     val togglePredecessors = Command(
@@ -629,35 +701,40 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
         "Tree-style toggle: show the selected nodes' hidden direct predecessors, or hide the predecessor layer if none are hidden"
       ),
       shortcut = Some(Shortcut(",")),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-plus-slash-minus")
     )
 
     val hidePredecessorsRecursive = Command(
       "Hide predecessors (recursive)",
       () => state.hidePredecessors(recursive = true),
       description = Some("Hide incoming arrows; hide predecessors that lose all outgoing arrows, recursively"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-node-minus")
     )
 
     val hidePredecessorLayer = Command(
       "Hide predecessor layer",
       () => state.hidePredecessors(recursive = false),
       description = Some("Hide incoming arrows; hide predecessors that lose all outgoing arrows (one layer)"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-node-minus")
     )
 
     val showAllPredecessors = Command(
       "Show all predecessors",
       () => state.showAllPredecessors(),
       description = Some("Show all predecessors of the selected nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-node-plus")
     )
 
     val showDirectPredecessors = Command(
       "Show direct predecessors",
       () => state.showDirectPredecessors(),
       description = Some("Show direct predecessors of the selected nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-node-plus")
     )
 
     val selectAllPredecessors = Command(
@@ -666,7 +743,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       // mirrors S (all successors): shift = transitive, bare = one hop
       shortcut = Some(Shortcut("p", shift = true)),
       description = Some("Select all predecessors of the selected nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrow-up-square")
     )
 
     val selectDirectPredecessors = Command(
@@ -676,14 +754,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       // create a backwards node; that command now sits on `N`, next to `n`.
       shortcut = Some(Shortcut("p")),
       description = Some("Select direct predecessors of the selected nodes"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrow-up-square")
     )
 
     val selectPathsBetween = Command(
       "Select paths between",
       () => state.selection.selectPathsBetween(),
       description = Some("Select the nodes and arrows on the paths between the selected nodes, in both directions"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-bezier2")
     )
 
     val rootsOnly = Command(
@@ -691,21 +771,24 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.keepRootsOnly(),
       always,
       description = Some("A root is a node without predecessors"),
-      effect = CommandEffects.rootsOnly
+      effect = CommandEffects.rootsOnly,
+      icon = Some("bi-diagram-2")
     )
     val showAll = Command(
       "Show all",
       () => state.showAll(),
       always,
       description = Some("Show all elements"),
-      effect = CommandEffects.showAll
+      effect = CommandEffects.showAll,
+      icon = Some("bi-eye")
     )
     val hideAllNodes = Command(
       "Hide all",
       () => state.hideAllNodes(),
       always,
       description = Some("Hide all nodes"),
-      effect = CommandEffects.hideAllNodes
+      effect = CommandEffects.hideAllNodes,
+      icon = Some("bi-eye-slash")
     )
 
     val deleteHiddenElements = Command(
@@ -713,7 +796,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.deleteHiddenElements(),
       always,
       description = Some("Delete all currently hidden nodes, arrows, and groups"),
-      effect = CommandEffects.deleteHidden
+      effect = CommandEffects.deleteHidden,
+      icon = Some("bi-trash3")
     )
 
     /** The shortcut here is a LABEL, not a binding: ⌘V reaches the canvas as the
@@ -731,14 +815,16 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.pasteDiagram(),
       always,
       shortcut = Some(Shortcut("v", meta = true)),
-      description = Some("Replace the diagram with the DOT, Mermaid or PlantUML source on the clipboard")
+      description = Some("Replace the diagram with the DOT, Mermaid or PlantUML source on the clipboard"),
+      icon = Some("bi-clipboard-plus")
     )
 
     val renameDiagram = Command(
       "Rename diagram",
       () => renameDiagramAction(),
       always,
-      description = Some("Change the name of the current diagram")
+      description = Some("Change the name of the current diagram"),
+      icon = Some("bi-input-cursor-text")
     )
 
     val exportAsSVG =
@@ -746,22 +832,25 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
         "Copy full diagram as SVG",
         () => state.copyAsFullDiagramSVG(),
         always,
-        description = Some("Copy the full diagram as SVG to the clipboard")
+        description = Some("Copy the full diagram as SVG to the clipboard"),
+        icon = Some("bi-filetype-svg")
       )
 
     val exportAsDOT = Command(
-      "as DOT",
+      "Copy as DOT",
       () => state.copyAsDOT(),
       always,
       description = Some("Copy the full diagram as DOT to the clipboard"),
-      effect = CommandEffects.exportGraph
+      effect = CommandEffects.exportGraph,
+      icon = Some("bi-file-earmark-code")
     )
     val exportAsJSON = Command(
-      "as JSON",
+      "Copy as JSON",
       () => state.copyAsJSON(),
       always,
       description = Some("Copy the full diagram as JSON to the clipboard"),
-      effect = CommandEffects.exportGraph
+      effect = CommandEffects.exportGraph,
+      icon = Some("bi-filetype-json")
     )
 
     val copyShareURL = Command(
@@ -776,22 +865,25 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
         state.infoBus.emit("Link copied to clipboard")
       },
       always,
-      description = Some("Copy a link that holds this diagram")
+      description = Some("Copy a link that holds this diagram"),
+      icon = Some("bi-link-45deg")
     )
-    val zoomOut = Command("Zoom out", () => state.zoomOut(), always, description = Some("Zoom out the diagram"))
+    val zoomOut = Command("Zoom out", () => state.zoomOut(), always, description = Some("Zoom out the diagram"), icon = Some("bi-zoom-out"))
     val fit = Command(
       "Fit",
       () => state.fitDiagram.emit(FitMode.Page),
       always,
       Some(Shortcut("f")),
-      description = Some("Fit the diagram to the screen")
+      description = Some("Fit the diagram to the screen"),
+      icon = Some("bi-arrows-fullscreen")
     )
     val fitWidth = Command(
       "Fit width",
       () => state.fitDiagram.emit(FitMode.Width),
       always,
       Some(Shortcut("w")),
-      description = Some("Fit the width of the diagram to the screen")
+      description = Some("Fit the width of the diagram to the screen"),
+      icon = Some("bi-arrows")
     )
     // ⇧H, because h hides the selection. Structurizr uses h for the height.
     val fitHeight = Command(
@@ -799,17 +891,19 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.fitDiagram.emit(FitMode.Height),
       always,
       Some(Shortcut("h", shift = true)),
-      description = Some("Fit the height of the diagram to the screen")
+      description = Some("Fit the height of the diagram to the screen"),
+      icon = Some("bi-arrows-vertical")
     )
-    val autoFit = Command("Auto fit", () => state.autoFitToggle(), always, description = Some("Zoom in the diagram"))
-    val zoomIn  = Command("Zoom in", () => state.zoomIn(), always, description = Some("Zoom in the diagram"))
+    val autoFit = Command("Auto fit", () => state.autoFitToggle(), always, description = Some("Zoom in the diagram"), icon = Some("bi-aspect-ratio"))
+    val zoomIn  = Command("Zoom in", () => state.zoomIn(), always, description = Some("Zoom in the diagram"), icon = Some("bi-zoom-in"))
     val undo = Command(
       "Undo",
       () => state.history.undo(),
       always,
       Some(Shortcut("z", meta = true)),
       description = Some("Undo the last action"),
-      effect = CommandEffects.undo
+      effect = CommandEffects.undo,
+      icon = Some("bi-arrow-counterclockwise")
     )
     val redo = Command(
       "Redo",
@@ -817,7 +911,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       always,
       Some(Shortcut("z", shift = true, meta = true)),
       description = Some("Redo the last action"),
-      effect = CommandEffects.redo
+      effect = CommandEffects.redo,
+      icon = Some("bi-arrow-clockwise")
     )
 
     val findElements = Command(
@@ -830,91 +925,103 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       },
       always,
       shortcut = Some(Shortcut("/")),
-      description = Some("Open the list of the elements with the filter focused")
+      description = Some("Open the list of the elements with the filter focused"),
+      icon = Some("bi-search")
     )
 
     val helpKeyboardShortcuts = Command(
-      "Help - Keyboard Shortcuts",
+      "Keyboard shortcuts",
       () => state.helpDialogOpen.set(true),
       always,
-      description = Some("Open the keyboard shortcuts help dialog")
+      description = Some("Open the keyboard shortcuts help dialog"),
+      icon = Some("bi-keyboard")
     )
 
     val openAboutDialog = Command( // Add command to open AboutDialog
       "About",
       () => state.aboutDialogOpen.set(true),
       always,
-      description = Some("Show application information")
+      description = Some("Show application information"),
+      icon = Some("bi-info-circle")
     )
 
     val printVisibleGraphToConsole = Command(
       "Print visible graph to the console",
       () => state.printVisibleGraphToConsole(),
       always,
-      description = Some("Print the visible graph to the browser console for debugging")
+      description = Some("Print the visible graph to the browser console for debugging"),
+      icon = Some("bi-terminal")
     )
 
     val printVisibleGraphJsonToConsole = Command(
-      "Print visible graph as json to the console",
+      "Print visible graph as JSON to the console",
       () => state.printVisibleGraphJsonToConsole(),
       always,
-      description = Some("Print the visible graph as json to the browser console for debugging")
+      description = Some("Print the visible graph as json to the browser console for debugging"),
+      icon = Some("bi-terminal")
     )
 
     val printVisibleDOTtoConsole = Command(
       "Print visible DOT to the console",
       () => state.printVisibleDOTtoConsole(),
       always,
-      description = Some("Print the visible DOT to the browser console for debugging")
+      description = Some("Print the visible DOT to the browser console for debugging"),
+      icon = Some("bi-terminal")
     )
 
     val printVisibleSimpleGraphJSONtoConsole = Command(
-      "Print Visible Simple Graph Json to the console",
+      "Print visible simple graph JSON to the console",
       () => state.printVisibleSimpleGraphJSONtoConsole(),
       always,
-      description = Some("Print the full diagram as graph JSON to console for debugging")
+      description = Some("Print the full diagram as graph JSON to console for debugging"),
+      icon = Some("bi-terminal")
     )
 
     val printSelectionToConsole = Command(
       "Print the current selection to the console",
       () => state.printSelectionToConsole(),
       always,
-      description = Some("Print the current selection to console for debugging")
+      description = Some("Print the current selection to console for debugging"),
+      icon = Some("bi-terminal")
     )
 
     val resetSelectionAttributes = Command(
-      "Reset Attributes",
+      "Reset attributes",
       () => state.selection.resetAttributes(), // Action to be implemented in ViewerState/SelectionHandler
       selectionNonEmpty,                       // Visible when selection is not empty
       shortcut = None,                         // No shortcut for now
       description = Some("Remove all attributes except 'label' from selected elements"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-eraser")
     )
 
     val resetLayout = Command(
-      "Reset Layout",
+      "Reset layout",
       () => state.selection.resetLayout(), // Action to be implemented in ViewerState/SelectionHandler
       selectionNonEmpty,                   // Visible when selection is not empty
       shortcut = None,                     // No shortcut for now
       description = Some("Reset the layout of the selected elements"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-eraser")
     )
 
     val reverseArrows = Command(
-      "Reverse Arrows direction",
+      "Reverse arrow direction",
       () => state.selection.reverseArrows(), // Action needs implementation in SelectionHandler
       onlyArrowSelected,                     // Visible only when arrows are selected
       description = Some("Reverse the direction of the selected arrows"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrow-left-right")
     )
 
     val reverseArrowsStyle = Command(
-      "Reverse Arrows Head/Tail Style",
+      "Reverse head/tail style",
       () => state.selection.reverseArrowsStyle(), // Action needs implementation in SelectionHandler
       onlyArrowSelected,                          // Visible only when arrows are selected
       shortcut = Some(Shortcut("r")),             // Shortcut 'r'
       description = Some("Reverse the Head/Tail *Style* of the selected arrows"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-arrow-left-right")
     )
 
     // Manual layout, part 4 (ADR 0004): the bends of the selected arrows go, and Graphviz routes them again.
@@ -923,7 +1030,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.resetSelectedArrowRoutes(),
       _ => state.hasBentArrowSelectedNow,
       description = Some("Remove the bend points of the selected arrows: Graphviz routes them again"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-bezier")
     )
 
     // ── Keyboard navigation (KeyboardNavOps) ──────────────────────────────
@@ -943,7 +1051,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
             "(a lone match jumps through; several select the arrow first — " +
             "perpendicular keys pick among them, the same key continues)"
         ),
-        effect = CommandEffects.graph
+        effect = CommandEffects.graph,
+        icon = Some(s"bi-${key.toLowerCase.replace("arrow", "arrow-")}")
       )
     val navigateLeft  = navCommand("Navigate left", "ArrowLeft", NavDirection.NavLeft)
     val navigateRight = navCommand("Navigate right", "ArrowRight", NavDirection.NavRight)
@@ -961,7 +1070,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
         _ => state.hasSelectedNodesNow,
         shortcut = Some(Shortcut(key, shift = true)),
         description = Some(s"$label: move the selected nodes of a free layout by one step of the grid"),
-        effect = CommandEffects.nudge
+        effect = CommandEffects.nudge,
+        icon = Some(s"bi-${key.toLowerCase.replace("arrow", "arrow-")}")
       )
     val nudgeLeft  = nudgeCommand("Nudge left", "ArrowLeft", -1, 0)
     val nudgeRight = nudgeCommand("Nudge right", "ArrowRight", 1, 0)
@@ -977,7 +1087,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       cellSelected,
       shortcut = Some(Shortcut("|")),
       description = Some("Insert an empty record cell after the selected cell"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-plus-square")
     )
 
     val insertCellBefore = Command(
@@ -985,7 +1096,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.recordCells.insertSibling(after = false),
       cellSelected,
       description = Some("Insert an empty record cell before the selected cell"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-plus-square")
     )
 
     val splitCell = Command(
@@ -993,7 +1105,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.recordCells.splitSelectedCell(),
       recordCellSelected,
       description = Some("Split the selected cell perpendicular to its group ({…} nesting)"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-layout-split")
     )
 
     val removeCell = Command(
@@ -1001,7 +1114,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => { state.recordCells.removeSelectedCell(); () },
       cellSelected,
       description = Some("Remove the selected record cell (html tables: clear the cell)"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-dash-square")
     )
 
     // ── Html-table cells: true grid operations ────────────────────────────
@@ -1010,7 +1124,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.recordCells.insertHtmlRow(below = false),
       htmlCellSelected,
       description = Some("Insert a row of empty cells above the selected table cell"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-plus-square")
     )
 
     val insertRowBelow = Command(
@@ -1018,7 +1133,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.recordCells.insertHtmlRow(below = true),
       htmlCellSelected,
       description = Some("Insert a row of empty cells below the selected table cell"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-plus-square")
     )
 
     val deleteTableRow = Command(
@@ -1026,7 +1142,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.recordCells.deleteHtmlRow(),
       htmlCellSelected,
       description = Some("Delete the selected table cell's row"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-trash3")
     )
 
     val deleteTableCol = Command(
@@ -1034,7 +1151,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.recordCells.deleteHtmlCol(),
       htmlCellSelected,
       description = Some("Delete the selected table cell's column"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-trash3")
     )
 
     val editRecordLabelRaw = Command(
@@ -1042,7 +1160,8 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       () => state.selection.editSelectedLabel(),
       canSplitRecordVisible,
       description = Some("Edit the record's whole label as raw record syntax"),
-      effect = CommandEffects.graph
+      effect = CommandEffects.graph,
+      icon = Some("bi-pencil")
     )
 
   object headers:
@@ -1072,12 +1191,6 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       all.moveToGroup,
       routerCmds.createDiagram,
       routerCmds.navigateHome
-    ),
-    navigation -> List(
-      all.navigateLeft,
-      all.navigateRight,
-      all.navigateUp,
-      all.navigateDown
     ),
     add -> List(
       all.newNode,
@@ -1173,6 +1286,12 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       all.exportAsJSON,
       all.copyShareURL
     ),
+    navigation -> List(
+      all.navigateLeft,
+      all.navigateRight,
+      all.navigateUp,
+      all.navigateDown
+    ),
     zoom -> List(
       all.zoomOut,
       all.fit,
@@ -1198,18 +1317,18 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
     )
   )
 
-  /** The toolbar dropdowns, DERIVED from the palette sections above so a new
-    * command registered in `byHeader` reaches the menus without a second,
-    * hand-curated list to remember (the menus filter by each command's own
-    * visibility predicate, so over-inclusion is harmless).
+  /** The groups of commands of the menus, DERIVED from the sections above. A new command of `byHeader` thus reaches the
+    * menus with no second list to change. A menu shows only the commands that have an effect now, and an empty group
+    * does not show.
     */
   object sections:
-    val add      = byHeader(headers.add)
-    val select   = byHeader(headers.select)
-    val actions    = byHeader(headers.selection) ++ byHeader(headers.view) ++
-      byHeader(headers.successors) ++ byHeader(headers.predecessors)
-    val importFrom = byHeader(headers.importFrom)
-    val exportAs   = byHeader(headers.exportAs)
+    private def group(header: String): CommandGroup = CommandGroup(Some(header), byHeader(header))
+
+    val add        = List(group(headers.add).untitled)
+    val select     = List(group(headers.select).untitled)
+    val actions    = List(headers.selection, headers.view, headers.successors, headers.predecessors).map(group)
+    val importFrom = group(headers.importFrom)
+    val exportAs   = group(headers.exportAs)
 
   // Normalize shortcut matching to reduce layout-specific hacks:
   //  - Letters: compare case-insensitively by lowercasing the key, but keep `shift` to allow distinct bindings (e.g., b vs B).

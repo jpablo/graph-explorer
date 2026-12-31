@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.RouterCommands
 import org.jpablo.graphexplorer.viewer.desktop.DesktopDocumentRegistry
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, ViewerSettings}
-import org.jpablo.graphexplorer.viewer.utils.TestHelpers
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers}
 import org.scalajs.dom
 import upickle.default.read
 
@@ -100,8 +100,10 @@ class CreateSpecializedDiagramSpec extends FunSuite with TestHelpers with Logged
           box.remove()
           outcome
 
-  private def menuEntries(box: dom.Element): Seq[dom.html.Element] =
-    box.querySelectorAll("#create-diagram .dropdown-content a").toSeq.collect { case e: dom.html.Element => e }
+  private def menuButton(box: dom.Element): dom.html.Button =
+    val button = box.querySelector("#create-diagram-menu")
+    check(button != null, "the Create Diagram button has no menu button")
+    button.asInstanceOf[dom.html.Button]
 
   test("the Create Diagram button still makes a general DOT diagram"):
     withBody: (box, router) =>
@@ -115,10 +117,9 @@ class CreateSpecializedDiagramSpec extends FunSuite with TestHelpers with Logged
 
   test("the menu of the Create Diagram button lists the specialized diagrams, and an entry opens one"):
     withBody: (box, router) =>
-      check(box.querySelector("#create-diagram-menu") != null, "the Create Diagram button has no menu button")
-      val labels = menuEntries(box).map(_.textContent.trim)
+      val labels = Menus.labels(menuButton(box))
       same(labels, Seq("Class diagram", "Sequence diagram", "ER diagram", "State diagram"), "the entries of the menu")
-      menuEntries(box).find(_.textContent.trim == "Sequence diagram").foreach(_.click())
+      Menus.pick(menuButton(box), "Sequence diagram")
       openedPayload(router) match
         case Some((_, Some(payload))) =>
           same(payload.source, SpecializedDiagram.Sequence.starterText, "the entry opened a different diagram")

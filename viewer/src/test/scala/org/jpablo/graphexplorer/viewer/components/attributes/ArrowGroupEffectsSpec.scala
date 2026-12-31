@@ -10,7 +10,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Layout
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.models.{AttributeUpdates, ElementId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -97,8 +97,7 @@ class ArrowGroupEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
     /** The names of the options of the menu of the Corner row. */
     def cornerOptions: List[String] =
       rowOf("cornerstyle").toList.flatMap: r =>
-        val all = r.querySelectorAll("ul.menu li > a[title]")
-        (0 until all.length).map(all(_).getAttribute("title")).toList
+        Menus.buttonsIn(r).toList.flatMap(Menus.withOpen(_)(Menus.rowsOf(_).map(_.title))).flatten
 
   private def withToolbar(name: String, source: String)(body: View => Future[Unit]): Future[Unit] =
     val owner = ManualOwner()

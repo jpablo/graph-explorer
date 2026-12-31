@@ -7,7 +7,7 @@ import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.components.RouterCommands
 import org.jpablo.graphexplorer.viewer.logging.Level
 import org.jpablo.graphexplorer.viewer.models.{ClientSize, DiagramId}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -60,14 +60,9 @@ class LibrarySwitchSpec extends FunSuite with TestHelpers with LoggedChecks:
     /** The bar of the actions, on the canvas. */
     def createBar: dom.Element = box.querySelector("#create-toolbar")
 
-    /** The item of a menu of the bar of the actions with the label `label`. The
-      * items of a dropdown are always in the DOM.
-      */
-    def createMenuItem(label: String): Option[dom.html.Element] =
-      Option(createBar)
-        .toSeq
-        .flatMap(_.querySelectorAll("ul.menu li > a").toSeq)
-        .collectFirst { case a: dom.html.Element if a.querySelector("span") != null && a.querySelector("span").textContent.trim == label => a }
+    /** Click the row with the label `label` in a menu of the bar of the actions. False when no menu has it. */
+    def pickCreateMenuItem(label: String): Boolean =
+      Option(createBar).toSeq.flatMap(Menus.buttonsIn).exists(Menus.pick(_, label))
 
     def zoomBar: dom.Element = box.querySelector("#zoom-toolbar")
 
@@ -214,9 +209,10 @@ class LibrarySwitchSpec extends FunSuite with TestHelpers with LoggedChecks:
             app.toolbar.textContent.contains("Switch B"),
             s"the toolbar does not show the title 'Switch B': '${app.toolbar.textContent.take(200)}'"
           )
-          val selectAll = app.createMenuItem("Select all nodes")
-          check(selectAll.isDefined, "precondition: the bar of the actions has no menu item 'Select all nodes'")
-          selectAll.foreach(_.click())
+          check(
+            app.pickCreateMenuItem("Select all nodes"),
+            "precondition: the bar of the actions has no menu item 'Select all nodes'"
+          )
           Waits.settle(app.selectedNodes.nonEmpty, timeoutMs = 5000)
         .map: _ =>
           check(

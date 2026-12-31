@@ -64,8 +64,8 @@ class ZoomToolbarFitSpec extends FunSuite with TestHelpers with LoggedChecks:
       val fit    = tip(button(box, "zoom-fit"))
       val width  = tip(button(box, "zoom-fit-width"))
       val height = tip(button(box, "zoom-fit-height"))
-      check(fit.endsWith("(f)"), s"the Fit tooltip is '$fit'")
-      check(width.startsWith("Fit width") && width.endsWith("(w)"), s"the Fit width tooltip is '$width'")
-      check(height.startsWith("Fit height") && height.contains("h)"), s"the Fit height tooltip is '$height'")
+      check(fit.endsWith("(F)"), s"the Fit tooltip is '$fit'")
+      check(width.startsWith("Fit width") && width.endsWith("(W)"), s"the Fit width tooltip is '$width'")
+      check(height.startsWith("Fit height") && height.contains("H)"), s"the Fit height tooltip is '$height'")
 
 end ZoomToolbarFitSpec

@@ -9,7 +9,7 @@ import org.jpablo.graphexplorer.viewer.components.{AttributesToolbar, Commands, 
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{CompassPoint, TailPort}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -49,12 +49,12 @@ class ArrowEndRowsSpec extends FunSuite with TestHelpers with LoggedChecks:
     /** The values of the options that the menu of the row `attr` shows. */
     def offered(attr: String): List[String] =
       rowOf(attr).toList.flatMap: r =>
-        val all = r.querySelectorAll("li > [data-gx-option]")
-        (0 until all.length).map(all(_)).filter(_.closest(".hidden") == null).map(_.getAttribute("data-gx-option")).toList
+        Menus.buttonsIn(r).toList.flatMap(Menus.withOpen(_)(Menus.rowsOf(_).map(_.getAttribute("data-gx-option")))).flatten
 
     /** A click on the option `value` of the row `attr`. */
     def choose(attr: String, value: String): Unit =
-      val option = rowOf(attr).flatMap(r => Option(r.querySelector(s"li > [data-gx-option='$value']")))
+      rowOf(attr).toList.flatMap(Menus.buttonsIn).foreach(_.click())
+      val option = Menus.opened.flatMap(menu => Option(menu.querySelector(s"[data-gx-option='$value']")))
       check(option.isDefined, s"the row $attr has no option $value: ${offered(attr)}")
       option.get.asInstanceOf[dom.html.Element].click()
 

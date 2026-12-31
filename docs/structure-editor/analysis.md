@@ -269,7 +269,7 @@ Cost: S is days, M is one to three weeks, L is one to two months, XL is more. Ri
 - **Idea.** A list of all edits and commands that the person can search, filtered by the focus and by the effect rules of ADR 0005. A command asks for its parameters in small prompts.
 - **Makes easy.** Speed for expert users, and a way to find commands. The same names as `gx`.
 - **Makes hard.** It needs D1 with a name and a parameter schema for each edit. It gives little help to choose a value, for example a color.
-- **Cost.** S to M with D1. `Commands.scala` and `CommandsPanel.scala` exist.
+- **Cost.** S to M with D1. `Commands.scala` and the command window exist (M.21).
 - **Risk.** Low.
 
 #### D8. Edits in natural language
@@ -852,6 +852,34 @@ M.19 stays for the rest. The selection toolbar hides the attribute rows while th
 **The cost.** The Library and the Elements list do not show together. The rows of an element and the text of the source do not show together, as in M.19.
 
 **Stored settings.** The right panel keeps its numbers: 0 for none, 2 for the Inspector, 3 for the Source. The old number 1 (the Diagram panel) opens the Inspector. A new setting, `leftPanelSection`, keeps the name of the section of the left panel. No name, or an unknown name, gives Library. The setting `elementsListShare` goes, because the two parts have no divider. An old stored value with this key still loads.
+
+### M.21 Decision: one command window, and menus of our own
+
+Status: accepted on 2026-12-30, after a mockup in the app. It is step 2b of the UI revamp. It builds a part of D7: the window finds the commands, but a command does not ask for parameters there.
+
+**The problem.** The results of the command search covered the right panel, and the search knew only the commands. The menus opened when a button got the focus with no click. The Escape key did not close them, the arrow keys did not move in them, and a screen reader saw no menu.
+
+**The decision.**
+
+1. **One command window finds three things:** the commands, the elements of the diagram, and the other diagrams of the library. It is a dialog in the center of the app. The key ⌘K (Ctrl+K) opens and closes it.
+2. **With no search text, the window shows the commands that apply now,** in their sections. A command that is in two sections shows one time.
+3. **A hidden element is a result too.** The window shows it again on the canvas, and selects it.
+4. **The menus have one widget, `PopupMenu`,** with groups, icons and the keys of each command. The keyboard can do all of it: the arrow keys, Home, End, the first letters of a row, Enter and Escape.
+5. **The widget is our own code on the `popover` of the browser,** and the window uses the `<dialog>` of the browser. The app gets no new package. The daisyUI classes for the buttons and the fields stay. The code is in `viewer/widgets`, so a change to a library later stays in one place.
+6. **The names of the commands say what they do** with no menu around them, because the search shows them alone. Example: "as DOT" is now "Copy as DOT".
+
+**The other candidates.** A test page compared the menu of daisyUI, Zag.js 1.50 and our own code.
+
+| Check | daisyUI | Zag.js | Our own code |
+|---|---|---|---|
+| Escape and the arrow keys work | no | yes | yes |
+| The focus alone opens the menu (a fault) | yes | no | no |
+| The place is correct in a bar with `backdrop-filter` | not tested | no | yes |
+| Size, with gzip | none | 35 KB for the menu, 53 KB with a dialog and a combobox | no package |
+
+**The cost.** We keep the code for the place and the keys of a menu. The `popover` needs Safari 17, Chrome 114 or Firefox 125.
+
+**Not in this step.** The pickers of the inspector and the cards of the selection bar keep the behavior of daisyUI.
 
 ## Questions for you
 

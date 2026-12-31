@@ -1,0 +1,356 @@
+package org.jpablo.graphexplorer.viewer.widgets
+
+import com.raquo.laminar.api.L.*
+import org.jpablo.graphexplorer.Mods
+import org.jpablo.graphexplorer.viewer.domUtils.{ariaActiveDescendant, ariaHasPopup, popover}
+import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.*
+import org.jpablo.graphexplorer.viewer.widgets.MenuPlacement.{Anchor, Rect, Size}
+import org.scalajs.dom
+import org.scalajs.dom.KeyValue
+
+import scala.scalajs.js
+
+/** One line of a menu. */
+enum MenuEntry[+A] derives CanEqual:
+
+  /** A row that a person can select.
+    *
+    * @param elem     the text of the row, or its picture
+    * @param shortcut the keys that do the same, as the menu shows them, for example "⇧⌘Z"
+    * @param icon     the name of an icon of Bootstrap Icons, for example "bi-trash3"
+    */
+  case MenuOption(
+      elem:        Modifier.Base | String,
+      value:       A,
+      description: Option[String] = None,
+      shortcut:    Option[String] = None,
+      icon:        Option[String] = None
+  )
+
+  /** The title of the rows below it. */
+  case Heading(text: String)
+
+  /** A line between two groups of rows. */
+  case Sep
+
+object MenuEntry:
+
+  /** A group of rows, with an optional title. */
+  final case class Group[+A](title: Option[String], rows: Seq[MenuOption[A]])
+
+  /** The lines of a menu with groups. The title of a group separates it from the group above. A group with no title has
+    * a separator. A group with no rows gives no line, so no title and no separator stands alone.
+    */
+  def grouped[A](groups: Seq[Group[A]]): Seq[MenuEntry[A]] =
+    groups
+      .filter(_.rows.nonEmpty)
+      .zipWithIndex
+      .flatMap: (group, i) =>
+        val start = group.title.map(Heading(_)).orElse(Option.when(i > 0)(Sep))
+        start.toSeq ++ group.rows
+
+/** The keys of a shortcut, as gray text at the end of a row. */
+def ShortcutKeys(text: String): HtmlElement = kbd(cls := "gx-keys", text)
+
+/** A button with a menu.
+  *
+  * @param title     the text or the accessible name of the button
+  * @param onPick    the action of a row. The menu is closed, and the focus is back, before the action runs. Thus an
+  *                  action can move the focus.
+  * @param optionKey the text of the `data-gx-option` attribute of each row, from its value. The popup cards of the
+  *                  rows put the same attribute on their options. Without it, the rows have no such attribute.
+  */
+def Dropdown[A](
+    title:       Modifier.Base,
+    options:     Signal[Seq[MenuEntry[A]]],
+    onPick:      EventStream[A] => Modifier[HtmlElement],
+    icon:        Modifier.Base = i(cls := "bi bi-chevron-down"),
+    join:        Boolean = false,
+    menuCls:     String = "",
+    optionKey:   Option[A => String] = None,
+    place:       MenuPlace = MenuPlace.below,
+    columns:     Int = 1,
+    closeOnPick: Boolean = true,
+    onOpen:      () => Unit = () => ()
+): Div =
+  MenuButton(options, onPick, menuCls, optionKey, place, columns, closeOnPick, onOpen)(
+    cls              := "btn btn-ghost btn-xs whitespace-nowrap p-1 ml-1",
+    cls("join-item") := join,
+    title,
+    icon
+  )
+
+/** The behavior of a button with a menu. The caller gives the look of the button in `button`.
+  *
+  * The menu is in the top layer of the browser (`popover`). Thus no box cuts it, and no other part covers it. The menu
+  * is in the page only while it is open.
+  *
+  * The rules:
+  *
+  *   - A click on the button opens the menu, and a second click closes it. The keys Enter, Space, up and down on the
+  *     button also open it, with a highlight on a row.
+  *   - The arrow keys, Home, End and the first letters move the highlight. Enter and Space select the row.
+  *   - Escape, Tab and a press outside close the menu.
+  *   - The keys of the canvas do nothing while the menu is open.
+  *   - At the close, the focus goes back to the element that had it before, if there was one. A mouse press on the
+  *     button does not take the focus. Thus the keys of the canvas work again after a click on a row.
+  */
+private[widgets] def MenuButton[A](
+    options:     Signal[Seq[MenuEntry[A]]],
+    onPick:      EventStream[A] => Modifier[HtmlElement],
+    menuCls:     String,
+    optionKey:   Option[A => String],
+    place:       MenuPlace,
+    columns:     Int,
+    closeOnPick: Boolean,
+    onOpen:      () => Unit
+)(look: Mods*): Div =
+  // None while the menu is closed.
+  val opening = Var(Option.empty[MenuOpening])
+  val picks   = EventBus[A]()
+  val menuId  = MenuOpening.nextId()
+
+  def open(button: dom.HTMLElement, start: MenuStart): Unit =
+    onOpen()
+    // After a mouse click, a page with no focus stays with no focus. Else the button keeps the focus, and it shows its
+    // frame at the next key, also when that key belongs to a different menu.
+    val focusBefore = MenuOpening.focusNow().orElse(Option.when(start != MenuStart.NoRow)(button))
+    opening.set(Some(MenuOpening(button, focusBefore, start)))
+
+  def close(giveFocusBack: Boolean): Unit =
+    val closed = opening.now()
+    opening.set(None)
+    if giveFocusBack then closed.foreach(_.giveFocusBack())
+
+  def pick(value: A): Unit =
+    if closeOnPick then close(giveFocusBack = true)
+    picks.emit(value)
+
+  div(
+    cls := "gx-dropdown",
+    onPick(picks.events),
+    button(
+      typ := "button",
+      look,
+      ariaHasPopup := "menu",
+      aria.expanded <-- opening.signal.map(_.isDefined),
+      aria.controls := menuId,
+      // A menu with no rows does not open.
+      disabled <-- options.map(!_.exists { case _: MenuOption[A] => true; case _ => false }).distinct,
+      onMouseDown.preventDefault --> Observer.empty,
+      inContext { button =>
+        Seq(
+          onClick --> { e =>
+            // A click with no mouse (`detail` is 0) comes from Enter or Space.
+            if opening.now().isDefined then close(giveFocusBack = true)
+            else open(button.ref, if e.detail == 0 then MenuStart.First else MenuStart.NoRow)
+          },
+          onKeyDown.filter(e => MenuOpening.isPlain(e) && opening.now().isEmpty) --> { e =>
+            val start = e.key match
+              case KeyValue.ArrowDown => Some(MenuStart.First)
+              case KeyValue.ArrowUp   => Some(MenuStart.Last)
+              case _                  => None
+            start.foreach: start =>
+              e.preventDefault()
+              e.stopPropagation()
+              open(button.ref, start)
+          }
+        )
+      }
+    ),
+    child.maybe <-- opening.signal.map(_.map: opening =>
+      MenuPanel(menuId, opening, options, pick, close(_), optionKey, place, columns).amend(cls := menuCls))
+  )
+
+/** The row with the highlight when a menu opens. `NoRow` is for the mouse, and the other two are for the keys. */
+private enum MenuStart derives CanEqual:
+  case NoRow, First, Last
+
+/** One opening of a menu.
+  *
+  * @param button      the button of the menu
+  * @param focusBefore the element that gets the focus at the close: the one that had it before. With None, no element
+  *                    gets it.
+  */
+private final case class MenuOpening(button: dom.HTMLElement, focusBefore: Option[dom.HTMLElement], start: MenuStart):
+
+  def giveFocusBack(): Unit =
+    focusBefore.foreach(element => MenuOpening.focus(if element.isConnected then element else button))
+
+private object MenuOpening:
+  private var lastId = 0
+
+  def nextId(): String =
+    lastId += 1
+    s"gx-menu-$lastId"
+
+  /** The element with the focus, or None when no element has it. */
+  def focusNow(): Option[dom.HTMLElement] =
+    dom.document.activeElement match
+      case e: dom.HTMLElement if !(e eq dom.document.body) => Some(e)
+      case _                                               => None
+
+  def focus(element: dom.HTMLElement): Unit =
+    element.asInstanceOf[js.Dynamic].focus(js.Dynamic.literal(preventScroll = true))
+
+  /** True for a key with no command key. Shift is a part of a letter. */
+  def isPlain(e: dom.KeyboardEvent): Boolean = !e.metaKey && !e.ctrlKey && !e.altKey
+
+private def MenuPanel[A](
+    menuId:    String,
+    opening:   MenuOpening,
+    options:   Signal[Seq[MenuEntry[A]]],
+    pick:      A => Unit,
+    close:     Boolean => Unit,
+    optionKey: Option[A => String],
+    place:     MenuPlace,
+    columns:   Int
+): Div =
+  // These values belong to this opening.
+  val highlight = Var(Option.empty[Int])
+  var typed     = MenuKeys.Typed.none
+  var started   = false
+
+  val rows: Signal[Vector[MenuOption[A]]] = options.map(_.collect { case option: MenuOption[A] => option }.toVector)
+
+  // The rows can change while the menu is open. A highlight past the last row is no highlight.
+  val active: Signal[Option[Int]] =
+    highlight.signal.combineWithFn(rows)((row, rows) => row.filter(_ < rows.size)).distinct
+
+  def rowId(row: Int) = s"$menuId-$row"
+
+  def textOf(option: MenuOption[A]): Option[String] =
+    option.elem match
+      case text: String     => Some(text)
+      case _: Modifier.Base => option.description
+
+  def optionRow(option: MenuOption[A], row: Int, withIcons: Boolean): Div =
+    val isActive = active.map(_.contains(row)).distinct
+    div(
+      role   := "menuitem",
+      idAttr := rowId(row),
+      cls    := "gx-menu-row",
+      cls("gx-menu-row-active") <-- isActive,
+      title.maybe(option.description),
+      optionKey.map(key => dataAttr("gx-option") := key(option.value)),
+      // The icons have one column, also for a row with no icon.
+      Option.when(withIcons)(i(cls := "gx-menu-icon", option.icon.map(name => cls := s"bi $name"), aria.hidden := true)),
+      option.elem match
+        case text: String     => span(cls := "gx-menu-text", text)
+        case m: Modifier.Base => m
+      ,
+      option.shortcut.map(ShortcutKeys),
+      // A move of the pointer, and not its place: a scroll with the keys puts a different row under a pointer at rest.
+      onMouseMove --> { _ => if !highlight.now().contains(row) then highlight.set(Some(row)) },
+      onClick --> { _ => pick(option.value) },
+      inContext { thisNode =>
+        isActive --> { on =>
+          if on then thisNode.ref.asInstanceOf[js.Dynamic].scrollIntoView(js.Dynamic.literal(block = "nearest"))
+        }
+      }
+    )
+
+  def lines(entries: Seq[MenuEntry[A]]): Seq[HtmlElement] =
+    val withIcons = entries.exists { case o: MenuOption[A] => o.icon.isDefined; case _ => false }
+    val rowOf     = entries.scanLeft(0)((row, entry) => entry match { case _: MenuOption[A] => row + 1; case _ => row })
+    entries.zip(rowOf).map:
+      case (option: MenuOption[A], row) => optionRow(option, row, withIcons)
+      case (Heading(text), _)           => div(cls := "gx-menu-title", text)
+      case (Sep, _)                     => div(role := "separator", cls := "gx-menu-line")
+
+  /** The lines in the page. The rows and the place of the menu both follow this one signal, in this order. Airstream
+    * tells an observer of `options` before it computes `options.map(…)`. Thus an observer of `options` measures the old
+    * rows.
+    */
+  val shownLines = options.map(lines)
+
+  def handleKey(e: dom.KeyboardEvent, rows: Vector[MenuOption[A]]): Unit =
+    // A key with the command key stays with the page, for example ⌘K.
+    if MenuOpening.isPlain(e) then
+      e.stopPropagation()
+      val now = highlight.now().filter(_ < rows.size)
+      def goTo(row: Option[Int]): Unit =
+        e.preventDefault()
+        row.foreach(r => highlight.set(Some(r)))
+      e.key match
+        case KeyValue.Escape =>
+          e.preventDefault()
+          close(true)
+        // The browser then moves the focus from the element that had it before.
+        case KeyValue.Tab => close(true)
+        case " " if typed.isCurrent(e.timeStamp) =>
+          typed = typed.add(" ", e.timeStamp)
+          goTo(MenuKeys.typed(rows.map(textOf), now, typed.text))
+        case KeyValue.Enter | " " =>
+          e.preventDefault()
+          now.foreach(row => pick(rows(row).value))
+        case letter if letter.length == 1 =>
+          typed = typed.add(letter, e.timeStamp)
+          goTo(MenuKeys.typed(rows.map(textOf), now, typed.text))
+        case key =>
+          val next = MenuKeys.move(key, now, rows.size, columns)
+          if next.isDefined then goTo(next)
+
+  /** Put the menu at its button. The size of the menu comes from its rows, also from the rows that do not show. */
+  def putAtButton(panel: dom.HTMLElement): Unit =
+    val button = opening.button.getBoundingClientRect()
+    val placed = MenuPlacement(
+      Rect(button.left, button.top, button.right, button.bottom),
+      Size(panel.offsetWidth, panel.scrollHeight + panel.offsetHeight - panel.clientHeight),
+      Size(dom.window.innerWidth, dom.window.innerHeight),
+      place
+    )
+    panel.style.left = s"${placed.left}px"
+    panel.style.maxHeight = s"${placed.maxHeight}px"
+    placed.anchor match
+      case Anchor.FromTop(distance) =>
+        panel.style.top = s"${distance}px"
+        panel.style.bottom = "auto"
+      case Anchor.FromBottom(distance) =>
+        panel.style.top = "auto"
+        panel.style.bottom = s"${distance}px"
+
+  def isOutside(target: dom.EventTarget): Boolean =
+    target match
+      case node: dom.Node => !Option(opening.button.parentNode).exists(_.contains(node))
+      case _              => true
+
+  div(
+    role     := "menu",
+    idAttr   := menuId,
+    cls      := "gx-menu",
+    tabIndex := -1,
+    popover  := "manual",
+    Option.when(columns > 1)(
+      Seq[Modifier[HtmlElement]](cls := "gx-menu-grid", styleAttr := s"--gx-menu-columns: $columns")
+    ),
+    ariaActiveDescendant <-- active.map(_.fold("")(rowId)),
+    // A browser with no `showPopover` shows the menu at a fixed place (see `.gx-menu` in menus.scss).
+    onMountCallback: ctx =>
+      val panel = ctx.thisNode.ref.asInstanceOf[js.Dynamic]
+      if js.typeOf(panel.showPopover) == "function" then panel.showPopover()
+    ,
+    children <-- shownLines,
+    onMountCallback(ctx => MenuOpening.focus(ctx.thisNode.ref)),
+    inContext { thisNode =>
+      Seq[Modifier[HtmlElement]](
+        // After `children`, so the rows are in the page. A change of the rows puts the menu again.
+        shownLines --> { _ => putAtButton(thisNode.ref) },
+        windowEvents(_.onResize) --> { _ => putAtButton(thisNode.ref) },
+        documentEvents(_.onScroll.useCapture).filter(e => isOutside(e.target)) --> { _ => putAtButton(thisNode.ref) }
+      )
+    },
+    rows --> { rows =>
+      if !started then
+        started = true
+        opening.start match
+          case MenuStart.First => highlight.set(Some(0))
+          case MenuStart.Last  => highlight.set(Some(rows.size - 1))
+          case MenuStart.NoRow => ()
+    },
+    onKeyDown.compose(_.withCurrentValueOf(rows)) --> handleKey.tupled,
+    onMouseLeave --> { _ => highlight.set(None) },
+    documentEvents(_.onPointerDown.useCapture).filter(e => isOutside(e.target)) --> { _ => close(true) },
+    // The focus went to a different part of the page, for example to a dialog. It stays there.
+    onBlur.filter(e => e.relatedTarget != null && isOutside(e.relatedTarget)) --> { _ => close(false) }
+  )

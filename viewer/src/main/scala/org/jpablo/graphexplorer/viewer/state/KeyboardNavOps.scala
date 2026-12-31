@@ -313,6 +313,12 @@ trait KeyboardNavOps:
       navCursorV.set(Some(a))
       ensureVisible(a, centers)
 
+    /** Move the drawing until the element is in the visible part of the canvas. An element with no drawing gives no
+      * move.
+      */
+    def reveal(id: ElementId): Unit =
+      ensureVisible(id, boxesSnapshot().view.mapValues(_.center).toMap)
+
     /** Pan minimally so the landed element sits inside the canvas viewport —
       * otherwise repeated presses walk the selection offscreen with no
       * feedback. Wheel-delta semantics (positive = scroll right/down).

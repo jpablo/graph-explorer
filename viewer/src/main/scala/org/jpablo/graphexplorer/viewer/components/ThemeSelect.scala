@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.widgets.{Dropdown, MenuEntry}
+import org.jpablo.graphexplorer.viewer.widgets.{Dropdown, MenuEntry, MenuPlace}
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.MenuOption
 
 /** The theme applied when nothing is stored: `islands`, or `islands-dark` on a
@@ -118,14 +118,14 @@ def ThemeSelect(current: Signal[Option[String]], onSelect: String => Unit) =
         MenuOption(
           elem = themeRow(theme, currentName),
           value = theme,
-          description = Some(s"Switch to the $theme theme"),
-          shortcut = None
+          description = Some(s"Switch to the $theme theme")
         )
       )
     ),
     // The menu stays open on selection ON PURPOSE: themes are something you
     // audition, and closing after each pick turns comparison into re-opening
-    // drudgery. daisyUI's focus-within keeps it up until a click lands outside.
-    onClickHandler = ep => ep --> { theme => onSelect(theme) },
-    menuCls = "w-48 max-h-96 overflow-y-auto flex-nowrap"
-  ).amend(cls := "dropdown-end theme-select")
+    // drudgery. A press outside and Escape close it.
+    onPick = _ --> { theme => onSelect(theme) },
+    place = MenuPlace.belowEnd,
+    closeOnPick = false
+  ).amend(cls := "theme-select")

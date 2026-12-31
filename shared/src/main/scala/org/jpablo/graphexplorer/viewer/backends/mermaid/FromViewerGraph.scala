@@ -318,7 +318,7 @@ def mermaidDrawnIds(graph: ViewerGraph): MermaidDrawnIds =
 /** The two ends of an arrow in the Mermaid text, and the Mermaid link between them.
   *
   * Mermaid links can carry an end mark, the same mark at BOTH ends, or none — but no
-  * start-only form. A tail-only edge (the result of "Reverse Arrows Head/Tail Style"
+  * start-only form. A tail-only edge (the result of "Reverse head/tail style"
   * under the app's dir=both theme) is rendered with SWAPPED endpoints and a forward
   * mark: visually identical, though the flip becomes structural after the next
   * parse round-trip (pinned as LossyAs in FeatureParitySpec). Two different marks

@@ -9,7 +9,7 @@ import org.jpablo.graphexplorer.viewer.backends.DefaultDiagramLanguages
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidQueue
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.RightPanelSection
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, TimerHelpers}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, TimerHelpers}
 import org.scalajs.dom
 
 import scala.collection.mutable
@@ -154,12 +154,12 @@ class BoardViewSpec extends FunSuite with TestHelpers with TimerHelpers:
     onBoard(Board.empty): page =>
       waitFor("the hint of an empty board")(page.root.querySelector("#board-empty") != null)
         .flatMap: _ =>
-          page.root.querySelector("#board-add [role=button]").dispatchEvent(new dom.FocusEvent("focus"))
+          Menus.buttonsIn(page.root).head.click()
           waitFor("the menu has the diagram, with the title of its source")(
             page.root.querySelector(".board-add-menu").textContent.contains("Stock Levels")
           )
         .flatMap: _ =>
-          val entries = page.root.querySelectorAll(".board-add-menu a")
+          val entries = page.root.querySelectorAll(".board-add-menu .gx-menu-row")
           val entry   = (0 until entries.length).map(entries(_)).find(_.textContent == "Stock Levels").getOrElse(fail("no entry"))
           entry.asInstanceOf[dom.HTMLElement].click()
           waitFor("the new frame has a drawing")(page.frames.size == 1 && page.hasDrawing("stock-levels"))
