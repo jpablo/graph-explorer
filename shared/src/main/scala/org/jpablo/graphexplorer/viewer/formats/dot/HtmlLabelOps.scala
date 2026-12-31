@@ -193,16 +193,31 @@ object HtmlLabelOps:
 
   // ── queries ─────────────────────────────────────────────────────────────
 
+  /** `text`, the text of one run of a parsed label, as Graphviz draws it: `\\`
+    * becomes one backslash. Each other pair stays as text, also `\n`, because
+    * only `<br/>` ends a line in an HTML-like label. The engine does this step
+    * after the parse (`NodeSize.htmlLabel`). `\N` and `\G` also stay here: they
+    * need the names of the element and of the graph.
+    */
+  def drawnText(text: String): String = text.replace("\\\\", "\\")
+
+  /** The lines of a text label as Graphviz draws them, markup gone. The escapes
+    * change in one run at a time (see [[drawnText]]).
+    */
+  def drawnLines(text: HtmlText): List[String] =
+    text.spans.map(_.items.map(it => drawnText(it.str)).mkString)
+
   /** All the text a label renders, markup gone — runs concatenated, lines and
-    * cells separated by a space. Nested tables flatten in document order.
+    * cells separated by a space. Nested tables flatten in document order. The
+    * escapes are as Graphviz draws them (see [[drawnText]]).
     */
   def plainText(label: HtmlLabel): String = label match
-    case HtmlLabel.Text(t)     => t.spans.map(_.items.map(_.str).mkString).mkString(" ")
+    case HtmlLabel.Text(t)     => drawnLines(t).mkString(" ")
     case HtmlLabel.Table(tbl)  => cellTexts(tbl).mkString(" ")
     case HtmlLabel.Image(s, _) => s
 
-  /** Each cell's text in document order (nested tables flattened into place) —
-    * the reading order a summary should follow.
+  /** Each cell's text (see [[plainText]]) in document order (nested tables
+    * flattened into place) — the reading order a summary should follow.
     */
   def cellTexts(tbl: HtmlTable): Vector[String] =
     tbl.rows.toVector.flatten.flatMap: cell =>
@@ -275,7 +290,8 @@ object HtmlLabelOps:
       cell.copy(attrs = value.fold(cell.attrs - key)(v => cell.attrs + (key -> v)))
 
   /** Dialog text for a cell: plain text when the content is unstyled, markup
-    * otherwise (round-trips through [[setCellText]] either way).
+    * otherwise (round-trips through [[setCellText]] either way). It keeps each
+    * escape as it is in the source. For the drawn text, see [[plainText]].
     */
   def cellDisplayText(cell: HtmlCell): String =
     cell.content match

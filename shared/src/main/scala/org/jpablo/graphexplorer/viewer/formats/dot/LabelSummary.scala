@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.formats.dot
 
-import org.jpablo.graphexplorer.graphviz.html.HtmlLabel
+import org.jpablo.graphexplorer.graphviz.html.{HtmlCell, HtmlLabel}
 import org.jpablo.graphexplorer.graphviz.html.HtmlParser
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 
@@ -12,6 +12,8 @@ import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
   * wants; [[full]] gives every character the label renders, which is what
   * search must match against (searching the RAW form matches attribute names
   * like `cellborder` in every node, and misses nothing only by accident).
+  * The text of an HTML-like label has the backslashes that Graphviz draws (see
+  * [[HtmlLabelOps.drawnText]]).
   *
   * Each function gets the stored value and not only its text, because the value
   * has the form of the label (see [[HtmlLabels]]): `<a> x | <b> y` is a record
@@ -43,6 +45,12 @@ object LabelSummary:
   def full(label: AttrValue, isRecord: Boolean = false): String =
     collapse(parts(label, isRecord).mkString(" "))
 
+  /** The text that the cell `cell` of an HTML table renders, markup gone, on one
+    * line.
+    */
+  def cell(cell: HtmlCell): String =
+    collapse(HtmlLabelOps.plainText(cell.content))
+
   /** The label's text as display LINES, for a renderer that stacks them (the
     * 3D pill): the BR-separated spans of an HTML text label, the cells of a
     * table, the fields of a record, or a plain label's \n/\l/\r lines. Where
@@ -54,10 +62,10 @@ object LabelSummary:
       if HtmlLabels.isHtml(label) then
         HtmlParser.parse(label.toString) match
           // The one case parts() flattens: a text label's spans ARE its lines.
-          case Some(HtmlLabel.Text(t)) => t.spans.toVector.map(_.items.map(_.str).mkString)
+          case Some(HtmlLabel.Text(t))    => HtmlLabelOps.drawnLines(t).toVector
           case Some(HtmlLabel.Table(tbl)) => HtmlLabelOps.cellTexts(tbl)
           case Some(other)                => Vector(HtmlLabelOps.plainText(other))
-          case None                       => Vector(label.toString)
+          case None                       => Vector(HtmlLabelOps.drawnText(label.toString))
       else if isRecord then RecordTree.leaves(RecordTree.parse(label.toString)).map(l => RecordTree.displayText(l.text))
       else
         // unescape resolves \n; \l and \r (justified breaks) survive it as
@@ -93,9 +101,9 @@ object LabelSummary:
       HtmlParser.parse(label.toString) match
         case Some(HtmlLabel.Table(tbl)) => HtmlLabelOps.cellTexts(tbl)
         case Some(other)                => Vector(HtmlLabelOps.plainText(other))
-        // markup the engine will not render either — show it as-is rather than
+        // markup the engine will not render either — show the markup rather than
         // inventing text for it
-        case None => Vector(label.toString)
+        case None => Vector(HtmlLabelOps.drawnText(label.toString))
     else if isRecord then RecordTree.leaves(RecordTree.parse(label.toString)).map(l => RecordTree.displayText(l.text))
     else Vector(TextUtils.unescape(label.toString))
 

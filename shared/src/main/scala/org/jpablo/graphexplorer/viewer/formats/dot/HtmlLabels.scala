@@ -51,6 +51,9 @@ object HtmlLabels:
 
   /** The content check: true when `value` looks like markup. It is a guess, for a text with no known form. It finds a
     * tag in each letter case, and in a text with line breaks.
+    *
+    * `<br/>` is also a tag here. In a Mermaid text it is only a line break, thus the Mermaid reader and the label dialogs
+    * use `MermaidLabelText.isMarkup`. That function calls this check for the text with no `<br/>`.
     */
   def isHtml(value: String): Boolean =
     val v = value.toLowerCase

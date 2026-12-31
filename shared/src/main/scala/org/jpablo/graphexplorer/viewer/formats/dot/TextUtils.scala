@@ -4,8 +4,8 @@ object TextUtils:
 
   /** A text in which each backslash is a character → the DOT form of a label. [[unescape]] gives the text back.
     *
-    * The text of a Mermaid label and a pasted text use this rule. For the text of a Graphviz label, see
-    * [[storeEscapes]].
+    * The title of a Mermaid diagram and a pasted text use this rule. A Mermaid label uses it for each of its lines (see
+    * `MermaidLabelText.toStored`). For the text of a Graphviz label, see [[storeEscapes]].
     */
   def escape(userText: String): String =
     userText

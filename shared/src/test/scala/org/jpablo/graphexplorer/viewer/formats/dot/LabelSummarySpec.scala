@@ -1,14 +1,24 @@
 package org.jpablo.graphexplorer.viewer.formats.dot
 
-import munit.FunSuite
+import munit.ScalaCheckSuite
+import org.jpablo.graphexplorer.graphviz.html.HtmlLabel
+import org.jpablo.graphexplorer.graphviz.layout.NodeSize
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
+import org.scalacheck.Gen
+import org.scalacheck.Prop.forAll
 
 import scala.language.implicitConversions
 
-class LabelSummarySpec extends FunSuite:
+class LabelSummarySpec extends ScalaCheckSuite:
 
   /** A text in these tests is a label with no known form: its content gives the form. */
   private given Conversion[String, AttrValue] = AttrValue(_)
+
+  /** The lines of text that the engine draws for `label`. */
+  private def drawnRuns(label: HtmlLabel): Vector[String] = label match
+    case HtmlLabel.Text(t)     => t.spans.toVector.map(_.items.map(_.str).mkString)
+    case HtmlLabel.Table(t)    => t.rows.toVector.flatten.flatMap(cell => drawnRuns(cell.content))
+    case HtmlLabel.Image(_, _) => Vector.empty
 
   // The shape from the task-board example: a title cell beside a number column.
   private val taskTable =
@@ -71,6 +81,39 @@ class LabelSummarySpec extends FunSuite:
     assertEquals(LabelSummary.short(markup), "a & b")
     assertEquals(LabelSummary.full(markup), "a & b")
     assertEquals(LabelSummary.lines(markup), Vector("a & b"))
+
+  // Found on 2026-12-30: the lists showed `C:\\logs`, and the canvas showed `C:\logs`.
+  test("a backslash of an HTML-like label shows one time, as Graphviz draws it"):
+    for (label, shown) <- List(
+        """<b>C:\\logs</b>"""                                  -> """C:\logs""",
+        """<table><tr><td>C:\\logs</td></tr></table>"""        -> """C:\logs""",
+        """<table><tr><td><b>C:\\logs</b></td></tr></table>""" -> """C:\logs""",
+        // Graphviz refuses this tag, and the list shows the markup.
+        """<span>C:\\logs</span>"""                            -> """<span>C:\logs</span>"""
+      )
+    do
+      assertEquals(LabelSummary.short(label), shown)
+      assertEquals(LabelSummary.full(label), shown)
+      assertEquals(LabelSummary.lines(label), Vector(shown))
+
+  // In an HTML-like label, only `<br/>` ends a line. Graphviz draws the two characters `\n`.
+  test("`\\n` in an HTML-like label is text"):
+    assertEquals(LabelSummary.short("""<b>a</b>\nb"""), """a\nb""")
+    assertEquals(LabelSummary.lines("""<b>a</b>\nb"""), Vector("""a\nb"""))
+
+  // `\N` and `\G` need the names of the element and of the graph, and a list does not have them here.
+  property("the text of an HTML-like label is the text that the engine draws"):
+    val piece = Gen.frequency(
+      4 -> Gen.const("\\"),
+      4 -> Gen.oneOf("n", "l", "r", "x", " ", "a"),
+      2 -> Gen.oneOf("<br/>", "<i>y</i>", "&amp;", "&#92;", "&lt;")
+    )
+    forAll(Gen.listOf(piece).map(_.mkString), Gen.oneOf(true, false)): (text, inTable) =>
+      val markup = if inTable then s"<table><tr><td>$text</td></tr></table>" else s"<b>x$text</b>"
+      val drawn  = NodeSize.htmlLabel(markup, NodeSize.LabelCtx.Plain).getOrElse(fail(s"the engine refuses $markup"))
+      val runs   = drawnRuns(drawn).map(_.replaceAll("\\s+", " ").trim).filter(_.nonEmpty)
+      val shown = LabelSummary.lines(HtmlLabels.labelValue(markup, html = true), maxLen = Int.MaxValue, maxLines = Int.MaxValue)
+      assertEquals(shown.mkString(" "), runs.mkString(" "), s"markup: $markup")
 
   test("record escapes are unescaped, not shown raw"):
     assertEquals(LabelSummary.short("{<f0> a \\| b | <f1> c}", isRecord = true), "a | b")

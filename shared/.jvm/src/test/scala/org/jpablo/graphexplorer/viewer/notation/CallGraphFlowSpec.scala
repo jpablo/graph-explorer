@@ -2,7 +2,8 @@ package org.jpablo.graphexplorer.viewer.notation
 
 import munit.ScalaCheckSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
-import org.jpablo.graphexplorer.graphviz.html.HtmlParser
+import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlParser}
+import org.jpablo.graphexplorer.graphviz.layout.NodeSize
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotJsonToViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
@@ -41,6 +42,14 @@ class CallGraphFlowSpec extends ScalaCheckSuite:
   private def labelText(g: ViewerGraph, id: String): String         = node(g, id).get(AttributeId("label")).fold("")(_.toString)
   private def lines(g: ViewerGraph, id: String): Vector[String] =
     LabelSummary.lines(node(g, id).get(AttributeId("label")).getOrElse(AttrValue.empty))
+
+  extension (label: HtmlLabel)
+    /** Each text that Graphviz draws for the label, in the order of the label. */
+    private def runs: Vector[String] = label match
+      case HtmlLabel.Text(t)     => t.spans.toVector.flatMap(_.items.map(_.str))
+      case HtmlLabel.Table(t)    => t.rows.toVector.flatten.flatMap(_.content.runs)
+      case HtmlLabel.Image(_, _) => Vector.empty
+
   private def group(g: ViewerGraph, name: String): GroupId =
     g.groupIds.find(_.value == name).getOrElse(fail(s"no group $name in ${g.groupIds}"))
 
@@ -72,6 +81,18 @@ class CallGraphFlowSpec extends ScalaCheckSuite:
       assert(HtmlParser.parse(labelText(g, id.value)).isDefined, labelText(g, id.value))
       // The Mermaid writer escapes a double quote, and then Mermaid reads a wrong color.
       assert(!labelText(g, id.value).contains('"'), labelText(g, id.value))
+
+  // The label of a member is an HTML-like label, and Graphviz changes `\N` in it into the name of the node.
+  for label <- List(""""C:\\New"""", """<<b>C:\\New</b>>""") do
+    test(s"a backslash in the name of a type is a character, for the label $label"):
+      val g     = draw(source(Types.replace(""""object Settings"""", label)))
+      val drawn = NodeSize.htmlLabel(labelText(g, "f"), NodeSize.LabelCtx(node = Some("NODE"), graphName = "G", latin1 = false))
+      val texts = drawn.fold(Vector.empty)(l => l.runs)
+      assertEquals(texts, Vector("■ ", """C:\New""", "read"))
+
+      val stack = draw(source(overrides(5).replace(""""class base1"""", label)))
+      val tip   = attr(node(stack, stackNode(stack).value), "tooltip").getOrElse(fail("the stack has no tooltip"))
+      assert(tip.split("""\\n(?=base)""").contains("""C:\\New"""), s"the tooltip is $tip")
 
   test("the drawing has no box for a package, a type or a file, and it keeps a group with no kind"):
     val g = draw(source(Types + """subgraph cluster_mine { label="my notes"; x; }"""))

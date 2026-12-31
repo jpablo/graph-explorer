@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.notation
 
-import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelSummary}
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelSummary, TextUtils}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Layout, Rankdir, Tooltip}
 import org.jpablo.graphexplorer.viewer.graph.{NodeStack, ViewerGraph}
@@ -161,7 +161,7 @@ object CallGraphRules extends GraphRules:
   private def asNearest(full: ViewerGraph, stack: NodeStack, places: Map[NodeId, Place], owners: Owners, own: Attributes): Attributes =
     val nearest = stack.members.toSeq.sortBy(id => (places.get(id).fold(Int.MaxValue)(_.steps), id.value)).headOption
     val look    = nearest.flatMap(full.nodes.get).fold(Attributes.empty)(_.attributes - Truncated)
-    val names   = stack.members.toVector.map(id => owners.nameOf(id).getOrElse(id.value)).sorted
+    val names   = stack.members.toVector.map(id => TextUtils.escape(owners.nameOf(id).getOrElse(id.value))).sorted
     val shown   = names.take(MaxNamesInTooltip) ++ Option.when(names.sizeIs > MaxNamesInTooltip)(s"and ${names.size - MaxNamesInTooltip} more")
     look ++ CallGraph.nodes.modifiers.filter(_.appliesTo(own)).foldLeft(own)(_ ++ _.look.attributes) ++
       Attributes.of(Tooltip.attrId.value -> shown.mkString("\\n"))
@@ -186,7 +186,10 @@ object CallGraphRules extends GraphRules:
     private def nearest(id: NodeId, kinds: Set[String]): Option[GroupId] =
       Iterator.iterate(full.membership(id))(_.flatMap(full.membership)).take(64).takeWhile(_.isDefined).flatten.find(isKind(_, kinds))
 
-    /** The name of the type or of the file of a member, with no keyword: `Settings` for `object Settings`. */
+    /** The name of the type or of the file of a member, with no keyword: `Settings` for `object Settings`. It is the
+      * drawn text, so a backslash is a character. A label or a tooltip needs its DOT form (`TextUtils.escape`): else
+      * Graphviz changes `\N` in the name into the name of the node.
+      */
     def nameOf(id: NodeId): Option[String] =
       nearest(id, Set("type", "file")).flatMap(full.groups.get).map(g => LabelSummary.short(g.label)).filter(_.nonEmpty).map(withoutKeyword)
 
@@ -216,7 +219,7 @@ object CallGraphRules extends GraphRules:
       val size  = if focus then 10.5 else 9.5
       val color = if focus then OwnerTextOnFocus else OwnerText
       val stack = view.stacks.get(id)
-      val owner = stack.fold(owners.nameOf(id))(s => Some(s"${s.members.size} overrides")).map(o => font(escape(o), size, color))
+      val owner = stack.fold(owners.nameOf(id))(s => Some(s"${s.members.size} overrides")).map(o => font(escape(TextUtils.escape(o)), size, color))
       val mark  = if stack.isDefined then None else owners.packageMarkOf(id).map(m => font(PackageSign + " ", size - 1, if focus then m.onFocus else m.color))
       val above = mark.toSeq ++ owner
       if above.isEmpty then text

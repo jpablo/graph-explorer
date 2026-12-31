@@ -237,7 +237,7 @@ def ElementsList(state: ViewerState): Div =
     * selected, also when several cells are selected.
     */
   def cellRow(nodeId: NodeId, box: RecordCellBox): Div =
-    val text = state.recordCells.cellDisplayText(SelectedCell(nodeId, box.path))
+    val text = state.recordCells.cellRowText(SelectedCell(nodeId, box.path))
     val isSelected =
       state.cellSelectionV.signal.map(_.cells.exists(c => c.nodeId == nodeId && c.path == box.path))
     div(

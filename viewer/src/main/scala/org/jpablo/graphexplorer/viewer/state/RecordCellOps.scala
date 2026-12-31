@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.state
 
 import com.raquo.airstream.core.Signal
 import com.raquo.airstream.state.Var
-import org.jpablo.graphexplorer.graphviz.html.{HtmlTable, HtmlTableLayout}
+import org.jpablo.graphexplorer.graphviz.html.{HtmlCell, HtmlTable, HtmlTableLayout}
 import org.jpablo.graphexplorer.graphviz.layout.{NodeSize, RecordLabel}
 import org.jpablo.graphexplorer.gxcore.command.AttributeForms
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
@@ -10,7 +10,7 @@ import org.jpablo.graphexplorer.viewer.components.toSvgPoint
 import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, SvgPoint}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.RecordCellOverlay
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
-import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabelOps, HtmlLabels, RecordTree}
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabelOps, HtmlLabels, LabelSummary, RecordTree}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FontSize, Height, Width}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
@@ -96,7 +96,7 @@ final case class DropSpot(cell: Option[RecordCellBox], compass: Option[String]) 
 /** One cell of a node, as the Arrow ends card offers it.
   *
   * @param port the port of the cell, or `None` when the cell has no port
-  * @param text the text of the cell
+  * @param text the text of the cell. For a cell of an HTML table, it is the drawn text on one line, with no tags.
   */
 final case class CellChoice(path: RecordTree.Path, port: Option[String], text: String) derives CanEqual:
 
@@ -191,6 +191,10 @@ trait RecordCellOps:
         getNodeNow(nodeId).flatMap(node => HtmlLabelOps.parseTable(node.label.toString))
       else None
 
+    /** The cell `cell`, when it is a cell of an HTML table. */
+    private def htmlCellOf(cell: SelectedCell): Option[HtmlCell] =
+      htmlTableOf(cell.nodeId).flatMap(HtmlLabelOps.cellAt(_, cell.path))
+
     /** The cells of the node `nodeId` in `g`, in the order of the label: a record field or a cell of an HTML table,
       * with its port and its text. A node with no cells gives no cells. The Arrow ends card offers these cells.
       */
@@ -205,7 +209,7 @@ trait RecordCellOps:
           HtmlLabelOps.parseTable(node.label.toString).fold(Vector.empty): tbl =>
             HtmlLabelOps.declaredPaths(tbl).flatMap: p =>
               HtmlLabelOps.cellAt(tbl, p).map: c =>
-                CellChoice(p, c.attrs.get("port").filter(_.nonEmpty), HtmlLabelOps.cellDisplayText(c).trim)
+                CellChoice(p, c.attrs.get("port").filter(_.nonEmpty), LabelSummary.cell(c))
         case _ => Vector.empty
 
     /** Node-local cell boxes, from the SAME layout the engine used. */
@@ -508,18 +512,23 @@ trait RecordCellOps:
 
     // ── cell text (dialog plumbing) ───────────────────────────────────────
 
+    /** The text of `cell` in the Elements list. A cell of an HTML table gives its drawn text on one line, with no tags.
+      * A record field gives the text of [[cellDisplayText]].
+      */
+    def cellRowText(cell: SelectedCell): String =
+      htmlCellOf(cell).fold(cellDisplayText(cell))(LabelSummary.cell)
+
+    /** The text of `cell` in the Edit Cell dialog. The text of a cell of an HTML table keeps its markup and its escapes,
+      * because the dialog edits them.
+      */
     def cellDisplayText(cell: SelectedCell): String =
       kindOf(cell.nodeId) match
         case Some(CellKind.Record) =>
           cellTreeOf(cell.nodeId).flatMap(root => RecordTree.at(root, cell.path)) match
             case Some(l: RecordTree.Leaf) => RecordTree.displayText(l.text)
             case _                        => ""
-        case Some(CellKind.Html) =>
-          (for
-            tbl <- htmlTableOf(cell.nodeId)
-            c   <- HtmlLabelOps.cellAt(tbl, cell.path)
-          yield HtmlLabelOps.cellDisplayText(c)).getOrElse("")
-        case None => ""
+        case Some(CellKind.Html) => htmlCellOf(cell).fold("")(HtmlLabelOps.cellDisplayText)
+        case None                => ""
 
     def setCellText(cell: SelectedCell, display: String): Unit =
       kindOf(cell.nodeId) match

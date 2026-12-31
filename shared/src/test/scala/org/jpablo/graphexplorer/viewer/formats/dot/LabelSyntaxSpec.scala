@@ -217,17 +217,22 @@ class LabelSyntaxSpec extends ScalaCheckSuite:
 
   // ---- Mermaid: the reader and the printer convert each label, also one with markup. Thus the dialog converts it. ----
 
+  // `\n` ends a line only in a string. An HTML-like label has `<br/>` for it, as in Graphviz.
   for (stored, shown) <- List(
-      """<b>C:\\logs</b>""" -> """<b>C:\logs</b>""",
-      """C:\\new<br/>x"""   -> """C:\new<br/>x""",
-      """<b>a</b>\nb"""     -> "<b>a</b>\nb"
+      AttrValue("""C:\\new\nx""")                              -> string("C:\\new\nx"),
+      AttrValue(AttrEq("""<b>C:\\logs</b>""", html = true))    -> html("""<b>C:\logs</b>"""),
+      AttrValue(AttrEq("""<b>C:\\n</b><br/>b""", html = true)) -> html("<b>C:\\n</b>\nb")
     )
   do
-    test(s"Mermaid: `$stored` shows each backslash one time, and each line break, for each form"):
-      for isHtml <- List(true, false) do
-        val label = HtmlLabels.labelValue(stored, isHtml)
-        assertEquals(LabelSyntax.Mermaid.toText(label), LabelText(shown, isHtml))
-        assertEquals(LabelSyntax.Mermaid.toLabel(LabelText(shown, isHtml)), label)
+    test(s"Mermaid: `$stored` shows each backslash one time, and each line break"):
+      assertEquals(LabelSyntax.Mermaid.toText(stored), shown)
+      assertEquals(LabelSyntax.Mermaid.toLabel(shown), stored)
+
+  // The Mermaid reader gives a string for this text (MermaidMarkupLabelSpec).
+  test("Mermaid: a typed `<br/>` with no other tag is a line break of a string"):
+    val typed = LabelSyntax.Mermaid.typed("a<br/>b", string("a"))
+    assertEquals(typed, string("a<br/>b"))
+    assertEquals(LabelSyntax.Mermaid.toLabel(typed), AttrValue("""a\nb"""))
 
   test("the title of a Mermaid diagram is always a string"):
     val syntax = LabelSyntax.title(DiagramFormat.Mermaid)

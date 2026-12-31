@@ -32,6 +32,12 @@ class MermaidLabelTextSpec extends ScalaCheckSuite:
     assertEquals(MermaidLabelText.toStored("a<br />b"), "a\\nb")
     assertEquals(MermaidLabelText.toStored("a<BR/>b"), "a\\nb")
 
+  // Graphviz draws `\n` in an HTML-like label as text.
+  test("toStored keeps a line break of a text with markup as `<br/>`"):
+    for text <- List("<b>a</b><br/>b", "<b>a</b><br>b", "<b>a</b><BR />b", "<b>a</b>\nb") do
+      assertEquals(MermaidLabelText.toStored(text), "<b>a</b><br/>b", s"text: $text")
+    assertEquals(MermaidLabelText.toStored("<b>C:\\n</b>"), "<b>C:\\\\n</b>")
+
   test("toStored escapes literal backslashes so verbatim \\n text stays verbatim"):
     assertEquals(MermaidLabelText.toStored("a\\nb"), "a\\\\nb")
 

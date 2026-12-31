@@ -313,6 +313,30 @@ class EditEscapedLabelDialogSpec extends FunSuite with TestHelpers with LoggedCh
   mermaid("a node label with markup", "flowchart TD\n  a[\"<b>C:\\logs</b>\"]\n", """<b>C:\logs</b>""", """<b>C:\logs</b>\lX"""):
     _.editingElementV.set(Some(NodeId("a")))
 
+  mermaid("a node label with markup and a line break", "flowchart TD\n  a[\"<b>C:\\logs</b><br/>x\"]\n", "<b>C:\\logs</b>\nx",
+    """<b>C:\logs</b><br/>x\lX"""):
+    _.editingElementV.set(Some(NodeId("a")))
+
+  // The state keeps the edited graph, thus the edit must give the form that the Mermaid reader gives. The lists and the
+  // Graphviz drawing use this form.
+  for (what, label, typed, saved) <- List(
+      ("a label with markup", "<b>a</b>", "\nx", HtmlLabels.labelValue("<b>a</b><br/>x", html = true)),
+      ("a string", "a", "<br/>x", HtmlLabels.labelValue("""a\nx""", html = false))
+    )
+  do
+    test(s"Mermaid: a typed line break in $what gives the label of the reader"):
+      withDialog(s"flowchart TD\n  a[\"$label\"]\n", DiagramFormat.Mermaid)(_.editingElementV.set(Some(NodeId("a")))): d =>
+        def stored = d.state.fullGraphNow().nodes(NodeId("a")).label
+        d.show(Tab.Source)
+          .flatMap: _ =>
+            d.append(typed)
+            d.ok()
+            Waits.settle(d.source.contains("x"), timeoutMs = 1000)
+          .map: _ =>
+            check(d.source.contains(s"$label<br/>x"), s"the source is:\n${d.source}")
+            check(stored.toString == saved.toString, s"the label is $stored, not $saved")
+            check(HtmlLabels.isHtml(stored) == HtmlLabels.isHtml(saved), s"HTML-like: ${HtmlLabels.isHtml(stored)}")
+
   mermaid("the label of an arrow", "flowchart TD\n  a -->|\"C:\\logs\"| b\n", """C:\logs""", """C:\logs\lX"""): s =>
     s.editingElementV.set(s.fullGraphNow().arrows.keys.headOption)
 
