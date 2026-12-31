@@ -7,7 +7,7 @@ import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, ArrowPort, NodeId
 import org.jpablo.graphexplorer.viewer.settings.SelectionEffect
 import org.jpablo.graphexplorer.viewer.state.mouseActions.ArrowEndpoint
 import org.jpablo.graphexplorer.viewer.state.{CellChoice, ViewerState}
-import org.jpablo.graphexplorer.viewer.widgets.{Dropdown, MenuEntry}
+import org.jpablo.graphexplorer.viewer.widgets.{Dropdown, MenuEntry, MenuPlace}
 
 /** The cells that one end of the selected arrows can attach to, and the cell where the end is now.
   *
@@ -95,11 +95,11 @@ def arrowEndCellRow(
           title = aria.label := name,
           options = cells.map: c =>
             c.fold(Vector.empty)(_.options).map((value, text) => MenuEntry.MenuOption(span(text), value, Some(text))),
-          onClickHandler = _ --> (value => state.setArrowEndCell(arrowIds, end, ArrowEndCells.pathOf(value))),
+          onPick = _ --> (value => state.setArrowEndCell(arrowIds, end, ArrowEndCells.pathOf(value))),
           icon = child <-- cells.map(c => span(c.fold("")(_.currentText))),
-          menuCls = "items-center",
-          optionKey = Some(identity)
-        ).amend(cls := "dropdown-center")
+          optionKey = Some(identity),
+          place = MenuPlace.belowCenter
+        )
       )
     ),
     hidden = hidden

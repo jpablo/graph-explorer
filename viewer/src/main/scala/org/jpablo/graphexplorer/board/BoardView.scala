@@ -12,7 +12,7 @@ import org.jpablo.graphexplorer.viewer.components.ErrorAlert
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
 import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.MenuOption
-import org.jpablo.graphexplorer.viewer.widgets.{Button, Dropdown, IconButton, MenuEntry, TooltipPos, ghost, small}
+import org.jpablo.graphexplorer.viewer.widgets.{Button, Dropdown, IconButton, MenuEntry, MenuPlace, TooltipPos, ghost, small}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -139,20 +139,17 @@ def BoardView(
       Dropdown[Option[BoardCandidate]](
         title = Seq[Modifier.Base](
           i(cls := "bi bi-plus-circle mr-1"),
-          "Add diagram",
-          // The list is read at each open, because the library can change.
-          onFocus --> (_ => readCandidates())
+          "Add diagram"
         ),
         options = addEntries,
-        onClickHandler = _ --> { selected =>
+        onPick = _ --> { selected =>
           selected.foreach(candidate => state.add(candidate.location, Some(candidate.name)))
-          // The menu closes when the focus goes away.
-          dom.document.activeElement match
-            case focused: dom.HTMLElement => focused.blur()
-            case _                        => ()
         },
-        menuCls = "board-add-menu"
-      ).amend(cls := "dropdown-end", idAttr := "board-add")
+        menuCls = "board-add-menu",
+        place = MenuPlace.belowEnd,
+        // The list is read at each open, because the library can change.
+        onOpen = () => readCandidates()
+      ).amend(idAttr := "board-add")
     ),
     canvas,
     ErrorAlert(errors),

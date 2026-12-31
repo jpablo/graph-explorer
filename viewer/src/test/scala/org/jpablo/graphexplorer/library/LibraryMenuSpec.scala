@@ -41,7 +41,7 @@ class LibraryMenuSpec extends FunSuite with TestHelpers with TimerHelpers with L
         box.style.cssText = "position: fixed; inset: 0; overflow: auto"
         dom.document.body.appendChild(box)
         val router = Router()
-        val menu   = Signal.fromValue(entries.map(name => MenuOption(name, () => (), None, None)))
+        val menu   = Signal.fromValue(entries.map(name => MenuOption(name, () => ())))
         val root = render(
           box,
           div(
@@ -71,8 +71,8 @@ class LibraryMenuSpec extends FunSuite with TestHelpers with TimerHelpers with L
   for theme <- daisyThemes do
     test(s"$theme: the settings menu of the library is above the list"):
       withPage(theme): page =>
-        page.querySelector("[aria-label='Settings']").asInstanceOf[dom.html.Element].focus()
-        def shown = page.querySelectorAll("#projects-view > .navbar a").toSeq.filter(_.getBoundingClientRect().height > 0)
+        page.querySelector("[aria-label='Settings']").asInstanceOf[dom.html.Element].click()
+        def shown = page.querySelectorAll("#projects-view > .navbar .gx-menu-row").toSeq.filter(_.getBoundingClientRect().height > 0)
         waitFor("the settings menu is open")(shown.size == entries.size).flatMap: _ =>
           // The menu has an animation at its open.
           after(300):

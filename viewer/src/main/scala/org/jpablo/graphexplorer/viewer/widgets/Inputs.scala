@@ -12,19 +12,7 @@ import org.jpablo.graphexplorer.viewer.models.AttrStatus.*
 import org.jpablo.graphexplorer.viewer.widgets
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
 import org.scalajs.dom
-import org.scalajs.dom.MouseEvent
-import org.jpablo.graphexplorer.viewer.utils.intersperse
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.*
-
-enum MenuEntry[+A] derives CanEqual:
-  case MenuOption(
-      elem:        Modifier.Base | String,
-      value:       A,
-      description: Option[String] = None,
-      shortcut:    Option[List[String]] = None
-  )
-
-  case Sep
 
 def Select(
     placeholderText: Option[String],
@@ -74,7 +62,7 @@ object TextAreaVariant:
   val xs: Mods = cls := "textarea-xs"
 
 /** daisyUI's boxed input: a `label.input` that lays out icons/affixes around a
-  * `grow` inner input (the library search, the command palette). */
+  * `grow` inner input (the library search). */
 def InputBox(mods: Mods*) =
   label(cls := "input", mods)
 
@@ -163,48 +151,6 @@ def IconRadioGroup[A](
         i(cls := icon),
         onClick --> (_ => selected.set(value))
       )
-  )
-
-/** A menu of options.
-  *
-  * @param optionKey the text of the `data-gx-option` attribute of each option, from its value. The popup cards of the
-  *                  rows put the same attribute on their options. Without it, the options have no such attribute.
-  */
-def Menu[A](
-    options:        Signal[Seq[MenuEntry[A]]],
-    onClickHandler: EventProcessor[MouseEvent, A] => Modifier[Anchor],
-    optionKey:      Option[A => String] = None
-) =
-  ul(
-    tabIndex := 0,
-    cls      := "menu menu-xs bg-base-100 rounded-box z-1 shadow-lg p-1 border border-base-300",
-    children <-- options.map: opts =>
-      for
-        entry <- opts
-      yield
-        entry match
-          case MenuOption(elem, value, description, shortcut) =>
-            val nameMod = elem match
-              case m: Modifier.Base => m
-              case s: String        => span(s)
-            li(
-              a(
-                // Menu rows take the theme's control radius, like every other
-                // interactive row in the chrome.
-                cls := "rounded-field",
-                cls := "flex justify-between gap-2",
-                title.maybe(description),
-                optionKey.map(key => dataAttr("gx-option") := key(value)),
-                nameMod,
-                // The keys keep their size, so they stay inside the right edge. A long label uses a second line.
-                shortcut.map(keys =>
-                  span(cls := "shrink-0", keys.map(s => kbd(cls := "kbd kbd-sm opacity-60", s)).intersperse(span(" + ")))
-                ),
-                onClickHandler(onClick.mapTo(value))
-              )
-            )
-
-          case Sep => li()
   )
 
 def popupCardMenuButton(row: InputAttribute, rowOption: RowOption) =
@@ -343,23 +289,15 @@ def DropdownForRow(row: InputAttribute) =
           shortcut = None
         )
       )),
-    onClickHandler = _ --> (attrValue => row.inputVar.set(attrValue)),
+    onPick = _ --> (attrValue => row.inputVar.set(attrValue)),
     icon = Seq[Modifier.Base](child <-- row.selectedOption, TriggerName(row)),
-    menuCls = "items-center",
-    optionKey = Some(_.toString)
-  ).amend(cls := "dropdown-center")
+    optionKey = Some(_.toString),
+    place = MenuPlace.belowCenter
+  )
 
-def Dropdown[A](
-    title:          Modifier.Base,
-    options:        Signal[Seq[MenuEntry[A]]],
-    onClickHandler: EventProcessor[MouseEvent, A] => Modifier[Anchor],
-    icon:           Modifier.Base = i(cls := "bi bi-chevron-down"),
-    join:           Boolean = false,
-    menuCls:        String = "w-48",
-    optionKey:      Option[A => String] = None
-) =
-  DropdownHeader(title, icon, join, Menu(options, onClickHandler, optionKey).amend(cls := menuCls))
-
+/** A button with a card of controls. The card is open while the focus is in it, so a person can work in it. A list of
+  * commands is a [[Dropdown]].
+  */
 def DropdownHeader(
     title: Modifier.Base,
     icon:  Modifier.Base = i(cls := "bi bi-chevron-down"),
@@ -564,7 +502,7 @@ def ResetMarker(row: InputAttribute): Button =
     aria.label := s"Reset ${row.label}",
     // stopPropagation: in the toolbar this sits INSIDE the control it resets, and a click
     // that reached the control behind it would open the dropdown it belongs to.
-    onClick.stopPropagation --> { (ev: MouseEvent) =>
+    onClick.stopPropagation --> { (ev: dom.MouseEvent) =>
       // The marker exists only while the row is changed, so resetting deletes the very
       // element the click just focused and focus lands on <body>. Inside a dropdown that
       // shuts the card mid-edit: daisyUI keeps a panel open on `:focus-within`, so undoing

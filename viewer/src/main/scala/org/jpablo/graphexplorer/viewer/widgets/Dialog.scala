@@ -25,8 +25,34 @@ import org.scalajs.dom.KeyValue
   * hand-rolled focus handling.)
   */
 def Dialog(onDismiss: () => Unit, mods: Mods*)(contents: Mods*)(action: Mods*) =
-  dialog(
+  NativeDialog(
+    onDismiss,
     cls := "modal",
+    mods,
+    div(
+      cls := "modal-box",
+      contents,
+      div(cls := "modal-action", form(method := "dialog", action))
+    )
+  )
+
+/** A window for a search, near the top of the page. It has no buttons. A press outside of the box and Escape close it.
+  *
+  * The browser gives the focus back at the close, to the element that had it before.
+  */
+def SearchDialog(onDismiss: () => Unit, name: String)(contents: Mods*) =
+  NativeDialog(
+    onDismiss,
+    cls        := "modal gx-search-dialog",
+    aria.label := name,
+    // The dialog fills the page, and its box is in it. Thus a press on the dialog itself is a press outside of the box.
+    inContext(dialog => onMouseDown.filter(_.target eq dialog.ref) --> onDismiss()),
+    div(cls := "gx-search-box", contents)
+  )
+
+/** The behavior that all dialogs have (see [[Dialog]]). */
+private def NativeDialog(onDismiss: () => Unit, mods: Mods*) =
+  dialog(
     // `child(...) <-- open` REUSES this element across open/close cycles, and
     // removal from the DOM does not clear a dialog's `open` state — so a
     // remount would find it already open and `showModal()` would THROW,
@@ -41,12 +67,7 @@ def Dialog(onDismiss: () => Unit, mods: Mods*)(contents: Mods*)(action: Mods*) =
     onUnmountCallback(_.ref.close()),
     onKeyDown.filter(_.key == KeyValue.Escape).preventDefault --> onDismiss(),
     onDialogClose --> onDismiss(),
-    mods,
-    div(
-      cls := "modal-box",
-      contents,
-      div(cls := "modal-action", form(method := "dialog", action))
-    )
+    mods
   )
 
 def SimpleDialog(open: Var[Boolean], contents: Mods*) =

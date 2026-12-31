@@ -10,7 +10,7 @@ import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
 import org.jpablo.graphexplorer.viewer.state.ViewerSettings
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
-import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, ConfirmDialog, Dropdown, IconButton, MenuEntry, SplitButton, small}
+import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, ConfirmDialog, Dropdown, IconButton, MenuEntry, MenuPlace, SplitButton, small}
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.{MenuOption, Sep}
 import org.jpablo.graphexplorer.viewer.widgets.{FilterChips, IconRadioGroup, InputBox, InputVariant, SelectBox, SelectVariant, TooltipPos}
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
@@ -186,14 +186,13 @@ def LibraryView(
   val gearMenu: Signal[Seq[MenuEntry[() => Unit]]] =
     Signal.fromValue(
       Seq(
-        MenuOption("Preferences…", () => preferencesDialogOpen.set(true), Some("Theme and editing preferences"), None),
+        MenuOption("Preferences…", () => preferencesDialogOpen.set(true), Some("Theme and editing preferences"), icon = Some("bi-sliders")),
         Sep,
-        MenuOption("About Graph Explorer", () => aboutDialogOpen.set(true), None, None),
+        MenuOption("About Graph Explorer", () => aboutDialogOpen.set(true), icon = Some("bi-info-circle")),
         MenuOption(
           "Source on GitHub",
           () => { dom.window.open("https://github.com/jpablo/graph-explorer/tree/viewer", "_blank"); () },
-          None,
-          None
+          icon = Some("bi-github")
         )
       )
     )
@@ -268,10 +267,10 @@ private[library] def libraryNavbar(gearMenu: Signal[Seq[MenuEntry[() => Unit]]])
         // had names. Same label on the detail toolbar's gear.
         title = aria.label := "Settings",
         options = gearMenu,
-        onClickHandler = _ --> (action => action()),
+        onPick = _ --> (action => action()),
         icon = i(cls := "bi bi-gear"),
-        menuCls = "w-56"
-      ).amend(cls := "dropdown-end")
+        place = MenuPlace.belowEnd
+      )
     )
   )
 
@@ -554,7 +553,7 @@ private[library] def libraryBody(
 private def createDiagramButton(routerCmds: RouterCommands) =
   val entries: Seq[MenuEntry[Command[Any]]] =
     routerCmds.createSpecializedDiagram.toSeq.map: (diagram, command) =>
-      MenuOption(diagram.label, command, command.description, None)
+      MenuOption(diagram.label, command, command.description)
   SplitButton(
     menuTitle = "Create a specialized diagram",
     entries   = entries,

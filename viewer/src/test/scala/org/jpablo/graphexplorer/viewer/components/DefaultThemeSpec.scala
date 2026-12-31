@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.components
 import com.raquo.laminar.api.L.*
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
-import org.jpablo.graphexplorer.viewer.utils.AppStyles
+import org.jpablo.graphexplorer.viewer.utils.{AppStyles, Menus}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -89,7 +89,8 @@ class DefaultThemeSpec extends FunSuite with LoggedChecks:
     val box = dom.document.createElement("div")
     dom.document.body.appendChild(box)
     val view = render(box, ThemeSelect(Signal.fromValue(None), _ => ()))
-    val marked = box.querySelectorAll("li").toSeq.filter(_.querySelector(".bi-check-lg") != null).map(_.textContent.trim)
+    val marked = Menus.buttonsIn(box).flatMap:
+      Menus.withOpen(_)(Menus.rowsOf(_).filter(_.querySelector(".bi-check-lg") != null).map(_.textContent.trim)).toSeq.flatten
     view.unmount()
     box.remove()
     same(marked, Seq(resolveTheme(None, SystemScheme.isDark.now())))

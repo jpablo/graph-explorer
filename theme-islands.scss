@@ -475,32 +475,6 @@
       background: none;
     }
 
-    // The search is a small button at rest, and a field while a person uses it.
-    label.input {
-      width: 9.75rem;
-      height: 28px;
-      margin-top: 0;
-      padding: 0 6px 0 9px;
-      border-color: transparent;
-      border-radius: var(--radius-field);
-      background-color: var(--gx-frame-field);
-      box-shadow: none;
-      font-size: 13px;
-
-      &:hover {
-        background-color: var(--gx-frame-field-hover);
-      }
-
-      &:focus-within {
-        width: 17rem;
-        @include field-in-use;
-        @include focus-ring;
-      }
-    }
-
-    .kbd {
-      @include key;
-    }
   }
 
   // The banner of an example is a quiet line of the frame.
@@ -515,10 +489,8 @@
   .floating-toolbar,
   .gx-legend-bar,
   .gx-legend-card,
-  .dropdown-content.menu,
   .popup-card,
-  .attr-card,
-  .gx-command-list {
+  .attr-card {
     border-color: transparent;
     border-radius: var(--radius-box);
     background-color: var(--gx-float);
@@ -570,26 +542,6 @@
       padding: 0 8px;
       font-size: 12px;
       @include field;
-    }
-  }
-
-  // The rows of the command search: a small title, and a line above the group.
-  .gx-command-list {
-    .menu-title {
-      padding: 10px 8px 4px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--gx-muted);
-
-      hr {
-        display: none;
-      }
-    }
-
-    li > a {
-      padding: 5px 8px;
-      border-radius: var(--radius-field);
-      font-size: 13px;
     }
   }
 
@@ -869,7 +821,7 @@
     .select,
     .textarea,
     .input:not([type="number"]):not([type="range"]),
-    .attr-value > .dropdown > .btn {
+    .attr-value > :is(.dropdown, .gx-dropdown) > .btn {
       width: 100%;
       margin: 0;
       padding: 0 8px;
@@ -896,7 +848,7 @@
 
     .attr-value {
       // The picture of the value, its name, and the arrow of the menu.
-      > .dropdown > .btn {
+      > :is(.dropdown, .gx-dropdown) > .btn {
         justify-content: flex-start;
         gap: 7px;
 
@@ -1038,19 +990,6 @@
 
 // ── The parts of all pages ───────────────────────────────────────────────────
 :root[data-theme^="islands"] {
-  .dropdown-content.menu {
-    padding: 5px;
-    border-color: transparent;
-    border-radius: var(--radius-box);
-    background-color: var(--gx-float);
-    box-shadow: var(--gx-float-shadow);
-
-    li > a {
-      padding: 5px 8px;
-      font-size: 13px;
-    }
-  }
-
   // The hint in an empty field.
   ::placeholder {
     color: var(--gx-muted);
@@ -1283,10 +1222,6 @@
     }
 
     // The arrow is a part of the button, with a thin line between the two.
-    #create-diagram .dropdown {
-      border: 0;
-    }
-
     #create-diagram .btn {
       height: 30px;
       min-height: 30px;
@@ -1808,7 +1743,7 @@
       color: var(--gx-muted);
     }
 
-    > .flex > .dropdown > .btn {
+    > .flex > .gx-dropdown > .btn {
       height: 28px;
       min-height: 28px;
       padding: 0 10px;

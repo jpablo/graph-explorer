@@ -1,0 +1,302 @@
+// ── The menus and the command window ─────────────────────────────────────────
+// The menus of the bars (widgets/PopupMenu.scala) and the command window (components/CommandSearch.scala) have the
+// same rows. Each rule reads the tokens of the theme `islands` (theme-islands.scss), and it has a value from the tokens
+// of daisyUI for the other themes. Thus all themes use this one file.
+//
+// The classes have no parent, because a menu can open in each part of the app, also in a dialog.
+
+@mixin gx-surface {
+  color: var(--color-base-content);
+  background-color: var(--gx-float, var(--color-base-100));
+  border-radius: var(--radius-box);
+}
+
+.gx-menu, .gx-search-box {
+  --gx-row-active: var(--gx-field-hover, color-mix(in oklab, var(--color-base-content) 10%, transparent));
+  --gx-quiet: var(--gx-muted, color-mix(in oklab, var(--color-base-content) 62%, transparent));
+  --gx-line: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: start;
+  letter-spacing: normal;
+  user-select: none;
+}
+
+// ---- The button with a menu ----
+.gx-dropdown {
+  display: inline-flex;
+  min-width: 0;
+
+  > .btn[aria-expanded="true"] {
+    background-color: var(--gx-field, color-mix(in oklab, var(--color-base-content) 9%, transparent));
+  }
+
+  // daisyUI gives each part of a `join` a border. The button has its own, so this box has none.
+  &.join-item {
+    border-width: 0;
+  }
+
+  // The button is the only child of this box, so daisyUI gives it no round corner at the end of the `join`.
+  &.join-item:last-child > .btn {
+    border-start-end-radius: var(--radius-field);
+    border-end-end-radius: var(--radius-field);
+  }
+
+  // The menu button of a split button keeps the color of the button beside it.
+  > .btn-primary[aria-expanded="true"] {
+    background-color: color-mix(in oklab, var(--btn-color, var(--color-primary)) 88%, black);
+  }
+}
+
+// ---- The menu ----
+// `position`, `z-index` and `inset` are for a browser with no `popover`. A browser with `popover` puts the menu in the
+// top layer. PopupMenu.scala sets the place and the maximum height.
+.gx-menu {
+  @include gx-surface;
+
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  width: max-content;
+  min-width: 11rem;
+  max-width: min(22rem, calc(100vw - 16px));
+  margin: 0;
+  padding: 5px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  outline: none;
+  box-shadow: var(
+    --gx-float-shadow,
+    0 0 0 1px color-mix(in oklab, var(--color-base-content) 14%, transparent),
+    0 2px 5px rgb(0 0 0 / 0.1),
+    0 12px 28px -10px rgb(0 0 0 / 0.3)
+  );
+  transition: opacity 90ms ease-out;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.gx-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 28px;
+  padding: 5px 8px;
+  border-radius: calc(var(--radius-box) - 5px);
+  cursor: default;
+
+  // The rows of the menu do not have the color of the action. The highlight is gray, and it follows the keys and the
+  // pointer.
+  &.gx-menu-row-active {
+    background-color: var(--gx-row-active);
+  }
+}
+
+.gx-menu-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  font-size: 14px;
+  color: var(--gx-quiet);
+
+  &::before {
+    vertical-align: 0;
+  }
+}
+
+.gx-menu-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gx-menu-detail {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--gx-quiet);
+}
+
+.gx-menu-title {
+  padding: 5px 8px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--gx-quiet);
+}
+
+.gx-menu > .gx-menu-row + .gx-menu-title {
+  margin-top: 8px;
+}
+
+.gx-menu-line {
+  height: 1px;
+  margin: 5px 8px;
+  background-color: var(--gx-line);
+}
+
+// The keys of a row are a gray text. A box around each key makes a long menu restless.
+.gx-keys {
+  flex: none;
+  margin-left: auto;
+  padding-left: 18px;
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--gx-quiet, var(--gx-muted, color-mix(in oklab, var(--color-base-content) 62%, transparent)));
+}
+
+// A menu of pictures.
+.gx-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--gx-menu-columns), 34px);
+  gap: 2px;
+  min-width: 0;
+
+  .gx-menu-row {
+    justify-content: center;
+    height: 34px;
+    padding: 0;
+  }
+}
+
+// ---- The button of the search ----
+.gx-search-button {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  width: 11rem;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: var(--radius-field);
+  background-color: var(--gx-frame-field, color-mix(in oklab, var(--color-base-content) 7%, transparent));
+  font-size: 13px;
+  color: var(--gx-muted, color-mix(in oklab, var(--color-base-content) 68%, transparent));
+  cursor: pointer;
+
+  @media (width >= 40rem) {
+    display: flex;
+  }
+
+  .bi {
+    font-size: 12px;
+  }
+
+  &:is(:hover, [aria-expanded="true"]) {
+    background-color: var(--gx-frame-field-hover, color-mix(in oklab, var(--color-base-content) 11%, transparent));
+    color: var(--color-base-content);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+}
+
+// ---- The command window ----
+.gx-search-dialog {
+  place-items: start center;
+  padding: min(14vh, 8rem) 16px 16px;
+
+  // The page stays readable behind the window.
+  // This window is open for a short time, so its shade is lighter than the shade of a dialog.
+  --gx-dialog-backdrop: rgb(0 0 0 / 0.16);
+
+  &.modal[open] {
+    background-color: var(--gx-dialog-backdrop);
+  }
+
+  &::backdrop {
+    background-color: transparent;
+  }
+}
+
+.gx-search-box {
+  @include gx-surface;
+
+  display: flex;
+  flex-direction: column;
+  width: min(38rem, 100%);
+  max-height: min(27rem, 100%);
+  overflow: hidden;
+  border-radius: calc(var(--radius-box) + 2px);
+  box-shadow: var(
+    --gx-dialog-shadow,
+    0 0 0 1px color-mix(in oklab, var(--color-base-content) 14%, transparent),
+    0 24px 60px -16px rgb(0 0 0 / 0.5)
+  );
+}
+
+.gx-search-field {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 50px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--gx-line);
+  cursor: text;
+
+  .bi {
+    font-size: 15px;
+    color: var(--gx-quiet);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    font-size: 16px;
+    background: none;
+    border: 0;
+    outline: none;
+
+    &::placeholder {
+      color: var(--gx-quiet);
+      opacity: 1;
+    }
+  }
+}
+
+.gx-search-results {
+  flex: 1;
+  min-height: 0;
+  padding: 6px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding: 6px;
+
+  .gx-menu-row {
+    gap: 11px;
+    min-height: 32px;
+    padding: 6px 10px;
+  }
+
+  .gx-menu-title {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 10px 4px;
+  }
+
+  .gx-menu-count {
+    font-weight: 400;
+  }
+}
+
+.gx-search-empty {
+  padding: 28px 10px;
+  text-align: center;
+  color: var(--gx-quiet);
+}

@@ -333,7 +333,7 @@ private val controlSelector =
   *   - The key comes from inside the canvas. The canvas has its own listener, and a second call runs the command two
   *     times.
   *   - The focus is on a text field, a text area, a select, or an element with editable content (the source editor,
-  *     the label editor, the search of the command palette, the filter of the element list).
+  *     the label editor, the search of the command window, the filter of the element list).
   *   - The focus is inside an open dialog.
   *   - The key is Escape inside the element list, which closes the list.
   *   - The focus is on a button, a link or another control, and the key is one of `controlKeys`.

@@ -27,9 +27,9 @@ def HelpDialog(open: Var[Boolean], commands: Commands) =
           ),
           tbody(
             for
-              (shortcut, command) <- commands.byShortcut.toSeq.sortBy(_._1.toList.mkString(""))
+              (shortcut, command) <- commands.byShortcut.toSeq.sortBy(_._1.keys().mkString(""))
             yield tr(
-              td(cls := "whitespace-nowrap", shortcut.toList.map(kbd(cls := "kbd kbd-sm", _)).intersperse(span(" + "))),
+              td(cls := "whitespace-nowrap", shortcut.keys().map(kbd(cls := "kbd kbd-sm", _)).intersperse(span(" "))),
               td(command.description.getOrElse(command.shortLabel))
             )
           )
