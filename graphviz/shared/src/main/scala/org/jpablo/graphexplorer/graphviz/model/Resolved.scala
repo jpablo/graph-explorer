@@ -32,13 +32,41 @@ object Attrs:
     }
     Attrs(resolved.view.mapValues(_._1).toMap, resolved.collect { case (k, (_, true)) => k }.toSet)
 
-final case class RNode(id: String, attrs: Attrs) derives CanEqual
+/** One default statement of the text: `node [...]` or `edge [...]`.
+  *
+  * [[RGraph.defaults]] has all of them in text order. The position of a
+  * statement in that vector is its number, and [[RNode.defaults]] and
+  * [[REdge.defaults]] give the numbers.
+  *
+  * @param scope the [[RSubgraph.seq]] of the subgraph whose body has the
+  *              statement, or [[RDefault.RootScope]] for the root graph.
+  * @param attrs the values of this statement only. An empty value stays,
+  *              because it stops the value of an earlier statement. */
+final case class RDefault(target: RDefault.Target, scope: Int, attrs: Attrs) derives CanEqual
+
+object RDefault:
+  /** The elements that get the values of a statement. */
+  enum Target derives CanEqual:
+    case Node, Edge
+
+  /** The scope of a statement in the root graph. No subgraph has this
+    * [[RSubgraph.seq]], because the first subgraph gets 1. */
+  val RootScope = 0
+
+/** @param defaults the numbers of the default statements that reach the node,
+  *                 from the outer scope to the inner scope. A later statement
+  *                 wins. They give the values that the node has with no
+  *                 attributes of its own. */
+final case class RNode(id: String, attrs: Attrs, defaults: Vector[Int] = Vector.empty) derives CanEqual
+
+/** @param defaults as [[RNode.defaults]], for the edge. */
 final case class REdge(
     tail:     String,
     head:     String,
     attrs:    Attrs,
     tailPort: Option[ast.Port] = None,
-    headPort: Option[ast.Port] = None
+    headPort: Option[ast.Port] = None,
+    defaults: Vector[Int] = Vector.empty
 ) derives CanEqual:
   /** `field` / `field:compass` / `compass` string (json0/dot_json form). */
   private def portStr(p: ast.Port): String =
@@ -144,7 +172,10 @@ final case class RGraph(
     // External image-dimension table (src → natural size). Not in the DOT —
     // supplied by the caller, mirroring viz-js's `images` render option — so a
     // referenced `<IMG>`/`image=` can be sized and an `<image>` element emitted.
-    images: ImageDim.Table = ImageDim.empty
+    images: ImageDim.Table = ImageDim.empty,
+    // The `node [...]` and `edge [...]` statements of each scope, in text order.
+    // The layout does not read them: each element already has their values.
+    defaults: Vector[RDefault] = Vector.empty
 ) derives CanEqual
 
 /** AST → [[RGraph]]. Implements DOT scoping: `node`/`edge`/`graph` default
@@ -172,7 +203,16 @@ object AttrResolver:
       case ast.Port(Some(nm), None) if !nm.html && nm.value.contains(':') => chkPortSplit(nm.value)
       case _                                                              => p
 
-  private final case class Scope(node: Attrs, edge: Attrs, graph: Attrs)
+  /** The node defaults or the edge defaults at one place of the text: their
+    * values, and the numbers of the statements that give them. The two agree:
+    * `values` is the union of the values of `statements`, in their order. */
+  private final case class Defaults(values: Attrs, statements: Vector[Int]):
+    def ++(o: Defaults): Defaults = Defaults(values ++ o.values, statements ++ o.statements)
+
+  private object Defaults:
+    val empty: Defaults = Defaults(Attrs.empty, Vector.empty)
+
+  private final case class Scope(node: Defaults, edge: Defaults, graph: Attrs)
 
   /** One subgraph (or the root) while the resolver reads the AST. It becomes
     * one [[RSubgraph]] at the end.
@@ -193,19 +233,22 @@ object AttrResolver:
     * @param ownKeys   the keys that the graph-attribute statements of the bodies
     *                  set ([[RSubgraph.ownKeys]]).
     */
-  private final class Builder(val id: String, var graph: Attrs, val seq: Int = 0):
+  private final class Builder(val id: String, var graph: Attrs, val seq: Int = RDefault.RootScope):
     val nodeIds   = mutable.LinkedHashSet.empty[String] // first-mention order
     val edgeIdxs  = mutable.ListBuffer.empty[Int]
     val children  = mutable.ListBuffer.empty[Builder]   // first-body order
     val named     = mutable.HashMap.empty[String, Builder] // named children, by name
-    var localNode = Attrs.empty
-    var localEdge = Attrs.empty
+    var localNode = Defaults.empty
+    var localEdge = Defaults.empty
     var ownKeys   = Set.empty[String]
 
   def resolve(g: ast.Graph): RGraph =
     val nodes     = mutable.LinkedHashMap.empty[String, Attrs]
     val edges     = mutable.ListBuffer.empty[REdge]
     var rootAttrs = Attrs.empty
+    val defaults  = mutable.ListBuffer.empty[RDefault] // text order
+    // The statements that reach each node: those at its first mention.
+    val nodeReach = mutable.HashMap.empty[String, Vector[Int]]
 
     // Anonymous cgraph object ids (id.c `idmap`): a *single* counter shared by
     // the unnamed root graph, every edge (all DOT edges are keyless ⇒
@@ -223,10 +266,13 @@ object AttrResolver:
     val graphAttrKeys = mutable.LinkedHashSet.empty[String]
 
     def ensureNode(id: String, sc: Scope): Unit =
-      if !nodes.contains(id) then nodes(id) = sc.node
+      if !nodes.contains(id) then
+        nodes(id) = sc.node.values
+        nodeReach(id) = sc.node.statements
 
     def mergeNode(id: String, sc: Scope, explicit: Attrs): Unit =
-      nodes(id) = (if nodes.contains(id) then nodes(id) else sc.node) ++ explicit
+      ensureNode(id, sc)
+      nodes(id) = nodes(id) ++ explicit
 
     /** Open a subgraph body, as cgraph `agsubg(parent, name, TRUE)` does.
       *
@@ -293,16 +339,23 @@ object AttrResolver:
         level.graph = sc.graph
         level.ownKeys = level.ownKeys ++ a.toMap.keySet
 
+      // Record a default statement of `level`, and give its values.
+      def declare(target: RDefault.Target, a: Attrs): Defaults =
+        defaults += RDefault(target, level.seq, a)
+        Defaults(a, Vector(defaults.length - 1))
+
       stmts.foreach {
         case ast.Stmt.AttrStmt(target, as) =>
           val a = Attrs.of(as)
           target match
             case ast.AttrTarget.Node =>
-              sc = sc.copy(node = sc.node ++ a)
-              level.localNode = level.localNode ++ a
+              val d = declare(RDefault.Target.Node, a)
+              sc = sc.copy(node = sc.node ++ d)
+              level.localNode = level.localNode ++ d
             case ast.AttrTarget.Edge =>
-              sc = sc.copy(edge = sc.edge ++ a)
-              level.localEdge = level.localEdge ++ a
+              val d = declare(RDefault.Target.Edge, a)
+              sc = sc.copy(edge = sc.edge ++ d)
+              level.localEdge = level.localEdge ++ d
             case ast.AttrTarget.Graph =>
               as.foreach { case (k, _) => graphAttrKeys += k.value }
               setGraph(a)
@@ -351,15 +404,20 @@ object AttrResolver:
               level.edgeIdxs += edges.length // record index before append
               // `tailport`/`headport` ATTRS are the same channel as `:port`
               // syntax (the DOT parser stores syntax ports into these attrs;
-              // common_init_edge reads them back) — syntax wins when both.
+              // common_init_edge reads them back). The last write wins:
+              // `newedge` copies the `edge [...]` values, then `mkport` writes
+              // the syntax port, then `applyattrs` writes the attribute list
+              // of the statement. An empty value in that list is also a write,
+              // and it removes the port.
               // A single token stays a NAME; poly/record resolution decides
               // whether it is a compass (chkPort splits at the first ':').
-              val eAttrs = sc.edge ++ ea
-              def attrPort(key: String): Option[ast.Port] =
-                eAttrs.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
-              edges += REdge(t, h, eAttrs,
-                tp.map(AttrResolver.chkPort).orElse(attrPort("tailport")),
-                hp.map(AttrResolver.chkPort).orElse(attrPort("headport")))
+              val eAttrs = sc.edge.values ++ ea
+              def endPort(key: String, syntax: Option[ast.Port]): Option[ast.Port] =
+                def attrPort = eAttrs.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
+                if ea.get(key).isDefined then attrPort
+                else syntax.map(AttrResolver.chkPort).orElse(attrPort)
+              edges += REdge(t, h, eAttrs, endPort("tailport", tp), endPort("headport", hp),
+                defaults = sc.edge.statements)
               anonCtr += 1                    // every edge is anonymous ⇒ tick
           }
 
@@ -368,17 +426,18 @@ object AttrResolver:
       }
 
     val root = Builder(g.id.fold("")(_.value), Attrs.empty)
-    walk(g.stmts, Scope(Attrs.empty, Attrs.empty, Attrs.empty), root, isRoot = true)
+    walk(g.stmts, Scope(Defaults.empty, Defaults.empty, Attrs.empty), root, isRoot = true)
 
     RGraph(
       strict    = g.strict,
       directed  = g.directed,
       name      = g.id.map(_.value),
       rootAttrs = rootAttrs,
-      nodes     = nodes.iterator.map { case (id, a) => RNode(id, a) }.toVector,
+      nodes     = nodes.iterator.map { case (id, a) => RNode(id, a, nodeReach(id)) }.toVector,
       edges     = edges.toVector,
       subgraphs = root.children.iterator.map(build).toVector,
-      graphAttrKeys = graphAttrKeys.toVector
+      graphAttrKeys = graphAttrKeys.toVector,
+      defaults      = defaults.toVector
     )
 
 end AttrResolver

@@ -147,9 +147,26 @@ class DotPatchesSpec extends FunSuite:
   test("a node: remove the only attribute removes the list"):
     assertPatch(remove("digraph { web [color=red]; }", web, "color"), "digraph { web; }")
 
-  test("a node: remove an inherited value has no patch"):
-    assertFallback(remove("digraph { node [color=blue]; web; }", web, "color"), "inherited-value")
-    assertFallback(remove("digraph { node [style=filled, fillcolor=blue]; web; }", web, "fillcolor"), "inherited-value")
+  // The reset tests are in DefaultResetSpec.
+  test("a node: remove an inherited value changes nothing"):
+    for (text, key) <- Vector(
+        "digraph { node [color=blue]; web; }"                     -> "color",
+        "digraph { node [style=filled, fillcolor=blue]; web; }" -> "fillcolor"
+      )
+    do assertPatch(remove(text, web, key), text)
+
+  // An edit of the model always gives the value of the statement. Thus these two models come from a different edit: it
+  // removes the value of an element, and the element does not get the value of the statement.
+  test("a model with no value in place of an inherited value has no patch"):
+    val text   = "digraph { node [color=blue]; edge [color=red]; web; a -> b; }"
+    val before = parse(text)
+    val color  = AttributeId("color")
+    val noNodeColor =
+      before.modifyElements.using(e => e.copy(nodes = e.nodes.transform((_, n) => n.modifyAttrs.using(_ - color))))
+    val noArrowColor =
+      before.modifyElements.using(e => e.copy(arrows = e.arrows.transform((_, a) => a.modifyAttrs.using(_ - color))))
+    for after <- Vector(noNodeColor, noArrowColor) do
+      assertFallback(DotPatches.plan(text, before, after, DiagramText.parse), "inherited-value")
 
   test("a node: a new style with no fill leaves the unused fillcolor of the default in the text"):
     assertPatch(
@@ -205,6 +222,32 @@ class DotPatchesSpec extends FunSuite:
   test("an arrow: remove an attribute"):
     val text = "digraph { a -> b [color=blue, style=dashed]; }"
     assertPatch(remove(text, arrow(text, "a", "b"), "color"), "digraph { a -> b [style=dashed]; }")
+
+  // `dot -Tcanon` gives the same arrows for each result: the list of the arrow wins over the port of the arrow end.
+
+  test("an arrow with a port in the arrow end: a new port goes in the list"):
+    val text = "digraph { c:s -> d; /* keep */ }"
+    assertPatch(set(text, arrow(text, "c", "d"), "tailport", "n"), "digraph { c:s -> d [tailport=n]; /* keep */ }")
+    val head = "digraph { c -> d:s [color=red]; }"
+    assertPatch(set(head, arrow(head, "c", "d"), "headport", "n"), "digraph { c -> d:s [color=red, headport=n]; }")
+
+  test("an arrow with a port in the arrow end and in the list: a new port changes the list"):
+    val text = "digraph { c:s -> d [tailport=n]; }"
+    for port <- List("w", "s") do
+      assertPatch(set(text, arrow(text, "c", "d"), "tailport", port), s"digraph { c:s -> d [tailport=$port]; }")
+
+  test("an arrow with a port in the arrow end: the removal of the port writes an empty value"):
+    val removed = "digraph { c:s -> d [tailport=\"\"]; }"
+    for text <- List("digraph { c:s -> d; }", "digraph { c:s -> d [tailport=n]; }") do
+      assertPatch(remove(text, arrow(text, "c", "d"), "tailport"), removed)
+    assertEquals(parse(removed).arrows.values.map(_.drawnSourcePort).toList, List(None))
+
+  test("a chain with ports in the arrow ends: a new port of one arrow splits the statement"):
+    val text = "digraph { a:s -> b:n -> c; }"
+    assertPatch(
+      set(text, arrow(text, "b", "c"), "tailport", "e"),
+      "digraph { a:s -> b:n; b:n -> c [tailport=e]; }"
+    )
 
   // ------------------------------------------------------------- groups
 
@@ -304,7 +347,7 @@ class DotPatchesSpec extends FunSuite:
     assertFallback(set("flowchart LR\n  web --> api\n", web, "fillcolor", "red"), "not-dot")
 
   test("only attribute edits have a patch"):
-    assertFallback(run("digraph { web }", SourceCommand.ResetAttributes(Set(web))), "not-attribute-edit")
+    assertFallback(run("digraph { web }", SourceCommand.Group(Set(web), "x", html = false)), "not-attribute-edit")
 
   test("the A.5 example keeps its comments: one statement changes"):
     val text   = scala.io.Source.fromResource("patch/payments-before.dot").mkString

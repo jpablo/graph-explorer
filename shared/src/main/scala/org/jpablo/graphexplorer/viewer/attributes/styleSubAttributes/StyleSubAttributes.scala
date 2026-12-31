@@ -182,6 +182,12 @@ object StyleSubAttributes:
   def hasFillTokenWithoutPart(attrs: Attributes): Boolean =
     attrs.get(Style.attrId).exists(style => tokensWithoutPart(style.toString).exists(fillTokensWithoutPart))
 
+  /** True when the style of `attrs`, in the form that [[expandStyle]] gives, fills a node: the fill part, or a token of
+    * [[fillTokensWithoutPart]].
+    */
+  def fillsNode(attrs: Attributes): Boolean =
+    fromExpandedScope(attrs).fill.is(true) || hasFillTokenWithoutPart(attrs)
+
   /** Extracts a `StyleSubAttributes` instance from the given `Attributes` by mapping relevant sub-attributes of the "style" attribute to
     * their corresponding properties.
     *

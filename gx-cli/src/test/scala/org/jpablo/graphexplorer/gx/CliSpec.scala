@@ -393,10 +393,10 @@ class CliSpec extends FunSuite:
     // The reader gives each unlabeled arrow `label=""` when a different arrow
     // has a label. Before the fix, each write printed that value, so a change
     // to one node also changed the text of each arrow with no label.
-    // `set` writes a text patch now (`SetPatchCliSpec`). `reset` still prints the whole file.
+    // `set` and `reset` write a text patch (`SetPatchCliSpec`). `group` prints the whole file.
     val f = arch(dir)
     val r = Run(dir)
-    assertEquals(r("reset", "arch.dot", "api"), ExitCode.Ok, r.stderr)
+    assertEquals(r("group", "arch.dot", "api", "--label", "Front"), ExitCode.Ok, r.stderr)
     val text = Files.readString(f)
     assert(text.contains("label=\"reads\""), s"precondition: the labeled arrow keeps its label:\n$text")
     assert(!text.contains("label=\"\""), s"the write added an empty label:\n$text")
@@ -405,10 +405,10 @@ class CliSpec extends FunSuite:
   tmp.test("a write keeps how the file ends: with a final newline, or with none") { dir =>
     // The same rule as for the line endings (V-04): a change to an attribute
     // must not change the last byte of the file.
-    // `set` writes a text patch, and `reset` prints the whole file: both keep the end.
+    // `set` writes a text patch, and `group` prints the whole file: both keep the end.
     assert(Arch.endsWith("\n"), "precondition: the fixture ends with a newline")
     for
-      (command, args) <- Seq("set" -> Seq("api", "color=red"), "reset" -> Seq("api"))
+      (command, args) <- Seq("set" -> Seq("api", "color=red"), "group" -> Seq("api"))
       (name, text)    <- Seq(s"with-$command.dot" -> Arch, s"without-$command.dot" -> Arch.stripSuffix("\n"))
     do
       val f      = write(dir, name, text)
@@ -950,11 +950,11 @@ class CliSpec extends FunSuite:
   // --------------------------------------------------- content and safety
 
   tmp.test("a change to a file with comments is refused, and the message names what it removes") { dir =>
-    // `reset` prints the whole file. `set` writes a text patch, which keeps the comments (`SetPatchCliSpec`).
+    // `group` prints the whole file. `set` writes a text patch, which keeps the comments (`SetPatchCliSpec`).
     val text = "// generated\ndigraph G { a [color=blue]; a -> b }\n"
     val f    = write(dir, "c.dot", text)
     val r    = Run(dir)
-    assertEquals(r("reset", "c.dot", "a"), ExitCode.InvalidPathOrPolicy)
+    assertEquals(r("group", "c.dot", "a"), ExitCode.InvalidPathOrPolicy)
     assert(r.stderr.contains("the comments"), r.stderr)
     assert(r.stderr.contains("--reformat"), r.stderr)
     assertEquals(Files.readString(f), text, "a refused change wrote the file")
@@ -963,15 +963,15 @@ class CliSpec extends FunSuite:
   tmp.test("--reformat accepts the rewrite") { dir =>
     val f = write(dir, "c.dot", "// generated\ndigraph G { a [color=blue]; a -> b }\n")
     val r = Run(dir)
-    assertEquals(r("reset", "c.dot", "a", "--reformat"), ExitCode.Ok, r.stderr)
+    assertEquals(r("group", "c.dot", "a", "--reformat"), ExitCode.Ok, r.stderr)
     assert(!Files.readString(f).contains("generated"), Files.readString(f))
-    assert(!Files.readString(f).contains("blue"), Files.readString(f))
+    assert(Files.readString(f).contains("subgraph"), Files.readString(f))
   }
 
   tmp.test("the refusal names the strict keyword too") { dir =>
     write(dir, "s.dot", "strict digraph G { a -> b }\n")
     val r = Run(dir)
-    assertEquals(r("reset", "s.dot", "a"), ExitCode.InvalidPathOrPolicy)
+    assertEquals(r("group", "s.dot", "a"), ExitCode.InvalidPathOrPolicy)
     assert(r.stderr.contains("`strict`"), r.stderr)
   }
 
@@ -986,10 +986,10 @@ class CliSpec extends FunSuite:
   }
 
   tmp.test("a group keeps its source name after a write, so the next command finds it") { dir =>
-    // `reset` prints the whole file (`set` writes a text patch).
-    write(dir, "b.dot", "digraph G {\n  subgraph clusterB { a [color=blue]; b }\n  a -> b\n}\n")
+    // `ungroup` prints the whole file (`set` writes a text patch).
+    write(dir, "b.dot", "digraph G {\n  subgraph clusterB { a; b }\n  subgraph cluster_gone { z }\n  a -> b\n}\n")
     val r = Run(dir)
-    assertEquals(r("reset", "b.dot", "a"), ExitCode.Ok, r.stderr)
+    assertEquals(r("ungroup", "b.dot", "cluster_gone"), ExitCode.Ok, r.stderr)
     val g = Run(dir)
     g("groups", "b.dot")
     assertEquals(firstColumn(g), Vector("clusterB"))
@@ -1002,10 +1002,10 @@ class CliSpec extends FunSuite:
   tmp.test("two subgraphs whose names give one id keep their members after a write") { dir =>
     // `clusterB` and `cluster_B` both had the id `B`. A write kept one
     // subgraph, and `a` or `b` left its group, with no message.
-    // `reset` prints the whole file (`set` writes a text patch).
-    val f = write(dir, "two.dot", "digraph G {\n  subgraph clusterB { a }\n  subgraph cluster_B { b }\n  c [color=blue]\n}\n")
+    // `ungroup` prints the whole file (`set` writes a text patch).
+    val f = write(dir, "two.dot", "digraph G {\n  subgraph clusterB { a }\n  subgraph cluster_B { b }\n  subgraph cluster_gone { c }\n}\n")
     val r = Run(dir)
-    assertEquals(r("reset", "two.dot", "c"), ExitCode.Ok, r.stderr)
+    assertEquals(r("ungroup", "two.dot", "cluster_gone"), ExitCode.Ok, r.stderr)
     val text = Files.readString(f)
     assert("""(?s)subgraph "clusterB" \{[^}]*"a"[^}]*\}""".r.findFirstIn(text).isDefined, s"a left clusterB:\n$text")
     assert("""(?s)subgraph "cluster_B" \{[^}]*"b"[^}]*\}""".r.findFirstIn(text).isDefined, s"b left cluster_B:\n$text")
@@ -1017,13 +1017,13 @@ class CliSpec extends FunSuite:
   tmp.test("an arrow to a subgraph goes to the nodes of its inner subgraphs, and a write keeps them") { dir =>
     // gx made only `x -> b`. Thus `gx arrows` did not show `x -> a`, and a
     // change to a different element removed it from the file, with no message.
-    // `reset` prints the whole file (`set` writes a text patch).
-    val f = write(dir, "in.dot", "digraph G {\n  x [color=blue]\n  x -> subgraph s { subgraph t { a } b }\n}\n")
+    // `ungroup` prints the whole file (`set` writes a text patch).
+    val f = write(dir, "in.dot", "digraph G {\n  subgraph cluster_gone { z }\n  x -> subgraph s { subgraph t { a } b }\n}\n")
     val r = Run(dir)
     assertEquals(r("arrows", "in.dot"), ExitCode.Ok, r.stderr)
     assertEquals(firstColumn(r), Vector("x..a", "x..b"))
     val s = Run(dir)
-    assertEquals(s("reset", "in.dot", "x"), ExitCode.Ok, s.stderr)
+    assertEquals(s("ungroup", "in.dot", "cluster_gone"), ExitCode.Ok, s.stderr)
     val text = Files.readString(f)
     for target <- Vector("a", "b") do
       assert(text.contains(s""""x" -> "$target""""), s"the write lost x -> $target:\n$text")
@@ -1032,10 +1032,10 @@ class CliSpec extends FunSuite:
   tmp.test("a write keeps an id attribute, and gx set can write one") { dir =>
     // The DOT writer left out each `id`. Thus a change to one node removed the
     // `id` of the others, and gx refused `set … id=…`.
-    // `reset` prints the whole file. `set` writes a text patch.
-    val f = write(dir, "i.dot", "digraph G {\n  a [id=\"keep\"]\n  a -> b\n  b [color=blue]\n}\n")
+    // `ungroup` prints the whole file. `set` writes a text patch.
+    val f = write(dir, "i.dot", "digraph G {\n  a [id=\"keep\"]\n  a -> b\n  subgraph cluster_gone { z }\n}\n")
     val r = Run(dir)
-    assertEquals(r("reset", "i.dot", "b"), ExitCode.Ok, r.stderr)
+    assertEquals(r("ungroup", "i.dot", "cluster_gone"), ExitCode.Ok, r.stderr)
     assert(Files.readString(f).contains("id=\"keep\""), s"the write dropped the id of a:\n${Files.readString(f)}")
     val s = Run(dir)
     assertEquals(s("set", "i.dot", "b", "id=new"), ExitCode.Ok, s.stderr)

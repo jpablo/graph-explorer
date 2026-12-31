@@ -63,12 +63,31 @@ class SetPatchCliSpec extends FunSuite:
     assertEquals(Files.readString(f), Payments.replace("""    api [label="API\ngateway"];""", "    api;"))
   }
 
-  tmp.test("a remove that shows a node default has no patch: the node would get the default value") { dir =>
+  tmp.test("a remove gives the value of a node statement again, with a patch (ADR 0007)") { dir =>
     val f = write(dir, "payments.dot", Payments)
     val r = TestRun(dir)
-    assertEquals(r("set", "payments.dot", "node:db", "shape="), ExitCode.InvalidPathOrPolicy)
-    assert(r.stderr.contains("gets shape from a node default"), r.stderr)
+    assertEquals(r("set", "payments.dot", "node:db", "shape="), ExitCode.Ok, r.stderr)
+    assertEquals(Files.readString(f), Payments.replace("    db  [shape=cylinder];", "    db;"))
+    val a = TestRun(dir)
+    assertEquals(a("attrs", "payments.dot", "node:db", "--json"), ExitCode.Ok, a.stderr)
+    assert(a.stdout.contains("box"), a.stdout)
+  }
+
+  tmp.test("a remove of a value that the node only has from a node statement writes nothing") { dir =>
+    val f = write(dir, "payments.dot", Payments)
+    val r = TestRun(dir)
+    assertEquals(r("set", "payments.dot", "node:web", "fontname=", "style=", "fillcolor="), ExitCode.Ok, r.stderr)
     assertEquals(Files.readString(f), Payments)
+  }
+
+  tmp.test("reset removes the own values with a patch: the comments and the node statements stay") { dir =>
+    val f = write(dir, "payments.dot", Payments)
+    val r = TestRun(dir)
+    assertEquals(r("reset", "payments.dot", "node:db", "node:api", "node:web", "mobile..api"), ExitCode.Ok, r.stderr)
+    assertEquals(
+      Files.readString(f),
+      Payments.replace("    db  [shape=cylinder];", "    db;").replace("  mobile -> api [style=dashed];", "  mobile -> api;")
+    )
   }
 
   tmp.test("set on two elements patches the two statements") { dir =>
@@ -107,14 +126,14 @@ class SetPatchCliSpec extends FunSuite:
   }
 
   tmp.test("with no patch, set prints the whole file again: a file with comments needs --reformat, as before") { dir =>
-    // The node gets its fill color from a node default. A remove of it has no patch.
-    val text = "// generated\ndigraph G {\n  node [fillcolor=yellow, style=filled];\n  a;\n}\n"
+    // The node list gives the color to `b` too. A remove of it from `a` has no patch.
+    val text = "// generated\ndigraph G {\n  a, b [color=red];\n}\n"
     val f    = write(dir, "c.dot", text)
     val r    = TestRun(dir)
-    assertEquals(r("set", "c.dot", "node:a", "fillcolor="), ExitCode.InvalidPathOrPolicy)
+    assertEquals(r("set", "c.dot", "node:a", "color="), ExitCode.InvalidPathOrPolicy)
     assert(r.stderr.contains("the comments"), r.stderr)
     assert(r.stderr.contains("--reformat"), r.stderr)
-    assert(r.stderr.contains("node default"), s"the message gives the reason for no patch: ${r.stderr}")
+    assert(r.stderr.contains("a node list sets color"), s"the message gives the reason for no patch: ${r.stderr}")
     assertEquals(Files.readString(f), text, "a refused change wrote the file")
   }
 

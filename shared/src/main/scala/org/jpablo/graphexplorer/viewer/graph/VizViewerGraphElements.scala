@@ -2,7 +2,8 @@ package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes.removeIncorrectCombos
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{EdgeStyle, NodeStyle, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{EdgeStyle, Label, NodeStyle, Style}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements.nodeMapRW
 import org.jpablo.graphexplorer.viewer.graph.VizViewerGraphElements.{expandKeepingFillColor, expandNodeStyleAttributes}
 import org.jpablo.graphexplorer.viewer.models.*
@@ -31,7 +32,9 @@ case class VizViewerGraphElements(
     graphAttributes: Attributes = Attributes.empty,
     rankMembers:     Map[GroupId, Set[NodeId]] = Map.empty,
     // the places of the graph attribute statements (see ViewerGraphElements)
-    attributePlaces: AttributePlaces = AttributePlaces.empty
+    attributePlaces: AttributePlaces = AttributePlaces.empty,
+    // the `node [...]` and `edge [...]` statements (see ViewerGraphElements)
+    sourceDefaults: SourceDefaults = SourceDefaults.empty
 ) derives ReadWriter:
 
 
@@ -63,7 +66,8 @@ case class VizViewerGraphElements(
       groups = groups,
       graphAttributes = graphAttributes,
       rankMembers = rankMembers,
-      attributePlaces = attributePlaces
+      attributePlaces = attributePlaces,
+      sourceDefaults = sourceDefaults
     )
 
   /** Expands the "style" attribute into its sub-attributes (fill, bold, invisible, border, corner)
@@ -135,6 +139,15 @@ object VizViewerGraphElements:
     // 2. Keep in the "style" attribute only the tokens with no part, for example `tapered`. With no such token,
     //    remove the "style" attribute. The printer writes these tokens after the tokens of the parts.
     styleOf(cleaned).fold(cleaned)(StyleSubAttributes.expandStyle(cleaned, _))
+
+  /** The values of the default statements `values` in the form of the values of a loaded element (see
+    * [[ViewerGraphElements.baseOf]]).
+    */
+  private[graph] def loadedDefaults(values: Attributes): Attributes =
+    val written = values.filter: (key, value) =>
+      if key.value == Label.attrId.value then value.toString != "\\N" || HtmlLabels.isHtml(value)
+      else value.toString.nonEmpty
+    expandKeepingFillColor(written)
 
   /** The style text of `attrs`: NodeStyle or Style (EdgeStyle uses Style.attrId). */
   private def styleOf(attrs: Attributes): Option[String] =

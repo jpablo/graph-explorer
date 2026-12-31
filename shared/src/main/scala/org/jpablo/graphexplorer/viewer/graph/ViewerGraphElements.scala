@@ -48,7 +48,11 @@ case class ViewerGraphElements(
     /** Node references in same-rank subgraphs, independent of the nodes' structural parents. */
     rankMembers: Map[GroupId, Set[NodeId]] = Map.empty,
     /** The places of the graph attribute statements among the subgraphs (see [[AttributePlaces]]). */
-    attributePlaces: AttributePlaces = AttributePlaces.empty
+    attributePlaces: AttributePlaces = AttributePlaces.empty,
+    /** The `node [...]` and `edge [...]` statements of the DOT text (see [[SourceDefaults]]). A graph from a Mermaid text
+      * has none.
+      */
+    sourceDefaults: SourceDefaults = SourceDefaults.empty
 //    defaultGroupAttributes: Attributes = Attributes.empty
 ) derives ReadWriter
 
@@ -130,6 +134,32 @@ object ViewerGraphElements:
         defaultNodeAttributes  = combineDefaultAttributes(elements.defaultNodeAttributes, nodeDefaultsSubAttrs),
         defaultArrowAttributes = combineDefaultAttributes(elements.defaultArrowAttributes, arrowDefaultsSubAttrs)
       )
+
+    /** The base of the element `id`: the values that the default statements of the DOT text give to it, in the form of the
+      * values of an element (ADR 0007). The `style` is in its parts, as after a load. An element with no values of its own
+      * has these values.
+      *
+      * The base has no empty value, because an empty value stops a default. A `label` is the exception: an empty label of
+      * a node is a label. The value `\N` of a `label` is the default of Graphviz, thus the base does not have it.
+      *
+      * Two values are different from the values of a loaded element:
+      *   - The `fillcolor` stays, also when the base has no fill. An own `style=filled` uses it.
+      *   - The ports are the attributes `tailport` and `headport`. A loaded arrow has them in its fields.
+      */
+    def baseOf(id: ElementId): Attributes =
+      VizViewerGraphElements.loadedDefaults(elements.sourceDefaults.valuesFor(id))
+
+    /** The base of the element `id` in the form of [[combineStyleAttributes]]: the `style` is one text again. A text patch
+      * compares it with the values that it writes.
+      */
+    def writtenBaseOf(id: ElementId): Attributes =
+      combineAttributes(baseOf(id), fromExpandedAttributes(Attributes.empty))
+
+    /** The elements with no default statements of the source: each element keeps its values, and its base is empty. Use it
+      * for a graph whose text has no such statement, for example after a print of the whole text.
+      */
+    def withoutSourceDefaults: ViewerGraphElements =
+      elements.copy(sourceDefaults = SourceDefaults.empty)
 
     /** The style of a group with the attributes `group`: its own style, or else the style of the look of its `kind`
       * (ADR 0006). None when the two have no style.

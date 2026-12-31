@@ -76,9 +76,23 @@ Internal attribute names used in code:
   - A node with a `kind` and a group keep the `fillcolor`, because the look or the parent can fill them.
   - A `fillcolor` that the same write changes fills the element.
 - A change of a sub‑attribute in the same write wins over the removal. The element then loses only the tokens with no sub‑attribute.
-- The load gives each value of a `node [...]` or an `edge [...]` statement to the elements, and the model of a DOT text has no default. Thus the removal gives a node or an arrow with no style, also when the text has a default `style`. The removal of each other attribute, for example `color`, has the same result. `DotPatches` gives no patch then (`InheritedValue`), and the caller prints the whole text again.
+- Under a `node [...]` or an `edge [...]` statement with a `style`, the removal gives the element the style of the statement again (see "The default statements of a DOT text").
 - A Mermaid node or subgraph loses only its CSS declarations (`style a fill:#f9f`). The sub‑attributes stay, because the corner of the node `a(x)` is its shape. The code finds a Mermaid element by its CSS, or else by two signs: the graph has the id `mermaid`, and the element has no `_gvid`. Each element of a DOT text has a `_gvid`.
 - Known limit: with no notation, the load does not keep a `style=""` of a group in a group with a style. It gives the style to the parent after the group, which has the same drawing. Thus the group has no style that the removal can remove, and `style=""` stays in the text.
+
+**The default statements of a DOT text**
+- The load gives each value of a `node [...]` or an `edge [...]` statement to the elements. The model also keeps the statements, and which statements reach each element (`SourceDefaults`, [ADR 0007](adr/0007-the-model-knows-the-default-statements.md)). The base of an element is the values that these statements give to it (`ViewerGraphElements.baseOf`).
+- A removal gives the element its base value again. With `node [color=red]; a [color=blue]`, the reset of the color gives red, and the text becomes `a;`. The statement and the comments stay, because the edit is a small patch.
+- An element has an own value only where the value is different from its base. Thus a write of `color=red` to `a` also gives the text `a;`.
+- `gx reset`, and "Reset all attributes" in the app, remove the own values and keep the label. The element then has its base values.
+- **The parts of a style.** An own `style` replaces the whole style of the statement in Graphviz. The reset of one part gives that part of the statement, and the other parts stay as the drawing has them. Under `node [style=dashed]`, the reset of the border of `a [style="filled,dotted"]` gives `style="filled,dashed"`.
+- When the reset removes the last own part, the element gets `style="solid"`. With no `style`, it gets the whole style of the statement, which it did not have before. The removal of the raw `style` is different: it gives the whole style of the statement.
+- **The fill of a node.** The reset of the Fill row gives the color and the fill of the statement, because `fillcolor=none` removes the two. A node with no fill does not have the `fillcolor` of its statement. When a write fills the node, it gets that color.
+- The load drops a `fillcolor` that the style of the node does not use. When an edit fills such a node, the patch removes the old `fillcolor` from the text. Else the old color comes back with the next load.
+- **The ports.** The reset of a port gives the port of the `edge [...]` statement. An arrow end at a cell keeps its cell and gets the compass point.
+- The row of a notation shows no look of the `kind` for a key that has a base value, because the base value wins over the look.
+- A node list (`a, b [color=blue]`) sets one value for more than one node. The reset of `a` then adds the base value: `a [color=red]`. With no base value, the edit has no patch.
+- **Limit:** a structure edit, for example a new group, prints the whole text. The text then has no default statement, and each element has its values. The values stay correct. After this print, a reset gives no value, because no statement gives one. Step 4 of ADR 0007 corrects this.
 
 **The CSS of a Mermaid text in the rows of a panel**
 - The model keeps the CSS of a Mermaid text as it is. The line `style a fill:#f9f` is the raw `style` of the node or of the subgraph. The line `linkStyle 0 stroke:#f00` is the attribute `mermaid_edgeStyle` of the arrow. The body of a `classDef`, and `linkStyle default`, are attributes of the graph.

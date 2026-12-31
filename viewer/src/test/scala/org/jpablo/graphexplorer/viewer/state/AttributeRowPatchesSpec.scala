@@ -41,6 +41,16 @@ class AttributeRowPatchesSpec extends FunSuite with TestHelpers:
       |}
       |""".stripMargin
 
+  /** A text with a `node [...]` statement (ADR 0007). */
+  private val withDefaults =
+    """// Payments, written by hand.
+      |digraph G {
+      |  node [color=blue];
+      |  t [color=red]; // the front end
+      |  u;
+      |}
+      |""".stripMargin
+
   /** The line of the table node `t`. */
   private val tableLine =
     """    t [shape=plain, label=<<table border="0" cellborder="0"><tr><td port="p1">A</td><td>B</td></tr></table>>]"""
@@ -158,33 +168,56 @@ class AttributeRowPatchesSpec extends FunSuite with TestHelpers:
 
   // ------------------------------------------------------------ no patch: the print, with the rule of lossy edits
 
-  test("a remove of a value from a node default has no patch: the print is refused for the comments, and Apply and reformat applies it"):
-    // `t` gets `fontname` from `node [fontname="Helvetica"]`. A text remove would not change the value of `t`, so the
-    // planner gives no patch (`inherited-value`). The print of the whole text removes the comments, so the viewer
-    // refuses the edit and offers "Apply and reformat" (PR #92).
-    withSource("patch-fallback", handWritten): (state, messages) =>
+  /** The value of `attribute` of the node `id`. */
+  private def valueOf(state: ViewerState, id: String, attribute: String): Option[String] =
+    state.fullGraphNow().nodes(NodeId(id)).attributes.get(AttributeId(attribute)).map(_.toString)
+
+  test("a remove of a value that a node list gives has no patch: the print is refused for the comments, and Apply and reformat applies it"):
+    // `t, u [color=red]` also gives the color to `u`, so the planner gives no patch (`shared-statement`). The print of the
+    // whole text removes the comments, so the viewer refuses the edit and offers "Apply and reformat" (PR #92).
+    val nodeList = "// Payments, written by hand.\ndigraph G {\n  t, u [color=red];\n}\n"
+    withSource("patch-fallback", nodeList): (state, messages) =>
       afterMicrotasks:
-        assert(
-          state.fullGraphNow().nodes(NodeId("t")).attributes.values.keys.exists(_.value == "fontname"),
-          "precondition: t gets the fontname of the node default"
-        )
+        assertEquals(valueOf(state, "t", "color"), Some("red"), "precondition: t gets the color of the node list")
         state.history.markGesture()
-        remove(rowsOf(state, NodeId("t")), "fontname")
+        remove(rowsOf(state, NodeId("t")), "color")
       .flatMap: _ =>
         afterMicrotasks:
-          assertEquals(state.sourceText.now(), handWritten, "the edit with no patch changed the text before the offer")
+          assertEquals(state.sourceText.now(), nodeList, "the edit with no patch changed the text before the offer")
           val offer = state.reformatOffer.now()
           assert(offer.exists(_.message.contains("the comments")), s"the offer does not name the comments: $offer")
           offer.foreach(_.accept())
           val text = state.sourceText.now()
           assert(!text.contains("// Payments"), s"Apply and reformat did not print the whole text:\n$text")
-          assert(
-            !state.fullGraphNow().nodes(NodeId("t")).attributes.values.keys.exists(_.value == "fontname"),
-            "Apply and reformat did not apply the remove"
-          )
+          assertEquals(valueOf(state, "t", "color"), None, "Apply and reformat did not apply the remove")
           assertEquals(messages(), Nil)
           state.history.undo()
-          assertEquals(state.sourceText.now(), handWritten, "one undo did not give back the text with the comments")
+          assertEquals(state.sourceText.now(), nodeList, "one undo did not give back the text with the comments")
+
+  // ------------------------------------------------------------ the node statements (ADR 0007)
+
+  test("a reset gives the value of the node statement, and the statement and the comments stay"):
+    withSource("patch-default", withDefaults): (state, messages) =>
+      afterMicrotasks:
+        remove(rowsOf(state, NodeId("t")), "color")
+        assertEquals(state.sourceText.now(), withDefaults.replace("t [color=red];", "t;"))
+        assertEquals(valueOf(state, "t", "color"), Some("blue"))
+        remove(rowsOf(state, NodeId("u")), "color")
+        assertEquals(state.sourceText.now(), withDefaults.replace("t [color=red];", "t;"))
+        assertEquals(state.reformatOffer.now(), None)
+        assertEquals(messages(), Nil)
+
+  test("the print of the whole text has no node statement, thus a later reset gives no value of the old statement"):
+    val noComments = withDefaults.linesIterator.map(_.takeWhile(_ != '/')).filter(_.nonEmpty).mkString("\n")
+    withSource("print-default", noComments): (state, messages) =>
+      afterMicrotasks:
+        state.createGroupWithLabel(ElementIds(Set(NodeId("u"))), AttrValue("Front"))
+        assert(!state.sourceText.now().contains("node ["), s"precondition: the print has no node statement:\n${state.sourceText.now()}")
+        assertEquals(valueOf(state, "u", "color"), Some("blue"), "the print keeps the values")
+        remove(rowsOf(state, NodeId("u")), "color")
+        assertEquals(valueOf(state, "u", "color"), None)
+        assert(!state.sourceText.now().contains("blue"), state.sourceText.now())
+        assertEquals(messages(), Nil)
 
   // ------------------------------------------------------------ the patch for the source editor
 

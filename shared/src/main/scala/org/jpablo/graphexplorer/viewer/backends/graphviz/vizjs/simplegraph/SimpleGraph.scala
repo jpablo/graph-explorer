@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph
 
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.SimpleGraphObject.Node
+import org.jpablo.graphexplorer.viewer.graph.DefaultTarget
 import upickle.default.*
 
 /** Captures JSON keys that are not part of a case class's schema, so custom
@@ -83,6 +84,10 @@ case class SimpleGraphNode(
     nojustify:   Option[String] = None, // 'true' | 'false'
     /** The keys with an HTML-like value (see [[LabelForms]]). None: the JSON does not give the forms. */
     _html: Option[Set[String]] = None,
+    /** The default statements that reach the node: their positions in `_defaults` of the root. None: no statement reaches
+      * it, or the JSON does not give the statements.
+      */
+    _reach: Option[Vector[Int]] = None,
     // Any attribute not named above (custom mermaid_* metadata, ...)
     extraAttrs: Map[String, String] = Map.empty
 ):
@@ -205,6 +210,8 @@ case class SimpleGraphEdge(
     head_lp:        Option[String] = None,
     /** The keys with an HTML-like value (see [[LabelForms]]). None: the JSON does not give the forms. */
     _html: Option[Set[String]] = None,
+    /** The default statements that reach the edge, as for a node. */
+    _reach: Option[Vector[Int]] = None,
     // Any attribute not named above (custom mermaid_* metadata, ...)
     extraAttrs: Map[String, String] = Map.empty
 )
@@ -246,13 +253,28 @@ object SimpleGraphObject:
     case Cluster(_) => true
     case Node(_)    => false
 
+/** One `node [...]` or `edge [...]` statement of the text, in the array `_defaults` of the structure JSON
+  * (`Output.dotJsonStructure`).
+  *
+  * @param scope  the `_gvid` of the subgraph whose body has the statement. None: the root graph.
+  * @param values the values of the statement, also the empty ones.
+  * @param _html  the keys with an HTML-like value.
+  */
+case class SimpleGraphDefault(
+    target: DefaultTarget,
+    values: Map[String, String],
+    scope:  Option[Int] = None,
+    _html:  Set[String] = Set.empty
+) derives ReadWriter
+
 /** The root object of the graph data structure, encompassing all elements of the graph.
   *
   * This is the structure created by Viz.js when using the "json0" output format.
   *
   * viz.renderFormats(dotText, js.Array("json0"))
   *
-  * Note that this representation doesn't allow default attributes (node[...] and edge[...]) to be set directly in the graph.
+  * In this representation, each element has the values of the default statements (`node [...]` and `edge [...]`). Only the
+  * structure JSON of our engine also has the statements (see `_defaults`).
   */
 case class SimpleGraph(
     name:     String,
@@ -310,6 +332,8 @@ case class SimpleGraph(
     URL:                Option[String] = None,
     /** The keys with an HTML-like value (see [[LabelForms]]). None: the JSON does not give the forms. */
     _html: Option[Set[String]] = None,
+    /** The default statements of the text, in text order. None: the JSON does not give them (`dot_json` and `json0`). */
+    _defaults: Option[Vector[SimpleGraphDefault]] = None,
     // Any attribute not named above (custom mermaid_* metadata, ...)
     extraAttrs: Map[String, String] = Map.empty
 ):

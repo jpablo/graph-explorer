@@ -113,6 +113,9 @@ case class ViewerGraph(
 
   /** The graph with no hidden element, and with one node for each collapsed group and for each closed stack.
     *
+    * Each element has all its values, thus the drawn text has no default statement of the source (ADR 0007). The theme
+    * gives the only `node` and `edge` statements of that text.
+    *
     * @param openStacks
     *   the bases of the stacks that a person opened ([[NodeStack.base]]). Each other stack is closed.
     */
@@ -129,7 +132,11 @@ case class ViewerGraph(
         // empty box rather than resurrecting them
         .collapseGroups(collapsedGroups)
     // after the collapse: a member that a box already holds is not in a stack
-    shown.withStacks(shown.closedStacks(openStacks)).withDefaultTheme
+    shown.withStacks(shown.closedStacks(openStacks)).withDefaultTheme.withoutSourceDefaults
+
+  /** See [[ViewerGraphElements.withoutSourceDefaults]]. */
+  def withoutSourceDefaults: ViewerGraph =
+    modifyElements.using(_.withoutSourceDefaults)
 
   /** Creates a diagram containing the given symbols and the arrows between them.
     *
