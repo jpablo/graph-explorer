@@ -1,6 +1,6 @@
 # The model knows the default statements of a DOT text
 
-Status: accepted (2026-12-31), with the seven decisions at the end. The facts come from `viewer` at `75f850983`. The code does not have this design yet.
+Status: accepted (2026-12-31), with the seven decisions at the end. The facts come from `viewer` at `75f850983`. The code has the steps 1 and 2. The steps 3 and 4 are not built.
 
 ## The problem
 

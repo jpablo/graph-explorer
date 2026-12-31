@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.notation
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, FillStyle, Label, Style}
-import org.jpablo.graphexplorer.viewer.graph.{NodeStack, ViewerGraph, ViewerGraphElements, VizViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, NodeStack, ViewerGraph, ViewerGraphElements, VizViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.HiddenElements
 
@@ -444,7 +444,8 @@ object Notation:
     of(graph).fold(LookValues.none): n =>
       val derived      = n.graphRules.derived(graph)
       val nodeDefaults = StyleSubAttributes.fromExpandedAttributes(graph.elements.defaultNodeAttributes)
-      val looks        = ids.ids.toSeq.map(id => drawnLookOf(n, id, graph.getAttributesById(id), derived, nodeDefaults))
+      val looks = ids.ids.toSeq.map: id =>
+        drawnLookOf(n, id, graph.getAttributesById(id), graph.ownRowValues(id), graph.elements.baseOf(id), derived, nodeDefaults)
       LookValues(n.title, combine(looks))
 
   /** The graph attributes that the notation of `graph` gives, for the Diagram panel. */
@@ -456,16 +457,22 @@ object Notation:
     *
     * The look gives an attribute here only when the drawing has the same value while the source has no value for it.
     * Thus a style in the source removes the style parts of the look, and a node with no fill gets no fill color:
-    *   - With no source value, the result is the drawn value.
-    *   - With a source value, the result is the value that the canvas draws after a reset of the row.
+    *   - With no source value, the result is the drawn value. `rows` are the source values that the rows show
+    *     ([[AttributesOps.ownRowValues]]). They have no `fillcolor` that the drawing does not use.
+    *   - With a source value, the result is the value that the canvas draws after a reset of the row. A reset gives the
+    *     value of `base`, the values of the default statements of the DOT text (ADR 0007). Such a value is a source value,
+    *     thus it wins over the look.
     *
     * The result also has `style`, the style text of the whole look, for the Style row of an arrow. A reset of that row
-    * removes each part of the style from the source, thus the arrow gets the whole style of the look again.
+    * removes each part of the style from the source, thus the arrow gets the whole style of the look again. When `base`
+    * has a style, the arrow gets that style, and the result has no `style`.
     */
   private def drawnLookOf(
       notation:     Notation,
       id:           ElementId,
       source:       Attributes,
+      rows:         Attributes,
+      base:         Attributes,
       derived:      Map[ElementId, Attributes],
       nodeDefaults: StyleSubAttributes
   ): Attributes =
@@ -473,9 +480,12 @@ object Notation:
     val drawn = notation.drawnOf(id, source, derived, nodeDefaults)
     // Most elements have no source value for an attribute of the look. Then `drawn` is the answer for each attribute.
     def drawnWithout(key: AttributeId): Attributes =
-      if source.contains(key) then notation.drawnOf(id, source - key, derived, nodeDefaults) else drawn
+      if rows.contains(key) then
+        notation.drawnOf(id, AttributesOps.afterReset(id, source, base, key), derived, nodeDefaults)
+      else drawn
     val values = look.filter((key, value) => drawnWithout(key).contains(key, value))
-    StyleSubAttributes.fromExpandedAttributes(look).toStyleStrings.fold(values)(s => values + (Style.attrId -> AttrValue(s)))
+    if hasStyle(base) then values
+    else StyleSubAttributes.fromExpandedAttributes(look).toStyleStrings.fold(values)(s => values + (Style.attrId -> AttrValue(s)))
 
   /** The value of each attribute of `looks`: `Single` when each look gives the attribute the same value, else
     * `Multiple`.

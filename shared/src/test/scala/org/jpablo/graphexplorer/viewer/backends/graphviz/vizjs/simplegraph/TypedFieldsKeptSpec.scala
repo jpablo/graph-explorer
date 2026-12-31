@@ -31,6 +31,7 @@ class TypedFieldsKeptSpec extends FunSuite:
     "directed"   -> "the graph type of the viewer graph",
     "objects"    -> "the nodes and the subgraphs",
     "edges"      -> "the arrows",
+    "_defaults"  -> "the default statements; the reader puts them in `sourceDefaults` (SourceDefaultsSpec)",
     "_html"      -> "the form of the labels; the reader puts it in the value of each label",
     "extraAttrs" -> "the reader copies the keys of the map, not the field"
   )
@@ -38,6 +39,7 @@ class TypedFieldsKeptSpec extends FunSuite:
   private val nodeExcluded: Map[String, String] = Map(
     "_gvid"      -> "a number; the reader copies it as `_gvid`",
     "name"       -> "the NodeId of the node",
+    "_reach"     -> "the statements that reach the node; the reader puts them in `sourceDefaults` (SourceDefaultsSpec)",
     "_html"      -> "the form of the labels; the reader puts it in the value of each label",
     "extraAttrs" -> "the reader copies the keys of the map, not the field"
   )
@@ -58,6 +60,7 @@ class TypedFieldsKeptSpec extends FunSuite:
   private val edgeExcluded: Map[String, String] = Map(
     "_gvid"      -> "a number; the reader copies it as `_gvid`",
     "tail"       -> "the source of the arrow",
+    "_reach"     -> "the statements that reach the edge; the reader puts them in `sourceDefaults` (SourceDefaultsSpec)",
     "head"       -> "the target of the arrow",
     "tailport"   -> "the sourcePort of the arrow",
     "headport"   -> "the targetPort of the arrow",

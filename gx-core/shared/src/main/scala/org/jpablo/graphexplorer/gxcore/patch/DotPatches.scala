@@ -3,12 +3,13 @@ package org.jpablo.graphexplorer.gxcore.patch
 import org.jpablo.graphexplorer.graphviz.dotlang.{Cst, CstParser, Span}
 import org.jpablo.graphexplorer.gxcore.command.{SourceCommand, SourceCommands}
 import org.jpablo.graphexplorer.gxcore.fs.LineEnding
+import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, Name, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, HeadPort, Name, Style, TailPort}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, viewerGraphElementsToText}
-import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, Attributes, GroupId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, Attributes, ElementId, GroupId, NodeId}
 
 import scala.collection.immutable.VectorMap
 import scala.collection.mutable
@@ -28,7 +29,10 @@ enum Fallback derives CanEqual:
   /** The value is in a statement of more than one element, and the edit names only some of them. */
   case SharedStatement(detail: String)
 
-  /** A remove of a value that a node or an arrow gets from a default. */
+  /** A remove of a value that a node or an arrow gets from a default. The model gives the value of the default to such an
+    * element (ADR 0007), thus an edit of `updateAttributes` or `resetAttributes` does not give this reason. It is a guard
+    * for a model with no default statements, and for an edit that removes the value in a different way.
+    */
   case InheritedValue(detail: String)
 
   /** The planner cannot find the element in the text. */
@@ -86,9 +90,13 @@ final case class Planned(patch: TextPatch, text: String) derives CanEqual
   *      writes the change there:
   *      - A node: the last own statement that sets the value. Else an own statement after the last statement that
   *        sets it. Else a new statement `web [color=red];` at the end of the root graph, because a node statement in
-  *        a subgraph puts the node in that subgraph. A remove of a value from a default has no patch, with one
-  *        exception: a new style that does not fill the node also removes its `fillcolor`. The default then stays,
-  *        because the reader drops a `fillcolor` that the style of the node does not use.
+  *        a subgraph puts the node in that subgraph.
+  *      - A value that a node or an arrow has from the `node [...]` and `edge [...]` statements (its base, ADR 0007):
+  *        the own statements lose the value. Thus a reset removes text. When a node list sets the value too, the node
+  *        gets the value as text, because the other nodes of the list keep it. A remove of a value of the base has no
+  *        patch, with one exception: a new style that does not fill the node also removes its `fillcolor`. The default
+  *        then stays, because the reader drops a `fillcolor` that the style of the node does not use. For the same
+  *        reason, a new style that fills the node removes an own `fillcolor` that the model does not have.
   *      - An arrow: its edge statement. A statement with more than two ends splits when the edit names only some of
   *        its arrows (`a -> b -> c` becomes `a -> b; b -> c`). A statement with a subgraph end has no patch then.
   *      - A group or the diagram: the last statement in its bodies that sets the value. The inner groups that get
@@ -139,7 +147,9 @@ object DotPatches:
     try body
     catch case NonFatal(e) => Left(Fallback.ModelError(Option(e.getMessage).getOrElse(e.toString)))
 
-  /** [[plan]] for the model edit of `commands`. Only `SetAttribute` and `RemoveAttribute` have a patch. */
+  /** [[plan]] for the model edit of `commands`. Only `SetAttribute`, `RemoveAttribute` and `ResetAttributes` have a
+    * patch here.
+    */
   def planCommands(
       text:     String,
       before:   ViewerGraph,
@@ -147,9 +157,10 @@ object DotPatches:
       parse:    String => Either[String, ViewerGraph]
   ): Either[Fallback, Planned] =
     val attributeEdits = commands.forall:
-      case SourceCommand.SetAttribute(_, _, _) | SourceCommand.RemoveAttribute(_, _) => true
-      case _                                                                       => false
-    if !attributeEdits then Left(Fallback.NotAttributeEdit("only set-attribute and remove-attribute have a patch"))
+      case SourceCommand.SetAttribute(_, _, _) | SourceCommand.RemoveAttribute(_, _) | SourceCommand.ResetAttributes(_) => true
+      case _ => false
+    if !attributeEdits then
+      Left(Fallback.NotAttributeEdit("only set-attribute, remove-attribute and reset-attributes have a patch"))
     else
       guarded:
         commands.foldLeft[Either[Fallback, ViewerGraph]](Right(before)): (graph, command) =>
@@ -312,6 +323,8 @@ object DotPatches:
               // When the new style fills the node, the text does not agree with the model, and `verify` gives no patch.
               val newStyle = changes.exists(other => other.target == c.target && other.key == Style.attrId.value)
               planNode(id, c.key, c.value, canKeepDefault = newStyle && c.key == FillColor.attrId.value)
+              val hasColorChange = changes.exists(other => other.target == c.target && other.key == FillColor.attrId.value)
+              if c.key == Style.attrId.value && !hasColorChange && c.value.exists(fillsNode) then removeUnusedFillColor(id)
             case Target.Arrow(id) => arrows += id -> c
             case Target.Group(id) => planScope(scopeOf(id), c.key, c.value)
             case Target.Root      => planScope(index.root, c.key, c.value)
@@ -320,6 +333,13 @@ object DotPatches:
       catch case r: Refused => Left(r.fallback)
 
     // ------------------------------------------------ what to change
+
+    /** True when the default values `defaults` give a value for `key`. An empty value stops an earlier default. */
+    private def givesValue(defaults: Map[String, String], key: String): Boolean = defaults.get(key).exists(_.nonEmpty)
+
+    /** The values that the default statements give to the element `id`, as the DOT writer has them. */
+    private def baseOf(id: ElementId): VectorMap[String, AttrValue] =
+      values(before.elements.writtenBaseOf(id), Set.empty)
 
     private def lastAttr(lists: Vector[Cst.AttrList], key: String): Option[Cst.Attr] =
       lists.iterator.flatMap(_.attrs).filter(_.key.id.value == key).toVector.lastOption
@@ -354,7 +374,10 @@ object DotPatches:
     private def planNode(id: NodeId, key: String, value: Option[AttrValue], canKeepDefault: Boolean): Unit =
       val name     = id.value
       val mentions = index.mentions.getOrElse(name, Vector.empty)
+      val inList   = mentions.exists(m => m.shared && lastAttr(m.stmt.lists, key).isDefined)
+      def removeOwn(): Unit = mentions.foreach(m => allAttrs(m.stmt.lists, key).foreach(remove(m.stmt, _)))
       value match
+        case Some(v) if !inList && baseOf(id).get(key).contains(v) => removeOwn()
         case Some(v) =>
           val setters = mentions.filter(m => lastAttr(m.stmt.lists, key).isDefined)
           setters.lastOption match
@@ -369,11 +392,24 @@ object DotPatches:
                   val ref = index.firstRef.getOrElse(name, refuse(Fallback.Unmapped(s"the text names no node $name")))
                   newStmt(cst.body, s"${ref.id.span.text(text)} [${formatKey(key)}=${formatValue(key, v, None)}]")
         case None =>
-          if mentions.exists(m => m.shared && lastAttr(m.stmt.lists, key).isDefined) then
+          if inList then
             refuse(Fallback.SharedStatement(s"a node list sets $key of the node $name"))
-          if !canKeepDefault && index.nodeDefaults.get(name).exists(_.contains(key)) then
+          if !canKeepDefault && index.nodeDefaults.get(name).exists(givesValue(_, key)) then
             refuse(Fallback.InheritedValue(s"the node $name gets $key from a node default"))
-          mentions.foreach(m => allAttrs(m.stmt.lists, key).foreach(remove(m.stmt, _)))
+          removeOwn()
+
+    /** Removes the own `fillcolor` of the node `id` from the text when the model does not have it. The reader drops a
+      * `fillcolor` that the style of the node does not use. A new style that fills the node uses it again. An empty value
+      * stays: it stops the color of a default statement.
+      */
+    private def removeUnusedFillColor(id: NodeId): Unit =
+      val key    = FillColor.attrId.value
+      val inText = index.mentions.getOrElse(id.value, Vector.empty).flatMap(m => lastAttr(m.stmt.lists, key)).lastOption
+      if inText.exists(_.value.id.value.nonEmpty) && !before.getAttributesById(id).contains(FillColor.attrId) then
+        planNode(id, key, None, canKeepDefault = true)
+
+    private def fillsNode(style: AttrValue): Boolean =
+      StyleSubAttributes.fillsNode(StyleSubAttributes.expandStyle(Attributes.empty, style.toString))
 
     private def edgeOf(id: ArrowId): Int =
       val arrow = before.arrows.getOrElse(id, refuse(Fallback.Unmapped(s"no arrow $id")))
@@ -383,15 +419,32 @@ object DotPatches:
         refuse(Fallback.Unmapped(s"the edge of the arrow $id has other ends in the text"))
       ix
 
+    /** The change `c` of the edge `ix`, or its remove when the edge gets the value from its base with no own value. The
+      * model writes "no port" as an empty value (see `Arrow.withDrawnSourcePort`).
+      */
+    private def orRemove(ix: Int, c: Change): Change =
+      val ofBase = (c.target, c.value) match
+        case (Target.Arrow(id), Some(v)) =>
+          baseOf(id).get(c.key) match
+            case Some(ofStatement) => ofStatement == v
+            case None              => ports(c.key) && v.toString.isEmpty
+        case _ => false
+      if ofBase && lastAttr(index.edges(ix).stmt.lists, c.key).isDefined then c.copy(value = None)
+      else c
+
+    private val ports = Set(TailPort.attrId.value, HeadPort.attrId.value)
+
     private def planArrows(changes: Vector[(ArrowId, Change)]): Unit =
-      val byEdge: Map[Int, Vector[Change]] = changes.groupMap((id, _) => edgeOf(id))(_._2)
+      // A port is a field of the arrow. The model gives no `tailport` when the field has the port of the base.
+      changes.foreach: (id, c) =>
+        if c.value.isEmpty && !ports(c.key) && givesValue(index.edges(edgeOf(id)).defaults, c.key) then
+          refuse(Fallback.InheritedValue(s"an arrow gets ${c.key} from an edge default"))
+      val byEdge: Map[Int, Vector[Change]] =
+        changes.groupMap((id, _) => edgeOf(id))(_._2).map((ix, cs) => ix -> cs.map(orRemove(ix, _)))
       val stmts = byEdge.keys.toVector.sorted.map(index.edges(_).stmt).distinctBy(_.span.start)
       stmts.foreach: stmt =>
         val all     = index.edgesOf(stmt)
         val perEdge = all.map(ix => byEdge.getOrElse(ix, Vector.empty))
-        perEdge.flatten.filter(_.value.isEmpty).foreach: c =>
-          if all.exists(ix => byEdge.get(ix).exists(_.contains(c)) && index.edges(ix).defaults.contains(c.key)) then
-            refuse(Fallback.InheritedValue(s"an arrow gets ${c.key} from an edge default"))
         if perEdge.map(_.map(c => (c.key, c.value)).toSet).distinct.sizeIs == 1 then
           perEdge.head.foreach: c =>
             c.value match
@@ -631,7 +684,9 @@ object DotPatches:
               case Some(a) => ops.copy(replaces = ops.replaces :+ (a.value -> formatValue(c.key, v, Some(a.value))))
               case None    => ops.copy(adds = ops.adds :+ (c.key -> v))
           case None => ops.copy(removes = ops.removes ++ allAttrs(stmt.lists, c.key))
-      if stmt.lists.isEmpty then
+      val removed   = ops.removes.map(_.key.span.start).toSet
+      val losesEach = stmt.lists.flatMap(_.attrs).forall(a => removed(a.key.span.start))
+      if losesEach then
         if ops.adds.isEmpty then ""
         else s" [${ops.adds.map((k, v) => s"${formatKey(k)}=${formatValue(k, v, None)}").mkString(", ")}]"
       else

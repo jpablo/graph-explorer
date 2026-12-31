@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.gxcore.command
 
 import munit.ScalaCheckSuite
-import org.jpablo.graphexplorer.gxcore.patch.{DotPatches, Fallback}
+import org.jpablo.graphexplorer.gxcore.patch.DotPatches
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BorderStyle, FillColor, Style}
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph}
@@ -95,17 +95,10 @@ class StyleRemovalSpec extends ScalaCheckSuite:
 
   // ------------------------------------------------- a default of the text
 
-  // The load gives each default to the nodes, and the model of a text has no default. Thus the removal gives a node with
-  // no style, as the removal of a `color` gives a node with no color. The text then has no patch, because the `node`
-  // statement gives the style again.
+  // The `node` statement gives its style to the node again (ADR 0007). `DefaultResetSpec` has the other values.
   for (name, source, expected) <- defaults do
-    test(s"the removal of a style that covers a default gives a node with no style: $name"):
-      val before = parse(source)
-      val after  = removed(Way.Command, before, Set(node))
-      assertNoDiff(DiagramText.render(after), print(expected))
-      DotPatches.plan(source, before, after, DiagramText.parse) match
-        case Left(_: Fallback.InheritedValue) => ()
-        case other                            => fail(s"expected InheritedValue: $other")
+    test(s"the removal of a style that covers a default gives the style of the default: $name"):
+      checkRemoval(source, Set(node), expected)
 
   // ------------------------------------------------- an update with an other value
 
@@ -262,11 +255,12 @@ private object StyleRemovalSpec:
 
   /** The name of the case, the text, and the text with the expected print. */
   val defaults: Vector[(String, String, String)] = Vector(
-    ("the node has no style of its own", "digraph G { node [style=dashed]; a; b }", "digraph G { a; b [style=dashed] }"),
-    ("the node has a style of its own", "digraph G { node [style=dashed]; a [style=bold]; b }", "digraph G { a; b [style=dashed] }"),
+    ("the node has no style of its own", "digraph G { node [style=dashed]; a; b }", "digraph G { node [style=dashed]; a; b }"),
+    ("the node has a style of its own", "digraph G { node [style=dashed]; a [style=bold]; b }", "digraph G { node [style=dashed]; a; b }"),
     (
-      "the default fills the node", "digraph G { node [style=filled]; a [style=\"filled,dashed\", fillcolor=red]; b }",
-      "digraph G { a; b [style=filled] }"
+      "the default fills the node, and the node keeps its color",
+      "digraph G { node [style=filled]; a [style=\"filled,dashed\", fillcolor=red]; b }",
+      "digraph G { node [style=filled]; a [fillcolor=red]; b }"
     )
   )
 
