@@ -144,6 +144,23 @@ object StyleSubAttributes:
   def withTokensWithoutPart(partsStyle: String, style: Option[String]): String =
     (tokensOf(partsStyle) ++ style.toSeq.flatMap(tokensWithoutPart)).distinct.mkString(",")
 
+  /** The whole style of an element with the attributes `attrs`, as one text, or None when it has no style.
+    *
+    *   - With parts, it is the text that the printer writes for these parts and for the tokens with no part, for example
+    *     `dashed,tapered`. It is `solid` when each part has its default value.
+    *   - With no part, it is the `style` attribute. A loaded Mermaid arrow has only this attribute.
+    *   - A Mermaid style with CSS declarations (`fill:#f9f`) is not a DOT style, thus it stays as it is.
+    *
+    * The text does not have the values that the element gets from a `node [...]` or an `edge [...]` statement.
+    */
+  def styleText(attrs: Attributes): Option[String] =
+    val style = attrs.get(Style).map(_.toString)
+    val parts = fromExpandedScope(attrs)
+    if parts == missing || style.exists(_.contains(":")) then style
+    else
+      val text = withTokensWithoutPart(parts.toStyleStrings.getOrElse(""), style)
+      Some(if text.isEmpty then BorderStyle.default.toString else text)
+
   /** The style tokens with no part that fill an element with the colors of `fillcolor`: `radial` (a node, a cluster or
     * a graph), `striped` (a cluster or a box node) and `wedged` (an ellipse node). Graphviz needs no `filled` token
     * with them. Thus the fill part alone does not tell if an element uses its `fillcolor` (see

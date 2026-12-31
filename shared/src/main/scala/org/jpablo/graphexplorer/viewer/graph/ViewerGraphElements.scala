@@ -11,8 +11,8 @@ import upickle.default.*
 import scala.collection.immutable.VectorMap
 
 /** Internal representation of a graph in the viewer.
-  *   - style attribute: only for the tokens with no sub-attribute (for example `tapered`), or for a style that the
-  *     arrow Style row writes. A group can also have `style=solid` from an edit
+  *   - style attribute: only for the tokens with no sub-attribute (for example `tapered`). A group can also have
+  *     `style=solid` from an edit, and a Mermaid element can have the style of its text
   *   - sub-attributes: supported
   *   - style inheritance (with sub-attributes): supported
   *   - default attributes: supported

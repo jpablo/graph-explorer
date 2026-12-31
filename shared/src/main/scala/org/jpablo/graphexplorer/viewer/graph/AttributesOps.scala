@@ -47,9 +47,9 @@ trait AttributesOps:
     * A new `style` attribute replaces the whole style of the element, as in Graphviz. The Style row of an arrow writes
     * it. The update removes the old style parts of the element, because the printer writes the parts in place of the
     * `style` attribute. The update also does not apply the style parts that it carries over: a panel write carries
-    * over all the values of the selection. The decision is for each element (see [[AttributesOps.replacesStyle]]).
-    * A node and a group get the new style as the load gives it (see [[AttributesOps.withLoadedStyle]] and
-    * [[AttributesOps.withLoadedGroupStyle]]). An arrow keeps the raw `style` attribute.
+    * over all the values of the selection. The decision is for each element (see [[AttributesOps.styleWrite]]).
+    * The element gets the new style as the load gives it (see [[AttributesOps.withLoadedStyle]] and
+    * [[AttributesOps.withLoadedGroupStyle]]). The removal of the `style` of an arrow also removes the parts.
     *
     * A group and a node with a `kind` can have a `fillcolor` that the drawing does not use. A write of an other attribute
     * does not fill the element then. A new `fillcolor` fills it, and it adds the fill part only when the drawing does not
@@ -69,6 +69,7 @@ trait AttributesOps:
     *   Updated ViewerGraphData with the new attributes applied
     */
   def updateAttributes(ids: ElementIds, updates: AttributeUpdates): ViewerGraph =
+    import AttributesOps.StyleWrite
     val classified = ids.classify
     // A new DOT shape replaces the kept Mermaid name of the shape (see MermaidShapes).
     val selectionAttrs = MermaidShapes.forWrite(updates)
@@ -80,20 +81,27 @@ trait AttributesOps:
       val forElement = id match
         case _: ArrowId => arrowAttrs
         case _          => selectionAttrs
-      val newStyle = AttributesOps.replacesStyle(forElement, attrs)
+      val styleWrite = AttributesOps.styleWrite(id, forElement, attrs)
+      val newStyle   = styleWrite == StyleWrite.Replace
       val newRole  = notation.exists(n => AttributesOps.changesValue(forElement, attrs, n.rulesFor(id).roleAttributes))
       // The new style or the new look decides the fill. A fill color that the update carries over does not.
       val newFill  = newStyle || newRole
-      // A new style replaces the old parts. The parts that the update carries over are old parts too.
-      val elementUpdates =
-        if newStyle then AttributeUpdates(forElement.statuses -- StyleSubAttributes.subAttributeIds)
-        else forElement
+      val elementUpdates = styleWrite match
+        // The carried `style` of an arrow is the whole text. The raw attribute keeps only the tokens with no part.
+        case StyleWrite.NoChange => forElement - Style.attrId
+        case StyleWrite.AsGiven  => forElement
+        // The old parts go away. The parts that the update carries over are old parts too.
+        case StyleWrite.Replace | StyleWrite.Remove =>
+          AttributeUpdates(forElement.statuses -- StyleSubAttributes.subAttributeIds)
       val written = AttributesOps.writtenFillColor(elementUpdates, attrs, newFill)
       def withNeededFill(member: GroupMemberId, result: Attributes): Attributes =
         val keepsFill = !newFill && elements.ownFillColor(member).isDefined
         AttributesOps.normalizeGroupFill(result, written, keepsFill, elements.isFilledWith(member, result))
       val write: Attributes => Attributes = id match
-        case _: ArrowId => elementUpdates.applyTo
+        case _: ArrowId =>
+          a =>
+            val applied = elementUpdates.applyTo(a)
+            if newStyle then AttributesOps.withLoadedStyle(applied) else applied
         case n: NodeId =>
           a =>
             val applied = elementUpdates.applyTo(a)
@@ -107,14 +115,14 @@ trait AttributesOps:
           a =>
             val applied = elementUpdates.applyTo(a)
             withNeededFill(g, if newStyle then AttributesOps.withLoadedGroupStyle(applied) else applied)
-      if newStyle then
+      if newStyle || styleWrite == StyleWrite.Remove then
         val result = write(attrs -- StyleSubAttributes.subAttributeIds)
         if id.isArrowId then AttributesOps.withoutUnusedFillColor(result) else result
       else
         val result     = write(attrs)
         val wholeStyle = newRole && Notation.hasStyle(elementUpdates.applyTo(Attributes.empty))
         notation match
-          case Some(n) if !wholeStyle && !Notation.hasStyle(attrs) && AttributesOps.startsStyle(id, result) =>
+          case Some(n) if !wholeStyle && !Notation.hasStyle(attrs) && Notation.hasStyle(result) =>
             write(attrs ++ n.lookStyleOf(id, result))
           case _ => result
 
@@ -174,12 +182,15 @@ trait AttributesOps:
 
   /** The values of the element `id` that its rows read, with no value of a Mermaid class or style (see
     * [[getAttributesUpdatesById]]). The values of an arrow include the compass points of its drawn ports (see
-    * [[AttributesOps.readPortRows]]). The values of a group, or of a node with a `kind`, have no `fillcolor` when the
+    * [[AttributesOps.readPortRows]]). The `style` of an arrow is the whole style text, because the Style row reads it (see
+    * [[StyleSubAttributes.styleText]]). The values of a group, or of a node with a `kind`, have no `fillcolor` when the
     * drawing does not use it (see [[ViewerGraphElements.ownFillColor]]). A write of these values changes nothing.
     */
   def ownRowValues(id: ElementId): Attributes =
     id match
-      case arrowId: ArrowId => arrows.get(arrowId).fold(Attributes.empty)(AttributesOps.readPortRows)
+      case arrowId: ArrowId =>
+        val attrs = arrows.get(arrowId).fold(Attributes.empty)(AttributesOps.readPortRows)
+        StyleSubAttributes.styleText(attrs).fold(attrs)(text => attrs + (Style.attrId -> AttrValue(text)))
       case member: GroupMemberId =>
         val attrs = getAttributesById(id)
         if elements.ownFillColor(member).isDefined then attrs else attrs - FillColor
@@ -382,31 +393,62 @@ object AttributesOps:
       port.compass.fold(attrs - key)(c => attrs + (key -> AttrValue(c)))
     withCompass(withCompass(arrow.attributes, TailPort.attrId, arrow.drawnSourceArrowPort), HeadPort.attrId, arrow.drawnTargetArrowPort)
 
-  /** True when `updates` change the `style` attribute of an element with the attributes `attrs` to a DOT style, and
-    * change no style part of the element. The new style then replaces the whole style of the element. So the update
-    * removes the old parts, and it does not apply the parts that it carries over. The printer writes the parts in place
-    * of the `style` attribute. Thus an old part hides the new style in a save, and the canvas and the saved text do not
-    * agree.
+  /** What a write does to the `style` attribute of an element (see [[styleWrite]]). */
+  private enum StyleWrite derives CanEqual:
+    /** The update gives no `style`, or only a value that it carries over. The style stays. */
+    case NoChange
+
+    /** The `style` attribute gets the value of the update, and the parts stay. */
+    case AsGiven
+
+    /** A new DOT style replaces the whole style: the `style` attribute and the parts. */
+    case Replace
+
+    /** The `style` attribute and the parts go away. */
+    case Remove
+
+  /** What `updates` do to the `style` attribute of the element `id` with the attributes `attrs`.
     *
-    * A panel write carries over all the values of the selection (see [[elementAttributesUpdates]]). So a `Single` value
-    * that is equal to the value of the element is not a change. A `Multiple` value keeps the value of each element, and
-    * it is not a change either. A load gives the parts of a style, and the `style` attribute keeps only the tokens with
-    * no part (for example `tapered`). So a write that carries over these tokens keeps the parts and the tokens, and a
-    * different `style` value is a change. A change of a part (for example the Fill row of a node) keeps the parts.
+    * The printer writes the parts in place of the `style` attribute. Thus an old part hides a new style in a save, and
+    * the canvas and the saved text do not agree. So a new style replaces the parts too.
     *
-    * A style with a token that has no part (for example `tapered`) stays as written, and the printer writes it. A
-    * Mermaid `style` holds CSS declarations (`fill:#f9f`), not a DOT style. It does not replace the parts, because a
-    * Mermaid node keeps its rounded shape in the corner part.
+    *   - A panel write carries over all the values of the selection (see [[elementAttributesUpdates]]). A carried value is
+    *     not a change (see [[carriesStyle]]). A `Multiple` value keeps the value of each element, and it is not a change
+    *     either.
+    *   - A change of a part (for example the Fill row of a node) keeps the other parts, thus it wins over a `style` in the
+    *     same update.
+    *   - A Mermaid `style` holds CSS declarations (`fill:#f9f`), not a DOT style. It does not replace the parts, because
+    *     a Mermaid node keeps its rounded shape in the corner part.
+    *   - The Style row of an arrow shows the whole style, thus the removal of its value removes the parts. A node and a
+    *     group have a row for each part, and a removal of `style` removes only the tokens with no part.
     */
-  private def replacesStyle(updates: AttributeUpdates, attrs: Attributes): Boolean =
-    def changes(attrId: AttributeId): Boolean =
-      updates.statuses.get(attrId).exists:
-        case Single(v) => !attrs.get(attrId).contains(v)
+  private def styleWrite(id: ElementId, updates: AttributeUpdates, attrs: Attributes): StyleWrite =
+    val changesPart = StyleSubAttributes.subAttributeIds.exists: partId =>
+      updates.statuses.get(partId).exists:
+        case Single(v) => !attrs.get(partId).contains(v)
         case _         => false
-    val setsDotStyle = updates.statuses.get(Style.attrId).exists:
-      case Single(v) => !v.toString.contains(":")
-      case _         => false
-    setsDotStyle && changes(Style.attrId) && !StyleSubAttributes.subAttributeIds.exists(changes)
+    updates.statuses.get(Style.attrId) match
+      case None | Some(Multiple) => StyleWrite.NoChange
+      case Some(AttrStatus.Missing) =>
+        if id.isArrowId && !changesPart then StyleWrite.Remove else StyleWrite.AsGiven
+      case Some(Single(style)) =>
+        if carriesStyle(id, style, updates, attrs) then StyleWrite.NoChange
+        else if changesPart || style.toString.contains(":") then StyleWrite.AsGiven
+        else StyleWrite.Replace
+
+  /** True when the `style` of `updates` is the value that the panel read for the element `id`, thus not a new style.
+    *
+    *   - For an arrow, it is the whole style text (see [[ownRowValues]]).
+    *   - For a node or a group, it is the `style` attribute. That attribute holds only the tokens with no part, for example
+    *     `radial` of `radial,dashed`. A panel write carries over the parts too. An update that does not give the parts of
+    *     the element is a direct write, for example `gx set a style=radial`. It gives the whole style.
+    */
+  private def carriesStyle(id: ElementId, style: AttrValue, updates: AttributeUpdates, attrs: Attributes): Boolean =
+    id match
+      case _: ArrowId => StyleSubAttributes.styleText(attrs).contains(style.toString)
+      case _: GroupMemberId =>
+        val parts = attrs.values.keySet.filter(StyleSubAttributes.subAttributeIds)
+        attrs.get(Style).contains(style) && parts.forall(updates.statuses.contains)
 
   /** True when `updates` change the value of one of `attrIds` in `attrs`, or remove it. A panel write carries over all
     * the values of the selection (see [[elementAttributesUpdates]]), so an equal value is not a change.
@@ -415,13 +457,14 @@ object AttributesOps:
     val after = updates.applyTo(attrs)
     attrIds.exists(id => after.get(id) != attrs.get(id))
 
-  /** `attrs` of a node or a group with its raw `style` attribute changed as the load changes it: the parts, and the tokens
-    * with no part (see [[StyleSubAttributes.expandStyle]]). Thus the element has only one form of a style after a write.
-    * A later write of a part, or of a `fillcolor`, then keeps each token.
+  /** `attrs` with the raw `style` attribute changed as the load changes it: the parts, and the tokens with no part (see
+    * [[StyleSubAttributes.expandStyle]]). Thus the element has only one form of a style after a write. A later write of a
+    * part, or of a `fillcolor`, then keeps each token. The Style row of an arrow reads the same value before and after
+    * the next load.
     *
     * An empty `style` is a reset. It gives the default border, `solid`, because the structure JSON has no empty `style`.
-    * With no part, the element gets a style again: from its look, from a `node [...]` statement, or from the parent of a
-    * group. For a group, use [[withLoadedGroupStyle]].
+    * With no part, the element gets a style again: from its look, from a `node [...]` or an `edge [...]` statement, or
+    * from the parent of a group. For a group, use [[withLoadedGroupStyle]].
     */
   private def withLoadedStyle(attrs: Attributes): Attributes =
     val loaded = attrs.get(Style).fold(attrs)(style => StyleSubAttributes.expandStyle(attrs, style.toString))
@@ -442,14 +485,6 @@ object AttributesOps:
     */
   private def withoutUnusedFillColor(attrs: Attributes): Attributes =
     StyleSubAttributes.removeIncorrectCombos(attrs, StyleSubAttributes.fromExpandedScope(attrs))
-
-  /** True when the attributes `result` of the element `id` have a style. A `style` attribute on an arrow does not
-    * count: the Style row of an arrow writes it, and it replaces the whole style.
-    */
-  private def startsStyle(id: ElementId, result: Attributes): Boolean =
-    id match
-      case _: ArrowId => result.values.keysIterator.exists(StyleSubAttributes.subAttributeIds)
-      case _          => Notation.hasStyle(result)
 
   /** Lens for accessing and updating the main graph attributes */
   def diagramAttributesUpdates: Lens[ViewerGraph, AttributeUpdates] =
