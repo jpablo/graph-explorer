@@ -49,7 +49,8 @@ trait AttributesOps:
     * `style` attribute. The update also does not apply the style parts that it carries over: a panel write carries
     * over all the values of the selection. The decision is for each element (see [[AttributesOps.styleWrite]]).
     * The element gets the new style as the load gives it (see [[AttributesOps.withLoadedStyle]] and
-    * [[AttributesOps.withLoadedGroupStyle]]).
+    * [[AttributesOps.withLoadedGroupStyle]]). A Mermaid node or group keeps its corner part when the new style has no
+    * corner, because the round corners of a Mermaid node are its shape (see [[isFromMermaid]]).
     *
     * The removal of the `style` attribute also removes the whole style: the attribute and the parts. Then the element has
     * no style of its own, thus the look of its `kind` or the style of its parent group applies again. A Mermaid node or
@@ -86,9 +87,10 @@ trait AttributesOps:
       val forElement = id match
         case _: ArrowId => arrowAttrs
         case _          => selectionAttrs
-      val styleWrite = AttributesOps.styleWrite(id, forElement, attrs, isFromMermaid(attrs))
-      val newStyle   = styleWrite == StyleWrite.Replace
-      val losesParts = newStyle || styleWrite == StyleWrite.Remove
+      val fromMermaid = isFromMermaid(id, attrs)
+      val styleWrite  = AttributesOps.styleWrite(id, forElement, attrs, fromMermaid)
+      val newStyle    = styleWrite == StyleWrite.Replace
+      val losesParts  = newStyle || styleWrite == StyleWrite.Remove
       val newRole  = notation.exists(n => AttributesOps.changesValue(forElement, attrs, n.rulesFor(id).roleAttributes))
       // The new style, the removal of the style, or the new look decides the fill. A fill color that the update carries
       // over does not.
@@ -97,7 +99,7 @@ trait AttributesOps:
         // The carried `style` of an arrow is the whole text. The raw attribute keeps only the tokens with no part.
         case StyleWrite.NoChange => forElement - Style.attrId
         case StyleWrite.AsGiven  => forElement
-        // The old parts go away. The parts that the update carries over are old parts too.
+        // The parts that the update carries over are old parts, thus the update does not write them.
         case StyleWrite.Replace | StyleWrite.Remove =>
           AttributeUpdates(forElement.statuses -- StyleSubAttributes.subAttributeIds)
       val written = AttributesOps.writtenFillColor(elementUpdates, attrs, newFill)
@@ -122,7 +124,9 @@ trait AttributesOps:
           a =>
             val applied = elementUpdates.applyTo(a)
             withNeededFill(g, if newStyle then AttributesOps.withLoadedGroupStyle(applied) else applied)
-      if losesParts then write(attrs -- StyleSubAttributes.subAttributeIds)
+      if losesParts then
+        val parts = StyleSubAttributes.subAttributeIds
+        write(attrs -- (if fromMermaid then parts - CornerStyle.attrId else parts))
       else
         val result     = write(attrs)
         val wholeStyle = newRole && Notation.hasStyle(elementUpdates.applyTo(Attributes.empty))
@@ -152,12 +156,17 @@ trait AttributesOps:
       )
     )
 
-  /** True when a node or a group of this graph with the attributes `attrs` comes from a Mermaid text. No attribute tells
-    * this, but two signs together do: the graph has the id that the Mermaid reader gives, and the element has no `_gvid`.
-    * The load of a DOT text gives a `_gvid` to each element, also when the graph has the name `mermaid`.
+  /** True when the element `elementId` of this graph, with the attributes `attrs`, is a node or a group of a Mermaid text.
+    * The corner part of such a node is its shape, for example `a(x)`, and not its style. No attribute tells the format of
+    * the text. Thus one of these signs is sufficient:
+    *
+    *   - The `style` holds CSS declarations.
+    *   - The graph has the id that the Mermaid reader gives, and the element has no `_gvid`. The load of a DOT text gives a
+    *     `_gvid` to each element, also when the graph has the name `mermaid`.
     */
-  private def isFromMermaid(attrs: Attributes): Boolean =
-    id == MermaidGraphId && !attrs.contains(GvId.attrId)
+  private def isFromMermaid(elementId: ElementId, attrs: Attributes): Boolean =
+    !elementId.isArrowId &&
+      (attrs.get(Style).exists(AttributesOps.isCss) || (id == MermaidGraphId && !attrs.contains(GvId.attrId)))
 
   def getAttributesById(id: ElementId): Attributes =
     id match
@@ -414,7 +423,9 @@ object AttributesOps:
     /** The `style` attribute gets the value of the update, or it goes away with a removal. The parts stay. */
     case AsGiven
 
-    /** A new DOT style replaces the whole style: the `style` attribute and the parts. */
+    /** A new DOT style replaces the whole style: the `style` attribute and the parts. A Mermaid node or group keeps its
+      * corner part, but a corner in the new style wins.
+      */
     case Replace
 
     /** The `style` attribute and the parts go away. */
@@ -423,7 +434,8 @@ object AttributesOps:
   /** What `updates` do to the `style` attribute of the element `id` with the attributes `attrs`.
     *
     * The printer writes the parts in place of the `style` attribute. Thus an old part hides a new style in a save, and
-    * the canvas and the saved text do not agree. So a new style replaces the parts too.
+    * the canvas and the saved text do not agree. So a new style replaces the parts too. The corner part of a Mermaid
+    * element is the only exception.
     *
     *   - A panel write carries over all the values of the selection (see [[elementAttributesUpdates]]). A carried value is
     *     not a change (see [[carriesStyle]]). A `Multiple` value keeps the value of each element, and it is not a change
@@ -432,15 +444,14 @@ object AttributesOps:
     *     same update.
     *   - A Mermaid `style` holds CSS declarations (`fill:#f9f`), not a DOT style. It does not replace the parts, because
     *     a Mermaid node keeps its rounded shape in the corner part.
-    *   - The removal of the `style` removes the whole style, thus also the parts. The removal of a Mermaid `style` from a
-    *     node or a group removes only the CSS declarations, for the same reason as above. The removal also keeps the parts
-    *     when a Mermaid element has no `style` attribute: then it changes nothing.
+    *   - The removal of the `style` removes the whole style, thus also the parts. The removal of the `style` of a Mermaid
+    *     node or group removes only the CSS declarations, for the same reason as above. When such an element has no `style`
+    *     attribute, the removal changes nothing.
     *
     * @param fromMermaid
-    *   true when the element comes from a Mermaid text (see [[AttributesOps.isFromMermaid]]). An arrow does not use it.
+    *   true for a node or a group of a Mermaid text (see [[AttributesOps.isFromMermaid]])
     */
   private def styleWrite(id: ElementId, updates: AttributeUpdates, attrs: Attributes, fromMermaid: Boolean): StyleWrite =
-    def isCss(style: AttrValue): Boolean = style.toString.contains(":")
     val changesPart = StyleSubAttributes.subAttributeIds.exists: partId =>
       updates.statuses.get(partId).exists:
         case Single(v) => !attrs.get(partId).contains(v)
@@ -448,12 +459,16 @@ object AttributesOps:
     updates.statuses.get(Style.attrId) match
       case None | Some(Multiple) => StyleWrite.NoChange
       case Some(AttrStatus.Missing) =>
-        val removesOnlyCss = !id.isArrowId && (fromMermaid || attrs.get(Style).exists(isCss))
-        if changesPart || removesOnlyCss then StyleWrite.AsGiven else StyleWrite.Remove
+        if changesPart || fromMermaid then StyleWrite.AsGiven else StyleWrite.Remove
       case Some(Single(style)) =>
         if carriesStyle(id, style, updates, attrs) then StyleWrite.NoChange
         else if changesPart || isCss(style) then StyleWrite.AsGiven
         else StyleWrite.Replace
+
+  /** True when the `style` attribute `style` holds CSS declarations (`fill:#f9f`), as in a Mermaid text, and not a DOT
+    * style.
+    */
+  private def isCss(style: AttrValue): Boolean = style.toString.contains(":")
 
   /** True when the `style` of `updates` is the value that the panel read for the element `id`, thus not a new style.
     *
@@ -481,9 +496,10 @@ object AttributesOps:
     * part, or of a `fillcolor`, then keeps each token. The Style row of an arrow reads the same value before and after
     * the next load.
     *
-    * An empty `style` is a reset. It gives the default border, `solid`, because the structure JSON has no empty `style`.
-    * With no part, the element gets a style again: from its look, from a `node [...]` or an `edge [...]` statement, or
-    * from the parent of a group. For a group, use [[withLoadedGroupStyle]].
+    * An empty `style` is a reset. When the element has no other part, it gives the default border, `solid`, because the
+    * structure JSON has no empty `style`. With no part, the element gets a style again: from its look, from a `node [...]`
+    * or an `edge [...]` statement, or from the parent of a group. A Mermaid node with round corners has a part, so it gets
+    * no `solid`. For a group, use [[withLoadedGroupStyle]].
     */
   private def withLoadedStyle(attrs: Attributes): Attributes =
     val loaded = attrs.get(Style).fold(attrs)(style => StyleSubAttributes.expandStyle(attrs, style.toString))
