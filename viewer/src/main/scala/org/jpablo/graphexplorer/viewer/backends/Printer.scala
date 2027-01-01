@@ -20,3 +20,12 @@ trait Printer:
     *   Drop internal-only attributes (e.g. generated ids). Printers without such attributes ignore it.
     */
   def graphToText(graph: ViewerGraph, omitInternal: Boolean): String
+
+  /** The text of `graph` for the source of the diagram, and `graph` as that text has it. An edit that prints the whole text
+    * keeps both.
+    *
+    * A language with no default statements gives a graph with none. Else a later reset gives a value that the text does not
+    * have (ADR 0007).
+    */
+  def reprint(graph: ViewerGraph): (String, ViewerGraph) =
+    (graphToText(graph, omitInternal = true), graph.withoutSourceDefaults)

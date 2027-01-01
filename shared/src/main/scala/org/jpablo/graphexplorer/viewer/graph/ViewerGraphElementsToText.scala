@@ -6,12 +6,32 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, GraphTyp
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.models.{Arrow, GroupId, NodeId, ViewerGroup, ViewerNode, Attributes as ViewerAttributes}
 
+/** The DOT text of `elements` (see [[printElements]]). */
 def viewerGraphElementsToText(
     elements:     ViewerGraphElements,
     graphName:    String = "G",
     graphType:    GraphType = GraphType.digraph,
     omitInternal: Boolean = false
 ): String =
+  printElements(elements, graphName, graphType, omitInternal).text
+
+/** A DOT text from the printer, and the default statements of that text with the reach of each element (ADR 0007). */
+private[graph] final case class PrintedText(text: String, sourceDefaults: SourceDefaults)
+
+/** The DOT text of the graph with the elements `source`. The elements have their style in one text (see
+  * [[ViewerGraphElements.combineStyleAttributes]]).
+  *
+  * The text for a file (`omitInternal`) keeps the `node [...]` and `edge [...]` statements of the source, and an element
+  * has only the values that are different from the defaults at its place (see [[ScopeDefaults]]). The text for the layout
+  * has all the values of each element, and no such statement: there, `node [...]` is the theme.
+  */
+private[graph] def printElements(
+    source:       ViewerGraphElements,
+    graphName:    String,
+    graphType:    GraphType,
+    omitInternal: Boolean
+): PrintedText =
+  val elements = if omitInternal then source else source.withoutSourceDefaults
   import org.jpablo.graphexplorer.viewer.models.AttributeId
 
   import scala.collection.mutable.ListBuffer
@@ -235,14 +255,14 @@ def viewerGraphElementsToText(
 
   lines += s"""$graphTypeStr ${quoted(graphName)} {"""
 
-  // Emit a top-level `graph`/`node`/`edge` attribute statement (multi-line when > 1 attr)
-  def emitAttrStatement(keyword: String, attrs: List[(String, AttrValue)]): Unit = {
+  // Emit a `graph`/`node`/`edge` attribute statement (multi-line when > 1 attr)
+  def emitAttrStatement(keyword: String, attrs: List[(String, AttrValue)], level: Int = 1): Unit = {
     if (attrs.nonEmpty) {
       val attrFormatting = if (attrs.length > 1)
-        formatAttributesMultiLine(attrs, 1, true)
+        formatAttributesMultiLine(attrs, level, true)
       else
         formatAttributes(attrs)
-      lines += s"${padding(1)}$keyword$attrFormatting;"
+      lines += s"${padding(level)}$keyword$attrFormatting;"
     }
   }
 
@@ -291,13 +311,35 @@ def viewerGraphElementsToText(
   def childGroups(groupId: GroupId): List[GroupId] =
     inGvidOrder(childGroupsByParent.getOrElse(groupId, Nil))
 
-  // The nodes that belong to a group, sorted by _gvid to preserve original order
-  def ownNodes(groupId: GroupId): List[NodeId] =
-    nodesByParent.getOrElse(groupId, Nil).sortBy(nodeId => gvidOrder(elements.nodes(nodeId).attributes))
+  // The level of the scope that the text is in. The root graph has the level 1.
+  var scopeLevel = 1
 
-  // The arrows DECLARED in a group (innermost owner), in seq order
+  // The default statements of the source: where each one goes, and which values an element needs under them.
+  val defaults = ScopeDefaults(
+    elements,
+    ownArrows = scope =>
+      scope.fold(elements.arrows.values.toList.filterNot(a => elements.arrowMemberships.get(a.id).exists(elements.groups.contains)))(
+        arrowsByOwner.getOrElse(_, Nil)
+      ),
+    write = (target, values) =>
+      val keyword = target match
+        case DefaultTarget.Node => "node"
+        case DefaultTarget.Edge => "edge"
+      emitAttrStatement(keyword, values, scopeLevel)
+  )
+
+  // The place of a node in the text: its _gvid, to preserve the original order. A node that an edit moved can come later
+  // (see ScopeDefaults.orderOf).
+  def nodeOrder(nodeId: NodeId): Double =
+    defaults.orderOf(nodeId, gvidOrder(elements.nodes(nodeId).attributes))
+
+  // The nodes that belong to a group, in their order in the text
+  def ownNodes(groupId: GroupId): List[NodeId] =
+    nodesByParent.getOrElse(groupId, Nil).sortBy(nodeId => (nodeOrder(nodeId), gvidOrder(elements.nodes(nodeId).attributes)))
+
+  // The arrows DECLARED in a group (innermost owner), in their order in the text
   def ownArrows(groupId: GroupId): List[Arrow] =
-    arrowsByOwner.getOrElse(groupId, Nil).sortBy(_.seq)
+    defaults.inOrder(Some(groupId), arrowsByOwner.getOrElse(groupId, Nil))
 
   // A rank subgraph can list nodes declared in other scopes. The text has these
   // references as well as the declarations owned by the subgraph.
@@ -313,14 +355,23 @@ def viewerGraphElementsToText(
   // level changes the whole layout ("wrong ownership of arrows").
   val emittedArrows = scala.collection.mutable.Set[org.jpablo.graphexplorer.viewer.models.ArrowId]()
   def emitArrow(arrow: Arrow, level: Int): Unit = {
+    defaults.beforeArrow(arrow)
+
     // A port has two homes (see `Arrow.drawnSourcePort`). In an edge with both forms, for example
     // `"A":"se" -> "B" [tailport="n"]`, Graphviz uses the attribute, and the port of the arrow end
     // has no effect. Thus the writer writes only the drawn port, as the port of the arrow end.
-    val tailPort = arrow.drawnSourcePort.map(p => ":" + quoted(p)).getOrElse("")
-    val headPort = arrow.drawnTargetPort.map(p => ":" + quoted(p)).getOrElse("")
-
-    // ...and having emitted it as a port, do not also emit it as an attribute.
-    val edgeAttrs = collectEdgeAttributes(arrow, Set("tail", "head", TailPort.attrId.value, HeadPort.attrId.value))
+    // An `edge` statement can also give a port. The arrow then has no port in the text when it has this port, and an empty
+    // port attribute when it has none.
+    val portKeys = Set(TailPort.attrId.value, HeadPort.attrId.value)
+    val ports =
+      List(TailPort.attrId.value -> arrow.drawnSourcePort, HeadPort.attrId.value -> arrow.drawnTargetPort)
+        .collect { case (key, Some(port)) if port.nonEmpty => key -> AttrValue(port) }
+    val (ownPorts, edgeAttrs) =
+      defaults.ownArrowValues(arrow.id, collectEdgeAttributes(arrow, portKeys ++ Set("tail", "head")) ++ ports)
+        .partition((key, value) => portKeys(key) && value.toString.nonEmpty)
+    def port(key: String): String = ownPorts.toMap.get(key).fold("")(p => ":" + quoted(p.toString))
+    val tailPort = port(TailPort.attrId.value)
+    val headPort = port(HeadPort.attrId.value)
 
     val attrFormatting = if (hasNestedSubgraphs || hasComplexHtmlLabels || edgeAttrs.length > 1)
       formatAttributesMultiLine(edgeAttrs, level, hasComplexHtmlLabels || edgeAttrs.length > 1)
@@ -336,7 +387,8 @@ def viewerGraphElementsToText(
   val emittedNodes = scala.collection.mutable.Set[NodeId]()
   def emitNode(node: ViewerNode, level: Int): Unit = {
     emittedNodes += node.id
-    val nodeAttrs = collectNodeAttributes(node)
+    defaults.beforeNode(node.id, nodeOrder(node.id))
+    val nodeAttrs = defaults.ownNodeValues(node.id, collectNodeAttributes(node))
     val hasMultiLineHtmlLabel = hasMultiLineHtml(node.attributes)
     val attrFormatting = if (hasNestedSubgraphs || hasMultiLineHtmlLabel || hasComplexHtmlLabels || nodeAttrs.length > 1)
       formatAttributesMultiLine(nodeAttrs, level, hasComplexHtmlLabels || nodeAttrs.length > 1)
@@ -378,12 +430,13 @@ def viewerGraphElementsToText(
     else
       nodesBeforeGroups(
         sourceOrder = elements.nodes.toVector
-          .map((nodeId, node) => nodeId -> gvidOrder(node.attributes))
-          .filter((_, order) => order != NoGvid)
-          .sortBy(_._2)
+          .map((nodeId, node) => (nodeId, nodeOrder(nodeId), gvidOrder(node.attributes)))
+          .filter((_, order, _) => order != NoGvid)
+          .sortBy((_, order, gvid) => (order, gvid))
           .map(_._1),
         topLevel = rootGroups,
         rootNodes = elements.nodes.keysIterator.filter(isRootNode).toList,
+        needsMentionInGroup = defaults.needsMentionInGroup,
         body = groupId =>
           GroupBody(
             groups = childGroups(groupId),
@@ -405,7 +458,10 @@ def viewerGraphElementsToText(
 
     val group = elements.groups(groupId)
 
+    defaults.beforeGroup(groupId, gvidOrder(group.attributes))
     lines += s"""${padding(level)}subgraph ${quoted(subgraphNames(groupId))} {"""
+    defaults.open(groupId)
+    scopeLevel = level + 1
 
     // An attribute with a place goes between the nested subgraphs, as in the source (see AttributePlaces).
     // `values` has the values that a nested subgraph inherits at this point of the text.
@@ -431,8 +487,12 @@ def viewerGraphElementsToText(
 
     ownNodes(groupId).filterNot(emittedNodes).foreach(nodeId => emitNode(elements.nodes(nodeId), level + 1))
     ownArrows(groupId).foreach(emitArrow(_, level + 1))
-    references(groupId).foreach(node => lines += s"${padding(level + 1)}${quoted(node.id.value)};")
+    references(groupId).foreach: node =>
+      defaults.beforeReference(node.id)
+      lines += s"${padding(level + 1)}${quoted(node.id.value)};"
 
+    defaults.close()
+    scopeLevel = level
     lines += s"${padding(level)}}"
   }
 
@@ -447,7 +507,9 @@ def viewerGraphElementsToText(
       nodesBefore.getOrElse(groupId, Nil).foreach: nodeId =>
         // A node of a group gets only its name here. Its statement is in its group.
         if isRootNode(nodeId) then emitNode(elements.nodes(nodeId), 1)
-        else lines += s"${padding(1)}${quoted(nodeId.value)};"
+        else
+          defaults.beforeNode(nodeId, nodeOrder(nodeId))
+          lines += s"${padding(1)}${quoted(nodeId.value)};"
       val due = rootPending.before(gvidOrder(elements.groups(groupId).attributes))
       emitAttrStatement("graph", due)
       rootValues = rootValues ++ due
@@ -460,20 +522,22 @@ def viewerGraphElementsToText(
 
   // Add standalone nodes: each node that no cluster wrote. A node whose group
   // does not exist is one of them.
-  elements.nodes.foreach { case (nodeId, node) =>
-    if (!emittedNodes.contains(nodeId)) {
-      emitNode(node, 1)
-    }
-  }
+  // They are in the order of the source. With default statements, a moved node can come later (see `nodeOrder`).
+  val standalone = elements.nodes.values.filterNot(node => emittedNodes.contains(node.id)).toVector
+  val inOrder =
+    if elements.sourceDefaults.statements.isEmpty then standalone
+    else standalone.sortBy(node => (nodeOrder(node.id), gvidOrder(node.attributes)))
+  inOrder.foreach(emitNode(_, 1))
 
   // Add remaining top-level arrows (anything not already emitted inside its
   // declaring cluster — includes arrows whose recorded group no longer exists).
-  // `arrows` is an unordered Map — sort by seq, as the arrows of a group.
-  elements.arrows.values.toList.filterNot(a => emittedArrows.contains(a.id)).sortBy(_.seq).foreach(emitArrow(_, 1))
+  // `arrows` is an unordered Map — sort them as the arrows of a group.
+  defaults.inOrder(None, elements.arrows.values.toList.filterNot(a => emittedArrows.contains(a.id))).foreach(emitArrow(_, 1))
+  defaults.finish()
 
   lines += "}"
-  lines.mkString("\n")
-end viewerGraphElementsToText
+  PrintedText(lines.mkString("\n"), defaults.result)
+end printElements
 
 /** The name of each group after the `subgraph` keyword in DOT.
   *

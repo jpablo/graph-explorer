@@ -3,8 +3,7 @@ package org.jpablo.graphexplorer.viewer.graph
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, URL}
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, TextUtils}
-import com.softwaremill.quicklens.*
-import org.jpablo.graphexplorer.viewer.models.{Attributes, GroupId, NodeId, ViewerNode}
+import org.jpablo.graphexplorer.viewer.models.{Attributes, GroupId, NodeId}
 
 /** A thing that a paste or a drop puts on the canvas as a new node. */
 enum InsertItem derives CanEqual:
@@ -73,9 +72,8 @@ object NodeInsertion:
     val id = freshId(graph, item)
     // `addNodeWithId` adds the default attributes through an unordered map. The attributes of the item already have a
     // label, so the node takes them as they are, in their order.
-    val withNode = graph.modify(_.elements.nodes).using(_ + (id -> ViewerNode.nodeNoDefaults(id, attributes(item))))
-    val inGroup  = group.filter(graph.groupIds.contains)
-    (inGroup.fold(withNode)(g => withNode.modify(_.elements.memberships).using(_ + (id -> g))), id)
+    val inGroup = group.filter(graph.groupIds.contains)
+    (graph.withNode(graph.newNode(id, inGroup, attributes(item)), inGroup), id)
 
   /** An estimate of the size of the new node for `item`, in points (width, height). The true size is known only after
     * the render. A free layout uses the estimate to put several new nodes in a column with no overlap.

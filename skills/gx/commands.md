@@ -23,7 +23,7 @@ These parse the file and write nothing.
 | `gx nodes <file>` | `name  "label"` | `[{name, ref, label}]` |
 | `gx arrows <file>` | `name  source -> target  "label"` | `[{name, ref, source, target, sourcePort, targetPort, label}]` |
 | `gx groups <file>` | `name  "label"  (in parent)` | `[{name, ref, label, parent}]` |
-| `gx attrs <file> <element>...` | the name, then `  key=value` lines | `[{name, ref, attributes: {key: value}}]` |
+| `gx attrs <file> <element>...` | the name, then `  key=value` lines | `[{name, ref, attributes: {key: value}, inherited: {key: {statement, group}}}]` |
 | `gx attrs <file> --diagram` | `(diagram)`, then `  key=value` lines | `[{name: null, ref: null, attributes: {key: value}}]` |
 | `gx export <file> [--all]` | the DOT text that plain Graphviz draws as the app does | (none) |
 
@@ -37,6 +37,10 @@ These parse the file and write nothing.
 - `ref` is the element in the ref spelling (`node:api`, `arrow:api->db/0`, `group:svc`).
 - `attrs` gives the attributes as the DOT writer prints them. It leaves out `_gvid` and the
   other internal attributes, empty values, and group attributes that have their default.
+- `inherited` names each attribute of `attributes` whose value comes from a `node [...]` or an
+  `edge [...]` statement of a DOT file. `statement` is `node` or `edge`. `group` is the name of
+  the group with the statement, or `null` for the diagram. `gx set f a color=` changes nothing
+  for such an attribute.
 - `attrs --diagram` gives the diagram (graph) attributes: `rankdir`, `nodesep`, `label`.
   It takes no element: `--diagram` with an element is exit 1.
 - `export` prints the diagram with the looks of its notation (ADR 0006), so plain Graphviz
@@ -110,7 +114,8 @@ These write the file. Each one takes `--json` and `--reformat`.
 - **Refusal:** a change to a file with content that the graph does not keep is exit 4. The
   message names the content: the comments, the `strict` keyword, and for Mermaid the
   `%%{…}%%` directives and the front matter, the `click` lines, `accTitle`/`accDescr`, and
-  `direction` lines in subgraphs. `--reformat` accepts the rewrite.
+  `direction` lines in subgraphs. `--reformat` accepts the rewrite. The rewrite keeps the
+  `node [...]` and the `edge [...]` statements.
 - **Conflict:** gx writes the file only if it has the hash that gx read. Else it writes
   nothing, and the exit code is 5. Run the command again.
 - **Lock:** a change to a locked file (`gx lock`) is exit 4, and gx writes nothing. This

@@ -87,8 +87,10 @@ import org.jpablo.graphexplorer.viewer.graph.{
   AttributePlaces,
   DefaultStatement,
   RankPlacement,
+  Reach,
   SourceDefaults,
   StatementId,
+  StatementPlace,
   ViewerGraph,
   VizViewerGraphElements
 }
@@ -687,25 +689,40 @@ def toViewerGraphElements(simpleGraph: SimpleGraph): VizViewerGraphElements =
 
   // The default statements of the text, and the statements that reach each element (ADR 0007). The values stay as in the
   // text: `ViewerGraphElements.baseOf` changes them into the form of the values of an element.
+  val memberships = VectorMap.from(membershipsBuilder)
   val statements = simpleGraph._defaults.getOrElse(Vector.empty).zipWithIndex.map: (statement, i) =>
     val values = statement.values.toVector.sortBy(_._1).map: (key, text) =>
       val attrId = AttributeId(key)
       val value  = if key == Label.attrId.value then sanitizeSingleLabel(text) else text
       attrId -> LabelForms.valueOf(attrId, value, Some(statement._html))
-    StatementId(i) -> DefaultStatement(statement.scope.flatMap(groupIdByGvid.get), statement.target, Attributes.fromOrdered(values))
-  def reachOf[A](elements: Iterable[(A, Option[Vector[Int]])]): Map[A, Vector[StatementId]] =
-    elements.iterator.collect { case (id, Some(reach)) => id -> reach.map(StatementId(_)) }.toMap
+    StatementId(i) -> DefaultStatement(
+      scope = statement.scope.flatMap(groupIdByGvid.get),
+      target = statement.target,
+      values = Attributes.fromOrdered(values),
+      place = StatementPlace(group = statement.beforeGroup, node = statement.beforeNode)
+    )
+  // The reach of each element, with its scopes in the text. An element with no `_reach` has no statement.
+  def reachOf[A](elements: Iterable[(A, Option[GroupId], Option[Vector[Int]])]): Map[A, Reach] =
+    if statements.isEmpty then Map.empty
+    else
+      val scopesOf = scala.collection.mutable.Map[Option[GroupId], Vector[GroupId]]()
+      elements.iterator.map: (id, parent, reach) =>
+        val scopes = scopesOf.getOrElseUpdate(parent, SourceDefaults.scopesOf(parent, memberships))
+        id -> Reach(scopes, reach.getOrElse(Vector.empty).map(StatementId(_)))
+      .toMap
   val reachOfEdge = simpleGraph.edges.getOrElse(Nil).map(e => e._gvid -> e._reach).toMap
   val sourceDefaults = SourceDefaults(
     statements = VectorMap.from(statements),
-    nodes = reachOf(simpleGraph.nodes.map(n => NodeId(n.name) -> n._reach)),
-    arrows = reachOf(edgeArrowPairs.map((gvid, arrow) => arrow.id -> reachOfEdge.get(gvid).flatten))
+    nodes = reachOf(simpleGraph.nodes.map: n =>
+      val id = NodeId(n.name)
+      (id, memberships.get(id), n._reach)),
+    arrows = reachOf(edgeArrowPairs.map((gvid, arrow) => (arrow.id, edgeToCluster.get(gvid), reachOfEdge.get(gvid).flatten)))
   )
 
   VizViewerGraphElements(
     nodes = finalNodes,
     arrows = arrows,
-    memberships = VectorMap.from(membershipsBuilder),
+    memberships = memberships,
     arrowMemberships = arrowMembershipsMap,
     groups = groupsBuilder,
     graphAttributes = graphAttrs,

@@ -1,6 +1,6 @@
 # The model knows the default statements of a DOT text
 
-Status: accepted (2026-12-31), with the seven decisions at the end. The facts come from `viewer` at `75f850983`. The code has the steps 1 and 2. The steps 3 and 4 are not built.
+Status: accepted (2026-12-31), with the seven decisions at the end. The facts come from `viewer` at `75f850983`. The code has the steps 1 to 4. Step 5 is for later. "The build of the steps 3 and 4" has the differences from this design.
 
 ## The problem
 
@@ -165,7 +165,7 @@ The printer walks the scopes. It writes each default statement, and it keeps the
 
 - An effective value that is equal to the default: nothing.
 - An effective value that is different, or that the default does not have: the value.
-- No effective value, and the default has one: an empty value. For a node label it is `\N`, and for a `style` it is `solid`.
+- No effective value, and the default has one: an empty value. For a node label it is `\N`.
 
 A prototype outside the repository tested this printer on the 113 files:
 
@@ -264,6 +264,20 @@ Each step can go into `viewer` alone. Steps 3 and 4 need step 2, and they do not
 - Code: `ViewerGraphElementsToText`, and the operations that make, move and copy elements.
 - Tests: I4 and I5 as property tests, with random structure edits, and over the corpus. The number of default statements stays. The picture of the engine for each corpus file is equal to the picture before this step. Remove the rule for empty values one time, and check that the I4 test fails.
 - `docs/attribute-model.md` must change.
+
+### The build of the steps 3 and 4
+
+The code is different from the text above in these points:
+
+- **The value that stops a `style` is an empty value**, not `solid`. The load of an empty `style` gives no style. With `solid`, a node with a `kind` loses the style of its look.
+- **The reach has the scopes of the element** (`Reach(scopes, statements)`). When the present scopes are different, an edit made or moved the element. The element then gets the statements at the end of its scope. Thus no edit must update the reach.
+- **The place of a statement** is the next group of its scope and the next new node of the text (`StatementPlace`). The engine gives it in the structure JSON.
+- **The printer gives the new reach with the text** (`ViewerGraph.reprinted`). A statement can reach other elements in the new text. For example, the text has all the nodes of a scope before its arrows.
+- **An `edge` statement between two arrows** goes before the first arrow that it reaches, and the arrows that it does not reach come first. This changes the order of the arrows in the text of a scope.
+- **The order of the nodes stays**, because it is an input of the layout. Sometimes the root graph must name a node of a group before the group. Then the `node` statement of the group does not reach the node, and the node gets its values. A node that an edit moved to a group gets its first mention in the group.
+- **The source of a row** is `ValueSource`: an own value, a Mermaid class, or a default statement. The notation is not in this type, because its look is not a value of the source.
+- **An own value over a statement always has a reset button**, also when it is equal to the default of Graphviz. An empty value that stops a statement is such an own value.
+- A row of a Mermaid class has no note, as before.
 
 **Step 5, later. A person changes the default itself.** This is "write to the group" of M.15 and item 6 of M.19 in the [structure editor](../structure-editor/analysis.md). It needs its own decision. It also needs the own keys of nodes and arrows from the engine. The reason is an explicit value that is equal to the old default: it must stay when the default changes.
 

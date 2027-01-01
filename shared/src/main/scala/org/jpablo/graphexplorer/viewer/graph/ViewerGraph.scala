@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.extensions.in
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, GraphType, GvId, Id, Name}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, GraphType, GvId, HeadPort, Id, Name, TailPort}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.numberToLetterId
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeWithDefaults
@@ -229,27 +229,49 @@ case class ViewerGraph(
       .toList
     if seqs.isEmpty then 0 else seqs.max
 
+  /** Adds an arrow to the root graph. The arrow has the values of the `edge` statements of the root graph, also the ports
+    * (ADR 0007, decision 4).
+    */
   def addArrow(
       source:     NodeId,
       target:     NodeId,
       sourcePort: Option[String] = None,
       targetPort: Option[String] = None
   ): (ViewerGraph, Arrow) =
-    val newSeq = maxArrowSequence(source, target)
-    val arrow  = Arrow(source, target, sourcePort = sourcePort, targetPort = targetPort, seq = newSeq + 1)
-    (modifyArrows.using(_ + (arrow.id -> arrow)), arrow)
+    val base = elements.baseOfNew(DefaultTarget.Edge, parent = None)
+    withArrow(
+      Arrow(
+        source,
+        target,
+        attributes = base - TailPort.attrId - HeadPort.attrId,
+        sourcePort = sourcePort.orElse(base.get(TailPort.attrId).map(_.toString)),
+        targetPort = targetPort.orElse(base.get(HeadPort.attrId).map(_.toString))
+      )
+    )
+
+  /** Adds the arrow `arrow` after the other arrows with the same ends. */
+  private def withArrow(arrow: Arrow): (ViewerGraph, Arrow) =
+    val added = arrow.copy(seq = maxArrowSequence(arrow.source, arrow.target) + 1)
+    (modifyArrows.using(_ + (added.id -> added)), added)
+
+  /** The node `id` with the values `own` for the group `group`. It is a new node, thus it also has the values of the `node`
+    * statements of that scope (ADR 0007, decision 4).
+    */
+  private[graph] def newNode(id: NodeId, group: Option[GroupId], own: Attributes): ViewerNode =
+    ViewerNode.nodeNoDefaults(id, AttributesOps.newValues(elements.baseOfNew(DefaultTarget.Node, group), own, isNode = true))
+
+  /** Adds `node` to the group `group`, or to the root graph. The node keeps its values. */
+  private[graph] def withNode(node: ViewerNode, group: Option[GroupId]): ViewerGraph =
+    modifyElements.using(
+      _.copy(nodes = nodes + (node.id -> node), memberships = group.fold(memberships)(g => memberships + (node.id -> g)))
+    )
 
   def addNodeWithId(
       nodeId:     NodeId,
       groupId:    Option[GroupId] = None,
       attributes: Attributes = Attributes.empty
   ): ViewerGraph =
-    modifyElements.using(
-      _.copy(
-        nodes = nodes + (nodeId -> nodeWithDefaults(nodeId, attributes)),
-        memberships = groupId.fold(memberships)(g => memberships + (nodeId -> g))
-      )
-    )
+    withNode(newNode(nodeId, groupId, nodeWithDefaults(nodeId, attributes).attributes), groupId)
 
   def addNode(
       groupId:    Option[GroupId] = None,
@@ -536,14 +558,14 @@ case class ViewerGraph(
   ): (ViewerGraph, NodeId) =
     val ogParentGroupId = graph.membership(node.id)
     // Use the map to find the NEW parent ID if the original parent group was also duplicated
-    val targetGroupId         = ogParentGroupId.flatMap(groupIdMap.get).orElse(ogParentGroupId)
-    val (newGraph, newNodeId) = graph.addNode(targetGroupId)
+    val targetGroupId = ogParentGroupId.flatMap(groupIdMap.get).orElse(ogParentGroupId)
+    val newNodeId     = graph.nextNodeId()
     // Filter out the attributes that a copy must not get
     val filteredAttributes = node.attributes.filterKeys(attrId =>
       !ViewerGraph.nodeAttrsNotCopied.contains(attrId.value)
     )
-    val finalGraphForNode = newGraph.updateAttributes(ElementIds.from(newNodeId), filteredAttributes.toUpdates)
-    (finalGraphForNode, newNodeId)
+    // The copy has the values of the original, and no other value of the default statements.
+    (graph.withNode(nodeWithDefaults(newNodeId, filteredAttributes), targetGroupId), newNodeId)
 
   private def duplicateSingleArrow(
       graph:     ViewerGraph,
@@ -556,10 +578,10 @@ case class ViewerGraph(
     val newTargetId = nodeIdMap.getOrElse(arrow.target, arrow.target)
     // Check if the target nodes for the new arrow actually exist in the graph
     if (newSourceId in graph.elements.nodes) && (newTargetId in graph.elements.nodes) then
-      val (newGraph, newArrow) = graph.addArrow(newSourceId, newTargetId)
       val copiedAttributes     = arrow.attributes.filterKeys(attrId => !ViewerGraph.arrowAttrsNotCopied.contains(attrId.value))
-      val graphWithAttrs       = newGraph.updateAttributes(ElementIds.from(newArrow.id), copiedAttributes.toUpdates)
-      Some((graphWithAttrs, newArrow.id))
+      // The copy has the values and the ports of the original, and no other value of the default statements.
+      val (newGraph, newArrow) = graph.withArrow(arrow.copy(source = newSourceId, target = newTargetId, attributes = copiedAttributes))
+      Some((newGraph, newArrow.id))
     else
       None
 
@@ -592,6 +614,14 @@ object ViewerGraph:
     */
   def viewerGraphToText(graph: ViewerGraph, omitInternal: Boolean): String =
     viewerGraphElementsToText(graph.elements.combineStyleAttributes, graph.id, graph.tpe, omitInternal)
+
+  /** The whole DOT text of `graph` for a file, and `graph` with the default statements of that text (ADR 0007). In the new
+    * text, a statement can reach other elements than in the old text. Thus the graph must get the new reach before the next
+    * edit. Else a reset gives a value that the text does not have.
+    */
+  def reprinted(graph: ViewerGraph): (String, ViewerGraph) =
+    val printed = printElements(graph.elements.combineStyleAttributes, graph.id, graph.tpe, omitInternal = true)
+    (printed.text, graph.modifyElements.using(_.copy(sourceDefaults = printed.sourceDefaults)))
 
   private def numberToLetterId(n: Int): String =
     if n <= 0 then throw IllegalArgumentException("Node ID number must be positive")

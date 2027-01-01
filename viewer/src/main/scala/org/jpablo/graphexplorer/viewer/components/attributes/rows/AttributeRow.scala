@@ -49,16 +49,19 @@ object AttributeRow:
       // The text of a select row when the element has no value: what the drawer does then (ADR 0005). The select
       // offers it as its first option, and a pick of it removes the value. Example: the Overlap row of fdp.
       noValue: Option[Signal[String]] = None,
-      // The note of a value that comes from the notation of the diagram (ADR 0006), for example
-      // "From the Type hierarchy notation." It is defined while the source has no value for the
-      // selection and the notation gives one. The row then shows that value as its `default`.
-      notationNote: Signal[Option[String]] = Signal.fromValue(None),
+      // The note of a value that the selection does not have itself. There are two cases:
+      //   - A value of the notation of the diagram (ADR 0006), for example "From the Type hierarchy notation." The source
+      //     has no value for the selection, and the row shows the value of the notation as its `default`.
+      //   - A value of a default statement of the DOT text (ADR 0007), for example "From the node defaults of the diagram."
+      sourceNote: Signal[Option[String]] = Signal.fromValue(None),
       // The value that the notation of the diagram gives to the selection (ADR 0006): `Single`, `Multiple` when the
       // elements of the selection get different values, or `Missing` when the notation gives no value.
       notationValue: Signal[AttrValueWithStatus] = Signal.fromValue(AttrStatus.Missing),
-      // False when a reset of the row changes nothing: the value of the selection comes only from a Mermaid class or from
-      // `linkStyle default`. The row then shows the value with no reset button.
-      resettable: Signal[Boolean] = Signal.fromValue(true)
+      // False when a reset of the row changes nothing: the value of the selection comes only from a Mermaid class, from
+      // `linkStyle default`, or from a default statement of the DOT text. The row then shows the value with no reset button.
+      resettable: Signal[Boolean] = Signal.fromValue(true),
+      // True when the selection has an own value in place of the value of a default statement (`RowSources`).
+      replacesStatement: Signal[Boolean] = Signal.fromValue(false)
   ) extends AttributeRow:
     override def concealed: Signal[Boolean] =
       hidden.combineWithFn(effect)((h, e) => h || !e.effect.applies).distinct
@@ -142,13 +145,16 @@ object AttributeRow:
       * 0006), the default is the value of the notation, and a source value equal to it still replaces the look. Thus,
       * when the notation gives a value, each source value counts as a change.
       *
-      * A value that comes only from a Mermaid class or from `linkStyle default` is not a change of the selection, and the
-      * row cannot reset it (see `resettable`).
+      * A value that comes only from a Mermaid class or from a default statement is not a change of the selection, and the
+      * row cannot reset it (see `resettable`). An own value in place of the value of a default statement is a change, also
+      * when it is equal to the default of Graphviz, or when it is empty (see `replacesStatement`).
       */
     def isChanged: Signal[Boolean] =
-      row.inputVar.signal.combineWithFn(row.default, row.notationValue, row.resettable): (attr, d, notation, resettable) =>
+      row.inputVar.signal.combineWithFn(row.default, row.notationValue, row.resettable, row.replacesStatement):
+        (attr, d, notation, resettable, replacesStatement) =>
         attr match
           case _ if !resettable                                       => false
+          case _ if replacesStatement                                 => true
           case AttrStatus.Single(_) if notation != AttrStatus.Missing => true
           case _                                                      => attr.exists(_.toString != d)
 

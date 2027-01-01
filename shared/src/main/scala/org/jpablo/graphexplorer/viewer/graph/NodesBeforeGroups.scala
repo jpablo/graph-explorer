@@ -29,7 +29,8 @@ private[graph] case class GroupBody(groups: List[GroupId], nodes: List[NodeId], 
   * node goes before it.
   *
   * A scope writes the statements of its own nodes at that place. The root also gives the nodes that a group owns: only
-  * the root can name them with no change of the group of a node.
+  * the root can name them with no change of the group of a node. A moved node can have no such name (see
+  * `needsMentionInGroup`). Then its place in the order changes.
   *
   * @param sourceOrder
   *   the nodes with a place in the source (`_gvid`), in that order. The function never moves another node.
@@ -37,6 +38,9 @@ private[graph] case class GroupBody(groups: List[GroupId], nodes: List[NodeId], 
   *   the groups at the root, in the order of the text. The function ignores a group that an earlier group holds.
   * @param rootNodes
   *   the nodes that no group owns
+  * @param needsMentionInGroup
+  *   true for a moved node when its first mention must be in its new group: a `node [...]` statement of that group reaches
+  *   it (ADR 0007, rule G2)
   * @param body
   *   the parts of each group
   * @return
@@ -44,10 +48,11 @@ private[graph] case class GroupBody(groups: List[GroupId], nodes: List[NodeId], 
   *   own nodes of the parent.
   */
 private[graph] def nodesBeforeGroups(
-    sourceOrder: Vector[NodeId],
-    topLevel:    List[GroupId],
-    rootNodes:   List[NodeId],
-    body:        GroupId => GroupBody
+    sourceOrder:         Vector[NodeId],
+    topLevel:            List[GroupId],
+    rootNodes:           List[NodeId],
+    needsMentionInGroup: NodeId => Boolean,
+    body:                GroupId => GroupBody
 ): Map[GroupId, List[NodeId]] =
   // A node is its index in `sourceOrder` here.
   val index   = sourceOrder.zipWithIndex.toMap
@@ -79,7 +84,8 @@ private[graph] def nodesBeforeGroups(
         val inGroup      = mentionsOf(groupId)
         val start        = runStart(inGroup, freeBefore)
         val (own, later) = pending.span(_ < start)
-        val needed       = if isRoot then (own ++ freeBefore.rangeUntil(start)).distinct.sorted else own
+        def nameable     = freeBefore.rangeUntil(start).filterNot(i => needsMentionInGroup(sourceOrder(i)))
+        val needed       = if isRoot then (own ++ nameable).distinct.sorted else own
         val first        = needed.filter(freeBefore)
         pending = later
         free --= first

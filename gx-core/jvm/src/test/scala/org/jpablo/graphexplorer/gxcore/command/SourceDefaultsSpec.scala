@@ -139,7 +139,7 @@ class SourceDefaultsSpec extends FunSuite:
       val index = DotIndex(CstParser.parse(text).fold(e => fail(s"$name: $e"), identity))
       def compare(id: ElementId, expected: Map[String, String]): Unit =
         elements += 1
-        val actual = show(graph.elements.sourceDefaults.valuesFor(id))
+        val actual = show(graph.elements.sourceDefaults.valuesOf(graph.elements.reaching(id)))
         if actual != expected then different += s"$name ${id.toSvg}: $actual, and the index has $expected"
       for id <- graph.nodes.keys do index.nodeDefaults.get(id.value).fold(unknown += s"$name ${id.value}")(compare(id, _))
       for a <- graph.arrows.values; gvid <- gvidOf(a) do compare(a.id, index.edges(index.edgeOfGvid(gvid)).defaults)
