@@ -8,7 +8,7 @@ compatibility: Requires the `gx` binary on PATH (Graph Explorer; download from h
 # Driving Graph Explorer with `gx`
 
 `gx` is one native binary. It edits a diagram file **structurally**: it parses the DOT or
-Mermaid text into a graph, makes the change, and writes the graph back. Thus you can say
+Mermaid text into a graph, makes the change, and writes the file. Thus you can say
 "set `fillcolor` on these three nodes" and you do not write a regex over the DOT text.
 
 **A diagram is a file.** Each command takes the file first. The file is the only copy of
@@ -184,32 +184,74 @@ done: change the shape or the engine, or remove the value (`sides=`). With `--js
 warnings are in the `warnings` list, and stderr has none. See
 [commands.md](commands.md#change-a-diagram).
 
-### ⚠️ A change writes the whole file again
+### ⚠️ A change is a small patch or a rewrite
 
-gx does not patch the text. It parses the file and **prints the whole graph again** in its
-own form: it quotes each id, makes the indent the same, and moves each arrow into the
-group that owns it.
+| File | `set`, `reset` | `group`, `ungroup`, `combine-record`, `split-record`, `transpose-record` |
+|---|---|---|
+| DOT | a patch, with the exceptions below | a rewrite |
+| Mermaid flowchart | a rewrite | a rewrite |
 
-- gx **refuses** a change to a file with comments or with `strict`, because the rewrite
-  removes them. That is exit **4**, and the message names what the rewrite removes:
+**A patch** changes only the text of the edit. All the other text stays: the comments,
+`strict` and the format. For example, `gx set arch.dot a color=blue` changes only this line:
 
-  ```
-  gx: gx writes the whole file again, and that removes the comments from /path/arch.dot. Add --reformat to accept the rewrite, or change the text yourself.
-  ```
+```
+before:  a [color=red, label="A"];   // the a node
+after:   a [color=blue, label="A"];   // the a node
+```
 
-  Ask the user before you add `--reformat` to a hand-written file.
-- **On a file under version control, show the diff before a commit.** The first change
-  to a hand-written file is mostly a new format.
-- When the user wants small edits to a hand-written file, edit the text yourself, and use
-  gx only to read.
+**A rewrite** prints the whole graph again in the form of gx. In DOT, it quotes each id,
+makes the indent the same, and moves each arrow into the group that owns it. In Mermaid, it
+puts the groups before the nodes and the arrows, and it keeps the `%%` comments.
 
-The line endings and the end of the file (a final newline, or none) stay.
-The name and the kind of the graph stay: `graph MyNet { a -- b }` stays undirected and
-stays `MyNet`. Each group keeps its source name: `subgraph clusterB` stays `clusterB`.
-Each `id` attribute stays.
+On a DOT file, `set` and `reset` also do a rewrite when there is no patch for the edit.
+Examples:
 
-The rewrite also changes one name with no refusal and no message:
-`subgraph x { cluster=true }` becomes `subgraph "cluster_x"`. Check the diff.
+- A node list sets the value that goes: `gx reset f.dot b` with `b, c [penwidth=2];`. This is
+  also true when you name all the nodes of the list.
+- An arrow statement with a subgraph or a node list makes more arrows than you name:
+  `gx set f.dot a..b color=red` with `a -> {b c};`. Name all its arrows (`a..b a..c`) to get a
+  patch.
+- A comment is inside the text that changes: `gx reset f.dot a` with
+  `a [color=red /* why */];`.
+
+**gx refuses a rewrite that removes content**: the comments or `strict` of a DOT file, or,
+for example, a `click` line with a callback in a Mermaid file ([the full
+list](commands.md#change-a-diagram)). That is exit **4**, and gx writes nothing. The message
+names what the rewrite removes:
+
+```
+gx: gx writes the whole file again, and that removes the comments from /path/arch.dot. Add --reformat to accept the rewrite, or change the text yourself.
+```
+
+For `set` and `reset` on a DOT file, the message also gives the reason, for example `(gx has
+no small change for this edit: a node list sets penwidth of the node b)`.
+
+**gx does each other rewrite with no refusal**, and the output does not say that it was a
+rewrite. Thus:
+
+- For a small edit to a hand-written DOT file, use `gx set` or `gx reset`. Then look at the
+  diff, because an edit with no patch rewrites the file.
+- **Ask the user before you add `--reformat` to a hand-written file.** Say what the message
+  names. As an alternative, make the change in the text yourself. `--reformat` has no effect
+  on an edit that has a patch.
+- Before `group`, `ungroup` or a record command on a hand-written file, tell the user that the
+  format of the whole file changes. Do the same before each change to a hand-written Mermaid
+  file. When the format must stay, edit the text yourself, and use gx only to read.
+- **On a file under version control, show the diff before a commit.** After a rewrite, the
+  diff is mostly the new format.
+
+A patch and a rewrite keep the line endings and the end of the file (a final newline, or
+none). They keep the name and the kind of the graph: `graph MyNet { a -- b }` stays
+undirected and stays `MyNet`. Each group keeps its source name: `subgraph clusterB` stays
+`clusterB`. Each `id` attribute stays.
+
+A rewrite of a DOT file also makes these changes, with no refusal and no message. Check the
+diff:
+
+- `subgraph x { cluster=true }` becomes `subgraph "cluster_x"`. The element name changes from
+  `x` to `cluster_x`.
+- A subgraph with no name gets a name with a number: `{b c}` becomes, for example,
+  `subgraph "%1"`.
 
 ### Conflicts
 
