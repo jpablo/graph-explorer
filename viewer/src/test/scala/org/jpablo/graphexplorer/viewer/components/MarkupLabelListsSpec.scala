@@ -71,6 +71,8 @@ class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
           .flatMap: _ =>
             check(ready, s"precondition: the source did not load:\n$source")
             val root = render(box, div(ElementsList(state), InspectorPane(state)))
+            // The list starts with the arrows closed.
+            Option(box.querySelector("#elements-list .el-section .el-closed")).foreach(_.asInstanceOf[dom.html.Element].click())
             body(View(state, box)).transform(outcome => { root.unmount(); outcome })
       .transform: outcome =>
         box.remove()

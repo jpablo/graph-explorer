@@ -186,7 +186,7 @@
 
   // A selected row, and the ring of a node with no fill color.
   --gx-row-selected: color-mix(in oklab, var(--color-primary) 11%, var(--color-base-100));
-  --gx-swatch-empty: #bcc3cc;
+  --gx-mark-line: #8b94a0;
 
   // The red, green and blue of each thin edge and of each shadow.
   --gx-edge-rgb: 24 32 44;
@@ -232,7 +232,7 @@
   --gx-handle: #ffffff;
 
   --gx-row-selected: color-mix(in oklab, #2f6bea 32%, var(--color-base-100));
-  --gx-swatch-empty: #6b7482;
+  --gx-mark-line: #8a94a3;
 
   --gx-edge-rgb: 214 226 245;
   --gx-shade-rgb: 0 0 0;
@@ -599,57 +599,43 @@
       @include field;
     }
 
-    // One track with a tile for the active kind.
-    .filter {
-      width: 100%;
-      @include filter-track(22px, 4px);
+    --el-mark-line: var(--gx-mark-line);
+    --el-hover: var(--gx-field);
+    --el-selected: var(--gx-row-selected);
 
-      [type="radio"] {
-        flex: 1 1 auto;
+    .el-only {
+      min-height: 22px;
+      margin-bottom: 8px;
+      padding: 0 8px;
+      background-color: var(--gx-field);
+      color: var(--gx-muted);
+
+      &:hover {
+        background-color: var(--gx-field-hover);
+        color: var(--color-base-content);
       }
     }
 
     .el-row {
+      --el-inset: 8px;
       min-height: 26px;
-      padding: 0 8px;
       border-radius: var(--radius-field);
       font-size: 13px;
-
-      &:hover {
-        background-color: var(--gx-field);
-      }
 
       .el-id {
         color: var(--gx-muted);
         opacity: 1;
       }
+    }
 
-      // The fill color of a node is a round mark. A square looks like a check box.
-      .el-swatch .bi-square, .el-swatch .bi-square-fill {
-        display: block;
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        background-color: currentColor;
-        opacity: 1;
+    .el-count {
+      color: var(--gx-muted);
+      opacity: 1;
+    }
 
-        &::before {
-          content: none;
-        }
-      }
-
-      .el-swatch .bi-square {
-        border: 1.5px solid var(--gx-swatch-empty);
-        background: none;
-      }
-
-      &.el-selected {
-        background-color: var(--gx-row-selected);
-
-        &::before {
-          content: none;
-        }
-      }
+    .el-chevron {
+      color: var(--gx-muted);
+      opacity: 1;
     }
 
     .el-section {
