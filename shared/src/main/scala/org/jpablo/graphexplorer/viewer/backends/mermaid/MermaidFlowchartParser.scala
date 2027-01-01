@@ -54,15 +54,8 @@ object MermaidFlowchartParser:
     var inDirective                            = false
     var failure: Option[String]                = None
 
-    def registerVertex(vertex: MermaidVertex): Unit =
-      vertices.get(vertex.id) match
-        case None => vertices(vertex.id) = vertex
-        case Some(existing) if existing.text == existing.id && vertex.text != vertex.id =>
-          vertices(vertex.id) = vertex.copy(
-            styles = (existing.styles ++ vertex.styles).distinct,
-            classes = (existing.classes ++ vertex.classes).distinct
-          )
-        case _ => ()
+    def registerVertex(node: MermaidNodeDeclaration): Unit =
+      vertices(node.id) = node.mergeInto(vertices.get(node.id))
 
     def addMember(id: String): Unit =
       stack.headOption.foreach(parent => subgraphMembers(parent) += id)
@@ -117,6 +110,8 @@ object MermaidFlowchartParser:
             val classes = splitNames(rawClasses)
             splitNames(rawIds).foreach: id =>
               classAssignments(id) = (classAssignments.getOrElse(id, Nil) ++ classes).distinct
+              // As `FlowDB.setClass`, a node that exists gets the classes here, before the classes of a later declaration.
+              vertices.get(id).foreach(v => vertices(id) = v.copy(classes = v.classes ++ classes))
           case LinkStyleLine(target, body) =>
             val (styles, interpolate) = splitCss(body)
             if target == "default" then
@@ -169,9 +164,11 @@ object MermaidFlowchartParser:
         // As `FlowDB.setLink`, a link goes only to a node that exists.
         val vertexMap = vertices.iterator.map { case (id, vertex) =>
           val link = links.get(id).filter(_._1.nonEmpty)
+          // The classes of a `class` line that comes before its node. Mermaid ignores this line, but the reader keeps it.
+          val earlyClasses = classAssignments.getOrElse(id, Nil).filterNot(vertex.classes.contains)
           id -> vertex.copy(
             styles = nodeStyles.getOrElse(id, vertex.styles),
-            classes = (vertex.classes ++ classAssignments.getOrElse(id, Nil)).distinct,
+            classes = vertex.classes ++ earlyClasses,
             link = link.map(_._1).orElse(vertex.link),
             tooltip = link.flatMap(_._2).orElse(vertex.tooltip),
             linkTarget = link.flatMap(_._3).orElse(vertex.linkTarget)

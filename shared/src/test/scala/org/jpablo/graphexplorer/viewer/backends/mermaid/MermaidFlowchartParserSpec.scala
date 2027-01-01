@@ -302,5 +302,103 @@ class MermaidFlowchartParserSpec extends FunSuite:
 
   test("a list of classes after a node is the form that the writer prints, and it takes no other statement"):
     // Real Mermaid refuses this form. The parser reads it, because the writer prints it for a node with two classes.
-    checkFacts("A[x]:::c d" -> "A=x::c::d", "A:::c d.e f;" -> "A::c::d.e::f")
+    // The list keeps a class that comes again, because the last class has priority in the drawing.
+    checkFacts("A[x]:::c d" -> "A=x::c::d", "A:::c d.e f;" -> "A::c::d.e::f", "A:::c d c" -> "A::c::d::c")
     checkRefused("A:::c & B", "A:::c &B", "A:::c d & B", "A:::c d --> B", "A[x]:::c B[y]")
+
+  // ------------------------------------------------------------------ a node with more than one declaration
+  //
+  // Real Mermaid makes one node from all its declarations (`FlowDB.addVertex`). Each expected value below is the result
+  // of real Mermaid 11.12 for the same lines. The facts of a node are its label in brackets, its shape, its classes
+  // with `::`, and its image with its size.
+
+  private def nodesOf(lines: Seq[String]): Either[String, String] =
+    MermaidFlowchartParser
+      .parse(lines.map("  " + _).mkString("flowchart LR\n", "\n", "\n"))
+      .map: graph =>
+        graph.vertices.values.toVector
+          .sortBy(_.id)
+          .map: v =>
+            val size  = Vector(v.assetWidth, v.assetHeight).map(_.fold("?")(n => n.toInt.toString)).mkString("x")
+            val image = v.img.fold("")(src => s" $src $size")
+            s"${v.id}[${v.text}]" + v.shape.fold("")(" " + _) + v.classes.map(" ::" + _).mkString + image
+          .mkString("; ")
+
+  private def checkNodes(expected: (Seq[String], String)*)(using munit.Location): Unit =
+    assertEquals(
+      expected.toVector.map((lines, _) => lines -> nodesOf(lines)),
+      expected.toVector.map((lines, nodes) => lines -> (Right(nodes): Either[String, String]))
+    )
+
+  test("a later declaration of a node gives its class and its label: the reported file"):
+    checkNodes(
+      Seq("classDef red fill:#f00", "A[x] --> B[y]", "C --> B:::red", "A[z] --> C") -> "A[z] square; B[y] square ::red; C[C]"
+    )
+
+  test("the last label of a node wins, with the shape of its bracket"):
+    checkNodes(
+      Seq("A[x]", "A(y)")         -> "A[y] round",
+      Seq("A[x]", "A[y]", "A{z}") -> "A[z] diamond",
+      Seq("A", "A[x]")            -> "A[x] square",
+      // A label that is the same as the id is a label too.
+      Seq("A[x]", "A[A]")         -> "A[A] square",
+      Seq("A[x]", "B --> A((A))") -> "A[A] circle; B[B]",
+      // An empty label is a label too.
+      Seq("A[x]", "A[\" \"]")     -> "A[] square"
+    )
+
+  test("a declaration with no label keeps the label and the shape of the node"):
+    checkNodes(
+      Seq("A[x]", "A")       -> "A[x] square",
+      Seq("A(x)", "A --> B") -> "A[x] round; B[B]",
+      Seq("A[\" \"]", "A")   -> "A[] square"
+    )
+
+  test("the classes of all the declarations of a node add up, in the order of the text"):
+    checkNodes(
+      Seq("A[x]:::c", "A:::d")       -> "A[x] square ::c ::d",
+      Seq("A:::c", "A[x]")           -> "A[x] square ::c",
+      Seq("A:::c", "A(x):::d")       -> "A[x] round ::c ::d",
+      // The last class has priority in the drawing. Thus Mermaid keeps a class that comes again.
+      Seq("A:::c", "A:::d", "A:::c") -> "A[A] ::c ::d ::c"
+    )
+
+  test("a `class` line between two declarations of a node keeps its position"):
+    checkNodes(
+      Seq("A:::c", "class A d", "A:::e")        -> "A[A] ::c ::d ::e",
+      Seq("A", "class A c", "A[x]:::d")         -> "A[x] square ::c ::d",
+      Seq("A:::c", "class A d", "class A c")    -> "A[A] ::c ::d ::c",
+      Seq("A --> B", "class A,B c", "B[y]:::d") -> "A[A] ::c; B[y] square ::c ::d"
+    )
+
+  test("the two nodes of a link can be one node with two declarations"):
+    checkNodes(
+      Seq("A[x]-->A[y]")      -> "A[y] square",
+      Seq("A-->A[y]")         -> "A[y] square",
+      Seq("A[x]-->A")         -> "A[x] square",
+      Seq("A:::c-->A(y):::d") -> "A[y] round ::c ::d"
+    )
+
+  test("the shape data of a node changes only the values that it has"):
+    checkNodes(
+      Seq("A[x]", "A@{ shape: circle }")                 -> "A[x] circle",
+      Seq("A[x]:::c", "A@{ shape: circle }")             -> "A[x] circle ::c",
+      Seq("A@{ shape: circle }", "A[x]")                 -> "A[x] square",
+      Seq("A@{ shape: circle }", "A")                    -> "A[A] circle",
+      Seq("A[x]", "A@{ shape: circle, label: \"y\" }")   -> "A[y] circle",
+      Seq("A(x)", "A@{ label: \"y\" }")                  -> "A[y] round",
+      Seq("A[x]", "A@{ label: \"A\" }")                  -> "A[A] square",
+      Seq("A[x]", "A@{ label: \"\" }")                   -> "A[x] square",
+      Seq("A[x] --> A@{ shape: circle }")                -> "A[x] circle"
+    )
+
+  test("an image and its size stay with the node, and only an image with no label of its own has an empty text"):
+    checkNodes(
+      Seq("A[x]", "A@{ img: \"i.png\", w: 10, h: 20 }")                            -> "A[x] square i.png 10x20",
+      Seq("A@{ img: \"i.png\", w: 10, h: 20 }", "A[x]")                            -> "A[x] square i.png 10x20",
+      Seq("A", "A@{ img: \"i.png\" }")                                             -> "A[] i.png ?x?",
+      Seq("A@{ img: \"i.png\" }", "A")                                             -> "A[] i.png ?x?",
+      Seq("A@{ img: \"i.png\", w: 10, h: 20 }", "A@{ img: \"j.png\", w: 30 }")     -> "A[] j.png 30x20",
+      Seq("A@{ img: \"i.png\", label: \"y\" }", "A@{ img: \"j.png\" }")            -> "A[y] j.png ?x?",
+      Seq("A@{ img: \"i.png\" }", "A@{ shape: rect }")                             -> "A[] rect i.png ?x?"
+    )
