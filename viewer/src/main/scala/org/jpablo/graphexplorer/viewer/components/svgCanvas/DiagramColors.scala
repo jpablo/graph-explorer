@@ -316,6 +316,37 @@ object DiagramColors:
   def follow(svg: dom.svg.SVG, enabled: Signal[Boolean]): Modifier[ReactiveElement.Base] =
     followDrawing(Signal.fromValue(Some(svg)), enabled)
 
+  /** The colors of the page for a small picture of an element, which is not a drawing.
+    *
+    * @param remap the change of each color on a dark theme
+    * @param paper the color of the panels
+    */
+  final case class PageColors(remap: Option[DarkRemap], paper: Option[Srgb]) derives CanEqual
+
+  /** The colors of the page. They follow the theme (the `data-theme` attribute of the document) and the setting. */
+  def pageColors(enabled: Signal[Boolean]): Signal[PageColors] =
+    // The observer starts with the first listener of the stream, and it stops with the last one.
+    var observer = Option.empty[dom.MutationObserver]
+    val themeChanges = EventStream.fromCustomSource[Unit](
+      start = (fire, _, _, _) =>
+        val started = new dom.MutationObserver((_, _) => fire(()))
+        started.observe(
+          dom.document.documentElement,
+          new dom.MutationObserverInit:
+            attributes = true
+            attributeFilter = js.Array("data-theme")
+        )
+        observer = Some(started)
+      ,
+      stop = _ =>
+        observer.foreach(_.disconnect())
+        observer = None
+    )
+    def paper = resolve(dom.window.getComputedStyle(dom.document.documentElement).getPropertyValue("--color-base-100"))
+    enabled
+      .combineWithFn(themeChanges.startWith(()))((on, _) => PageColors(if on then themeRemap() else None, paper))
+      .distinct
+
   /** As [[follow]], for an element that shows one drawing after another (an
     * item of a board). `drawing` is the drawing of now, and `None` before the
     * first render.

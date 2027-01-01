@@ -21,6 +21,27 @@ class GroupsOpsSpec extends FunSuite:
   val b = NodeId("b")
   val c = NodeId("c")
 
+  test("membersInOrder gives the groups and then the nodes of each group, in the order of the source") {
+    val (g1, g2, g3) = (GroupId("g1"), GroupId("g2"), GroupId("g3"))
+    // Nine nodes: a hash map with more than four entries does not keep the order.
+    val nodes = Vector("z", "y", "x", "w", "v", "u", "t", "s", "r").map(NodeId(_))
+    val graph = ViewerGraph(
+      ViewerGraphElements(
+        nodes = VectorMap.from(nodes.map(nodeWithId(_))),
+        groups = VectorMap(groupWithId(g1), groupWithId(g2), groupWithId(g3)),
+        memberships = Map(g3 -> g1) ++ nodes.take(7).map(_ -> g1) + (nodes(7) -> g2)
+      )
+    )
+    assertEquals(
+      graph.membersInOrder,
+      Map[Option[GroupId], Vector[GroupMemberId]](
+        None     -> Vector(g1, g2, nodes(8)),
+        Some(g1) -> (g3 +: nodes.take(7)),
+        Some(g2) -> Vector(nodes(7))
+      )
+    )
+  }
+
   test("moveToNewGroup (without name) should create a new group with elements") {
     val graph = ViewerGraph(ViewerGraphElements(nodes = VectorMap(nodeWithId(a), nodeWithId(b), nodeWithId(c))))
     // sanity check

@@ -63,3 +63,26 @@ def PrimaryDropdown[A](
     closeOnPick = true,
     onOpen = onOpen
   )(cls := "btn btn-primary btn-sm", label, i(cls := "bi bi-chevron-down"))
+
+/** An icon control that opens a menu. It is pressed while `isOn` is true: the menu has a choice that the page must show.
+  *
+  * @param options  the entries of the menu
+  * @param onSelect the action of an entry
+  */
+def IconMenu[A](icon: String, tip: String, options: Signal[Seq[MenuEntry[A]]], onSelect: A => Unit, isOn: Signal[Boolean]): Div =
+  MenuButton[A](
+    options,
+    onPick = _ --> onSelect,
+    menuCls = "",
+    optionKey = None,
+    place = MenuPlace.belowEnd,
+    columns = 1,
+    closeOnPick = true,
+    onOpen = () => ()
+  )(
+    cls := "gx-icon-btn",
+    cls("active") <-- isOn,
+    title      := tip,
+    aria.label := tip,
+    i(cls := s"bi $icon")
+  )

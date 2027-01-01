@@ -122,7 +122,7 @@ object LabelPreview:
   def elementFill(graph: ViewerGraph, element: ElementId): Option[String] =
     element match
       case id: NodeId =>
-        val attributes = defaults(graph, element) ++ nodeAttributes(graph, id).values
+        val attributes = drawnNodeAttributes(graph, id)
         def value(name: String) = attributes.get(AttributeId(name)).map(_.toString.trim).filter(_.nonEmpty)
         // The model keeps `filled` of `style` in the synthetic attribute `FillStyle`.
         // `radial`, `striped` and `wedged` stay in `style`, and they fill with no `filled`.
@@ -164,6 +164,10 @@ object LabelPreview:
 
   private def keepNodeAttributes(attributes: Attributes): Attributes =
     attributes.filterKeys(id => !droppedNodeAttributes(id.value) && !id.value.startsWith("mermaid_"))
+
+  /** The attributes that the canvas uses for the node `id`: its own values over the defaults. */
+  private[components] def drawnNodeAttributes(graph: ViewerGraph, id: NodeId): Attributes =
+    defaults(graph, id) ++ nodeAttributes(graph, id).values
 
   private def nodeAttributes(graph: ViewerGraph, id: NodeId): Attributes =
     graph.nodes.get(id).fold(Attributes.empty)(node => keepNodeAttributes(node.attributes))

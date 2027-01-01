@@ -177,7 +177,8 @@ Internal attribute names used in code:
 - `ViewerGraphElements.isFilled` tells if the drawing fills a group. The nearest scope with a style decides, from the group up to the root graph.
   - Under a notation, a group with no style of its own has the style of the look of its `kind`. This rule also applies to each parent group. A `kind` gives the root graph no look.
   - Thus the result is the same for the source graph and for `Notation.drawn` of that graph. With no known notation, a `kind` has no effect on the fill.
-- `ViewerGraphElements.ownFillColor` gives the `fillcolor` of a group only when the group has a fill. The panel, the Elements list and the Mermaid writer use it. Thus they show no color for a group with no fill.
+- `ViewerGraphElements.ownFillColor` gives the `fillcolor` of a group only when the group has a fill. The panel and the Mermaid writer use it. Thus they show no color for a group with no fill.
+- The mark of a group in the Elements list has the color that Graphviz draws (`ElementText.groupFill`). With a fill, this is `fillcolor`, or else `color`, `bgcolor`, or light gray. With no fill, only `bgcolor` gives a color.
 - The export keeps `filled` in the `style` of a group or of the root graph also when `fillcolor` or `color` is `none`, because a nested group inherits `filled`. It also keeps `filled` for a node. Graphviz then finds the fill in the colors: `fillcolor`, or else `color`. An arrow keeps the `filled` of its text, but it has no effect.
 - A write to a group:
   - A new `fillcolor` fills the group. The group gets `FillStyle=true` only when the drawing does not fill it with its attributes after the write.
