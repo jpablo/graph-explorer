@@ -249,6 +249,114 @@ class DotPatchesSpec extends FunSuite:
       "digraph { a:s -> b:n; b:n -> c [tailport=e]; }"
     )
 
+  // ------------------------------------------- the arrows of a strict graph
+
+  // In a strict graph, each statement with the same two ends writes the same arrow, and the last write wins. `dot
+  // -Tcanon` gives one arrow with the edited value for each result.
+
+  test("strict: a new value replaces the last value of the arrow"):
+    val text = "strict digraph { a -> b [color=red]; a -> b [color=blue]; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "color", "green"), "strict digraph { a -> b [color=red]; a -> b [color=green]; }")
+    val first = "strict digraph { a -> b [color=red]; a -> b [label=x]; }"
+    assertPatch(set(first, arrow(first, "a", "b"), "color", "green"), "strict digraph { a -> b [color=green]; a -> b [label=x]; }")
+
+  test("strict: a value that no statement sets goes in the last statement of the arrow"):
+    val text = "strict digraph { a -> b; a -> c; a -> b; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "color", "red"), "strict digraph { a -> b; a -> c; a -> b [color=red]; }")
+    val other = "strict graph { a -- b; b -- a; }"
+    assertPatch(set(other, arrow(other, "a", "b"), "color", "red"), "strict graph { a -- b; b -- a [color=red]; }")
+
+  test("strict: a remove takes the value out of each statement of the arrow"):
+    val text = "strict digraph { a -> b [color=red]; a -> b [color=blue, label=x]; }"
+    assertPatch(remove(text, arrow(text, "a", "b"), "color"), "strict digraph { a -> b; a -> b [label=x]; }")
+
+  test("strict: a removal gives the edge default of the first statement of the arrow, and not of a later statement"):
+    val later = "strict digraph { a -> b [color=red]; edge [color=blue]; a -> b; }"
+    assertPatch(remove(later, arrow(later, "a", "b"), "color"), "strict digraph { a -> b; edge [color=blue]; a -> b; }")
+    val first = "strict digraph { edge [color=blue]; a -> b; a -> b [color=red]; }"
+    assertPatch(remove(first, arrow(first, "a", "b"), "color"), "strict digraph { edge [color=blue]; a -> b; a -> b; }")
+
+  test("strict: a new port goes after the last port of the arrow"):
+    val text = "strict digraph { a -> b [tailport=n]; a:s -> b; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "tailport", "e"), "strict digraph { a -> b [tailport=n]; a:s -> b [tailport=e]; }")
+    // `tailport` is the port of `a`, also in the statement with the other order of the ends.
+    val other = "strict graph { a:s -- b; b:n -- a:e; }"
+    assertPatch(set(other, arrow(other, "a", "b"), "tailport", "w"), "strict graph { a:s -- b; b:n -- a:e [tailport=w]; }")
+
+  test("strict: an edit of an arrow in a chain with a duplicate"):
+    val text = "strict digraph { a -> b -> c; a -> b [color=red]; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "color", "blue"), "strict digraph { a -> b -> c; a -> b [color=blue]; }")
+    assertPatch(set(text, arrow(text, "b", "c"), "color", "blue"), "strict digraph { a -> b; b -> c [color=blue]; a -> b [color=red]; }")
+
+  test("strict: a chain that writes the arrow two times splits at each arrow"):
+    val text = "strict digraph { a -> b -> a -> b; }"
+    assertPatch(
+      set(text, arrow(text, "a", "b"), "color", "red"),
+      "strict digraph { a -> b [color=red]; b -> a; a -> b [color=red]; }"
+    )
+
+  test("strict: a statement with a subgraph end has no patch when it also writes other arrows"):
+    val text = "strict digraph { a -> b; a -> {b c} [color=red]; }"
+    assertFallback(set(text, arrow(text, "a", "b"), "color", "blue"), "shared-statement")
+
+  // The attribute `key` is the name of an arrow. Two statements with the same ends and the same key write one arrow.
+
+  test("key: an edit changes the last statement of the arrow with that key"):
+    val text = "digraph { a -> b [key=x, color=red]; a -> b [key=x, color=blue]; }"
+    assertPatch(
+      set(text, arrow(text, "a", "b"), "color", "green"),
+      "digraph { a -> b [key=x, color=red]; a -> b [key=x, color=green]; }"
+    )
+
+  test("key: an edit skips a statement that writes nothing"):
+    // In a strict graph, the second statement has a new key, thus it writes nothing.
+    val text = "strict digraph { a -> b; a -> b [key=x, color=red]; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "color", "blue"), "strict digraph { a -> b [color=blue]; a -> b [key=x, color=red]; }")
+
+  test("key: a new key for the only arrow between two nodes is a patch"):
+    val text = "digraph { a -> b; }"
+    assertPatch(set(text, arrow(text, "a", "b"), "key", "x"), "digraph { a -> b [key=x]; }")
+
+  test("key: an edit of a key that changes the number of arrows gives no patch"):
+    val joins = "digraph { a -> b [key=x]; a -> b [key=y]; }"
+    assertFallback(set(joins, arrow(joins, "a", "b"), "key", "y"), "disagrees")
+    val splits = "digraph { a -> b [key=x]; a -> b [key=x, color=red]; }"
+    assertFallback(remove(splits, arrow(splits, "a", "b"), "key"), "disagrees")
+
+  test("key: a print of the whole text keeps the key"):
+    val text = DiagramText.render(parse("digraph { a -> b [key=x]; a -> b [key=y]; }"))
+    assertEquals(parse(text).arrows.values.flatMap(_.attributes.get(AttributeId("key"))).map(_.toString).toSet, Set("x", "y"))
+
+  test("key: a print of the whole text keeps the form of the key, so it joins no arrows"):
+    // `<x>` and `x` are two names. With the same form, the next read finds only one arrow.
+    val text = DiagramText.render(parse("digraph { a -> b [key=<x>, color=red]; a -> b [key=x]; a -> b [key=\"<b>x</b>\"] }"))
+    assertEquals(parse(text).arrows.size, 3, text)
+    assert(text.contains("key=<x>") && text.contains("key=\"x\"") && text.contains("key=\"<b>x</b>\""), text)
+
+  test("key: a new HTML-like value of a key keeps its form in a patch"):
+    val text = "digraph { a -> b [key=<x>]; a -> b [key=x, color=red]; }"
+    val red  = parse(text).arrows.collectFirst { case (id, a) if a.attributes.get(AttributeId("color")).isDefined => id }.get
+    assertPatch(set(text, red, "color", "blue"), "digraph { a -> b [key=<x>]; a -> b [key=x, color=blue]; }")
+
+  test("a node list as an end: an edit of all its arrows is a patch, and it keeps the ports"):
+    val text   = "digraph { a:n, b:s -> c; }"
+    val arrows = parse(text).arrows.keys.map(id => id: ElementId).toSet
+    assertPatch(
+      run(text, SourceCommand.SetAttribute(arrows, "color", "red")),
+      "digraph { a:n, b:s -> c [color=red]; }"
+    )
+    assertFallback(set(text, arrow(text, "a", "c"), "color", "red"), "shared-statement")
+
+  test("a node list as an end: a print of the whole text keeps the ports and makes no group"):
+    val graph = parse("digraph { a:n, b:s -> c:w, d }")
+    assertEquals(graph.groups.size, 0)
+    def ports(g: ViewerGraph) =
+      g.arrows.values.toVector.sortBy(_.seq).map: a =>
+        (a.source.value, a.drawnSourcePort.getOrElse(""), a.target.value, a.drawnTargetPort.getOrElse(""))
+    val expected = Vector(("a", "n", "c", "w"), ("a", "n", "d", ""), ("b", "s", "c", "w"), ("b", "s", "d", ""))
+    assertEquals(ports(graph), expected)
+    assertEquals(ports(parse(DiagramText.render(graph))), expected)
+
   // ------------------------------------------------------------- groups
 
   test("a group: change one value"):

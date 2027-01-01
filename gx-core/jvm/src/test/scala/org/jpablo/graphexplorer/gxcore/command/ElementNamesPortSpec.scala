@@ -72,6 +72,12 @@ class ElementNamesPortSpec extends FunSuite:
     assertEquals(both.arrows.keySet, graph("digraph { c:n -> d:e }").arrows.keySet)
     assertEquals(graph(DiagramText.render(both)).arrows.keySet, both.arrows.keySet)
 
+  test("a strict graph has one arrow for each pair of nodes, and the last port counts"):
+    val n = names("strict digraph { a:s -> b; a -> b [tailport=n] }")
+    assertEquals(ok(n, "a..b"), Vector(ArrowId("a:n->b/0")))
+    val why = refused(n, "a:s..b")
+    assert(why.contains("no arrow"), why)
+
   test("a cell matches each compass point of that cell, and a compass point matches only itself"):
     val why = refused(ported, "r:f1:n..y")
     assert(why.contains("no arrow"), why)

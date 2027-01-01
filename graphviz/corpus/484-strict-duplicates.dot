@@ -1,0 +1,32 @@
+// A strict graph has at most one edge between the same two nodes. A later
+// statement with the same ends writes its ports and its attribute list on the
+// first edge. It does not make an edge, and it takes no anonymous id.
+strict digraph G {
+  // the port and the attributes of the later statement win
+  a:s -> b [color=red, label=x]
+  a -> b [tailport=n, color=blue]
+  // the port of the later arrow end wins, and the other port stays
+  b -> c:w [tailport=e]
+  b:s -> c
+  // the opposite direction is a different edge
+  c -> b [style=dashed]
+  // the edge does not get the values of a later `edge [...]` statement
+  a -> d
+  edge [color=green, headport=n]
+  a -> d [penwidth=2]
+  d -> e
+  // a duplicate self-loop
+  i -> i [color=red]
+  i -> i [headport="", penwidth=2]
+  { f }
+  // a duplicate in a subgraph: the edge is in the two scopes
+  subgraph s { a -> b [arrowhead=dot]; g -> h }
+  subgraph cluster_t {
+    d -> e
+    subgraph u { d -> e [arrowtail=dot, dir=both] }
+  }
+  // a chain and a subgraph end
+  f -> g -> h -> f -> g [color=orange]
+  { f g } -> { h i } [weight=2]
+  { j }
+}

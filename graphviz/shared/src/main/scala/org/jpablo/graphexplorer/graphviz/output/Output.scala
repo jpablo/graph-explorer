@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.graphviz.output
 
-import org.jpablo.graphexplorer.graphviz.model.RGraph
+import org.jpablo.graphexplorer.graphviz.model.{EdgeList, RGraph}
 import org.jpablo.graphexplorer.graphviz.layout.{Coord, NodeSize, Spline, XCoord}
 
 /** Phase 5 of the `dot` pipeline: output writers (increment 1 — `dot_json`
@@ -297,8 +297,8 @@ object Output:
 
   def dotJson(g: RGraph): String = dotJsonWith(g, boundingBox(g), withExtras = false)
 
-  /** `dot_json` minus the one field that needs a layout (P8 / D2.3), plus the form of each value and the own keys of
-    * each subgraph.
+  /** `dot_json` minus the one field that needs a layout (P8 / D2.3), plus the form of each value, the own keys of
+    * each subgraph and the name of each edge.
     *
     * `bb` is the ONLY layout-dependent value this writer emits — everything
     * else comes from [[doc]], which is a pure function of the resolved graph.
@@ -324,6 +324,11 @@ object Output:
     * itself, in alphabetical order. A subgraph always has it, also when it is
     * empty. `_own` also has the key of an empty value. The JSON has no field for
     * such a value, except for `label`.
+    *
+    * `dot_json` does not have the name of an edge. In this format, an edge with
+    * a name has the field `key` with the text of the name, also when it is
+    * empty. When the name is an HTML-like string, `_html` has `key`. Thus a print
+    * of the whole text keeps the name.
     *
     * `dot_json` gives each element the values of the `node [...]` and the
     * `edge [...]` statements, and it does not give the statements. This format
@@ -418,8 +423,9 @@ object Output:
     sb ++= s"""  "_subgraph_cnt": ${d.sgCnt}""" // comma deferred: gv omits "objects" when empty
     val byId = g.nodes.iterator.map(n => n.id -> n).toMap
     // gv auto-declares node `label` (default \N) always, edge `label` (default
-    // "") only when some edge uses it ⇒ every edge then prints `label` too.
-    val edgeLabels = g.edges.exists(_.attrs.toMap.contains("label"))
+    // "") only when a statement declares it ⇒ every edge then prints `label`
+    // too ([[RGraph.edgeAttrKeys]]).
+    val edgeLabels = g.edgeAttrKeys.contains("label")
     // objects = subgraph objects (preorder) FIRST, then real nodes (offset gvid)
     def nodeBlock(id: String, gv: Int): String =
       val node  = byId(id)
@@ -444,18 +450,21 @@ object Output:
       sb ++= objBlocks.mkString(",\n")
       sb ++= "\n  ]"
     def edgeBlock(e: Doc.E): String =
-      var a = g.edges(e.idx).attrs.toMap
+      val edge = g.edges(e.idx)
+      val name = edge.key.filter(_ => withExtras)
+      var a = edge.attrs.toMap
       e.tp.foreach(p => a += "tailport" -> p) // ports are just edge attributes
       e.hp.foreach(p => a += "headport" -> p)
       if edgeLabels then a = a.updatedWith("label")(v => Some(v.getOrElse("")))
-      val pairs = written(attrPairs(a))
+      val pairs = written(attrPairs(a)) ++ name.map(EdgeList.NameKey -> _.value)
       val fields = Vector.newBuilder[String]
       fields += s"""      "_gvid": ${e.gv}"""
       fields += s"""      "tail": ${e.t}"""
       fields += s"""      "head": ${e.h}"""
       pairs.foreach((k, v) => fields += s"""      "${jesc(k)}": "${jesc(v)}"""")
-      forms(pairs, g.edges(e.idx).attrs.htmlKeys).foreach(f => fields += s"      $f")
-      if withExtras then reachField(g.edges(e.idx).defaults).foreach(f => fields += s"      $f")
+      val htmlKeys = edge.attrs.htmlKeys ++ name.filter(_.html).map(_ => EdgeList.NameKey)
+      forms(pairs, htmlKeys).foreach(f => fields += s"      $f")
+      if withExtras then reachField(edge.defaults).foreach(f => fields += s"      $f")
       "    {\n" + fields.result().mkString(",\n") + "\n    }"
     // gv omits the "edges" array entirely when the graph has no edges.
     if d.edges.nonEmpty then
@@ -507,7 +516,7 @@ object Output:
     }
     rootKv.toVector.sortBy(_._1).foreach { case (k, v) => sb ++= s"""  "${jesc(k)}": $v,\n""" }
     sb ++= s"""  "_subgraph_cnt": ${d.sgCnt}""" // comma deferred: gv omits "objects" when empty
-    val edgeLabels = g.edges.exists(_.attrs.toMap.contains("label"))
+    val edgeLabels = g.edgeAttrKeys.contains("label") // as in dotJsonWith
     // json0 = dot_json attrs with the layout keys (height/pos/width for nodes,
     // pos for edges) merged into the same alphabetical `write_attrs` stream.
     def nodeBlock(id: String, gv: Int): String =

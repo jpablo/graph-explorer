@@ -4,7 +4,7 @@ import org.jpablo.graphexplorer.graphviz.html.{HtmlCell, HtmlTable}
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
 import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidCssRows, MermaidShapes, MermaidStyleDeclarations}
-import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabelOps
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabelOps, HtmlLabels}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
@@ -338,7 +338,8 @@ trait AttributesOps:
     *
     * Each value goes back to the value of the `node [...]` or `edge [...]` statements of the DOT text (see
     * [[updateAttributes]]). An arrow keeps its structural ports. An element also keeps its `_gvid` and its name: they are
-    * not values of the text, and the `_gvid` gives the place of the element in the text.
+    * not values of the text, and the `_gvid` gives the place of the element in the text. The `key` of an arrow is its name
+    * too (see [[HtmlLabels.arrowName]]): without it, Graphviz can read two arrows as one.
     *
     * @return
     *   Updated ViewerGraph with attributes reset (keeping only 'label')
@@ -359,8 +360,9 @@ trait AttributesOps:
         currentGraph
       else
         val roleAttributes = notation.fold(Set.empty[String])(_.rulesFor(elementId).roleAttributes.map(_.value))
+        val arrowName      = Option.when(elementId.isArrowId)(HtmlLabels.arrowName)
         // Get keys as Strings from toDotAttr, compare with Label.attrId.value
-        val keysToRemove = currentAttrs.map(_.id).toSet ++ baseKeys -- keepAttributes -- roleAttributes
+        val keysToRemove = currentAttrs.map(_.id).toSet ++ baseKeys -- keepAttributes -- roleAttributes -- arrowName
         if keysToRemove.isEmpty then
           // Only label attribute was present (or attrs were empty), nothing to remove
           currentGraph

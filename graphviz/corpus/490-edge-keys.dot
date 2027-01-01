@@ -1,0 +1,32 @@
+// The attribute `key` is the name of an edge. An edge statement with the same
+// ends and the same key writes the edge that has the name. The key is not an
+// attribute: gv does not print it in the JSON.
+digraph G {
+  a -> b [key=x, color=red]
+  // no key: a new edge
+  a -> b [style=dashed]
+  // the edge `x` gets a new color
+  a -> b [key=x, color=blue]
+  // a different key, and an HTML-like key: two new edges
+  a -> b [key=y]
+  a -> b [key=<x>, penwidth=2]
+  // the opposite direction, and other nodes: different edges
+  b -> a [key=x]
+  c -> d [key=x]
+  // the last key of the list counts
+  c -> d [key=y, key=x, color=green]
+  // an `edge [...]` statement gives no key
+  edge [key=z]
+  d -> e
+  d -> e
+  // a named edge takes no anonymous id, a name with `%` takes one
+  c -> e [key="%n"]
+  c -> e [key="%n", style=dotted]
+  { f }
+  // an edge with a key can be in two subgraphs
+  subgraph cluster_s { g -> h [key=x] }
+  subgraph t { g -> h [key=x, arrowhead=dot] }
+  b -> f -> g [key=x]
+  b -> f [key=x, color=orange]
+  { i }
+}

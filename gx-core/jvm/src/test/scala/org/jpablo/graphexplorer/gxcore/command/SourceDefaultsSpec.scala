@@ -165,7 +165,7 @@ class SourceDefaultsSpec extends FunSuite:
           different += s"$name ${id.toSvg}: $actual, and the base is $expected"
       val mentioned = index.mentions.collect { case (id, ms) if ms.exists(_.stmt.lists.exists(_.attrs.nonEmpty)) => id }.toSet
       for (id, n) <- graph.nodes if !mentioned(id.value) do compare(id, n.attributes)
-      for a <- graph.arrows.values; gvid <- gvidOf(a) if index.edges(index.edgeOfGvid(gvid)).stmt.lists.forall(_.attrs.isEmpty) do
+      for a <- graph.arrows.values; gvid <- gvidOf(a) if index.edges(index.edgeOfGvid(gvid)).stmts.forall(_.lists.forall(_.attrs.isEmpty)) do
         compare(a.id, a.attributes)
     println(s"[base] compared $elements elements with no values of their own")
     assert(elements > 3000, s"only $elements elements")

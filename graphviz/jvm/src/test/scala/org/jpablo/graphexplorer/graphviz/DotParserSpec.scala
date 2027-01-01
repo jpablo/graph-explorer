@@ -69,7 +69,7 @@ class DotParserSpec extends FunSuite:
     val ports = g.stmts
       .collect { case Stmt.EdgeStmt(ends, _) => ends }
       .flatten
-      .collect { case EdgeEnd.Node(NodeId(_, Some(p))) => p }
+      .collect { case EdgeEnd.Nodes(ns) => ns.flatMap(_.port) }.flatten
     assert(ports.exists(_.name.map(_.value).contains("f0")), s"ports: $ports")
     assert(
       ports.exists(p => p.compass.contains(Compass.S) || p.compass.contains(Compass.N)),

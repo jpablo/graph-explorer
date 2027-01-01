@@ -66,6 +66,11 @@ final case class REdge(
     attrs:    Attrs,
     tailPort: Option[ast.Port] = None,
     headPort: Option[ast.Port] = None,
+    /** The name of the edge: the `key` of the list of the statement that made it
+      * ([[EdgeList]]). It is not in [[attrs]], because cgraph makes no attribute
+      * for it. A string and an HTML-like string with the same text are different
+      * names. */
+    key:      Option[ast.Id] = None,
     defaults: Vector[Int] = Vector.empty
 ) derives CanEqual:
   /** `field` / `field:compass` / `compass` string (json0/dot_json form). */
@@ -119,7 +124,8 @@ final case class REdge(
   *                 Raw membership; the emitter applies the ownership
   *                 rule (rank-constraint eviction) and re-orders by global id.
   * @param edgeIdxs indices into [[RGraph.edges]] for edges declared *directly*
-  *                 in this subgraph.
+  *                 in this subgraph. Two subgraphs can declare the same edge
+  *                 ([[EdgeTable]]).
   * @param children nested subgraphs, in declaration order.
   *
   * One [[RSubgraph]] holds all bodies of one cgraph subgraph. Sibling bodies
@@ -169,6 +175,14 @@ final case class RGraph(
     // cluster (e.g. `label` via `cluster_0`) still surfaces at the root with
     // its default value.
     graphAttrKeys: Vector[String] = Vector.empty,
+    // Every edge attribute key that a list declares *anywhere*: the list of an
+    // `edge [...]` statement or of an edge statement, at each level, also when
+    // the statement writes no edge (`bindattrs` in grammar.y). When `label` is
+    // in it, gv's `write_attrs` prints a `label` for each edge. `key` is never
+    // in it ([[EdgeList]]). A port of an arrow end (`a:n -> b`) also declares
+    // `tailport` or `headport` in gv, but it is not here, because no output
+    // reads it.
+    edgeAttrKeys: Set[String] = Set.empty,
     // External image-dimension table (src → natural size). Not in the DOT —
     // supplied by the caller, mirroring viz-js's `images` render option — so a
     // referenced `<IMG>`/`image=` can be sized and an `<image>` element emitted.
@@ -206,6 +220,26 @@ object AttrResolver:
       case ast.Port(None, Some(compass))                                  => ast.Port(Some(ast.Id(compass.text)), None)
       case _                                                              => p
 
+  /** Write the ports of the arrow ends and the attribute list of a statement on
+    * an edge. `tailport`/`headport` ATTRS are the same channel as `:port`
+    * syntax (the DOT parser stores syntax ports into these attrs;
+    * common_init_edge reads them back). The last write wins: `mkport` writes
+    * the syntax port, then `applyattrs` writes the attribute list. An empty
+    * value in that list is also a write, and it removes the port. An end with
+    * no write keeps the port that the edge has.
+    * A single token stays a NAME; poly/record resolution decides whether it is
+    * a compass (chkPort splits at the first ':'). */
+  private def write(e: REdge, tail: Option[ast.Port], head: Option[ast.Port], list: Attrs): REdge =
+    def port(key: String, syntax: Option[ast.Port], old: Option[ast.Port]): Option[ast.Port] =
+      list.get(key) match
+        case Some(v) => Option.when(v.nonEmpty)(chkPortSplit(v))
+        case None    => syntax.map(chkPort).orElse(old)
+    e.copy(
+      attrs    = e.attrs ++ list,
+      tailPort = port("tailport", tail, e.tailPort),
+      headPort = port("headport", head, e.headPort)
+    )
+
   /** The node defaults or the edge defaults at one place of the text: their
     * values, and the numbers of the statements that give them. The two agree:
     * `values` is the union of the values of `statements`, in their order. */
@@ -235,10 +269,11 @@ object AttrResolver:
     * @param localEdge the edge defaults that the bodies declare, as for nodes.
     * @param ownKeys   the keys that the graph-attribute statements of the bodies
     *                  set ([[RSubgraph.ownKeys]]).
+    * @param edges     the edges that cgraph finds in this subgraph.
     */
-  private final class Builder(val id: String, var graph: Attrs, val seq: Int = RDefault.RootScope):
+  private final class Builder(val id: String, var graph: Attrs, val edges: EdgeTable#Scope, val seq: Int = RDefault.RootScope):
     val nodeIds   = mutable.LinkedHashSet.empty[String] // first-mention order
-    val edgeIdxs  = mutable.ListBuffer.empty[Int]
+    val edgeIdxs  = mutable.LinkedHashSet.empty[Int]
     val children  = mutable.ListBuffer.empty[Builder]   // first-body order
     val named     = mutable.HashMap.empty[String, Builder] // named children, by name
     var localNode = Defaults.empty
@@ -247,19 +282,19 @@ object AttrResolver:
 
   def resolve(g: ast.Graph): RGraph =
     val nodes     = mutable.LinkedHashMap.empty[String, Attrs]
-    val edges     = mutable.ListBuffer.empty[REdge]
+    val edges     = mutable.ArrayBuffer.empty[REdge]
     var rootAttrs = Attrs.empty
     val defaults  = mutable.ListBuffer.empty[RDefault] // text order
     // The statements that reach each node: those at its first mention.
     val nodeReach = mutable.HashMap.empty[String, Vector[Int]]
 
-    // Anonymous cgraph object ids (id.c `idmap`): a *single* counter shared by
-    // the unnamed root graph, every edge (all DOT edges are keyless ⇒
-    // anonymous), and every anonymous subgraph, ticked in parse/creation
-    // order. The Nth anon object gets id `counter*2+1`; an anonymous subgraph
-    // prints as `%<id>` (id.c `agnameof`). Named nodes/subgraphs use a string
-    // id ⇒ they do **not** tick. Derived + oracle-verified (PORT.md §5.2).
-    var anonCtr = if g.id.isEmpty then 1 else 0 // unnamed root consumes id 1
+    // The table gives the edge of each pair of ends, and it counts the anonymous
+    // cgraph object ids (id.c `idmap`): a *single* counter shared by the unnamed
+    // root graph, every new edge with no `key`, and every anonymous subgraph,
+    // ticked in parse/creation order. An anonymous subgraph prints as `%<id>`
+    // (id.c `agnameof`). Named nodes/subgraphs use a string id ⇒ they do **not**
+    // tick. Derived + oracle-verified (PORT.md §5.2).
+    val edgeTable = EdgeTable(g.strict, g.directed, unnamedRoot = g.id.isEmpty)
 
     // cgraph AGSEQ of the subgraphs (RSubgraph.seq): one counter for all
     // subgraphs, in creation order. The first subgraph gets 1.
@@ -267,6 +302,8 @@ object AttrResolver:
 
     // graph-attribute keys in first-declaration order, across all levels
     val graphAttrKeys = mutable.LinkedHashSet.empty[String]
+    // edge-attribute keys, across all levels (RGraph.edgeAttrKeys)
+    val edgeAttrKeys  = mutable.Set.empty[String]
 
     def ensureNode(id: String, sc: Scope): Unit =
       if !nodes.contains(id) then
@@ -276,6 +313,22 @@ object AttrResolver:
     def mergeNode(id: String, sc: Scope, explicit: Attrs): Unit =
       ensureNode(id, sc)
       nodes(id) = nodes(id) ++ explicit
+
+    /** The edge that a statement in the body of `level` writes for one pair of
+      * ends, as cgraph `agedge` gives it ([[EdgeTable.Scope.write]]): an edge
+      * that the graph already has, or a new one. The result is its index, or
+      * None when the pair writes nothing.
+      * Only a new edge gets the name, and the values of the `edge [...]`
+      * statements, also their ports. */
+    def edgeOf(t: String, h: String, name: Option[ast.Id], sc: Scope, level: Builder): Option[Int] =
+      level.edges.write(t, h, name) match
+        case EdgeTable.Outcome.Found(ix) => Some(ix)
+        case EdgeTable.Outcome.New(ix) =>
+          val values = sc.edge.values
+          def port(key: String) = values.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
+          edges += REdge(t, h, values, port("tailport"), port("headport"), name, sc.edge.statements)
+          Some(ix)
+        case EdgeTable.Outcome.NoEdge => None
 
     /** Open a subgraph body, as cgraph `agsubg(parent, name, TRUE)` does.
       *
@@ -289,12 +342,12 @@ object AttrResolver:
     def enterSub(sg: ast.Subgraph, sc: Scope, parent: Builder): Builder =
       def create(id: String): Builder =
         sgSeq += 1
-        val b = Builder(id, sc.graph, sgSeq)
+        val b = Builder(id, sc.graph, parent.edges.subgraph(), sgSeq)
         parent.children += b
         b
       val b = sg.id match
         case Some(name) => parent.named.getOrElseUpdate(name.value, create(name.value))
-        case None       => val s = s"%${anonCtr * 2 + 1}"; anonCtr += 1; create(s)
+        case None       => create(edgeTable.anonymousSubgraphName())
       // The node and edge dictionaries of a subgraph view the dictionaries of
       // its parent (cgraph `dtview`). Thus a body sees the current defaults of
       // the parent, and the defaults of this subgraph replace them. The graph
@@ -356,7 +409,9 @@ object AttrResolver:
               sc = sc.copy(node = sc.node ++ d)
               level.localNode = level.localNode ++ d
             case ast.AttrTarget.Edge =>
-              val d = declare(RDefault.Target.Edge, a)
+              val ea = Attrs.of(EdgeList.of(as).attrs) // its `key` has no effect
+              edgeAttrKeys ++= ea.toMap.keySet
+              val d = declare(RDefault.Target.Edge, ea)
               sc = sc.copy(edge = sc.edge ++ d)
               level.localEdge = level.localEdge ++ d
             case ast.AttrTarget.Graph =>
@@ -372,16 +427,30 @@ object AttrResolver:
           level.nodeIds += nid.id.value
 
         case ast.Stmt.EdgeStmt(ends, as) =>
-          val ea = Attrs.of(as)
-          val ids = ends.map {
-            case ast.EdgeEnd.Node(n) =>
+          val EdgeList(list, name) = EdgeList.of(as)
+          val ea = Attrs.of(list)
+          edgeAttrKeys ++= ea.toMap.keySet
+          // Read all ends first. cgraph makes the edges at the end of the
+          // statement (`endedge`), so the node set of a subgraph end also has
+          // the nodes of a later body of that subgraph in the same statement:
+          // `x -> subgraph t { a } -> subgraph t { b }` also gives `x -> b`.
+          val read: List[Either[List[ast.NodeId], Builder]] = ends.map {
+            case ast.EdgeEnd.Nodes(ns) =>
               // cgraph appendnode: an edge endpoint declares its node THE
               // MOMENT it is parsed — before any later subgraph end declares
-              // its members (`A -> {B,C}` seq-numbers A before B/C).
-              ensureNode(n.id.value, sc)
-              List((n.id.value, n.port))
-            case ast.EdgeEnd.Sub(sg) =>
-              val sub = enterSub(sg, sc, level)
+              // its members (`A -> {B,C}` seq-numbers A before B/C). A node
+              // list declares each of its nodes in the scope of the statement.
+              ns.foreach(n => ensureNode(n.id.value, sc))
+              Left(ns)
+            case ast.EdgeEnd.Sub(sg) => Right(enterSub(sg, sc, level))
+          }
+          lazy val seqIdx = nodes.keysIterator.zipWithIndex.toMap
+          val ids: List[Seq[(String, Option[ast.Port])]] = read.map {
+            // cgraph `getedgeitems` keeps a node list as it is: the order of
+            // the list gives the order of the edges, each node has its port,
+            // and a node can occur two times.
+            case Left(ns) => ns.map(n => (n.id.value, n.port))
+            case Right(sub) =>
               // cgraph expands a subgraph endpoint via agfstnode/agnxtnode
               // over the subgraph's node SET — ordered by global node seq
               // (creation order), NOT brace order: `2 -> {3;T1}` creates the
@@ -392,7 +461,6 @@ object AttrResolver:
               // set also has the nodes of each inner subgraph:
               // `x -> subgraph s { subgraph t { a } b }` gives `x -> a` and
               // `x -> b`.
-              val seqIdx = nodes.keysIterator.zipWithIndex.toMap
               allNodeIds(sub).distinct.toVector.sortBy(seqIdx).map((_, None))
           }
           // cgraph `agedge` puts the two ends of each edge in the subgraph of
@@ -401,34 +469,22 @@ object AttrResolver:
           // edge to that node.
           ids.foreach(_.foreach { case (nm, _) => level.nodeIds += nm })
           ids.zip(ids.drop(1)).foreach { case (tails, heads) =>
-            for (t, tp) <- tails; (h, hp) <- heads do
-              ensureNode(t, sc)
-              ensureNode(h, sc)
-              level.edgeIdxs += edges.length // record index before append
-              // `tailport`/`headport` ATTRS are the same channel as `:port`
-              // syntax (the DOT parser stores syntax ports into these attrs;
-              // common_init_edge reads them back). The last write wins:
-              // `newedge` copies the `edge [...]` values, then `mkport` writes
-              // the syntax port, then `applyattrs` writes the attribute list
-              // of the statement. An empty value in that list is also a write,
-              // and it removes the port.
-              // A single token stays a NAME; poly/record resolution decides
-              // whether it is a compass (chkPort splits at the first ':').
-              val eAttrs = sc.edge.values ++ ea
-              def endPort(key: String, syntax: Option[ast.Port]): Option[ast.Port] =
-                def attrPort = eAttrs.get(key).filter(_.nonEmpty).map(AttrResolver.chkPortSplit)
-                if ea.get(key).isDefined then attrPort
-                else syntax.map(AttrResolver.chkPort).orElse(attrPort)
-              edges += REdge(t, h, eAttrs, endPort("tailport", tp), endPort("headport", hp),
-                defaults = sc.edge.statements)
-              anonCtr += 1                    // every edge is anonymous ⇒ tick
+            for (t, tp) <- tails; (h, hp) <- heads; ix <- edgeOf(t, h, name, sc, level) do
+              level.edgeIdxs += ix
+              // `newedge` (grammar.y): an undirected edge that the graph
+              // already has can have its ends in the other order. Then the
+              // ports of the arrow ends change over. The `tailport` and
+              // `headport` of the list do not.
+              val e        = edges(ix)
+              val opposite = e.tail != e.head && e.head == t
+              edges(ix) = if opposite then write(e, hp, tp, ea) else write(e, tp, hp, ea)
           }
 
         case ast.Stmt.SubStmt(sg) =>
           enterSub(sg, sc, level)
       }
 
-    val root = Builder(g.id.fold("")(_.value), Attrs.empty)
+    val root = Builder(g.id.fold("")(_.value), Attrs.empty, edgeTable.root)
     walk(g.stmts, Scope(Defaults.empty, Defaults.empty, Attrs.empty), root, isRoot = true)
 
     RGraph(
@@ -440,6 +496,7 @@ object AttrResolver:
       edges     = edges.toVector,
       subgraphs = root.children.iterator.map(build).toVector,
       graphAttrKeys = graphAttrKeys.toVector,
+      edgeAttrKeys  = edgeAttrKeys.toSet,
       defaults      = defaults.toVector
     )
 

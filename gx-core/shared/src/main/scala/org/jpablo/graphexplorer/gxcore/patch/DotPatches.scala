@@ -98,7 +98,12 @@ final case class Planned(patch: TextPatch, text: String) derives CanEqual
   *        then stays, because the reader drops a `fillcolor` that the style of the node does not use. For the same
   *        reason, a new style that fills the node removes an own `fillcolor` that the model does not have.
   *      - An arrow: its edge statement. A statement with more than two ends splits when the edit names only some of
-  *        its arrows (`a -> b -> c` becomes `a -> b; b -> c`). A statement with a subgraph end has no patch then.
+  *        its arrows (`a -> b -> c` becomes `a -> b; b -> c`). A statement with a subgraph end or a node list
+  *        has no patch then.
+  *        In a strict graph, or with the same `key`, more than one statement can write an arrow, and the last write
+  *        wins. A value then changes in the last statement that sets it, or else in the last statement of the arrow. A
+  *        remove changes each statement that sets the value. An edit of a `key` can change which arrows the text has.
+  *        It has no special rule, because step 3 finds each such text.
   *      - A group or the diagram: the last statement in its bodies that sets the value. The inner groups that get
   *        the value from this scope get the change too, as in Graphviz (decision M.15). A new value goes at the top
   *        of the scope when the scope has inner groups, because the model puts a value with no place there
@@ -419,9 +424,26 @@ object DotPatches:
         refuse(Fallback.Unmapped(s"the edge of the arrow $id has other ends in the text"))
       ix
 
+    /** The statements of an arrow that take a change. Only an arrow of a strict graph and an arrow with a `key` can have
+      * more than one statement.
+      */
+    private def stmtsFor(edge: DotIndex.Edge, change: Change): Vector[Cst.Stmt.Edge] =
+      val stmts   = edge.stmts
+      val setters = stmts.filter(s => lastAttr(s.lists, change.key).isDefined)
+      if stmts.sizeIs == 1 then stmts
+      else
+        change.value match
+          // The arrow end of a later statement (`a:s -> b`) also writes the port, thus only the last statement is safe.
+          case Some(_) if ports(change.key) => stmts.takeRight(1)
+          case Some(_)                      => setters.lastOption.orElse(stmts.lastOption).toVector
+          case None                         => setters
+
     /** The change `c` of the edge `ix`, or its remove when the edge gets the value from its base with no own value. The
       * model writes "no port" as an empty value (see `Arrow.withDrawnSourcePort`). A port in the arrow end (`a:s -> b`)
       * wins over the base. Thus the list then keeps the key, with the value of the base or with an empty value.
+      *
+      * The base of an arrow with more than one statement comes from the `edge [...]` statements before the first one,
+      * because the later ones only write values on the arrow that the graph has. The remove changes each statement.
       */
     private def orRemove(ix: Int, c: Change): Change =
       val ofBase = (c.target, c.value) match
@@ -430,35 +452,44 @@ object DotPatches:
             case Some(ofStatement) => ofStatement == v
             case None              => ports(c.key) && v.toString.isEmpty
         case _ => false
-      if ofBase && !hasPortInEnd(ix, c.key) && lastAttr(index.edges(ix).stmt.lists, c.key).isDefined then c.copy(value = None)
+      val edge = index.edges(ix)
+      if ofBase && !hasPortInEnd(edge, c.key) && edge.stmts.exists(s => lastAttr(s.lists, c.key).isDefined) then c.copy(value = None)
       else c
 
     private val ports = Set(TailPort.attrId.value, HeadPort.attrId.value)
 
-    /** True when `key` is a port and the text has a port in that end of the edge `ix`: `a:s -> b` for `tailport`. The
-      * reader does not use the ports of a node list or of a subgraph end.
+    /** True when `key` is a port and a statement of `edge` has a port in that end: `a:s -> b` for `tailport`.
+      *
+      * It can also be true for a port that a different edge uses: a node can be in a list two times (`a:n, a -> b`), and
+      * an undirected edge can have its ends in the other order (`a -- b; b:n -- a`). Then the list keeps a value that it
+      * does not need, and the arrow is correct.
       */
-    private def hasPortInEnd(ix: Int, key: String): Boolean =
-      val edge = index.edges(ix)
-      val end =
-        if key == TailPort.attrId.value then edge.stmt.ends.lift(edge.pair)
-        else if key == HeadPort.attrId.value then edge.stmt.ends.lift(edge.pair + 1)
-        else None
-      end.exists:
-        case Cst.End.Nodes(Vector(ref), _) => ref.port.isDefined
-        case _                             => false
+    private def hasPortInEnd(edge: DotIndex.Edge, key: String): Boolean =
+      def refs(stmt: Cst.Stmt.Edge, end: Int, node: String): Vector[Cst.NodeRef] =
+        stmt.ends.lift(end).toVector.flatMap:
+          case Cst.End.Nodes(ns, _) => ns.filter(_.id.id.value == node)
+          case Cst.End.Sub(_, _)    => Vector.empty
+      val ofTail     = key == TailPort.attrId.value
+      val node       = if ofTail then edge.tail else edge.head
+      val undirected = !index.graph.directed && edge.tail != edge.head
+      ports(key) && edge.writes.exists: w =>
+        val own   = refs(w.stmt, if ofTail then w.pair else w.pair + 1, node)
+        val other = if undirected then refs(w.stmt, if ofTail then w.pair + 1 else w.pair, node) else Vector.empty
+        (own ++ other).exists(_.port.isDefined)
 
     private def planArrows(changes: Vector[(ArrowId, Change)]): Unit =
+      val byEdge = changes.map((id, c) => edgeOf(id) -> c).sortBy(_._1)
       // A port is a field of the arrow. The model gives no `tailport` when the field has the port of the base.
-      changes.foreach: (id, c) =>
-        if c.value.isEmpty && !ports(c.key) && givesValue(index.edges(edgeOf(id)).defaults, c.key) then
+      byEdge.foreach: (ix, c) =>
+        if c.value.isEmpty && !ports(c.key) && givesValue(index.edges(ix).defaults, c.key) then
           refuse(Fallback.InheritedValue(s"an arrow gets ${c.key} from an edge default"))
-      val byEdge: Map[Int, Vector[Change]] =
-        changes.groupMap((id, _) => edgeOf(id))(_._2).map((ix, cs) => ix -> cs.map(orRemove(ix, _)))
-      val stmts = byEdge.keys.toVector.sorted.map(index.edges(_).stmt).distinctBy(_.span.start)
-      stmts.foreach: stmt =>
+      val byStmt = byEdge.flatMap: (ix, c) =>
+        val change = orRemove(ix, c)
+        stmtsFor(index.edges(ix), change).map(stmt => (stmt, ix, change))
+      byStmt.map(_._1).distinctBy(_.span.start).foreach: stmt =>
         val all     = index.edgesOf(stmt)
-        val perEdge = all.map(ix => byEdge.getOrElse(ix, Vector.empty))
+        val ofEdge  = byStmt.collect { case (s, ix, c) if s eq stmt => ix -> c }.groupMap(_._1)(_._2)
+        val perEdge = all.map(ix => ofEdge.getOrElse(ix, Vector.empty))
         if perEdge.map(_.map(c => (c.key, c.value)).toSet).distinct.sizeIs == 1 then
           perEdge.head.foreach: c =>
             c.value match
@@ -468,9 +499,15 @@ object DotPatches:
                   case None    => add(stmt, c.key, v)
               case None => allAttrs(stmt.lists, c.key).foreach(remove(stmt, _))
         else if stmt.ends.forall { case Cst.End.Nodes(ns, _) => ns.sizeIs == 1; case _ => false } then
-          splits(stmt.span.start) = (stmt, all.map(ix => index.edges(ix).pair -> byEdge.getOrElse(ix, Vector.empty)).toMap)
+          val pairs = all.zip(perEdge).flatMap: (ix, cs) =>
+            index.edges(ix).writes.filter(_.stmt eq stmt).map(_.pair -> cs)
+          splits(stmt.span.start) = (stmt, pairs.toMap)
         else
-          refuse(Fallback.SharedStatement("an edge statement with a subgraph end makes more arrows than the edit names"))
+          refuse(
+            Fallback.SharedStatement(
+              "an edge statement with a subgraph end or a node list writes more arrows than the edit names"
+            )
+          )
 
     private def scopeOf(id: GroupId): DotIndex.Scope =
       val group = before.elements.groups.getOrElse(id, refuse(Fallback.Unmapped(s"no group $id")))

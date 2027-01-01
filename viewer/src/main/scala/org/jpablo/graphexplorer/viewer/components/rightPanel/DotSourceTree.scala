@@ -117,19 +117,11 @@ private[rightPanel] object DotSourceTree:
         yield scope
       scope.toVector.flatMap(_.bodies.map(body => s"group-${body.open}"))
 
+    /** Each statement that writes the arrow. In a strict graph, or with a `key`, an arrow can have more than one. */
     private def arrowRows(arrow: Arrow): Vector[String] =
-      val ends = endpointPair(arrow.source.value, arrow.target.value)
-      def sameEnds(edge: DotIndex.Edge): Boolean =
-        endpointPair(edge.tail, edge.head) == ends
-      val edges =
-        if graph.strict then edgesByEnds.getOrElse(ends, Vector.empty)
-        else index.edgeOfGvid.get(arrow.seq).map(index.edges).filter(sameEnds).toVector
-      edges.map(edge => statementKey(edge.stmt.span))
-
-    private def endpointPair(tail: String, head: String): (String, String) =
-      if !graph.directed && head < tail then head -> tail else tail -> head
-
-    private lazy val edgesByEnds = index.edges.groupBy(edge => endpointPair(edge.tail, edge.head))
+      index.edgeOfGvid.get(arrow.seq).map(index.edges).toVector
+        .filter(edge => edge.tail == arrow.source.value && edge.head == arrow.target.value)
+        .flatMap(_.stmts.map(stmt => statementKey(stmt.span)))
 
     /** The graph can have several source occurrences for one canvas element. */
     def matches(selection: Set[ElementId], model: ViewerGraph): Set[String] =

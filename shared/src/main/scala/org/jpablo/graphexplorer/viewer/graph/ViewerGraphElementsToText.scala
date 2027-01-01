@@ -63,8 +63,8 @@ def viewerGraphElementsToText(
     if bare then key else quoted(key)
 
 
-  // Helper to format an attribute: a label key (see `HtmlLabels.labelKeys`) with an HTML-like value uses the <>
-  // notation, and each other value uses quotes.
+  // Helper to format an attribute: a label or the name of an arrow (see `HtmlLabels.acceptsHtml`) with an
+  // HTML-like value uses the <> notation, and each other value uses quotes.
   def formatAttribute(key: String, value: AttrValue): String =
     // Graphviz draws the spaces of a text. Thus only the blanks that it ignores go away.
     if HtmlLabels.isHtmlFor(key, value) then s"$key=<${HtmlLabelGaps.oneLine(value.toString)}>"

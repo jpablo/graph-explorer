@@ -64,6 +64,21 @@ class SubgraphEdgeEndSpec extends FunSuite:
       Vector("a->c", "x->a", "x->c", "x->b")
     )
 
+  // cgraph makes the edges at the end of the statement (`endedge`), after it reads all ends. Thus an end also has the
+  // nodes that a later body of the same subgraph adds in the statement.
+  test("an end has the nodes of a later body of its subgraph in the same statement"):
+    assertEquals(
+      edges("digraph G { x -> subgraph t { a } -> subgraph t { b } }"),
+      Vector("x->a", "x->b", "a->a", "a->b", "b->a", "b->b")
+    )
+    assertEquals(edges("digraph G { subgraph t { a } -> x -> subgraph t { b } }"), Vector("a->x", "b->x", "x->a", "x->b"))
+
+  test("the edges of an inner statement come before the edges of the outer statement"):
+    assertEquals(
+      edges("digraph G { x -> subgraph s { subgraph t { a } -> subgraph t { b } } }"),
+      Vector("a->a", "a->b", "b->a", "b->b", "x->a", "x->b")
+    )
+
   test("an edge statement in a subgraph puts each edge in that subgraph"):
     // dot -Tjson0: the edges of `p` are `x -> a` and `x -> b`.
     val g = resolve("digraph G { subgraph p { x -> subgraph s { subgraph t { a } b } } }")

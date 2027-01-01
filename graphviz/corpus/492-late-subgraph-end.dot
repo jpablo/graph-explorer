@@ -1,0 +1,9 @@
+// gv makes the edges at the end of the statement, after it reads all ends.
+// Thus the first end also has the node of the second body of `t`.
+digraph G {
+  x -> subgraph t { a } -> y -> subgraph t { b }
+  subgraph u { c } -> z -> { subgraph u { d } e }
+  // The edge attribute `label` is declared here for the whole graph: gv prints
+  // an empty label for each edge, also when no edge gets the value.
+  edge [label=late]
+}

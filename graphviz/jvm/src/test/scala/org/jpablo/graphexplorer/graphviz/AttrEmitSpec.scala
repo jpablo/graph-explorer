@@ -1,6 +1,8 @@
 package org.jpablo.graphexplorer.graphviz
 
 import munit.FunSuite
+import org.jpablo.graphexplorer.graphviz.dotlang.DotParser
+import org.jpablo.graphexplorer.graphviz.model.AttrResolver
 import org.jpablo.graphexplorer.graphviz.output.Output
 
 /** Full attribute emission in `dot_json` — gv `write_attrs` (alphabetical,
@@ -33,6 +35,20 @@ class AttrEmitSpec extends FunSuite:
       (e("tail").num.toInt, e("head").num.toInt) ->
         e.obj.view.filterKeys(!structural(_)).mapValues(_.str).toMap
     }.toMap
+
+  // `write_attrs` prints the `label` of each edge when the graph has the edge attribute `label`. A statement declares it
+  // for the whole graph (`agattr_text`), also when no edge gets the value. The expected values come from viz-js.
+  for (name, dot, expected) <- Seq(
+      ("an edge statement after the edges", "a -> b; edge [label=x]", Some("")),
+      ("an edge statement in a subgraph with no edge", "a -> b; subgraph { edge [label=x] }", Some("")),
+      ("a list of a statement that makes no edge", "a -> b; {} -> c [label=x]", Some("")),
+      ("the label of a node or of the graph does not count", "a -> b; node [label=x]; graph [label=y]", None)
+    )
+  do
+    test(s"the empty label of an edge: $name"):
+      val g = AttrResolver.resolve(DotParser.parse(s"digraph { $dot }").fold(e => fail(s"parse: $e"), identity))
+      for json <- Seq(Output.dotJson(g), Output.json0(g)) do
+        assertEquals(ujson.read(json)("edges")(0).obj.get("label").map(_.str), expected)
 
   test("04-ports-compass: dot_json byte-exact (records now emit shape + ports)"):
     assertEquals(dotJson("04-ports-compass"), OracleHarness.golden("04-ports-compass", "dot_json"))

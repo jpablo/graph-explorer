@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.gxcore.patch
 
 import org.jpablo.graphexplorer.graphviz.dotlang.{AttrTarget, Cst}
+import org.jpablo.graphexplorer.graphviz.model.{EdgeList, EdgeTable}
 
 import scala.collection.mutable
 
@@ -8,8 +9,10 @@ import scala.collection.mutable
   *
   * The index reads the [[Cst]] with the rules of the resolver of the port (`AttrResolver`): a default statement
   * applies to the elements that come after it in its scope, a node gets the node defaults of its first mention, a
-  * named subgraph can have more than one body, and a subgraph gets the graph values of its parent when it starts. The
-  * index also gives each edge the `_gvid` of the JSON output (`Output.doc`), because the id of an arrow holds it.
+  * named subgraph can have more than one body, and a subgraph gets the graph values of its parent when it starts. Two
+  * statements with the same two ends can write one edge: in a strict graph, or when they have the same `key`
+  * ([[EdgeTable]]). A statement can also write nothing for a pair of ends. The index also gives each edge the `_gvid` of
+  * the JSON output (`Output.doc`), because the id of an arrow holds it.
   *
   * The planner checks the index against the model: an arrow must have the ends of its edge, and a group must have the
   * name of its subgraph. When they do not agree, the planner gives no patch.
@@ -31,9 +34,11 @@ final class DotIndex private (
     /** Each subgraph, in preorder. The position is the `_gvid` of the subgraph. */
     val subgraphs:    Vector[DotIndex.Scope]
 ):
-  /** The edges that one edge statement makes. */
+  /** The edges that one edge statement writes: the edges that it makes, and the edges that it finds. A pair of ends that
+    * writes nothing has no edge here.
+    */
   def edgesOf(stmt: Cst.Stmt.Edge): Vector[Int] =
-    edges.indices.filter(i => edges(i).stmt eq stmt).toVector
+    edges.indices.filter(i => edges(i).writes.exists(_.stmt eq stmt)).toVector
 
 object DotIndex:
 
@@ -42,10 +47,23 @@ object DotIndex:
     */
   final case class Mention(stmt: Cst.Stmt.Node, shared: Boolean)
 
-  /** One edge. `pair` is the position of the pair of ends in the statement: 0 for the first `->`. `defaults` are the
-    * edge defaults of the scope of the statement.
+  /** One pair of ends of an edge statement. `pair` is its position in the statement: 0 for the first `->`. */
+  final case class Write(stmt: Cst.Stmt.Edge, pair: Int)
+
+  /** One edge.
+    *
+    * @param first    the pair of ends that makes the edge.
+    * @param later    the later pairs that write the same edge, in the order of the text. Only an edge of a strict graph
+    *                 and an edge with a `key` can have them. The last write of a value wins.
+    * @param defaults the edge defaults of the scope of `first`. A later pair gives no defaults to the edge. `key` is not
+    *                 a default.
     */
-  final case class Edge(tail: String, head: String, stmt: Cst.Stmt.Edge, pair: Int, defaults: Map[String, String])
+  final case class Edge(tail: String, head: String, first: Write, later: Vector[Write], defaults: Map[String, String]):
+    /** Each pair of ends that writes the edge, in the order of the text. */
+    def writes: Vector[Write] = first +: later
+
+    /** The statements that write the edge, in the order of the text. */
+    def stmts: Vector[Cst.Stmt.Edge] = writes.map(_.stmt).distinctBy(_.span.start)
 
   /** A graph value in the text: `key = value`, or one attribute of `graph [...]`. */
   final case class Setting(key: String, stmt: Cst.Stmt, attr: Option[Cst.Attr]):
@@ -72,7 +90,12 @@ object DotIndex:
   ):
     def lastBody: Cst.Body = bodies.last
 
-  private final class Builder(val name: String, var graph: Map[String, String], val start: Int):
+  private final class Builder(
+      val name:  String,
+      var graph: Map[String, String],
+      val start: Int,
+      val edges: EdgeTable#Scope
+  ):
     val bodies     = mutable.ListBuffer.empty[Cst.Body]
     val nodeIds    = mutable.LinkedHashSet.empty[String]
     val children   = mutable.ListBuffer.empty[Builder]
@@ -89,13 +112,17 @@ object DotIndex:
   private def values(lists: Vector[Cst.AttrList]): Map[String, String] =
     lists.iterator.flatMap(_.attrs).map(a => a.key.id.value -> a.value.id.value).toMap
 
+  /** The lists of an edge statement or of `edge [...]`, as the resolver reads them. */
+  private def edgeList(lists: Vector[Cst.AttrList]): EdgeList =
+    EdgeList.of(lists.flatMap(_.attrs).map(a => a.key.id -> a.value.id))
+
   def apply(graph: Cst.Graph): DotIndex =
     val nodes        = mutable.LinkedHashMap.empty[String, Map[String, String]]
     val mentions     = mutable.HashMap.empty[String, Vector[Mention]]
     val firstRef     = mutable.HashMap.empty[String, Cst.NodeRef]
     val nodeDefaults = mutable.HashMap.empty[String, Map[String, String]]
-    val edges        = mutable.ListBuffer.empty[Edge]
-    var anonCtr      = if graph.id.isEmpty then 1 else 0
+    val edges        = mutable.ArrayBuffer.empty[Edge]
+    val edgeTable    = EdgeTable(graph.strict, graph.directed, unnamedRoot = graph.id.isEmpty)
 
     def see(ref: Cst.NodeRef): Unit = firstRef.getOrElseUpdate(ref.id.id.value, ref)
 
@@ -104,24 +131,19 @@ object DotIndex:
         nodes(id) = sc.node
         nodeDefaults(id) = sc.node
 
-    def enterSub(id: Option[Cst.IdTok], body: Option[Cst.Body], start: Int, sc: Defaults, parent: Builder)(
-        walkBody: (Defaults, Builder) => Unit
-    ): Builder =
+    def enterSub(sg: Cst.Subgraph, sc: Defaults, parent: Builder): Builder =
       def create(name: String): Builder =
-        val b = Builder(name, sc.graph, start)
+        val b = Builder(name, sc.graph, sg.span.start, parent.edges.subgraph())
         parent.children += b
         b
-      val b = id match
+      val b = sg.id match
         case Some(name) => parent.named.getOrElseUpdate(name.id.value, create(name.id.value))
-        case None       => val s = s"%${anonCtr * 2 + 1}"; anonCtr += 1; create(s)
-      body.foreach(b.bodies += _)
-      walkBody(Defaults(sc.node ++ b.localNode, sc.edge ++ b.localEdge, b.graph), b)
+        case None       => create(edgeTable.anonymousSubgraphName())
+      b.bodies += sg.body
+      walk(sg.body.stmts, Defaults(sc.node ++ b.localNode, sc.edge ++ b.localEdge, b.graph), b)
       b
 
     def allNodeIds(b: Builder): Iterator[String] = b.nodeIds.iterator ++ b.children.iterator.flatMap(allNodeIds)
-
-    def subgraph(sg: Cst.Subgraph, sc: Defaults, parent: Builder): Builder =
-      enterSub(sg.id, Some(sg.body), sg.span.start, sc, parent)((d, b) => walk(sg.body.stmts, d, b))
 
     def walk(stmts: Vector[Cst.Stmt], sc0: Defaults, level: Builder): Unit =
       var sc = sc0
@@ -137,8 +159,9 @@ object DotIndex:
               sc = sc.copy(node = sc.node ++ a)
               level.localNode = level.localNode ++ a
             case AttrTarget.Edge =>
-              sc = sc.copy(edge = sc.edge ++ a)
-              level.localEdge = level.localEdge ++ a
+              val ea = edgeList(lists).attrs.map((k, v) => k.value -> v.value)
+              sc = sc.copy(edge = sc.edge ++ ea)
+              level.localEdge = level.localEdge ++ ea
             case AttrTarget.Graph =>
               lists.iterator.flatMap(_.attrs).foreach(at => level.settings += Setting(at.key.id.value, stmt, Some(at)))
               setGraph(a)
@@ -157,37 +180,36 @@ object DotIndex:
             level.nodeIds += id
             mentions(id) = mentions.getOrElse(id, Vector.empty) :+ Mention(stmt, shared = refs.size > 1)
 
-        case stmt @ Cst.Stmt.Edge(ends, _, _, _) =>
-          val ids: Vector[Vector[String]] = ends.map:
-            case Cst.End.Nodes(Vector(ref), _) =>
-              see(ref)
-              ensureNode(ref.id.id.value, sc)
-              Vector(ref.id.id.value)
-            case Cst.End.Nodes(refs, span) =>
-              // The AST makes a node list an anonymous subgraph of node statements.
-              val sub = enterSub(None, None, span.start, sc, level): (d, b) =>
-                refs.foreach: ref =>
-                  see(ref)
-                  ensureNode(ref.id.id.value, d)
-                  b.nodeIds += ref.id.id.value
-              ordered(allNodeIds(sub))
-            case Cst.End.Sub(sg, _) =>
-              ordered(allNodeIds(subgraph(sg, sc, level)))
+        case stmt @ Cst.Stmt.Edge(ends, lists, _, _) =>
+          // Read all ends first. The node set of a subgraph end also has the nodes of a later end of the statement.
+          val read: Vector[Either[Vector[String], Builder]] = ends.map:
+            case Cst.End.Nodes(refs, _) =>
+              refs.foreach: ref =>
+                see(ref)
+                ensureNode(ref.id.id.value, sc)
+              Left(refs.map(_.id.id.value))
+            case Cst.End.Sub(sg, _) => Right(enterSub(sg, sc, level))
+          // A node list keeps its order, and a node can occur two times. A subgraph gives its set of nodes.
+          val ids  = read.map(_.fold(identity, sub => ordered(allNodeIds(sub))))
+          val name = edgeList(lists).name
           ids.foreach(_.foreach(level.nodeIds += _))
           ids.zip(ids.drop(1)).zipWithIndex.foreach:
             case ((tails, heads), pair) =>
               for t <- tails; h <- heads do
-                edges += Edge(t, h, stmt, pair, sc.edge)
-                anonCtr += 1
+                val write = Write(stmt, pair)
+                level.edges.write(t, h, name) match
+                  case EdgeTable.Outcome.Found(ix) => edges(ix) = edges(ix).copy(later = edges(ix).later :+ write)
+                  case EdgeTable.Outcome.New(_)    => edges += Edge(t, h, write, Vector.empty, sc.edge)
+                  case EdgeTable.Outcome.NoEdge    => ()
 
         case Cst.Stmt.Sub(sg, _, _, _) =>
-          subgraph(sg, sc, level)
+          enterSub(sg, sc, level)
 
     def ordered(ids: Iterator[String]): Vector[String] =
       val seq = nodes.keysIterator.zipWithIndex.toMap
       ids.toVector.distinct.sortBy(seq)
 
-    val root = Builder(graph.id.fold("")(_.id.value), Map.empty, 0)
+    val root = Builder(graph.id.fold("")(_.id.value), Map.empty, 0, edgeTable.root)
     root.bodies += graph.body
     walk(graph.body.stmts, Defaults(Map.empty, Map.empty, Map.empty), root)
 
