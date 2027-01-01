@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.extensions.in
+import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, GraphType, GvId, HeadPort, Id, Name, TailPort}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.numberToLetterId
 import org.jpablo.graphexplorer.viewer.models.*
@@ -312,6 +313,40 @@ case class ViewerGraph(
           case None          => am
       }
 
+  /** The arrows `edited` of an edit of this graph, where no arrow with new ends has the name of a different arrow with the
+    * same ends.
+    *
+    * The `key` of an arrow is its name ([[HtmlLabels.arrowName]]). Two arrows with the same ends and the same name become
+    * one arrow at the next load. Thus an arrow with new ends loses its `key` when a different arrow with these ends has the
+    * same name. When an edit moves several such arrows, the one with the lowest `seq` keeps the name. Each other arrow
+    * keeps its `key`.
+    *
+    * @param newIds
+    *   the new id of each arrow that the edit changed, by its old id
+    */
+  private[graph] def withFreeNames(edited: Map[ArrowId, Arrow], newIds: Map[ArrowId, ArrowId]): Map[ArrowId, Arrow] =
+    val nameKey = AttributeId(HtmlLabels.arrowName)
+    // In an undirected graph, `a -- b` and `b -- a` have the same ends.
+    def ends(arrow: Arrow): Seq[NodeId] =
+      if tpe.isDirected then arrow.endpoints else arrow.endpoints.sortBy(_.value)
+    val moved =
+      newIds.collect { case (oldId, newId) if arrows.get(oldId).map(ends) != edited.get(newId).map(ends) => newId }.toSet
+    val (movedNames, otherNames) =
+      edited.values.toVector
+        .flatMap(arrow => arrow.attributes.get(nameKey).map(arrow -> _))
+        .partition((arrow, _) => arrow.id in moved)
+    val taken = otherNames.groupMap((arrow, _) => ends(arrow))((_, name) => name)
+    // The print sorts the arrows of a scope by `seq`. The order of the map is not the order of the text.
+    movedNames
+      .sortBy((arrow, _) => (arrow.seq, arrow.id.value))
+      .foldLeft((edited, taken)) { case ((result, taken), (arrow, name)) =>
+        val names = taken.getOrElse(ends(arrow), Vector.empty)
+        if names.exists(SourceDefaults.isSameValue(nameKey, _, name)) then
+          (result.updated(arrow.id, arrow.modifyAttrs.using(_ - nameKey)), taken)
+        else (result, taken.updated(ends(arrow), names :+ name))
+      }
+      ._1
+
   def moveArrowEndpoint(arrowId: ArrowId, newEndpoint: ArrowEndpointId, port: Option[String] = None): (ViewerGraph, ArrowId) =
     val arrow = arrows(arrowId)
     // The port names a cell of the NEW endpoint node — the old one must never
@@ -328,7 +363,8 @@ case class ViewerGraph(
           arrow.copy(source = id).withSourcePort(newPort(id == arrow.source, arrow.drawnSourceArrowPort))
         case ArrowEndpointId.TargetId(id) =>
           arrow.copy(target = id).withTargetPort(newPort(id == arrow.target, arrow.drawnTargetArrowPort))
-    val updated = modifyArrows.using(_ + (newArrow.id -> newArrow) - arrowId)
+    val updated = modifyArrows
+      .using(all => withFreeNames(all + (newArrow.id -> newArrow) - arrowId, Map(arrowId -> newArrow.id)))
       .rekeyArrowMembership(arrowId, newArrow.id)
     (updated, newArrow.id)
 
@@ -380,7 +416,7 @@ case class ViewerGraph(
   def reverseArrowsWithIds(elementIds: ElementIds): (ViewerGraph, Map[ArrowId, ArrowId]) =
     val arrowIdsToReverse = elementIds.classify.arrows
 
-    arrowIdsToReverse.foldLeft((this, Map.empty[ArrowId, ArrowId])): (acc, arrowId) =>
+    val (reversed, newIds) = arrowIdsToReverse.foldLeft((this, Map.empty[ArrowId, ArrowId])): (acc, arrowId) =>
       val (currentGraph, ids) = acc
       currentGraph.arrows.get(arrowId) match
         case None                => acc // Arrow not found, skip
@@ -397,6 +433,8 @@ case class ViewerGraph(
           val next = graphWithoutOriginal.modifyArrows.using(_ + (reversedArrow.id -> reversedArrow))
             .rekeyArrowMembership(arrowId, reversedArrow.id)
           (next, ids + (arrowId -> reversedArrow.id))
+    // After the last reverse: an arrow of `elementIds` that waits for its reverse still has its old ends.
+    (reversed.modifyArrows.using(withFreeNames(_, newIds)), newIds)
 
   /** Smart connection behavior for adding nodes.
     *
@@ -599,9 +637,12 @@ object ViewerGraph:
   // would be the result. For the same reason, a copy of a group does not
   // get `name`, the source name of the subgraph: the copy gets a new id, so
   // the old name belongs to a different group.
+  //
+  // A copy of an arrow does not get `key`, the name of the arrow: two arrows
+  // with the same ends and the same `key` become one arrow at the next load.
   private val nodeAttrsNotCopied  = Set(GvId.attrId.value, "width", "pos", "height", Id.attrId.value)
   private val groupAttrsNotCopied = nodeAttrsNotCopied ++ Set("lp", "lwidth", "lheight", Name.attrId.value)
-  private val arrowAttrsNotCopied = Set(Id.attrId.value)
+  private val arrowAttrsNotCopied = Set(Id.attrId.value, HtmlLabels.arrowName)
 
   /** omitInternal = true is useful when showing the text to the user. omitInternal = false is needed when suing the DOT text to render the
     * graph.
