@@ -92,6 +92,41 @@ class MermaidNodeLinkSpec extends FunSuite:
     val text = viewerGraphToMermaidText(withLink)
     assert(text.contains("""click a href "docs/a%22b.pdf" "say 'hi'""""), text)
 
+  // ------------------------------------------------------------------ the link of a subgraph
+
+  private def groupAttr(g: ViewerGraph, id: String, attrId: AttributeId): Option[String] =
+    g.groups.get(GroupId(id)).flatMap(_.attributes.get(attrId)).map(_.toString)
+
+  private lazy val subgraphLink = "click S href \"https://example.com\" \"Open S\" _blank"
+
+  /** A subgraph with a link. In the second text, an arrow names the subgraph, thus Mermaid has a vertex for it too. */
+  private lazy val subgraphTexts = Vector(
+    s"flowchart LR\n  subgraph S\n    A\n  end\n  $subgraphLink",
+    s"flowchart LR\n  B --> S\n  $subgraphLink\n  subgraph S\n    A\n  end"
+  )
+
+  test("the reader keeps the link of a subgraph, with the tooltip and the target"):
+    subgraphTexts.foreach: text =>
+      val g = fromMermaid(text)
+      assertEquals(groupAttr(g, "S", URL.attrId), Some("https://example.com"), text)
+      assertEquals(groupAttr(g, "S", Tooltip.attrId), Some("Open S"), text)
+      assertEquals(groupAttr(g, "S", Target.attrId), Some("_blank"), text)
+      assertEquals(attr(g, "A", URL.attrId), None, text)
+      assertEquals(attr(g, "S", URL.attrId), None, text)
+
+  test("the printer writes the link of a subgraph one time, and the text is stable"):
+    subgraphTexts.foreach: text =>
+      val printed = viewerGraphToMermaidText(fromMermaid(text))
+      assertEquals(printed.linesIterator.count(_.trim == subgraphLink), 1, printed)
+      assertEquals(viewerGraphToMermaidText(fromMermaid(printed)), printed)
+
+  test("the printer writes the `URL` of a group with the Mermaid id of the group"):
+    val g = fromMermaid("flowchart LR\n  subgraph S\n    A\n  end")
+    val group = ViewerGroup.group(GroupId("my group"), Attributes.fromOrdered(List(URL.attrId -> AttrValue("docs/a\"b.pdf"))))
+    val text  = viewerGraphToMermaidText(g.modify(_.elements.groups).using(_ + (group.id -> group)))
+    val id    = text.linesIterator.map(_.trim).collectFirst { case s"subgraph $id [my group]" => id }
+    assert(id.exists(i => text.contains(s"""  click $i href "docs/a%22b.pdf"\n""")), text)
+
   // ------------------------------------------------------------------ the guard
 
   test("the guard does not flag a click line with a link"):

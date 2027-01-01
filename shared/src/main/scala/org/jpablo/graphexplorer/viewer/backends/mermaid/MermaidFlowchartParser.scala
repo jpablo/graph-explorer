@@ -25,8 +25,8 @@ object MermaidFlowchartParser:
   // `accTitle` and `accDescr` are text for screen readers. The graph does not keep them. With case, as Mermaid.
   private val AccessibleLine = raw"^acc(?:Title|Descr)\s*:.*$$".r
   private val AccDescrBlock  = raw"^accDescr\s*\{(.*)$$".r
-  // The link of a node (`click id href "url"`, or `click id "url"`), with a tooltip and a target. Mermaid reads the
-  // other `click` lines as a callback, which the graph does not keep.
+  // The link of a node or a subgraph (`click id href "url"`, or `click id "url"`), with a tooltip and a target. Mermaid
+  // reads the other `click` lines as a callback, which the graph does not keep.
   private val LinkClickLine =
     raw"""^click\s+([^\s,"]+)\s+(?:href\s+)?"([^"]*)"(?:\s+"([^"]*)")?(?:\s+(_self|_blank|_parent|_top))?\s*;?$$""".r
 
@@ -47,7 +47,7 @@ object MermaidFlowchartParser:
     val stack            = mutable.Stack[String]()
     val classDefs        = mutable.LinkedHashMap[String, MermaidClassDef]()
     val linkStyles       = mutable.Map[Int, (List[String], Option[String])]()
-    val links            = mutable.Map[String, (String, Option[String], Option[String])]()
+    val links            = mutable.Map[String, MermaidClickLink]()
 
     var direction: Option[String]              = None
     var defaultEdgeStyle: List[String]         = Nil
@@ -141,7 +141,7 @@ object MermaidFlowchartParser:
             val styles = body.stripSuffix(";").split(",").iterator.map(_.trim).filter(_.nonEmpty).toList
             registerVertex(MermaidNodeDeclaration(id, styles = styles))
           case LinkClickLine(id, url, tooltip, target) =>
-            links(id) = (url.trim, Option(tooltip).filter(_.nonEmpty), Option(target))
+            links(id) = MermaidClickLink(url.trim, Option(tooltip).filter(_.nonEmpty), Option(target))
           case other if ignoredDirective(other) => ()
           case other =>
             MermaidFlowStatement.read(other) match
@@ -176,13 +176,16 @@ object MermaidFlowchartParser:
             case None                        => edge
         }
 
+        // A `click` line with a blank URL gives no link, as in `FlowDB.setLink`.
+        def linkOf(id: String): Option[MermaidClickLink] = links.get(id).filter(_.url.nonEmpty)
+
         // As `FlowDB.setLink`, a link goes only to a node that exists.
         val vertexMap = VectorMap.from(vertices.iterator.map { case (id, vertex) =>
-          val link = links.get(id).filter(_._1.nonEmpty)
+          val link = linkOf(id)
           id -> vertex.copy(
-            link = link.map(_._1).orElse(vertex.link),
-            tooltip = link.flatMap(_._2).orElse(vertex.tooltip),
-            linkTarget = link.flatMap(_._3).orElse(vertex.linkTarget)
+            link = link.map(_.url).orElse(vertex.link),
+            tooltip = link.flatMap(_.tooltip).orElse(vertex.tooltip),
+            linkTarget = link.flatMap(_.target).orElse(vertex.linkTarget)
           )
         })
 
@@ -196,7 +199,9 @@ object MermaidFlowchartParser:
                 title = subgraphTitles(id),
                 nodes = subgraphMembers(id).toList,
                 classes = subgraphClasses(id),
-                direction = subgraphDirs.get(id)
+                direction = subgraphDirs.get(id),
+                // `FlowDB` has no place for the link of a subgraph with no vertex. The graph keeps the link on the group.
+                link = linkOf(id)
               ),
             direction = direction,
             title = frontmatter.title.text,

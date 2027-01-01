@@ -125,7 +125,8 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
     MermaidGraph(
       vertices = vertices,
       edges = edgesWithSourceLabels,
-      subgraphs = subgraphs,
+      // This read clears the title of Mermaid. Thus it comes after the read of the title.
+      subgraphs = MermaidSubgraphLinks.withLinks(diagram, yy, vertices, subgraphs),
       direction = direction,
       title = title,
       classDefs = classDefs,
@@ -137,8 +138,8 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       comments = MermaidComments.outlineOf(text)
     )
 
-  // The convert functions decode the labels and the titles here, where they leave Mermaid: the parser results keep
-  // the internal entity codes of Mermaid (see MermaidSourceScan.decodeEntityCodes).
+  // The convert functions decode the labels, the titles and the links here, where they leave Mermaid: the parser results
+  // keep the internal entity codes of Mermaid (see MermaidSourceScan.decodeEntityCodes).
   // The labels are an argument, because an element of Mermaid holds the cleaned label (see MermaidSecondRead). There is
   // one label for each element, in the order of the elements.
 
@@ -155,7 +156,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       tooltip:    String => Option[String]
   ): VectorMap[String, MermaidVertex] =
     jsVertices.map { case (id, v) =>
-      val link = v.link.toOption.filter(_.trim.nonEmpty)
+      val link = v.link.toOption.filter(_.trim.nonEmpty).map(MermaidSourceScan.decodeEntityCodes)
       id -> MermaidVertex(
         id = v.id,
         text = MermaidSourceScan.decodeEntityCodes(labels.getOrElse(id, v.text)),
@@ -169,7 +170,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
         assetHeight = v.assetHeight.toOption.filter(h => !h.isNaN),
         link = link,
         linkTarget = link.flatMap(_ => v.linkTarget.toOption.filter(_.nonEmpty)),
-        tooltip = link.flatMap(_ => tooltip(v.id))
+        tooltip = link.flatMap(_ => tooltip(v.id)).map(MermaidSourceScan.decodeEntityCodes)
       )
     }
 

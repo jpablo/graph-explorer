@@ -36,7 +36,7 @@ enum UnmodeledContent(val label: String) derives CanEqual:
       extends UnmodeledContent("the title (Graph Explorer cannot read it, because it is not a simple YAML text)")
 
   /** Mermaid `click` lines with a callback. A `click` line with a link (`click id href "url"`) is not in this set,
-    * because the graph keeps the link in `URL` and the printer writes it back.
+    * because the node or the group keeps the link in `URL` and the printer writes it back.
     */
   case ClickHandlers extends UnmodeledContent("the `click` lines")
 
@@ -203,7 +203,7 @@ object RoundTripLoss:
   private object MermaidLoss:
 
     private val Click       = """(?i)click\s+[A-Za-z0-9_].*""".r
-    // The link of one node, as `MermaidFlowchartParser` reads it. With case, as Mermaid.
+    // The link of one node or one subgraph, as `MermaidFlowchartParser` reads it. With case, as Mermaid.
     private val LinkClick   =
       """click\s+[^\s,"]+\s+(?:href\s+)?"[^"]*"(?:\s+"[^"]*")?(?:\s+(?:_self|_blank|_parent|_top))?\s*""".r
     private val Accessible  = """(?i)acc(?:Title|Descr)\s*[:{].*""".r
