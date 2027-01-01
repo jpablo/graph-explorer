@@ -1,0 +1,9 @@
+// samedir (conc.c) is false for an edge that also draws its opposite edge
+// (ED_conc_opp_flag). Thus the chain of a->b does not merge with that of a->c.
+digraph G {
+  concentrate=true
+  a -> b [minlen=3]
+  b -> a
+  a -> c [minlen=2]
+  a -> d [minlen=3]
+}

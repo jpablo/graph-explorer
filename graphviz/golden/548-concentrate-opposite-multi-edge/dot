@@ -1,0 +1,15 @@
+digraph G {
+	graph [bb="0,0,54,108",
+		concentrate=true
+	];
+	node [label="\N"];
+	a	[height=0.5,
+		pos="27,90",
+		width=0.75];
+	b	[height=0.5,
+		pos="27,18",
+		width=0.75];
+	a -> b	[pos="s,27,71.697 e,27,36.104 27,60.24 27,56.012 27,51.659 27,47.438"];
+	b -> a	[dir=none];
+	b -> a;
+}

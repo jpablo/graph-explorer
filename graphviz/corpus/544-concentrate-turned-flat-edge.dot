@@ -1,0 +1,15 @@
+// flat_rev turns a flat edge, and then the edge is in the list of its head.
+// The sort of the splines starts from these lists. The last order of the rank
+// does not show it, because gv can restore an older order.
+digraph G {
+  concentrate=true;
+  a -> b;
+  c -> d [minlen=0];
+  d -> e;
+  f -> b;
+  f -> g;
+  e -> b [minlen=3];
+  f -> a [minlen=2];
+  a -> d;
+  b -> g;
+}

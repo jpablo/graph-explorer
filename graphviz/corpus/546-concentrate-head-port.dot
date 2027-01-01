@@ -1,0 +1,8 @@
+// The last piece of a merged edge ends at a port. gv clips it at the node when
+// the group starts with a piece that looks turned.
+digraph G {
+  concentrate=true;
+  a -> b;
+  a -> c [minlen=2, headport=s];
+  c -> b;
+}

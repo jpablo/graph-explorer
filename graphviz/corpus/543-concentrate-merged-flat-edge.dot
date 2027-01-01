@@ -1,0 +1,9 @@
+// A flat multi-edge is also in the array that dot_splines_ sorts. The sort is
+// not stable, so one more item changes the order of the two pieces of a -> c.
+digraph G {
+  concentrate=true;
+  a -> b [minlen=0];
+  a -> b [minlen=0];
+  a -> c [minlen=3];
+  a -> d [minlen=3];
+}

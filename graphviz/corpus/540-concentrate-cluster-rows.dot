@@ -1,0 +1,12 @@
+// dot_concentrate removes nodes from the ranks. rebuild_vlists then sets the
+// first node and the size of each cluster row again, and it can keep an old
+// size. Thus a row of a cluster can have a wrong node, and the x solve uses it.
+digraph G {
+  concentrate=true;
+  subgraph cluster_0 {
+    a;
+    subgraph cluster_1 { b; }
+  }
+  a -> b;
+  b -> a [minlen=3];
+}

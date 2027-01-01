@@ -1,0 +1,11 @@
+// The merge takes each node of cluster_1 from ranks 1 and 2. rebuild_vlists
+// stops ("lead is null"), and a row can have no first node. To put the two
+// clusters in order, gv reads the position 0 from it.
+digraph G {
+  concentrate=true;
+  subgraph cluster_0 { a; }
+  subgraph cluster_1 { b; c; }
+  b -> c [minlen=3];
+  b -> d [minlen=3];
+  a -> d;
+}
