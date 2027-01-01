@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
+import scala.collection.immutable.VectorMap
 import scala.collection.mutable
 
 /** TEST-ONLY approximation of the mermaid.js flowchart parser.
@@ -127,12 +128,12 @@ object MermaidTestScanner:
       if !vertices.contains(id) then vertices(id) = MermaidVertex(id = id, text = id)
     }
 
-    val vertexMap = vertices.map { case (id, v) =>
+    val vertexMap = VectorMap.from(vertices.map { case (id, v) =>
       id -> v.copy(
         styles = nodeStyles.getOrElse(id, Nil),
         classes = (v.classes ++ classAssignments.getOrElse(id, Nil)).distinct
       )
-    }.toMap
+    })
 
     MermaidGraph(
       vertices = vertexMap,
@@ -147,7 +148,7 @@ object MermaidTestScanner:
       },
       direction = direction,
       title = title,
-      classDefs = classDefs.toMap,
+      classDefs = VectorMap.from(classDefs),
       defaultEdgeStyle = defaultEdgeStyle,
       defaultEdgeInterpolate = defaultEdgeInterpolate
     )

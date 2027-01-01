@@ -41,8 +41,8 @@ class MermaidRoundTripLossSpec extends FunSuite:
         .toFuture
         .map: diagram =>
           val db       = diagram.asInstanceOf[js.Dynamic].db
-          val vertices = MermaidBackend.jsMapToDict(db.getVertices().asInstanceOf[js.Dictionary[js.Any]])
-          val shapes   = vertices.toMap.map((id, v) => id -> str(v.asInstanceOf[js.Dynamic].selectDynamic("type")))
+          val vertices = MermaidBackend.entriesOf(db.getVertices().asInstanceOf[js.Dictionary[js.Any]])
+          val shapes   = vertices.map((id, v) => id -> str(v.asInstanceOf[js.Dynamic].selectDynamic("type")))
           val edges    = db.getEdges().asInstanceOf[js.Array[js.Dynamic]].toVector
           val links = edges.map: e =>
             s"${str(e.start)}->${str(e.end)} type=${str(e.selectDynamic("type"))} " +

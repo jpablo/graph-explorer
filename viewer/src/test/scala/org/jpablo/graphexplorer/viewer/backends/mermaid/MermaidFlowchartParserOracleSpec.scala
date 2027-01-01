@@ -23,7 +23,7 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
   def checkPrefix = "MermaidFlowchartParserOracleSpec"
 
   /** The nodes and the arrows of a graph, with all their attributes, its groups, and the group of each member, in one
-    * text. The text does not have:
+    * text. The nodes have the order of the graph. The text does not have:
     *   - the DOM id of a node. Mermaid makes it for the drawing, and a file does not have it.
     *   - the attributes of a group. For a subgraph with no title, the parser gives an empty label, and the canvas gives
     *     the id as the label.
@@ -37,7 +37,7 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
     val members = g.memberships.toVector.map:
       case (id: NodeId, group)  => s"node ${id.value} in ${group.value}"
       case (id: GroupId, group) => s"subgraph ${id.value} in ${group.value}"
-    (nodes.sorted ++ arrows.sorted ++ groups.sorted ++ members.sorted).mkString(" ; ")
+    (nodes ++ arrows.sorted ++ groups.sorted ++ members.sorted).mkString(" ; ")
 
   private def source(statement: String): String = s"flowchart LR\n  $statement\n"
 
@@ -169,6 +169,20 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
         )
       yield form
     checkLaws(statements, supported = true)
+
+  // This test compares the two graphs. Thus it does not find an order that both graphs lose in the same way.
+  // MermaidSourceOrderSpec compares the order with the text.
+  test("more than four nodes, and number ids, have the order of the graph from real Mermaid"):
+    checkLaws(
+      Vector(
+        lines("a[Start] --> b([Save])", "b --> c[(Store)]", "d(Round) --> e{Ask}"),
+        lines("z", "c", "y", "b", "x", "a"),
+        lines("n --> 2", "2 --> 1", "m --> 10", "10 --> 3", "k"),
+        lines("subgraph g", "z --> y", "x", "end", "subgraph h", "c --> b", "a --> z", "end"),
+        lines("f --> e", "style d fill:#f00", "class c k", "c --> f", "b", "a --> d")
+      ),
+      supported = true
+    )
 
   test("a statement that the parser does not support is an error, and not a wrong graph"):
     // Real Mermaid reads most of these forms. The parser can refuse them, but it must not read one as another graph.

@@ -2,6 +2,8 @@ package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import munit.FunSuite
 
+import scala.collection.immutable.VectorMap
+
 class MermaidClassAssignmentFallbackSpec extends FunSuite:
 
   test("extractClassAssignmentsFromText should parse class assignments for nodes/subgraphs"):
@@ -28,7 +30,7 @@ class MermaidClassAssignmentFallbackSpec extends FunSuite:
         |class A pink
         |""".stripMargin
 
-    val parserVertices = Map(
+    val parserVertices = VectorMap(
       "A" -> MermaidVertex(id = "A", text = "A"),
       "B" -> MermaidVertex(id = "B", text = "B")
     )
@@ -49,7 +51,7 @@ class MermaidClassAssignmentFallbackSpec extends FunSuite:
         |class A pink
         |""".stripMargin
 
-    val parserVertices = Map(
+    val parserVertices = VectorMap(
       "A" -> MermaidVertex(id = "A", text = "A", classes = List("parserClass")),
       "B" -> MermaidVertex(id = "B", text = "B")
     )
@@ -65,7 +67,7 @@ class MermaidClassAssignmentFallbackSpec extends FunSuite:
         |class A pink
         |""".stripMargin
 
-    val parserVertices = Map(
+    val parserVertices = VectorMap(
       "flowchart-A-0" -> MermaidVertex(id = "A", text = "A"),
       "flowchart-B-0" -> MermaidVertex(id = "B", text = "B")
     )

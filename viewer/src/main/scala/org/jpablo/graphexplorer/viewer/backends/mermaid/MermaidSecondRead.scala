@@ -87,7 +87,7 @@ object MermaidSecondRead:
 
   private def storedLabels(db: DiagramYY): FlowchartLabels =
     FlowchartLabels(
-      vertices = MermaidBackend.jsMapToDict(db.getVertices()).toMap.map((id, vertex) => id -> vertex.text),
+      vertices = MermaidBackend.entriesOf(db.getVertices()).map((id, vertex) => id -> vertex.text),
       links = db.getEdges().toVector.map(_.text.getOrElse("")),
       subgraphs = db.getSubGraphs().toVector.map(_.title.getOrElse(""))
     )

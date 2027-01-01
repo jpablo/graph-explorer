@@ -499,3 +499,38 @@ class MermaidFlowchartParserSpec extends FunSuite:
       val printed   = viewerGraphToMermaidText(toViewerGraph(MermaidFlowchartParser.parse(flowchartOf(body)).fold(fail(_), identity)))
       val again     = printed.linesIterator.drop(1).mkString(";")
       assertEquals(subgraphsOf(again), subgraphs, s"$body\n$printed")
+
+  // ---- the order of the source ----------------------------------------------------------------------------------------
+  // An immutable `Map` keeps the order of its entries only up to four entries. Thus each test has five or more.
+
+  private def graphOf(body: String) = toViewerGraph(MermaidFlowchartParser.parse(flowchartOf(body)).fold(fail(_), identity))
+
+  test("the nodes of a flowchart have the order of the source"):
+    val graph = graphOf("a[Start] --> b([Save]); b --> c[(Store)]; d(Round) --> e{Ask}; 2 --> 1")
+    assertEquals(graph.nodes.keys.map(_.value).toVector, Vector("a", "b", "c", "d", "e", "2", "1"))
+
+  test("the nodes of a flowchart keep the order of the source for each number of nodes"):
+    for count <- 1 to 40 do
+      // The ids are not in the order of the alphabet.
+      val ids = (1 to count).map(i => s"n${i * 7 % 41}").toVector
+      assertEquals(graphOf(ids.mkString("; ")).nodes.keys.map(_.value).toVector, ids)
+
+  test("the classes of a flowchart have the order of the source"):
+    val names  = Vector("zeta", "beta", "omega", "alpha", "kappa", "default")
+    val parsed = MermaidFlowchartParser.parse(flowchartOf(names.map(n => s"classDef $n fill:#fff").mkString("; "))).fold(fail(_), identity)
+    assertEquals(parsed.classDefs.keys.toVector, names)
+
+  test("the subgraphs and the arrows of a flowchart have the order of the source"):
+    val graph = graphOf(
+      "subgraph z; a; end; subgraph m; b; end; subgraph y; c; end; subgraph k; d; end; subgraph x; e; end; " +
+        "e --> a; a --> b; d --> c; b --> e; c --> a; a --> b"
+    )
+    assertEquals(graph.membersInOrder(None).map(_.toString), Vector("z", "m", "y", "k", "x"))
+    assertEquals(
+      graph.arrows.values.map(a => s"${a.source.value}>${a.target.value}").toVector,
+      Vector("e>a", "a>b", "d>c", "b>e", "c>a", "a>b")
+    )
+
+  test("a printed flowchart keeps the order of the nodes that have no arrow"):
+    val text = flowchartOf("z[Z]; c[C]; y[Y]; b[B]; x[X]; a[A]")
+    assertEquals(viewerGraphToMermaidText(toViewerGraph(MermaidFlowchartParser.parse(text).fold(fail(_), identity))), text)
