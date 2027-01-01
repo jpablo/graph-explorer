@@ -107,7 +107,12 @@ object MermaidFlowchartParser:
                 subgraphTitles(id) = Some(title).filter(_.nonEmpty)
                 subgraphMembers.getOrElseUpdate(id, mutable.LinkedHashSet())
           case ClassDefLine(rawNames, body) =>
-            val declarations = body.stripSuffix(";").split(",").iterator.map(_.trim).filter(_.contains(":")).toList
+            // As `FlowDB.addClass`, a style has a plain comma in place of the escape `\,`.
+            val declarations = MermaidStyleDeclarations
+              .split(body.stripSuffix(";"))
+              .map(style => MermaidStyleDeclarations.unescapeCommas(style.trim))
+              .filter(_.contains(":"))
+              .toList
             rawNames.split(",").iterator.map(_.trim).filter(_.nonEmpty).foreach: name =>
               val previous = classDefs.getOrElse(name, MermaidClassDef())
               classDefs(name) = previous.copy(styles = (previous.styles ++ declarations).distinct)

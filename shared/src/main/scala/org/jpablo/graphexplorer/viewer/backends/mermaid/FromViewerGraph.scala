@@ -644,9 +644,23 @@ private[mermaid] def collectClassDefBodies(graphAttributes: Attributes): Vector[
 
   val allClassNames = (styleByClass.keySet ++ textByClass.keySet).toVector.sorted
   allClassNames.flatMap { className =>
-    val merged = mergeMermaidCssBodies(styleByClass.get(className), textByClass.get(className))
+    val merged = mergeMermaidCssBodies(styleByClass.get(className), textByClass.get(className).map(sourceTextStyles))
     merged.map(className -> _)
   }
+
+/** The text styles `body` of a class, as the source gives them.
+  *
+  * `FlowDB.addClass` copies each style with the word `color` to the text styles, and it replaces the first `fill` of the
+  * copy with `bgFill`. When this `fill` is in the property, the new property is not CSS and it changes no drawing. The
+  * normal styles have the source property, thus the copy goes away. When it is in the value, the value gets its `fill` back.
+  */
+private def sourceTextStyles(body: String): String =
+  MermaidStyleDeclarations.print(
+    MermaidStyleDeclarations
+      .parse(body)
+      .filterNot((property, _) => property.contains("bgfill"))
+      .map((property, value) => property -> value.replaceFirst("bgFill", "fill"))
+  )
 
 private def emitDefaultLinkStyleLine(lines: StringBuilder, graphAttributes: Attributes): Unit =
   val defaultStyleOpt = graphAttributes.values.get(MermaidDefaultLinkStyleAttr).map(_.toString).filter(_.nonEmpty)

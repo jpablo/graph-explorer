@@ -195,9 +195,13 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       )
     }.toList
 
-  /** Convert Mermaid JS class definitions to Scala model. */
+  /** Convert Mermaid JS class definitions to Scala model.
+    *
+    * For `classDef a, b fill:#fff`, `FlowDB` also gives a class with an empty name. No element can have that class, and
+    * Mermaid refuses a `classDef` line with no name. Thus the graph does not get it.
+    */
   private def convertClassDefs(jsClasses: js.Dictionary[MermaidClassDefJS]): Map[String, MermaidClassDef] =
-    jsClasses.map { case (id, cd) =>
+    jsClasses.collect { case (id, cd) if id.nonEmpty =>
       id -> MermaidClassDef(
         styles = cd.styles.toOption.map(_.toList).getOrElse(Nil),
         textStyles = cd.textStyles.toOption.map(_.toList).getOrElse(Nil)

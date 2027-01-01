@@ -330,6 +330,23 @@ class AttributesOpsSpec extends FunSuite:
     assertEquals(parserAttrs.statuses(Color.attrId), AttrStatus.Single(AttrValue("#85df72")))
   }
 
+  test("getAttributesUpdatesById should give the commas of a class value with no escape") {
+    def statuses(styles: String*) =
+      val graph = toViewerGraph(
+        MermaidGraph(
+          vertices = Map("A" -> MermaidVertex(id = "A", text = "A", classes = List("c"))),
+          classDefs = Map("c" -> MermaidClassDef(styles = styles.toList))
+        )
+      )
+      graph.getAttributesUpdatesById(ElementIds.from(NodeId("A"))).statuses
+
+    assertEquals(statuses("font-family:Arial,Verdana").get(FontName.attrId), Some(AttrStatus.Single(AttrValue("Arial,Verdana"))))
+    // A dash pattern can have a comma or a space between its lengths.
+    assertEquals(statuses("stroke-dasharray:0,0").get(BorderStyle.attrId), Some(AttrStatus.Single(AttrValue("solid"))))
+    assertEquals(statuses("stroke-dasharray:2,2").get(BorderStyle.attrId), Some(AttrStatus.Single(AttrValue("dotted"))))
+    assertEquals(statuses("stroke-dasharray:9,5").get(BorderStyle.attrId), Some(AttrStatus.Single(AttrValue("dashed"))))
+  }
+
   test("getAttributesUpdatesById should not override explicit node attributes when Mermaid-derived values exist") {
     val graph = ViewerGraph(
       ViewerGraphElements(
