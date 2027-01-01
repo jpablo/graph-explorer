@@ -837,9 +837,30 @@ enforce the deferral halves of it):
       n0}` gives different ranks. `minmax_edges` reads the type of the leader
       after the last set. The port uses the strict distance when one such set
       exists. This cause is not tested. 19 of 1097 graphs have different ranks.
-  36. **`concentrate=true` with clusters.** About half of the random graphs
-      differ. Example: `digraph { newrank=true; concentrate=true; subgraph
-      cluster_0 { n3; n1 } n1 -> n2; n0 -> n1 [minlen=0]; n0 -> n1 }`.
+  36. **`concentrate=true`.** The entries 536–549 close the large gap. Of 9050
+      random graphs with clusters, 3522 were exact before, and 8938 are exact
+      now. These points stay open:
+      - gv reports "trouble in init_rank" and stops its x solve too early. The
+        nodes have other coordinates than in the port. This occurs in about 0.3 %
+        of the graphs. Each graph in which only `concentrate` changes the
+        coordinates has this message.
+      - `splines=line` and `splines=curved` with merged edges, also without
+        clusters. gv draws one line for EACH piece of a merged edge.
+      - Two opposite edges with a different `dir`. `agfindedge` takes one of
+        them, and the memory addresses of the node names decide which one. The
+        port takes the order of the nodes for it (`InEdgeTree`). In about 0.4 %
+        of such graphs, gv takes the other edge.
+      - A multi-edge with different ports into a cluster (1 of 300 graphs):
+        `digraph { concentrate=true; subgraph cluster_0 { a } b -> a [minlen=3,
+        headport=w]; c -> a; b -> a; b -> a [tailport=e] }`.
+      The other differences also occur without `concentrate`:
+      - Item 37.
+      - gv prints a coordinate as `7.1054e-15` and the port prints `0`. The svg
+        agrees. Example: `digraph { a -> b; c -> d; d -> b [minlen=3]; a -> c;
+        e -> b }`.
+      - Two opposite flat edges in a cycle can give another order of the nodes.
+        Example: `digraph { a -> b [minlen=0]; c -> a; b -> a [minlen=0]; d -> a;
+        b -> c }`.
   37. **A flat arrow between two clusters.** gv draws some of these arrows two
       times. Example: `digraph { newrank=true; subgraph cluster_0 { n1; n0; n2 }
       subgraph cluster_1 { n3 } n0 -> n2; n1 -> n3; n2 -> n3; {rank=same; n0;
@@ -4842,4 +4863,36 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     exact. The old engine stopped for 104 of the graphs, and the new engine stops
     for none. Each `newrank` graph that viz-js draws has the same ranks as in gv.
   Corpus 448/458. graphvizJVM 2059/2059. `testFull` passes in all modules.
+- **2027-01-01 (536–549)** — **`concentrate=true` with clusters.** About 60 % of
+  the random graphs with `concentrate=true` and clusters had other coordinates
+  or other paths than in gv. The port treated the merge as if the graph had no
+  clusters.
+  - **The edges before the merge.** class2 never marks an edge with an end in a
+    child cluster as IGNORED (536, 537). `samedir` is false for an edge that also
+    draws its opposite edge (538). Several edges of a cluster can share one fast
+    edge. The merge now starts from the real fast edges, in the order of `ND_out`
+    after the mincross, with the full weights (539).
+  - **The clusters after the merge.** `rebuild_vlists` (conc.c:125) computes the
+    row of each cluster again (`Concentrate.Slice`). It stops at the first rank
+    without a leader. The later rows keep the old position and the old size
+    (540). A row can have no first node, and gv then reads the position 0 (545).
+    `cl_bound` reads the cluster of a removed node (541).
+  - **The groups of `dot_splines_`.** The sort has all the edges: the pieces, the
+    copies of a multi-edge, the flat edges, and the loops. The sort is not
+    stable. Thus each item can change the order of the others.
+  - Only the last piece of a main edge draws the copies (542). The array also has
+    the merged flat edges (543). A flat edge that `flat_rev` turned is in the
+    list of its head (544). The clip at a head port has the flag of that port
+    (546).
+  - **Flat labels.** `flat_edges` runs after `dot_concentrate`, so `flat_limits`
+    reads the merged ranks (547).
+  - **The arrows of two opposite edges.** `agfindedge` searches the splay tree of
+    cdt. `InEdgeTree` is a port of that tree (548, 549).
+  - Check: 13 200 random graphs against viz-js, with the engine before and after
+    this change. 9050 have `concentrate=true` and clusters. No graph that was
+    exact became different, and no graph without `concentrate` changed. The same
+    is true for 2880 graphs with other `splines` values, with `compound=true`, or
+    with no direction. Each new corpus case fails without its
+    own correction. Item 36 in §0 has the points that stay open.
+  Corpus 462/472. graphvizJVM 2120/2120. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

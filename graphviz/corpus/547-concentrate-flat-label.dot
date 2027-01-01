@@ -1,0 +1,13 @@
+// flat_edges runs after dot_concentrate. Thus flat_limits finds the slot of
+// the label e5 in the merged rank, and not in the rank before the merge.
+digraph G {
+  concentrate=true;
+  subgraph cluster_0 { a; b; }
+  c -> d;
+  e -> d;
+  f -> a;
+  d -> a [label="e5"];
+  g -> f;
+  g -> c;
+  b -> g;
+}

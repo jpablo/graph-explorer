@@ -1,0 +1,9 @@
+// With a cluster, an edge and its opposite edge use one fast edge (ED_to_virt).
+// dot_concentrate must see one fast edge with the two weights, in the order of
+// ND_out, and not two parallel ones. Otherwise it merges other nodes.
+digraph G {
+  concentrate=true;
+  subgraph cluster_0 { a; }
+  b -> a;
+  a -> b;
+}

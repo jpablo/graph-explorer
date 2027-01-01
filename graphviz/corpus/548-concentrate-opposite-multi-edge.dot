@@ -1,0 +1,8 @@
+// The edge a -> b also draws its opposite edge, and there are two of them.
+// arrow_flags takes the arrows of the one that agfindedge gives: the second.
+digraph G {
+  concentrate=true;
+  a -> b;
+  b -> a [dir=none];
+  b -> a;
+}

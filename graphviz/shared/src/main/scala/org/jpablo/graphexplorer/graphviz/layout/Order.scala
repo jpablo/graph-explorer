@@ -93,10 +93,10 @@ object Order:
         * decompose order: `merge_ranks` PREPENDS each expanded cluster's block. */
       nlist: Vector[LayoutNode],
       /** concentrate=true only ([[Concentrate.result]]): for each segment,
-        * the indices of the [[Order.order]] segments whose `ED_weight` it
-        * carries after `dot_concentrate`. Empty without concentrate: each
-        * segment then carries its own weight. */
-      segContrib: Vector[Vector[Int]] = Vector.empty,
+        * the parts of its `ED_weight` after `dot_concentrate`. The parts have
+        * indices of the [[Order.order]] segments. Empty without concentrate:
+        * then [[fastWeightParts]] has the weights. */
+      segContrib: Vector[Vector[WeightPart]] = Vector.empty,
       /** concentrate=true only: the dedges that class2 marks IGNORED (a
         * multi-edge, or a back edge with an opposite forward edge). They
         * have no chain and no spline. */
@@ -122,10 +122,10 @@ object Order:
         * the fast edge (the maker, then each edge that joined it).
         * `make_edge_pairs` makes one slack pair for the fast edge. */
       fastWeightParts: Map[Int, Vector[WeightPart]] = Map.empty,
-      /** With clusters only: ND_flat_out of each real node after mincross,
-        * in list order, with the ED_weight of each flat edge. `flat_rev`
-        * in the mincross passes reverses and merges flat edges, and the
-        * interclexp of a cluster adds a root flat edge for each flat edge
+      /** With clusters or concentrate=true only: ND_flat_out of each real node
+        * after mincross, in list order, with the ED_weight of each flat edge.
+        * `flat_rev` in the mincross passes reverses and merges flat edges, and
+        * the interclexp of a cluster adds a root flat edge for each flat edge
         * with an end outside the cluster (two opposite edges of such a pair
         * stay two edges). `make_LR_constraints` walks these lists. */
       flatOut: Map[LayoutNode, Vector[(LayoutNode, Double)]] = Map.empty,
@@ -270,6 +270,9 @@ object Order:
     // opposite edge that it looks at (make_chain), so that chain comes
     // first in ND_out. Without concentrate, a multi-edge and a back edge
     // with such an opposite edge merge into its class (`mergedInto`).
+    // An edge with an end in a child cluster of its graph goes to
+    // `interclrep` before the two tests. Thus concentrate does not change
+    // such an edge: it is never IGNORED, and its multi-edges merge (536, 537).
     val conc     = Concentrate.enabled(g)
     val clustOfN = Cluster.clustOf(g) // node name → innermost cluster
     val ignoredA = mutable.Set.empty[Int]
@@ -295,7 +298,7 @@ object Order:
           if emitted(idx) then prev = idx // "already processed" (ED_to_virt)
           else if prev >= 0 && origEnds(idx) == origEnds(prev) &&
              (flat || (unlabeled(idx) && unlabeled(prev) && samePortsAsPrev(idx, prev))) then
-            if conc && !flat then ignoredA += idx // IGNORED; prev unchanged
+            if conc && !flat && sameGraph(idx) then ignoredA += idx // IGNORED; prev unchanged
             else mergedInto(idx) = mergedInto(prev) // merge_oneway / merge_chain; prev unchanged
           else
             val (ot, oh) = origEnds(idx)
@@ -307,8 +310,7 @@ object Order:
             // (ED_count, ED_xpenalty and ED_weight add, incr_width on each
             // vnode). An edge with an end in a child cluster of its graph
             // goes to `interclrep` before this test, so it never merges here.
-            val plainEdge = conc || sameGraph(idx)
-            if plainEdge && rank0Of(oh) < rank0Of(ot) then
+            if sameGraph(idx) && rank0Of(oh) < rank0Of(ot) then
               val it = cgraphOut(oh).iterator
               while !found && it.hasNext do
                 val opp = it.next()
@@ -390,12 +392,17 @@ object Order:
         // `connect` appends to the lists of a node in the order of `segs`.
         val outD = segs.indices.groupMap(i => segs(i)._1)(segData)
         val inD  = segs.indices.groupMap(i => segs(i)._2)(segData)
+        // Without clusters, only the order of the splines of concentrate=true
+        // reads the flat lists.
+        val sink = Option.when(conc && flatPairs.nonEmpty)(FlatSink[LayoutNode]())
         val (o, c) = runMincross(out, in, outD, inD, rankOf, gdNlist, flip,
           hasPort  = ported.contains,
-          flatPairs = flatPairs)
+          flatPairs = flatPairs, flatSink = sink)
+        val flatLists = sink.fold(Map.empty[LayoutNode, Vector[(LayoutNode, Double)]])(s =>
+          s.out.iterator.map((n, hs) => n -> hs.iterator.map(h => (h, s.wt.getOrElse((n, h), 0.0))).toVector).toMap)
         // no clusters ⇒ no merge_ranks ⇒ GD_nlist is still the decompose order
         (o, c, gdNlist, Map.empty[LayoutNode, Vector[Int]], (Vector.empty[Int], Map.empty[Int, Vector[WeightPart]]),
-          Map.empty[LayoutNode, Vector[(LayoutNode, Double)]])
+          flatLists)
       else
         val portedC: Set[LayoutNode] =
           g.edges.iterator.flatMap { e =>
@@ -426,7 +433,7 @@ object Order:
     * BETWEEN the endpoints and stops only at a NORMAL node or a LABELLED
     * virtual. Plain chain vnodes are transparent, so two real nodes with three
     * chain vnodes between them still count as adjacent. */
-  private def flatLabelSlots(
+  private[layout] def flatLabelSlots(
       g:      RGraph,
       order:  Map[Int, Vector[LayoutNode]],
       /** `GD_nlist` at `dot_position` time — the walk order of `flat_edges`,

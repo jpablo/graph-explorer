@@ -1,0 +1,10 @@
+// dot_splines_ sorts the pieces of the merged edges together with the copies
+// of each multi-edge. A piece of the main graph ends a group. Thus only the
+// last piece of a main edge draws the copies.
+digraph G {
+  concentrate=true;
+  subgraph cluster_0 { a; b; }
+  c -> a;
+  c -> a;
+  c -> b [minlen=3];
+}

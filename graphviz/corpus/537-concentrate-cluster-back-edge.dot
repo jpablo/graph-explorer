@@ -1,0 +1,8 @@
+// A back edge with an end in a cluster goes to interclrep before class2 looks
+// for its opposite edge. Thus each of the two edges has its own spline.
+digraph G {
+  concentrate=true
+  subgraph cluster_0 { a; p -> q; q -> p }
+  a -> b; b -> a
+  c -> d; d -> c; c -> b
+}
