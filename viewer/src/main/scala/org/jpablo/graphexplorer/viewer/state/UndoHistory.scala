@@ -13,10 +13,10 @@ import scala.collection.mutable.ArrayBuffer
   */
 final class UndoHistory[S](mergeWindowMs: Double = 1000, limit: Int = 200)(using CanEqual[S, S]):
 
-  private final case class Step(before: S, after: S, label: String, group: String, atMs: Double)
+  import UndoHistory.{Step, Steps}
 
-  private val done   = ArrayBuffer.empty[Step]
-  private val undone = ArrayBuffer.empty[Step]
+  private val done   = ArrayBuffer.empty[Step[S]]
+  private val undone = ArrayBuffer.empty[Step[S]]
 
   /** False after an undo or a redo: the next change starts a new step. */
   private var mergeable = true
@@ -63,13 +63,24 @@ final class UndoHistory[S](mergeWindowMs: Double = 1000, limit: Int = 200)(using
     * (the same state before and after) goes away.
     */
   def mapStates(f: S => S): Unit =
-    def mapped(steps: ArrayBuffer[Step]): Vector[Step] =
+    def mapped(steps: ArrayBuffer[Step[S]]): Vector[Step[S]] =
       steps.toVector.map(s => s.copy(before = f(s.before), after = f(s.after))).filter(s => s.before != s.after)
     val (d, u) = (mapped(done), mapped(undone))
     done.clear()
     done ++= d
     undone.clear()
     undone ++= u
+
+  /** All the steps now, as a value. */
+  def steps: Steps[S] = Steps(done.toVector, undone.toVector)
+
+  /** Replace all the steps with `steps`. The next change starts a new step. */
+  def restore(steps: Steps[S]): Unit =
+    done.clear()
+    done ++= steps.done
+    undone.clear()
+    undone ++= steps.undone
+    mergeable = false
 
   /** Remove all the steps. */
   def clear(): Unit =
@@ -78,3 +89,10 @@ final class UndoHistory[S](mergeWindowMs: Double = 1000, limit: Int = 200)(using
     mergeable = true
 
 end UndoHistory
+
+object UndoHistory:
+
+  private[state] final case class Step[S](before: S, after: S, label: String, group: String, atMs: Double)
+
+  /** The steps of a history: the undo steps and the redo steps. */
+  final case class Steps[S](private[state] val done: Vector[Step[S]], private[state] val undone: Vector[Step[S]])

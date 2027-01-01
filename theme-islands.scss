@@ -284,7 +284,7 @@
     overflow: hidden;
   }
 
-  .gx-library-pane,
+  .gx-left-pane,
   #canvas-container,
   #right-panel-content {
     @include island;
@@ -312,8 +312,13 @@
     }
   }
 
+  .gx-panel-title {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+
   // A closed panel has no width, and its gap goes with it.
-  .gx-library-pane {
+  .gx-left-pane {
     overflow: clip;
     margin-right: var(--gx-gap);
     transition: margin 200ms;
@@ -558,30 +563,6 @@
 
     .gx-legend-name {
       font-family: inherit;
-    }
-  }
-
-  // ── The library ────────────────────────────────────────────────────────────
-  .gx-library-pane {
-    .menu {
-      padding: 4px 8px;
-
-      li > a {
-        padding: 5px 8px;
-        border-radius: var(--radius-field);
-        font-size: 13px;
-        color: var(--gx-muted);
-
-        &:hover {
-          background-color: var(--gx-field);
-          color: var(--color-base-content);
-        }
-      }
-
-      .gx-row-active {
-        background-color: var(--gx-field-hover);
-        color: var(--color-base-content);
-      }
     }
   }
 

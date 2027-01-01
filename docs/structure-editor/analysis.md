@@ -833,7 +833,7 @@ The Source panel showed the Tree and the inspector together, so the same values 
 
 ### M.20 Decision: the lists are at the left, and the inspector and the source are at the right
 
-Status: accepted on 2026-12-30, after a mockup in the app. It changes items 1, 2 and 3 of M.19, and the setting of the divider. It is step 2 of the UI revamp.
+Status: accepted on 2026-12-30, after a mockup in the app. It changes items 1, 2 and 3 of M.19, and the setting of the divider. It is step 2 of the UI revamp. M.27 changes items 1, 3 and 4: the left panel has only the Elements list, and the title opens the diagrams.
 
 **The problem.** The Elements list and the inspector shared the height of the right panel. In a window of a usual height, each part showed only some rows. The title bar had about 20 controls, for the document, the actions on the drawing, and the panels.
 
@@ -993,6 +993,52 @@ Status: accepted on 2027-01-01, after a mockup in the app. It is proposal C of M
 **The structure.** `NodeTable` is pure: it gives the columns, the rows, the choices of a filter, and the target of each key. `ElementOutline.nodeFacts` gives the values, so the table and the tree have the same names and marks. The view keeps the filters and the sort. A different diagram starts with none.
 
 **The cost.** The canvas needs a long time to select many nodes, and "Select all" of the table waits for it. A long list of nodes has no virtual scroll: with 600 nodes, the table opens in 0.2 seconds. In a narrow panel, the names and the groups end with an ellipsis, and the table scrolls to the side.
+
+### M.27 Decision: the title opens the list of the diagrams
+
+Status: proposed on 2027-01-01, with a mockup in the app. It changes items 1, 3 and 4 of M.20. The owner chose it from three ideas. The other two were a panel that goes up one level, and two sections in one panel.
+
+**The problem.** The title bar has the path "Library › this diagram", and the left panel had the words "Library" and "Elements". Thus "Library" was on the screen two times, with two meanings: the library page, and a short list of the diagrams. The two words of the panel were at one level, but the path says that they are on two levels. The library has the diagrams, and a diagram has the elements.
+
+**The decision.**
+
+1. **The title of the diagram opens the list of the diagrams.** "Library" in the path is the only "Library" of the page, and it goes to the library page.
+2. **The left panel has only the Elements list.** Its title is "Elements". The key ⌘B opens and closes it, and the `/` key opens it with the filter focused.
+3. **The list is a grid of previews.** It has a search field, a filter (All, My diagrams, Examples), the diagrams, the built-in examples, and "New diagram". The open diagram is the first one, and then the diagrams that the person opened in this window. The open diagram has a mark and the highlight. The search has the same rules as the command window.
+4. **Enter opens the card with the highlight.** The arrow keys move the highlight in the grid. A word with no match gives no highlight, so Enter then does nothing. "New diagram" runs only after the person moves to it.
+5. **"Rename diagram" is in the menu of the diagram,** beside the title. Before, a click on the title also did it. That menu has three dots, because the title now has the arrow.
+
+**The invariants.** At most one card has the mark, and the grid takes the mark and the title from the same view. The highlight at the start is never "New diagram" (`SwitcherCards.start`). The grid, the quick switch (M.28) and the library page have the same pictures, from the same cache.
+
+**The cost.** The list does not stay open while the person goes from one diagram to the next. A rename needs one more click. The list has no boards, as before.
+
+**Stored settings.** The setting `leftPanelSection` goes. An old stored value with this key still loads.
+
+### M.28 Decision: a quick switch between the recent diagrams
+
+Status: proposed on 2027-01-01, with a mockup in the app. The owner asked for a fast way between two diagrams, "something almost like a tiny window manager". It has the cards of M.27.
+
+**The problem.** A person who works on two diagrams needs three steps for each change between them: open the list, find the row, click it. Two more things made the change expensive. The diagram opened again with a new fit and with no undo steps. On the desktop, a file with unsaved changes opened a question before the change.
+
+**The decision.**
+
+1. **Hold Ctrl and press Tab.** A row of up to five previews shows. The first one is the open diagram, and the highlight starts on the diagram before it. Each Tab moves the highlight, and Shift+Tab moves it back. The release of Ctrl opens the diagram. Escape closes the row.
+2. **One fast Ctrl+Tab goes to the diagram before, and the next one returns.** The row shows only after 120 milliseconds, so a fast press has no flash.
+3. **The row has the diagrams and the examples that the person opened in this window.** Then it has the other diagrams of the library, by their last change. It works on each page of the app.
+4. **In a browser, the key is Ctrl+`.** A browser keeps Ctrl+Tab for its own tabs. The command window and the help show the key of the platform.
+5. **A diagram keeps its place.** The zoom, the position and the undo steps of the last ten diagrams stay in memory until the window closes. The edits of an example stay in the same way.
+6. **The app asks about unsaved changes only when the window closes.** The work of a file stays in memory, and the file shows a point at its name in the title and on its card. The question has all the files with unsaved changes. See section 7.4 of `docs/desktop-open-targets-and-persistence.md`.
+
+**Invariants and assumptions.**
+
+- The highlight is always on a card of the row, and a row without a different diagram does not open (`QuickSwitch.start`, pure, with tests).
+- The undo steps come back only when the diagram has the content that the steps end at (`UndoOps.Saved.endsAt`). After a change by a different tool, the steps go away, because an undo would remove that change. The places that a render computes do not count.
+- A file has its unsaved work in one place: in its view, or in its session (`Draft`). The session of a file with a draft stays. The shell knows that there is unsaved work during the full change of the view.
+- A change on disk while the work waits is a conflict, and the two versions stay.
+- While a dialog or a menu is open, the key belongs to it.
+- Assumption: the page gets the release of Ctrl. When it does not, for example after a change to a different window, the row closes and opens nothing.
+
+**The cost.** The memory goes away with the page. Thus a reload or a crash of the app loses the unsaved work of each file that waits. The card of a file with unsaved changes shows the version on disk.
 
 ## Questions for you
 

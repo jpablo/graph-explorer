@@ -48,6 +48,16 @@ class Router:
 
   val currentRoute = currentRouteV.signal.distinct
 
+  def currentRouteNow: Route = currentRouteV.now()
+
+  /** The routes that this window showed, and the last one is the first. Each route is here one time.
+    *
+    * The library page is not here, because it is not a thing to go back to. The value stays in memory: after a new start
+    * of the app, it has only the route of the start.
+    */
+  val visited: StrictSignal[Vector[Route]] =
+    currentRoute.scanLeft(Router.visit(Vector.empty, _))(Router.visit).observe
+
   private def now(): Route =
     parsePath(currentPathname())
 
@@ -66,73 +76,23 @@ class Router:
     Telemetry.log("router.routeChanged", "path" -> path, "route" -> route.toString)
     Telemetry.gaEvent("page_view", js.Dictionary("page_path" -> path))
 
-  /** A view can refuse to be left (§7.4).
-    *
-    * One guard, registered by the mounted view and cleared when it unmounts.
-    * A file with an unsaved edit uses it: leaving would discard the edit,
-    * and §7.4 requires the person to choose first.
-    */
-  private var leaveGuard: Option[Route => Boolean] = None
-
-  def guardNavigation(guard: Route => Boolean): Unit = leaveGuard = Some(guard)
-
-  /** Release a guard whose view is going away.
-    *
-    * The identity check is not padding. Laminar mounts the incoming view BEFORE
-    * unmounting the outgoing one, so the old view's teardown arrives after the
-    * new one has registered. Clearing unconditionally would drop the LIVE
-    * guard, and the next unsaved file would be left without a question.
-    */
-  def clearNavigationGuard(guard: Route => Boolean): Unit =
-    if leaveGuard.exists(_ eq guard) then leaveGuard = None
-
   // 1. popstate fires when the user clicks back/forward or we pushState
   if hasWindow && js.typeOf(js.Dynamic.global.window.selectDynamic("addEventListener")) == "function" then
     windowEvents(_.onPopState)
-      .foreach: _ =>
-        val next = now()
-        if leaveGuard.forall(_(next)) then currentRouteV.set(next)
-        else
-          // The URL already moved: `popstate` reports a navigation that has
-          // happened. Putting the old path back is what makes the refusal
-          // visible, and it leaves the guard's dialog looking at the page the
-          // person is still on.
-          if js.typeOf(js.Dynamic.global.window.selectDynamic("history")) != "undefined" then
-            dom.window.history.pushState(null, "", buildPath(currentRouteV.now()))
+      .foreach(_ => currentRouteV.set(now()))
 
-  /** Navigate, unless the mounted view refuses. */
-  def navigateTo(route: Route): Unit =
-    tryNavigateTo(route)
-    ()
-
-  /** Navigate and report whether the mounted view accepted the request.
-    *
-    * A navigation to the route on the screen does nothing, and it is
-    * accepted. The guard is not asked: the view stays, so nothing is lost.
-    * Before, a dirty file asked "Save this file?" for a click on that same
-    * file, and `gx open` of that file got ACTIVATION_REFUSED.
-    */
-  def tryNavigateTo(route: Route): Boolean =
-    if mayLeave(route) then
-      forceNavigateTo(route)
-      true
-    else false
-
-  /** Navigate whatever the guard says.
-    *
-    * The guard's own dialog calls this after the person chooses, and it must
-    * not be asked the same question twice.
+  /** Show `route`.
     *
     * The route on the screen gets no second history entry. The route signal
     * is `distinct`, so the view does not change either. Only its URL can
     * change: `/` and `/app` are both Home, and the canonical path replaces
     * the URL in place.
     */
-  def forceNavigateTo(route: Route): Unit =
-    if isCurrent(route) then replaceUrl(route) else go(route, replace = false)
+  def navigateTo(route: Route): Unit =
+    if currentRouteV.now() == route then replaceUrl(route) else go(route, replace = false)
 
   /** Go to `route`, and replace the URL on the screen with no new history
-    * entry. The guard is asked, as for [[tryNavigateTo]].
+    * entry.
     *
     * This is for a redirect: the start URL must not stay in the history. A
     * share URL (`/diagrams/<id>?dot=...`) goes to its diagram in this way.
@@ -141,12 +101,7 @@ class Router:
     * `buildPath` has no query.
     */
   def redirectTo(route: Route): Unit =
-    if mayLeave(route) then go(route, replace = true)
-
-  private def isCurrent(route: Route): Boolean = currentRouteV.now() == route
-
-  /** The route on the screen is always accepted. Else the guard decides. */
-  private def mayLeave(route: Route): Boolean = isCurrent(route) || leaveGuard.forall(_(route))
+    go(route, replace = true)
 
   private def replaceUrl(route: Route): Unit =
     val path = buildPath(route)
@@ -202,6 +157,19 @@ object Router:
   val app = "app"
 
   val homePath = s"/$app"
+
+  /** The largest number of routes of [[Router.visited]]. */
+  val maxVisited = 50
+
+  /** The visits after a visit of `route`. The source of a share link is not a part of a visit: the library has the
+    * diagram.
+    */
+  def visit(visited: Vector[Route], route: Route): Vector[Route] =
+    val place = route match
+      case Route.Home           => None
+      case Route.Diagram(id, _) => Some(Route.Diagram(id))
+      case other                => Some(other)
+    place.fold(visited)(p => (p +: visited.filterNot(_ == p)).take(maxVisited))
 
   val diagrams = "diagrams"
 

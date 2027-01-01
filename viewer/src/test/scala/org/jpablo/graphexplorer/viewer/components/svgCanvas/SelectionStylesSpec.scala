@@ -2,7 +2,6 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
-import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.components.{DiagramParts, SvgElementOps}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
@@ -43,7 +42,7 @@ class SelectionStylesSpec extends FunSuite with TestHelpers with LoggedChecks wi
       withCanvasWhen(
         "digraph { a -> b; b -> c }",
         "the canvas shows the node a",
-        page = (state, commands) => DiagramParts(state, Router(), commands).canvas
+        page = (state, commands) => DiagramParts(state, commands).canvas
       )(_.nodeGroup(a).isDefined): canvas =>
         // The rules of the canvas in style.scss are inside the rules of the page of a diagram.
         canvas.box.id = "top-level"

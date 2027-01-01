@@ -1,7 +1,6 @@
 package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.components.leftPanel.{ElementsList, LeftPanel}
 import org.jpablo.graphexplorer.viewer.components.nodeTable.NodeTablePane
 import org.jpablo.graphexplorer.viewer.components.rightPanel.RightPanel
@@ -9,23 +8,22 @@ import org.jpablo.graphexplorer.viewer.components.svgCanvas.CanvasContainer
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.ConfirmDialog
 
-/** The page of one diagram, with its own Library panel.
+/** The page of one diagram, with its own left panel.
   *
   * An example uses this page. The diagram workspace (`AppRoutes`) uses the
-  * same parts, but it keeps one Library panel for all its diagrams.
+  * same parts, but it keeps one left panel for all its diagrams.
   */
 def TopLevel(
     state:    ViewerState,
-    router:   Router,
     commands: Commands,
     // Under the toolbar and above everything else: an ephemeral visit has to
     // announce itself before the reader invests edits in it.
     banner:   Option[Div] = None
 ): Div =
-  val parts = DiagramParts(state, router, commands)
+  val parts = DiagramParts(state, commands)
   TopLevelFrame(
     header = DiagramHeader(state, commands, banner),
-    leftPanel = LeftPanel(state, router, commands, parts.elements),
+    leftPanel = LeftPanel(state.leftPanelVisible.signal, parts.elements),
     canvas = Seq(
       parts.canvas,
       CanvasBars(Val(DiagramView(state, commands)), state.settings3D, state.rendererOption.available)
@@ -94,7 +92,7 @@ def DiagramBanners(state: ViewerState, banner: Option[Div]): Seq[HtmlElement] =
   * left panel, and the bars of the canvas.
   *
   * @param canvas   the canvas area.
-  * @param elements the Elements list. It is a section of the left panel.
+  * @param elements the Elements list. It is the content of the left panel.
   * @param nodeTable the table of the nodes, below the canvas.
   * @param rest     the right panel and the dialogs.
   */
@@ -106,7 +104,6 @@ object DiagramParts:
     */
   def apply(
       state:      ViewerState,
-      router:     Router,
       commands:   Commands,
       canvasArea: Modifier[HtmlElement] = emptyMod
   ): DiagramParts =
@@ -114,7 +111,7 @@ object DiagramParts:
       // The context strip OVERLAYS the canvas (absolute, inside this wrapper)
       // instead of occupying a layout row: appearing must not shift the canvas —
       // the push-down/snap-back on every selection was genuinely annoying. Scoped
-      // to the canvas area, so it never covers the library panel.
+      // to the canvas area, so it never covers the left panel.
       canvas = div(
         cls := "gx-canvas-pane relative flex flex-1 min-w-0",
         canvasArea,
@@ -137,7 +134,6 @@ object DiagramParts:
         EditCellDialog(state),
         NewNodeLabelDialog(state),
         NewGroupLabelDialog(state),
-        UnsavedChangesDialog(state, router),
         // The question before "Delete hidden elements".
         ConfirmDialog(),
         ErrorAlert(state.errorBus, ReformatChoice(state))

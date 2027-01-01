@@ -358,7 +358,7 @@ final class FakeDesktopShell:
         completeOpen(a)
         ok(())
 
-      case "viewer_ready" | "set_unsaved" | "live_view_reply" | "open_external" => ok(())
+      case "viewer_ready" | "set_unsaved" | "confirm_close" | "live_view_reply" | "open_external" => ok(())
 
       // `local_image` in `main.rs`: the path of the image `src` relative to the diagram, and the start of its bytes.
       // The read needs no watch, because the library draws the images of each diagram on its thumbnail.

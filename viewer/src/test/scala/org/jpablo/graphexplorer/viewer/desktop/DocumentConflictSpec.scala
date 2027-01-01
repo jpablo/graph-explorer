@@ -1,10 +1,8 @@
 package org.jpablo.graphexplorer.viewer.desktop
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.router.{Route, Router}
-import org.jpablo.graphexplorer.viewer.state.{LeaveIntent, SaveResult, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.state.{SaveResult, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
-import org.scalajs.dom
 
 import scala.collection.mutable
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -209,56 +207,6 @@ class DocumentConflictSpec extends FunSuite with TestHelpers:
           state.documentIsDirty,
           false,
           "a diagram saves on every keystroke, so it is never behind"
-        )
-      }
-    }
-  }
-
-  test("a dirty file refuses a navigation and holds the route it was asked for") {
-    withGraphvizAsync { graphviz =>
-      js.eval(
-        """
-          if (typeof window === 'undefined') { global.window = {}; }
-          if (typeof window.location === 'undefined') {
-            window.location = { origin: 'http://localhost', search: '', pathname: '/', href: 'http://localhost/' };
-          }
-          window.history = { pushState: function(_,__,url) {
-            var a = new URL(url, 'http://localhost');
-            window.location.pathname = a.pathname;
-          } };
-        """
-      )
-      dom.window.history.pushState(null, "", "/")
-
-      val open   = DesktopDocumentRegistry.record("/tmp/leaving.dot", "rev-1", "digraph G { a }")
-      val state  = ViewerState(ViewTarget.File(open.id), graphviz)
-      val router = Router()
-
-      router.guardNavigation: route =>
-        if state.documentIsDirty then
-          state.pendingLeave.set(Some(LeaveIntent.Navigate(route)))
-          false
-        else true
-
-      afterMicrotasks {
-        // Clean: the guard lets it through.
-        router.navigateTo(Route.Home)
-        assertEquals(state.pendingLeave.now(), None)
-        assertEquals(dom.window.location.pathname, Router.homePath)
-
-        state.replaceSourceDetectingFormat("digraph G { unsaved }")
-
-        router.navigateTo(Route.Diagram("some-record"))
-
-        assertEquals(
-          state.pendingLeave.now(),
-          Some(LeaveIntent.Navigate(Route.Diagram("some-record"))),
-          "§7.4: the dialog must go where the click asked to go"
-        )
-        assertEquals(
-          dom.window.location.pathname,
-          Router.homePath,
-          "the navigation happened anyway, and the unsaved edit went with it"
         )
       }
     }

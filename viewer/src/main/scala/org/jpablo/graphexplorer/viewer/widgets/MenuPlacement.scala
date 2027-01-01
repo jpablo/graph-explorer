@@ -32,7 +32,7 @@ object MenuPlacement:
   /** The smallest space between the menu and an edge of the window. */
   val margin = 8.0
 
-  /** The largest height of a menu. A longer menu scrolls. */
+  /** The largest height of a menu. A longer menu scrolls. A box that is not a menu can have a different one. */
   val tallest = 480.0
 
   final case class Size(width: Double, height: Double) derives CanEqual
@@ -54,7 +54,7 @@ object MenuPlacement:
     * @param button the button of the menu, in the window
     * @param menu   the size of the menu with all its rows
     */
-  def apply(button: Rect, menu: Size, window: Size, place: MenuPlace): Placed =
+  def apply(button: Rect, menu: Size, window: Size, place: MenuPlace, tallest: Double = tallest): Placed =
     def spaceAt(side: MenuSide): Double =
       val space = side match
         case MenuSide.Below => window.height - button.bottom - gap(side) - margin

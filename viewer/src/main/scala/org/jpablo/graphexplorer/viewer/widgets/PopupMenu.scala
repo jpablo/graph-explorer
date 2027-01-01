@@ -80,20 +80,15 @@ def Dropdown[A](
     icon
   )
 
-/** The behavior of a button with a menu. The caller gives the look of the button in `button`.
+/** The behavior of a button with a menu. The caller gives the look of the button in `button`. [[PopupButton]] gives the
+  * open and the close.
   *
-  * The menu is in the top layer of the browser (`popover`). Thus no box cuts it, and no other part covers it. The menu
-  * is in the page only while it is open.
+  * The rules of the menu:
   *
-  * The rules:
-  *
-  *   - A click on the button opens the menu, and a second click closes it. The keys Enter, Space, up and down on the
-  *     button also open it, with a highlight on a row.
+  *   - When a key opens the menu, a row has the highlight.
   *   - The arrow keys, Home, End and the first letters move the highlight. Enter and Space select the row.
-  *   - Escape, Tab and a press outside close the menu.
+  *   - Escape and Tab close the menu.
   *   - The keys of the canvas do nothing while the menu is open.
-  *   - At the close, the focus goes back to the element that had it before, if there was one. A mouse press on the
-  *     button does not take the focus. Thus the keys of the canvas work again after a click on a row.
   */
 private[widgets] def MenuButton[A](
     options:     Signal[Seq[MenuEntry[A]]],
@@ -105,10 +100,42 @@ private[widgets] def MenuButton[A](
     closeOnPick: Boolean,
     onOpen:      () => Unit
 )(look: Mods*): Div =
-  // None while the menu is closed.
+  val picks = EventBus[A]()
+
+  def pick(popup: Popup)(value: A): Unit =
+    if closeOnPick then popup.close(giveFocusBack = true)
+    picks.emit(value)
+
+  PopupButton("menu")(
+    look,
+    // A menu with no rows does not open.
+    disabled <-- options.map(!_.exists { case _: MenuOption[A] => true; case _ => false }).distinct
+  )(
+    onOpen,
+    popup => MenuPanel(popup, options, pick(popup), optionKey, place, columns).amend(cls := menuCls)
+  ).amend(onPick(picks.events))
+
+/** A button that opens a box, and the box while it is open.
+  *
+  * The box is in the top layer of the browser (`popover`). Thus no other box cuts it, and no other part covers it. The
+  * box is in the page only while it is open.
+  *
+  * The rules:
+  *
+  *   - A click on the button opens the box, and a second click closes it. The keys Enter, Space, up and down on the
+  *     button also open it.
+  *   - A press outside closes the box.
+  *   - At the close, the focus goes back to the element that had it before, if there was one. A mouse press on the
+  *     button does not take the focus. Thus the keys of the canvas work again after a click on a row.
+  *
+  * @param kind the kind of the box, for a screen reader (`aria-haspopup`)
+  * @param look the look of the button
+  * @param box  the box of one opening. It has the modifiers of [[Popup]].
+  */
+private[viewer] def PopupButton(kind: String)(look: Mods*)(onOpen: () => Unit, box: Popup => HtmlElement): Div =
+  // None while the box is closed.
   val opening = Var(Option.empty[MenuOpening])
-  val picks   = EventBus[A]()
-  val menuId  = MenuOpening.nextId()
+  val boxId   = MenuOpening.nextId()
 
   def open(button: dom.HTMLElement, start: MenuStart): Unit =
     onOpen()
@@ -122,21 +149,14 @@ private[widgets] def MenuButton[A](
     opening.set(None)
     if giveFocusBack then closed.foreach(_.giveFocusBack())
 
-  def pick(value: A): Unit =
-    if closeOnPick then close(giveFocusBack = true)
-    picks.emit(value)
-
   div(
     cls := "gx-dropdown",
-    onPick(picks.events),
     button(
       typ := "button",
       look,
-      ariaHasPopup := "menu",
+      ariaHasPopup := kind,
       aria.expanded <-- opening.signal.map(_.isDefined),
-      aria.controls := menuId,
-      // A menu with no rows does not open.
-      disabled <-- options.map(!_.exists { case _: MenuOption[A] => true; case _ => false }).distinct,
+      aria.controls := boxId,
       onMouseDown.preventDefault --> Observer.empty,
       inContext { button =>
         Seq(
@@ -158,12 +178,11 @@ private[widgets] def MenuButton[A](
         )
       }
     ),
-    child.maybe <-- opening.signal.map(_.map: opening =>
-      MenuPanel(menuId, opening, options, pick, close(_), optionKey, place, columns).amend(cls := menuCls))
+    child.maybe <-- opening.signal.map(_.map(opening => box(Popup(boxId, opening, close))))
   )
 
 /** The row with the highlight when a menu opens. `NoRow` is for the mouse, and the other two are for the keys. */
-private enum MenuStart derives CanEqual:
+private[widgets] enum MenuStart derives CanEqual:
   case NoRow, First, Last
 
 /** One opening of a menu.
@@ -172,20 +191,92 @@ private enum MenuStart derives CanEqual:
   * @param focusBefore the element that gets the focus at the close: the one that had it before. With None, no element
   *                    gets it.
   */
-private final case class MenuOpening(button: dom.HTMLElement, focusBefore: Option[dom.HTMLElement], start: MenuStart):
+private[widgets] final case class MenuOpening(button: dom.HTMLElement, focusBefore: Option[dom.HTMLElement], start: MenuStart):
 
   def giveFocusBack(): Unit =
     focusBefore.foreach(element => MenuOpening.focus(if element.isConnected then element else button))
 
-private object MenuOpening:
+/** One opening of a [[PopupButton]], as its box sees it. A box puts these modifiers on its root: [[layer]], then its
+  * content, then [[place]].
+  *
+  * @param id       the id of the box
+  * @param closeBox closes the box. The parameter is true when the focus goes back to its element of before.
+  */
+private[viewer] final class Popup private[widgets] (
+    val id:                   String,
+    private[widgets] val opening: MenuOpening,
+    closeBox:                 Boolean => Unit
+):
+  def close(giveFocusBack: Boolean): Unit = closeBox(giveFocusBack)
+
+  private def isOutside(target: dom.EventTarget): Boolean =
+    target match
+      case node: dom.Node => !Option(opening.button.parentNode).exists(_.contains(node))
+      case _              => true
+
+  /** The box goes to the top layer, and a press outside closes it. */
+  def layer: Modifier[HtmlElement] =
+    Seq[Modifier[HtmlElement]](
+      idAttr  := id,
+      popover := "manual",
+      // A browser with no `showPopover` shows the box at a fixed place (see `.gx-menu` in menus.scss).
+      onMountCallback: ctx =>
+        val box = ctx.thisNode.ref.asInstanceOf[js.Dynamic]
+        if js.typeOf(box.showPopover) == "function" then box.showPopover()
+      ,
+      documentEvents(_.onPointerDown.useCapture).filter(e => isOutside(e.target)) --> { _ => close(giveFocusBack = true) }
+    )
+
+  /** The box is at its button, also after a change of `content` and of the window.
+    *
+    * @param content the value that the box shows. This modifier comes after the one that puts the content in the page.
+    *                Then the box has its new size when this modifier measures it.
+    * @param tallest the largest height of the box
+    */
+  def place(place: MenuPlace, content: Signal[Any], tallest: Double = MenuPlacement.tallest): Modifier[HtmlElement] =
+    inContext { thisNode =>
+      Seq[Modifier[HtmlElement]](
+        content --> { _ => putAtButton(thisNode.ref, place, tallest) },
+        windowEvents(_.onResize) --> { _ => putAtButton(thisNode.ref, place, tallest) },
+        documentEvents(_.onScroll.useCapture).filter(e => isOutside(e.target)) --> { _ => putAtButton(thisNode.ref, place, tallest) }
+      )
+    }
+
+  /** For the element of the box that has the focus: when the focus goes to a different part of the page, for example to a
+    * dialog, the box closes, and the focus stays there.
+    */
+  def closeOnFocusLoss: Modifier[HtmlElement] =
+    onBlur.filter(e => e.relatedTarget != null && isOutside(e.relatedTarget)) --> { _ => close(giveFocusBack = false) }
+
+  /** Put the box at its button. The size comes from all the content, also from the rows that do not show. */
+  private def putAtButton(box: dom.HTMLElement, place: MenuPlace, tallest: Double): Unit =
+    val button = opening.button.getBoundingClientRect()
+    val placed = MenuPlacement(
+      Rect(button.left, button.top, button.right, button.bottom),
+      Size(box.offsetWidth, box.scrollHeight + box.offsetHeight - box.clientHeight),
+      Size(dom.window.innerWidth, dom.window.innerHeight),
+      place,
+      tallest
+    )
+    box.style.left = s"${placed.left}px"
+    box.style.maxHeight = s"${placed.maxHeight}px"
+    placed.anchor match
+      case Anchor.FromTop(distance) =>
+        box.style.top = s"${distance}px"
+        box.style.bottom = "auto"
+      case Anchor.FromBottom(distance) =>
+        box.style.top = "auto"
+        box.style.bottom = s"${distance}px"
+
+private[viewer] object MenuOpening:
   private var lastId = 0
 
-  def nextId(): String =
+  private[widgets] def nextId(): String =
     lastId += 1
     s"gx-menu-$lastId"
 
   /** The element with the focus, or None when no element has it. */
-  def focusNow(): Option[dom.HTMLElement] =
+  private[widgets] def focusNow(): Option[dom.HTMLElement] =
     dom.document.activeElement match
       case e: dom.HTMLElement if !(e eq dom.document.body) => Some(e)
       case _                                               => None
@@ -197,11 +288,9 @@ private object MenuOpening:
   def isPlain(e: dom.KeyboardEvent): Boolean = !e.metaKey && !e.ctrlKey && !e.altKey
 
 private def MenuPanel[A](
-    menuId:    String,
-    opening:   MenuOpening,
+    popup:     Popup,
     options:   Signal[Seq[MenuEntry[A]]],
     pick:      A => Unit,
-    close:     Boolean => Unit,
     optionKey: Option[A => String],
     place:     MenuPlace,
     columns:   Int
@@ -217,7 +306,7 @@ private def MenuPanel[A](
   val active: Signal[Option[Int]] =
     highlight.signal.combineWithFn(rows)((row, rows) => row.filter(_ < rows.size)).distinct
 
-  def rowId(row: Int) = s"$menuId-$row"
+  def rowId(row: Int) = s"${popup.id}-$row"
 
   def textOf(option: MenuOption[A]): Option[String] =
     option.elem match
@@ -275,9 +364,9 @@ private def MenuPanel[A](
       e.key match
         case KeyValue.Escape =>
           e.preventDefault()
-          close(true)
+          popup.close(giveFocusBack = true)
         // The browser then moves the focus from the element that had it before.
-        case KeyValue.Tab => close(true)
+        case KeyValue.Tab => popup.close(giveFocusBack = true)
         case " " if typed.isCurrent(e.timeStamp) =>
           typed = typed.add(" ", e.timeStamp)
           goTo(MenuKeys.typed(rows.map(textOf), now, typed.text))
@@ -291,66 +380,27 @@ private def MenuPanel[A](
           val next = MenuKeys.move(key, now, rows.size, columns)
           if next.isDefined then goTo(next)
 
-  /** Put the menu at its button. The size of the menu comes from its rows, also from the rows that do not show. */
-  def putAtButton(panel: dom.HTMLElement): Unit =
-    val button = opening.button.getBoundingClientRect()
-    val placed = MenuPlacement(
-      Rect(button.left, button.top, button.right, button.bottom),
-      Size(panel.offsetWidth, panel.scrollHeight + panel.offsetHeight - panel.clientHeight),
-      Size(dom.window.innerWidth, dom.window.innerHeight),
-      place
-    )
-    panel.style.left = s"${placed.left}px"
-    panel.style.maxHeight = s"${placed.maxHeight}px"
-    placed.anchor match
-      case Anchor.FromTop(distance) =>
-        panel.style.top = s"${distance}px"
-        panel.style.bottom = "auto"
-      case Anchor.FromBottom(distance) =>
-        panel.style.top = "auto"
-        panel.style.bottom = s"${distance}px"
-
-  def isOutside(target: dom.EventTarget): Boolean =
-    target match
-      case node: dom.Node => !Option(opening.button.parentNode).exists(_.contains(node))
-      case _              => true
-
   div(
     role     := "menu",
-    idAttr   := menuId,
     cls      := "gx-menu",
     tabIndex := -1,
-    popover  := "manual",
     Option.when(columns > 1)(
       Seq[Modifier[HtmlElement]](cls := "gx-menu-grid", styleAttr := s"--gx-menu-columns: $columns")
     ),
     ariaActiveDescendant <-- active.map(_.fold("")(rowId)),
-    // A browser with no `showPopover` shows the menu at a fixed place (see `.gx-menu` in menus.scss).
-    onMountCallback: ctx =>
-      val panel = ctx.thisNode.ref.asInstanceOf[js.Dynamic]
-      if js.typeOf(panel.showPopover) == "function" then panel.showPopover()
-    ,
+    popup.layer,
     children <-- shownLines,
     onMountCallback(ctx => MenuOpening.focus(ctx.thisNode.ref)),
-    inContext { thisNode =>
-      Seq[Modifier[HtmlElement]](
-        // After `children`, so the rows are in the page. A change of the rows puts the menu again.
-        shownLines --> { _ => putAtButton(thisNode.ref) },
-        windowEvents(_.onResize) --> { _ => putAtButton(thisNode.ref) },
-        documentEvents(_.onScroll.useCapture).filter(e => isOutside(e.target)) --> { _ => putAtButton(thisNode.ref) }
-      )
-    },
+    popup.place(place, shownLines),
     rows --> { rows =>
       if !started then
         started = true
-        opening.start match
+        popup.opening.start match
           case MenuStart.First => highlight.set(Some(0))
           case MenuStart.Last  => highlight.set(Some(rows.size - 1))
           case MenuStart.NoRow => ()
     },
     onKeyDown.compose(_.withCurrentValueOf(rows)) --> handleKey.tupled,
     onMouseLeave --> { _ => highlight.set(None) },
-    documentEvents(_.onPointerDown.useCapture).filter(e => isOutside(e.target)) --> { _ => close(true) },
-    // The focus went to a different part of the page, for example to a dialog. It stays there.
-    onBlur.filter(e => e.relatedTarget != null && isOutside(e.relatedTarget)) --> { _ => close(false) }
+    popup.closeOnFocusLoss
   )

@@ -5,20 +5,9 @@ import com.raquo.airstream.ownership.Subscription
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.Signal
 import org.jpablo.graphexplorer.library.{FileRename, Library}
-import org.jpablo.graphexplorer.router.Route
-
-/** Why a view is being left, and therefore what happens once the person
-  * answers the unsaved-changes question (§7.4).
-  *
-  * One dialog serves both. The question is identical — this text is not on
-  * disk, what now — and only the last step differs.
-  */
-enum LeaveIntent derives CanEqual:
-  case Navigate(route: Route)
-  case CloseWindow
 import org.jpablo.graphexplorer.gxcore.command.ElementRef
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint}
-import org.jpablo.graphexplorer.viewer.desktop.DesktopDocumentRegistry
+import org.jpablo.graphexplorer.viewer.desktop.{DesktopDocumentRegistry, Draft}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, SpecializedDiagram}
 import org.jpablo.graphexplorer.viewer.components.CanvasPattern
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, GroupId, NodeId}
@@ -40,7 +29,7 @@ trait Persistence:
     * be kept out at all.
     */
   protected val persistence: DiagramPersistence =
-    DiagramPersistence.forTarget(target, initialSource, initialLayout)
+    DiagramPersistence.forTarget(target, initialSource, initialLayout, left.flatMap(_.example))
 
   /** This viewer's session, while it shows a file (§7.3).
     *
@@ -105,14 +94,6 @@ trait Persistence:
       derived.isEmpty || saved != now.copy(nodes = now.nodes -- derived)
     }
 
-  /** What this view is holding up, while the person answers (§7.4).
-    *
-    * The destination is kept rather than re-derived: the dialog must do what
-    * was asked, and by the time it is answered the click — or the close
-    * request — is long gone.
-    */
-  val pendingLeave: Var[Option[LeaveIntent]] = Var(None)
-
   /** Give this view's editor to its session (§7.3, §10).
     *
     * The registry holds the §7.3 rule (`DesktopDocumentRegistry.receive`).
@@ -124,19 +105,36 @@ trait Persistence:
     * the text of the file, with the language rule of [[adoptFileText]].
     *
     * Owner-scoped: when the owner of this view dies (the view unmounts), the
-    * editor goes back. The session then has no edit, so a conflict ends, and
-    * the file's version becomes the base.
+    * editor goes back, and the unsaved work of the view stays with the session
+    * (`Draft`). With no unsaved work, a conflict ends, and the file's version
+    * becomes the base.
+    *
+    * An item of a board only shows the file. Thus it gives no work, and it does
+    * not take the draft of the session.
     */
   private def attachToSession(): Unit =
     target match
       case ViewTarget.File(session) =>
         val detach = DesktopDocumentRegistry.attach(
           session,
-          DesktopDocumentRegistry.Editor(text = () => sourceText.now(), take = adoptFileText)
+          DesktopDocumentRegistry.Editor(
+            text = () => sourceText.now(),
+            take = adoptFileText,
+            work = Option.unless(embedded)(() => unsavedWork)
+          )
         )
         new Subscription(owner, detach)
         ()
       case _ => ()
+
+  /** The work of this view that is not on disk. */
+  private def unsavedWork: Option[Draft] =
+    Draft.of(
+      source = Option.when(sourceIsDirty)(Draft.Source(sourceText.now(), formatSelection.now().toString)),
+      layout = if layoutIsDirty then persistence.layoutDraft(layout.now()) else None
+    )
+
+  private def sourceIsDirty: Boolean = documentSessionNow.exists(!_.holds(sourceText.now()))
 
   /** Put the text of the file in the editor: a clean adoption, "Load the
     * file", or "Discard".
@@ -238,15 +236,14 @@ trait Persistence:
 
   /** The same question as [[documentDirty]], answered now rather than observed.
     *
-    * A navigation guard has to decide inside the click that asks for it (§7.4),
-    * and a Signal cannot be read at that moment. ONE comparison, used by both,
-    * so a guard and a marker can never disagree.
+    * The answer to a close of the window comes at once (§7.4), and a Signal
+    * cannot be read at that moment. ONE comparison, used by both, so the
+    * question and a marker can never disagree.
     */
   def documentIsDirty: Boolean =
     target match
-      case ViewTarget.File(session) =>
-        DesktopDocumentRegistry.get(session).exists(!_.holds(sourceText.now())) || layoutIsDirty
-      case _ => false
+      case ViewTarget.File(_) => sourceIsDirty || layoutIsDirty
+      case _                  => false
 
   /** The file changed under an edit, and both versions are kept (§7.3). */
   lazy val documentConflict: Signal[Option[DesktopDocumentRegistry.Conflict]] =
@@ -299,9 +296,7 @@ trait Persistence:
   /** Drop the edit of this view, because the person chose "Discard" (§7.4).
     *
     * The editor takes the file: the newest version, if a conflict waits, and
-    * else the base. The conflict ends. The layout does the same with its side file. Before, "Discard" only left the view,
-    * and the session kept its conflict. A return to the file then showed the
-    * banner "Your edit is still here", with no edit.
+    * else the base. The conflict ends. The layout does the same with its side file.
     */
   def discardEdit(): Unit =
     target match
@@ -369,9 +364,7 @@ trait Persistence:
     // different.
     def whenDifferent[A](v: Var[A], stored: A)(using CanEqual[A, A]): Seq[Var.VarTuple[?]] =
       if v.now() == stored then Nil else Seq(v -> stored)
-    val leftPanel =
-      whenDifferent(leftPanelVisible, restoredViewerSettings.leftPanelVisible) ++
-        whenDifferent(leftPanelSection, LeftPanelSection.fromStored(restoredViewerSettings.leftPanelSection))
+    val leftPanel = whenDifferent(leftPanelVisible, restoredViewerSettings.leftPanelVisible)
     val rightPanel = whenDifferent(
       rightPanelActiveSection,
       RightPanelSection.fromStored(restoredViewerSettings.rightPanelTabIndex)
@@ -450,7 +443,6 @@ trait Persistence:
       .combineWith(orthographic3D.signal)
       .combineWith(canvasPattern.signal)
       .combineWith(legendOpen.signal)
-      .combineWith(leftPanelSection.signal)
       .combineWith(nodeTable.signal)
       .changes
       .distinct
@@ -464,7 +456,6 @@ trait Persistence:
               ortho3D,
               pattern,
               isLegendOpen,
-              leftSection,
               table
             ) =>
           // copy, not a fresh ViewerSettings: fields this page does not own (the library's
@@ -472,7 +463,6 @@ trait Persistence:
           viewerSettings.update(
             _.copy(
               leftPanelVisible = leftVisible,
-              leftPanelSection = Some(leftSection.toString),
               rightPanelTabIndex = tabIndex.stored,
               currentTheme = theme,
               promptLabelBeforeNewNode = promptBeforeNewNode,
@@ -525,20 +515,7 @@ trait Persistence:
     * name a different store.
     */
   def save()(using ExecutionContext): Future[SaveResult] =
-    // A locked file gets no write. This occurs when the lock comes while the
-    // editor holds an edit, for example from `gx lock`.
-    //
-    // The layout is not the source. Thus a locked file still saves its layout
-    // to its side file (ADR 0004): a tool can make the file again, and the
-    // positions of the person stay.
-    val lockedMessage = "The diagram is locked, so the app did not write the file. Unlock the diagram to save."
-    if isFileBacked && metadata.now().locked then
-      val sourceDirty = documentSessionNow.exists(!_.holds(sourceText.now()))
-      if !layoutIsDirty then Future.successful(SaveResult.Failed(lockedMessage))
-      else
-        persistence.saveLayoutNow(snapshot()).map:
-          case SaveResult.Saved if sourceDirty => SaveResult.Failed(lockedMessage)
-          case other                           => other
+    if isFileBacked then DiagramPersistence.saveFile(persistence, snapshot(), sourceIsDirty, layoutIsDirty)
     else persistence.saveNow(snapshot())
 
   /** Initializes persistence by restoring state and setting up synchronization.
@@ -570,6 +547,17 @@ trait Persistence:
     attachToSession()
     followMetadata()
     followLayout()
+    left.foreach(earlier => history.resume(earlier.steps))
+
+  /** What this view leaves for the next view of this diagram. */
+  def leave(): LeftVisit =
+    LeftVisit(
+      canvas = canvasPlace,
+      steps = history.saved,
+      example = target match
+        case ViewTarget.Example(_, _)                    => Some(snapshot())
+        case ViewTarget.Diagram(_) | ViewTarget.File(_) => None
+    )
 
   /** Release the store when the view goes away (§10).
     *
@@ -747,9 +735,6 @@ object DiagramSnapshot:
 
 case class ViewerSettings(
     leftPanelVisible:   Boolean = true,
-    // The section of the left panel, by LeftPanelSection name. Stored loosely like librarySort: None = Library, and an
-    // unknown name reads as Library.
-    leftPanelSection:   Option[String] = None,
     rightPanelTabIndex: Int = 0,
     currentTheme:       Option[String] = None,
     promptLabelBeforeNewNode: Boolean = true,

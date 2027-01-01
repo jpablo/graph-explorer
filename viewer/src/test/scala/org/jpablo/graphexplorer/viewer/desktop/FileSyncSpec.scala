@@ -10,7 +10,7 @@ import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.components.{DocumentConflictBanner, UnsavedChangesDialog}
 import org.jpablo.graphexplorer.viewer.desktop.DesktopDocumentRegistry.{Conflict, Session}
 import org.jpablo.graphexplorer.viewer.models.DiagramId
-import org.jpablo.graphexplorer.viewer.state.{LeaveIntent, SaveResult, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.state.{SaveResult, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
 import org.scalajs.dom
 
@@ -37,6 +37,7 @@ class FileSyncSpec extends FunSuite with TestHelpers with LoggedChecks:
   private var shell = FakeDesktopShell()
 
   override def beforeEach(context: BeforeEach): Unit =
+    DesktopClose.reset()
     DesktopDocumentRegistry.reset()
     DesktopBridge.reset()
     shell = FakeDesktopShell()
@@ -44,6 +45,7 @@ class FileSyncSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   override def afterEach(context: AfterEach): Unit =
     shell.uninstall()
+    DesktopClose.reset()
     DesktopDocumentRegistry.reset()
     DesktopBridge.reset()
 
@@ -344,14 +346,14 @@ class FileSyncSpec extends FunSuite with TestHelpers with LoggedChecks:
       Future.unit
 
   // ---------------------------------------------------------------------------
-  // Related: Discard in the leave dialog keeps the conflict.
+  // Related: Discard in the close dialog keeps the conflict.
   // ---------------------------------------------------------------------------
 
-  // Related bug. Discard drops the edit and leaves the view, but the session
+  // Related bug. Discard drops the edit, but the session
   // keeps its conflict. A back or a forward to the same session then shows
   // the banner "Your edit is still here", and there is no edit.
   // Failure: the banner of the second view shows "Your edit is still here".
-  test("Discard in the leave dialog ends the conflict, so a return to the file shows no banner"):
+  test("Discard in the close dialog ends the conflict, so a return to the file shows no banner"):
     val path      = "/w/discard.dot"
     val startHref = dom.window.location.href
     val cleanups  = mutable.Buffer.empty[() => Unit]
@@ -366,20 +368,21 @@ class FileSyncSpec extends FunSuite with TestHelpers with LoggedChecks:
       cleanups += (() => firstOwner.killSubscriptions())
       val first      = ViewerState(ViewTarget.File(open.id), graphviz)(using firstOwner)
       val dialogBox  = mount()
-      val dialogRoot = render(dialogBox, UnsavedChangesDialog(first, Router()))
+      val dialogRoot = render(dialogBox, UnsavedChangesDialog(Router()))
       cleanups += (() => dialogRoot.unmount())
       afterMicrotasks(())
         .flatMap: _ =>
           first.sourceText.set(mine)
           writeOutside(path, theirs)
           check(conflictOf(open).isDefined, "precondition: the outside write did not make a conflict")
-          first.pendingLeave.set(Some(LeaveIntent.Navigate(Route.Home)))
+          DesktopClose.install(first)
+          dom.window.dispatchEvent(dom.CustomEvent("ge:close.requested", js.undefined))
           after(50)
         .flatMap: _ =>
           val discard = dialogBox.querySelectorAll("button").toSeq.find(_.textContent.trim == "Discard")
           check(discard.isDefined, s"the dialog has no Discard button: ${dialogBox.innerHTML}")
           discard.foreach(_.asInstanceOf[dom.html.Button].click())
-          same(first.pendingLeave.now(), None, "precondition: Discard did not answer the dialog")
+          same(DesktopClose.question.now().isDefined, false, "precondition: Discard did not answer the dialog")
           // Discard itself takes the file. It does not wait for the view to go.
           same(conflictOf(open), None, "Discard left the conflict in the session")
           same(first.sourceText.now(), theirs, "Discard did not put the file in the editor")
@@ -420,13 +423,8 @@ class FileSyncSpec extends FunSuite with TestHelpers with LoggedChecks:
       same(state.documentIsDirty, false, "the view is dirty as it opens")
       Future.unit
 
-  // The edit was in the view. When the last view of the session goes away
-  // with no answer to the banner, the edit goes too, so the conflict is
-  // false. Before, the session kept it, and a return to the file showed the
-  // banner "Your edit is still here" with no edit.
-  // Failure before the fix: the session keeps the conflict.
-  test("when the last view of a session in conflict goes away, the file becomes the base"):
-    val path = "/w/view-goes.dot"
+  /** A view with an edit goes away while the session is in conflict. `atEnd` changes the view before it goes. */
+  private def conflictThatTheViewLeaves(path: String)(atEnd: ViewerState => Unit)(body: Session => Unit): Future[Unit] =
     val open = openFile(path, base)
     withGraphvizAsync: graphviz =>
       val owner = ManualOwner()
@@ -435,9 +433,25 @@ class FileSyncSpec extends FunSuite with TestHelpers with LoggedChecks:
         state.sourceText.set(mine)
         writeOutside(path, theirs)
         check(conflictOf(open).isDefined, "precondition: the outside write did not make a conflict")
+        atEnd(state)
         owner.killSubscriptions()
-        same(conflictOf(open), None, "the session kept the conflict of a view that went away")
-        same(sessionOf(open).map(_.revision), Some(shell.hash(theirs)), "the file did not become the base")
+        body(open)
+
+  // A navigation does not ask about the edit, so the edit stays with the session, and the conflict stays too. A return
+  // to the file shows the edit and the banner "Your edit is still here".
+  test("when the last view of a session in conflict goes away, the session keeps the edit and the conflict"):
+    conflictThatTheViewLeaves("/w/view-goes.dot")(_ => ()): open =>
+      same(conflictOf(open).map(_.text), Some(theirs), "the conflict")
+      same(sessionOf(open).flatMap(_.draft).flatMap(_.source).map(_.text), Some(mine), "the edit")
+      same(sessionOf(open).map(_.sourceText), Some(base), "the base")
+
+  // With no edit, the conflict is false. Before, the session kept it, and a return to the file showed the banner "Your
+  // edit is still here" with no edit.
+  // Failure before the fix: the session keeps the conflict.
+  test("when the view goes away and its edit was undone, the file becomes the base"):
+    conflictThatTheViewLeaves("/w/view-goes-clean.dot")(_.sourceText.set(base)): open =>
+      same(conflictOf(open), None, "the session kept the conflict of a view that went away")
+      same(sessionOf(open).map(_.revision), Some(shell.hash(theirs)), "the file did not become the base")
 
   // The purpose of the lock (CONTEXT.md, "Locked"): a tool makes the file
   // again, and the app shows it. The lock stops only the writes of the app.

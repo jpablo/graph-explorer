@@ -217,11 +217,7 @@ final class DesktopLibrary private () extends LibraryListing:
     entries.now().get(id.value).flatMap: e =>
       val fileName = LibraryEntry.nameOf(e.path)
       files.now().get(e.path).map:
-        case FileState.Loaded(text, _) =>
-          // The same rule as the viewer of the file.
-          val format  = DiagramFormat.ofFile(e.path, text).getOrElse(DiagramFormat.DOT)
-          val extractor = languages.extractor(format)
-          DiagramCardInfo(format, extractor.extractTitle(text).getOrElse(fileName), extractor.diagramKind(text))
+        case FileState.Loaded(text, _) => DiagramCardInfo.ofFile(e.path, text, languages)
         case FileState.Missing =>
           DiagramCardInfo(formatOfPath(e.path), fileName, None, problem = Some(s"The file is missing: ${e.path}"))
         case FileState.Unreadable(message) =>

@@ -803,16 +803,6 @@ input[type="number"] {
   }
 }
 
-// "You are here" in a list of things you can open. Same signal `.gx-icon-btn.active` uses —
-// a tint plus a little weight — rather than daisyUI's `menu-active`, which inverts the row
-// to near-black and makes the quietest surface in the app the loudest thing on screen.
-// Written with `.menu` in the selector because daisyUI's own row rules would otherwise tie
-// on specificity, and a tie is decided by stylesheet order we do not control.
-.gx-row-active,
-.menu .gx-row-active {
-  @apply bg-base-300 text-base-content font-medium;
-}
-
 // ── Attribute rows ───────────────────────────────────────────────────────────
 // Shared by every attribute view: the side panel AND the popup cards the toolbar
 // opens. Defined at the top level on purpose — nested under #right-panel they only
@@ -1553,8 +1543,7 @@ button.gx-crumb {
   }
 
   // The title gets all the room that the controls at the right leave. A long title ends with
-  // an ellipsis, and the word Library and the controls keep their widths. The text clips on
-  // one axis only, so the underline of the pointer stays visible.
+  // an ellipsis, and the word Library and the controls keep their widths.
   #toolbar {
     .navbar-start {
       @apply w-auto flex-1 min-w-0;
@@ -1574,12 +1563,35 @@ button.gx-crumb {
       li:last-child {
         @apply flex-initial min-w-0;
 
-        > span {
-          @apply block min-w-0;
-          overflow-x: clip;
-          text-overflow: ellipsis;
+        // daisyUI underlines each step of the path under the pointer. The title is a button, and not a link.
+        > .gx-dropdown {
+          text-decoration: none;
         }
       }
+    }
+
+    // The title is a button: it opens the list of the diagrams.
+    .gx-title-button {
+      @apply flex items-center gap-1.5 min-w-0 h-7 px-2 rounded-field cursor-pointer;
+
+      .bi-chevron-down {
+        @apply flex-none opacity-55;
+        font-size: 9px;
+      }
+
+      &:is(:hover, [aria-expanded="true"]) {
+        background-color: var(--gx-frame-hover, color-mix(in oklab, var(--color-base-content) 9%, transparent));
+      }
+
+      // The box of the path cuts what goes past it, so the frame is inside the button.
+      &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: -2px;
+      }
+    }
+
+    .gx-title-text {
+      @apply min-w-0 truncate;
     }
   }
 
@@ -1763,6 +1775,11 @@ button.gx-crumb {
   // The words at the top of a side panel, and the actions of the panel at the right.
   .gx-panel-head {
     @apply flex-none flex items-center justify-between gap-2 h-9 px-2 border-b border-base-300;
+  }
+
+  // A panel with one content has a title in place of the words.
+  .gx-panel-title {
+    @apply px-2 text-sm font-semibold text-base-content;
   }
 
   .gx-segment {

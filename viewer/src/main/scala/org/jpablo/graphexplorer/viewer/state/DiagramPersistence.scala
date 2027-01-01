@@ -5,7 +5,7 @@ import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.airstream.state.Var
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata}
 import org.jpablo.graphexplorer.library.Library
-import org.jpablo.graphexplorer.viewer.desktop.FilePersistence
+import org.jpablo.graphexplorer.viewer.desktop.{Draft, FilePersistence}
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -98,6 +98,11 @@ trait DiagramPersistence:
     */
   def useLayoutOnDisk(): Option[DiagramLayout] = None
 
+  /** The change `layout`, with the side file that it started from, for the next view of this diagram. `None` when the
+    * store keeps each change of the layout at once.
+    */
+  def layoutDraft(layout: DiagramLayout): Option[Draft.Layout] = None
+
   /** The message for the person, each time the store refuses a write that
     * [[update]] started. Only the browser library can refuse a write in this
     * way (a full `localStorage`). A file reports its failures through
@@ -131,6 +136,23 @@ enum SaveResult derives CanEqual:
 
 object DiagramPersistence:
 
+  /** Save a diagram that is a file.
+    *
+    * A locked file gets no write. This occurs when the lock comes while the editor holds an edit, for example from
+    * `gx lock`. The layout is not the source. Thus a locked file still saves its layout to its side file (ADR 0004): a
+    * tool can make the file again, and the positions of the person stay.
+    */
+  def saveFile(store: DiagramPersistence, state: DiagramSnapshot, sourceDirty: Boolean, layoutDirty: Boolean)(using
+      ExecutionContext
+  ): Future[SaveResult] =
+    val locked = SaveResult.Failed("The diagram is locked, so the app did not write the file. Unlock the diagram to save.")
+    if !state.metadata.locked then store.saveNow(state)
+    else if !layoutDirty then Future.successful(locked)
+    else
+      store.saveLayoutNow(state).map:
+        case SaveResult.Saved if sourceDirty => locked
+        case other                           => other
+
   /** The one place a target chooses a store.
     *
     * Total over [[ViewTarget]], and that totality is the guarantee §6 asks for:
@@ -140,12 +162,14 @@ object DiagramPersistence:
   def forTarget(
       target:        ViewTarget,
       initialSource: Option[String],
-      initialLayout: DiagramLayout = DiagramLayout.empty
+      initialLayout: DiagramLayout = DiagramLayout.empty,
+      leftExample:   Option[DiagramSnapshot] = None
   ): DiagramPersistence =
     target match
       case ViewTarget.Diagram(id)      => LibraryPersistence(id, initialSource)
       case ViewTarget.File(session)    => FilePersistence(session, Library.desktop)
-      case ViewTarget.Example(_, name) => EphemeralPersistence.example(initialSource, name, initialLayout)
+      case ViewTarget.Example(_, name) =>
+        EphemeralPersistence.of(leftExample.getOrElse(EphemeralPersistence.start(initialSource, name, initialLayout)))
 
 /** The store for a diagram of the browser library (the web app).
   *
@@ -222,8 +246,9 @@ object EphemeralPersistence:
     *
     * An example with a layout file (ADR 0004) starts with that layout, so it opens in the manual mode.
     */
-  def example(initialSource: Option[String], name: String, layout: DiagramLayout = DiagramLayout.empty): EphemeralPersistence =
-    EphemeralPersistence(
-      DiagramSnapshot.minimal(initialSource).copy(name = name, layout = layout),
-      "Copy this example to your library before you save it"
-    )
+  def start(initialSource: Option[String], name: String, layout: DiagramLayout): DiagramSnapshot =
+    DiagramSnapshot.minimal(initialSource).copy(name = name, layout = layout)
+
+  /** The store of an example, from `initial`. The state can have the edits of an earlier visit. */
+  def of(initial: DiagramSnapshot): EphemeralPersistence =
+    EphemeralPersistence(initial, "Copy this example to your library before you save it")

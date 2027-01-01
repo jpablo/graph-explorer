@@ -73,7 +73,7 @@ object SearchResults:
   def words(term: String): List[String] = term.trim.toLowerCase.split("\\s+").toList.filter(_.nonEmpty)
 
   /** The items that match, and the best match is the first one. Items with the same rank keep their order. */
-  private def best[A](words: List[String], items: List[A])(text: A => String, more: A => String): List[A] =
+  private[components] def best[A](words: List[String], items: List[A])(text: A => String, more: A => String): List[A] =
     items.flatMap(item => rank(words, text(item), more(item)).map(_ -> item)).sortBy(_._1).map(_._2)
 
   /** The commands that apply now, with their sections. Some commands are in two sections, for example New node. The
