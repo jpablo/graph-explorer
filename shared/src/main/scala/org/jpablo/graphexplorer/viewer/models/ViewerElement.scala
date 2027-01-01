@@ -9,6 +9,8 @@ import org.jpablo.graphexplorer.viewer.models.Arrow.{sequenceSeparator, titleIdS
 import org.jpablo.graphexplorer.viewer.models.ViewerElement.idAttributeKey
 import upickle.default.*
 
+import scala.annotation.tailrec
+
 type ViewerKind = Option[String]
 
 /** Internal representation of graphical elements in the viewer (nodes, arrows, groups).
@@ -40,8 +42,9 @@ case class ViewerNode private (
 
   /** The label that the node shows: its own label, else the default label of the graph (`node [label=...]`).
     *
-    * `defaults` are the `node [...]` attributes of the graph. An empty label counts as no label, because a node that
-    * the app makes gets an empty label. The result is empty when neither has a label: then the node shows `\N`.
+    * `defaults` are the `node [...]` attributes of the graph. An empty label counts as no label, because an earlier
+    * version of the app gave an empty label to a new node with no text. Files with such nodes still exist. The result is
+    * empty when neither has a label: then the node shows `\N`.
     */
   def shownLabel(defaults: Attributes): AttrValue =
     Some(label).filter(_.toString.nonEmpty)
@@ -71,7 +74,8 @@ case class ViewerNode private (
     * escapes of the name. A record gets the name with the escapes of the record syntax.
     *
     * [[shownLabel]] and [[shownText]] are the rule of Combine, and they differ from this one:
-    *   - Here, an empty label is a label: the canvas draws no text for it. For Combine, it counts as no label.
+    *   - Here, an empty label is a label: the canvas draws no text for it. For Combine, it counts as no label, because
+    *     an earlier version of the app gave an empty label to a new node with no text.
     *   - Here, `\N` stays. For Combine, it becomes the name.
     *
     * A Mermaid state with a kind (start, end, fork, join, choice) shows no name. With no own label, its label is empty.
@@ -98,20 +102,19 @@ case class ViewerNode private (
 
 object ViewerNode:
 
-  val defaultNodeAttributes = Attributes.of(Label -> "")
-
+  /** A node with only the given attributes. With no `label` in them, the node has no label, and the canvas shows the
+    * default label or the id (see [[ViewerNode.drawnLabel]]). An empty label is a different value: the canvas then shows
+    * no text.
+    */
   def nodeNoDefaults(nodeId: NodeId, attributes: Attributes = Attributes.empty) =
     ViewerNode(nodeId, attributes)
-
-  def nodeWithDefaults(nodeId: NodeId, attributes: Attributes = Attributes.empty) =
-    ViewerNode(nodeId, defaultNodeAttributes ++ attributes)
 
   def nodeWithId(nodeIdOrString: NodeId | String, attrs: (String, String)*) =
     val nodeId =
       nodeIdOrString match
         case id: NodeId  => id
         case str: String => NodeId(str)
-    nodeId -> nodeWithDefaults(nodeId, Attributes.of(attrs*))
+    nodeId -> nodeNoDefaults(nodeId, Attributes.of(attrs*))
 
 // ------------------
 //      Arrows
@@ -142,6 +145,17 @@ case class Arrow(
     val sp = sourcePort.map(":" + _).getOrElse("")
     val tp = targetPort.map(":" + _).getOrElse("")
     ArrowId(s"${source.value}$sp$titleIdSeparator${target.value}$tp$sequenceSeparator$seq")
+
+  /** This arrow with the first `seq`, from its own `seq` up, that gives an id that is not in `taken`. The result is this
+    * arrow when its id is free.
+    *
+    * The map of the arrows holds one arrow for each id. Thus an edit that gives an arrow a new id uses this method, else
+    * the arrow can replace a different arrow. The check uses the id and not the ends, because two different pairs of ends
+    * can give the same id. Example: an arrow from the node `"r:p"`, and an arrow from the cell `p` of the node `r`.
+    */
+  @tailrec
+  final def withFreeId(taken: Set[ArrowId]): Arrow =
+    if taken.contains(id) then copy(seq = seq + 1).withFreeId(taken) else this
 
   def toSvg: String = s"arrow:$id"
 

@@ -70,10 +70,7 @@ object NodeInsertion:
     */
   def insert(graph: ViewerGraph, item: InsertItem, group: Option[GroupId] = None): (ViewerGraph, NodeId) =
     val id = freshId(graph, item)
-    // `addNodeWithId` adds the default attributes through an unordered map. The attributes of the item already have a
-    // label, so the node takes them as they are, in their order.
-    val inGroup = group.filter(graph.groupIds.contains)
-    (graph.withNode(graph.newNode(id, inGroup, attributes(item)), inGroup), id)
+    (graph.addNodeWithId(id, group.filter(graph.groupIds.contains), attributes(item)), id)
 
   /** An estimate of the size of the new node for `item`, in points (width, height). The true size is known only after
     * the render. A free layout uses the estimate to put several new nodes in a column with no overlap.

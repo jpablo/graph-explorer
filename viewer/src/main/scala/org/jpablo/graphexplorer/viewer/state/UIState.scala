@@ -19,6 +19,31 @@ object LeftPanelSection:
   def fromStored(name: Option[String]): LeftPanelSection =
     values.find(s => name.contains(s.toString)).getOrElse(library)
 
+/** The table of the nodes below the canvas.
+  *
+  * @param height the height of the panel in pixels. The person drags its top edge.
+  */
+final case class NodeTablePanel(isOpen: Boolean, height: Int) derives CanEqual
+
+object NodeTablePanel:
+  val defaultHeight = 264
+
+  /** The titles and three rows show. */
+  private val minHeight = 150
+
+  /** The canvas keeps a part of the window. */
+  private val maxFraction = 0.7
+
+  /** The height that a drag gives. A window with no height, for example a tab in the background, sets no limit (see
+    * `ViewerSettings.clampRightPanelWidth`).
+    */
+  def clampHeight(px: Double, windowHeight: Double): Int =
+    val most = if windowHeight > 0 then (windowHeight * maxFraction).max(minHeight) else Double.MaxValue
+    px.max(minHeight).min(most).round.toInt
+
+  def fromStored(settings: ViewerSettings, windowHeight: Double): NodeTablePanel =
+    NodeTablePanel(settings.nodeTableOpen, clampHeight(settings.nodeTableHeight.getOrElse(defaultHeight), windowHeight))
+
 /** The section that the right panel shows: the inspector of the focus, or the source.
   *
   * The settings store `stored`, not the `ordinal`. Each section keeps the number that it had when the order of the
@@ -215,6 +240,11 @@ trait UIState:
     * the person is for all the diagrams. Persisted in ViewerSettings.
     */
   val legendOpen = Var(true)
+
+  /** The table of the nodes below the canvas. The choice of the person is for all the diagrams. Persisted in
+    * ViewerSettings.
+    */
+  val nodeTable = Var(NodeTablePanel(isOpen = false, NodeTablePanel.defaultHeight))
 
   extension (section: RightPanelSection)
     def isSectionActive: Signal[Boolean] =

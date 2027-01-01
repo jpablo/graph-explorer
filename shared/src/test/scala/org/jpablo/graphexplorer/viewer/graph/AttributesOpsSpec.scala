@@ -7,7 +7,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.NodeStyle.{bold, dashed, filled}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ViewerGroup.group
-import org.jpablo.graphexplorer.viewer.models.ViewerNode.{defaultNodeAttributes, nodeWithDefaults, nodeWithId}
+import org.jpablo.graphexplorer.viewer.models.ViewerNode.{nodeNoDefaults, nodeWithId}
 
 import scala.collection.immutable.VectorMap
 
@@ -96,9 +96,9 @@ class AttributesOpsSpec extends FunSuite:
       .modify(_.nodes)
       .setTo(
         VectorMap(
-          a -> nodeWithDefaults(a, Attributes(Map(NodeStyle.attrId -> styleValue))),
-          b -> nodeWithDefaults(b),
-          c -> nodeWithDefaults(c)
+          a -> nodeNoDefaults(a, Attributes(Map(NodeStyle.attrId -> styleValue))),
+          b -> nodeNoDefaults(b),
+          c -> nodeNoDefaults(c)
         )
       )
 
@@ -122,9 +122,9 @@ class AttributesOpsSpec extends FunSuite:
     val graph = createTestGraph()
       .modifyNodes.setTo(
         VectorMap(
-          a -> nodeWithDefaults(a, Attributes.of(FillStyle -> true, BoldStyle -> true, BorderStyle -> BorderStyle.dashed)),
-          b -> nodeWithDefaults(b),
-          c -> nodeWithDefaults(c)
+          a -> nodeNoDefaults(a, Attributes.of(FillStyle -> true, BoldStyle -> true, BorderStyle -> BorderStyle.dashed)),
+          b -> nodeNoDefaults(b),
+          c -> nodeNoDefaults(c)
         )
       ).modify(_.elements.groups.at(groupId)).using { g =>
         // make sure that importing a group honors the filled attribute
@@ -189,7 +189,7 @@ class AttributesOpsSpec extends FunSuite:
     // Verify the attributes are updated
     assertEquals(
       result.getAttributesById(a),
-      defaultNodeAttributes ++ Attributes.of(Color -> "red"),
+      Attributes.of(Color -> "red"),
       "Node attributes should be updated"
     )
 
@@ -199,7 +199,7 @@ class AttributesOpsSpec extends FunSuite:
 
     assertEquals(
       result2.getAttributesById(a),
-      defaultNodeAttributes ++ Attributes.of(Color -> "red", Shape -> Shape.box),
+      Attributes.of(Color -> "red", Shape -> Shape.box),
       "Node attributes should be updated"
     )
   }
@@ -211,10 +211,10 @@ class AttributesOpsSpec extends FunSuite:
     )
   do
     test(s"the removal of the style of a node keeps the fill color that a $name default of the model uses"):
-      val node  = nodeWithDefaults(a).modifyAttrs.using(_ ++ Attributes.of(FillStyle.attrId.value -> "true", BorderStyle.attrId.value -> "dashed", FillColor.attrId.value -> "red"))
+      val node  = nodeNoDefaults(a).modifyAttrs.using(_ ++ Attributes.of(FillStyle.attrId.value -> "true", BorderStyle.attrId.value -> "dashed", FillColor.attrId.value -> "red"))
       val graph = ViewerGraph(ViewerGraphElements(nodes = VectorMap(a -> node), defaultNodeAttributes = default))
       val after = graph.updateAttributes(ElementIds.from(a), AttributeUpdates.remove(Set(Style.attrId)))
-      assertEquals(after.getAttributesById(a), defaultNodeAttributes ++ Attributes.of(FillColor -> "red"))
+      assertEquals(after.getAttributesById(a), Attributes.of(FillColor -> "red"))
       // The print has an assertion on a fill color with no fill.
       assertEquals(after.elements.combineStyleAttributes.nodes(a).attributes.get(Style), None)
 
@@ -253,7 +253,7 @@ class AttributesOpsSpec extends FunSuite:
   test("getAttributesUpdatesById should return attributes for a node") {
     val graph = createTestGraph()
       .modifyNodes.using(_ ++
-        Map(a -> nodeWithDefaults(a, Attributes.of(Color -> "red", Shape -> Shape.box))))
+        Map(a -> nodeNoDefaults(a, Attributes.of(Color -> "red", Shape -> Shape.box))))
 
     // Apply the method
     val result = graph.getAttributesUpdatesById(ElementIds.from(a))
@@ -275,7 +275,7 @@ class AttributesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> nodeWithDefaults(
+          a -> nodeNoDefaults(
             a,
             Attributes(
               VectorMap(
@@ -305,7 +305,7 @@ class AttributesOpsSpec extends FunSuite:
   }
 
   test("getAttributesUpdatesById should resolve default classDef border for unclassed Mermaid nodes") {
-    val parserClassDefs = Map(
+    val parserClassDefs = VectorMap(
       "default" -> MermaidClassDef(styles = List("fill:#fefecc", "stroke:#85df72")),
       "pink" -> MermaidClassDef(
         styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"),
@@ -314,7 +314,7 @@ class AttributesOpsSpec extends FunSuite:
     )
 
     val mermaidGraph = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
         "B" -> MermaidVertex(id = "B", text = "Parser")
       ),
@@ -334,8 +334,8 @@ class AttributesOpsSpec extends FunSuite:
     def statuses(styles: String*) =
       val graph = toViewerGraph(
         MermaidGraph(
-          vertices = Map("A" -> MermaidVertex(id = "A", text = "A", classes = List("c"))),
-          classDefs = Map("c" -> MermaidClassDef(styles = styles.toList))
+          vertices = VectorMap("A" -> MermaidVertex(id = "A", text = "A", classes = List("c"))),
+          classDefs = VectorMap("c" -> MermaidClassDef(styles = styles.toList))
         )
       )
       graph.getAttributesUpdatesById(ElementIds.from(NodeId("A"))).statuses
@@ -351,7 +351,7 @@ class AttributesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> nodeWithDefaults(
+          a -> nodeNoDefaults(
             a,
             Attributes(
               VectorMap(
@@ -470,7 +470,7 @@ class AttributesOpsSpec extends FunSuite:
   private def mermaidGraph(attrs: (AttributeId, AttrValue)*): ViewerGraph =
     ViewerGraph(
       ViewerGraphElements(
-        nodes = VectorMap(a -> nodeWithDefaults(a, Attributes(attrs.toMap))),
+        nodes = VectorMap(a -> nodeNoDefaults(a, Attributes(attrs.toMap))),
         groups = Map(groupId -> group(groupId, Attributes(Map(Style.attrId -> dashText)))),
         graphAttributes = Attributes(
           Map(

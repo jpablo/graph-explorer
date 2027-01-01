@@ -902,6 +902,9 @@ case class ViewerState(
 
   private lazy val settingsDrawingObs = settingsDrawing.observe
 
+  /** True when Mermaid draws the diagram. */
+  lazy val isDrawnByMermaid: Signal[Boolean] = settingsDrawing.map(_.drawer == settings.Drawer.Mermaid).distinct
+
   /** True when the drawer of the diagram reads the compass point of an arrow end. Only the Graphviz drawers read
     * ports. Mermaid and the 3D view ignore them, so a drop there gives no compass point.
     */
@@ -992,7 +995,7 @@ case class ViewerState(
     * through a selection must translate first. A graph EDIT uses
     * [[editTargets]], which calls this and also removes unknown ids:
     * `updateAttributes` mints a node for an unknown NodeId
-    * (`nodes.getOrElse(id, nodeWithDefaults(id))`). Selection itself
+    * (`nodes.getOrElse(id, nodeNoDefaults(id))`). Selection itself
     * deliberately keeps the proxy id — the SVG element is a node, and
     * highlighting resolves it as one.
     */

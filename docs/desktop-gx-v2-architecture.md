@@ -829,7 +829,7 @@ Two things the phase settled early:
 
 **A real hazard fell out of writing the tests.** `updateAttributes` treats an
 unknown id *asymmetrically*: arrows and groups are filtered out, but a node is
-**created** (`nodes.getOrElse(id, nodeWithDefaults(id))`). In the UI that never
+**created** (`nodes.getOrElse(id, nodeNoDefaults(id))`). In the UI that never
 shows, because a selection only contains elements that exist. On a socket it
 shows immediately — one stale or mistyped `node:foo` from an agent silently adds
 a node to the user's diagram, and the reply says the command succeeded. So the

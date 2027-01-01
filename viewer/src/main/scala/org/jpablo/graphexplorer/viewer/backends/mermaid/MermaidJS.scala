@@ -52,6 +52,11 @@ trait Diagram extends js.Object:
   /** The type of diagram (e.g., "flowchart"). */
   val `type`: String = js.native
 
+  /** The text that Mermaid parsed. It has no frontmatter, no directive and no comment, and it has the internal entity
+    * codes of Mermaid (see `MermaidSourceScan.decodeEntityCodes`).
+    */
+  val text: String = js.native
+
   /** Diagram database containing parsed elements. */
   val db: js.UndefOr[DiagramYY] = js.native
 
@@ -60,6 +65,18 @@ trait Diagram extends js.Object:
 trait DiagramParser extends js.Object:
   /** The yy object containing parsed vertices, edges, etc. */
   val yy: js.UndefOr[DiagramYY] = js.native
+
+  /** The generated parser that [[parse]] calls. Mermaid 11 puts the database of the diagram into its `yy`. */
+  val parser: js.UndefOr[GeneratedParser] = js.native
+
+  /** Parse `text` into the database that `parser.yy` holds. A text that is not correct gives an exception. */
+  def parse(text: String): Unit = js.native
+
+/** The parser that Jison makes from the grammar of a diagram. */
+@js.native
+trait GeneratedParser extends js.Object:
+  /** The database that the next parse fills. */
+  var yy: DiagramYY = js.native
 
 /** The yy object with methods to access parsed diagram elements.
   *
@@ -90,6 +107,9 @@ trait DiagramYY extends js.Object:
 
   /** The tooltip of a `click` line of the vertex `id` (`FlowDB.getTooltip`). */
   def getTooltip(id: String): js.UndefOr[String] = js.native
+
+  /** The label `text` with no markup that Mermaid does not permit (`FlowDB.sanitizeText`). */
+  def sanitizeText(text: String): String = js.native
 
 /** The database of a `stateDiagram-v2` diagram (Mermaid's StateDB).
   *
