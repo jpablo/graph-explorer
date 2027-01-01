@@ -8,6 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder.{inputRow, simpleInputVar}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{DotAttribute, DotAttributeEnum, DotAttributeSimple}
+import org.jpablo.graphexplorer.viewer.graph.RowSources
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.*
 import org.jpablo.graphexplorer.viewer.models.{AttributeId, AttributeUpdates, AttrValueWithStatus}
 import org.jpablo.graphexplorer.viewer.notation.LookValues
@@ -20,15 +21,16 @@ import org.jpablo.graphexplorer.viewer.widgets.InputType
   * @param kind     the kind of the elements
   * @param look     the values that the notation of the diagram gives to the selection (ADR 0006). A row with no source
   *   value shows the value of the notation, with a note. The row writes only to the source.
-  * @param classOnly the rows whose value comes only from a Mermaid class or from `linkStyle default`. These rows have no
-  *   reset button, because a row cannot remove such a value.
+  * @param sources  the source of the value of each row (ADR 0007). A row whose value comes only from a Mermaid class or
+  *   from a default statement of the DOT text has no reset button, because a row cannot remove such a value. A value of a
+  *   default statement has a note.
   */
 class RowBuilder(
     updates:   Var[AttributeUpdates],
     contexts:  Signal[Seq[Context]],
     kind:      Kind,
     look:      Signal[LookValues] = Signal.fromValue(LookValues.none),
-    classOnly: Signal[Set[AttributeId]] = Signal.fromValue(Set.empty)
+    sources:   Signal[RowSources] = Signal.fromValue(RowSources.none)
 ):
   private type BuildRowsInput = DotAttribute[?]
     | AttributeRow
@@ -95,9 +97,12 @@ class RowBuilder(
       unit = unit
     ).copy(
       effect = effectOf(attr),
-      notationNote = RowBuilder.notationNote(inputVar.signal, attr.attrId, look),
+      sourceNote = RowBuilder.notationNote(inputVar.signal, attr.attrId, look)
+        .combineWithFn(sources)((fromNotation, s) => s.notes.get(attr.attrId).orElse(fromNotation))
+        .distinct,
       notationValue = look.map(_.values.statuses.getOrElse(attr.attrId, Missing)).distinct,
-      resettable = classOnly.map(!_.contains(attr.attrId)).distinct
+      resettable = sources.map(_.isResettable(attr.attrId)).distinct,
+      replacesStatement = sources.map(_.replacesStatement(attr.attrId)).distinct
     )
 
 object RowBuilder:

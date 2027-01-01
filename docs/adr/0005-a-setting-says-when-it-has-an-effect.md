@@ -185,7 +185,7 @@ The oracle test of the first slice rendered each rule with the real engines. It 
 - **`a || b` fails with the reason of `a`.** The main condition comes first, and the others are exceptions.
 - **The context holds the exact shape, not only its family.** Some rules name one shape.
 - **There is no "change the shape" fix.** A shape that does not read a value gives `RemoveValue`. An engine that does not read it gives `ChangeEngine`, with no button. A 3D view gives `Leave3D`.
-- **"From the defaults" is not possible yet.** The DOT reader copies the `node [...]` values to each node, so the app cannot tell where a value comes from.
+- **"From the defaults" was not possible here.** The DOT reader copied the `node [...]` values to each node, so the app could not tell where a value comes from. [ADR 0007](0007-the-model-knows-the-default-statements.md) gives the source of each value.
 - **Node table:**
   - Orientation: Y also on the plain family. – on ellipse, circle, cylinder, Mcircle, point and records.
   - Regular: – on circle, doublecircle, square, Msquare and Mcircle (they are always regular), on point and on records.

@@ -89,7 +89,7 @@ private def AttributesViewRow(row: InputAttribute) =
           title <-- row.effect.map(RowEffect.titleText(row, _)),
           buildInputCell(row),
           changedMarker(row),
-          NotationMarker(row)
+          SourceMarker(row)
         )
       )
 

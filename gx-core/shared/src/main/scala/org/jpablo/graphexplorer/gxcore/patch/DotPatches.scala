@@ -271,7 +271,9 @@ object DotPatches:
       Attributes(VectorMap.from(a.values.toVector
         .filterNot((k, v) => dropEmptyLabel && k.value == "label" && v.toString.isEmpty)
         .sortBy(_._1.value)))
-    val e = graph.elements.combineStyleAttributes
+    // Without the default statements, the text has all the values of each element. The two models can have a different
+    // reach: the edit does not change it, and the load of the patched text gives a new one.
+    val e = graph.elements.withoutSourceDefaults.combineStyleAttributes
     val c = e.copy(
       nodes = e.nodes.transform((_, n) => n.modifyAttrs.using(sorted(_, dropEmptyLabel = false))),
       arrows = e.arrows.transform((_, a) => a.modifyAttrs.using(sorted(_, dropEmptyLabel = true))),

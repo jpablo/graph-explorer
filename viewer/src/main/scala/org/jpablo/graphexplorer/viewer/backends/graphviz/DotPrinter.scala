@@ -11,3 +11,7 @@ object DotPrinter extends Printer:
 
   override def graphToText(graph: ViewerGraph, omitInternal: Boolean): String =
     viewerGraphToText(graph, omitInternal)
+
+  /** The DOT text keeps the `node [...]` and the `edge [...]` statements. */
+  override def reprint(graph: ViewerGraph): (String, ViewerGraph) =
+    ViewerGraph.reprinted(graph)

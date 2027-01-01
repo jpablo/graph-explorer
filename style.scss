@@ -676,7 +676,7 @@ svg {
   // dot is centred in a 16px target, so the button sits 6px out to leave the dot 2px
   // proud of the corner, where it was before it grew a hit area.
   .attr-control > .attr-changed,
-  .attr-control > .attr-from-notation {
+  .attr-control > .attr-inherited {
     @apply absolute -top-1.5 -right-1.5 z-10;
   }
 
@@ -1074,11 +1074,12 @@ button.gx-crumb {
   }
 }
 
-// A value that comes from the notation of the diagram (ADR 0006): a hollow ring, where a value
-// that the source sets has the filled dot of .attr-changed. The ring has the size and the place
-// of the dot, so the two read as one family: filled = set here, hollow = given by the notation.
-// It is not a button: the source has nothing to reset.
-.attr-from-notation {
+// A value that the selection does not have itself: it comes from the notation of the diagram (ADR
+// 0006), or from a default statement of the DOT text (ADR 0007). It has a hollow ring, where a value
+// of the selection has the filled dot of .attr-changed. The ring has the size and the place of the
+// dot, so the two read as one family: filled = set here, hollow = given by something else. It is
+// not a button: the selection has nothing to reset.
+.attr-inherited {
   @apply flex items-center justify-center w-4 h-4 p-0 shrink-0 cursor-help;
 
   &::before {

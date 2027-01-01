@@ -523,18 +523,19 @@ def ResetMarker(row: InputAttribute): Button =
     }
   )
 
-/** Marks a row that shows a value of the notation of the diagram (ADR 0006): a hollow ring, where a set value has a
-  * filled dot. The ring is not a button, because the source has nothing to reset. A value that a person sets wins, and
-  * the filled dot then resets it to the value of the notation.
+/** Marks a row that shows a value which the selection does not have itself: a hollow ring, where a set value has a filled
+  * dot. The value comes from the notation of the diagram (ADR 0006) or from a default statement of the DOT text (ADR
+  * 0007), and the tooltip says which. The ring is not a button, because the selection has nothing to reset. A value that a
+  * person sets wins, and the filled dot then resets it to this value.
   */
-def NotationMarker(row: InputAttribute): Modifier[HtmlElement] =
-  child.maybe <-- row.notationNote.map(_.map(note => span(cls := "attr-from-notation", title := note, aria.label := note)))
+def SourceMarker(row: InputAttribute): Modifier[HtmlElement] =
+  child.maybe <-- row.sourceNote.map(_.map(note => span(cls := "attr-inherited", title := note, aria.label := note)))
 
 def InputLabelWithResetButton(row: InputAttribute): Div =
   // A notation can also give different values to the selection, where the source has none (ADR 0006).
   val multipleValues = row.hasMultipleValues
   val resettable = row.isChanged
-  val fromNotation = row.notationNote.map(_.isDefined)
+  val inherited  = row.sourceNote.map(_.isDefined)
   div(
     cls := "flex items-center justify-start text-nowrap",
     // The label column is fixed width, so a long name truncates — hover has to give it
@@ -544,10 +545,10 @@ def InputLabelWithResetButton(row: InputAttribute): Div =
     div(title := s"${row.label} — ${row.attrId}", cls("font-bold") <-- row.isChanged, row.label),
     div(
       cls("w-6 flex items-center justify-center") <--
-        multipleValues.combineWithFn(resettable, fromNotation)(_ || _ || _),
+        multipleValues.combineWithFn(resettable, inherited)(_ || _ || _),
       child(span(title := s"Multiple values", i(cls := "bi bi-exclamation-triangle text-warning"))) <-- multipleValues,
       child(ResetMarker(row)) <-- resettable,
-      NotationMarker(row)
+      SourceMarker(row)
     )
   )
 

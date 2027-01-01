@@ -76,6 +76,13 @@ DOT text
   - shared/src/main/scala/org/jpablo/graphexplorer/viewer/graph/ViewerGraphElements.scala
 - Emit `graph [...]`, optional `node [...]` and `edge [...]` default blocks, groups as `subgraph` with `graph [...]`, then elements:
   - shared/src/main/scala/org/jpablo/graphexplorer/viewer/graph/ViewerGraphElementsToText.scala
+- The text for a file keeps the `node [...]` and the `edge [...]` statements of the source ([ADR 0007](adr/0007-the-model-knows-the-default-statements.md)). The text for a drawing has none of them, because each element has its values.
+  - shared/src/main/scala/org/jpablo/graphexplorer/viewer/graph/ScopeDefaults.scala
+  - The printer keeps the statements that are in force at each place of the new text. It writes only the values of an element that are different from them. Thus the values are correct for each order of the elements.
+  - An element with no value for an attribute of a statement gets a value that stops it: an empty value, or `label="\N"` for a node.
+  - A statement stays at its place among the nodes and the groups. The text has the nodes of a scope before its arrows. Thus an `edge [...]` statement between two arrows goes before the first arrow that it reaches. The arrows that it does not reach come first.
+  - The printer also gives the reach of each statement in the new text (`ViewerGraph.reprinted`). The app keeps it, thus the next reset gives the values of the new text.
+- A new node or arrow gets the values of the statements at the end of its scope. A copy, a move and a removal of a group keep the look of each element.
 
 ## Special Handling
 
@@ -102,4 +109,4 @@ DOT text
 ## Notes
 
 - Graphviz’s JSON is the flattened truth. Graph Explorer expands style for editing and recombines it at export.
-- Nested default scopes from DOT are not preserved; the app chooses a single optional set of defaults per element kind (node/edge) when present.
+- The model has two kinds of defaults. `defaultNodeAttributes` and `defaultArrowAttributes` hold the theme of a drawing. `SourceDefaults` holds the `node [...]` and the `edge [...]` statements of the source, with the scope and the place of each one.

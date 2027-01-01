@@ -570,20 +570,36 @@ object Cli:
         // The attributes as the DOT writer prints them: `style=filled`,
         // not the internal parts of a style.
         val printed = loaded.graph.copy(elements = loaded.graph.elements.combineStyleAttributes)
-        val items   = ids.map(id => (loaded.names.render(id), ElementRef.render(id), attributesOf(printed, id)))
+        val items   = ids.map(id => (id, loaded.names.render(id), attributesOf(printed, id)))
+        // The attributes that a default statement gives, with the statement: `node [...]` or `edge [...]`, in the root
+        // graph (`null`) or in a group.
+        def inheritedOf(id: ElementId, shown: Vector[(String, String)]): ujson.Obj =
+          val keys = shown.map(_._1).toSet
+          ujson.Obj.from(
+            loaded.graph.inheritedOf(id, printed.getAttributesById(id)).toVector
+              .map((k, statement) => k.value -> statement)
+              .filter((k, _) => keys(k))
+              .sortBy(_._1)
+              .map: (k, statement) =>
+                k -> ujson.Obj(
+                  "statement" -> statement.target.toString.toLowerCase,
+                  "group"     -> optional(statement.scope.map(loaded.names.render))
+                )
+          )
         if args.json then
           printJson(
-            items.map((name, ref, attrs) =>
+            items.map((id, name, attrs) =>
               ujson.Obj(
                 "name"       -> name,
-                "ref"        -> ref,
-                "attributes" -> ujson.Obj.from(attrs.map((k, v) => k -> ujson.Str(v)))
+                "ref"        -> ElementRef.render(id),
+                "attributes" -> ujson.Obj.from(attrs.map((k, v) => k -> ujson.Str(v))),
+                "inherited"  -> inheritedOf(id, attrs)
               )
             ),
             env
           )
         else
-          for (name, _, attrs) <- items do
+          for (_, name, attrs) <- items do
             env.out(name)
             attrs.foreach((k, v) => env.out(s"  $k=$v"))
         ExitCode.Ok

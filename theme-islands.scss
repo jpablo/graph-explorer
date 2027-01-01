@@ -802,13 +802,13 @@
       padding: 0 12px 16px 16px;
     }
 
-    .attr-changed::before, .attr-from-notation::before {
+    .attr-changed::before, .attr-inherited::before {
       width: 6px;
       height: 6px;
       border-width: 0;
     }
 
-    .attr-from-notation::before {
+    .attr-inherited::before {
       border-width: 1.5px;
     }
 

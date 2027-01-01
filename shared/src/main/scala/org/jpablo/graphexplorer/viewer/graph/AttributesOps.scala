@@ -4,7 +4,7 @@ import org.jpablo.graphexplorer.graphviz.html.{HtmlCell, HtmlTable}
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
 import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidCssRows, MermaidShapes, MermaidStyleDeclarations}
-import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabelOps
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabelOps, LabelSummary}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
@@ -242,15 +242,77 @@ trait AttributesOps:
     elementIds.ids.toSeq.map: elementId =>
       AttributesOps.withMermaidEffectiveAttrs(elementId, ownRowValues(elementId), mermaidStyleIndex)
 
-  /** The rows of the elements `elementIds` whose value comes only from a Mermaid class (`classDef`) or from `linkStyle
-    * default`. At least one element shows a value for such a row. No element has an own value for it, or a declaration in
-    * its style line. A write of the row cannot remove the value, because other elements can use it. Thus the row has no
-    * reset button.
+  /** The source of the value of each row of the elements `elementIds` (ADR 0007). It is one definition for the DOT and the
+    * Mermaid texts. The rows are those of [[rowValues]], and the rows where an own empty value stops a default statement.
+    *
+    * An element has an own value only where it is different from the values of the default statements. Thus an own value
+    * that is equal to them counts as a value of the statement.
     */
-  def classOnlyRows(elementIds: ElementIds): Set[AttributeId] =
-    val fromElement = elementIds.ids.toSeq.flatMap: elementId =>
-      AttributesOps.withMermaidEffectiveAttrs(elementId, ownRowValues(elementId), AttributesOps.MermaidStyleIndex.empty).values.keys
-    rowValues(elementIds).flatMap(_.values.keys).toSet -- fromElement
+  def rowSources(elementIds: ElementIds): RowSources =
+    val mermaidStyleIndex = AttributesOps.MermaidStyleIndex.fromGraphAttributes(elements.graphAttributes)
+    val sources =
+      elementIds.ids.toVector.flatMap(rowSourcesOf(_, mermaidStyleIndex)).groupMap(_._1)(_._2).view.mapValues(_.toSet).toMap
+    val notes = sources.flatMap((row, found) => sourceNote(found).map(row -> _))
+    RowSources(sources, notes)
+
+  private def rowSourcesOf(id: ElementId, mermaidStyleIndex: AttributesOps.MermaidStyleIndex): Vector[(AttributeId, ValueSource)] =
+    val own         = ownRowValues(id)
+    val fromElement = AttributesOps.withMermaidEffectiveAttrs(id, own, AttributesOps.MermaidStyleIndex.empty)
+    val fromClass   = AttributesOps.withMermaidEffectiveAttrs(id, own, mermaidStyleIndex).values.keySet -- fromElement.values.keySet
+    val base        = baseRowValues(id)
+    val ofValues = fromElement.values.toVector.map: (key, value) =>
+      key -> (base.get(key) match
+        case Some(default) if SourceDefaults.isSameValue(key, default, value) =>
+          elements.statementOf(id, key).fold(ValueSource.Own(overStatement = false))(s => ValueSource.Statement(s.target, s.scope))
+        case default => ValueSource.Own(overStatement = default.isDefined))
+    // The Fill row also gives the fill part of the statements (see `withBase`).
+    val fillRow = Option.when(id.isNodeId && base.contains(FillStyle.attrId))(FillColor.attrId)
+    val stopped = (base.values.keySet ++ fillRow).toVector.filter(key => !fromElement.contains(key) && resetChanges(id, key))
+    ofValues ++ stopped.map(_ -> ValueSource.Own(overStatement = true)) ++ fromClass.map(_ -> ValueSource.MermaidClass)
+
+  /** True when a reset of the row `key` changes the element `id`, which has no value for the row now. The statements can
+    * give a fill color to a node with no fill. The node does not use it, thus the reset changes nothing.
+    */
+  private def resetChanges(id: ElementId, key: AttributeId): Boolean =
+    val attrs = getAttributesById(id)
+    val after = AttributesOps.afterReset(id, attrs, elements.baseOf(id), key)
+    val used  = if AttributesOps.isUnusedFillColor(id, after) then after - FillColor.attrId else after
+    key.value == Style.attrId.value || (used.values.keySet ++ attrs.values.keySet).exists(k => used.get(k) != attrs.get(k))
+
+  /** The values of the default statements for the element `id`, in the form of [[ownRowValues]]. */
+  private def baseRowValues(id: ElementId): Attributes =
+    val base = elements.baseOf(id)
+    id match
+      case arrowId: ArrowId if base.values.nonEmpty =>
+        arrows.get(arrowId).fold(base)(a => AttributesOps.arrowRows(a.copy(attributes = base, sourcePort = None, targetPort = None)))
+      case _ => base
+
+  /** The note of a row with the sources `found`. None when a source is not a default statement: the row then has a reset
+    * button, or the value comes from a Mermaid class.
+    */
+  private def sourceNote(found: Set[ValueSource]): Option[String] =
+    val statements = found.collect { case s: ValueSource.Statement => s }
+    def elementsOf(target: DefaultTarget) = target match
+      case DefaultTarget.Node => "node"
+      case DefaultTarget.Edge => "arrow"
+    def scopeName(scope: Option[GroupId]) = scope match
+      case None => "the diagram"
+      case Some(id) =>
+        val label = groups.get(id).map(g => LabelSummary.short(g.label)).filter(_.nonEmpty)
+        s"the group ${label.getOrElse(id.value)}"
+    Option.when(statements.size == found.size)(statements.toList).collect:
+      case List(one)     => s"From the ${elementsOf(one.target)} defaults of ${scopeName(one.scope)}."
+      case first :: rest => s"From different ${elementsOf(first.target)} defaults."
+
+  /** The attributes of the element `id` whose value comes from a default statement, with that statement. `written` are the
+    * attributes of the element in the form of the DOT text (see [[ViewerGraphElements.combineStyleAttributes]]).
+    */
+  def inheritedOf(id: ElementId, written: Attributes): Map[AttributeId, DefaultStatement] =
+    val base = elements.writtenBaseOf(id)
+    written.values.iterator
+      .filter((key, value) => base.get(key).exists(SourceDefaults.isSameValue(key, _, value)))
+      .flatMap((key, _) => elements.statementOf(id, key).map(key -> _))
+      .toMap
 
   /** The values of the element `id` that its rows read, with no value of a Mermaid class or style (see
     * [[rowValues]]). The values of an arrow include the compass points of its drawn ports (see
@@ -261,8 +323,7 @@ trait AttributesOps:
   def ownRowValues(id: ElementId): Attributes =
     id match
       case arrowId: ArrowId =>
-        val attrs = arrows.get(arrowId).fold(Attributes.empty)(AttributesOps.readPortRows)
-        StyleSubAttributes.styleText(attrs).fold(attrs)(text => attrs + (Style.attrId -> AttrValue(text)))
+        arrows.get(arrowId).fold(Attributes.empty)(AttributesOps.arrowRows)
       case member: GroupMemberId =>
         val attrs = getAttributesById(id)
         if elements.ownFillColor(member).isDefined then attrs else attrs - FillColor
@@ -423,7 +484,11 @@ object AttributesOps:
     * the statements, because the node does not use it (see [[StyleSubAttributes.removeIncorrectCombos]]).
     */
   private def hasNoFill(id: ElementId, attrs: Attributes): Boolean =
-    id.isNodeId && !attrs.contains(FillColor.attrId) && !attrs.contains(Notation.KindAttribute) && !StyleSubAttributes.fillsNode(attrs)
+    !attrs.contains(FillColor.attrId) && isUnusedFillColor(id, attrs)
+
+  /** True when `id` is a node with no `kind` and no fill: Graphviz then ignores its fill color. */
+  private def isUnusedFillColor(id: ElementId, attrs: Attributes): Boolean =
+    id.isNodeId && !attrs.contains(Notation.KindAttribute) && !StyleSubAttributes.fillsNode(attrs)
 
   /** `attrs` of a node with no `kind`, with the fill part that agrees with `fillcolor`. A panel write carries over all the
     * values of the selection (see [[elementAttributesUpdates]]). Thus each write of such a node with a `fillcolor` comes
@@ -526,6 +591,13 @@ object AttributesOps:
       port.compass.fold(attrs - key)(c => attrs + (key -> AttrValue(c)))
     withCompass(withCompass(arrow.attributes, TailPort.attrId, arrow.drawnSourceArrowPort), HeadPort.attrId, arrow.drawnTargetArrowPort)
 
+  /** The values of `arrow` that its rows read: the compass points of its drawn ports (see [[readPortRows]]) and the whole
+    * style text (see [[StyleSubAttributes.styleText]]).
+    */
+  private[graph] def arrowRows(arrow: Arrow): Attributes =
+    val attrs = readPortRows(arrow)
+    StyleSubAttributes.styleText(attrs).fold(attrs)(text => attrs + (Style.attrId -> AttrValue(text)))
+
   /** What a write does to the `style` attribute of an element (see [[styleWrite]]). */
   private enum StyleWrite derives CanEqual:
     /** The update gives no `style`, or only a value that it carries over. The style stays. */
@@ -622,6 +694,20 @@ object AttributesOps:
     */
   private def withLoadedGroupStyle(attrs: Attributes): Attributes =
     if attrs.get(Style).exists(_.toString == BorderStyle.default.toString) then attrs else withLoadedStyle(attrs)
+
+  /** The values of a new element: the values `base` of the default statements of its scope, and its own values `own` over
+    * them (ADR 0007, decision 4). Plain Graphviz gives the same values to a new statement at the end of the scope. Thus an
+    * own style replaces the whole style of the statements, and a node with no fill has no fill color.
+    */
+  private[graph] def newValues(base: Attributes, own: Attributes, isNode: Boolean): Attributes =
+    if base.values.isEmpty then own
+    else
+      val kept   = if Notation.hasStyle(own) then base -- StyleSubAttributes.subAttributeIds - Style.attrId else base
+      val joined = kept ++ own
+      val loaded = joined.get(Style).fold(joined)(style => StyleSubAttributes.expandStyle(joined, style.toString))
+      if isNode && !loaded.contains(Notation.KindAttribute) then
+        StyleSubAttributes.removeIncorrectCombos(loaded, StyleSubAttributes.fromExpandedScope(loaded))
+      else loaded
 
   /** `attrs` of a node with no fill color when the node has no fill. A new style or the removal of the style can remove the
     * `filled` part. A removal of the `kind` can remove the look that fills. A node with a `kind` can also have an

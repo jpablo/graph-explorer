@@ -4,7 +4,6 @@ import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, RecordTree}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Shape, Rankdir}
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeWithDefaults
 import scala.collection.immutable.VectorMap
 
 trait CombineNodesOps:
@@ -80,8 +79,9 @@ trait CombineNodesOps:
         val groupMembership = memberships.get(nodesToCombine.head.id)
 
         // Create the new record node
-        val newNode = nodeWithDefaults(
+        val newNode = this.newNode(
           newNodeId,
+          groupMembership,
           Attributes.of(Shape -> Shape.record) + (Label.attrId -> HtmlLabels.labelValue(recordLabel, html = false))
         )
 
@@ -239,7 +239,7 @@ trait CombineNodesOps:
             val newNodes = recordLeaves.map { leaf =>
               val newId = freshIds.next()
               val text  = HtmlLabels.labelValue(RecordTree.unescapeSpecials(leaf.text), html = false)
-              newId -> nodeWithDefaults(newId, Attributes(Map(Label.attrId -> text)))
+              newId -> newNode(newId, groupMembership, Attributes(Map(Label.attrId -> text)))
             }
 
             // Reverse port mapping: the label's REAL port names win; positional

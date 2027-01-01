@@ -32,7 +32,7 @@ object KindRows:
     */
   def of(state: ViewerState, kind: Kind, ids: ElementIds): Seq[AttributeRow] =
     def builder =
-      RowBuilder(state.elementAttributesUpdates(ids), state.elementContexts(ids), kind, state.notationLook(ids), state.classOnlyRows(ids))
+      RowBuilder(state.elementAttributesUpdates(ids), state.elementContexts(ids), kind, state.notationLook(ids), state.rowSources(ids))
     kind match
       case Kind.Diagram => diagram(state)
       case Kind.Node    => node(state, builder)

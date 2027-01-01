@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.graphviz.output
 
-import org.jpablo.graphexplorer.graphviz.model.RGraph
+import org.jpablo.graphexplorer.graphviz.model.{RDefault, RGraph}
 import org.jpablo.graphexplorer.graphviz.layout.{Coord, NodeSize, Spline, XCoord}
 
 /** Phase 5 of the `dot` pipeline: output writers (increment 1 — `dot_json`
@@ -332,6 +332,10 @@ object Output:
     *     root always has it, also when it is empty. A statement has `target`
     *     (`Node` or `Edge`), `scope` (the `_gvid` of its subgraph; the root
     *     graph has no `scope`), `values`, and `_html` when it has a key.
+    *     `beforeGroup` is the `_gvid` of the next child subgraph of the scope,
+    *     and `beforeNode` is the `_gvid` of the next new node. Each of them is
+    *     0 when nothing of the scope comes before the statement, and it is not
+    *     there when no such element comes after the statement.
     *     `values` also has the empty values, because an empty value stops the
     *     value of an earlier statement.
     *   - A node or an edge has the array `_reach` when a statement reaches it:
@@ -352,11 +356,22 @@ object Output:
   /** The field `_defaults` of the root (see [[dotJsonStructure]]). */
   private def defaultsField(g: RGraph, d: Doc, latin1: Boolean): String =
     val gvidOfSeq = d.subgraphs.iterator.map(s => s.seq -> s.gvid).toMap
+    // The child subgraphs of each scope, in their order.
+    val childrenOf = d.subgraphs.iterator.map(s => s.seq -> s.subgraphGvids).toMap
+    val inner      = d.subgraphs.iterator.flatMap(_.subgraphGvids).toSet
+    val topLevel   = d.subgraphs.map(_.gvid).filterNot(inner)
+    def before(s: RDefault): (Option[Int], Option[Int]) = s.place match
+      case RDefault.Place.Top                    => (Some(0), Some(0))
+      case RDefault.Place.After(children, nodes) =>
+        (childrenOf.getOrElse(s.scope, topLevel).lift(children), d.nodes.lift(nodes).map(_._2))
     val statements = g.defaults.map { s =>
+      val (beforeGroup, beforeNode) = before(s)
       val values = s.attrs.toMap.toVector.filterNot((k, _) => StructureFields(k)).sortBy(_._1)
       val fields =
         Vector(s""""target": "${s.target}"""") ++
           gvidOfSeq.get(s.scope).map(gvid => s""""scope": $gvid""") ++
+          beforeGroup.map(gvid => s""""beforeGroup": $gvid""") ++
+          beforeNode.map(gvid => s""""beforeNode": $gvid""") ++
           Vector(values.map((k, v) => s""""${esc(k, latin1)}": "${esc(v, latin1)}"""").mkString(""""values": {""", ", ", "}")) ++
           Option.when(s.attrs.htmlKeys.nonEmpty)(htmlField(values.map(_._1), s.attrs.htmlKeys, latin1))
       fields.mkString("{", ", ", "}")

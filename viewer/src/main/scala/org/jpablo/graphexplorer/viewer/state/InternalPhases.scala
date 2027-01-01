@@ -453,13 +453,14 @@ class InternalPhases(
 
   /** The state with the text that the printer writes for `newGraph`: the whole text is new.
     *
-    * The new text has no `node [...]` and no `edge [...]` statement of the old text, because each element gets its values.
-    * Thus the graph loses these statements too. Else a later reset gives a value that the text does not have (ADR 0007).
+    * The printer keeps the `node [...]` and the `edge [...]` statements, but a statement can reach other elements in the new
+    * text. Thus the state has the graph that the printer gives with the text (ADR 0007).
     */
   private def reprint(currentState: GraphState, newGraph: ViewerGraph): GraphState =
+    val (text, printedGraph) = languages.printer(currentState.format).reprint(newGraph)
     GraphState(
-      text = languages.printer(currentState.format).graphToText(newGraph, omitInternal = true),
-      viewerGraph = newGraph.withoutSourceDefaults,
+      text = text,
+      viewerGraph = printedGraph,
       format = currentState.format, // Preserve format when graph is edited
       lastOrigin = ChangeOrigin.Graph,
       // The text is the serialization of the graph, so the two agree.

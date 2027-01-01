@@ -236,7 +236,7 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
           all.resetSelectionAttributes,
           updates = state.elementAttributesUpdates(ElementIds(arrowIds)),
           contexts = state.elementContexts(ElementIds(arrowIds)),
-          classOnly = state.classOnlyRows(ElementIds(arrowIds)),
+          sources = state.rowSources(ElementIds(arrowIds)),
           look = state.notationLook(ElementIds(arrowIds))
         ).amend(cls("hidden") <-- rowsHidden),
         child.maybe <-- bent.map: show =>
@@ -258,7 +258,7 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
         all.resetSelectionAttributes,
         updates = state.elementAttributesUpdates(ElementIds(nodeIds)),
         contexts = state.elementContexts(ElementIds(nodeIds)),
-        classOnly = state.classOnlyRows(ElementIds(nodeIds)),
+        sources = state.rowSources(ElementIds(nodeIds)),
         look = state.notationLook(ElementIds(nodeIds))
       ).amend(cls("hidden") <-- rowsHidden)
 
@@ -268,7 +268,7 @@ private def selectionView(state: ViewerState, commands: Commands, selectedNodes:
         all.resetSelectionAttributes,
         updates = state.elementAttributesUpdates(ElementIds(clusterIds)),
         contexts = state.elementContexts(ElementIds(clusterIds)),
-        classOnly = state.classOnlyRows(ElementIds(clusterIds)),
+        sources = state.rowSources(ElementIds(clusterIds)),
         look = state.notationLook(ElementIds(clusterIds))
       ).amend(cls("hidden") <-- rowsHidden)
 

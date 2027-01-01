@@ -285,6 +285,31 @@ class CliSpec extends FunSuite:
     assert(!attributes.contains("fillstyle"), r.stdout)
   }
 
+  tmp.test("attrs --json tells which attributes come from a node or an edge statement (ADR 0007)") { dir =>
+    write(
+      dir,
+      "f.dot",
+      """digraph G {
+        |  node [shape=box, style="filled"]; edge [color=gray]; a [color=blue]
+        |  subgraph cluster_x { node [color=green]; b [shape=box] }
+        |  a -> b [label=go]
+        |}""".stripMargin
+    )
+    val r = Run(dir)
+    assertEquals(r("attrs", "f.dot", "a", "b", "a..b", "cluster_x", "--json"), ExitCode.Ok, r.stderr)
+    def from(statement: String, group: ujson.Value) = ujson.Obj("statement" -> statement, "group" -> group)
+    assertEquals(
+      r.json.arr.toVector.map(_("inherited")),
+      Vector[ujson.Value](
+        ujson.Obj("shape" -> from("node", ujson.Null), "style" -> from("node", ujson.Null)),
+        ujson.Obj("color" -> from("node", "cluster_x"), "shape" -> from("node", ujson.Null), "style" -> from("node", ujson.Null)),
+        ujson.Obj("color" -> from("edge", ujson.Null)),
+        ujson.Obj()
+      )
+    )
+    assertEquals(r.json(0)("attributes")("shape").str, "box", "the attributes keep the inherited values")
+  }
+
   tmp.test("attrs with no element is a usage error") { dir =>
     arch(dir)
     val r = Run(dir)

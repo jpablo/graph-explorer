@@ -188,6 +188,10 @@ object StyleSubAttributes:
   def fillsNode(attrs: Attributes): Boolean =
     fromExpandedScope(attrs).fill.is(true) || hasFillTokenWithoutPart(attrs)
 
+  /** As [[fillsNode]], for a whole `style` text. */
+  def styleFillsNode(style: String): Boolean =
+    fromStyleString(Some(style)).fill.is(true) || tokensWithoutPart(style).exists(fillTokensWithoutPart)
+
   /** Extracts a `StyleSubAttributes` instance from the given `Attributes` by mapping relevant sub-attributes of the "style" attribute to
     * their corresponding properties.
     *

@@ -42,7 +42,7 @@ class NotationRowSpec extends FunSuite:
 
   private final class Mounted(val updates: Var[AttributeUpdates], val row: InputAttribute, val box: dom.html.Element, root: RootNode):
     def find(sel: String): Option[dom.Element] = Option(box.querySelector(sel))
-    def ring: Option[dom.Element]              = find(".attr-from-notation")
+    def ring: Option[dom.Element]              = find(".attr-inherited")
     def dot: Option[dom.Element]               = find(".attr-changed")
     def shownValue: String                     = find("input:not([type=checkbox])").map(_.asInstanceOf[dom.html.Input].value).getOrElse("")
     def unmount(): Unit = { root.unmount(); box.remove() }

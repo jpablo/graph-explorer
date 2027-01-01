@@ -41,13 +41,23 @@ object Attrs:
   * @param scope the [[RSubgraph.seq]] of the subgraph whose body has the
   *              statement, or [[RDefault.RootScope]] for the root graph.
   * @param attrs the values of this statement only. An empty value stays,
-  *              because it stops the value of an earlier statement. */
-final case class RDefault(target: RDefault.Target, scope: Int, attrs: Attrs) derives CanEqual
+  *              because it stops the value of an earlier statement.
+  * @param place the place of the statement among the elements. */
+final case class RDefault(target: RDefault.Target, scope: Int, attrs: Attrs, place: RDefault.Place) derives CanEqual
 
 object RDefault:
   /** The elements that get the values of a statement. */
   enum Target derives CanEqual:
     case Node, Edge
+
+  /** The place of a statement among the elements. */
+  enum Place derives CanEqual:
+    /** Nothing of the scope comes before the statement: no node, no edge and no subgraph. */
+    case Top
+    /** @param children the number of child subgraphs of the scope before the statement
+      * @param nodes    the number of nodes of the whole graph before the statement. Thus it is also the position in
+      *                 [[RGraph.nodes]] of the next new node. */
+    case After(children: Int, nodes: Int)
 
   /** The scope of a statement in the root graph. No subgraph has this
     * [[RSubgraph.seq]], because the first subgraph gets 1. */
@@ -341,7 +351,9 @@ object AttrResolver:
 
       // Record a default statement of `level`, and give its values.
       def declare(target: RDefault.Target, a: Attrs): Defaults =
-        defaults += RDefault(target, level.seq, a)
+        val isTop = level.nodeIds.isEmpty && level.edgeIdxs.isEmpty && level.children.isEmpty
+        val place = if isTop then RDefault.Place.Top else RDefault.Place.After(level.children.length, nodes.size)
+        defaults += RDefault(target, level.seq, a, place)
         Defaults(a, Vector(defaults.length - 1))
 
       stmts.foreach {

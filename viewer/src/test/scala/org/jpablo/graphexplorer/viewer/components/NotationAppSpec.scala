@@ -67,7 +67,7 @@ class NotationAppSpec extends FunSuite with TestHelpers with LoggedChecks:
           .inline(KindRows.of(state, Kind.Node, ElementIds(Set(NodeId(node)))))
           .collectFirst { case r: InputAttribute if r.attrId.value == attrId.value => r }
           .getOrElse(throw AssertionError(s"[$checkPrefix] no row ${attrId.value}"))
-        (row.combineDefaultString.observe(using owner).now(), row.notationNote.observe(using owner).now())
+        (row.combineDefaultString.observe(using owner).now(), row.sourceNote.observe(using owner).now())
       val note = Some("From the Type hierarchy notation.")
       same(shown("T", FillColor.attrId), ("#56B4E9", note), "the Fill row of a trait")
       same(shown("T", CornerStyle.attrId), ("rounded", note), "the Corner row of a trait")

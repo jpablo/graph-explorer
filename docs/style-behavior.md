@@ -92,7 +92,9 @@ Internal attribute names used in code:
 - **The ports.** The reset of a port gives the port of the `edge [...]` statement. An arrow end at a cell keeps its cell and gets the compass point.
 - The row of a notation shows no look of the `kind` for a key that has a base value, because the base value wins over the look.
 - A node list (`a, b [color=blue]`) sets one value for more than one node. The reset of `a` then adds the base value: `a [color=red]`. With no base value, the edit has no patch.
-- **Limit:** a structure edit, for example a new group, prints the whole text. The text then has no default statement, and each element has its values. The values stay correct. After this print, a reset gives no value, because no statement gives one. Step 4 of ADR 0007 corrects this.
+- **The print of the whole text.** A structure edit, for example a new group, prints the whole text. The text keeps the statements, and each element has only its own values. An element with no `style` under a statement with a `style` gets `style=""`. The load of an empty `style` gives no style, thus an element with a `kind` keeps the style of its look. A `solid` replaces that style.
+- **The source of a value in the panels.** A row whose value comes from a statement has a ring in place of the reset button. The tooltip names the statement, for example "From the node defaults of the group X." For several elements with an own value on one of them, the row has the reset button, and the reset removes the own values. An own value has the reset button also when it is equal to the default of Graphviz, or when it is empty. The Fill row has the button when the own `style` of a node removes the fill of a statement.
+- `gx attrs --json` gives the same source for each attribute, in `inherited`.
 
 **The CSS of a Mermaid text in the rows of a panel**
 - The model keeps the CSS of a Mermaid text as it is. The line `style a fill:#f9f` is the raw `style` of the node or of the subgraph. The line `linkStyle 0 stroke:#f00` is the attribute `mermaid_edgeStyle` of the arrow. The body of a `classDef`, and `linkStyle default`, are attributes of the graph.
@@ -293,7 +295,7 @@ Order within `style` is deterministic from our combiner (`filled`, `bold`, `corn
 - The values of a look in the rows of a panel: `Notation.lookValues`. It uses `Notation.drawnOf`, which also gives the drawing.
 - A new raw `style`: `AttributesOps.styleWrite` (the decision), `AttributesOps.withLoadedStyle` (a node or an arrow), `AttributesOps.withLoadedGroupStyle` (a group).
 - The value of the Style row of an arrow: `StyleSubAttributes.styleText`.
-- The CSS of a Mermaid text in the rows: `MermaidCssRows` (the table), `AttributesOps.updateAttributes` (the write), `ViewerGraph.classOnlyRows` (the rows with no reset button).
+- The CSS of a Mermaid text in the rows: `MermaidCssRows` (the table), `AttributesOps.updateAttributes` (the write), `ViewerGraph.rowSources` (the source of each row, which decides the reset button).
 - Expand/import: `VizViewerGraphElements.expandStyleAttributes`, `StyleSubAttributes.fromStyleString`, `StyleSubAttributes.removeIncorrectCombos`.
 - Combine/export: `ViewerGraphElements.combineStyleAttributes`, `StyleSubAttributes.toStyleStrings`.
 - A `solid` of a group that changes nothing: `ViewerGraphElements.isNeedlessSolid`.

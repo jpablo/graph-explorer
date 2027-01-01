@@ -207,16 +207,21 @@ class AttributeRowPatchesSpec extends FunSuite with TestHelpers:
         assertEquals(state.reformatOffer.now(), None)
         assertEquals(messages(), Nil)
 
-  test("the print of the whole text has no node statement, thus a later reset gives no value of the old statement"):
+  test("a print of the whole text keeps the node statement, and a later reset gives its value"):
     val noComments = withDefaults.linesIterator.map(_.takeWhile(_ != '/')).filter(_.nonEmpty).mkString("\n")
     withSource("print-default", noComments): (state, messages) =>
       afterMicrotasks:
         state.createGroupWithLabel(ElementIds(Set(NodeId("u"))), AttrValue("Front"))
-        assert(!state.sourceText.now().contains("node ["), s"precondition: the print has no node statement:\n${state.sourceText.now()}")
+        assert(state.sourceText.now().contains("node ["), s"the print lost the node statement:\n${state.sourceText.now()}")
         assertEquals(valueOf(state, "u", "color"), Some("blue"), "the print keeps the values")
+        assertEquals(valueOf(state, "t", "color"), Some("red"), "the print keeps the values")
+        val printed = state.sourceText.now()
+        remove(rowsOf(state, NodeId("t")), "color")
+        assertEquals(valueOf(state, "t", "color"), Some("blue"))
+        assert(!state.sourceText.now().contains("red"), state.sourceText.now())
         remove(rowsOf(state, NodeId("u")), "color")
-        assertEquals(valueOf(state, "u", "color"), None)
-        assert(!state.sourceText.now().contains("blue"), state.sourceText.now())
+        assertEquals(valueOf(state, "u", "color"), Some("blue"))
+        assertNotEquals(state.sourceText.now(), printed)
         assertEquals(messages(), Nil)
 
   // ------------------------------------------------------------ the patch for the source editor

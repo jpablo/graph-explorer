@@ -12,7 +12,7 @@ import org.jpablo.graphexplorer.viewer.components.svgCanvas.{RankGuides, SvgCanv
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, TextUtils}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
-import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, RowSources, ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.logging.{Level, withLog}
 import org.jpablo.graphexplorer.viewer.notation.{Legend, LookValues, Notation}
 import org.jpablo.graphexplorer.viewer.models.*
@@ -1078,13 +1078,13 @@ case class ViewerState(
     val targets = editTargets(elementIds)
     fullGraph.map(Notation.lookValues(_, targets)).distinct
 
-  /** The rows of the elements `elementIds` whose value comes only from a Mermaid class or from `linkStyle default`
-    * (`ViewerGraph.classOnlyRows`). The panels show such a row with no reset button. They read the same elements as
-    * [[elementAttributesUpdates]].
+  /** The source of the value of each row of the elements `elementIds` (`ViewerGraph.rowSources`): an own value, a Mermaid
+    * class, or a default statement of the DOT text. A row with no own value has no reset button. The panels read the same
+    * elements as [[elementAttributesUpdates]].
     */
-  def classOnlyRows(elementIds: ElementIds): Signal[Set[AttributeId]] =
+  def rowSources(elementIds: ElementIds): Signal[RowSources] =
     val targets = editTargets(elementIds)
-    fullGraph.map(_.classOnlyRows(targets)).distinct
+    fullGraph.map(_.rowSources(targets)).distinct
 
   /** The graph attributes that the notation of the diagram gives, for the Diagram panel. */
   lazy val diagramNotationLook: Signal[LookValues] =

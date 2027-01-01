@@ -97,22 +97,56 @@ class DefaultStatementsSpec extends FunSuite:
       json("_defaults"),
       ujson.Arr(
         ujson.Obj(
-          "target" -> "Node",
-          "values" -> ujson.Obj("color" -> "red", "fontname" -> "", "label" -> "x"),
-          "_html"  -> ujson.Arr("label")
+          "target"      -> "Node",
+          "beforeGroup" -> clusterGvid,
+          "beforeNode"  -> clusterGvid.+(2),
+          "values"      -> ujson.Obj("color" -> "red", "fontname" -> "", "label" -> "x"),
+          "_html"       -> ujson.Arr("label")
         ),
-        ujson.Obj("target" -> "Edge", "scope" -> clusterGvid, "values" -> ujson.Obj("color" -> "k\"q"))
+        ujson.Obj(
+          "target"      -> "Edge",
+          "scope"       -> clusterGvid,
+          "beforeGroup" -> 0,
+          "beforeNode"  -> 0,
+          "values"      -> ujson.Obj("color" -> "k\"q")
+        )
       )
     )
     assertEquals(reachByName(json), Map("a" -> None, "b" -> Some(Vector(0)), "c" -> Some(Vector(0)), "cluster_s" -> None))
     assertEquals(json("edges")(0)("_reach"), ujson.Arr(1))
     assertEquals(structure("digraph { a }")("_defaults"), ujson.Arr(), "the root always has the array")
 
+  test("the structure JSON gives the place of each statement: the next group of its scope and the next new node"):
+    val json  = structure(
+      """digraph {
+        |  node [color=red]; a; edge [color=blue]; subgraph s { b; node [color=gray]; subgraph t { c } node [color=tan] }
+        |  node [color=green]; subgraph u { a; node [color=pink]; d } node [color=black]
+        |}""".stripMargin)
+    val names = json("objects").arr.map(o => o("_gvid").num.toInt -> o("name").str).toMap
+    def place(field: String)(statement: ujson.Value): String =
+      val isTop = Vector("beforeGroup", "beforeNode").forall(f => statement.obj.get(f).exists(_.num == 0))
+      if isTop then "top" else statement.obj.get(field).fold("end")(n => names(n.num.toInt))
+    assertEquals(
+      json("_defaults").arr.toVector.map(s => (s("values")("color").str, place("beforeGroup")(s), place("beforeNode")(s))),
+      Vector(
+        ("red", "top", "top"),
+        ("blue", "s", "b"),
+        ("gray", "t", "c"),
+        ("tan", "end", "d"),
+        ("green", "u", "d"),
+        ("pink", "end", "d"),
+        ("black", "end", "end")
+      )
+    )
+
   test("the structure JSON does not give an attribute of the text that has the name of one of its own fields"):
     val json = structure(
       """digraph { _defaults=1; _html=2; node [_reach=x, color=red]; subgraph cluster_s { _own=y; a [_html=z] } a -> b [_reach=w] }"""
     )
-    assertEquals(json("_defaults"), ujson.Arr(ujson.Obj("target" -> "Node", "values" -> ujson.Obj("color" -> "red"))))
+    assertEquals(
+      json("_defaults"),
+      ujson.Arr(ujson.Obj("target" -> "Node", "beforeGroup" -> 0, "beforeNode" -> 0, "values" -> ujson.Obj("color" -> "red")))
+    )
     assertEquals(json("_html"), ujson.Arr())
     assertEquals(reachByName(json), Map("a" -> Some(Vector(0)), "b" -> Some(Vector(0)), "cluster_s" -> None))
     assertEquals(json("edges")(0).obj.get("_reach"), None)

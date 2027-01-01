@@ -493,9 +493,16 @@ class AttributesOpsSpec extends FunSuite:
     val after = mermaidGraph(Style.attrId -> dashText).updateAttributes(ElementIds.from(a), AttributeUpdates.of(FontColor -> "red"))
     assertEquals(after.getAttributesById(a).get(Style), Some(dashText))
 
-  test("classOnlyRows gives the rows whose value no element has in its style line or as its own value"):
+  test("a row has the source MermaidClass when no element has the value in its style line or as its own value"):
+    def classOnly(graph: ViewerGraph, ids: NodeId*): Set[AttributeId] =
+      val found = graph.rowSources(ElementIds(ids.toSet))
+      assertEquals(found.notes, Map.empty[AttributeId, String])
+      found.sources.collect { case (row, sources) if sources == Set(ValueSource.MermaidClass) => row }.toSet
+
     val both = mermaidGraph(AttributeId("mermaid_class") -> AttrValue("x"), Style.attrId -> AttrValue("fill:#f9f"))
       .updateAttributes(ElementIds.from(b), AttributeUpdates.of(PenWidth -> 3.0))
-    assertEquals(both.classOnlyRows(ElementIds.from(a)), Set(PenWidth.attrId))
-    assertEquals(both.classOnlyRows(ElementIds.from(b)), Set(FillColor.attrId))
-    assertEquals(both.classOnlyRows(ElementIds.from(a, b)), Set.empty[AttributeId])
+    assertEquals(classOnly(both, a), Set(PenWidth.attrId))
+    assertEquals(classOnly(both, b), Set(FillColor.attrId))
+    assertEquals(classOnly(both, a, b), Set.empty[AttributeId])
+    assert(!both.rowSources(ElementIds.from(a)).isResettable(PenWidth.attrId))
+    assert(both.rowSources(ElementIds.from(a, b)).isResettable(PenWidth.attrId))
