@@ -102,10 +102,8 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
     val edgesWithSourceLabels =
       MermaidEdgeLabelFallback.withSourceEdgeLabels(text, edges)
     val subgraphs = convertSubgraphs(yy.getSubGraphs())
-    val (verticesWithSourceClasses, subgraphsWithSourceClasses) =
-      MermaidClassAssignmentFallback.withSourceClassAssignments(text, vertices, subgraphs)
     val verticesWithSourceLabels =
-      MermaidVertexLabelFallback.withSourceVertexLabels(text, verticesWithSourceClasses)
+      MermaidVertexLabelFallback.withSourceVertexLabels(text, vertices)
     val classDefs = MermaidClassDefFallback.withSourceClassDefs(text, convertClassDefs(MermaidBackend.jsMapToDict(yy.getClasses())))
     val defaultEdgeStyle = jsEdges.defaultStyle.toOption.map(_.toList).getOrElse(Nil)
     val defaultEdgeInterpolate = jsEdges.defaultInterpolate.toOption
@@ -124,7 +122,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
     MermaidGraph(
       vertices = verticesWithSourceLabels,
       edges = edgesWithSourceLabels,
-      subgraphs = subgraphsWithSourceClasses,
+      subgraphs = subgraphs,
       direction = direction,
       title = title,
       classDefs = classDefs,

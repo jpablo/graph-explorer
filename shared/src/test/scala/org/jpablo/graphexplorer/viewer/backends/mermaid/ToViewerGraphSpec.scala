@@ -99,6 +99,41 @@ class ToViewerGraphSpec extends FunSuite:
       Some("clusterX")
     )
 
+  // A subgraph that a link, a `style` line or a `:::` names has a vertex too. Mermaid draws the subgraph with the classes
+  // of that vertex, and the last class has priority.
+
+  /** The classes of the group `S`, when the subgraph `S` has the classes `subgraph` and the vertex `vertex`. */
+  private def groupClasses(subgraph: List[String], vertex: MermaidVertex): Option[String] =
+    val mg = MermaidGraph(
+      vertices = Map("A" -> MermaidVertex(id = "A", text = "A"), "B" -> MermaidVertex(id = "B", text = "B"), "S" -> vertex),
+      edges = List(MermaidEdge(start = "B", end = "S")),
+      subgraphs = List(MermaidSubgraph(id = "S", nodes = List("A"), classes = subgraph))
+    )
+    toViewerGraph(mg).groups(GroupId("S")).attributes.get(AttributeId("mermaid_class")).map(_.toString)
+
+  test("toViewerGraph should give a group the classes that only its vertex has"):
+    // B --> S:::c | class S d | subgraph S
+    val vertex = MermaidVertex(id = "S", text = "S", classes = List("c", "d"))
+    assertEquals(groupClasses(subgraph = Nil, vertex), Some("c d"))
+
+  test("toViewerGraph should put the classes that only the subgraph has before the classes of its vertex"):
+    // subgraph S | class S a | class S b | B --> S:::c | class S d
+    val vertex = MermaidVertex(id = "S", text = "S", classes = List("c", "d"))
+    assertEquals(groupClasses(subgraph = List("a", "b", "d"), vertex), Some("a b c d"))
+
+  test("toViewerGraph should keep the order of the classes of the vertex of a group, with a class that comes again"):
+    // subgraph S | class S c | B --> S | class S c | class S d | class S c
+    val vertex = MermaidVertex(id = "S", text = "S", classes = List("c", "d", "c"))
+    assertEquals(groupClasses(subgraph = List("c", "c", "d", "c"), vertex), Some("c d c"))
+
+  test("toViewerGraph should not give a group the class `clickable` of a link"):
+    // `click S href "u"` gives `clickable` to the vertex. It gives `clickable` to the subgraph too, if the subgraph is
+    // before that line.
+    val vertex = MermaidVertex(id = "S", text = "S", classes = List("c", "clickable"), link = Some("u"))
+    assertEquals(groupClasses(subgraph = Nil, vertex), Some("c"))
+    assertEquals(groupClasses(subgraph = List("a", "clickable"), vertex), Some("a c"))
+    assertEquals(groupClasses(subgraph = List("clickable"), vertex.copy(classes = List("clickable"))), None)
+
   test("toViewerGraph should key nodes by vertex.id when parser dictionary keys are synthetic"):
     val mg = MermaidGraph(
       vertices = Map(

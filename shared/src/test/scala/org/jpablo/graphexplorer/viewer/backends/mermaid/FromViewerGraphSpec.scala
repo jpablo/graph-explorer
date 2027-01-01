@@ -628,7 +628,7 @@ class FromViewerGraphSpec extends FunSuite:
     assert(serialized.contains("style B fill:#b9f8cf"), s"Node B edit should be serialized as inline style, got: $serialized")
     assert(serialized.contains("class G1 pink"), s"Subgraph class assignment should be preserved after node-only edit, got: $serialized")
 
-  test("round-trip edit flow should preserve node class assignments from source when parser omits them"):
+  test("round-trip edit flow should preserve the classes of a node and of a subgraph when editing another node"):
     val source =
       """flowchart LR
         |subgraph G1 [Service Layer]
@@ -642,13 +642,13 @@ class FromViewerGraphSpec extends FunSuite:
         |class A pink
         |""".stripMargin
 
-    // Simulate current Mermaid parser behavior where subgraph class survives but vertex class assignment is dropped.
+    // The output of the Mermaid parser for the source: each `class` line gives its class to the element.
     val parserClassDefs = Map(
       "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
     )
     val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
     val parserVertices = Map(
-      "A" -> MermaidVertex(id = "A", text = "CodeMirror"), // parser omitted `class A pink`
+      "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
       "B" -> MermaidVertex(id = "B", text = "Parser")
     )
     val parserSubgraphs = List(
@@ -659,14 +659,12 @@ class FromViewerGraphSpec extends FunSuite:
         classes = List("pink")
       )
     )
-    val (verticesWithSourceClasses, mergedSubgraphs) =
-      MermaidClassAssignmentFallback.withSourceClassAssignments(source, parserVertices, parserSubgraphs)
-    val mergedVertices = MermaidVertexLabelFallback.withSourceVertexLabels(source, verticesWithSourceClasses)
+    val mergedVertices = MermaidVertexLabelFallback.withSourceVertexLabels(source, parserVertices)
 
     val parsedMermaidGraph = MermaidGraph(
       vertices = mergedVertices,
       edges = List(MermaidEdge(start = "A", end = "B", text = Some("parses"))),
-      subgraphs = mergedSubgraphs,
+      subgraphs = parserSubgraphs,
       classDefs = mergedClassDefs
     )
 
@@ -686,7 +684,7 @@ class FromViewerGraphSpec extends FunSuite:
       s"Node A should remain pink after unrelated B fill edit, got: $serialized"
     )
 
-  test("round-trip edit flow should preserve node labels and classes when parser omits the node classes"):
+  test("round-trip edit flow should preserve node labels and classes when editing another node"):
     val source =
       """flowchart LR
         |subgraph G1 [Service Layer]
@@ -701,9 +699,9 @@ class FromViewerGraphSpec extends FunSuite:
         |linkStyle default stroke:#0044ff,stroke-width:2px
         |""".stripMargin
 
-    // Simulate Mermaid parser output that has the node labels but not the class of node A.
+    // The output of the Mermaid parser for the source: each `class` line gives its class to the element.
     val parserVertices = Map(
-      "A" -> MermaidVertex(id = "A", text = "CodeMirror"),
+      "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
       "B" -> MermaidVertex(id = "B", text = "Parser")
     )
     val parserSubgraphs = List(
@@ -713,15 +711,13 @@ class FromViewerGraphSpec extends FunSuite:
       "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
     )
 
-    val (verticesWithSourceClasses, mergedSubgraphs) =
-      MermaidClassAssignmentFallback.withSourceClassAssignments(source, parserVertices, parserSubgraphs)
-    val mergedVertices = MermaidVertexLabelFallback.withSourceVertexLabels(source, verticesWithSourceClasses)
+    val mergedVertices  = MermaidVertexLabelFallback.withSourceVertexLabels(source, parserVertices)
     val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
 
     val parsedMermaidGraph = MermaidGraph(
       vertices = mergedVertices,
       edges = List(MermaidEdge(start = "A", end = "B", text = Some("parses"))),
-      subgraphs = mergedSubgraphs,
+      subgraphs = parserSubgraphs,
       classDefs = mergedClassDefs,
       direction = Some("LR"),
       defaultEdgeStyle = List("stroke:#0044ff", "stroke-width:2px")

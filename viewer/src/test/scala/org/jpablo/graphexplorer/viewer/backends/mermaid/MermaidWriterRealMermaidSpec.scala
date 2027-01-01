@@ -163,8 +163,8 @@ class MermaidWriterRealMermaidSpec extends FunSuite with LoggedChecks:
   // ------------------------------------------------------------------ more than one class
 
   // Mermaid 11.12 refuses `A[x]:::red big`. It reads `class A red,big` as one class with the name `red,big`, and that
-  // class has no style. `MermaidExtractor.textToGraph` hides this fault, because `MermaidClassAssignmentFallback` also
-  // reads the `class` lines. Thus this test looks at the drawing: the classes and the style of the drawn element.
+  // class has no style. `MermaidExtractor.textToGraph` hides this fault, because `parseMermaidClassNames` reads that name
+  // as two classes. Thus this test looks at the drawing: the classes and the style of the drawn element.
   test("real Mermaid draws a node and a subgraph with their two classes"):
     val node    = "g.node[id*='flowchart-A-']"
     val cluster = "g.cluster[id$='S']"
