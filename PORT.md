@@ -833,10 +833,9 @@ enforce the deferral halves of it):
       prints `0`. The svg agrees.
   The work on the layout index errors (2027-01-01, 520–535) found more gaps.
   Random graphs show each of them, and no corpus case has them:
-  35. **`source` and `sink` sets in dot1.** `{rank=source; n0} {rank=min; n6;
-      n0}` gives different ranks. `minmax_edges` reads the type of the leader
-      after the last set. The port uses the strict distance when one such set
-      exists. This cause is not tested. 19 of 1097 graphs have different ranks.
+  35. ~~**`source` and `sink` sets in dot1.**~~ CLOSED (550–555): the strict
+      distance comes from the type of the root after the last set. See the §7
+      entry "550–555".
   36. **`concentrate=true` with clusters.** About half of the random graphs
       differ. Example: `digraph { newrank=true; concentrate=true; subgraph
       cluster_0 { n3; n1 } n1 -> n2; n0 -> n1 [minlen=0]; n0 -> n1 }`.
@@ -850,6 +849,13 @@ enforce the deferral halves of it):
   39. **Attribute values that gv reads in a different way.** A negative
       `minlen`, a `constraint` value that is not a boolean, and `compact=true`.
       This is from a comparison of the two sources. No probe checks it.
+  The work on item 35 (2027-01-01, 550–555) found one more gap:
+  40. **A cycle through a cluster in dot1.** 1 of 15 000 random graphs has
+      different ranks, and its reduction has no rank set: `digraph G { n1; n3;
+      n6 -> n3; subgraph cluster_0 { n4; n5; n8; n4 -> n8; n5 -> n8 } n5 -> n6;
+      n6 -> n4; n1 -> n8 [minlen=2]; n3 -> n6 }`. gv puts n6 on the rank of n8,
+      and the port puts it on the rank of n1. The order of the node statements
+      is necessary. The cause is not known.
 
 ## 1. Goal & locked decisions
 
@@ -4842,4 +4848,27 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     exact. The old engine stopped for 104 of the graphs, and the new engine stops
     for none. Each `newrank` graph that viz-js draws has the same ranks as in gv.
   Corpus 448/458. graphvizJVM 2059/2059. `testFull` passes in all modules.
+- **2027-01-01 (550–555)** — **The strict distance of a `source` or `sink` set
+  without `newrank`.**
+  - gv keeps one type for each node (`ND_ranktype`), and each set writes its kind
+    on its members. `minmax_edges` (rank.c:316) reads only the type of the root,
+    after the last set. Thus a later `min` or `same` set can remove the strict
+    distance of a `source` set. The port used the strict distance when a `source`
+    set existed on the level.
+  - 550 and 551 have a later set, for the min side and for the max side. 552 has
+    the same rule in a cluster. 555 has four sequences where the distance stays
+    strict.
+  - Two details of `collapse_rankset` decide 553 and 554. The first min set puts
+    its first member in `GD_minset`, and not the root of that node. And
+    `UF_union(u, u)` gives `u`, and not its root. In the two cases, the root
+    keeps the type of an earlier `same` set.
+  - Only `rankedDot1` changed. In dot2, a `source` set is a `min` set, and a
+    `sink` set is a `max` set (rank.c:598). The 03 exception keeps its own rule.
+    2500 graphs with `newrank`, or with a set over the border of a cluster, have
+    the same output before and after.
+  - Check: 15 000 random graphs with rank sets against viz-js. 606 of them had
+    different ranks before, and 1 has after (§0, item 40). 578 more graphs are
+    exact, and no graph that was exact became different. These numbers do not
+    include the graphs where gv reports "trouble in init_rank".
+  Corpus 454/464. graphvizJVM 2093/2093. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

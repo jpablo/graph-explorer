@@ -1,0 +1,8 @@
+// s is the first node of the source set, but x is its root. collapse_rankset
+// gives the type to s, and minmax_edges reads the type of x.
+digraph G {
+  a -> b
+  c -> d
+  { rank=same; x; s }
+  { rank=source; s; y }
+}

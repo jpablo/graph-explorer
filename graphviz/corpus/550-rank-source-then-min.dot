@@ -1,0 +1,8 @@
+// n0 is the root of the two sets. The min set writes its type on n0 after the
+// source set. Thus the distance to them is not strict (minmax_edges, rank.c:338).
+digraph G {
+  n2 -> n4
+  n5 -> n1
+  { rank=source; n0 }
+  { rank=min; n6; n0 }
+}

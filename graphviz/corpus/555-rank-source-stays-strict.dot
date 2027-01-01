@@ -1,0 +1,33 @@
+// Four sequences of sets where the distance stays strict.
+digraph G {
+  subgraph cluster_one {
+    // The second source set gives its type to the root x.
+    a1 -> b1
+    c1 -> d1
+    { rank=same; x1; s1 }
+    { rank=source; s1 }
+    { rank=source; y1 }
+  }
+  subgraph cluster_two {
+    // The later min sets do not hold the root s2.
+    a2 -> b2
+    c2 -> d2
+    { rank=source; s2; y2 }
+    { rank=min; z2; w2 }
+    { rank=min; v2; y2 }
+  }
+  subgraph cluster_three {
+    // The source set gives its type to the root of the min set before it.
+    a3 -> b3
+    c3 -> d3
+    { rank=min; s3 }
+    { rank=source; w3; v3 }
+  }
+  subgraph cluster_four {
+    // The same as cluster_three, for the max side.
+    a4 -> b4
+    c4 -> d4
+    { rank=max; s4 }
+    { rank=sink; w4; v4 }
+  }
+}

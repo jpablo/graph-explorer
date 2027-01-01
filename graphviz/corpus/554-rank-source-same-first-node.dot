@@ -1,0 +1,9 @@
+// Two source sets start with s, and x is the root of s. UF_union(s, s) gives s
+// and not x. Thus x keeps the type of its same set.
+digraph G {
+  a -> b
+  c -> d
+  { rank=same; x; s }
+  { rank=source; s }
+  { rank=source; s; y }
+}
