@@ -20,11 +20,14 @@ class MermaidVertexLabelFallbackSpec extends FunSuite:
     assertEquals(labels.get("B"), Some("Parser"))
     assertEquals(labels.get("G1"), None)
 
-  test("withSourceVertexLabels should inject missing labels when parser returns id text"):
+  // `A[CodeMirror]` and then `C --> A[A]`: the last label wins, and it is the id.
+  test("withSourceVertexLabels should keep a parser label that is equal to the id"):
     val source =
       """flowchart LR
         |A[CodeMirror]
-        |B[Parser]
+        |B["<T>"]
+        |C --> A[A]
+        |C --> B[B]
         |""".stripMargin
 
     val parserVertices = Map(
@@ -34,8 +37,34 @@ class MermaidVertexLabelFallbackSpec extends FunSuite:
 
     val merged = MermaidVertexLabelFallback.withSourceVertexLabels(source, parserVertices)
 
-    assertEquals(merged("A").text, "CodeMirror")
-    assertEquals(merged("B").text, "Parser")
+    assertEquals(merged("A").text, "A")
+    assertEquals(merged("B").text, "B")
+
+  test("withSourceVertexLabels should keep a blank parser label when the source label has visible text"):
+    val source =
+      """flowchart LR
+        |A[CodeMirror]
+        |B["<b>Parser</b>"]
+        |C[[ ]]
+        |""".stripMargin
+
+    val parserVertices = Map(
+      "A" -> MermaidVertex(id = "A", text = ""),
+      "B" -> MermaidVertex(id = "B", text = " "),
+      "C" -> MermaidVertex(id = "C", text = ""),
+      "D" -> MermaidVertex(id = "D", text = "")
+    )
+
+    assertEquals(MermaidVertexLabelFallback.withSourceVertexLabels(source, parserVertices), parserVertices)
+
+  test("withSourceVertexLabels should give a blank parser label the source label that contains only markup"):
+    val labels = List("<T>", "<foo> <bar>", "<!-- note -->", "<!-- a > b -->", "<T><!-- note --></T>")
+    for label <- labels; blank <- List("", " ") do
+      val merged = MermaidVertexLabelFallback.withSourceVertexLabels(
+        s"flowchart LR\nA[\"$label\"]\n",
+        Map("A" -> MermaidVertex(id = "A", text = blank, classes = List("pink")))
+      )
+      assertEquals(merged, Map("A" -> MermaidVertex(id = "A", text = label, classes = List("pink"))))
 
   test("withSourceVertexLabels should keep parser label when already present"):
     val source =
@@ -54,20 +83,20 @@ class MermaidVertexLabelFallbackSpec extends FunSuite:
   test("withSourceVertexLabels should resolve source label by either parser key or vertex.id"):
     val source =
       """flowchart LR
-        |A[CodeMirror]
-        |B[Parser]
+        |A["<T>"]
+        |B["<foo>"]
         |A --> B
         |""".stripMargin
 
     val parserVertices = Map(
-      "flowchart-A-0" -> MermaidVertex(id = "A", text = "A"),
-      "flowchart-B-0" -> MermaidVertex(id = "B", text = "B")
+      "flowchart-A-0" -> MermaidVertex(id = "A", text = ""),
+      "B"             -> MermaidVertex(id = "flowchart-B-0", text = "")
     )
 
     val merged = MermaidVertexLabelFallback.withSourceVertexLabels(source, parserVertices)
 
-    assertEquals(merged("flowchart-A-0").text, "CodeMirror")
-    assertEquals(merged("flowchart-B-0").text, "Parser")
+    assertEquals(merged("flowchart-A-0").text, "<T>")
+    assertEquals(merged("B").text, "<foo>")
 
   test("extractVertexLabelsFromText should not match fragments inside quoted labels or edge labels"):
     // Reproduces the bug where regex matched inside quoted node labels and edge labels,
