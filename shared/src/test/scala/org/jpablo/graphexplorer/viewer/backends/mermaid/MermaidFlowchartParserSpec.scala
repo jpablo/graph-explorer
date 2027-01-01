@@ -372,6 +372,17 @@ class MermaidFlowchartParserSpec extends FunSuite:
       Seq("A --> B", "class A,B c", "B[y]:::d") -> "A[A] ::c; B[y] square ::c ::d"
     )
 
+  // As `FlowDB.setClass`, the line gives its class only to an element that exists at that line.
+  test("a `class` line before its node gives no class"):
+    checkNodes(
+      Seq("class A c", "A")                        -> "A[A]",
+      Seq("class A,B c", "A --> B")                -> "A[A]; B[B]",
+      Seq("A", "class A,B c", "A --> B")           -> "A[A] ::c; B[B]",
+      Seq("class A c", "A", "class A d", "A:::e")  -> "A[A] ::d ::e",
+      Seq("class A c", "style A fill:#f00")        -> "A[A] {fill:#f00}",
+      Seq("subgraph g", "class A c", "A", "end")   -> "A[A]"
+    )
+
   test("the two nodes of a link can be one node with two declarations"):
     checkNodes(
       Seq("A[x]-->A[y]")      -> "A[y] square",
@@ -486,6 +497,32 @@ class MermaidFlowchartParserSpec extends FunSuite:
 
   test("a `style` line or a `class` line in a subgraph does not put the node in that subgraph"):
     checkSubgraphs("subgraph g; style A fill:#f00; class B c; C; end; subgraph h; A; B; end" -> "g=[C] h=[A,B]")
+
+  // Each expected value below is the classes that real Mermaid 11.12 draws. A subgraph exists after its `end`. A link or
+  // a `:::` makes a vertex with the id of the subgraph, and Mermaid draws the subgraph with the classes of that vertex.
+  test("a `class` line gives its class to a subgraph only after the `end` of that subgraph"):
+    def groupClasses(body: String): Either[String, String] =
+      MermaidFlowchartParser
+        .parse(flowchartOf(body))
+        .map: graph =>
+          toViewerGraph(graph).groups.toVector
+            .map((id, group) => s"${id.value}=${group.attributes.get(MermaidAttrKeys.MermaidClassAttr).fold("")(_.toString)}")
+            .sorted
+            .mkString("; ")
+    val expected = Vector(
+      "subgraph S; A; end; class S c"                                                -> "S=c",
+      "class S c; subgraph S; A; end"                                                -> "S=",
+      "subgraph S; A; class S c; end"                                                -> "S=",
+      "subgraph S; class S c; subgraph T; A; end; class T d; end; class S e"         -> "S=e; T=d",
+      // The vertex `S` exists at the `class` line.
+      "B --> S; class S c; subgraph S; A; end"                                       -> "S=c",
+      // The last class has priority in the drawing. Thus Mermaid keeps a class that comes again.
+      "subgraph S; A; end; class S c; class S d; class S c"                          -> "S=c d c"
+    )
+    assertEquals(
+      expected.map((body, _) => body -> groupClasses(body)),
+      expected.map((body, classes) => body -> (Right(classes): Either[String, String]))
+    )
 
   test("a printed flowchart gives each node and each subgraph the same parent when the parser reads it again"):
     Vector(

@@ -41,8 +41,9 @@ object MermaidFlowchartParser:
     val subgraphMembers  = mutable.Map[String, mutable.LinkedHashSet[String]]()
     val closedMembers    = mutable.Set[String]()
     val subgraphDirs     = mutable.Map[String, String]()
+    // The classes of each closed subgraph. An open subgraph is not in this map.
+    val subgraphClasses  = mutable.Map[String, List[String]]()
     val stack            = mutable.Stack[String]()
-    val classAssignments = mutable.Map[String, List[String]]()
     val classDefs        = mutable.LinkedHashMap[String, MermaidClassDef]()
     val linkStyles       = mutable.Map[Int, (List[String], Option[String])]()
     val links            = mutable.Map[String, (String, Option[String], Option[String])]()
@@ -92,9 +93,12 @@ object MermaidFlowchartParser:
             if stack.nonEmpty then
               // As `FlowDB.addSubGraph`, an id stays in the subgraph that closes first, and `closedMembers` has the ids
               // of all closed subgraphs. Thus, after the parse, an id is a member of one subgraph at most.
-              val members = subgraphMembers(stack.pop())
+              val id      = stack.pop()
+              val members = subgraphMembers(id)
               members --= closedMembers
               closedMembers ++= members
+              // The subgraph exists from this line, with no classes.
+              subgraphClasses(id) = Nil
             else failure = Some(s"could not parse the Mermaid flowchart: unmatched 'end' at line $lineNumber")
           case SubgraphLine(id, rawTitle) =>
             Option(rawTitle).fold(Some(""))(MermaidFlowStatement.subgraphTitle) match
@@ -113,11 +117,12 @@ object MermaidFlowchartParser:
               val previous = classDefs.getOrElse(name, MermaidClassDef())
               classDefs(name) = previous.copy(styles = (previous.styles ++ declarations).distinct)
           case ClassLine(rawIds, rawClasses) =>
+            // As `FlowDB.setClass`, the line gives its classes only to a node and to a subgraph that exist at this line. A
+            // class that comes again stays in the list, because the last class has priority in the drawing.
             val classes = splitNames(rawClasses)
             splitNames(rawIds).foreach: id =>
-              classAssignments(id) = (classAssignments.getOrElse(id, Nil) ++ classes).distinct
-              // As `FlowDB.setClass`, a node that exists gets the classes here, before the classes of a later declaration.
               vertices.get(id).foreach(v => vertices(id) = v.copy(classes = v.classes ++ classes))
+              subgraphClasses.get(id).foreach(previous => subgraphClasses(id) = previous ++ classes)
           case LinkStyleLine(target, body) =>
             val (styles, interpolate) = splitCss(body)
             if target == "default" then
@@ -168,10 +173,7 @@ object MermaidFlowchartParser:
         // As `FlowDB.setLink`, a link goes only to a node that exists.
         val vertexMap = VectorMap.from(vertices.iterator.map { case (id, vertex) =>
           val link = links.get(id).filter(_._1.nonEmpty)
-          // The classes of a `class` line that comes before its node. Mermaid ignores this line, but the reader keeps it.
-          val earlyClasses = classAssignments.getOrElse(id, Nil).filterNot(vertex.classes.contains)
           id -> vertex.copy(
-            classes = vertex.classes ++ earlyClasses,
             link = link.map(_._1).orElse(vertex.link),
             tooltip = link.flatMap(_._2).orElse(vertex.tooltip),
             linkTarget = link.flatMap(_._3).orElse(vertex.linkTarget)
@@ -187,7 +189,7 @@ object MermaidFlowchartParser:
                 id = id,
                 title = subgraphTitles(id),
                 nodes = subgraphMembers(id).toList,
-                classes = classAssignments.getOrElse(id, Nil),
+                classes = subgraphClasses(id),
                 direction = subgraphDirs.get(id)
               ),
             direction = direction,

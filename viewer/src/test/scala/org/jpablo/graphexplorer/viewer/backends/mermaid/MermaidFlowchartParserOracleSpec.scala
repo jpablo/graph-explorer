@@ -22,18 +22,19 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
 
   def checkPrefix = "MermaidFlowchartParserOracleSpec"
 
-  /** The nodes and the arrows of a graph, with all their attributes, its groups, and the group of each member, in one
-    * text. The nodes have the order of the graph. The text does not have:
+  /** The nodes and the arrows of a graph, with all their attributes, its groups with their classes, and the group of each
+    * member, in one text. The nodes have the order of the graph. The text does not have:
     *   - the DOM id of a node. Mermaid makes it for the drawing, and a file does not have it.
-    *   - the attributes of a group. For a subgraph with no title, the parser gives an empty label, and the canvas gives
-    *     the id as the label.
+    *   - the other attributes of a group. For a subgraph with no title, the parser gives an empty label, and the canvas
+    *     gives the id as the label.
     */
   private def facts(g: ViewerGraph): String =
     def attributes(as: Attributes): String =
       (as.values - MermaidAttrKeys.MermaidDomIdAttr).toVector.map((k, v) => s"${k.value}=$v").sorted.mkString(",")
     val nodes  = g.nodes.toVector.map((id, n) => s"${id.value} ${attributes(n.attributes)}")
     val arrows = g.arrows.values.toVector.map(a => s"${a.source.value}>${a.target.value} ${attributes(a.attributes)}")
-    val groups = g.groups.keys.toVector.map(id => s"subgraph ${id.value}")
+    val groups = g.groups.toVector.map: (id, group) =>
+      s"subgraph ${id.value}" + group.attributes.values.get(MermaidAttrKeys.MermaidClassAttr).fold("")(c => s" class=$c")
     val members = g.memberships.toVector.map:
       case (id: NodeId, group)  => s"node ${id.value} in ${group.value}"
       case (id: GroupId, group) => s"subgraph ${id.value} in ${group.value}"
@@ -169,6 +170,21 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
         )
       yield form
     checkLaws(statements, supported = true)
+
+  test("a `class` line before, in and after its node or its subgraph gives the classes of real Mermaid"):
+    val statements = Vector(
+      "A", "A --> B", "B --> S", "B --> A:::e", "S:::e", "class A c", "class S c", "class A,S d", "style A fill:#f00",
+      "style S fill:#f00", lines("subgraph S", "A", "end"), lines("subgraph S", "class A,S c", "A", "class A,S d", "end")
+    )
+    val texts =
+      for
+        first  <- statements
+        second <- statements
+        third  <- statements
+        // Two subgraphs with one id are an error for the parser.
+        if Vector(first, second, third).count(_.startsWith("subgraph S")) <= 1
+      yield lines(first, second, third)
+    checkLaws(texts, supported = true)
 
   // This test compares the two graphs. Thus it does not find an order that both graphs lose in the same way.
   // MermaidSourceOrderSpec compares the order with the text.
