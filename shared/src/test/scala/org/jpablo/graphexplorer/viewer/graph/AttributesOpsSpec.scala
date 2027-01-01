@@ -318,13 +318,13 @@ class AttributesOpsSpec extends FunSuite:
         |class A pink
         |""".stripMargin
 
-    val parserClassDefs = Map(
+    val parserClassDefs = VectorMap(
       "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
     )
     val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
 
     val mermaidGraph = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
         "B" -> MermaidVertex(id = "B", text = "Parser")
       ),

@@ -107,30 +107,26 @@ class MermaidBackendNormalizationSpec extends FunSuite:
     assertEquals(selected.get.getVertices()("A").text, "Parser")
   }
 
-  test("jsMapToDict should convert a JS Map to a plain Dictionary") {
+  test("entriesOf should give the entries of a JS Map in their order") {
     // Mermaid v11 returns Map objects from getVertices()/getClasses()
     val jsMap = js.Dynamic.newInstance(js.Dynamic.global.Map)()
-    jsMap.set("A", js.Dynamic.literal(id = "A", text = "CodeMirror"))
-    jsMap.set("B", js.Dynamic.literal(id = "B", text = "Parser"))
+    // A plain object puts the number keys first, and an immutable Map loses the order of more than four entries.
+    val ids = Vector("B", "2", "A", "1", "D", "C")
+    ids.foreach(id => jsMap.set(id, js.Dynamic.literal(id = id, text = s"text $id")))
 
     // Verify: Object.keys on a Map returns empty
     val objectKeys = js.Dynamic.global.Object.keys(jsMap).asInstanceOf[js.Array[String]]
     assertEquals(objectKeys.length, 0, "Object.keys on a Map should be empty (this is the bug)")
 
-    // jsMapToDict should convert it to a usable Dictionary
-    val dict = MermaidBackend.jsMapToDict(jsMap.asInstanceOf[js.Dictionary[js.Dynamic]])
-    val keys = js.Object.keys(dict.asInstanceOf[js.Object])
-    assertEquals(keys.length, 2, "Converted dictionary should have 2 entries")
-    assertEquals(dict("A").text.asInstanceOf[String], "CodeMirror")
-    assertEquals(dict("B").text.asInstanceOf[String], "Parser")
+    val entries = MermaidBackend.entriesOf(jsMap.asInstanceOf[js.Dictionary[js.Dynamic]])
+    assertEquals(entries.toVector.map((id, v) => id -> v.text.asInstanceOf[String]), ids.map(id => id -> s"text $id"))
   }
 
-  test("jsMapToDict should pass through a plain object unchanged") {
+  test("entriesOf should give the entries of a plain object") {
     val plainObj = js.Dictionary[js.Dynamic](
       "X" -> js.Dynamic.literal(id = "X", text = "Hello")
     )
 
-    val result = MermaidBackend.jsMapToDict(plainObj)
-    assertEquals(result("X").id.asInstanceOf[String], "X")
-    assertEquals(result("X").text.asInstanceOf[String], "Hello")
+    val entries = MermaidBackend.entriesOf(plainObj)
+    assertEquals(entries.toVector.map((id, v) => id -> v.text.asInstanceOf[String]), Vector("X" -> "Hello"))
   }
