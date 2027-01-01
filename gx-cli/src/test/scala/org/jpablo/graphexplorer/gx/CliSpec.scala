@@ -562,6 +562,27 @@ class CliSpec extends FunSuite:
     assertEquals(lines.filter(_.contains("-->")).sorted, Vector("A --> B", "A --> C", "C --> B"), text)
   }
 
+  tmp.test("set keeps each `style` line of a Mermaid node and of a subgraph") { dir =>
+    val source =
+      """flowchart LR
+        |  style A fill:#f00
+        |  style A stroke:#00f
+        |  subgraph g
+        |    A[x] --> C
+        |  end
+        |  style g fill:#eee
+        |  style g stroke:#333
+        |""".stripMargin
+    val f = write(dir, "flow.mmd", source)
+    val r = Run(dir)
+    assertEquals(r("set", "flow.mmd", "C", "color=blue"), ExitCode.Ok, r.stderr)
+    val text = Files.readString(f)
+    def styleOf(id: String) =
+      text.linesIterator.map(_.trim).filter(_.startsWith(s"style $id ")).flatMap(_.stripPrefix(s"style $id ").split(",")).toSet
+    assertEquals(styleOf("A"), Set("fill:#f00", "stroke:#00f"), text)
+    assertEquals(styleOf("g"), Set("fill:#eee", "stroke:#333"), text)
+  }
+
   tmp.test("set refuses a Mermaid label that Mermaid does not accept, and does not change the file") { dir =>
     val source = "flowchart LR\n  A[x(y)]\n  C --> D\n"
     val f      = write(dir, "flow.mmd", source)

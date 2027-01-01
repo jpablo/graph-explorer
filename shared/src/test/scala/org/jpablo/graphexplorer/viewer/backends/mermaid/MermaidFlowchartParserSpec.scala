@@ -310,7 +310,7 @@ class MermaidFlowchartParserSpec extends FunSuite:
   //
   // Real Mermaid makes one node from all its declarations (`FlowDB.addVertex`). Each expected value below is the result
   // of real Mermaid 11.12 for the same lines. The facts of a node are its label in brackets, its shape, its classes
-  // with `::`, and its image with its size.
+  // with `::`, its image with its size, and its styles in braces.
 
   private def nodesOf(lines: Seq[String]): Either[String, String] =
     MermaidFlowchartParser
@@ -321,7 +321,8 @@ class MermaidFlowchartParserSpec extends FunSuite:
           .map: v =>
             val size  = Vector(v.assetWidth, v.assetHeight).map(_.fold("?")(n => n.toInt.toString)).mkString("x")
             val image = v.img.fold("")(src => s" $src $size")
-            s"${v.id}[${v.text}]" + v.shape.fold("")(" " + _) + v.classes.map(" ::" + _).mkString + image
+            val style = if v.styles.isEmpty then "" else v.styles.mkString(" {", ",", "}")
+            s"${v.id}[${v.text}]" + v.shape.fold("")(" " + _) + v.classes.map(" ::" + _).mkString + image + style
           .mkString("; ")
 
   private def checkNodes(expected: (Seq[String], String)*)(using munit.Location): Unit =
@@ -402,3 +403,31 @@ class MermaidFlowchartParserSpec extends FunSuite:
       Seq("A@{ img: \"i.png\", label: \"y\" }", "A@{ img: \"j.png\" }")            -> "A[y] j.png ?x?",
       Seq("A@{ img: \"i.png\" }", "A@{ shape: rect }")                             -> "A[] rect i.png ?x?"
     )
+
+  test("the `style` lines of a node add up, in the order of the text"):
+    checkNodes(
+      Seq("style A fill:#f00", "style A stroke:#00f", "A[x]")        -> "A[x] square {fill:#f00,stroke:#00f}",
+      Seq("A[x]", "style A fill:#f00", "style A stroke:#00f;")       -> "A[x] square {fill:#f00,stroke:#00f}",
+      Seq("A", "style A fill:#f00,stroke:#333", "style A fill:#0f0") -> "A[A] {fill:#f00,stroke:#333,fill:#0f0}",
+      // The last value of a property has priority in the drawing. Thus Mermaid keeps a value that comes again.
+      Seq("A", "style A fill:#f00", "style A fill:#0f0", "style A fill:#f00") -> "A[A] {fill:#f00,fill:#0f0,fill:#f00}",
+      Seq("style A fill:#f00", "A(y):::c", "style A stroke:#00f")    -> "A[y] round ::c {fill:#f00,stroke:#00f}"
+    )
+
+  test("a `style` line makes a node, but it does not put the node in a subgraph"):
+    checkNodes(
+      Seq("style B fill:#f00", "style B stroke:#00f")  -> "B[B] {fill:#f00,stroke:#00f}",
+      // The node exists at the `class` line, thus the class `c` comes before the class `d`.
+      Seq("style A fill:#f00", "class A c", "A:::d")   -> "A[A] ::c ::d {fill:#f00}"
+    )
+    val graph = MermaidFlowchartParser.parse("flowchart LR\n  subgraph g\n    A\n    style B fill:#f00\n  end\n")
+    assertEquals(graph.map(_.subgraphs.map(g => g.id -> g.nodes)), Right(List("g" -> List("A"))))
+
+  test("the `style` lines of a subgraph add up too"):
+    def groupStyle(lines: String*) =
+      MermaidFlowchartParser
+        .parse(lines.map("  " + _).mkString("flowchart LR\n", "\n", "\n"))
+        .map(g => toViewerGraph(g).groups.get(GroupId("g")).flatMap(_.attributes.get(Style.attrId)).map(_.toString))
+    val expected = Right(Some("fill:#f00,stroke:#00f"))
+    assertEquals(groupStyle("subgraph g", "A", "end", "style g fill:#f00", "style g stroke:#00f"), expected)
+    assertEquals(groupStyle("style g fill:#f00", "subgraph g", "A", "end", "style g stroke:#00f"), expected)
