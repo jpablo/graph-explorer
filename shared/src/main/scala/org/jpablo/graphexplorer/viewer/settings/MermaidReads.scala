@@ -4,12 +4,15 @@ import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidBackground, Merm
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 
-/** The attributes that the Mermaid printer writes, and thus the attributes that Mermaid draws (ADR 0005).
+/** The attributes that the Mermaid printer writes and that Mermaid draws (ADR 0005).
   *
   * The lists follow `FromViewerGraph`: the shape table (`MermaidShapes`, with the round brackets of a rounded box), the
   * style line of a node (`nodeStyleDirectiveCss`), the `click` line of a URL and the direction of the flowchart. An
   * arrow has its label, the `linkStyle` line (`edgeStyleDirectiveCss`) and the link token (`MermaidLinks`). A group has
   * its title and the style line of the subgraph (`groupStyleDirectiveCss`).
+  *
+  * The printer also writes the `click` line for the URL of a group, but Mermaid draws no link on a subgraph. Thus
+  * [[group]] does not have `URL`.
   *
   * The shape palette reads `MermaidShapes` ([[rule]]): a Mermaid flowchart that Mermaid draws offers the Mermaid
   * figures, and the other pairs of a source language and a drawer offer the Graphviz shapes with an exact Mermaid

@@ -1,10 +1,11 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import com.raquo.airstream.ownership.ManualOwner
-import com.raquo.laminar.api.L.render
+import com.raquo.laminar.api.L.{render, HtmlElement}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.router.Router
+import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.components.{Commands, RouterCommands}
 import org.jpablo.graphexplorer.viewer.models.NodeId
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
@@ -43,21 +44,33 @@ trait CanvasFixture:
 
   /** Show `source` in a canvas in the document, and run `body` when `ready` is true. A source that a different
     * renderer draws (Mermaid) has no Graphviz node groups, so it needs a different test of the start.
+    *
+    * @param graphviz the Graphviz of the viewer. A test of a failed layout gives its own.
+    * @param drawn false when the canvas has no svg at the start, for example after a failed layout
+    * @param page what the document shows: the canvas alone, or the canvas with more of its page
     */
-  def withCanvasWhen(source: String, what: String)(ready: TestCanvas => Boolean)(body: TestCanvas => Future[Unit]): Future[Unit] =
+  def withCanvasWhen(
+      source:   String,
+      what:     String,
+      graphviz: Future[Graphviz] = TestHelpers.sharedGraphviz,
+      drawn:    Boolean = true,
+      page:     (ViewerState, Commands) => HtmlElement = CanvasContainer(_, _)
+  )(
+      ready: TestCanvas => Boolean
+  )(body: TestCanvas => Future[Unit]): Future[Unit] =
     val dot       = source
     val startHref = dom.window.location.href
     val owner     = ManualOwner()
-    withGraphvizAsync: graphviz =>
+    graphviz.flatMap: graphviz =>
       val state    = ViewerState(ViewTarget.diagram(canvasDiagramId), graphviz, initialSource = Some(dot))(using owner)
       val commands = Commands(state, RouterCommands(Router()))
       val box      = dom.document.createElement("div").asInstanceOf[dom.html.Element]
       box.style.width = "800px"
       box.style.height = "600px"
       dom.document.body.appendChild(box)
-      val root   = render(box, CanvasContainer(state, commands))
+      val root   = render(box, page(state, commands))
       val canvas = TestCanvas(state, box)
-      def isReady = canvas.box.querySelector("svg") != null && ready(canvas)
+      def isReady = (!drawn || canvas.box.querySelector("svg") != null) && ready(canvas)
       Waits
         .settle(isReady, timeoutMs = 10000)
         .flatMap: _ =>

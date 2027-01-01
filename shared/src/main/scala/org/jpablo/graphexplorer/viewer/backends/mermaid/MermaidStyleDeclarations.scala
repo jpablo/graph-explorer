@@ -4,6 +4,19 @@ import scala.collection.immutable.VectorMap
 
 object MermaidStyleDeclarations:
 
+  /** `style` with the escape `\,` in place of each comma. In a `classDef` line, each comma with no escape ends a style. */
+  def escapeCommas(style: String): String = style.replace(",", "\\,")
+
+  /** `style` with a comma in place of each escape `\,`. This is the inverse of [[escapeCommas]]. */
+  def unescapeCommas(style: String): String = style.replace("\\,", ",")
+
+  /** The styles of `styleText`. A comma ends a style only when no `\` is directly before it. Each style keeps its escapes. */
+  def split(styleText: String): Vector[String] =
+    val isEnd  = (i: Int) => styleText(i) == ',' && (i == 0 || styleText(i - 1) != '\\')
+    val ends   = styleText.indices.toVector.filter(isEnd) :+ styleText.length
+    val starts = 0 +: ends.map(_ + 1)
+    starts.zip(ends).map((start, end) => styleText.substring(start, end))
+
   /** Parses Mermaid CSS-like declarations into a normalized map.
     *
     * Input declarations use Mermaid's comma-separated `key:value` format.
@@ -12,12 +25,13 @@ object MermaidStyleDeclarations:
     *   - trim whitespace around key/value
     *   - lowercase keys
     *   - keep value casing
+    *   - keep the escape `\,` in a value, so that [[print]] gives the same text
     *   - split only on first `:`
     *   - ignore fragments without `:`
     *   - last key occurrence wins
     */
   def parse(styleText: String): VectorMap[String, String] =
-    parse(styleText.split(",").toIndexedSeq)
+    parse(split(styleText))
 
   /** Parses declarations when already split into Mermaid style fragments. */
   def parse(fragments: Seq[String]): VectorMap[String, String] =

@@ -154,6 +154,15 @@
     background-color: color-mix(in oklab, var(--gx-canvas-text) 7%, transparent);
   }
 
+  // The text can be the error of a renderer: a long text, or a text with no space. It stays in the canvas.
+  .gx-empty-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
   .gx-empty-step:is(:hover, :focus-visible) {
     background-color: color-mix(in oklab, var(--gx-canvas-text) 9%, transparent);
   }

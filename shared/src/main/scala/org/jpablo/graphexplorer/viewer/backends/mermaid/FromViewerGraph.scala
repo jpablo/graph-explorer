@@ -190,7 +190,7 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
       }
   }
   emitGroupClassLines(lines, sortedGroups, rootGroupId, ids)
-  emitLinkLines(lines, graph, ids)
+  emitLinkLines(lines, graph, sortedGroups, rootGroupId, ids)
 
   // The end of the text: the place of the comments with no statement after them.
   anchors += CommentAnchor(lines.length, None, "  ")
@@ -654,9 +654,23 @@ private[mermaid] def collectClassDefBodies(graphAttributes: Attributes): Vector[
 
   val allClassNames = (styleByClass.keySet ++ textByClass.keySet).toVector.sorted
   allClassNames.flatMap { className =>
-    val merged = mergeMermaidCssBodies(styleByClass.get(className), textByClass.get(className))
+    val merged = mergeMermaidCssBodies(styleByClass.get(className), textByClass.get(className).map(sourceTextStyles))
     merged.map(className -> _)
   }
+
+/** The text styles `body` of a class, as the source gives them.
+  *
+  * `FlowDB.addClass` copies each style with the word `color` to the text styles, and it replaces the first `fill` of the
+  * copy with `bgFill`. When this `fill` is in the property, the new property is not CSS and it changes no drawing. The
+  * normal styles have the source property, thus the copy goes away. When it is in the value, the value gets its `fill` back.
+  */
+private def sourceTextStyles(body: String): String =
+  MermaidStyleDeclarations.print(
+    MermaidStyleDeclarations
+      .parse(body)
+      .filterNot((property, _) => property.contains("bgfill"))
+      .map((property, value) => property -> value.replaceFirst("bgFill", "fill"))
+  )
 
 private def emitDefaultLinkStyleLine(lines: StringBuilder, graphAttributes: Attributes): Unit =
   val defaultStyleOpt = graphAttributes.values.get(MermaidDefaultLinkStyleAttr).map(_.toString).filter(_.nonEmpty)
@@ -687,19 +701,33 @@ private def emitNodeClassLines(lines: StringBuilder, graph: ViewerGraph, ids: Me
     if suffixClassOf(node).isEmpty then appendClassLines(lines, ids.node(nodeId), node.attributes)
   }
 
-/** The link of each node with a `URL`: `click id href "url" "tooltip" _target`.
+/** The link of each node with a `URL`, and then of each group with a `URL`.
+  *
+  * Mermaid draws no link on a subgraph, but the `click` line is text of the user. Thus the printer writes it back.
+  */
+private def emitLinkLines(
+    lines:        StringBuilder,
+    graph:        ViewerGraph,
+    sortedGroups: Vector[(GroupId, ViewerGroup)],
+    rootGroupId:  GroupId,
+    ids:          MermaidIds
+): Unit =
+  graph.nodes.foreach { case (nodeId, node) => appendLinkLine(lines, ids.node(nodeId), node.attributes) }
+  sortedGroups.foreach { case (groupId, group) =>
+    if groupId != rootGroupId then appendLinkLine(lines, ids.group(groupId), group.attributes)
+  }
+
+/** The link of the element `safeId`, if `attrs` has a `URL`: `click id href "url" "tooltip" _target`.
   *
   * Mermaid ends a string at the next quote, with no escape. Thus a quote in the link is the URL escape `%22`, and a
   * quote in the tooltip is an apostrophe. Mermaid reads only the four standard targets.
   */
-private def emitLinkLines(lines: StringBuilder, graph: ViewerGraph, ids: MermaidIds): Unit =
-  graph.nodes.foreach { case (nodeId, node) =>
-    def value(attr: AttributeId) = node.attributes.get(attr).map(_.toString.replace('\n', ' ').trim).filter(_.nonEmpty)
-    value(URL.attrId).foreach: url =>
-      val tooltip = value(Tooltip.attrId).map(t => s""" "${t.replace('"', '\'')}"""").getOrElse("")
-      val target  = value(Target.attrId).filter(LinkTargets.contains).map(t => s" $t").getOrElse("")
-      lines.append(s"""  click ${ids.node(nodeId)} href "${url.replace("\"", "%22")}"$tooltip$target\n""")
-  }
+private def appendLinkLine(lines: StringBuilder, safeId: String, attrs: Attributes): Unit =
+  def value(attr: AttributeId) = attrs.get(attr).map(_.toString.replace('\n', ' ').trim).filter(_.nonEmpty)
+  value(URL.attrId).foreach: url =>
+    val tooltip = value(Tooltip.attrId).map(t => s""" "${t.replace('"', '\'')}"""").getOrElse("")
+    val target  = value(Target.attrId).filter(LinkTargets.contains).map(t => s" $t").getOrElse("")
+    lines.append(s"""  click $safeId href "${url.replace("\"", "%22")}"$tooltip$target\n""")
 
 /** The targets of a link that Mermaid reads (`LINK_TARGET` of its lexer). */
 private val LinkTargets = Set("_self", "_blank", "_parent", "_top")
