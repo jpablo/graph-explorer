@@ -929,6 +929,14 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       icon = Some("bi-search")
     )
 
+    val nodeTable = Command(
+      "Table of nodes",
+      () => state.nodeTable.update(t => t.copy(isOpen = !t.isOpen)),
+      always,
+      description = Some("Show or hide the table of the nodes below the canvas"),
+      icon = Some("bi-table")
+    )
+
     /** The shortcut is a label here, as in `pasteDiagram`. The key works on the whole page and not only on the canvas,
       * so the title bar listens for it ([[PreferencesEntry.onKey]]).
       */
@@ -1270,6 +1278,7 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
     ),
     view -> List(
       all.findElements,
+      all.nodeTable,
       all.rootsOnly,
       all.showAll,
       all.hideAllNodes,

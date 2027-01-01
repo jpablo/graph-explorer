@@ -220,6 +220,16 @@ class EditLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
           check(d.label(NodeId("A")).contains(""), s"the label is ${d.label(NodeId("A"))}")
           check(d.state.sourceText.now().contains("label=\"\""), s"the source has no empty label:\n${d.state.sourceText.now()}")
 
+  test("an empty text writes an empty label for a Mermaid node, and the canvas shows no text"):
+    withDialog("flowchart TD\n  A --> B[text]\n", DiagramFormat.Mermaid)(node("B")): d =>
+      d.replace("")
+      d.ok()
+      Waits
+        .settle(d.label(NodeId("B")).contains(""))
+        .map: _ =>
+          check(d.label(NodeId("B")).contains(""), s"the label is ${d.label(NodeId("B"))}")
+          check(d.state.sourceText.now().contains("B[\" \"]"), s"the source has no empty label:\n${d.state.sourceText.now()}")
+
   // ---- Mermaid: the canvas shows the id of a node with no text, and no text on a start state ----
 
   test("a Mermaid node with no text shows its id"):

@@ -36,11 +36,7 @@ class MermaidNodeLabelSpec extends FunSuite with LoggedChecks:
   private def appLabels(graph: ViewerGraph): Map[String, String] =
     graph.nodes.toVector.map((id, node) => id.value -> node.attributes.values.get(Label.attrId).fold(id.value)(_.toString)).toMap
 
-  /** `A` has the label `label` in real Mermaid, in the graph of the app, and in the text that a canvas edit prints.
-    *
-    * The printer writes the id in place of an empty label (`A[" "]` becomes `A[A]`). That is a different fault, thus this
-    * test does not read the printed text when the label is empty.
-    */
+  /** `A` has the label `label` in real Mermaid, in the graph of the app, and in the text that a canvas edit prints. */
   private def labelOfA(declarations: String*)(label: String)(using munit.Location): Unit =
     test(s"${declarations.mkString(", then ")} gives the label \"$label\""):
       val text = source(declarations)
@@ -52,7 +48,7 @@ class MermaidNodeLabelSpec extends FunSuite with LoggedChecks:
       yield
         check(mermaid("A") == label, s"setup: real Mermaid gives the label ${literal(mermaid("A"))}")
         check(appLabels(graph) == mermaid, s"the app gives ${appLabels(graph)}, and real Mermaid gives $mermaid")
-        check(label.isEmpty || after == mermaid, s"after an edit, real Mermaid gives $after, and not $mermaid. The text:\n$printed")
+        check(after == mermaid, s"after an edit, real Mermaid gives $after, and not $mermaid. The text:\n$printed")
 
   // A later label that is empty.
   labelOfA("A[x]", "A[\" \"]")("")

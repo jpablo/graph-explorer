@@ -25,7 +25,7 @@ class FocusPathSpec extends FunSuite:
     val arrows = Seq(Arrow(web, api), Arrow(api, db))
     ViewerGraph(
       ViewerGraphElements(
-        nodes = VectorMap.from(nodes.map((id, l) => id -> ViewerNode.nodeWithDefaults(id, Attributes.of(Label -> l)))),
+        nodes = VectorMap.from(nodes.map((id, l) => id -> ViewerNode.nodeNoDefaults(id, Attributes.of(Label -> l)))),
         arrows = arrows.map(a => a.id -> a).toMap,
         memberships = memberships.toMap,
         groups = Map(

@@ -42,8 +42,9 @@ case class ViewerNode private (
 
   /** The label that the node shows: its own label, else the default label of the graph (`node [label=...]`).
     *
-    * `defaults` are the `node [...]` attributes of the graph. An empty label counts as no label, because a node that
-    * the app makes gets an empty label. The result is empty when neither has a label: then the node shows `\N`.
+    * `defaults` are the `node [...]` attributes of the graph. An empty label counts as no label, because an earlier
+    * version of the app gave an empty label to a new node with no text. Files with such nodes still exist. The result is
+    * empty when neither has a label: then the node shows `\N`.
     */
   def shownLabel(defaults: Attributes): AttrValue =
     Some(label).filter(_.toString.nonEmpty)
@@ -73,7 +74,8 @@ case class ViewerNode private (
     * escapes of the name. A record gets the name with the escapes of the record syntax.
     *
     * [[shownLabel]] and [[shownText]] are the rule of Combine, and they differ from this one:
-    *   - Here, an empty label is a label: the canvas draws no text for it. For Combine, it counts as no label.
+    *   - Here, an empty label is a label: the canvas draws no text for it. For Combine, it counts as no label, because
+    *     an earlier version of the app gave an empty label to a new node with no text.
     *   - Here, `\N` stays. For Combine, it becomes the name.
     *
     * A Mermaid state with a kind (start, end, fork, join, choice) shows no name. With no own label, its label is empty.
@@ -100,20 +102,19 @@ case class ViewerNode private (
 
 object ViewerNode:
 
-  val defaultNodeAttributes = Attributes.of(Label -> "")
-
+  /** A node with only the given attributes. With no `label` in them, the node has no label, and the canvas shows the
+    * default label or the id (see [[ViewerNode.drawnLabel]]). An empty label is a different value: the canvas then shows
+    * no text.
+    */
   def nodeNoDefaults(nodeId: NodeId, attributes: Attributes = Attributes.empty) =
     ViewerNode(nodeId, attributes)
-
-  def nodeWithDefaults(nodeId: NodeId, attributes: Attributes = Attributes.empty) =
-    ViewerNode(nodeId, defaultNodeAttributes ++ attributes)
 
   def nodeWithId(nodeIdOrString: NodeId | String, attrs: (String, String)*) =
     val nodeId =
       nodeIdOrString match
         case id: NodeId  => id
         case str: String => NodeId(str)
-    nodeId -> nodeWithDefaults(nodeId, Attributes.of(attrs*))
+    nodeId -> nodeNoDefaults(nodeId, Attributes.of(attrs*))
 
 // ------------------
 //      Arrows

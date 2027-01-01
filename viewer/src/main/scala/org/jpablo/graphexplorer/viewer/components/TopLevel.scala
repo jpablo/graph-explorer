@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.components
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.components.leftPanel.{ElementsList, LeftPanel}
+import org.jpablo.graphexplorer.viewer.components.nodeTable.NodeTablePane
 import org.jpablo.graphexplorer.viewer.components.rightPanel.RightPanel
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.CanvasContainer
 import org.jpablo.graphexplorer.viewer.state.ViewerState
@@ -29,11 +30,13 @@ def TopLevel(
       parts.canvas,
       CanvasBars(Val(DiagramView(state, commands)), state.settings3D, state.rendererOption.available)
     ),
+    below = parts.nodeTable,
     rest = parts.rest
   )
 
 /** The layout of the diagram page. The header is above. Under it, the left
-  * panel, the canvas with its bars, and the right panel are in one row.
+  * panel, the canvas with its bars, and the right panel are in one row. The
+  * part `below` is under the canvas, between the two side panels.
   *
   * The parts are modifiers, so the workspace can give `children <-- ...` for
   * the parts that change with the diagram.
@@ -42,6 +45,7 @@ def TopLevelFrame(
     header:    Modifier[HtmlElement],
     leftPanel: HtmlElement,
     canvas:    Modifier[HtmlElement],
+    below:     Modifier[HtmlElement],
     rest:      Modifier[HtmlElement]
 ): Div =
   div(
@@ -53,7 +57,11 @@ def TopLevelFrame(
       leftPanel,
       // The bars are over the canvas. They are in this box and not in the
       // canvas area, because the canvas area belongs to one diagram.
-      div(cls := s"${CanvasBarsPlacement.stageClass} relative flex flex-1 min-w-0", canvas),
+      div(
+        cls := "gx-center flex flex-col flex-1 min-w-0",
+        div(cls := s"${CanvasBarsPlacement.stageClass} relative flex flex-1 min-w-0 min-h-0", canvas),
+        below
+      ),
       rest
     )
   )
@@ -87,9 +95,10 @@ def DiagramBanners(state: ViewerState, banner: Option[Div]): Seq[HtmlElement] =
   *
   * @param canvas   the canvas area.
   * @param elements the Elements list. It is a section of the left panel.
+  * @param nodeTable the table of the nodes, below the canvas.
   * @param rest     the right panel and the dialogs.
   */
-final case class DiagramParts(canvas: HtmlElement, elements: HtmlElement, rest: Seq[HtmlElement])
+final case class DiagramParts(canvas: HtmlElement, elements: HtmlElement, nodeTable: HtmlElement, rest: Seq[HtmlElement])
 
 object DiagramParts:
   /** `canvasArea` goes on the canvas area. The workspace puts the unmount
@@ -114,6 +123,7 @@ object DiagramParts:
         NotationLegend(state.legend, state.legendOpen, state.diagramDarkColors.signal, () => state.fitSpaceChanged())
       ),
       elements = ElementsList(state),
+      nodeTable = NodeTablePane(state),
       rest = Seq(
         RightPanel(state),
         HelpDialog(state.helpDialogOpen, commands),

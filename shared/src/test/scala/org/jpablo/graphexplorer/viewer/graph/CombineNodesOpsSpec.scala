@@ -50,9 +50,9 @@ class CombineNodesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> ViewerNode.nodeWithDefaults(a, Attributes.of(Label -> "Node A")),
-          b -> ViewerNode.nodeWithDefaults(b, Attributes.of(Label -> "Node B")),
-          c -> ViewerNode.nodeWithDefaults(c, Attributes.of(Label -> "Node C"))
+          a -> ViewerNode.nodeNoDefaults(a, Attributes.of(Label -> "Node A")),
+          b -> ViewerNode.nodeNoDefaults(b, Attributes.of(Label -> "Node B")),
+          c -> ViewerNode.nodeNoDefaults(c, Attributes.of(Label -> "Node C"))
         )
       ),
       nodeCounter = 3
@@ -82,7 +82,7 @@ class CombineNodesOpsSpec extends FunSuite:
     val markup = Attributes(Map(Label.attrId -> AttrValue(AttrEq("<b>x</b>", html = true))))
     val graph = ViewerGraph(
       ViewerGraphElements(
-        nodes = VectorMap(a -> ViewerNode.nodeWithDefaults(a, markup), b -> ViewerNode.nodeWithDefaults(b, Attributes.of(Label -> "y")))
+        nodes = VectorMap(a -> ViewerNode.nodeNoDefaults(a, markup), b -> ViewerNode.nodeNoDefaults(b, Attributes.of(Label -> "y")))
       ),
       nodeCounter = 2
     )
@@ -96,10 +96,10 @@ class CombineNodesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> ViewerNode.nodeWithDefaults(a, Attributes.of(Label -> "A")),
-          b -> ViewerNode.nodeWithDefaults(b, Attributes.of(Label -> "B")),
-          x -> ViewerNode.nodeWithDefaults(x),
-          y -> ViewerNode.nodeWithDefaults(y)
+          a -> ViewerNode.nodeNoDefaults(a, Attributes.of(Label -> "A")),
+          b -> ViewerNode.nodeNoDefaults(b, Attributes.of(Label -> "B")),
+          x -> ViewerNode.nodeNoDefaults(x),
+          y -> ViewerNode.nodeNoDefaults(y)
         ),
         arrows = VectorMap(
           Arrow.arrow(x, a),
@@ -145,8 +145,8 @@ class CombineNodesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> ViewerNode.nodeWithDefaults(a, Attributes.of(Shape -> Shape.record, Label -> "<f0> Test")),
-          b -> ViewerNode.nodeWithDefaults(b, Attributes.of(Label -> "Normal node"))
+          a -> ViewerNode.nodeNoDefaults(a, Attributes.of(Shape -> Shape.record, Label -> "<f0> Test")),
+          b -> ViewerNode.nodeNoDefaults(b, Attributes.of(Label -> "Normal node"))
         )
       )
     )
@@ -159,9 +159,9 @@ class CombineNodesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> ViewerNode.nodeWithDefaults(a, Attributes.of(Label -> "Node A")),
-          b -> ViewerNode.nodeWithDefaults(b, Attributes.of(Label -> "Node B")),
-          c -> ViewerNode.nodeWithDefaults(c, Attributes.of(Label -> "Node C"))
+          a -> ViewerNode.nodeNoDefaults(a, Attributes.of(Label -> "Node A")),
+          b -> ViewerNode.nodeNoDefaults(b, Attributes.of(Label -> "Node B")),
+          c -> ViewerNode.nodeNoDefaults(c, Attributes.of(Label -> "Node C"))
         )
       ),
       nodeCounter = 3
@@ -188,10 +188,10 @@ class CombineNodesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> ViewerNode.nodeWithDefaults(a, Attributes.of(Label -> "A")),
-          b -> ViewerNode.nodeWithDefaults(b, Attributes.of(Label -> "B")),
-          x -> ViewerNode.nodeWithDefaults(x),
-          y -> ViewerNode.nodeWithDefaults(y)
+          a -> ViewerNode.nodeNoDefaults(a, Attributes.of(Label -> "A")),
+          b -> ViewerNode.nodeNoDefaults(b, Attributes.of(Label -> "B")),
+          x -> ViewerNode.nodeNoDefaults(x),
+          y -> ViewerNode.nodeNoDefaults(y)
         ),
         arrows = VectorMap(
           Arrow.arrow(x, a),
@@ -238,8 +238,8 @@ class CombineNodesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> ViewerNode.nodeWithDefaults(a),
-          b -> ViewerNode.nodeWithDefaults(b)
+          a -> ViewerNode.nodeNoDefaults(a),
+          b -> ViewerNode.nodeNoDefaults(b)
         ),
         memberships = VectorMap(a -> groupId, b -> groupId)
       ),
@@ -258,7 +258,7 @@ class CombineNodesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> ViewerNode.nodeWithDefaults(a, Attributes.of(
+          a -> ViewerNode.nodeNoDefaults(a, Attributes.of(
             Shape -> Shape.record,
             Label -> horizontalLabel
           ))
@@ -280,8 +280,8 @@ class CombineNodesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> ViewerNode.nodeWithDefaults(a, Attributes.of(Shape -> Shape.record, Label -> "<f0> A | <f1> B")),
-          x -> ViewerNode.nodeWithDefaults(x)
+          a -> ViewerNode.nodeNoDefaults(a, Attributes.of(Shape -> Shape.record, Label -> "<f0> A | <f1> B")),
+          x -> ViewerNode.nodeNoDefaults(x)
         ),
         arrows = VectorMap(
           ArrowId("x->a:f0") -> Arrow(x, a, targetPort = Some("f0")),
@@ -302,7 +302,7 @@ class CombineNodesOpsSpec extends FunSuite:
   test("renamePort with None drops the port (edge attaches to the whole node)"):
     val graph = ViewerGraph(
       ViewerGraphElements(
-        nodes = VectorMap(a -> ViewerNode.nodeWithDefaults(a), x -> ViewerNode.nodeWithDefaults(x)),
+        nodes = VectorMap(a -> ViewerNode.nodeNoDefaults(a), x -> ViewerNode.nodeNoDefaults(x)),
         arrows = VectorMap(ArrowId("x->a:f0") -> Arrow(x, a, targetPort = Some("f0")))
       )
     )
@@ -311,7 +311,7 @@ class CombineNodesOpsSpec extends FunSuite:
   test("renamePort ignores a port belonging to a different node"):
     val graph = ViewerGraph(
       ViewerGraphElements(
-        nodes = VectorMap(a -> ViewerNode.nodeWithDefaults(a), b -> ViewerNode.nodeWithDefaults(b)),
+        nodes = VectorMap(a -> ViewerNode.nodeNoDefaults(a), b -> ViewerNode.nodeNoDefaults(b)),
         arrows = VectorMap(ArrowId("a:f0->b") -> Arrow(a, b, sourcePort = Some("f0")))
       )
     )
@@ -327,7 +327,7 @@ class CombineNodesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> ViewerNode.nodeWithDefaults(a, Attributes.of(Label -> "Regular Node"))
+          a -> ViewerNode.nodeNoDefaults(a, Attributes.of(Label -> "Regular Node"))
         )
       )
     )
@@ -339,12 +339,12 @@ class CombineNodesOpsSpec extends FunSuite:
     val graph = ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap(
-          a -> ViewerNode.nodeWithDefaults(a, Attributes.of(
+          a -> ViewerNode.nodeNoDefaults(a, Attributes.of(
             Shape -> Shape.record,
             Label -> "<f0> A | <f1> B"
           ) ++ Attributes.of("color" -> "blue")),
-          x -> ViewerNode.nodeWithDefaults(x),
-          y -> ViewerNode.nodeWithDefaults(y)
+          x -> ViewerNode.nodeNoDefaults(x),
+          y -> ViewerNode.nodeNoDefaults(y)
         ),
         arrows = VectorMap(
           ArrowId("x->a") -> Arrow(NodeId("x"), NodeId("a"), targetPort = Some("f0")),
@@ -388,7 +388,10 @@ class CombineNodesOpsSpec extends FunSuite:
     assertEquals(fieldTexts(graph.combineIntoRecord(Set(a, b))).sorted, Vector("a", "b"))
 
   test("a node with an empty label gives its id to its field, as in Combine into Table"):
-    val graph = ViewerGraph(ViewerGraphElements(nodes = VectorMap(nodeWithId(a), nodeWithId(b))), nodeCounter = 2)
+    val graph = ViewerGraph(
+      ViewerGraphElements(nodes = VectorMap(nodeWithId(a, "label" -> ""), nodeWithId(b, "label" -> ""))),
+      nodeCounter = 2
+    )
     assertEquals(fieldTexts(graph.combineIntoRecord(Set(a, b))).sorted, Vector("a", "b"))
 
   test("\\N in a label is the id of the node, not of the record"):
