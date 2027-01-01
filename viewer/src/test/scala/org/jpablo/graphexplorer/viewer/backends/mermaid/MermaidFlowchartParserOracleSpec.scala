@@ -4,7 +4,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.backends.mermaid.RealMermaid.*
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.Attributes
+import org.jpablo.graphexplorer.viewer.models.{Attributes, GroupId, NodeId}
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.util.{Failure, Success}
@@ -22,15 +22,22 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
 
   def checkPrefix = "MermaidFlowchartParserOracleSpec"
 
-  /** The nodes and the arrows of a graph, with all their attributes, in one text. Only the DOM id of a node is not in
-    * the text: Mermaid makes it for the drawing, and a file does not have it.
+  /** The nodes and the arrows of a graph, with all their attributes, its groups, and the group of each member, in one
+    * text. The text does not have:
+    *   - the DOM id of a node. Mermaid makes it for the drawing, and a file does not have it.
+    *   - the attributes of a group. For a subgraph with no title, the parser gives an empty label, and the canvas gives
+    *     the id as the label.
     */
   private def facts(g: ViewerGraph): String =
     def attributes(as: Attributes): String =
       (as.values - MermaidAttrKeys.MermaidDomIdAttr).toVector.map((k, v) => s"${k.value}=$v").sorted.mkString(",")
     val nodes  = g.nodes.toVector.map((id, n) => s"${id.value} ${attributes(n.attributes)}")
     val arrows = g.arrows.values.toVector.map(a => s"${a.source.value}>${a.target.value} ${attributes(a.attributes)}")
-    (nodes.sorted ++ arrows.sorted).mkString(" ; ")
+    val groups = g.groups.keys.toVector.map(id => s"subgraph ${id.value}")
+    val members = g.memberships.toVector.map:
+      case (id: NodeId, group)  => s"node ${id.value} in ${group.value}"
+      case (id: GroupId, group) => s"subgraph ${id.value} in ${group.value}"
+    (nodes.sorted ++ arrows.sorted ++ groups.sorted ++ members.sorted).mkString(" ; ")
 
   private def source(statement: String): String = s"flowchart LR\n  $statement\n"
 
@@ -126,6 +133,43 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
         first  <- Vector("A", "A[x]", "A:::c", "A(y):::c", "A --> B", "B --> A:::c")
         second <- Vector("A", "A{z}", "A:::e", "A[w]:::e", "B --> A:::e", "A@{ shape: circle }")
       yield lines(first, "class A d", second)
+    checkLaws(statements, supported = true)
+
+  // Real Mermaid keeps an id in the subgraph that closes first. Each test below has each combination of the bodies, so
+  // that each subgraph can name a node, or a subgraph that is before it, around it, in it or after it.
+  private val SubgraphBodies = Vector("", "A", "A --> B", "B --> A", "g", "h --> A", "i")
+
+  private def subgraphForms(layout: (String, String, String) => String): Vector[String] =
+    for first <- SubgraphBodies; second <- SubgraphBodies; third <- SubgraphBodies yield layout(first, second, third)
+
+  test("three subgraphs that name the same ids give the memberships of real Mermaid"):
+    checkLaws(
+      subgraphForms((a, b, c) => lines("subgraph g", a, "end", "subgraph h", b, "end", "subgraph i", c, "end")),
+      supported = true
+    )
+
+  test("nested subgraphs that name the same ids give the memberships of real Mermaid"):
+    val inOneSubgraph = subgraphForms: (a, b, c) =>
+      lines("subgraph g", a, "subgraph h", b, "end", "subgraph i", c, "end", "end")
+    val afterTheNested = subgraphForms: (a, b, c) =>
+      lines("subgraph g", "subgraph h", a, "end", b, "end", "subgraph i", c, "end")
+    val threeLevels = subgraphForms: (a, b, c) =>
+      lines("subgraph g", a, "subgraph h", "subgraph i", b, "end", c, "end", "end")
+    checkLaws(inOneSubgraph ++ afterTheNested ++ threeLevels, supported = true)
+
+  test("a `style` line or a `class` line in a subgraph gives the memberships of real Mermaid"):
+    // Each text has one such line only. For two `style` lines of a node, the parser keeps the last one and Mermaid keeps
+    // both.
+    val statements =
+      for
+        line  <- Vector("style A fill:#f00", "class A c", "style g fill:#f00", "class g c")
+        other <- Vector("", "A", "A --> B", "g")
+        form <- Vector(
+          lines("subgraph g", "A", "end", "subgraph h", line, other, "end"),
+          lines("A", "subgraph g", line, "end", "subgraph h", other, "end"),
+          lines("A", "subgraph h", "subgraph g", "end", line, "end", other)
+        )
+      yield form
     checkLaws(statements, supported = true)
 
   test("a statement that the parser does not support is an error, and not a wrong graph"):

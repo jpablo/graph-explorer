@@ -38,6 +38,7 @@ object MermaidFlowchartParser:
     val subgraphsInOrder = mutable.ListBuffer[String]()
     val subgraphTitles   = mutable.Map[String, Option[String]]()
     val subgraphMembers  = mutable.Map[String, mutable.LinkedHashSet[String]]()
+    val closedMembers    = mutable.Set[String]()
     val subgraphDirs     = mutable.Map[String, String]()
     val stack            = mutable.Stack[String]()
     val nodeStyles       = mutable.Map[String, List[String]]()
@@ -88,7 +89,12 @@ object MermaidFlowchartParser:
           case DirectionLine(dir) => stack.headOption.foreach(id => subgraphDirs(id) = dir)
           case AccDescrBlock(rest) => inAccDescrBlock = !rest.contains("}")
           case "end" | "end;" =>
-            if stack.nonEmpty then stack.pop()
+            if stack.nonEmpty then
+              // As `FlowDB.addSubGraph`, an id stays in the subgraph that closes first, and `closedMembers` has the ids
+              // of all closed subgraphs. Thus, after the parse, an id is a member of one subgraph at most.
+              val members = subgraphMembers(stack.pop())
+              members --= closedMembers
+              closedMembers ++= members
             else failure = Some(s"could not parse the Mermaid flowchart: unmatched 'end' at line $lineNumber")
           case SubgraphLine(id, rawTitle) =>
             Option(rawTitle).fold(Some(""))(MermaidFlowStatement.subgraphTitle) match
