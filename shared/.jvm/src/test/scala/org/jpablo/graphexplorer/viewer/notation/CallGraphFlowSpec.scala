@@ -286,7 +286,7 @@ class CallGraphFlowSpec extends ScalaCheckSuite:
         calls.distinct.map((a, b) => Arrow(NodeId(s"m$a"), NodeId(s"m$b"), Attributes.of("kind" -> "call"), seq = 2))
       ViewerGraph().modifyElements.using(
         _.copy(
-          nodes = VectorMap.from(nodes.map((id, a) => id -> ViewerNode.nodeWithDefaults(id, a))),
+          nodes = VectorMap.from(nodes.map((id, a) => id -> ViewerNode.nodeNoDefaults(id, a))),
           arrows = arrows.map(a => a.id -> a).toMap,
           graphAttributes = Attributes.of("notation" -> "call-graph")
         )

@@ -207,6 +207,28 @@ class ViewerGraphSpec extends ScalaCheckSuite:
     assert(!resultGraph.nodes(newNodeId).attributes.contains(AttributeId("_gvid")))
   }
 
+  // An absent label shows the id of the node, and an empty label shows no text. Thus an edit must not change one into the
+  // other.
+  test("a new node has only the label that the caller gives") {
+    def labelOf(attributes: Attributes) =
+      val (graph, id) = ViewerGraph.minimal.addNode(attributes = attributes)
+      graph.nodes(id).attributes.get(AttributeId("label")).map(_.toString)
+    assertEquals(labelOf(Attributes.empty), None)
+    assertEquals(labelOf(Attributes.of("shape" -> "box")), None)
+    assertEquals(labelOf(Attributes.of("label" -> "")), Some(""))
+    assertEquals(labelOf(Attributes.of("label" -> "x")), Some("x"))
+  }
+
+  test("duplicateSelection gives the copy no label when the node has no label, and an empty label for an empty label") {
+    def labelOfCopy(attributes: Attributes) =
+      val a          = NodeId("a")
+      val graph      = ViewerGraph(ViewerGraphElements(nodes = VectorMap(a -> ViewerNode.nodeNoDefaults(a, attributes))))
+      val (copy, id) = graph.duplicateSelection(IdsByKind(nodes = Set(a)))
+      id.collectFirst { case n: NodeId => copy.nodes(n).attributes.get(AttributeId("label")).map(_.toString) }
+    assertEquals(labelOfCopy(Attributes.empty), Some(None))
+    assertEquals(labelOfCopy(Attributes.of("label" -> "")), Some(Some("")))
+  }
+
   test("duplicateSelection should duplicate a node within a group and keep it in the same group") {
     // Initial graph:
     // digraph "G" {

@@ -45,7 +45,7 @@ class PersistenceSpec extends FunSuite with TestHelpers:
 
         assertEquals(
           storedDiagramStr,
-          s"""{"projectName":"$diagramName","source":"digraph \\"G\\" {\\n  \\"a\\" [label=\\"\\"];\\n}","format":"DOT","autoDetectFormat":true}"""
+          s"""{"projectName":"$diagramName","source":"digraph \\"G\\" {\\n  \\"a\\";\\n}","format":"DOT","autoDetectFormat":true}"""
         )
 
         // ---- verify ---

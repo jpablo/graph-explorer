@@ -19,7 +19,7 @@ class MermaidDrawnIdsSpec extends FunSuite:
   private def graphOf(nodes: Seq[String], arrows: Seq[Arrow], groups: Map[String, Seq[String]] = Map.empty): ViewerGraph =
     ViewerGraph(
       elements = ViewerGraphElements(
-        nodes = VectorMap.from(nodes.map(n => NodeId(n) -> ViewerNode.nodeWithDefaults(NodeId(n)))),
+        nodes = VectorMap.from(nodes.map(n => NodeId(n) -> ViewerNode.nodeNoDefaults(NodeId(n)))),
         arrows = arrows.map(a => a.id -> a).toMap,
         groups = groups.keys.map(g => GroupId(g) -> ViewerGroup.group(GroupId(g), Attributes.empty)).toMap,
         memberships = groups.flatMap((g, members) => members.map(m => (NodeId(m): GroupMemberId) -> GroupId(g)))
