@@ -339,7 +339,7 @@ class NewNodePlacementSpec extends FunSuite with TestHelpers with LoggedChecks w
       pointerOut(canvas)
       // The drawing is at the center of the canvas, and a node there touches a node of the drawing. Then the paste
       // moves it to the nearest free place (ADR 0004). A pan moves the drawing away from the center.
-      canvas.state.panByClient(300, 0, canvas.svg.viewBox.baseVal)
+      canvas.state.panByClient(300, 0, CanvasRoot.mainGroup(canvas.svg))
       Waits.after(300).flatMap: _ =>
         val center   = visibleCenter(canvas)
         val expected = layoutPointAt(canvas, a, center)

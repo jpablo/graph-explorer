@@ -1906,19 +1906,15 @@ button.gx-crumb {
           @apply whitespace-nowrap;
         }
 
-        // A row with no picture (an arrow): its name starts below the title of the section, after the place of the
-        // chevron and the gap.
-        &.el-text-row > .el-label {
-          margin-left: calc(12px + 0.375rem);
-        }
-
         .el-id {
           @apply font-mono opacity-50 whitespace-nowrap;
           font-size: 10px;
         }
 
+        // The sign of a cell, or the direction of an arrow.
         .el-kind {
-          @apply opacity-50 shrink-0;
+          @apply opacity-50 shrink-0 flex justify-center;
+          width: 12px;
           font-size: 11px;
         }
 
@@ -1934,7 +1930,11 @@ button.gx-crumb {
       }
 
       // The row of the keys. The ring shows only while the focus comes from the keyboard.
-      .el-rows:focus-visible .el-cursor {
+      // It is above the end of the row, which has a background of its own.
+      .el-rows:focus-visible .el-cursor::after {
+        content: "";
+        @apply absolute inset-0 pointer-events-none;
+        border-radius: inherit;
         box-shadow: inset 0 0 0 1.5px var(--gx-select);
       }
 
@@ -1976,6 +1976,12 @@ button.gx-crumb {
         }
       }
 
+      // The place of the chevron in the row of a node with no arrow.
+      .el-no-chevron {
+        @apply shrink-0;
+        width: 12px;
+      }
+
       // The picture of a node or a group. All the marks have one width, so the names are in one column.
       .el-mark {
         @apply shrink-0 flex items-center justify-center;
@@ -2002,7 +2008,9 @@ button.gx-crumb {
         // This box goes to the edge of the row and has the space of the row in it. Thus the space stays also when the
         // list scrolls to the side.
         margin-right: calc(-1 * var(--el-inset));
-        padding: 0 var(--el-inset) 0 6px;
+        padding: 0 var(--el-inset) 0 14px;
+        // A name that goes under this box fades out.
+        mask-image: linear-gradient(to right, transparent, black 12px);
         border-top-right-radius: inherit;
         border-bottom-right-radius: inherit;
       }
@@ -2017,8 +2025,8 @@ button.gx-crumb {
       }
 
       // A control shows on the row under the pointer, on a selected row, and while it says something: a hidden element
-      // and a folded group. On the row under the pointer, it takes the place of the count.
-      .el-eye, .el-collapse {
+      // and a folded group. On the row under the pointer, it takes the place of the count. A selected row has both.
+      .el-eye, .el-collapse, .el-go {
         @apply hidden opacity-60;
 
         &:hover {
@@ -2026,12 +2034,12 @@ button.gx-crumb {
         }
       }
       .el-row:hover, .el-row.el-selected {
-        .el-eye, .el-collapse {
+        .el-eye, .el-collapse, .el-go {
           @apply block;
         }
-        .el-eye ~ .el-count, .el-end:has(.el-eye) .el-count {
-          @apply hidden;
-        }
+      }
+      .el-row:hover:not(.el-selected) .el-end:has(.el-eye) .el-count {
+        @apply hidden;
       }
       .el-row.el-hidden .el-eye {
         @apply block;
@@ -2040,15 +2048,8 @@ button.gx-crumb {
         @apply block opacity-100 text-primary;
       }
 
-      .el-section {
-        @apply font-semibold sticky top-0 z-10;
-      }
-      .el-row:not(.el-section) + .el-section {
-        margin-top: 6px;
-      }
-
       .el-footer {
-        @apply pt-1.5 mt-1 border-t border-base-300 text-xs;
+        @apply pt-1.5 px-1.5 mt-1 border-t border-base-300 text-xs;
 
         .el-select-shown {
           @apply cursor-pointer font-semibold text-primary;

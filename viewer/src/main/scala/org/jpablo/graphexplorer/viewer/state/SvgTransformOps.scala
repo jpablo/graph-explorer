@@ -195,9 +195,7 @@ trait SvgTransformOps:
     * `dx` on screen moves back left by the same amount. `scaleX`/`scaleY` are
     * client px per user unit — getScreenCTM().a/.d of an element whose parent
     * chain ends at the transformed main group (a node's `<g>`), so they
-    * already include both the viewBox mapping and the zoom. Contrast
-    * [[panByClient]], whose window-based scale is a wheel-feel approximation,
-    * not an exact compensation.
+    * already include both the viewBox mapping and the zoom.
     *
     * Snaps, and drops the input of a pan in flight that is not drawn yet:
     * the caller measured this delta from what is ON SCREEN right now, so the
@@ -242,17 +240,15 @@ trait SvgTransformOps:
         )
 
   /** Pan the canvas by a CLIENT-space delta (px), with wheel semantics: a
-    * positive `dx` scrolls the view right (content moves left). Same
-    * client→user-space conversion as [[handleWheel]]'s pan branch.
+    * positive `dx` scrolls the view right (content moves left). The content
+    * moves by exactly this number of pixels: the CTM of the drawing group has
+    * the mapping of the viewBox to the canvas and the zoom.
     */
-  def panByClient(dx: Double, dy: Double, viewBox: dom.SVGRect): Unit =
-    val clientHeight = dom.window.innerHeight max 1
-    val clientWidth  = dom.window.innerWidth max 1
-    val z            = zoomValue.now()
-    val scale        = viewBox.width / clientWidth max viewBox.height / clientHeight
-    // This input has no trackpad time. Its time is the time of the call.
-    val nowMs = dom.window.performance.now()
-    panBy(SvgPoint(dx * scale / z, dy * scale / z), nowMs, nowMs)
+  def panByClient(dx: Double, dy: Double, mainGroup: dom.svg.G): Unit =
+    Option(mainGroup.getScreenCTM()).filter(ctm => ctm.a > 0 && ctm.d > 0).foreach: ctm =>
+      // This input has no trackpad time. Its time is the time of the call.
+      val nowMs = dom.window.performance.now()
+      panBy(SvgPoint(dx / ctm.a, dy / ctm.d), nowMs, nowMs)
 
   /** The zoom at the start of a WebKit pinch (`gesturestart`). It is empty when
     * no WebKit pinch is active. */

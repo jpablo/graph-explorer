@@ -933,7 +933,7 @@ Status: accepted on 2026-12-31, after a mockup in the app. It is step 4 of the U
 
 ### M.24 Decision: the Elements view is a calm tree
 
-Status: accepted on 2026-12-31, after a mockup in the app. There were three proposals. A is a calm tree. B is a tree that also shows the connections of each node. C is a table as a separate view. This decision is A. B can come later on top of it.
+Status: accepted on 2026-12-31, after a mockup in the app. There were three proposals. A is a calm tree. B is a tree that also shows the connections of each node. C is a table as a separate view. This decision is A. M.25 adds B on top of it.
 
 **The problem.** The rows had no fixed order. Some marks had a wrong color, and no mark showed the shape of its node. The list did not follow a selection on the canvas, and the keyboard could not move in it. A row of chips and three buttons stood above the list all the time.
 
@@ -951,6 +951,27 @@ Status: accepted on 2026-12-31, after a mockup in the app. There were three prop
 **The structure.** `ElementOutline` is pure: it gives the rows, the target of each key, and the scroll. The view keeps only the closed rows and the row of the keys. The selection of the list is the selection of the canvas, so the two cannot disagree.
 
 **The cost.** Graphviz counts the groups and the nodes apart. Thus the list cannot show a node before a group, also when the source has that order. A name that is wider than the panel needs a scroll to the side. A mark has no fill for an HSV color or for a color of a color scheme. For a gradient, it shows only the first color.
+
+### M.25 Decision: a node of the Elements view opens its arrows
+
+Status: accepted on 2026-12-31, after a mockup in the app. It is proposal B of M.24, on top of the calm tree. It changes points 1, 3 and 8 of M.24.
+
+**The problem.** The arrows were in a list of their own. To see what a node connects to, the person searched that list for the name of the node. To follow an arrow in a large diagram, the person looked for its other end on the canvas.
+
+**The decision.**
+
+1. **A node opens and shows its arrows.** First come the arrows that leave the node, and then the arrows that come to it. Each row has the direction, the name of the other node, and the label of the arrow. It also has the group of the other node, when that is a different group.
+2. **An arrow is below each of its two nodes.** Thus the section Arrows goes, and the titles of the sections go with it. The option "Arrows" of the list still gives the flat list. When an arrow is selected, its two rows have the color of the selection.
+3. **The row of a node ends with its number of arrows,** for example "2 in, 1 out". An undirected graph has "3 arrows". An arrow from a node to itself is in both numbers, and it has one row.
+4. **A node starts closed, and a group starts open.** The cells of a record or of a table are also below the node, before the arrows.
+5. **The row of an arrow leads to the other node.** A double click, the control at the end of the row, the right arrow key and Enter do this. The list and the canvas then show the node. When the filter leaves this node out, the filter becomes empty.
+6. **A filter reads the nodes, the groups, and the labels of the arrows.** A node that matches starts closed. When the label of an arrow matches, its two nodes are open, and they show only the arrows that match.
+7. **The eye of an arrow tells if the canvas shows the arrow.** An arrow to a hidden node is thus dim. A click on its eye also shows the two nodes.
+8. **The line below the list gives the number of nodes and arrows.** During a filter, it gives the number of results and "Select all".
+
+**The structure.** `ElementOutline` stays pure. A row has a key with its node and its arrow, so the two rows of an arrow are two rows. The view keeps only what the person opened or closed. One rule, `VisibilityRules.arrowVisible`, says if an arrow is visible. The move of the canvas to an element now uses the scale of the drawing. Before, it used the size of the window, and the element stayed out of a canvas with panels beside it. The move also brings the element out of the area of the legend, of the toolbar and of the bars (`CanvasReveal.move`). `CanvasRevealSpec` tests this.
+
+**The cost.** An arrow shows two times when its two nodes are open. The list shows the direction in the source, so `dir=back` does not turn an arrow around. A long name goes under the text at the end of its row.
 
 ## Questions for you
 
