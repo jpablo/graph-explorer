@@ -27,9 +27,6 @@ class SvgElementOps(val ref: dom.svg.SVG):
 
   def size = (ref.width.baseVal.value, ref.height.baseVal.value)
 
-  ref.setAttribute("class", "graphviz")
-  ref.removeAttribute("style")
-
   // ------------------
 
   //  def select(ids: Set[models.NodeId]): Unit =

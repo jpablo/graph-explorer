@@ -708,8 +708,18 @@ trait ManualLayoutOps:
   /** Reset arrow route: remove the bends of the selected arrows. */
   def resetSelectedArrowRoutes(): Unit = resetArrowRoutes(selection.now().classify.arrows)
 
-  /** True when a selected arrow has bend points. */
-  def hasBentArrowSelectedNow: Boolean = selection.now().classify.arrows.exists(id => bendsNow(id).nonEmpty)
+  /** True when a selected arrow has bend points.
+    *
+    * Each change of the selection asks this. [[bendsNow]] computes the keys of all the arrows for one arrow, so a call
+    * for each arrow of a selection of 600 arrows took 0.6 s. Thus the keys are computed one time, and only when the
+    * layout has bends.
+    */
+  def hasBentArrowSelectedNow: Boolean =
+    val stored = layout.now()
+    stored.arrows.nonEmpty && {
+      val keys = FreeLayout.arrowKeys(fullGraphNow())
+      selection.now().classify.arrows.exists(id => keys.get(id).exists(stored.bends(_).nonEmpty))
+    }
 
   /** The start of a drag of a bend. Auto goes off, as for a drag of a node. A locked diagram takes the drag. A running
     * layout transition ends first, as for a drag of a node.
