@@ -398,7 +398,8 @@ trait Persistence:
       mermaidSheet -> restoredViewerSettings.mermaidSheet,
       diagramDarkColors -> restoredViewerSettings.diagramDarkColors,
       canvasPattern -> CanvasPattern.fromStored(restoredViewerSettings.canvasPattern),
-      legendOpen -> restoredViewerSettings.legendOpen
+      legendOpen -> restoredViewerSettings.legendOpen,
+      nodeTable -> NodeTablePanel.fromStored(restoredViewerSettings, dom.window.innerHeight)
     )
     Var.set((leftPanel ++ rightPanel ++ threeD ++ settings)*)
 
@@ -450,6 +451,7 @@ trait Persistence:
       .combineWith(canvasPattern.signal)
       .combineWith(legendOpen.signal)
       .combineWith(leftPanelSection.signal)
+      .combineWith(nodeTable.signal)
       .changes
       .distinct
       .foreach:
@@ -462,7 +464,8 @@ trait Persistence:
               ortho3D,
               pattern,
               isLegendOpen,
-              leftSection
+              leftSection,
+              table
             ) =>
           // copy, not a fresh ViewerSettings: fields this page does not own (the library's
           // view mode) must survive a detail-page sync instead of resetting to defaults.
@@ -485,6 +488,8 @@ trait Persistence:
               orthographic3D = ortho3D,
               canvasPattern = Option.when(pattern != CanvasPattern.Theme)(pattern.toString),
               legendOpen = isLegendOpen,
+              nodeTableOpen = table.isOpen,
+              nodeTableHeight = Some(table.height),
               schemaVersion = ViewerSettings.currentSchemaVersion
             )
           )
@@ -812,6 +817,11 @@ case class ViewerSettings(
     // at the first visit, because a new reader does not know the symbols. A
     // stored value with no such field loads with this default.
     legendOpen:         Boolean = true,
+    // The table of the nodes below the canvas, and its height. None = never
+    // dragged, so the default height. A stored value with no such fields loads
+    // with these defaults.
+    nodeTableOpen:      Boolean = false,
+    nodeTableHeight:    Option[Int] = None,
     schemaVersion:      Int = ViewerSettings.currentSchemaVersion // Add default for loading potentially older states
 ) derives ReadWriter
 

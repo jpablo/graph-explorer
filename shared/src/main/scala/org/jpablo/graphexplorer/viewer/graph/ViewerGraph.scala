@@ -5,7 +5,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, GraphType, GvId, HeadPort, Id, Name, TailPort}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.numberToLetterId
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeWithDefaults
+import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeNoDefaults
 import org.jpablo.graphexplorer.viewer.state.HiddenElements
 
 import scala.annotation.tailrec
@@ -272,7 +272,7 @@ case class ViewerGraph(
       groupId:    Option[GroupId] = None,
       attributes: Attributes = Attributes.empty
   ): ViewerGraph =
-    withNode(newNode(nodeId, groupId, nodeWithDefaults(nodeId, attributes).attributes), groupId)
+    withNode(newNode(nodeId, groupId, attributes), groupId)
 
   def addNode(
       groupId:    Option[GroupId] = None,
@@ -603,7 +603,7 @@ case class ViewerGraph(
       !ViewerGraph.nodeAttrsNotCopied.contains(attrId.value)
     )
     // The copy has the values of the original, and no other value of the default statements.
-    (graph.withNode(nodeWithDefaults(newNodeId, filteredAttributes), targetGroupId), newNodeId)
+    (graph.withNode(nodeNoDefaults(newNodeId, filteredAttributes), targetGroupId), newNodeId)
 
   private def duplicateSingleArrow(
       graph:     ViewerGraph,

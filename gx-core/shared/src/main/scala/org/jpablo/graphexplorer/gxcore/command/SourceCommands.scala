@@ -51,7 +51,7 @@ object SourceCommands:
     * This is the one place the command tier adds a rule the op underneath does
     * not have, and it is worth the exception. `updateAttributes` handles an
     * unknown id ASYMMETRICALLY: arrows and groups are filtered out, but a node
-    * is CREATED — `nodes.getOrElse(id, nodeWithDefaults(id))`. In the UI that
+    * is CREATED — `nodes.getOrElse(id, nodeNoDefaults(id))`. In the UI that
     * never shows, because a selection can only contain elements that exist. On
     * a socket it shows immediately: one stale or mistyped `node:foo` from an
     * agent silently adds a node to the user's diagram, and the reply says the

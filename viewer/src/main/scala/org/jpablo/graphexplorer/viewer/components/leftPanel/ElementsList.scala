@@ -6,8 +6,8 @@ import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
 import org.jpablo.graphexplorer.viewer.domUtils.ariaActiveDescendant
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.state.{HiddenElements, LeftPanelSection, SelectedCell, ViewerState}
-import org.jpablo.graphexplorer.viewer.widgets.{Button, EmptySize, EmptyState, IconMenu, MenuEntry, Search, small}
+import org.jpablo.graphexplorer.viewer.state.{HiddenElements, LeftPanelSection, ViewerState}
+import org.jpablo.graphexplorer.viewer.widgets.{Button, EmptySize, EmptyState, IconButtonTitled, IconMenu, MenuEntry, Search, small}
 import org.scalajs.dom
 import org.scalajs.dom.KeyValue
 
@@ -68,14 +68,12 @@ def ElementsList(state: ViewerState): Div =
   def chosenNow       = if queryNow().isNarrow then chosenInSearchV else chosenV
 
   val outline: Signal[ElementOutline] =
-    state.fullGraph.combineWithFn(state.drawnFullGraph): (graph, drawn) =>
+    state.fullGraph.combineWithFn(state.drawnFullGraph, state.isDrawnByMermaid): (graph, drawn, isDrawnByMermaid) =>
       ElementOutline(
         graph,
         drawn,
-        id =>
-          state.recordCells
-            .cellBoxes(id)
-            .map(box => OutlineCell(box.path, state.recordCells.cellRowText(SelectedCell(id, box.path)), box.port))
+        isDrawnByMermaid,
+        ElementOutline.cellsOf(state, _)
       )
 
   // The list on the page shows this value, so an event handler reads the same rows as the person sees.
@@ -417,6 +415,10 @@ def ElementsList(state: ViewerState): Div =
         i(cls := "bi bi-search", aria.hidden := true),
         searchBox,
         IconMenu("bi-sliders2", "List options", options, choose, isOn = query.map(q => q.kind.isDefined || !q.listHidden))
+      ),
+      // The same nodes as a table, below the canvas.
+      IconButtonTitled("bi bi-table", "Table of the nodes", cls("active") <-- state.nodeTable.signal.map(_.isOpen))(
+        state.nodeTable.update(t => t.copy(isOpen = !t.isOpen))
       )
     ),
     // A list of one kind says so, and it gives the way back.

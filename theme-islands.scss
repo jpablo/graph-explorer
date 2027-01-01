@@ -645,6 +645,104 @@
     }
   }
 
+  // ── The table of the nodes ─────────────────────────────────────────────────
+  // An island below the canvas. Its edge is the gap, as the edge of the right panel.
+  .gx-node-table {
+    --el-mark-line: var(--gx-mark-line);
+    --nt-hover: var(--gx-field);
+    --nt-selected: var(--gx-row-selected);
+
+    .nt-open {
+      margin-top: var(--gx-gap);
+    }
+
+    .nt-box {
+      @include island;
+      border: 0;
+      overflow: clip;
+    }
+
+    .nt-resizer {
+      top: calc(-1 * var(--gx-gap));
+      height: var(--gx-gap);
+      margin-top: 0;
+
+      &:hover, &.dragging {
+        background: none;
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 2.5px auto 2.5px 50%;
+        width: 36px;
+        margin-left: -18px;
+        border-radius: 2px;
+        background-color: var(--color-primary);
+        opacity: 0;
+        transition: opacity 120ms;
+      }
+
+      &:hover::after, &.dragging::after {
+        opacity: 0.7;
+      }
+    }
+
+    .nt-bar {
+      padding: 7px 8px;
+      font-size: 12.5px;
+    }
+
+    .nt-title {
+      padding: 0 8px;
+      font-size: 13px;
+    }
+
+    .nt-count, .nt-blank, .nt-tag, .nt-filter .nt-test, .nt-filter .nt-unset {
+      color: var(--gx-muted);
+      opacity: 1;
+    }
+
+    .nt-filter {
+      background-color: var(--gx-field);
+    }
+
+    .nt-add button {
+      font-weight: 400;
+      color: var(--gx-muted);
+    }
+
+    // As in the inspector.
+    .nt-shape {
+      text-transform: capitalize;
+    }
+
+    .nt-scroll {
+      padding: 0 8px 8px;
+    }
+
+    .nt-table {
+      font-size: 13px;
+    }
+
+    th {
+      border-color: var(--gx-field-hover);
+
+      button {
+        color: var(--gx-muted);
+      }
+    }
+
+    // A row has round ends, as a row of the Elements list.
+    .nt-row > td:first-child {
+      border-radius: var(--radius-field) 0 0 var(--radius-field);
+    }
+
+    .nt-row > td:last-child {
+      border-radius: 0 var(--radius-field) var(--radius-field) 0;
+    }
+  }
+
   // ── The inspector ──────────────────────────────────────────────────────────
   // One grid for all the rows: 16px of margin, the label, the field. The mark of
   // a changed value is in the margin, so it never cuts a label.
