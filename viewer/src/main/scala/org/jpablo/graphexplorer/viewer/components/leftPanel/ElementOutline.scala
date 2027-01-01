@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.leftPanel
 import org.jpablo.graphexplorer.viewer.extensions.*
 import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSummary, RecordTree}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, VisibilityRules}
+import org.jpablo.graphexplorer.viewer.inspector.FocusPath
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.HiddenElements
 import org.scalajs.dom.KeyValue
@@ -31,24 +32,49 @@ final case class ElementQuery(kind: Option[ElementKind], text: String, listHidde
 
 /** The identity of a row. */
 enum RowKey derives CanEqual:
-  case Section(kind: ElementKind)
   case Element(id: ElementId)
+
+  /** An arrow below one of its two nodes. An arrow has a row below each of them, so the key has the node also. */
+  case Connection(node: NodeId, arrow: ArrowId)
 
   /** A cell of a record or of a table. */
   case Cell(node: NodeId, path: RecordTree.Path)
 
-/** The picture of a row. An arrow has no picture: its label has an arrow between the names of the nodes. */
+  /** The element that the row stands for. None for a cell. */
+  def element: Option[ElementId] =
+    this match
+      case Element(id)          => Some(id)
+      case Connection(_, arrow) => Some(arrow)
+      case Cell(_, _)           => None
+
+/** What an arrow is for the node that it is below. */
+enum ArrowSide derives CanEqual:
+
+  /** The arrow leaves the node, or it comes to the node. */
+  case Out, In
+
+  /** The arrow goes from the node to the same node. */
+  case Loop
+
+  /** The graph is undirected, so the arrow is a line with no head. */
+  case Line
+
+/** The picture of a row. In the flat list of the arrows, a row has no picture: its label has an arrow between the names
+  * of the nodes.
+  */
 enum RowPicture derives CanEqual:
   case NoPicture, Cell
   case Mark(mark: ElementMark)
+  case Side(side: ArrowSide)
 
 /** A row of the list, with all that its view needs from the diagram. Two equal rows look the same.
   *
-  * @param depth  0 for the title of a section, 1 for the rows below it, and one more for each group
-  * @param isOpen None for a row that has no rows below it
-  * @param tip    the text of the tooltip
-  * @param tag    a dim text after the label
-  * @param count  the number of elements in the section or in the group
+  * @param depth   0 for a row at the top of the tree, and one more for each row above it in the tree
+  * @param isOpen  None for a row that has no rows below it
+  * @param tip     the text of the tooltip
+  * @param tag     a dim text after the label
+  * @param note    a dim text at the end of the row: the members of a group, the arrows of a node, or the group of a node
+  * @param leadsTo the node at the other end of the arrow. Only the row of an arrow below a node has it.
   */
 final case class ElementRow(
     key:     RowKey,
@@ -58,8 +84,15 @@ final case class ElementRow(
     tip:     String,
     picture: RowPicture,
     tag:     Option[String] = None,
-    count:   Option[Int] = None
+    note:    Option[String] = None,
+    leadsTo: Option[NodeId] = None
 ) derives CanEqual
+
+/** An arrow as one of its nodes sees it.
+  *
+  * @param other the node at the other end
+  */
+final case class NodeConnection(arrow: Arrow, side: ArrowSide, other: NodeId) derives CanEqual
 
 /** A cell of a record or of a table, as the list shows it. */
 final case class OutlineCell(path: RecordTree.Path, text: String, port: Option[String]) derives CanEqual
@@ -68,6 +101,9 @@ final case class OutlineCell(path: RecordTree.Path, text: String, port: Option[S
 enum OutlineStep derives CanEqual:
   case GoTo(key: RowKey)
   case SetOpen(key: RowKey, isOpen: Boolean)
+
+  /** Go to the node at the other end of an arrow. Its row can be in a closed group. */
+  case Follow(node: NodeId)
 
 /** The elements of one diagram, as the list shows them. The functions are pure.
   *
@@ -102,9 +138,34 @@ final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, cellsOf: Node
         case _                                => Vector.empty
     below(None).zipWithIndex.toMap
 
+  private def place(id: NodeId): Int = nodePlace.getOrElse(id, Int.MaxValue)
+
   private lazy val arrows: Vector[Arrow] =
-    def place(id: NodeId) = nodePlace.getOrElse(id, Int.MaxValue)
-    graph.arrows.values.toVector.sortBy(a => (place(a.source), place(a.target)))
+    graph.arrows.values.toVector.sortBy(a => (place(a.source), place(a.target), a.seq, a.id.value))
+
+  /** The arrows of each node: first the ones that leave it, then the ones that come to it. Each part has the order of the
+    * nodes at the other end. An arrow is here below each of its two nodes, and a loop is here one time.
+    */
+  private lazy val connections: Map[NodeId, Vector[NodeConnection]] =
+    def ofEnds(arrow: Arrow): Vector[(NodeId, NodeConnection)] =
+      val (out, in) = if graph.tpe.isDirected then (ArrowSide.Out, ArrowSide.In) else (ArrowSide.Line, ArrowSide.Line)
+      if arrow.source == arrow.target then Vector(arrow.source -> NodeConnection(arrow, ArrowSide.Loop, arrow.source))
+      else
+        Vector(
+          arrow.source -> NodeConnection(arrow, out, arrow.target),
+          arrow.target -> NodeConnection(arrow, in, arrow.source)
+        )
+    arrows
+      .flatMap(ofEnds)
+      .groupMap(_._1)(_._2)
+      .view
+      .mapValues(_.sortBy(c => (c.side == ArrowSide.In, place(c.other))))
+      .toMap
+
+  private def connectionsOf(id: NodeId, query: ElementQuery, hidden: HiddenElements): Vector[NodeConnection] =
+    // The list of one kind has no arrows below its nodes.
+    if query.kind.isDefined then Vector.empty
+    else connections.getOrElse(id, Vector.empty).filter(c => isListed(c.arrow, query, hidden))
 
   private lazy val nodeLabels: Map[NodeId, String] = graph.nodes.keys.map(id => id -> nodeLabel(graph, id)).toMap
 
@@ -128,22 +189,58 @@ final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, cellsOf: Node
   private lazy val cells: Map[NodeId, Vector[OutlineCell]] =
     graph.nodes.keys.map(id => id -> cellsOf(id)).filter(_._2.sizeIs >= 2).toMap
 
-  private def isListed(id: ElementId, query: ElementQuery, hidden: HiddenElements): Boolean =
+  private def isListed(arrow: Arrow, query: ElementQuery, hidden: HiddenElements): Boolean =
+    query.listHidden || VisibilityRules.arrowVisible(arrow, hidden)
+
+  private def isListed(id: NodeId, query: ElementQuery, hidden: HiddenElements): Boolean =
     query.listHidden || (id notIn hidden)
 
   private def showsNode(query: ElementQuery, hidden: HiddenElements)(id: NodeId): Boolean =
     nodeMatches(graph, id, query.words) && isListed(id, query, hidden)
 
+  /** In the tree, the row of an arrow shows only its label and one node, and that node has a row of its own. Thus the
+    * filter reads only the label there. The flat list of the arrows shows the names of the two nodes.
+    */
   private def showsArrow(query: ElementQuery, hidden: HiddenElements)(arrow: Arrow): Boolean =
-    arrowMatches(graph, arrow, query.words) && isListed(arrow.id, query, hidden)
+    val isMatch = if query.kind.isEmpty then arrowTextMatches(arrow, query.words) else arrowMatches(graph, arrow, query.words)
+    isMatch && isListed(arrow, query, hidden)
+
+  /** The arrows below a node. A node that matches shows all its arrows. A different node is in the list only for the arrows
+    * that match, so it shows only them.
+    */
+  private def arrowsBelow(id: NodeId, query: ElementQuery, hidden: HiddenElements): Vector[NodeConnection] =
+    val own = connectionsOf(id, query, hidden)
+    if nodeMatches(graph, id, query.words) then own else own.filter(c => arrowTextMatches(c.arrow, query.words))
+
+  /** True when the tree has a row for the node. */
+  def lists(id: NodeId, query: ElementQuery, hidden: HiddenElements): Boolean =
+    isListed(id, query, hidden) && (nodeMatches(graph, id, query.words) || arrowsBelow(id, query, hidden).nonEmpty)
+
+  /** True when a row starts open. A group does. A node starts closed, because its arrows are also below the other nodes.
+    * While the filter has a text, a node starts open when the text is in a cell or in the label of an arrow.
+    */
+  private def startsOpen(key: RowKey, query: ElementQuery, hidden: HiddenElements): Boolean =
+    key match
+      case Element(id: NodeId) =>
+        query.words.nonEmpty && (
+          cells.getOrElse(id, Vector.empty).exists(_.text.toLowerCase.contains(query.words))
+            || connectionsOf(id, query, hidden).exists(c => arrowTextMatches(c.arrow, query.words))
+        )
+      case _ => true
+
+  /** The number of arrows of a node, for example "2 in, 1 out". A loop is in both numbers. None for a node with no arrow. */
+  private def degree(connections: Vector[NodeConnection]): Option[String] =
+    def count(side: ArrowSide) = connections.count(c => c.side == side || c.side == ArrowSide.Loop)
+    Option.when(connections.nonEmpty):
+      if graph.tpe.isDirected then s"${count(ArrowSide.In)} in, ${count(ArrowSide.Out)} out"
+      else if connections.sizeIs == 1 then "1 arrow"
+      else s"${connections.size} arrows"
 
   /** A group is hidden when all its nodes are. */
   private def showsGroup(query: ElementQuery, hidden: HiddenElements)(id: GroupId): Boolean =
     groupMatches(graph, id, query.words) && (query.listHidden || VisibilityRules.groupVisible(graph, id, hidden))
 
-  /** The elements that match the query. The footer, the titles of the sections, and the keys that select the matches read
-    * this one definition.
-    */
+  /** The elements that match the query. The footer and the keys that select the matches read this one definition. */
   def matches(query: ElementQuery, hidden: HiddenElements): ElementMatches =
     def of[A](kind: ElementKind)(ids: => Vector[A]): Vector[A] = if query.kind.forall(_ == kind) then ids else Vector.empty
     ElementMatches(
@@ -152,40 +249,32 @@ final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, cellsOf: Node
       groups = of(ElementKind.Groups)(groups.filter(showsGroup(query, hidden)))
     )
 
-  /** The rows that show, from top to bottom. */
-  def rows(query: ElementQuery, hidden: HiddenElements, isOpen: RowKey => Boolean): Vector[ElementRow] =
-    val found = matches(query, hidden)
-
-    /** A section with no row does not show. */
-    def section(kind: ElementKind, count: Int, rows: Vector[ElementRow]): Vector[ElementRow] =
-      if rows.isEmpty then Vector.empty
-      else
-        val key = Section(kind)
-        ElementRow(key, 0, Some(isOpen(key)), kind.title, kind.title, RowPicture.NoPicture, count = Some(count)) +:
-          (if isOpen(key) then rows else Vector.empty)
+  /** The rows that show, from top to bottom.
+    *
+    * @param chosen the rows that the person opened (true) or closed (false). Each other row is as it starts.
+    */
+  def rows(query: ElementQuery, hidden: HiddenElements, chosen: Map[RowKey, Boolean]): Vector[ElementRow] =
+    def isOpen(key: RowKey): Boolean = chosen.getOrElse(key, startsOpen(key, query, hidden))
 
     def nodeRows(id: NodeId, depth: Int): Vector[ElementRow] =
-      val label = nodeLabels.getOrElse(id, id.value)
-      val full  = nodeTexts.getOrElse(id, "")
-      val key   = Element(id)
-      val own   = cells.getOrElse(id, Vector.empty)
+      val label  = nodeLabels.getOrElse(id, id.value)
+      val full   = nodeTexts.getOrElse(id, "")
+      val key    = Element(id)
+      val own    = cells.getOrElse(id, Vector.empty)
+      val arrows = arrowsBelow(id, query, hidden)
       val row = ElementRow(
         key,
         depth,
-        isOpen = Option.when(own.nonEmpty)(isOpen(key)),
+        isOpen = Option.when(own.nonEmpty || arrows.nonEmpty)(isOpen(key)),
         label = label,
         // The label is a summary of a table, so the tooltip gives all its text. For a short label, it gives the id.
         tip = if full.nonEmpty && full != label then full else id.toString,
         picture = nodeMarks.get(id).fold(RowPicture.NoPicture)(RowPicture.Mark(_)),
-        tag = Option.when(sharedLabels(label) && id.value != label)(s"#${id.value}")
+        tag = idTag(id),
+        note = degree(connectionsOf(id, query, hidden))
       )
-      val below =
-        if !row.isOpen.contains(true) then Vector.empty
-        else
-          own.map: cell =>
-            val text = if cell.text.nonEmpty then cell.text else "—"
-            ElementRow(Cell(id, cell.path), depth + 1, None, text, cell.text, RowPicture.Cell, tag = cell.port.map(p => s"<$p>"))
-      row +: below
+      if row.isOpen.contains(true) then (row +: own.map(cellRow(id, _, depth + 1))) ++ arrows.map(connectionRow(id, _, depth + 1))
+      else Vector(row)
 
     def groupRow(id: GroupId, depth: Int, open: Option[Boolean]): ElementRow =
       ElementRow(
@@ -195,7 +284,7 @@ final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, cellsOf: Node
         label = groupLabel(graph, id),
         tip = id.toString,
         picture = RowPicture.Mark(ElementMark.ofGroup(drawn, id)),
-        count = groupSizes.get(id)
+        note = groupSizes.get(id).map(_.toString)
       )
 
     /** A group with no listed member shows when its own name matches and the group is not hidden. */
@@ -209,26 +298,47 @@ final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, cellsOf: Node
 
     def memberRows(parent: Option[GroupId], depth: Int): Vector[ElementRow] =
       members.getOrElse(parent, Vector.empty).flatMap:
-        case id: GroupId if isListedGroup(id)             => groupRows(id, depth)
-        case id: NodeId if showsNode(query, hidden)(id)   => nodeRows(id, depth)
-        case _                                            => Vector.empty
+        case id: GroupId if isListedGroup(id)       => groupRows(id, depth)
+        case id: NodeId if lists(id, query, hidden) => nodeRows(id, depth)
+        case _                                      => Vector.empty
 
-    def arrowRow(arrow: Arrow): ElementRow =
-      ElementRow(
-        Element(arrow.id),
-        1,
-        None,
-        label = arrowLabel(graph, arrow),
-        tip = arrow.id.toString,
-        picture = RowPicture.NoPicture,
-        tag = Some(LabelSummary.short(arrow.label)).filter(_.nonEmpty)
-      )
+    query.kind match
+      case None | Some(ElementKind.Nodes) => memberRows(None, 0)
+      case Some(ElementKind.Arrows)       => matches(query, hidden).arrows.map(arrowRow)
+      case Some(ElementKind.Groups)       => matches(query, hidden).groups.map(groupRow(_, 0, None))
+      case Some(ElementKind.Layout)       => Vector.empty
 
-    val nodes  = if query.kind.forall(_ == ElementKind.Nodes) then memberRows(None, 1) else Vector.empty
-    val inList = if query.kind.contains(ElementKind.Groups) then found.groups.map(groupRow(_, 1, None)) else Vector.empty
-    section(ElementKind.Nodes, found.nodes.size, nodes)
-      ++ section(ElementKind.Arrows, found.arrows.size, found.arrows.map(arrowRow))
-      ++ section(ElementKind.Groups, found.groups.size, inList)
+  /** The id of a node that has the same label as a different node. */
+  private def idTag(id: NodeId): Option[String] =
+    nodeLabels.get(id).filter(label => sharedLabels(label) && id.value != label).map(_ => s"#${id.value}")
+
+  private def arrowTag(arrow: Arrow): Option[String] = Some(LabelSummary.short(arrow.label)).filter(_.nonEmpty)
+
+  private def cellRow(node: NodeId, cell: OutlineCell, depth: Int): ElementRow =
+    val text = if cell.text.nonEmpty then cell.text else "—"
+    ElementRow(Cell(node, cell.path), depth, None, text, cell.text, RowPicture.Cell, tag = cell.port.map(p => s"<$p>"))
+
+  private def arrowRow(arrow: Arrow): ElementRow =
+    ElementRow(Element(arrow.id), 0, None, arrowLabel(graph, arrow), arrow.id.toString, RowPicture.NoPicture, tag = arrowTag(arrow))
+
+  /** The row of an arrow below `node`. It has the name of the node at the other end, and its group when that is a different
+    * group.
+    */
+  private def connectionRow(node: NodeId, connection: NodeConnection, depth: Int): ElementRow =
+    val NodeConnection(arrow, side, other) = connection
+    def groupOf(id: NodeId)                = graph.membership(id).filter(isListedGroup)
+    ElementRow(
+      Connection(node, arrow.id),
+      depth,
+      None,
+      label = nodeLabels.getOrElse(other, other.value),
+      // Two nodes can have the same name, so the tooltip gives the ids.
+      tip = FocusPath.idText(graph, arrow.id),
+      picture = RowPicture.Side(side),
+      tag = Some((idTag(other) ++ arrowTag(arrow)).mkString("  ")).filter(_.nonEmpty),
+      note = groupOf(other).filter(group => !groupOf(node).contains(group)).map(groupLabel(graph, _)),
+      leadsTo = Option.when(other != node)(other)
+    )
 
   /** The rows that must be open to show the row `key`. */
   def parentsOf(key: RowKey): Set[RowKey] =
@@ -238,14 +348,30 @@ final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, cellsOf: Node
         case Some(parent) if !seen(Element(parent)) => groupsOf(parent, seen + Element(parent))
         case _                                      => seen
     key match
-      case Section(_)           => Set.empty
       case Cell(node, _)        => parentsOf(Element(node)) + Element(node)
-      case Element(id: NodeId)  => groupsOf(id, Set(Section(ElementKind.Nodes)))
-      case Element(id: GroupId) => groupsOf(id, Set(Section(ElementKind.Nodes), Section(ElementKind.Groups)))
-      case Element(_)           => Set(Section(ElementKind.Arrows))
+      case Connection(node, _)  => parentsOf(Element(node)) + Element(node)
+      case Element(id: NodeId)  => groupsOf(id, Set.empty)
+      case Element(id: GroupId) => groupsOf(id, Set.empty)
+      case Element(_)           => Set.empty
 
-  /** Each row of the tree that can close, without the sections. */
-  lazy val branches: Set[RowKey] = (groups.map(Element(_)) ++ cells.keys.map(Element(_))).toSet
+  /** The row that stands for an element of the canvas, or None when the list of the query has no such rows.
+    *
+    * In the tree, an arrow has two rows. The row with the highlight of the keys wins, so the list does not jump away from
+    * the row that the person selected. Then a row that shows wins, and then the row below the source.
+    */
+  def rowOf(id: ElementId, query: ElementQuery, cursor: Option[RowKey], rows: Vector[ElementRow]): Option[RowKey] =
+    (id, query.kind) match
+      case (arrowId: ArrowId, None) =>
+        graph.arrows.get(arrowId).map: arrow =>
+          val own    = Vector(Connection(arrow.source, arrowId), Connection(arrow.target, arrowId))
+          val source = own.head
+          own.find(cursor.contains).orElse(own.find(key => rows.exists(_.key == key))).getOrElse(source)
+      case (_: ArrowId, Some(kind)) => Option.when(kind == ElementKind.Arrows)(Element(id))
+      case _                        => Some(Element(id))
+
+  /** The groups, and the nodes with rows below them. They can open and close. */
+  lazy val groupRows: Set[RowKey] = groups.map(Element(_)).toSet
+  lazy val nodeRows: Set[RowKey]  = (cells.keySet ++ connections.keySet).map(Element(_))
 
 object ElementOutline:
   import ElementText.*
@@ -257,16 +383,19 @@ object ElementOutline:
   def groupMatches(graph: ViewerGraph, id: GroupId, words: String): Boolean =
     words.isEmpty || id.value.toLowerCase.contains(words) || groupLabel(graph, id).toLowerCase.contains(words)
 
-  /** An arrow matches when its label or one of its two nodes does. The row of an arrow shows the names of the nodes. */
+  /** True when the label of the arrow has the words. */
+  def arrowTextMatches(arrow: Arrow, words: String): Boolean =
+    words.isEmpty || LabelSummary.full(arrow.label).toLowerCase.contains(words)
+
+  /** An arrow of the flat list matches when its label or one of its two nodes does. */
   def arrowMatches(graph: ViewerGraph, arrow: Arrow, words: String): Boolean =
-    words.isEmpty
-      || LabelSummary.full(arrow.label).toLowerCase.contains(words)
+    arrowTextMatches(arrow, words)
       || nodeMatches(graph, arrow.source, words)
       || nodeMatches(graph, arrow.target, words)
 
   /** What `key` (a `KeyboardEvent.key`) does in the list `rows` while the row `cursor` has the highlight. None when it
     * does nothing. The keys are those of a tree in ARIA: right opens a row or goes into it, and left closes it or goes to
-    * its parent.
+    * its parent. On an arrow, right and Enter go to the node at its other end.
     */
   def step(key: String, rows: Vector[ElementRow], cursor: Option[RowKey]): Option[OutlineStep] =
     val now                                     = rows.indexWhere(row => cursor.contains(row.key))
@@ -281,9 +410,11 @@ object ElementOutline:
       case (KeyValue.ArrowUp, _)                                                 => goTo(now - 1)
       case (KeyValue.ArrowRight, Some(row)) if row.isOpen.contains(false)        => set(row, isOpen = true)
       case (KeyValue.ArrowRight, Some(row)) if row.isOpen.contains(true)         => goTo(now + 1)
+      case (KeyValue.ArrowRight, Some(row))                                      => row.leadsTo.map(OutlineStep.Follow(_))
       case (KeyValue.ArrowLeft, Some(row)) if row.isOpen.contains(true)          => set(row, isOpen = false)
       case (KeyValue.ArrowLeft, Some(_))                                         => goTo(parent(now))
-      case (KeyValue.Enter | " ", Some(row))                                     => row.isOpen.flatMap(open => set(row, !open))
+      case (KeyValue.Enter | " ", Some(row)) =>
+        row.isOpen.map(open => OutlineStep.SetOpen(row.key, !open)).orElse(row.leadsTo.map(OutlineStep.Follow(_)))
       case _                                                                     => None
 
   /** The new scroll of the list that shows a row, or None when the row shows now. All values are pixels.
@@ -294,15 +425,15 @@ object ElementOutline:
     * @param scroll the scroll of now
     * @param view   the height of the list
     * @param top    the place of the row in the rows
-    * @param height the height of the row. The title of a section has the same height, and it covers the first row.
+    * @param height the height of the row
     */
   def scrollTo(scroll: Double, view: Double, top: Double, height: Double): Option[Double] =
-    val isAbove = top < scroll + height
+    val isAbove = top < scroll
     val isBelow = top + height > scroll + view
     // A list with no room, for example in a closed panel, has no good place for the row.
     if view < 2 * height || (!isAbove && !isBelow) then None
     else
-      val edge = if isAbove then top - height else top + height - view
+      val edge = if isAbove then top else top + height - view
       val next = if (edge - scroll).abs <= 2 * height then edge else top - (view - height) / 2
       Some(next.max(0)).filter(_ != scroll)
 
@@ -310,3 +441,8 @@ object ElementOutline:
 final case class ElementMatches(nodes: Vector[NodeId], arrows: Vector[Arrow], groups: Vector[GroupId]) derives CanEqual:
   def ids: Set[ElementId] = (nodes ++ arrows.map(_.id) ++ groups).toSet
   def size: Int           = nodes.size + arrows.size + groups.size
+
+  /** For example "10 nodes, 13 arrows". */
+  def summary: String =
+    def count(n: Int, noun: String) = if n == 1 then s"1 $noun" else s"$n ${noun}s"
+    s"${count(nodes.size, "node")}, ${count(arrows.size, "arrow")}"

@@ -2,9 +2,9 @@ package org.jpablo.graphexplorer.viewer.state
 
 import com.raquo.airstream.state.Var
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{CanvasFit, CanvasReveal, CanvasRoot}
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, DistanceUtils}
-import org.scalajs.dom
+import org.jpablo.graphexplorer.viewer.utils.{BBox, ClientPoint, DistanceUtils}
 
 /** A keyboard-navigation direction, in SCREEN space: `dy` grows downward, like
   * client coordinates. Screen-geometric on purpose — Right means "toward what I
@@ -88,9 +88,6 @@ trait KeyboardNavOps:
       */
     private val MinAlignment = 0.17
 
-    /** Client-px margin: a landed element closer than this to the canvas edge
-      * (or outside it) triggers a pan that brings it back inside. */
-    private val VisibleMargin = 40.0
 
     def navigate(dir: NavDirection): Unit =
       val sel = selection.now()
@@ -109,7 +106,7 @@ trait KeyboardNavOps:
             val centers = boxes.view.mapValues(_.center).toMap
             cursor match
               case n: NodeId  => fromNode(n, dir, centers, boxes)
-              case a: ArrowId => fromArrow(a, dir, centers)
+              case a: ArrowId => fromArrow(a, dir, centers, boxes)
               case _          => ()
 
     private case class Cand(arrow: ArrowId, far: NodeId, center: ClientPoint)
@@ -183,11 +180,11 @@ trait KeyboardNavOps:
         val edgeOnMyRow = cands.exists(c => sameRow(n, c.far, dir, boxes))
         val peer        = if edgeOnMyRow then None else abreastPeer(n, dir, boxes)
         peer match
-          case Some(p) => moveToNode(p, centers)
+          case Some(p) => moveToNode(p, boxes)
           case None =>
             cands match
               case Vector()     => () // nothing that way, and nobody beside us
-              case Vector(only) => moveToNode(only.far, centers) // single arrow: follow it through
+              case Vector(only) => moveToNode(only.far, boxes) // single arrow: follow it through
               case _ =>
                 // initial pick: best angular alignment with the press, then nearest
                 def score(c: Cand) =
@@ -196,7 +193,7 @@ trait KeyboardNavOps:
                   (-(vx * dir.dx + vy * dir.dy) / len, len)
                 val idx = cands.indices.minBy(i => score(cands(i)))
                 navContextV.set(Some(NavContext(n, dir)))
-                selectArrow(cands(idx).arrow, centers)
+                selectArrow(cands(idx).arrow, boxes)
 
     /** The node that simply LIES that way — the peer abreast of this one.
       *
@@ -255,7 +252,12 @@ trait KeyboardNavOps:
     private def sameRow(n: NodeId, other: NodeId, dir: NavDirection, boxes: Map[ElementId, NavBox]): Boolean =
       (for o <- boxes.get(n); b <- boxes.get(other) yield overlaps(o, b, dir)).getOrElse(false)
 
-    private def fromArrow(a: ArrowId, dir: NavDirection, centers: Map[ElementId, ClientPoint]): Unit =
+    private def fromArrow(
+        a: ArrowId,
+        dir: NavDirection,
+        centers: Map[ElementId, ClientPoint],
+        boxes: Map[ElementId, NavBox]
+    ): Unit =
       // Re-derive the fan from (origin, dir) with CURRENT graph + geometry and
       // locate the selected arrow in it; a fan it no longer belongs to is stale.
       val resumed =
@@ -269,14 +271,14 @@ trait KeyboardNavOps:
         case Some((ctx, cands, idx)) =>
           if ctx.dir.horizontal == dir.horizontal then
             // the travel axis: continue to the far node, or back out
-            if dir == ctx.dir then moveToNode(cands(idx).far, centers)
-            else moveToNode(ctx.origin, centers)
+            if dir == ctx.dir then moveToNode(cands(idx).far, boxes)
+            else moveToNode(ctx.origin, boxes)
           else
             // the perpendicular axis walks the fan (ordered ascending, so
             // Down/Right advance and Up/Left retreat); no wrap-around.
             val i2 = idx + (if dir == NavDirection.NavDown || dir == NavDirection.NavRight then 1 else -1)
             if i2 >= 0 && i2 < cands.length then
-              selectArrow(cands(i2).arrow, centers)
+              selectArrow(cands(i2).arrow, boxes)
         case None =>
           navContextV.set(None)
           // arrow selected by hand: go to the endpoint lying in the pressed
@@ -290,57 +292,55 @@ trait KeyboardNavOps:
               // one element you could reach by clicking and not leave by
               // keyboard. Any direction lands on its node, and navigation
               // continues from there as usual.
-              moveToNode(arrow.source, centers)
+              moveToNode(arrow.source, boxes)
             else
               for
                 cs <- centers.get(arrow.source)
                 ct <- centers.get(arrow.target)
               do
                 val comp = (ct.x - cs.x) * dir.dx + (ct.y - cs.y) * dir.dy
-                if comp > 0 then moveToNode(arrow.target, centers)
-                else if comp < 0 then moveToNode(arrow.source, centers)
+                if comp > 0 then moveToNode(arrow.target, boxes)
+                else if comp < 0 then moveToNode(arrow.source, boxes)
 
-    private def moveToNode(n: NodeId, centers: Map[ElementId, ClientPoint]): Unit =
+    private def moveToNode(n: NodeId, boxes: Map[ElementId, NavBox]): Unit =
       navContextV.set(None)
       navOwnWrite = Some(n)
       selection.set2(n)
       navCursorV.set(Some(n))
-      ensureVisible(n, centers)
+      boxes.get(n).foreach(ensureVisible(n, _))
 
-    private def selectArrow(a: ArrowId, centers: Map[ElementId, ClientPoint]): Unit =
+    private def selectArrow(a: ArrowId, boxes: Map[ElementId, NavBox]): Unit =
       navOwnWrite = Some(a)
       selection.set2(a)
       navCursorV.set(Some(a))
-      ensureVisible(a, centers)
+      boxes.get(a).foreach(ensureVisible(a, _))
 
-    /** Move the drawing until the element is in the visible part of the canvas. An element with no drawing gives no
-      * move.
-      */
+    /** Move the drawing until the element is in the free part of the canvas. An element with no drawing gives no move. */
     def reveal(id: ElementId): Unit =
-      ensureVisible(id, boxesSnapshot().view.mapValues(_.center).toMap)
+      boxesSnapshot().get(id).foreach(ensureVisible(id, _))
 
-    /** Pan minimally so the landed element sits inside the canvas viewport —
-      * otherwise repeated presses walk the selection offscreen with no
-      * feedback. Wheel-delta semantics (positive = scroll right/down).
+    /** Pan minimally so the landed element sits in the free part of the canvas
+      * (see [[CanvasReveal.move]]) — otherwise repeated presses walk the
+      * selection offscreen, or below the open legend, with no feedback.
       */
-    private def ensureVisible(id: ElementId, centers: Map[ElementId, ClientPoint]): Unit =
-      for
-        p     <- centers.get(id)
-        cont  <- Option(dom.document.getElementById("canvas-container"))
-        svgEl <- finalSVGNow()
-      do
-        val box = cont.getBoundingClientRect()
-        val m   = VisibleMargin
-        val dx =
-          if p.x > box.right - m then p.x - (box.right - m)
-          else if p.x < box.left + m then p.x - (box.left + m)
-          else 0.0
-        val dy =
-          if p.y > box.bottom - m then p.y - (box.bottom - m)
-          else if p.y < box.top + m then p.y - (box.top + m)
-          else 0.0
-        if dx != 0.0 || dy != 0.0 then
-          panByClient(dx, dy, svgEl.ref.viewBox.baseVal)
+    private def ensureVisible(id: ElementId, at: NavBox): Unit =
+      finalSVGNow().foreach: svgEl =>
+        val svg = svgEl.ref
+        val box = svg.getBoundingClientRect()
+        // An arrow can be very long, so only its center counts.
+        val target = id match
+          case _: ArrowId => BBox(at.center.x - box.left, at.center.y - box.top, 0, 0)
+          case _          => BBox(at.l - box.left, at.t - box.top, at.r - at.l, at.b - at.t)
+        val margins  = CanvasReveal.MarginsPx
+        val bars     = CanvasFit.marginsOver(svg, box).bottom
+        val (dx, dy) = CanvasReveal.move(
+          target,
+          box.width,
+          box.height,
+          margins.copy(bottom = margins.bottom max bars),
+          CanvasFit.legendCardOver(svg, box)
+        )
+        if dx != 0.0 || dy != 0.0 then panByClient(dx, dy, CanvasRoot.mainGroup(svg))
 
     /** Screen-space centers of every rendered element, in ONE pass. Zero-sized
       * rects (detached or not-yet-laid-out elements) are dropped so they read

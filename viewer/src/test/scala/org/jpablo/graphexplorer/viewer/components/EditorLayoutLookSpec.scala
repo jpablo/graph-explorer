@@ -99,35 +99,39 @@ class EditorLayoutLookSpec extends FunSuite with TestHelpers with TimerHelpers w
         check((bar.height - zoom.height).abs < 1, s"$theme: the bar of the actions is ${bar.height} px high, and the zoom bar ${zoom.height} px")
         check(bar.left >= stage.left && bar.right <= stage.right, s"$theme: the bar is from ${bar.left} to ${bar.right} in ${stage.left} to ${stage.right}")
 
-    test(s"$theme: a row of an arrow has a space between the names of the ends and the label"):
+    test(s"$theme: the row of an arrow has one arrow, a space before its label, and its name in the column of the nodes"):
       // The styles of the rows are the ones of the left panel.
-      withPage(theme, width = 600)(view => div(idAttr := "left-panel", ElementsList(view.state))): box =>
-        // The list starts with the arrows closed.
-        box.querySelector(".el-section .el-closed").asInstanceOf[dom.html.Element].click()
-        val title = box.querySelector(".el-section .el-label")
-        val row   = box.querySelector(".el-text-row")
+      withPage(theme, width = 600, source = "digraph { a -> b [label=calls]; c }")(view =>
+        div(idAttr := "left-panel", ElementsList(view.state))
+      ): box =>
+        // Each node starts closed.
+        box.querySelector(".el-row .el-closed").asInstanceOf[dom.html.Element].click()
+        val row   = box.querySelector(".el-row:has(.el-kind)")
         val label = row.querySelector(".el-id")
         same(label.textContent, "calls", s"$theme: the label in the row")
-        // The box of the text of the ends only, because the element can also hold the label.
-        val ends = dom.document.createRange()
-        ends.selectNodeContents(row.querySelector(".el-label").firstChild)
-        val space = label.getBoundingClientRect().left - ends.getBoundingClientRect().right
+        // The box of the text of the name only, because the element can also hold the label.
+        def textOf(row: dom.Element) =
+          val range = dom.document.createRange()
+          range.selectNodeContents(row.querySelector(".el-label").firstChild)
+          range.getBoundingClientRect()
+        val space = label.getBoundingClientRect().left - textOf(row).right
         check(space >= 4, s"$theme: the space is $space px")
-        // The label has an arrow between the names, so the row has no icon. The names start below the title.
-        check(row.querySelector(".bi-arrow-right, .el-mark, .el-kind") == null, s"$theme: the row has a picture")
-        val offset = ends.getBoundingClientRect().left - title.getBoundingClientRect().left
-        check(math.abs(offset) <= 1, s"$theme: the names start $offset px after the title")
+        same(row.querySelectorAll(".bi-arrow-right, .bi-arrow-left, .el-mark").length, 1, s"$theme: the pictures in the row")
+        check(!"→←".exists(row.querySelector(".el-label").textContent.contains(_)), s"$theme: the name has a second arrow")
+        // The marks of the nodes are in one column, also the mark of a node with no arrow.
+        val names = box.querySelectorAll(".el-row:has(.el-mark)").toSeq.map(textOf(_).left)
+        check(names.size > 1 && names.forall(x => math.abs(x - names.head) <= 1), s"$theme: the names of the nodes start at $names")
 
     test(s"$theme: a name that is wider than the list does not move the count of a row to the edge"):
       val longName = "a_name_that_is_much_wider_than_the_panel_at_the_left_of_the_canvas"
-      withPage(theme, width = 600, source = s"digraph { a; $longName }")(view =>
+      withPage(theme, width = 600, source = s"digraph { a -> b; $longName }")(view =>
         div(idAttr := "left-panel", width.px := 260, ElementsList(view.state))
       ): box =>
         val list = box.querySelector("#elements-list .el-contents")
         check(list.scrollWidth > list.clientWidth, s"$theme: the name is not wider than the list")
         val count = dom.document.createRange()
-        count.selectNodeContents(box.querySelector(".el-section .el-count"))
-        val row   = box.querySelector(".el-section").asInstanceOf[dom.html.Element]
+        count.selectNodeContents(box.querySelector(".el-count"))
+        val row   = box.querySelector(".el-row:has(.el-count)").asInstanceOf[dom.html.Element]
         val inset = dom.window.getComputedStyle(row).paddingLeft.stripSuffix("px").toDouble
         val gap   = list.getBoundingClientRect().right - count.getBoundingClientRect().right
         check(math.abs(gap - inset) <= 1, s"$theme: the gap is $gap px, and the row starts with $inset px")
