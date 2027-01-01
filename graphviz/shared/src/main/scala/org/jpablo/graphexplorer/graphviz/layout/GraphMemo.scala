@@ -9,10 +9,14 @@ import org.jpablo.graphexplorer.graphviz.model.RGraph
   * NS/mincross/spline stages were recomputed ~7×. Keying a last-result cache
   * by reference (`eq`) collapses that to 1× with no signature changes.
   *
-  * Correctness under concurrency: these functions are pure, and the compute is
-  * inside `synchronized`, so concurrent access to *different* graphs merely
-  * misses (recomputes) — it can never return a torn/wrong result. On Scala.js
-  * (single-threaded) `synchronized` is a no-op. Only one graph's layout is
+  * Contract with more than one thread: all threads share the memos. The
+  * functions are pure, and the compute is inside `synchronized`, so the value
+  * is always right for the graph. But a different thread can replace or clear
+  * the memo between two reads. Then two reads for one graph give two different
+  * instances with equal content. Thus a caller must not compare results by
+  * reference (`eq`).
+  *
+  * On Scala.js (one thread) `synchronized` is a no-op. Only one graph's layout is
   * retained (size 1) — and since every `renderFormats` call parses a fresh
   * `RGraph` (no cross-call hit is possible), the facade calls [[GraphMemo.clearAll]]
   * when it finishes so the last graph's layout doesn't stay pinned for the
@@ -43,5 +47,12 @@ private[graphviz] object GraphMemo:
   // stage), registered once at class-init time.
   private val instances = scala.collection.mutable.ArrayBuffer.empty[GraphMemo[?]]
   private def register(m: GraphMemo[?]): Unit = synchronized { instances += m }
-  /** Drop every stage's retained graph + result (see class doc). */
-  def clearAll(): Unit = synchronized { instances.foreach(_.clear()) }
+  /** Drop every stage's retained graph + result (see class doc).
+    *
+    * It copies the list under the object lock, and clears each memo outside
+    * that lock. `clear` waits for a thread that computes in the memo. That
+    * thread can load a layout object for the first time, and then `register`
+    * needs the object lock. A lock held here would thus cause a deadlock. */
+  def clearAll(): Unit =
+    val all = synchronized(instances.toVector)
+    all.foreach(_.clear())

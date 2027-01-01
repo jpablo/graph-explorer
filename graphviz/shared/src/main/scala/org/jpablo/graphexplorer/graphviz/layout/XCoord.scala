@@ -88,6 +88,9 @@ object XCoord:
     // takes the merged nodes out of GD_nlist).
     val res0 = Order.order(g)
     val res  = Concentrate.result(g)
+    // Without concentrate, `res` is equal to `res0`, but it can be a different
+    // instance (see GraphMemo). Thus the graph gives this condition, not `eq`.
+    val concentrated = Concentrate.enabled(g)
     val byId = g.nodes.iterator.map(n => n.id -> n).toMap
 
     // GD_nodesep (attr-driven, default 18pt) + a plain virtual node's half
@@ -305,7 +308,7 @@ object XCoord:
     // earlier flat edge of the pair): ED_minlen and ED_weight take the MAX.
     // Else an unlabelled flat edge makes a new aux edge. Two opposite flat
     // edges of a pair across a cluster border thus give ONE aux edge.
-    val exactFlat = (res eq res0) && Cluster.clusters(g).nonEmpty
+    val exactFlat = !concentrated && Cluster.clusters(g).nonEmpty
     /** minlen ATTR and label extent of the flat edge u -> h of ND_flat_out:
       * its own edges, and the opposite edges too when flat_rev merged them
       * (no opposite edge is left in the lists). */
@@ -526,7 +529,7 @@ object XCoord:
     // and gives ND_out of each real node (`outOrder`): the order of that list
     // is the order of the slack nodes. The rule below is the older
     // approximation, for a result that has no such list (concentrate=true).
-    val exactOut = (res eq res0) && res.outOrder.nonEmpty
+    val exactOut = !concentrated && res.outOrder.nonEmpty
     if exactOut then
       outSegs.foreach { (node, segs) =>
         res.outOrder.get(node).foreach { ord =>
