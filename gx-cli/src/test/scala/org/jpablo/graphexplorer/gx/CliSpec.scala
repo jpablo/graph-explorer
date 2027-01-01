@@ -583,6 +583,16 @@ class CliSpec extends FunSuite:
     assertEquals(styleOf("g"), Set("fill:#eee", "stroke:#333"), text)
   }
 
+  tmp.test("set keeps a Mermaid node in its subgraph when a later subgraph names it too") { dir =>
+    val f = write(dir, "flow.mmd", "flowchart LR\n  subgraph g\n    A\n  end\n  subgraph h\n    A --> B\n  end\n")
+    val r = Run(dir)
+    assertEquals(r("set", "flow.mmd", "B", "color=blue"), ExitCode.Ok, r.stderr)
+    val text  = Files.readString(f)
+    val lines = text.linesIterator.map(_.trim).toVector
+    assert(lines.containsSlice(Vector("subgraph g", "A", "end", "subgraph h", "B", "end")), text)
+    assertEquals(lines.filter(_.contains("-->")), Vector("A --> B"), text)
+  }
+
   tmp.test("set refuses a Mermaid label that Mermaid does not accept, and does not change the file") { dir =>
     val source = "flowchart LR\n  A[x(y)]\n  C --> D\n"
     val f      = write(dir, "flow.mmd", source)
