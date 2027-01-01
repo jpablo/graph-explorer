@@ -19,6 +19,7 @@ import org.scalajs.dom
   *   - A value that the trigger already shows as text has no name, so the text does not show two times.
   *   - A color that is not in the palette has its raw value as its name.
   *   - The name follows the value.
+  *   - When the elements of the selection have different values, the field says "Mixed", and no option is active.
   */
 class TriggerNameSpec extends FunSuite:
 
@@ -53,6 +54,8 @@ class TriggerNameSpec extends FunSuite:
     try body(row, names)
     finally { root.unmount(); box.remove() }
 
+  private def activeOptions(): Int = dom.document.querySelectorAll("#trigger-name-spec .gx-option-on").length
+
   // The two kinds of trigger: the picker with a card, and the menu.
   private val triggers = List(InputType.currentValueWithSelector(), InputType.dropdown)
 
@@ -71,3 +74,21 @@ class TriggerNameSpec extends FunSuite:
     test(s"$input: a color that is not in the palette has its raw value as its name"):
       withRow("#123456", input)(_.copy(options = withPicture, missingRowOption = Some(_ => i(cls := "swatch")))): (_, names) =>
         check(names() == List("#123456"), s"the trigger has the names ${names()}")
+
+    test(s"$input: different values give one name, and a pick gives one value to all"):
+      for options <- List(withPicture, textOnly) do
+        withRow("#ff0000", input)(_.copy(options = options)): (row, names) =>
+          row.inputVar.set(AttrStatus.Multiple)
+          check(names() == List("Mixed"), s"the trigger has the names ${names()}")
+          check(activeOptions() == 0, s"${activeOptions()} options are active for different values")
+          row.inputVar.set(single("#00aaff"))
+          check(!names().contains("Mixed"), s"after a pick, the trigger has the names ${names()}")
+
+  test("a number field is empty when the selection has different values, and its placeholder says it"):
+    withRow("2", InputType.range(Some(0), Some(10), Some(1)))(identity): (row, _) =>
+      def field = dom.document.querySelector("#trigger-name-spec input[type=number]").asInstanceOf[dom.html.Input]
+      check(field.value == "2", s"precondition: the field has the value '${field.value}'")
+      row.inputVar.set(AttrStatus.Multiple)
+      check(field.value == "" && field.placeholder == "Mixed", s"the value '${field.value}', the placeholder '${field.placeholder}'")
+      row.inputVar.set(single("3"))
+      check(field.value == "3" && field.placeholder != "Mixed", s"after an edit: '${field.value}', '${field.placeholder}'")

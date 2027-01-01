@@ -796,6 +796,76 @@
       margin-left: auto;
     }
 
+    // The tabs are one track, and the open part is a raised tile.
+    .gx-part-tabs {
+      container-type: inline-size;
+      gap: 0;
+      margin: 0 12px 4px 16px;
+      padding: 2px;
+      height: var(--gx-field-height);
+      border-radius: var(--radius-field);
+      background-color: var(--gx-field);
+
+      .gx-segment-item {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
+        // The three names fit in the smallest panel. In a wider panel, each tab gets a part of the free space.
+        padding: 0 2px;
+        border-radius: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: clamp(11px, 5cqw, 12px);
+
+        &.active {
+          font-weight: 500;
+          background-color: var(--gx-tile);
+          box-shadow: var(--gx-tile-shadow);
+        }
+      }
+    }
+
+    .gx-defaults-head {
+      min-height: 32px;
+      padding: 2px 12px 0 16px;
+    }
+
+    .gx-defaults-note {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--gx-muted);
+    }
+
+    .gx-default-lines {
+      margin: 2px 12px 0 9px;
+
+      .gx-segment-item {
+        height: 24px;
+        padding: 0 7px;
+        font-size: 12px;
+      }
+    }
+
+    .gx-row-origin {
+      font-size: 10.5px;
+      line-height: 12px;
+      color: var(--gx-muted);
+    }
+
+    .gx-row-given:hover button.gx-row-origin {
+      color: var(--color-primary);
+    }
+
+    // The two lines of a row are nearer to each other than to the next row.
+    .gx-row-given .attr-row {
+      min-height: 38px;
+
+      > :first-child {
+        line-height: 14px;
+      }
+    }
+
     // A section has one bold title. A line above it, and no line in it.
     .attributes-section {
       margin-top: 8px;
@@ -908,6 +978,11 @@
       @include field;
     }
 
+    // Nothing gives a value to this row. This rule is after the rule of the field, which sets the color.
+    .gx-row-default .attr-value :is(.select, .input, .btn, .attr-unit) {
+      color: var(--gx-muted);
+    }
+
     .textarea {
       height: auto;
       padding: 6px 8px;
@@ -943,6 +1018,14 @@
         > :not(.gx-trigger-name) {
           flex: none;
         }
+
+        // A value with no picture, for example the name of a font.
+        > span:not([class]) {
+          flex: 0 1 auto;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
       }
 
       .gx-trigger-name {
@@ -954,6 +1037,11 @@
 
         &::first-letter {
           text-transform: uppercase;
+        }
+
+        // A code of a color keeps its case: a name starts with a letter, and a code starts with "#".
+        &[title^="#"]::first-letter {
+          text-transform: none;
         }
       }
 

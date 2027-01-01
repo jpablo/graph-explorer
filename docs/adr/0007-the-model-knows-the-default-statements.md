@@ -1,6 +1,6 @@
 # The model knows the default statements of a DOT text
 
-Status: accepted (2026-12-31), with the seven decisions at the end. The facts come from `viewer` at `75f850983`. The code has the steps 1 to 4. Step 5 is for later. "The build of the steps 3 and 4" has the differences from this design.
+Status: accepted (2026-12-31), with the seven decisions at the end. The facts come from `viewer` at `75f850983`. The code has all the steps. "The build of the steps 3 and 4" and "The build of step 5" have the differences from this design.
 
 ## The problem
 
@@ -279,7 +279,15 @@ The code is different from the text above in these points:
 - **An own value over a statement always has a reset button**, also when it is equal to the default of Graphviz. An empty value that stops a statement is such an own value.
 - A row of a Mermaid class has no note, as before.
 
-**Step 5, later. A person changes the default itself.** This is "write to the group" of M.15 and item 6 of M.19 in the [structure editor](../structure-editor/analysis.md). It needs its own decision. It also needs the own keys of nodes and arrows from the engine. The reason is an explicit value that is equal to the old default: it must stay when the default changes.
+**Step 5. A person changes the default itself.** This is "write to the group" of M.15 and item 6 of M.19 in the [structure editor](../structure-editor/analysis.md). The decision is M.27 there.
+
+### The build of step 5
+
+Accepted on 2027-01-01. The design said that step 5 needs the own keys of nodes and arrows from the engine. The reason was an explicit value that is equal to the old default: it must stay when the default changes. The build does not need the keys, because **an edit of a default is an edit of the text, not of the model**. The text knows `b [color=red]` under `node [color=red]`, and the edit does not touch the statement of `b`.
+
+- **The sample.** `DefaultEdits` makes a small DOT text. It has the statements that come before the edited one, and one element with the attribute lists of the edited statement, character by character. The rows read the values of this element. A write is an edit of this element, with all the rules of an element edit (`AttributeForms`, `DotPatches.plan`). The new lists then go back to the statement.
+- **One region.** The patch changes the lists of one statement, or adds or removes one statement. A new statement goes before the first node, arrow or subgraph of its scope, so it reaches each element there.
+- **The check.** A test reads the default statements of the corpus and compares the sample with the model. The two agree for all the 141 statements that the test can compare.
 
 ## The types
 
@@ -300,9 +308,9 @@ One value gets its own type, and two values stay plain:
 The owner accepted these seven decisions together on 2026-12-31.
 
 1. **The design.** We build design B, in the steps 1 to 4. Steps 1 and 2 correct the reported fault. Step 4 stops the loss of the statements.
-2. **An own value that is equal to the default** counts as inherited, as for the groups. The cost: a person selects the default color on a blue node, and the text loses the attribute. Step 5 needs the own keys of each element, as Mermaid has them. Thus this decision changes with step 5.
+2. **An own value that is equal to the default** counts as inherited, as for the groups. The cost: a person selects the default color on a blue node, and the text loses the attribute. Step 5 did not change this decision: the text keeps the explicit value when the default changes, and the panel shows such a value as inherited.
 3. **A move to a different group** keeps the look of the node. A move then changes only the place, as today. A reset gives the defaults of the new group. We did not select a move that takes the new defaults at once.
 4. **A new element** takes the defaults of its scope, because plain Graphviz does this too. We did not select a plain look, because the text then gets empty values.
 5. **A statement stays at its place** in a whole print. We did not select the top of the scope with the last values. In 19 of the 113 files, a scope has two or more statements of one kind, and the top joins them. The place in the text keeps 254 of 255 statements, and the top keeps 218. The number of attributes is almost the same (8,249 and 8,225).
 6. **No refusal before step 4.** The app and `gx` do not refuse an edit that removes the default statements. After step 2 the values stay correct. A refusal blocks each structure edit of a file with default statements, which is 113 of 481 files. Step 4 removes the loss.
-7. **Step 5 waits** for item 6 of M.19, when the inspector shows the defaults.
+7. **Step 5 waits** for item 6 of M.19, when the inspector shows the defaults. This is done (M.27).

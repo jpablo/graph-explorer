@@ -28,14 +28,21 @@ enum ValueSource derives CanEqual:
     case Own(_) => true
     case _      => false
 
+/** The note of a row whose values come only from default statements. It is text for a person.
+  *
+  * @param place the short name of the place of the statement: "Diagram", or the label of a group
+  * @param text  the sentence, for a tooltip
+  */
+final case class SourceNote(place: String, text: String) derives CanEqual
+
 /** The sources of the rows of a selection.
   *
   * @param sources
   *   for each row, the sources of the value of each element. A row with no value has no entry
   * @param notes
-  *   the note of each row whose values come only from default statements. It is text for a person
+  *   the note of each row whose values come only from default statements
   */
-final case class RowSources(sources: Map[AttributeId, Set[ValueSource]], notes: Map[AttributeId, String]) derives CanEqual:
+final case class RowSources(sources: Map[AttributeId, Set[ValueSource]], notes: Map[AttributeId, SourceNote]) derives CanEqual:
 
   def of(row: AttributeId): Set[ValueSource] = sources.getOrElse(row, Set.empty)
 

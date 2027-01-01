@@ -86,8 +86,10 @@ class ValueSourceSpec extends ScalaCheckSuite:
 
   test("the note names the statement"):
     val g = parse(text)
-    def note(ids: ElementId*)(key: String) = g.rowSources(ElementIds(ids.toSet)).notes.get(AttributeId(key))
+    def note(ids: ElementId*)(key: String) = g.rowSources(ElementIds(ids.toSet)).notes.get(AttributeId(key)).map(_.text)
     assertEquals(note(a)("color"), Some("From the node defaults of the diagram."))
+    assertEquals(g.rowSources(ElementIds(Set(a))).notes.get(AttributeId("color")).map(_.place), Some("Diagram"))
+    assertEquals(g.rowSources(ElementIds(Set(c))).notes.get(AttributeId("color")).map(_.place), Some("Group X"))
     assertEquals(note(c)("color"), Some("From the node defaults of the group Group X."))
     assertEquals(note(a, c)("color"), Some("From different node defaults."))
     assertEquals(note(b)("color"), None)

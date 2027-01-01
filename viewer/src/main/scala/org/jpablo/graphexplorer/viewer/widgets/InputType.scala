@@ -16,3 +16,11 @@ enum InputType derives CanEqual:
   case menuWithExtra(initial: Int, dir: MenuDirection = MenuDirection.start, cardClass: Option[String] = None)
   case currentValueWithSelector(dir: MenuDirection = MenuDirection.start, cardClass: Option[String] = None, open: Boolean = false)
   case borderPanel
+
+  /** True when the field of this type says in words that the selection has different values (`AttributeRow.mixedName`). The
+    * other fields cannot say it, so their rows have a mark.
+    */
+  def saysMixed: Boolean = this match
+    case _: (InputType.currentValueWithSelector | InputType.number | InputType.range) => true
+    case InputType.dropdown                                                           => true
+    case _                                                                            => false
