@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.state
 import munit.ScalaCheckSuite
 import org.jpablo.graphexplorer.viewer.state.CanvasTransform.{CardGapPx, FitMarginsPx, MinClearZoom, fit, fitClearOf, onScreen}
 import org.jpablo.graphexplorer.viewer.utils.BBox
-import org.scalacheck.Gen
+import org.scalacheck.{Gen, Prop}
 import org.scalacheck.Prop.{forAll, propBoolean}
 
 /** A fit keeps the drawing clear of the open legend card, at the bottom-right corner of the canvas. */
@@ -96,16 +96,34 @@ class FitClearOfCardSpec extends ScalaCheckSuite:
       max   <- Gen.oneOf(Gen.const(Double.PositiveInfinity), Gen.choose(0.1, 5.0))
     yield (w, h, BBox(w - 8 - cardW, h - 56 - cardH, cardW, cardH), BBox(-pad, -pad, dw + 2 * pad, dh + 2 * pad), BBox(0, 0, dw, dh), mode, max)
 
+  /** The law of [[fitClearOf]] with a card: the fit is clear of the card, or it is the plain fit. */
+  private def clearOrPlain(w: Double, h: Double, card: BBox, viewBox: BBox, drawing: BBox, mode: FitMode, max: Double): Prop =
+    val plain  = fit(mode, w, h, viewBox, drawing, maxZoom = max)
+    val result = fitClearOf(Some(card), mode, w, h, viewBox, drawing, max)
+    val drawn  = onScreen(result, w, h, viewBox, drawing)
+    (result == plain || isClear(drawn, card)) :| s"the drawing is at $drawn" &&
+    (result.zoom <= plain.zoom * (1 + 1e-9)) :| "the fit is larger than the plain fit" &&
+    (result.zoom >= plain.zoom * MinClearZoom * (1 - 1e-6)) :| "the drawing is too small" &&
+    (result.zoom >= fitClearOf(Some(card), FitMode.Page, w, h, viewBox, drawing, max).zoom * (1 - 1e-6)) :| "the drawing is smaller than after Fit" &&
+    // This clause does not use `isClear`. Its tolerance of 0.1 px is larger than the tolerance of `fitClearOf`.
+    // Thus `isClear` accepts a plain fit that `fitClearOf` correctly moves. A plain fit with the full gap stays.
+    (gapBetween(onScreen(plain, w, h, viewBox, drawing), card) < CardGapPx || result == plain) :| "a clear drawing moved"
+
   property("the fit is clear of the card, or it is the plain fit"):
     forAll(genCase): (w, h, card, viewBox, drawing, mode, max) =>
-      val plain  = fit(mode, w, h, viewBox, drawing, maxZoom = max)
-      val result = fitClearOf(Some(card), mode, w, h, viewBox, drawing, max)
-      val drawn  = onScreen(result, w, h, viewBox, drawing)
-      (result == plain || isClear(drawn, card)) :| s"the drawing is at $drawn" &&
-      (result.zoom <= plain.zoom * (1 + 1e-9)) :| "the fit is larger than the plain fit" &&
-      (result.zoom >= plain.zoom * MinClearZoom * (1 - 1e-6)) :| "the drawing is too small" &&
-      (result.zoom >= fitClearOf(Some(card), FitMode.Page, w, h, viewBox, drawing, max).zoom * (1 - 1e-6)) :| "the drawing is smaller than after Fit" &&
-      (!isClear(onScreen(plain, w, h, viewBox, drawing), card) || result == plain) :| "a clear drawing moved"
+      clearOrPlain(w, h, card, viewBox, drawing, mode, max)
+
+  // A random run found this input. Its plain fit is 15.9 px to 15.99 px from the card.
+  test("the law of the fit holds for a plain fit with a gap a little smaller than the full gap"):
+    val (w, h)  = (962.9297645584429, 361.87975584619187)
+    val card    = BBox(868.3552113557314, -300.3183761937606, 86.57455320271148, 606.1981320399525)
+    val viewBox = BBox(-25.154487996358366, -25.154487996358366, 2124.240777665041, 3236.2770101723754)
+    val drawing = BBox(0, 0, 2073.9318016723246, 3185.968034179659)
+    val max     = 3.1992010739671177
+    val gap     = gapBetween(onScreen(fit(FitMode.Width, w, h, viewBox, drawing, maxZoom = max), w, h, viewBox, drawing), card)
+    check(gap > CardGapPx - 0.1 && gap < CardGapPx - 0.01, s"precondition: the gap of the plain fit is $gap")
+    val result = clearOrPlain(w, h, card, viewBox, drawing, FitMode.Width, max)(Gen.Parameters.default)
+    check(result.success, s"the law does not hold: ${result.labels.mkString(", ")}")
 
   property("a drawing after Fit ends above the bottom margin of the bars, with a card and with no card"):
     forAll(genCase, Gen.choose(56.0, 140.0), Gen.oneOf(true, false)): (c, bottom, open) =>

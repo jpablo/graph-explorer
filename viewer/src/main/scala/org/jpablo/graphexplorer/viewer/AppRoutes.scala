@@ -253,6 +253,7 @@ object AppRoutes:
           child <-- pages.map(_.body.canvas),
           CanvasBars(views, panels.settings3D, DefaultDiagramLanguages(graphviz).renderers)
         ),
+        below = child <-- pages.map(_.body.nodeTable),
         rest = children <-- pages.map(_.body.rest)
       )
 

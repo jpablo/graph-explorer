@@ -372,6 +372,17 @@ class MermaidFlowchartParserSpec extends FunSuite:
       Seq("A --> B", "class A,B c", "B[y]:::d") -> "A[A] ::c; B[y] square ::c ::d"
     )
 
+  // As `FlowDB.setClass`, the line gives its class only to an element that exists at that line.
+  test("a `class` line before its node gives no class"):
+    checkNodes(
+      Seq("class A c", "A")                        -> "A[A]",
+      Seq("class A,B c", "A --> B")                -> "A[A]; B[B]",
+      Seq("A", "class A,B c", "A --> B")           -> "A[A] ::c; B[B]",
+      Seq("class A c", "A", "class A d", "A:::e")  -> "A[A] ::d ::e",
+      Seq("class A c", "style A fill:#f00")        -> "A[A] {fill:#f00}",
+      Seq("subgraph g", "class A c", "A", "end")   -> "A[A]"
+    )
+
   test("the two nodes of a link can be one node with two declarations"):
     checkNodes(
       Seq("A[x]-->A[y]")      -> "A[y] square",
@@ -487,6 +498,32 @@ class MermaidFlowchartParserSpec extends FunSuite:
   test("a `style` line or a `class` line in a subgraph does not put the node in that subgraph"):
     checkSubgraphs("subgraph g; style A fill:#f00; class B c; C; end; subgraph h; A; B; end" -> "g=[C] h=[A,B]")
 
+  // Each expected value below is the classes that real Mermaid 11.12 draws. A subgraph exists after its `end`. A link or
+  // a `:::` makes a vertex with the id of the subgraph, and Mermaid draws the subgraph with the classes of that vertex.
+  test("a `class` line gives its class to a subgraph only after the `end` of that subgraph"):
+    def groupClasses(body: String): Either[String, String] =
+      MermaidFlowchartParser
+        .parse(flowchartOf(body))
+        .map: graph =>
+          toViewerGraph(graph).groups.toVector
+            .map((id, group) => s"${id.value}=${group.attributes.get(MermaidAttrKeys.MermaidClassAttr).fold("")(_.toString)}")
+            .sorted
+            .mkString("; ")
+    val expected = Vector(
+      "subgraph S; A; end; class S c"                                                -> "S=c",
+      "class S c; subgraph S; A; end"                                                -> "S=",
+      "subgraph S; A; class S c; end"                                                -> "S=",
+      "subgraph S; class S c; subgraph T; A; end; class T d; end; class S e"         -> "S=e; T=d",
+      // The vertex `S` exists at the `class` line.
+      "B --> S; class S c; subgraph S; A; end"                                       -> "S=c",
+      // The last class has priority in the drawing. Thus Mermaid keeps a class that comes again.
+      "subgraph S; A; end; class S c; class S d; class S c"                          -> "S=c d c"
+    )
+    assertEquals(
+      expected.map((body, _) => body -> groupClasses(body)),
+      expected.map((body, classes) => body -> (Right(classes): Either[String, String]))
+    )
+
   test("a printed flowchart gives each node and each subgraph the same parent when the parser reads it again"):
     Vector(
       "subgraph g; A; end; subgraph h; A --> B; end",
@@ -499,3 +536,38 @@ class MermaidFlowchartParserSpec extends FunSuite:
       val printed   = viewerGraphToMermaidText(toViewerGraph(MermaidFlowchartParser.parse(flowchartOf(body)).fold(fail(_), identity)))
       val again     = printed.linesIterator.drop(1).mkString(";")
       assertEquals(subgraphsOf(again), subgraphs, s"$body\n$printed")
+
+  // ---- the order of the source ----------------------------------------------------------------------------------------
+  // An immutable `Map` keeps the order of its entries only up to four entries. Thus each test has five or more.
+
+  private def graphOf(body: String) = toViewerGraph(MermaidFlowchartParser.parse(flowchartOf(body)).fold(fail(_), identity))
+
+  test("the nodes of a flowchart have the order of the source"):
+    val graph = graphOf("a[Start] --> b([Save]); b --> c[(Store)]; d(Round) --> e{Ask}; 2 --> 1")
+    assertEquals(graph.nodes.keys.map(_.value).toVector, Vector("a", "b", "c", "d", "e", "2", "1"))
+
+  test("the nodes of a flowchart keep the order of the source for each number of nodes"):
+    for count <- 1 to 40 do
+      // The ids are not in the order of the alphabet.
+      val ids = (1 to count).map(i => s"n${i * 7 % 41}").toVector
+      assertEquals(graphOf(ids.mkString("; ")).nodes.keys.map(_.value).toVector, ids)
+
+  test("the classes of a flowchart have the order of the source"):
+    val names  = Vector("zeta", "beta", "omega", "alpha", "kappa", "default")
+    val parsed = MermaidFlowchartParser.parse(flowchartOf(names.map(n => s"classDef $n fill:#fff").mkString("; "))).fold(fail(_), identity)
+    assertEquals(parsed.classDefs.keys.toVector, names)
+
+  test("the subgraphs and the arrows of a flowchart have the order of the source"):
+    val graph = graphOf(
+      "subgraph z; a; end; subgraph m; b; end; subgraph y; c; end; subgraph k; d; end; subgraph x; e; end; " +
+        "e --> a; a --> b; d --> c; b --> e; c --> a; a --> b"
+    )
+    assertEquals(graph.membersInOrder(None).map(_.toString), Vector("z", "m", "y", "k", "x"))
+    assertEquals(
+      graph.arrows.values.map(a => s"${a.source.value}>${a.target.value}").toVector,
+      Vector("e>a", "a>b", "d>c", "b>e", "c>a", "a>b")
+    )
+
+  test("a printed flowchart keeps the order of the nodes that have no arrow"):
+    val text = flowchartOf("z[Z]; c[C]; y[Y]; b[B]; x[X]; a[A]")
+    assertEquals(viewerGraphToMermaidText(toViewerGraph(MermaidFlowchartParser.parse(text).fold(fail(_), identity))), text)

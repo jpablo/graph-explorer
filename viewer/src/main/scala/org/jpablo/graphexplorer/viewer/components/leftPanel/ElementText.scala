@@ -1,8 +1,10 @@
 package org.jpablo.graphexplorer.viewer.components.leftPanel
 
+import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidShapeAttr
+import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidShapes
 import org.jpablo.graphexplorer.viewer.components.labelEditor.LabelPreview
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, Color, FillColor, PenColor}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, Color, CornerStyle, FillColor, PenColor, Shape}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 
@@ -34,6 +36,27 @@ object ElementText:
     */
   def nodeFill(graph: ViewerGraph, nodeId: NodeId): Option[String] =
     LabelPreview.elementFill(graph, nodeId).orElse(graph.elements.ownFillColor(nodeId).map(_.toString).filter(_.nonEmpty))
+
+  /** The figure of Mermaid of a node. When Mermaid draws the diagram, each DOT shape with a figure has one, for example
+    * the ellipse of `a([text])`, which is the figure `stadium`. Else only a node that keeps the name of a figure has one.
+    */
+  def mermaidFigure(graph: ViewerGraph, nodeId: NodeId, isDrawnByMermaid: Boolean): Option[MermaidShapes.PaletteShape] =
+    val own = graph.nodes.get(nodeId).fold(Attributes.empty)(_.attributes)
+    val kept = own.values.get(MermaidShapeAttr).map(_.toString)
+    if isDrawnByMermaid then
+      val drawn     = LabelPreview.drawnNodeAttributes(graph, nodeId)
+      val isRounded = drawn.get(CornerStyle.attrId).exists(_.toString == CornerStyle.rounded.toString)
+      MermaidShapes.shownShape(drawn.get(Shape.attrId).map(_.toString.trim).filter(_.nonEmpty), isRounded, kept)
+    else kept.flatMap(MermaidShapes.paletteShape)
+
+  /** The name of the shape that the canvas draws. It is the name that the inspector shows: the one of Mermaid for a figure
+    * of Mermaid, else the one of Graphviz.
+    */
+  def nodeShape(graph: ViewerGraph, nodeId: NodeId, isDrawnByMermaid: Boolean): String =
+    mermaidFigure(graph, nodeId, isDrawnByMermaid)
+      .map(_.name)
+      .orElse(LabelPreview.drawnNodeAttributes(graph, nodeId).get(Shape.attrId).map(_.toString.trim).filter(_.nonEmpty))
+      .getOrElse(Shape.box.toString)
 
   def groupLabel(graph: ViewerGraph, groupId: GroupId): String =
     graph.groups

@@ -48,16 +48,26 @@ sealed trait SelectableElement(val ref: dom.svg.Element, val strategy: Selectabl
       .querySelectorAllT[dom.Element](s"rect.$selectionRectClass, rect.${SelectableElement.selectionCasingClass}")
       .foreach(_.remove())
 
-  def select(): Unit =
+  /** Select this element alone. For many elements, use [[SelectableElement.selectAll]]. */
+  final def select(): Unit = SelectableElement.selectAll(Seq(this))
+
+  /** True when [[writeSelected]] adds the selection rects, and thus needs the box of the element. */
+  private[selection] def needsBox: Boolean =
+    ref.querySelector(s"rect.$selectionRectClass") == null
+
+  /** Write the selection marks. This function gets the box of the element, and it must not read the layout (see
+    * [[SelectableElement.selectAll]]).
+    *
+    * @param box the own box of the element, or None when the element gets no new selection rects
+    */
+  private[selection] def writeSelected(box: Option[dom.SVGRect]): Unit =
     ref.classList.add(selectedClass)
-    val rect = ref.querySelector(s"rect.$selectionRectClass")
-    if rect == null then
+    box.foreach: bbox =>
       // TWO rects on one box: a translucent CASING for mass and a solid ring
       // down its middle for definition — the same pairing an edge gets, where
       // the band supplies the presence and the spline the crisp line. A ring
       // alone was 2-3px of hairline on a hairline-bordered node and simply got
       // lost in a busy drawing.
-      val bbox     = ownGeometryBBox()
       val newRects = Seq(SelectedRect(bbox, SelectableElement.selectionCasingClass), SelectedRect(bbox, selectionRectClass))
       // Mermaid nodes render text inside foreignObject (within g.label).
       // Appending the rect after foreignObject hides the HTML text content.
@@ -82,23 +92,6 @@ sealed trait SelectableElement(val ref: dom.svg.Element, val strategy: Selectabl
       ref
         .querySelectorAllT[dom.Element](s".${SelectableElement.decorationClass}")
         .foreach(d => ref.appendChild(d))
-
-  /** The element's OWN geometry, not its decorations: a decoration inside the
-    * element (to ride its transform) inflates the measured box — a selected
-    * group's border visibly included the fold badge circle back when the badge
-    * lived here. display="none" removes them from getBBox for the duration of
-    * the measurement; no frame is produced in between, so nothing flashes.
-    */
-  private def ownGeometryBBox(): dom.SVGRect =
-    // A new svg measured the selected elements when it mounted, with its other reads (see `MountMeasure`).
-    MountMeasure.ownBoxOf(ref).getOrElse(measureOwnGeometryBBox())
-
-  private def measureOwnGeometryBBox(): dom.SVGRect =
-    val decorations = ref.querySelectorAllT[dom.Element](s".${SelectableElement.decorationClass}")
-    decorations.foreach(_.setAttribute("display", "none"))
-    val bbox = ref.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]
-    decorations.foreach(_.removeAttribute("display"))
-    bbox
 
   private def SelectedRect(bbox: dom.SVGRect, cls: String) =
     svg.rect(
@@ -248,6 +241,24 @@ object SelectableElement:
     */
   val exitGhostClass = "gx-exit-ghost"
 
+  /** On the svg root while an element inside the svg has the class `selected`: the stylesheet fades the other elements
+    * under this class (the focus mode). [[markHasSelected]] is its only writer.
+    */
+  val hasSelectedClass = "gx-has-selected"
+
+  /** Put [[hasSelectedClass]] on `svg` if, and only if, an element inside it has the class `selected`.
+    *
+    * Call it after each change that can add the first selected element to the svg, or remove the last one. There are
+    * two: a change of the selection (`SvgCanvas`), and the exit ghosts of a layout transition (`LayoutTransition`). A
+    * ghost of a selected element keeps the class `selected`, so the fade stays until the ghost goes away. With no call
+    * at that point, the drawing can stay faded with no selection.
+    *
+    * It does not read the layout.
+    */
+  def markHasSelected(svg: dom.Element): Unit =
+    if svg.querySelector(".selected") != null then svg.classList.add(hasSelectedClass)
+    else svg.classList.remove(hasSelectedClass)
+
   /** Find all selectable elements in a container using the specified strategy.
     * Hit-area clones are excluded: they duplicate their original's id, and being
     * inserted BEFORE it they would otherwise win headOption-style lookups.
@@ -260,6 +271,34 @@ object SelectableElement:
       .filterNot(_.classList.contains(hitAreaClass))
       .filterNot(_.closest(s".$exitGhostClass") != null)
       .flatMap(fromDomElement(_, strategy))
+
+  /** Select `elements`: ALL the reads of the layout come first, and then all the writes.
+    *
+    * A read of a box after a change of the svg makes the browser compute the layout of the whole drawing. Before, each
+    * element was measured and then marked, so N elements cost N layouts: 6 s for 300 nodes. Now the boxes of all the
+    * elements cost one layout at most. [[SelectableElement.writeSelected]] gets its box as an argument, so that the
+    * write phase needs no read.
+    */
+  def selectAll(elements: Seq[SelectableElement]): Unit =
+    val boxes = ownBoxesOf(elements.toVector.filter(_.needsBox).map(_.ref))
+    elements.foreach(e => e.writeSelected(boxes.get(e.ref)))
+
+  /** The box of each element's OWN geometry, not its decorations: a decoration inside the
+    * element (to ride its transform) inflates the measured box — a selected
+    * group's border visibly included the fold badge circle back when the badge
+    * lived here. display="none" removes them from getBBox for the duration of
+    * the measurement; no frame is produced in between, so nothing flashes.
+    *
+    * The decorations of all the elements go away before the first read, and they come back after the last one.
+    */
+  private def ownBoxesOf(refs: Vector[dom.Element]): Map[dom.Element, dom.SVGRect] =
+    // A new svg measured the selected elements when it mounted, with its other reads (see `MountMeasure`).
+    val known       = refs.flatMap(r => MountMeasure.ownBoxOf(r).map(r -> _)).toMap
+    val missing     = refs.filterNot(known.contains)
+    val decorations = missing.flatMap(_.querySelectorAllT[dom.Element](s".$decorationClass"))
+    decorations.foreach(_.setAttribute("display", "none"))
+    try known ++ missing.map(r => r -> r.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect])
+    finally decorations.foreach(_.removeAttribute("display"))
 
   /** Query specific elements by ID using the specified strategy. */
   def query(ref: dom.Element, elems: ElementIds, strategy: SelectableElementStrategy): Seq[SelectableElement] =
@@ -285,7 +324,10 @@ case class EdgeElement(ref0: dom.svg.Element, strat: SelectableElementStrategy)
 
   lazy val elementId: ArrowId = strat.extractArrowId(ref)
 
-  override def select(): Unit =
+  /** An edge has no selection rects: its halo is its casing (see `SelectionCasing`). */
+  override private[selection] def needsBox: Boolean = false
+
+  override private[selection] def writeSelected(box: Option[dom.SVGRect]): Unit =
     ref.classList.add(selectedClass)
     // A Mermaid arrowhead is a marker: point the link to the selected marker (of its level, if it has one).
     EdgeElement.syncMarker(ref)

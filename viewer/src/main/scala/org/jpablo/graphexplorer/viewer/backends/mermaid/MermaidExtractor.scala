@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.backends.mermaid
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguageInfo, Extractor, RenderOnlyDiagram}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 
+import scala.collection.immutable.VectorMap
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
 import org.scalajs.dom
@@ -105,7 +106,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
     val title = yy.getDiagramTitle().toOption.filter(_.nonEmpty)
       .orElse(MermaidSourceScan.frontmatterTitle(text))
     val labels    = MermaidSecondRead.labelsOf(diagram, yy)
-    val vertices  = convertVertices(MermaidBackend.jsMapToDict(yy.getVertices()), labels.vertices, tooltipOf(yy))
+    val vertices  = convertVertices(MermaidBackend.entriesOf(yy.getVertices()), labels.vertices, tooltipOf(yy))
     // A line of a title in the front matter can look like a statement, so the fallbacks read only the body.
     val body      = MermaidFrontmatter.bodyOf(text)
     val jsEdges   = yy.getEdges()
@@ -113,9 +114,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
     val edgesWithSourceLabels =
       MermaidEdgeLabelFallback.withSourceEdgeLabels(body, edges)
     val subgraphs = convertSubgraphs(yy.getSubGraphs(), labels.subgraphs)
-    val (verticesWithSourceClasses, subgraphsWithSourceClasses) =
-      MermaidClassAssignmentFallback.withSourceClassAssignments(body, vertices, subgraphs)
-    val classDefs = MermaidClassDefFallback.withSourceClassDefs(body, convertClassDefs(MermaidBackend.jsMapToDict(yy.getClasses())))
+    val classDefs = MermaidClassDefFallback.withSourceClassDefs(body, convertClassDefs(MermaidBackend.entriesOf(yy.getClasses())))
     val defaultEdgeStyle = jsEdges.defaultStyle.toOption.map(_.toList).getOrElse(Nil)
     val defaultEdgeInterpolate = jsEdges.defaultInterpolate.toOption
     val direction = yy.getDirection().toOption
@@ -124,9 +123,9 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       s"[mermaid] parsed vertices=${vertices.size} edges=${edges.size} subgraphs=${subgraphs.size} classDefs=${classDefs.size} defaultEdgeStyle=${defaultEdgeStyle.nonEmpty} dir=${direction.getOrElse("")} title=${title.getOrElse("")}"
     )
     MermaidGraph(
-      vertices = verticesWithSourceClasses,
+      vertices = vertices,
       edges = edgesWithSourceLabels,
-      subgraphs = subgraphsWithSourceClasses,
+      subgraphs = subgraphs,
       direction = direction,
       title = title,
       classDefs = classDefs,
@@ -151,10 +150,10 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
 
   /** Convert Mermaid JS vertices to Scala model. */
   private def convertVertices(
-      jsVertices: js.Dictionary[MermaidVertexJS],
+      jsVertices: VectorMap[String, MermaidVertexJS],
       labels:     Map[String, String],
       tooltip:    String => Option[String]
-  ): Map[String, MermaidVertex] =
+  ): VectorMap[String, MermaidVertex] =
     jsVertices.map { case (id, v) =>
       val link = v.link.toOption.filter(_.trim.nonEmpty)
       id -> MermaidVertex(
@@ -172,7 +171,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
         linkTarget = link.flatMap(_ => v.linkTarget.toOption.filter(_.nonEmpty)),
         tooltip = link.flatMap(_ => tooltip(v.id))
       )
-    }.toMap
+    }
 
   /** Convert Mermaid JS edges to Scala model. */
   private def convertEdges(jsEdges: MermaidEdgesJS, labels: Vector[String]): List[MermaidEdge] =
@@ -203,10 +202,10 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
     }
 
   /** Convert Mermaid JS class definitions to Scala model. */
-  private def convertClassDefs(jsClasses: js.Dictionary[MermaidClassDefJS]): Map[String, MermaidClassDef] =
+  private def convertClassDefs(jsClasses: VectorMap[String, MermaidClassDefJS]): VectorMap[String, MermaidClassDef] =
     jsClasses.map { case (id, cd) =>
       id -> MermaidClassDef(
         styles = cd.styles.toOption.map(_.toList).getOrElse(Nil),
         textStyles = cd.textStyles.toOption.map(_.toList).getOrElse(Nil)
       )
-    }.toMap
+    }

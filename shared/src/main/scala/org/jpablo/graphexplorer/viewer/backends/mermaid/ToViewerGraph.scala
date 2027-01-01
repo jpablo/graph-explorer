@@ -42,6 +42,9 @@ private def titleValue(title: String): AttrValue =
   HtmlLabels.labelValue(MermaidLabelText.titleToStored(title), html = false)
 
 /** Converts a MermaidGraph to ViewerGraphElements.
+  *
+  * The nodes, the arrows and the groups keep the order of `mermaidGraph`. The lists of the elements read this order,
+  * because an element of a Mermaid text has no `_gvid` (see `membersInOrder`).
   */
 def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
   val referencedNodeIds: Set[String] =
@@ -66,8 +69,8 @@ def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
     }
 
   // Convert edges to arrows
-  val arrows: Map[ArrowId, Arrow] =
-    mermaidGraph.edges.zip(flowchartArrowSeqs(mermaidGraph.edges.map(e => (e.start, e.end)))).map { (edge, seq) =>
+  val arrows: VectorMap[ArrowId, Arrow] =
+    VectorMap.from(mermaidGraph.edges.zip(flowchartArrowSeqs(mermaidGraph.edges.map(e => (e.start, e.end)))).map { (edge, seq) =>
       val sourceId = NodeId(edge.start)
       val targetId = NodeId(edge.end)
 
@@ -79,27 +82,22 @@ def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
         attributes = attrs
       )
       arrow.id -> arrow
-    }.toMap
+    })
 
-  // `style <subgraphId> ...` directives land in the VERTICES dictionary (mermaid.js
-  // gives subgraphs a vertex entry); harvest them for the group instead of dropping
-  // them along with the phantom vertex.
-  val subgraphVertexStyles: Map[String, List[String]] =
+  // A subgraph that a link, a `style` line or a `:::` names has a vertex too. That
+  // vertex is not a node of the graph, thus the group gets its styles and its classes.
+  val subgraphVertices: Map[String, MermaidVertex] =
     mermaidGraph.vertices.iterator.flatMap { case (rawKey, v) =>
-      val sid =
-        if subgraphIds.contains(rawKey) then Some(rawKey)
-        else if subgraphIds.contains(v.id) then Some(v.id)
-        else None
-      sid.filter(_ => v.styles.nonEmpty).map(_ -> v.styles)
+      List(rawKey, v.id).find(subgraphIds.contains).map(_ -> v)
     }.toMap
 
   // Convert subgraphs to groups
-  val groups: Map[GroupId, ViewerGroup] =
-    mermaidGraph.subgraphs.map { subgraph =>
+  val groups: VectorMap[GroupId, ViewerGroup] =
+    VectorMap.from(mermaidGraph.subgraphs.map { subgraph =>
       val groupId = GroupId(subgraph.id)
-      val attrs   = subgraphToAttributes(subgraph, subgraphVertexStyles.getOrElse(subgraph.id, Nil))
+      val attrs   = subgraphToAttributes(subgraph, subgraphVertices.get(subgraph.id))
       groupId -> ViewerGroup.group(groupId, attrs)
-    }.toMap
+    })
 
   // Ensure all edge endpoints exist in nodes
   val missingNodes = arrows.values.flatMap(_.endpoints).filterNot(nodes.contains)
@@ -175,8 +173,8 @@ def stateDiagramToViewerGraphElements(diagram: MermaidStateGraph): ViewerGraphEl
     }
 
   val numbered = diagram.numberedTransitions
-  val arrows: Map[ArrowId, Arrow] =
-    numbered.map { (transition, seq) =>
+  val arrows: VectorMap[ArrowId, Arrow] =
+    VectorMap.from(numbered.map { (transition, seq) =>
       val arrow = Arrow(
         source = NodeId(transition.start),
         target = NodeId(transition.end),
@@ -184,13 +182,13 @@ def stateDiagramToViewerGraphElements(diagram: MermaidStateGraph): ViewerGraphEl
         attributes = transitionToAttributes(transition)
       )
       arrow.id -> arrow
-    }.toMap
+    })
 
-  val groups: Map[GroupId, ViewerGroup] =
-    diagram.composites.map { composite =>
+  val groups: VectorMap[GroupId, ViewerGroup] =
+    VectorMap.from(diagram.composites.map { composite =>
       val groupId = GroupId(composite.id)
       groupId -> ViewerGroup.group(groupId, compositeToAttributes(composite))
-    }.toMap
+    })
 
   val memberships: VectorMap[GroupMemberId, GroupId] =
     VectorMap.from(
@@ -256,9 +254,7 @@ private def compositeToAttributes(composite: MermaidCompositeState): Attributes 
 
 /** Converts a MermaidVertex to Attributes. */
 private def vertexToAttributes(vertex: MermaidVertex): Attributes =
-  // `FlowDB.setLink` gives the node of a link the class `clickable`. The link line gives it back, so the class is not
-  // a class of the source.
-  val v = if vertex.link.isDefined then vertex.copy(classes = vertex.classes.filterNot(_ == ClickableClass)) else vertex
+  val v = vertex.copy(classes = sourceClasses(vertex))
   val attrs = v.img.filter(_.trim.nonEmpty) match
     case Some(src) => imageVertexToAttributes(v, src)
     case None      => shapedVertexToAttributes(v)
@@ -266,6 +262,12 @@ private def vertexToAttributes(vertex: MermaidVertex): Attributes =
 
 /** The class that Mermaid gives to a node with a link. */
 private val ClickableClass = "clickable"
+
+/** The classes that the source gives to a vertex. `FlowDB.setLink` gives the vertex of a link the class `clickable`. The
+  * link line gives it back, so the class is not a class of the source.
+  */
+private def sourceClasses(vertex: MermaidVertex): List[String] =
+  if vertex.link.isDefined then vertex.classes.filterNot(_ == ClickableClass) else vertex.classes
 
 /** The link of a `click id href "url" "tooltip" _target` line, in the DOT attributes `URL`, `tooltip` and `target`. */
 private def linkAttributes(vertex: MermaidVertex): Attributes =
@@ -352,13 +354,23 @@ private def edgeToAttributes(edge: MermaidEdge): Attributes =
 
   Attributes.fromOrdered(attrs)
 
-/** Converts a MermaidSubgraph (plus any harvested style directives) to Attributes. */
-private def subgraphToAttributes(subgraph: MermaidSubgraph, styles: List[String]): Attributes =
-  val attrs = scala.collection.mutable.ListBuffer[(AttributeId, AttrValue)]()
+/** Converts a MermaidSubgraph to Attributes.
+  *
+  * @param vertex
+  *   The vertex with the id of the subgraph. Mermaid draws the subgraph with the styles and the classes of this vertex
+  *   (`FlowDB.getData`).
+  */
+private def subgraphToAttributes(subgraph: MermaidSubgraph, vertex: Option[MermaidVertex]): Attributes =
+  val attrs  = scala.collection.mutable.ListBuffer[(AttributeId, AttrValue)]()
+  val styles = vertex.toList.flatMap(_.styles)
+  // `FlowDB.setClass` gives a class to the subgraph and to its vertex, if they exist at that line. Thus a class that
+  // only the subgraph has comes before the vertex. It goes first, because the last class has priority in the drawing.
+  val subgraphOnly = subgraph.classes.filterNot(vertex.toList.flatMap(_.classes).contains)
+  val classes      = subgraphOnly ++ vertex.toList.flatMap(sourceClasses)
 
   subgraph.title.foreach(v => attrs += Label.attrId -> AttrValue(MermaidLabelText.toStored(v)))
   if styles.nonEmpty then attrs += Style.attrId -> AttrValue(styles.mkString(","))
-  if subgraph.classes.nonEmpty then attrs += MermaidClassAttr -> AttrValue(subgraph.classes.mkString(" "))
+  if classes.nonEmpty then attrs += MermaidClassAttr -> AttrValue(classes.mkString(" "))
   // The `direction` line of the subgraph. The graph has its direction in `rankdir`, thus a group has it there too.
   subgraph.direction.foreach(d => attrs += Rankdir.attrId -> AttrValue(d))
 
