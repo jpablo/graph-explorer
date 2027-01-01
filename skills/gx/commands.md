@@ -77,8 +77,19 @@ These write the file. Each one takes `--json` and `--reformat`.
   and the title: gx writes the file, the value goes, and gx warns with the reason
   "A Mermaid flowchart does not keep this setting."
 - An element of the wrong kind is exit 4: `gx: ungroup takes groups; 'api' is a node`.
+- **Patch or rewrite:** `set` and `reset` on a DOT file write a small patch, and all the other
+  text stays. Each other change, and each change to a Mermaid flowchart, prints the whole file
+  again. See "A change is a small patch or a rewrite" in [SKILL.md](SKILL.md) for the
+  exceptions and for when to ask the user.
+  - A patch writes a new value in the statement of the element: `a;` becomes `a [color=red];`.
+    A node with no statement of its own gets one at the end of the graph, for example when the
+    file has only `a -> b;` or `a, b [color=red];`.
+  - A patch for one arrow of a chain splits the chain: with `color=blue` on `a..b`,
+    `a -> b -> c;` becomes `a -> b [color=blue]; b -> c;`.
 - **Output:** one line, `<path>  <hash>`. When the change gives the same text, gx writes
-  nothing and adds `unchanged`. `gx group` adds `group <name>`.
+  nothing and adds `unchanged`. `gx group` adds `group <name>`. The output does not say if gx
+  wrote a patch or the whole file. When a Mermaid file is not in the form of gx, a `set` of the
+  value that the element has already also rewrites the file.
   `--json`: `{"path": …, "hash": …, "changed": true|false}`, and `"group": …` for `gx group`.
   `gx set` and `gx group` also give `"warnings": […]` (see below).
 - **Warnings (ADR 0005):** after `gx set`, gx finds each written value that has no effect in
@@ -107,10 +118,17 @@ These write the file. Each one takes `--json` and `--reformat`.
     value that the rule reads (one part of `style`). `reason` is a sentence. `fix` is one of
     `remove-value`, `arrange`, `change-engine`, `leave-3d`, `hide`. `hint` is `null` when
     there is none. The list is empty when each value has an effect.
-- **Refusal:** a change to a file with content that the graph does not keep is exit 4. The
-  message names the content: the comments, the `strict` keyword, and for Mermaid the
-  `%%{…}%%` directives and the front matter, the `click` lines, `accTitle`/`accDescr`, and
-  `direction` lines in subgraphs. `--reformat` accepts the rewrite.
+- **Refusal:** a rewrite that removes content that the graph does not keep is exit 4, and gx
+  writes nothing. The message names the content. `--reformat` accepts the rewrite. Ask the user
+  before you add it to a hand-written file. A patch removes no such content, so it needs no
+  `--reformat`, and the flag does not change it.
+  - DOT: the comments and the `strict` keyword.
+  - Mermaid: the `%%{…}%%` directives, the `#` comments and the keys of the front matter, the
+    `click` lines with a callback, `accTitle`/`accDescr`, and the icon of a node (`icon:` in
+    `@{ … }`). The next item gives the exceptions.
+  - A rewrite of a Mermaid file keeps the `%%` comments, an `init` directive with a JSON
+    object, the `title` of the front matter, a `click` line with a link, and the `direction`
+    lines in subgraphs. Thus gx does not refuse a file that has only these.
 - **Conflict:** gx writes the file only if it has the hash that gx read. Else it writes
   nothing, and the exit code is 5. Run the command again.
 - **Lock:** a change to a locked file (`gx lock`) is exit 4, and gx writes nothing. This
@@ -120,15 +138,15 @@ These write the file. Each one takes `--json` and `--reformat`.
   A file with no library entry is not locked. When gx cannot read the entry of the file, it
   writes nothing, and the exit code is 6.
 - A write keeps the line endings of the file (LF or CRLF) and its end (a final newline, or
-  none). It leaves out an empty label on an arrow or on the graph, because that is the
+  none). A rewrite leaves out an empty label on an arrow or on the graph, because that is the
   default of Graphviz.
 - A new group gets the name `cluster_<id>` in DOT (for example `cluster_g1`). A group from
   the source keeps its source name (`clusterB`, `cluster01`, `cluster_svc`), with one
-  exception: `subgraph x { cluster=true }` becomes `cluster_x`.
+  exception: in a rewrite, `subgraph x { cluster=true }` becomes `cluster_x`.
 - Each subgraph is a different group. When the names of two subgraphs give one id
   (`clusterB` and `cluster_B` both give `B`), the second group gets the id `B_2`
   (`group:B_2`). Two subgraphs with the same name in the same parent are one group, as in
-  Graphviz, and a write prints one subgraph with the members of both.
+  Graphviz, and a rewrite prints one subgraph with the members of both.
 
 ## Metadata
 
@@ -341,7 +359,7 @@ place, and do not change the environment. Report the refusal, and let the user d
 | 0 | ok | |
 | 1 | usage: a bad command line, a **malformed** element name, an unknown or removed flag or command | correct the command line; the message says how |
 | 2 | needs a desktop: only `open`, `select`, `selection` and `fit`. Also a desktop with no window, or with no diagram on the screen | start the desktop, or continue without it |
-| 4 | a path, an element or a file is not usable: the file does not exist or does not parse, the policy refuses the path, a name names nothing or the wrong kind, a change would remove comments or `strict`, or the file is locked. Also each other refusal of the desktop, for example `VIEW_REJECTED` | read the message; use `gx nodes`/`arrows`/`groups` for names; `--reformat` for a refusal; `gx open <file>` for `VIEW_REJECTED`; for a locked file, ask the user before `gx unlock <file>` |
+| 4 | a path, an element or a file is not usable: the file does not exist or does not parse, the policy refuses the path, a name names nothing or the wrong kind, a rewrite would remove content (for example comments or `strict`), or the file is locked. Also each other refusal of the desktop, for example `VIEW_REJECTED` | read the message; use `gx nodes`/`arrows`/`groups` for names; for a refused rewrite, ask the user before `--reformat`; `gx open <file>` for `VIEW_REJECTED`; for a locked file, ask the user before `gx unlock <file>` |
 | 5 | conflict: the file changed after gx read it, and gx wrote nothing | run the command again |
 | 6 | unexpected, or gx cannot read or write the library (for example, the one-time migration failed) | read the message, and report it |
 
