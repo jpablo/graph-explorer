@@ -5,7 +5,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, GraphType, GvId, HeadPort, Id, Name, TailPort}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.numberToLetterId
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeWithDefaults
+import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeNoDefaults
 import org.jpablo.graphexplorer.viewer.state.HiddenElements
 
 import scala.annotation.tailrec
@@ -252,7 +252,7 @@ case class ViewerGraph(
 
   /** Adds the arrow `arrow` after the other arrows with the same ends. */
   private def withArrow(arrow: Arrow): (ViewerGraph, Arrow) =
-    val added = arrow.copy(seq = maxArrowSequence(arrow.source, arrow.target) + 1)
+    val added = arrow.copy(seq = maxArrowSequence(arrow.source, arrow.target) + 1).withFreeId(arrows.keySet)
     (modifyArrows.using(_ + (added.id -> added)), added)
 
   /** The node `id` with the values `own` for the group `group`. It is a new node, thus it also has the values of the `node`
@@ -272,7 +272,7 @@ case class ViewerGraph(
       groupId:    Option[GroupId] = None,
       attributes: Attributes = Attributes.empty
   ): ViewerGraph =
-    withNode(newNode(nodeId, groupId, nodeWithDefaults(nodeId, attributes).attributes), groupId)
+    withNode(newNode(nodeId, groupId, attributes), groupId)
 
   def addNode(
       groupId:    Option[GroupId] = None,
@@ -357,14 +357,17 @@ case class ViewerGraph(
     val dropped = ArrowPort.parse(port)
     def newPort(sameNode: Boolean, drawn: ArrowPort): ArrowPort =
       if sameNode then dropped.copy(compass = dropped.compass.orElse(drawn.compass)) else dropped
-    val newArrow =
+    val moved =
       newEndpoint match
         case ArrowEndpointId.SourceId(id) =>
           arrow.copy(source = id).withSourcePort(newPort(id == arrow.source, arrow.drawnSourceArrowPort))
         case ArrowEndpointId.TargetId(id) =>
           arrow.copy(target = id).withTargetPort(newPort(id == arrow.target, arrow.drawnTargetArrowPort))
+    // The old id is free for the moved arrow: a move of an end to the same place gives the old id again.
+    val others   = arrows - arrowId
+    val newArrow = moved.withFreeId(others.keySet)
     val updated = modifyArrows
-      .using(all => withFreeNames(all + (newArrow.id -> newArrow) - arrowId, Map(arrowId -> newArrow.id)))
+      .using(_ => withFreeNames(others + (newArrow.id -> newArrow), Map(arrowId -> newArrow.id)))
       .rekeyArrowMembership(arrowId, newArrow.id)
     (updated, newArrow.id)
 
@@ -429,6 +432,7 @@ case class ViewerGraph(
           val newSeq    = graphWithoutOriginal.maxArrowSequence(newSource, newTarget) + 1
           // 3. Create the reversed arrow
           val reversedArrow = Arrow(newSource, newTarget, attributes = originalArrow.attributes, seq = newSeq)
+            .withFreeId(graphWithoutOriginal.arrows.keySet)
           // 4. Add the reversed arrow, carrying its cluster ownership across the id change
           val next = graphWithoutOriginal.modifyArrows.using(_ + (reversedArrow.id -> reversedArrow))
             .rekeyArrowMembership(arrowId, reversedArrow.id)
@@ -603,7 +607,7 @@ case class ViewerGraph(
       !ViewerGraph.nodeAttrsNotCopied.contains(attrId.value)
     )
     // The copy has the values of the original, and no other value of the default statements.
-    (graph.withNode(nodeWithDefaults(newNodeId, filteredAttributes), targetGroupId), newNodeId)
+    (graph.withNode(nodeNoDefaults(newNodeId, filteredAttributes), targetGroupId), newNodeId)
 
   private def duplicateSingleArrow(
       graph:     ViewerGraph,

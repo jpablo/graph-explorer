@@ -33,8 +33,11 @@ def NewNodeLabelDialog(state: ViewerState) =
     state.pendingNewNodeV.now().foreach: pending =>
       val text        = modalText.now()
       val (graph, id) = withNewNode(state.fullGraphNow(), pending.attributes)
-      // The rule of the Edit Label dialog: the label keeps its form, and each escape of a Graphviz label stays.
-      val attrs = pending.attributes + (Label.attrId -> labelSyntaxNow(state, graph, id).toLabel(text))
+      // With no typed text, the node has no label, and the canvas shows its id. Else the rule of the Edit Label dialog
+      // applies: the label keeps its form, and each escape of a Graphviz label stays.
+      val attrs =
+        if text.text.isEmpty then pending.attributes
+        else pending.attributes + (Label.attrId -> labelSyntaxNow(state, graph, id).toLabel(text))
       val dir   = pending.direction
       // Create node with provided label, then select/focus continues as usual. In a free layout, the node goes to
       // the place of the gesture that opened the dialog.

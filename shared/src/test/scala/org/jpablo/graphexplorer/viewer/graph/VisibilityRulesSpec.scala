@@ -16,7 +16,7 @@ class VisibilityRulesSpec extends FunSuite:
     val nodeIds = edges.flatMap((s, t) => Seq(s, t)).distinct
     ViewerGraph(
       ViewerGraphElements(
-        nodes = VectorMap.from(nodeIds.map(id => NodeId(id) -> ViewerNode.nodeWithDefaults(NodeId(id)))),
+        nodes = VectorMap.from(nodeIds.map(id => NodeId(id) -> ViewerNode.nodeNoDefaults(NodeId(id)))),
         arrows = edges.map((s, t) => Arrow(NodeId(s), NodeId(t))).map(a => a.id -> a).toMap
       )
     )
@@ -99,7 +99,7 @@ class VisibilityRulesSpec extends FunSuite:
     ViewerGraph(
       ViewerGraphElements(
         nodes = VectorMap.from(
-          Seq("a", "b", "loose").map(id => NodeId(id) -> ViewerNode.nodeWithDefaults(NodeId(id)))
+          Seq("a", "b", "loose").map(id => NodeId(id) -> ViewerNode.nodeNoDefaults(NodeId(id)))
         ),
         arrows      = Map.from(Seq(Arrow(NodeId("a"), NodeId("b"))).map(x => x.id -> x)),
         groups      = Map(cluster -> ViewerGroup.group(cluster), empty -> ViewerGroup.group(empty)),

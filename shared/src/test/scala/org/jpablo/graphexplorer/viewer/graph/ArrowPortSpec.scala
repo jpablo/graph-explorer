@@ -4,7 +4,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{HeadPort, Label, Shape, TailPort}
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeWithDefaults
+import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeNoDefaults
 
 import scala.collection.immutable.VectorMap
 
@@ -28,7 +28,7 @@ class ArrowPortSpec extends FunSuite:
   private val r = NodeId("r")
   private val x = NodeId("x")
 
-  private val record = nodeWithDefaults(r, Attributes.of(Shape -> Shape.record, Label -> "<f0> A | <f1> B"))
+  private val record = nodeNoDefaults(r, Attributes.of(Shape -> Shape.record, Label -> "<f0> A | <f1> B"))
 
   private def graphOf(nodes: Seq[ViewerNode], arrows: Arrow*): ViewerGraph =
     ViewerGraph(
@@ -57,7 +57,7 @@ class ArrowPortSpec extends FunSuite:
 
   test("a drag of the tail to a different cell draws the new cell, also after a Tail Port edit"):
     val arrow  = Arrow(r, x, Attributes.of("tailport" -> "s", "headport" -> "n"), sourcePort = Some("f0"))
-    val graph  = graphOf(Seq(record, nodeWithDefaults(x)), arrow)
+    val graph  = graphOf(Seq(record, nodeNoDefaults(x)), arrow)
     val (moved, newId) = graph.moveArrowEndpoint(arrow.id, ArrowEndpointId.SourceId(r), Some("f1"))
     val after  = moved.arrows(newId)
     assertEquals(after.drawnSourcePort.map(_.split(':').head), Some("f1"))
@@ -65,7 +65,7 @@ class ArrowPortSpec extends FunSuite:
 
   test("a drag of the head to a plain node removes the old head port"):
     val arrow  = Arrow(x, r, Attributes.of("headport" -> "f1:w"), targetPort = Some("f1"))
-    val graph  = graphOf(Seq(record, nodeWithDefaults(x), nodeWithDefaults(a)), arrow)
+    val graph  = graphOf(Seq(record, nodeNoDefaults(x), nodeNoDefaults(a)), arrow)
     val (moved, newId) = graph.moveArrowEndpoint(arrow.id, ArrowEndpointId.TargetId(a), None)
     assertEquals(moved.arrows(newId).drawnTargetPort, None)
 
@@ -73,7 +73,7 @@ class ArrowPortSpec extends FunSuite:
 
   test("a Head Port edit on an arrow into a cell keeps the cell"):
     val arrow = Arrow(x, r, targetPort = Some("f1"))
-    val graph = graphOf(Seq(record, nodeWithDefaults(x)), arrow)
+    val graph = graphOf(Seq(record, nodeNoDefaults(x)), arrow)
     val north = setPort(graph, arrow.id, HeadPort.attrId, AttrStatus.Single(AttrValue("n")))
     assertEquals(only(north).drawnTargetPort, Some("f1:n"))
     val south = setPort(north, arrow.id, HeadPort.attrId, AttrStatus.Single(AttrValue("s")))
@@ -81,13 +81,13 @@ class ArrowPortSpec extends FunSuite:
 
   test("a Head Port edit replaces the compass point of an imported cell port"):
     val arrow = Arrow(x, r, targetPort = Some("f1:n"))
-    val graph = graphOf(Seq(record, nodeWithDefaults(x)), arrow)
+    val graph = graphOf(Seq(record, nodeNoDefaults(x)), arrow)
     val east  = setPort(graph, arrow.id, HeadPort.attrId, AttrStatus.Single(AttrValue("e")))
     assertEquals(only(east).drawnTargetPort, Some("f1:e"))
 
   test("the removal of the Head Port value removes the compass point and keeps the cell"):
     val arrow = Arrow(x, r, targetPort = Some("f1:n"))
-    val graph = graphOf(Seq(record, nodeWithDefaults(x)), arrow)
+    val graph = graphOf(Seq(record, nodeNoDefaults(x)), arrow)
     val reset = setPort(graph, arrow.id, HeadPort.attrId, AttrStatus.Missing)
     val drawn = only(reset).drawnTargetPort
     assertEquals(drawn.map(_.split(':').head), Some("f1"), s"the cell is gone: $drawn")
@@ -95,20 +95,20 @@ class ArrowPortSpec extends FunSuite:
 
   test("the removal of the Tail Port value on a plain node removes the compass point"):
     val arrow = Arrow(a, b, sourcePort = Some("se"))
-    val graph = graphOf(Seq(nodeWithDefaults(a), nodeWithDefaults(b)), arrow)
+    val graph = graphOf(Seq(nodeNoDefaults(a), nodeNoDefaults(b)), arrow)
     val reset = setPort(graph, arrow.id, TailPort.attrId, AttrStatus.Missing)
     assertEquals(compassOf(only(reset).drawnSourcePort), None, s"${only(reset).drawnSourcePort}")
 
   test("the Tail Port and Head Port rows read the compass point of the drawn port"):
     val arrow = Arrow(x, r, sourcePort = Some("s"), targetPort = Some("f1:n"))
-    val graph = graphOf(Seq(record, nodeWithDefaults(x)), arrow)
+    val graph = graphOf(Seq(record, nodeNoDefaults(x)), arrow)
     val read  = graph.getAttributesUpdatesById(ElementIds.from(arrow.id)).statuses
     assertEquals(read.get(TailPort.attrId), Some(AttrStatus.Single(AttrValue("s"))))
     assertEquals(read.get(HeadPort.attrId), Some(AttrStatus.Single(AttrValue("n"))))
 
   test("the Head Port row reads no value for a cell port with no compass point"):
     val arrow = Arrow(x, r, targetPort = Some("f1"))
-    val graph = graphOf(Seq(record, nodeWithDefaults(x)), arrow)
+    val graph = graphOf(Seq(record, nodeNoDefaults(x)), arrow)
     val read  = graph.getAttributesUpdatesById(ElementIds.from(arrow.id)).statuses
     assertEquals(read.get(HeadPort.attrId), None)
 
@@ -116,7 +116,7 @@ class ArrowPortSpec extends FunSuite:
 
   test("combine into a record keeps the compass point of each arrow end"):
     val graph = graphOf(
-      Seq(nodeWithDefaults(a, Attributes.of(Label -> "A")), nodeWithDefaults(b, Attributes.of(Label -> "B")), nodeWithDefaults(x)),
+      Seq(nodeNoDefaults(a, Attributes.of(Label -> "A")), nodeNoDefaults(b, Attributes.of(Label -> "B")), nodeNoDefaults(x)),
       Arrow(x, a, targetPort = Some("n")),
       Arrow(x, b, Attributes.of("headport" -> "s"))
     )
@@ -125,21 +125,21 @@ class ArrowPortSpec extends FunSuite:
     assertEquals(ports, Set[Option[String]](Some("f0:n"), Some("f1:s")))
 
   test("split of a record keeps the compass point, and the arrow goes to the node of its cell"):
-    val graph = graphOf(Seq(record, nodeWithDefaults(x)), Arrow(x, r, targetPort = Some("f1:n")))
+    val graph = graphOf(Seq(record, nodeNoDefaults(x)), Arrow(x, r, targetPort = Some("f1:n")))
     val split = graph.splitRecordNode(r)
     val arrow = only(split)
     assertEquals(split.nodes(arrow.target).label.toString, "B", "the arrow goes to the node of cell f1")
     assertEquals(arrow.drawnTargetPort, Some("n"))
 
   test("split of a record follows an attribute port"):
-    val graph = graphOf(Seq(record, nodeWithDefaults(x)), Arrow(x, r, Attributes.of("headport" -> "f1:w"), targetPort = Some("f0")))
+    val graph = graphOf(Seq(record, nodeNoDefaults(x)), Arrow(x, r, Attributes.of("headport" -> "f1:w"), targetPort = Some("f0")))
     val arrow = only(graph.splitRecordNode(r))
     assertEquals(graph.splitRecordNode(r).nodes(arrow.target).label.toString, "B")
     assertEquals(arrow.drawnTargetPort, Some("w"))
 
   test("a port rename keeps the compass point, and follows an attribute port"):
     val graph = graphOf(
-      Seq(record, nodeWithDefaults(x), nodeWithDefaults(a)),
+      Seq(record, nodeNoDefaults(x), nodeNoDefaults(a)),
       Arrow(x, r, targetPort = Some("f0:n")),
       Arrow(a, r, Attributes.of("headport" -> "f0:s"))
     )
@@ -147,7 +147,7 @@ class ArrowPortSpec extends FunSuite:
     assertEquals(renamed.arrows.values.map(_.drawnTargetPort).toSet, Set[Option[String]](Some("head:n"), Some("head:s")))
 
   test("a port rename to no port keeps the compass point on the whole node"):
-    val graph   = graphOf(Seq(record, nodeWithDefaults(x)), Arrow(x, r, targetPort = Some("f0:n")))
+    val graph   = graphOf(Seq(record, nodeNoDefaults(x)), Arrow(x, r, targetPort = Some("f0:n")))
     val renamed = graph.renamePort(r, "f0", None)
     assertEquals(only(renamed).drawnTargetPort, Some("n"))
 
@@ -155,6 +155,6 @@ class ArrowPortSpec extends FunSuite:
 
   test("the DOT text has the drawn port of a cell with a compass point"):
     val arrow = Arrow(x, r, targetPort = Some("f1"))
-    val graph = setPort(graphOf(Seq(record, nodeWithDefaults(x)), arrow), arrow.id, HeadPort.attrId, AttrStatus.Single(AttrValue("n")))
+    val graph = setPort(graphOf(Seq(record, nodeNoDefaults(x)), arrow), arrow.id, HeadPort.attrId, AttrStatus.Single(AttrValue("n")))
     val text  = viewerGraphElementsToText(graph.elements)
     assert(text.contains("\"r\":\"f1\":\"n\"") || text.contains("\"r\":\"f1:n\""), text)

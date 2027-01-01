@@ -18,10 +18,10 @@ class CollapseOpsSpec extends FunSuite:
     ViewerGraph(
       ViewerGraphElements(
         nodes = scala.collection.immutable.VectorMap(
-          NodeId("a") -> ViewerNode.nodeWithDefaults(NodeId("a")),
-          NodeId("b") -> ViewerNode.nodeWithDefaults(NodeId("b")),
-          NodeId("c") -> ViewerNode.nodeWithDefaults(NodeId("c")),
-          NodeId("d") -> ViewerNode.nodeWithDefaults(NodeId("d"))
+          NodeId("a") -> ViewerNode.nodeNoDefaults(NodeId("a")),
+          NodeId("b") -> ViewerNode.nodeNoDefaults(NodeId("b")),
+          NodeId("c") -> ViewerNode.nodeNoDefaults(NodeId("c")),
+          NodeId("d") -> ViewerNode.nodeNoDefaults(NodeId("d"))
         ),
         arrows = Seq(
           Arrow(NodeId("a"), NodeId("b")),

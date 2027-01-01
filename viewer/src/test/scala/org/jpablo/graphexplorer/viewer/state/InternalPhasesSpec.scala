@@ -458,7 +458,7 @@ class InternalPhasesSpec extends FunSuite with TestHelpers:
 
         val expectedSource =
           s"""digraph "$graphId" {
-             |  "$nodeId" [label=""];
+             |  "$nodeId";
              |}""".stripMargin
 
         assertEquals(viewerState.sourceText.now(), expectedSource, "Source text should be updated to reflect the new node")

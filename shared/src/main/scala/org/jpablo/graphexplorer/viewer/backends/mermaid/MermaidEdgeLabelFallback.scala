@@ -3,8 +3,7 @@ package org.jpablo.graphexplorer.viewer.backends.mermaid
 /** Recovers edge labels from raw Mermaid source text when the JS parser drops them from `getEdges().text`.
   *
   * Mermaid's parser occasionally returns edges without their label text. Parser-provided labels are always
-  * authoritative; only edges with no label are candidates for source-text recovery. `MermaidVertexLabelFallback` has a
-  * narrower rule: it gives a node only a source label that contains only markup.
+  * authoritative; only edges with no label are candidates for source-text recovery.
   *
   * Supported label syntaxes:
   *   - Pipe notation: `A -->|label| B`, `A -.->`|label| B`, `A ==>|label| B`

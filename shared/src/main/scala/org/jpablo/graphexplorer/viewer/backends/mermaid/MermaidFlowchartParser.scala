@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
+import scala.collection.immutable.VectorMap
 import scala.collection.mutable
 
 /** A deterministic, platform-independent reader for Mermaid flowcharts.
@@ -165,7 +166,7 @@ object MermaidFlowchartParser:
         }
 
         // As `FlowDB.setLink`, a link goes only to a node that exists.
-        val vertexMap = vertices.iterator.map { case (id, vertex) =>
+        val vertexMap = VectorMap.from(vertices.iterator.map { case (id, vertex) =>
           val link = links.get(id).filter(_._1.nonEmpty)
           // The classes of a `class` line that comes before its node. Mermaid ignores this line, but the reader keeps it.
           val earlyClasses = classAssignments.getOrElse(id, Nil).filterNot(vertex.classes.contains)
@@ -175,7 +176,7 @@ object MermaidFlowchartParser:
             tooltip = link.flatMap(_._2).orElse(vertex.tooltip),
             linkTarget = link.flatMap(_._3).orElse(vertex.linkTarget)
           )
-        }.toMap
+        })
 
         Right(
           MermaidGraph(
@@ -191,7 +192,7 @@ object MermaidFlowchartParser:
               ),
             direction = direction,
             title = title,
-            classDefs = classDefs.toMap,
+            classDefs = VectorMap.from(classDefs),
             defaultEdgeStyle = defaultEdgeStyle,
             defaultEdgeInterpolate = defaultEdgeInterpolate,
             initConfig = MermaidInitDirective.configOf(text),

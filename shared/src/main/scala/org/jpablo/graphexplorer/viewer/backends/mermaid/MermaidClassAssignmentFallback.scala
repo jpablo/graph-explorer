@@ -1,5 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
+import scala.collection.immutable.VectorMap
+
 object MermaidClassAssignmentFallback:
   private val MermaidClassPrefix    = "class "
   private val MermaidClassDefPrefix = "classdef"
@@ -9,9 +11,9 @@ object MermaidClassAssignmentFallback:
     */
   def withSourceClassAssignments(
       sourceText: String,
-      vertices:   Map[String, MermaidVertex],
+      vertices:   VectorMap[String, MermaidVertex],
       subgraphs:  List[MermaidSubgraph]
-  ): (Map[String, MermaidVertex], List[MermaidSubgraph]) =
+  ): (VectorMap[String, MermaidVertex], List[MermaidSubgraph]) =
     val assignments = extractClassAssignmentsFromText(sourceText)
 
     val mergedVertices = vertices.map { case (rawKey, vertex) =>
