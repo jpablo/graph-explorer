@@ -29,8 +29,13 @@ private[graphviz] object SamePort:
                          chains: Vector[Int], merged: Vector[Concentrate.FE])
 
   /** The groups in the order of dot_sameports. If two groups give a port to
-    * the same end, the later group wins. */
-  def groups(g: RGraph): Vector[Group] =
+    * the same end, the later group wins.
+    *
+    * @param fast the value of [[Concentrate.fast]] that the caller uses. `merged`
+    *             holds fast edges of this value. A fast edge compares by
+    *             reference, and a second read can give other instances (see
+    *             GraphMemo). */
+  def groups(g: RGraph, fast: Option[Concentrate.Fast]): Vector[Group] =
     def attr(i: Int, key: String): Option[String] = g.edges(i).attrs.get(key).filter(_.nonEmpty)
     // same* has no effect on a self-loop.
     val edges = g.edges.indices.filter(i => g.edges(i).tail != g.edges(i).head).toVector
@@ -39,7 +44,7 @@ private[graphviz] object SamePort:
       val seqOf  = g.nodes.iterator.map(_.id).zipWithIndex.toMap
       val outOf  = edges.groupBy(g.edges(_).tail)
       val inOf   = edges.groupBy(g.edges(_).head)
-      val follow = reach(g, edges)
+      val follow = reach(g, edges, fast)
       g.nodes.toVector.flatMap { n =>
         val u = n.id
         // agfstedge/agnxtedge: the out-edges, then the in-edges, each by the
@@ -60,19 +65,18 @@ private[graphviz] object SamePort:
 
   /** The ends (g.edges index, node id) that have the port of a group. */
   def ends(g: RGraph): Set[(Int, String)] =
-    groups(g).iterator.flatMap(gr => gr.ends.iterator.map(_ -> gr.node)).toSet
+    groups(g, Concentrate.fast(g)).iterator.flatMap(gr => gr.ends.iterator.map(_ -> gr.node)).toSet
 
   /** What sameport reaches from one edge, at one of its nodes. */
   private final case class Reach(ends: Vector[Int], chain: Option[Int], merged: Vector[Concentrate.FE])
 
   /** The two loops of sameport.c:162 for the edge i (g.edges index) at the
     * node u. */
-  private def reach(g: RGraph, edges: Vector[Int]): (Int, String) => Reach =
+  private def reach(g: RGraph, edges: Vector[Int], fast: Option[Concentrate.Fast]): (Int, String) => Reach =
     val res            = Concentrate.result(g)
     val dOf            = edges.zipWithIndex.toMap
     val flatWay        = EdgeMerge.flatWay(g)
     val clusterSegment = EdgeMerge.clusterSegment(g)
-    val fast           = Concentrate.fast(g)
     (i, u) =>
       val e      = g.edges(i)
       val (t, h) = (res.rank(e.tail), res.rank(e.head))

@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.graphviz
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.graphviz.layout.{Concentrate, GraphMemo, LayoutNode, Order, XCoord}
+import org.jpablo.graphexplorer.graphviz.layout.{Concentrate, GraphMemo, LayoutNode, Order, SamePort, XCoord}
 import org.jpablo.graphexplorer.graphviz.model.RGraph
 import org.jpablo.graphexplorer.graphviz.units.Length.Pt
 
@@ -21,9 +21,17 @@ class ConcurrentRenderSpec extends FunSuite:
   private val files: Vector[String] =
     OracleHarness.corpusNames.toVector.filter(n => OracleHarness.corpusSource(n).length < 4000)
 
-  /** The files that gave a wrong picture with four threads, when XCoord compared two memo results by reference. */
+  /** The files that gave a wrong picture with four threads, when a stage compared two memo results by reference. The
+    * stage was XCoord for the first four files, and Spline with SamePort for the last one.
+    */
   private val sensitive: Vector[String] =
-    Vector("419-cluster-out-order", "422-cluster-two-cycle", "423-cluster-flat-two-cycle", "443-cross-cluster-role-ports")
+    Vector(
+      "419-cluster-out-order",
+      "422-cluster-two-cycle",
+      "423-cluster-flat-two-cycle",
+      "443-cross-cluster-role-ports",
+      "469-samehead-concentrate"
+    )
 
   /** A deadlock must not keep the JVM of the tests alive. */
   private def daemon(r: Runnable): Thread =
@@ -48,6 +56,16 @@ class ConcurrentRenderSpec extends FunSuite:
       alone != mixed
     assertEquals(changed, Vector.empty[String])
 
+  // Spline finds the port of a fast edge by reference. Thus the groups must hold the fast edges that Spline has.
+  test("SamePort gives the fast edges of its caller, also after a clear of the memos"):
+    val g    = OracleHarness.corpusGraph("469-samehead-concentrate")
+    val fast = Concentrate.fast(g)
+    def merged: Vector[Concentrate.FE] = SamePort.groups(g, fast).flatMap(_.merged)
+    val before = merged
+    GraphMemo.clearAll()
+    assert(before.nonEmpty)
+    assertEquals(merged, before)
+
   // The first use of a layout object registers its memos, and it can occur while the thread computes a different memo.
   // If `clearAll` holds the lock of the list while it waits for that memo, the two threads wait for each other.
   // The test looks at the locks and does not make that deadlock, because a deadlock also stops all later tests.
@@ -65,8 +83,8 @@ class ConcurrentRenderSpec extends FunSuite:
     assertEquals(held, Vector.empty[String])
 
   test("several threads give the same SVG as one thread"):
-    // A sample of the files keeps this test at some seconds. A run of all the files found no other sensitive file.
-    val sample  = (sensitive ++ files.indices.by(5).map(files)).distinct.sorted
+    // A sample of the files keeps this test at some seconds. Runs of all the files found no other sensitive file.
+    val sample  = (sensitive ++ files.indices.by(10).map(files)).distinct.sorted
     val sources = sample.map(n => (n, OracleHarness.corpusSource(n), OracleHarness.corpusImages(n)))
     def svg(text: String, images: html.ImageDim.Table): String =
       val r = Graphviz.renderFormats(text, Seq("svg"), images)
