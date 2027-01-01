@@ -10,14 +10,15 @@ trait CombineNodesOps:
   this: ViewerGraph =>
 
   /** Rebuilds the arrows map by transforming every arrow, and re-keys `elements.arrowMemberships` from old to new ArrowIds so cluster
-    * ownership survives the id change — the bulk sibling of `ViewerGraph.rekeyArrowMembership`.
+    * ownership survives the id change — the bulk sibling of `ViewerGraph.rekeyArrowMembership`. An arrow with new ends can
+    * lose its `key` (see `ViewerGraph.withFreeNames`).
     */
-  private def remapArrows(transform: Arrow => Arrow): (VectorMap[ArrowId, Arrow], Map[ArrowId, GroupId]) =
+  private def remapArrows(transform: Arrow => Arrow): (Map[ArrowId, Arrow], Map[ArrowId, GroupId]) =
     val arrowRemap         = arrows.toSeq.map((oldId, arrow) => oldId -> transform(arrow))
     val remapped           = VectorMap.from(arrowRemap.map((_, a) => a.id -> a))
     val idRemap            = arrowRemap.map((oldId, a) => oldId -> a.id).toMap
     val rekeyedMemberships = elements.arrowMemberships.flatMap((oldId, g) => idRemap.get(oldId).map(_ -> g))
-    (remapped, rekeyedMemberships)
+    (withFreeNames(remapped, idRemap), rekeyedMemberships)
 
   /** `arrow` with each end at a node of `cells` moved to `newNodeId`, at the cell of that node. The end keeps the
     * compass point of its drawn port (see `Arrow.drawnSourcePort`), and loses the port attribute.
