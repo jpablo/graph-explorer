@@ -47,6 +47,7 @@ class ElementOutlineSpec extends FunSuite, TestHelpers, LoggedChecks:
     ElementOutline(
       graph,
       Notation.drawn(graph),
+      isDrawnByMermaid = false,
       id => Vector.tabulate(cells.getOrElse(id.value, 0))(i => OutlineCell(List(i), s"cell $i", None))
     )
 

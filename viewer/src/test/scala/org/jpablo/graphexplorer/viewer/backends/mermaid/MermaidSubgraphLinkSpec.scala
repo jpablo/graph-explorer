@@ -84,6 +84,13 @@ class MermaidSubgraphLinkSpec extends FunSuite with TestHelpers with TimerHelper
     "click A href \"https://x.y/#part;1\" \"C #amp; D\"", "click S href \"https://x.y/#part;2\" \"E #amp; F\""
   )
 
+  // A label with `<` starts the parse of `MermaidSecondRead`, and the link starts the parse of `MermaidSubgraphLinks`.
+  test("a canvas edit keeps the link of a subgraph and a label that Mermaid cleans"):
+    afterTwoEdits("a-label-that-mermaid-cleans", source("B[\"List<T>\"]", subgraph, link)).map: texts =>
+      texts.foreach: after =>
+        check(after.contains("List<T>"), s"the edit changed the label: ${literal(after)}")
+        check(after.linesIterator.exists(_.trim == link), s"the edit removed the link: ${literal(after)}")
+
   // ------------------------------------------------------------------ more than one subgraph, and other content
 
   keepsLink(

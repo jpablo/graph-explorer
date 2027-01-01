@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.backends.mermaid
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguageInfo, Extractor, RenderOnlyDiagram}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 
+import scala.collection.immutable.VectorMap
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
 import org.scalajs.dom
@@ -96,31 +97,31 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
           kind = diagram.`type`,
           details = MermaidBackend.renderOnlyDetails(diagram.`type`)
         ))
-    val vertices  = convertVertices(MermaidBackend.jsMapToDict(yy.getVertices()), tooltipOf(yy))
-    val jsEdges   = yy.getEdges()
-    val edges     = convertEdges(jsEdges)
-    val edgesWithSourceLabels =
-      MermaidEdgeLabelFallback.withSourceEdgeLabels(text, edges)
-    val subgraphs = convertSubgraphs(yy.getSubGraphs())
-    val verticesWithSourceLabels =
-      MermaidVertexLabelFallback.withSourceVertexLabels(text, vertices)
-    val classDefs = MermaidClassDefFallback.withSourceClassDefs(text, convertClassDefs(MermaidBackend.jsMapToDict(yy.getClasses())))
-    val defaultEdgeStyle = jsEdges.defaultStyle.toOption.map(_.toList).getOrElse(Nil)
-    val defaultEdgeInterpolate = jsEdges.defaultInterpolate.toOption
-    val direction = yy.getDirection().toOption
     // getDiagramFromText removes the frontmatter and does not keep its title,
     // so getDiagramTitle returns "". Read the frontmatter title from the source,
     // because a canvas edit prints the title again only from the graph.
     // The accTitle is not a title: it is text for screen readers, and Mermaid
     // does not draw it. A canvas edit prints the title as a visible title.
+    // Read the title before the labels, because MermaidSecondRead clears the title of Mermaid.
     val title = yy.getDiagramTitle().toOption.filter(_.nonEmpty)
       .orElse(MermaidSourceScan.frontmatterTitle(text))
+    val labels    = MermaidSecondRead.labelsOf(diagram, yy)
+    val vertices  = convertVertices(MermaidBackend.entriesOf(yy.getVertices()), labels.vertices, tooltipOf(yy))
+    val jsEdges   = yy.getEdges()
+    val edges     = convertEdges(jsEdges, labels.links)
+    val edgesWithSourceLabels =
+      MermaidEdgeLabelFallback.withSourceEdgeLabels(text, edges)
+    val subgraphs = convertSubgraphs(yy.getSubGraphs(), labels.subgraphs)
+    val classDefs = MermaidClassDefFallback.withSourceClassDefs(text, convertClassDefs(MermaidBackend.entriesOf(yy.getClasses())))
+    val defaultEdgeStyle = jsEdges.defaultStyle.toOption.map(_.toList).getOrElse(Nil)
+    val defaultEdgeInterpolate = jsEdges.defaultInterpolate.toOption
+    val direction = yy.getDirection().toOption
 
     dom.console.info(
       s"[mermaid] parsed vertices=${vertices.size} edges=${edges.size} subgraphs=${subgraphs.size} classDefs=${classDefs.size} defaultEdgeStyle=${defaultEdgeStyle.nonEmpty} dir=${direction.getOrElse("")} title=${title.getOrElse("")}"
     )
     MermaidGraph(
-      vertices = verticesWithSourceLabels,
+      vertices = vertices,
       edges = edgesWithSourceLabels,
       // This read clears the title of Mermaid. Thus it comes after the read of the title.
       subgraphs = MermaidSubgraphLinks.withLinks(diagram, yy, vertices, subgraphs),
@@ -137,6 +138,8 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
 
   // The convert functions decode the labels, the titles and the links here, where they leave Mermaid: the parser results
   // keep the internal entity codes of Mermaid (see MermaidSourceScan.decodeEntityCodes).
+  // The labels are an argument, because an element of Mermaid holds the cleaned label (see MermaidSecondRead). There is
+  // one label for each element, in the order of the elements.
 
   /** The tooltip of the `click` line of a vertex, by the id of the vertex. */
   private def tooltipOf(yy: DiagramYY): String => Option[String] =
@@ -146,14 +149,15 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
 
   /** Convert Mermaid JS vertices to Scala model. */
   private def convertVertices(
-      jsVertices: js.Dictionary[MermaidVertexJS],
+      jsVertices: VectorMap[String, MermaidVertexJS],
+      labels:     Map[String, String],
       tooltip:    String => Option[String]
-  ): Map[String, MermaidVertex] =
+  ): VectorMap[String, MermaidVertex] =
     jsVertices.map { case (id, v) =>
       val link = v.link.toOption.filter(_.trim.nonEmpty).map(MermaidSourceScan.decodeEntityCodes)
       id -> MermaidVertex(
         id = v.id,
-        text = MermaidSourceScan.decodeEntityCodes(v.text),
+        text = MermaidSourceScan.decodeEntityCodes(labels.getOrElse(id, v.text)),
         labelType = v.labelType.toOption,
         domId = v.domId.toOption,
         styles = v.styles.toOption.map(_.toList).getOrElse(Nil),
@@ -166,41 +170,41 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
         linkTarget = link.flatMap(_ => v.linkTarget.toOption.filter(_.nonEmpty)),
         tooltip = link.flatMap(_ => tooltip(v.id)).map(MermaidSourceScan.decodeEntityCodes)
       )
-    }.toMap
+    }
 
   /** Convert Mermaid JS edges to Scala model. */
-  private def convertEdges(jsEdges: MermaidEdgesJS): List[MermaidEdge] =
-    jsEdges.map { e =>
+  private def convertEdges(jsEdges: MermaidEdgesJS, labels: Vector[String]): List[MermaidEdge] =
+    jsEdges.toList.zip(labels).map { (e, label) =>
       MermaidEdge(
         start = e.start,
         end = e.end,
         edgeType = e.`type`.toOption,
-        text = e.text.toOption.filter(_.nonEmpty).map(MermaidSourceScan.decodeEntityCodes),
+        text = Option.when(label.nonEmpty)(MermaidSourceScan.decodeEntityCodes(label)),
         labelType = e.labelType.toOption,
         stroke = e.stroke.toOption,
         length = e.length.toOption.filter(l => !l.isNaN).map(_.toInt),
         styles = e.style.toOption.map(_.toList).getOrElse(Nil),
         interpolate = e.interpolate.toOption
       )
-    }.toList
+    }
 
   /** Convert Mermaid JS subgraphs to Scala model. */
-  private def convertSubgraphs(jsSubgraphs: js.Array[MermaidSubgraphJS]): List[MermaidSubgraph] =
-    jsSubgraphs.map { s =>
+  private def convertSubgraphs(jsSubgraphs: js.Array[MermaidSubgraphJS], titles: Vector[String]): List[MermaidSubgraph] =
+    jsSubgraphs.toList.zip(titles).map { (s, title) =>
       MermaidSubgraph(
         id = s.id,
-        title = s.title.toOption.map(MermaidSourceScan.decodeEntityCodes),
+        title = Some(MermaidSourceScan.decodeEntityCodes(title)),
         nodes = s.nodes.toOption.map(_.toList).getOrElse(Nil),
         classes = s.classes.toOption.map(_.toList).getOrElse(Nil),
         direction = s.dir.toOption.filter(_.nonEmpty)
       )
-    }.toList
+    }
 
   /** Convert Mermaid JS class definitions to Scala model. */
-  private def convertClassDefs(jsClasses: js.Dictionary[MermaidClassDefJS]): Map[String, MermaidClassDef] =
+  private def convertClassDefs(jsClasses: VectorMap[String, MermaidClassDefJS]): VectorMap[String, MermaidClassDef] =
     jsClasses.map { case (id, cd) =>
       id -> MermaidClassDef(
         styles = cd.styles.toOption.map(_.toList).getOrElse(Nil),
         textStyles = cd.textStyles.toOption.map(_.toList).getOrElse(Nil)
       )
-    }.toMap
+    }

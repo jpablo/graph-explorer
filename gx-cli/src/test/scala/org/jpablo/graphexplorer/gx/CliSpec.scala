@@ -575,6 +575,22 @@ class CliSpec extends FunSuite:
     assertEquals(lines.filter(_.contains("-->")).sorted, Vector("A --> B", "A --> C", "C --> B"), text)
   }
 
+  // Mermaid draws no text for `A[" "]`, and it draws the text "A" for `A[A]`. A change of `C` must not change `A`.
+  for node <- Seq(
+      "A[\" \"]",
+      "A(\" \")",
+      "A@{ shape: doc, label: \" \" }",
+      "A@{ img: \"i.png\", label: \" \" }"
+    )
+  do
+    tmp.test(s"set keeps the empty label of the Mermaid node $node") { dir =>
+      val f = write(dir, "flow.mmd", s"flowchart LR\n  $node\n  A --> B\n  C --> D\n")
+      val r = Run(dir)
+      assertEquals(r("set", "flow.mmd", "C", "color=blue"), ExitCode.Ok, r.stderr)
+      val text = Files.readString(f)
+      assert(text.linesIterator.exists(_.trim == node), text)
+    }
+
   tmp.test("set keeps each `style` line of a Mermaid node and of a subgraph") { dir =>
     val source =
       """flowchart LR

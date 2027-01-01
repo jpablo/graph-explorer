@@ -12,7 +12,8 @@ import scala.util.{Failure, Success, Try}
   * names it. Thus the database can have a subgraph with the class and with no URL.
   *
   * This object then parses the text a second time, with the same parser and with a new `FlowDB`. Before the parse, the
-  * new database gets a vertex for the subgraph. It relies on these facts of Mermaid 11.12.0:
+  * new database gets a vertex for the subgraph. `MermaidSecondRead` has its own parse, because a database with a new
+  * vertex does not have the vertices of the first parse. This object relies on these facts of Mermaid 11.12.0:
   *   - `FlowDB.addVertex(id)` adds a vertex, and the parse keeps that vertex.
   *   - The parser writes into the database that `parser.parser.yy` holds.
   *
@@ -59,7 +60,7 @@ object MermaidSubgraphLinks:
     generated.yy = newDb
     try parser.parse(diagram.text)
     finally generated.yy = db
-    val vertices = MermaidBackend.jsMapToDict(newDb.getVertices())
+    val vertices = MermaidBackend.entriesOf(newDb.getVertices())
     ids.flatMap(id => vertices.get(id).flatMap(linkOf(newDb, _)).map(id -> _)).toMap
 
   /** A new database of the class of `db`, with only the vertices `ids`. */

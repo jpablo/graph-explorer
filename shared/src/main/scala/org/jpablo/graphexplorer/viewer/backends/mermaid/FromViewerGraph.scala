@@ -367,14 +367,23 @@ private def serializeImageNode(safeId: String, image: ImageNode.Spec): String =
 private def shapeDataString(text: String): String =
   "\"" + MermaidSourceScan.encodeQuotes(text.replace("\n", " ")) + "\""
 
+/** The Mermaid text of the stored label `label` of a node. An empty label is a space: Mermaid refuses `A[""]`, and it
+  * shows the id for the shape data `label: ""`. For a space in quotes, it shows no text.
+  */
+private def nodeLabelText(label: String): String =
+  val text = MermaidLabelText.fromStored(label)
+  if text.isEmpty then " " else text
+
 private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidIds): String =
-  val labelOpt = node.attributes.values.get(Label.attrId).map(_.toString).filter(_.nonEmpty)
+  val labelOpt = node.attributes.values.get(Label.attrId).map(_.toString)
   val shapeOpt = node.attributes.values.get(Shape.attrId).map(_.toString)
   val rounded  = node.attributes.values.get(CornerStyle.attrId).exists(_.toString == "rounded")
 
   val safeId = ids.node(nodeId)
   // With no label, the canvas shows the id. Thus a node with a new id gets its old id as its label.
+  // An empty label is a label: the canvas shows no text for it.
   val label = labelOpt.getOrElse(storedFormOf(nodeId.value))
+  val text  = nodeLabelText(label)
   val name  = printedShapeName(node)
   val (openBracket, closeBracket) = shapeOpt match
     // Unmapped DOT shape: rectangle here, the real shape rides a gx-shape class
@@ -387,7 +396,7 @@ private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidId
     case Some(shapeName) =>
       val labelField =
         Option.when(label != nodeId.value || safeId != nodeId.value)(
-          s", label: ${shapeDataString(MermaidLabelText.fromStored(label))}"
+          s", label: ${shapeDataString(text)}"
         )
       s"$safeId@{ shape: $shapeName${labelField.getOrElse("")} }"
     // Bare form only when the id is already Mermaid-safe and there is no shape/label/rounding to show.
@@ -395,8 +404,8 @@ private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidId
       s"$safeId$classSuffix"
     case None =>
       // Escape label for Mermaid (quotes need special handling); stored line breaks
-      // become <br/> (which also triggers quoting below)
-      val escapedLabel = escapeMermaidLabel(MermaidLabelText.fromStored(label))
+      // become <br/> (which also triggers quoting below). The quotes make a label of blanks visible in the text.
+      val escapedLabel = if text.isBlank then s"\"$text\"" else escapeMermaidLabel(text)
       s"$safeId$openBracket$escapedLabel$closeBracket$classSuffix"
 
 /** The Mermaid name of the shape that the printer writes for `node`, if Mermaid has a shape for it (see
@@ -612,7 +621,7 @@ private[mermaid] object MermaidKeywordIds:
       keywordAt(id, subgraph).isEmpty
 
 private def shouldEmitStandaloneNode(nodeId: NodeId, node: ViewerNode, connectedNodeIds: Set[NodeId], ids: MermaidIds): Boolean =
-  val labelOpt         = node.attributes.values.get(Label.attrId).map(_.toString).filter(_.nonEmpty)
+  val labelOpt         = node.attributes.values.get(Label.attrId).map(_.toString)
   val shapeOpt         = node.attributes.values.get(Shape.attrId).map(_.toString)
   val hasExplicitLabel = labelOpt.exists(_ != nodeId.value)
   val hasShape         = shapeOpt.nonEmpty

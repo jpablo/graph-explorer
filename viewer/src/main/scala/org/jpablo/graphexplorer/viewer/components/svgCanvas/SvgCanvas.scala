@@ -497,6 +497,20 @@ def SvgCanvas(
     ScreenConstant.refitAll(rawSvg.ref, scale)
     SelectionCasing.refit(mainGroup, scale, force = true)
 
+  /** Write the marks of a change of the selection on this svg. A new svg has no marks yet, so it gives no `toUnselect`.
+    *
+    * The fade of the other elements follows the marks in the svg, and not the selection: the selection can hold only
+    * elements that the drawing does not show, and then nothing fades (see `SelectableElement.markHasSelected`).
+    */
+  def markSelection(toUnselect: Seq[SelectableElement], toSelect: Seq[SelectableElement]): Unit =
+    toUnselect.foreach { e => e.unselect(); SelectionCasing.clear(e.ref) }
+    SelectableElement.selectAll(toSelect)
+    SelectableElement.markHasSelected(rawSvg.ref)
+    // The decorations select() just created are sized from the object
+    // they mark, at the CURRENT zoom — nothing about that is knowable
+    // from inside select().
+    SelectionCasing.refit(mainGroup, scale, force = true)
+
   // A resize of the svg box changes the base scale with no window resize: the
   // Library sidebar and Cmd+B change the width of the canvas. The observer
   // also fires one time when it starts, and thus a mount measures again.
@@ -776,15 +790,14 @@ def SvgCanvas(
         // After mounting we just render the already selected elements
         // this happens when the diagram is changed and the selection is not empty
         onMountCallback: ctx =>
-          queryElements(selection.now()).foreach(_.select())
-          // …and size what select() just made, exactly as the change path does.
+          // `markSelection` also sizes the marks that it just made, exactly as the change path does.
           // A re-render (an edit, a layout change) comes through HERE, not
           // through selectionElementChanges — that stream carries CHANGES, and
           // the selection did not change, only the svg under it. Without this
           // the decorations land unsized: a selected edge kept its endpoint
           // disks and its recoloured arrowhead, both driven by signals that
           // re-fire on subscribe, while its casing silently went missing.
-          SelectionCasing.refit(mainGroup, scale, force = true),
+          markSelection(toUnselect = Nil, toSelect = queryElements(selection.now())),
         // The level of each element after presses of `s` and `p`: the color of its casing. A signal, so a new svg
         // gets the marks when it mounts, as it gets `.selected` above.
         selection.levels --> { levels => SelectionCasing.markLevels(rawSvg.ref, levels, queryElements) },
@@ -792,20 +805,15 @@ def SvgCanvas(
         // precise and only select/unselect the elements that actually changed
         selectionElementChanges --> { groups =>
           // This should only happen when the selection groups are non-empty (see dropWhile above)
-          groups.toUnselect.foreach { e => e.unselect(); SelectionCasing.clear(e.ref) }
-          groups.toSelect.foreach(_.select())
-          // The decorations select() just created are sized from the object
-          // they mark, at the CURRENT zoom — nothing about that is knowable
-          // from inside select().
-          SelectionCasing.refit(mainGroup, scale, force = true)
+          markSelection(groups.toUnselect, groups.toSelect)
           // select/unselect modify the DOM directly, which seems to make the focus go to the
           // document body. We need the focus back to the canvas container to process handle keys —
           // but NOT while the user is typing in an editable element (e.g. the source editor):
           // selection can change from a background re-parse, and stealing focus there routes
           // subsequent keystrokes to the canvas shortcuts ('n' adds a node, Backspace deletes).
-          // The Elements list also keeps the focus: its arrow keys select one row after another.
+          // The Elements list and the table also keep the focus: their arrow keys select one row after another.
           dom.window.requestAnimationFrame { _ =>
-            if !isTextEditingActive() && !isInElementTree() then viewerOps.canvasContainerFocus.emit(true)
+            if !isTextEditingActive() && !isInElementRows() then viewerOps.canvasContainerFocus.emit(true)
           }
         }
       )
@@ -848,11 +856,11 @@ private enum ClickResult derives CanEqual:
   /** The press opened an editor: a double-click. */
   case Edited
 
-/** True while the tree of the Elements list has the focus. The list gives the keys that it does not use to the canvas
-  * (see `routesToCanvas`).
+/** True while the tree of the Elements list or the table of the nodes has the focus. They give the keys that they do not
+  * use to the canvas (see `routesToCanvas`).
   */
-private def isInElementTree(): Boolean =
-  Option(dom.document.activeElement).exists(_.matches("#elements-list [role=tree]"))
+private def isInElementRows(): Boolean =
+  Option(dom.document.activeElement).exists(_.matches("#elements-list [role=tree], .gx-node-table [role=grid]"))
 
 /** True while an editable element (input/textarea/contenteditable, incl. the CodeMirror
   * source editor) has keyboard focus — used to avoid stealing focus to the canvas.

@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
-import upickle.default.*
+import scala.collection.immutable.VectorMap
 
 /** Represents a vertex (node) in a Mermaid flowchart.
   *
@@ -45,7 +45,7 @@ case class MermaidVertex(
     link:        Option[String] = None,
     linkTarget:  Option[String] = None,
     tooltip:     Option[String] = None
-) derives ReadWriter
+)
 
 /** Represents an edge (arrow/link) in a Mermaid flowchart.
   *
@@ -74,7 +74,7 @@ case class MermaidEdge(
     styles:    List[String] = Nil,
     interpolate: Option[String] = None,
     length:    Option[Int] = None
-) derives ReadWriter
+)
 
 /** The link of a line `click id href "url" "tooltip" _target`.
   *
@@ -89,7 +89,7 @@ case class MermaidClickLink(
     url:     String,
     tooltip: Option[String] = None,
     target:  Option[String] = None
-) derives ReadWriter
+)
 
 /** Represents a subgraph (group) in a Mermaid flowchart.
   *
@@ -111,7 +111,7 @@ case class MermaidSubgraph(
     classes: List[String] = Nil,
     direction: Option[String] = None,
     link: Option[MermaidClickLink] = None
-) derives ReadWriter
+)
 
 /** Represents Mermaid classDef declarations.
   *
@@ -121,12 +121,12 @@ case class MermaidSubgraph(
 case class MermaidClassDef(
     styles:     List[String] = Nil,
     textStyles: List[String] = Nil
-) derives ReadWriter
+)
 
 /** Represents a parsed Mermaid flowchart diagram.
   *
   * @param vertices
-  *   Map of vertex ID to vertex data
+  *   Map of vertex ID to vertex data. A `VectorMap` keeps the order of the source, and the nodes of the graph have this order
   * @param edges
   *   List of edges in the diagram
   * @param subgraphs
@@ -135,16 +135,16 @@ case class MermaidClassDef(
   *   The layout direction (TB, BT, LR, RL)
   */
 case class MermaidGraph(
-    vertices:  Map[String, MermaidVertex] = Map.empty,
+    vertices:  VectorMap[String, MermaidVertex] = VectorMap.empty,
     edges:     List[MermaidEdge] = Nil,
     subgraphs: List[MermaidSubgraph] = Nil,
     direction: Option[String] = None,
     title:     Option[String] = None,
-    classDefs: Map[String, MermaidClassDef] = Map.empty,
+    classDefs: VectorMap[String, MermaidClassDef] = VectorMap.empty,
     defaultEdgeStyle: List[String] = Nil,
     defaultEdgeInterpolate: Option[String] = None,
     /** The merged init directive of the source, as JSON text (see [[MermaidInitDirective.configOf]]). */
     initConfig: Option[String] = None,
     /** The outline of the `%%` comments of the source, as JSON text (see [[MermaidComments.outlineOf]]). */
     comments: Option[String] = None
-) derives ReadWriter
+)

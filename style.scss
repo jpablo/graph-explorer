@@ -149,6 +149,31 @@ html.resizing-h, html.resizing-h * {
   user-select: none !important;
 }
 
+html.resizing-v, html.resizing-v * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+// The picture of a node or a group. All the marks have one width, so the names are in one column.
+@mixin element-mark {
+  .el-mark {
+    @apply shrink-0 flex items-center justify-center;
+    width: 16px;
+    height: 14px;
+    font-size: 13px;
+    color: var(--el-line, var(--el-mark-line, color-mix(in oklab, var(--color-base-content) 50%, transparent)));
+
+    svg {
+      width: 16px;
+      height: 12px;
+    }
+
+    .node-preview {
+      fill: var(--el-fill, none);
+    }
+  }
+}
+
 label[for ^= show-ns-kind-] {
   padding: 0 0 2px;
 }
@@ -1607,13 +1632,16 @@ button.gx-crumb {
   // The View-only chip also anchors to that top edge. While the strip shows,
   // the chip moves below the strip. The chip stays under the z-20 strip, so it
   // does not cover the strip controls.
-  &:has(#selection-toolbar:not(.hidden)) #view-only-chip {
+  // The strip comes before the canvas in `.gx-canvas-pane`, so `~` finds it. `:has()` on the page is slow in WebKit
+  // (see "Focus mode").
+  #selection-toolbar:not(.hidden) ~ #canvas-container #view-only-chip {
     @apply top-14;
   }
 
   // The offer of Freeze (CanvasContainer) moves below the strip in the same way.
   // A drag selects the node, so the strip shows when the offer shows.
-  &:has(#selection-toolbar:not(.hidden)) #gx-freeze-offer {
+  // It uses `~` for the same reason: `:has()` on the page is slow in WebKit.
+  #selection-toolbar:not(.hidden) ~ #canvas-container #gx-freeze-offer {
     @apply top-14;
   }
 
@@ -1808,7 +1836,11 @@ button.gx-crumb {
       @apply m-2 min-h-0;
 
       .el-tools {
-        @apply pb-1.5;
+        @apply flex items-center gap-1 pb-1.5;
+
+        > .el-field {
+          @apply flex-1 min-w-0;
+        }
       }
 
       // The picture and the button of the options are inside the field.
@@ -1982,23 +2014,7 @@ button.gx-crumb {
         width: 12px;
       }
 
-      // The picture of a node or a group. All the marks have one width, so the names are in one column.
-      .el-mark {
-        @apply shrink-0 flex items-center justify-center;
-        width: 16px;
-        height: 14px;
-        font-size: 13px;
-        color: var(--el-line, var(--el-mark-line, color-mix(in oklab, var(--color-base-content) 50%, transparent)));
-
-        svg {
-          width: 16px;
-          height: 12px;
-        }
-
-        .node-preview {
-          fill: var(--el-fill, none);
-        }
-      }
+      @include element-mark;
 
       // The count and the controls are at the visible end of the row, also when a long name goes under them.
       .el-end {
@@ -2482,8 +2498,13 @@ button.gx-crumb {
       // ---- Focus mode ----
       // With a selection active, the accent color alone drowns in dense graphs;
       // figure/ground does the work instead: fade everything that is NOT selected.
-      // Keyed on DOM state via :has() — no state plumbing. Opacity only: filters
-      // and animations on many edges are a known perf trap (see note below).
+      // `SelectableElement.markHasSelected` puts `gx-has-selected` on this svg
+      // while an element in it is `.selected`. This rule does not ask with
+      // `:has(.selected)`: WebKit looks for the answer again for each class that
+      // changes in the svg. With this question and the two of the selection strip,
+      // "Select all" of 600 nodes and 600 arrows took 2.7 s. Without them, it takes
+      // 0.5 s. Opacity only: filters and animations on many edges are a known perf
+      // trap (see note below).
       g.node, g.edge, g.cluster, g.statediagram-cluster, g.edgeLabel, path.flowchart-link, path.transition {
         transition: opacity 150ms ease;
       }
@@ -2508,7 +2529,7 @@ button.gx-crumb {
       &.gx-transitioning :is(g.node, g.edge, g.cluster, g.statediagram-cluster, g.edgeLabel, path.flowchart-link, path.transition) {
         transition: none;
       }
-      &:has(.selected) {
+      &.gx-has-selected {
         :is(g.node, g.edge, g.cluster, g.statediagram-cluster, g.edgeLabel, path.flowchart-link, path.transition):not(.selected) {
           opacity: 0.5;
         }
@@ -2599,6 +2620,322 @@ button.gx-crumb {
           }
         }
       }
+    }
+  }
+
+  // ── The table of the nodes ─────────────────────────────────────────────────
+  // A panel below the canvas (NodeTableView.scala). Its box has a fixed height, and the canvas takes the rest.
+  .gx-node-table {
+    @apply flex-none min-w-0;
+
+    .nt-open {
+      @apply relative;
+    }
+
+    .nt-box {
+      @apply h-full flex flex-col bg-base-100 border-t border-base-300;
+      overflow: clip;
+    }
+
+    // The top edge, as the left edge of the right panel.
+    .nt-resizer {
+      @apply absolute inset-x-0 top-0 z-20;
+      height: 7px;
+      margin-top: -3px;
+      cursor: row-resize;
+
+      &:hover, &.dragging {
+        @apply bg-primary/40;
+      }
+    }
+
+    // One line: the title, the filters, and at the right the selection. The filters get more lines in a narrow panel.
+    .nt-bar {
+      @apply flex-none flex items-start gap-3 px-2 py-1.5;
+      font-size: 0.8rem;
+    }
+
+    .nt-title, .nt-bar-end {
+      @apply flex-none flex items-center gap-2 whitespace-nowrap;
+      height: 26px;
+    }
+
+    .nt-title {
+      @apply font-semibold px-1;
+    }
+
+    .nt-bar-end {
+      @apply ml-auto;
+    }
+
+    .nt-count {
+      @apply font-normal opacity-60 tabular-nums;
+      font-size: 11.5px;
+    }
+
+    .nt-select-all {
+      @apply cursor-pointer font-semibold text-primary;
+    }
+
+    .nt-filters {
+      @apply flex flex-wrap items-center gap-1.5 min-w-0;
+    }
+
+    // One filter is one field that reads as a sentence: "Group is process #2".
+    .nt-filter {
+      @apply flex items-center rounded-field bg-base-200;
+      height: 26px;
+      padding: 0 3px 0 8px;
+
+      .select, .input {
+        border: 0;
+        background-color: transparent;
+        box-shadow: none;
+        outline: none;
+        font-size: inherit;
+        height: 22px;
+        min-height: 22px;
+        width: auto;
+        border-radius: calc(var(--radius-field) - 2px);
+
+        &:focus-visible {
+          box-shadow: inset 0 0 0 1.5px var(--color-primary);
+        }
+      }
+
+      .select {
+        // The width of a select is the one of its longest option. This one follows the option that shows.
+        field-sizing: content;
+        appearance: none;
+        background-image: none;
+        padding: 0 5px;
+        cursor: pointer;
+
+        &:hover {
+          background-color: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+        }
+      }
+
+      .nt-test {
+        @apply opacity-60;
+      }
+
+      .nt-value {
+        @apply font-medium;
+        max-width: 14rem;
+        text-overflow: ellipsis;
+      }
+
+      .nt-unset {
+        @apply font-normal opacity-60;
+      }
+
+      .input.nt-value {
+        padding: 0 5px;
+        width: 7rem;
+      }
+
+      .input.nt-value-number {
+        width: 3rem;
+      }
+
+      .gx-icon-btn {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    // The button of a new filter. It has less weight than the filters.
+    .nt-add button {
+      @apply m-0 font-normal;
+      height: 26px;
+      padding: 0 8px;
+      font-size: inherit;
+    }
+
+    .nt-bar-end .gx-icon-btn i {
+      font-size: 11px;
+    }
+
+    .nt-filter-name {
+      @apply whitespace-nowrap;
+    }
+
+    .nt-scroll {
+      @apply flex-1 min-h-0 overflow-auto;
+      // The titles cover the top of the rows.
+      scroll-padding-top: 26px;
+    }
+
+    .nt-table {
+      @apply w-full select-none;
+      table-layout: fixed;
+      min-width: 38rem;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    // The name and the group share the width that the short values leave.
+    .nt-col-name, .nt-col-group { width: auto; }
+    .nt-col-shape { width: 7rem; }
+    .nt-col-fill { width: 7rem; }
+    .nt-col-in, .nt-col-out { width: 3.5rem; }
+    .nt-col-arrows { width: 5rem; }
+    .nt-col-controls { width: 4rem; }
+
+    th {
+      @apply sticky top-0 z-10 p-0 text-left bg-base-100;
+      border-bottom: 1px solid var(--color-base-300);
+
+      button {
+        @apply w-full flex items-center gap-1 cursor-pointer font-medium;
+        height: 26px;
+        padding: 0 8px;
+        font-size: 11.5px;
+        color: color-mix(in oklab, var(--color-base-content) 62%, transparent);
+
+        &:hover, &.nt-sorted {
+          color: var(--color-base-content);
+        }
+
+        i {
+          @apply opacity-0;
+          font-size: 10px;
+        }
+
+        &:hover i {
+          @apply opacity-50;
+        }
+
+        &.nt-sorted i {
+          @apply opacity-100;
+        }
+      }
+
+      // The title stands above the numbers, and the arrow of the sort is before it.
+      &.nt-number button {
+        @apply flex-row-reverse;
+      }
+    }
+
+    td {
+      @apply truncate;
+      height: 26px;
+      padding: 0 8px;
+    }
+
+    .nt-number {
+      @apply text-right tabular-nums;
+    }
+
+    .nt-zero, .nt-blank {
+      @apply opacity-40;
+    }
+
+    .nt-name, .nt-fill {
+      @apply flex items-center gap-2 min-w-0;
+
+      > span:not(.el-mark, .nt-swatch) {
+        @apply truncate min-w-0;
+      }
+    }
+
+    .nt-group {
+      @apply flex items-center gap-1 min-w-0;
+
+      > span {
+        @apply truncate min-w-0;
+      }
+    }
+
+    // In a narrow column, the tag and the outer groups get smaller first, because the label and the inner group say more.
+    // The other parts do not shrink at all: an ellipsis cuts two letters also when only a part of a pixel is missing.
+    // Their largest width keeps a place for the mark and for the sign between the groups.
+    .nt-name > .nt-label {
+      @apply flex-none;
+      max-width: calc(100% - 24px);
+    }
+
+    .nt-group > .nt-inner {
+      @apply flex-none;
+      max-width: calc(100% - 12px);
+    }
+
+    .nt-group > .nt-between {
+      @apply flex-none opacity-60;
+    }
+
+    @include element-mark;
+
+    .nt-tag {
+      @apply font-mono opacity-50;
+      font-size: 10px;
+    }
+
+    .nt-swatch {
+      @apply shrink-0;
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-base-content) 22%, transparent);
+    }
+
+    .nt-row {
+      @apply cursor-pointer;
+
+      > td:first-child {
+        @apply relative;
+      }
+
+      &:hover > td {
+        background-color: var(--nt-hover, var(--color-base-200));
+      }
+
+      &.nt-selected > td {
+        background-color: var(--nt-selected, var(--gx-mark-soft));
+      }
+
+      // The text and the marks get pale, and not the cells, so the color of the row stays the same under the controls.
+      &.nt-hidden > td:not(.nt-controls) {
+        color: color-mix(in oklab, var(--color-base-content) 42%, transparent);
+
+        .el-mark, .nt-swatch {
+          @apply opacity-40;
+        }
+      }
+    }
+
+    // The controls of a row show as in the Elements list: on the row under the pointer, on a selected row, and while the
+    // eye says that the node is hidden.
+    // They stay in view when the table is wider than its panel.
+    .nt-controls {
+      @apply sticky right-0 text-clip;
+
+      > div {
+        @apply flex items-center justify-end gap-2;
+      }
+    }
+
+    .nt-go, .nt-eye {
+      @apply invisible opacity-60;
+
+      &:hover {
+        @apply opacity-100 text-primary;
+      }
+    }
+
+    .nt-row:hover :is(.nt-go, .nt-eye), .nt-row.nt-selected :is(.nt-go, .nt-eye), .nt-row.nt-hidden .nt-eye {
+      @apply visible;
+    }
+
+    // The row of the keys, only while the focus comes from the keyboard.
+    .nt-table:focus-visible .nt-cursor > td:first-child::before {
+      content: "";
+      @apply absolute left-0 inset-y-0;
+      width: 2.5px;
+      background-color: var(--gx-select);
     }
   }
 
