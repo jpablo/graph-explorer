@@ -9,6 +9,8 @@ import org.jpablo.graphexplorer.viewer.models.Arrow.{sequenceSeparator, titleIdS
 import org.jpablo.graphexplorer.viewer.models.ViewerElement.idAttributeKey
 import upickle.default.*
 
+import scala.annotation.tailrec
+
 type ViewerKind = Option[String]
 
 /** Internal representation of graphical elements in the viewer (nodes, arrows, groups).
@@ -142,6 +144,17 @@ case class Arrow(
     val sp = sourcePort.map(":" + _).getOrElse("")
     val tp = targetPort.map(":" + _).getOrElse("")
     ArrowId(s"${source.value}$sp$titleIdSeparator${target.value}$tp$sequenceSeparator$seq")
+
+  /** This arrow with the first `seq`, from its own `seq` up, that gives an id that is not in `taken`. The result is this
+    * arrow when its id is free.
+    *
+    * The map of the arrows holds one arrow for each id. Thus an edit that gives an arrow a new id uses this method, else
+    * the arrow can replace a different arrow. The check uses the id and not the ends, because two different pairs of ends
+    * can give the same id. Example: an arrow from the node `"r:p"`, and an arrow from the cell `p` of the node `r`.
+    */
+  @tailrec
+  final def withFreeId(taken: Set[ArrowId]): Arrow =
+    if taken.contains(id) then copy(seq = seq + 1).withFreeId(taken) else this
 
   def toSvg: String = s"arrow:$id"
 
