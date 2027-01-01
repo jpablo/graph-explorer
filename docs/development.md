@@ -22,11 +22,10 @@ $ npm install
 ### Running the UI
 
 Open two terminals.
-In the first one, start `sbt` and, within, continuously build the Scala.js project:
+In the first one, continuously build the page and the layout worker:
 
 ```
-$ sbt
-> ~ viewer/fastLinkJS
+$ make dev-compile
 ```
 
 In the second one, start the Vite development server with

@@ -1,7 +1,7 @@
 # AGENT.md
 
 ## Build/Test Commands
-- `sbt --client "~viewer/fastLinkJS"` - Scala.js hot reload for frontend
+- `make dev-compile` - Scala.js hot reload for the viewer and the layout worker
 - `npm run dev` - Vite development server  
 - `sbt --client testFull` - Run all tests (sbt 2's `test` is incremental only)
 - `sbt --client "sharedJVM/testOnly <TestName>"` - Run single test (prefer JVM version)

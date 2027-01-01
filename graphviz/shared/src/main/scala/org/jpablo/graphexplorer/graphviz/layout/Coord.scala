@@ -140,8 +140,9 @@ object Coord:
       .filter(e => e.tail == nodeId && e.head == nodeId)
       .map(selfRightSpace(_, g)).sum
 
-  /** `GD_ranksep` base (input.c): `POINTS(max(0.02, %lf) | 0.5)`. Default 36pt. */
-  def rankSepBasePt(g: RGraph): Double =
+  /** `GD_ranksep` base (input.c): `POINTS(max(0.02, %lf) | 0.5)`. Default 36pt.
+    * The layout steps after dot_rank read `gdRanksep`, and not this value. */
+  private def rankSepBasePt(g: RGraph): Double =
     val v = g.rootAttrs.get("ranksep").flatMap(leadingDouble) match
       case Some(x) => math.max(0.02, x)
       case None    => 0.5
@@ -164,8 +165,8 @@ object Coord:
   def flatVspaceTopRank(g: RGraph): Double = rankSep(g)
 
   /** `GD_ranksep(g)` itself — an INT in gv, so callers that halve it again
-    * (`beginpath`/`endpath`'s FLATEDGE BOTTOM branch: `GD_ranksep/2`) must use
-    * C integer division. 191: ranksep 0.85 ⇒ 61 ⇒ (61+1)/2 = 31 ⇒ 31/2 = 15. */
+    * (the box above or below a node in `beginpath`/`endpath`: `GD_ranksep/2`)
+    * must use C integer division. 191: ranksep 0.85 ⇒ 61 ⇒ (61+1)/2 = 31 ⇒ 31/2 = 15. */
   def gdRanksep(g: RGraph): Int = rankSep(g).toInt
 
 

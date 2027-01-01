@@ -191,7 +191,7 @@ sbt --client "show version"
 
 Confirm it prints the new tag before rebuilding. **Prefer `reload` over `shutdown`**: it is
 non-destructive, takes about five seconds, and does not kill a server that may be running the
-user's `~viewer/fastLinkJS` watch. Verified on the v0.6.21 release — a server reporting
+user's `make dev-compile` watch. Verified on the v0.6.21 release — a server reporting
 `0.6.20+13-2b8d0a46+20260730-2334` printed `0.6.21` immediately after `reload`. Fall back to
 `sbt --client shutdown` only if `reload` somehow does not take.
 

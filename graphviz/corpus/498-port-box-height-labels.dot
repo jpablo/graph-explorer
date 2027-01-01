@@ -1,0 +1,12 @@
+// A port on the far side of a node sends the arrow round the node. The box above
+// or below the node has the height GD_ranksep / 2 (beginpath and endpath,
+// splines.c). When the graph has edge labels, edgelabel_ranks (rank.c) makes
+// GD_ranksep smaller. This is true for each arrow, also for one with no label.
+digraph G {
+  b [shape=box width=1.07 height=1.05]
+  r [shape=record width=2 height=1 label="<f0> A|<f1> B|<f2> C"]
+  b:n -> d [label=x]
+  a -> b:s
+  r:f1:n -> d
+  a -> r:f1:s [label=y]
+}

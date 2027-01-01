@@ -1,0 +1,12 @@
+// The arrow r -> c spans two ranks and is almost vertical. The center of c has
+// the same x as the left side of the box of the virtual node. The last part of
+// the route goes along this side, and Graphviz fits one curve to it.
+digraph G {
+  r [shape=box width=0.93 height=0.7]
+  subgraph s { r:w -> a; r -> b:sw }
+  r -> c
+  a -> r
+  a -> b
+  a -> c
+  r -> b [tailport=w]
+}

@@ -1,0 +1,65 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 240 253",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "b",
+      "height": "1.05",
+      "label": "\\N",
+      "shape": "box",
+      "width": "1.07"
+    },
+    {
+      "_gvid": 1,
+      "name": "r",
+      "height": "1",
+      "label": "<f0> A|<f1> B|<f2> C",
+      "shape": "record",
+      "width": "2"
+    },
+    {
+      "_gvid": 2,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "a",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 2,
+      "label": "x",
+      "tailport": "n"
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 0,
+      "headport": "s",
+      "label": ""
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "label": "",
+      "tailport": "f1:n"
+    },
+    {
+      "_gvid": 3,
+      "tail": 3,
+      "head": 1,
+      "headport": "f1:s",
+      "label": "y"
+    }
+  ]
+}

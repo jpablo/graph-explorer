@@ -117,10 +117,12 @@ cd graph-explorer
 npm install
 ```
 
-Run the web app with hot reload. Use two terminals:
+Run the web app with hot reload. Use two terminals. `make dev-compile` compiles
+the page and the layout worker again after each change. If you have no `make`,
+run the `sbt` command of this target in the [`Makefile`](Makefile).
 
 ```bash
-sbt "~viewer/fastLinkJS"
+make dev-compile
 ```
 
 ```bash
