@@ -291,7 +291,7 @@ object DotPatches:
   // ------------------------------------------------------------ planner
 
   /** A stop of the planner, with its reason. */
-  private final class Refused(val fallback: Fallback) extends RuntimeException(fallback.code, null, false, false)
+  private[patch] final class Refused(val fallback: Fallback) extends RuntimeException(fallback.code, null, false, false)
 
   private def refuse(f: Fallback): Nothing = throw Refused(f)
 
@@ -312,7 +312,7 @@ object DotPatches:
 
   private def quoted(s: String): String = "\"" + s.replace("\"", "\\\"") + "\""
 
-  private final class Planner(cst: Cst.Graph, index: DotIndex, before: ViewerGraph):
+  private[patch] final class Planner(cst: Cst.Graph, index: DotIndex, before: ViewerGraph):
     private val text = cst.text
     private val eol  = LineEnding.detect(text).chars
 
@@ -418,7 +418,7 @@ object DotPatches:
     private def fillsNode(style: AttrValue): Boolean =
       StyleSubAttributes.fillsNode(StyleSubAttributes.expandStyle(Attributes.empty, style.toString))
 
-    private def edgeOf(id: ArrowId): Int =
+    private[patch] def edgeOf(id: ArrowId): Int =
       val arrow = before.arrows.getOrElse(id, refuse(Fallback.Unmapped(s"no arrow $id")))
       val ix    = index.edgeOfGvid.getOrElse(arrow.seq, refuse(Fallback.Unmapped(s"no edge for the arrow $id")))
       val edge  = index.edges(ix)
@@ -511,7 +511,7 @@ object DotPatches:
             )
           )
 
-    private def scopeOf(id: GroupId): DotIndex.Scope =
+    private[patch] def scopeOf(id: GroupId): DotIndex.Scope =
       val group = before.elements.groups.getOrElse(id, refuse(Fallback.Unmapped(s"no group $id")))
       val attrs = group.attributes.values
       val gvid  = attrs.collectFirst { case (k, v) if k.value == "_gvid" => v.toString.toIntOption }.flatten
@@ -552,9 +552,9 @@ object DotPatches:
           case Some(t) if t.id.html || t.isQuoted(text) => quoted(s)
           case _                                        => if bare(s) then s else quoted(s)
 
-    private def lineStart(i: Int): Int = text.lastIndexOf('\n', i - 1) + 1
+    private[patch] def lineStart(i: Int): Int = text.lastIndexOf('\n', i - 1) + 1
 
-    private def lineEnd(i: Int): Int =
+    private[patch] def lineEnd(i: Int): Int =
       var j = i
       while j < text.length && text.charAt(j) != '\n' && text.charAt(j) != '\r' do j += 1
       j
@@ -564,7 +564,7 @@ object DotPatches:
       if e < text.length && text.charAt(e) == '\r' && e + 1 < text.length && text.charAt(e + 1) == '\n' then e + 2
       else math.min(e + 1, text.length)
 
-    private def blank(from: Int, to: Int): Boolean = (from until to).forall(i => text.charAt(i) == ' ' || text.charAt(i) == '\t')
+    private[patch] def blank(from: Int, to: Int): Boolean = (from until to).forall(i => text.charAt(i) == ' ' || text.charAt(i) == '\t')
 
     private def spacesAfter(i: Int): Int =
       var j = i
@@ -580,7 +580,7 @@ object DotPatches:
     /** Remove a whole statement: its line when the line has nothing else, or else the statement, its `;` and the
       * spaces after it.
       */
-    private def removeStmtEdit(stmt: Cst.Stmt): TextEdit =
+    private[patch] def removeStmtEdit(stmt: Cst.Stmt): TextEdit =
       val s  = stmt.spanWithSemicolon
       val ls = lineStart(s.start)
       val le = lineEnd(s.end)
@@ -697,7 +697,7 @@ object DotPatches:
           TextEdit(Span(close, close), lead + stmts.map(_ + ";").mkString(" ") + " ")
 
     /** The last statement of the body that is not a subgraph. */
-    private def lastPlain(body: Cst.Body): Option[Cst.Stmt] =
+    private[patch] def lastPlain(body: Cst.Body): Option[Cst.Stmt] =
       body.stmts.filter { case _: Cst.Stmt.Sub => false; case _ => true }.lastOption
 
     /** New statements at the top of a body, before its first statement. When the first statement is first on its

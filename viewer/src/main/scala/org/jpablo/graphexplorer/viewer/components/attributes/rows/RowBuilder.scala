@@ -24,13 +24,17 @@ import org.jpablo.graphexplorer.viewer.widgets.InputType
   * @param sources  the source of the value of each row (ADR 0007). A row whose value comes only from a Mermaid class or
   *   from a default statement of the DOT text has no reset button, because a row cannot remove such a value. A value of a
   *   default statement has a note.
+  * @param ofStatement true for the rows of a default statement: each value of the statement counts as a change, also when it
+  *   is equal to the default of the drawer. For example, `node [shape=box]` is a value that a person wrote, and the row can
+  *   remove it.
   */
 class RowBuilder(
-    updates:   Var[AttributeUpdates],
-    contexts:  Signal[Seq[Context]],
-    kind:      Kind,
-    look:      Signal[LookValues] = Signal.fromValue(LookValues.none),
-    sources:   Signal[RowSources] = Signal.fromValue(RowSources.none)
+    updates:     Var[AttributeUpdates],
+    contexts:    Signal[Seq[Context]],
+    kind:        Kind,
+    look:        Signal[LookValues] = Signal.fromValue(LookValues.none),
+    sources:     Signal[RowSources] = Signal.fromValue(RowSources.none),
+    ofStatement: Boolean = false
 ):
   private type BuildRowsInput = DotAttribute[?]
     | AttributeRow
@@ -97,12 +101,16 @@ class RowBuilder(
       unit = unit
     ).copy(
       effect = effectOf(attr),
-      sourceNote = RowBuilder.notationNote(inputVar.signal, attr.attrId, look)
-        .combineWithFn(sources)((fromNotation, s) => s.notes.get(attr.attrId).orElse(fromNotation))
+      sourceNote = inputVar.signal
+        .combineWithFn(look, sources): (value, l, s) =>
+          s.notes.get(attr.attrId).map(_.text).orElse(RowBuilder.notationNote(attr.attrId, value, l))
         .distinct,
+      origin = inputVar.signal.combineWithFn(look, sources)(RowOrigin.of(attr.attrId, _, _, _)).distinct,
       notationValue = look.map(_.values.statuses.getOrElse(attr.attrId, Missing)).distinct,
       resettable = sources.map(_.isResettable(attr.attrId)).distinct,
-      replacesStatement = sources.map(_.replacesStatement(attr.attrId)).distinct
+      replacesStatement = sources
+        .map(s => s.replacesStatement(attr.attrId) || (ofStatement && s.of(attr.attrId).exists(_.isOwn)))
+        .distinct
     )
 
 object RowBuilder:
@@ -110,18 +118,8 @@ object RowBuilder:
   /** The note of a row that shows a value of the notation: the source has no value for the selection, and the
     * notation gives one value to the whole selection.
     */
-  def notationNote(
-      source: Signal[AttrValueWithStatus],
-      attrId: AttributeId,
-      look:   Signal[LookValues]
-  ): Signal[Option[String]] =
-    source
-      .combineWithFn(look): (value, l) =>
-        val sourceHasNone = value match
-          case Missing => true
-          case _       => false
-        Option.when(sourceHasNone && l.single(attrId).isDefined)(s"From the ${l.notation} notation.")
-      .distinct
+  def notationNote(attrId: AttributeId, source: AttrValueWithStatus, look: LookValues): Option[String] =
+    Option.when(source == Missing && look.single(attrId).isDefined)(s"From the ${look.notation} notation.")
 
   def simpleInputVar(
       attrId:  AttributeId,

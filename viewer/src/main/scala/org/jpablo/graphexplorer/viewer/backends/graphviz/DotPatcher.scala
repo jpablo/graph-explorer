@@ -12,12 +12,12 @@ import scala.util.Try
   * the viewer (`DotExtractor.parseNow`). Thus the patched text agrees with the edit in the parse that the viewer uses
   * for the next edit of the text.
   */
-final class DotPatcher(parse: String => Try[ViewerGraph]) extends Patcher:
+final class DotPatcher(parseNow: String => Try[ViewerGraph]) extends Patcher:
 
   override def format: DiagramFormat = DiagramFormat.DOT
 
   override def patch(text: String, before: ViewerGraph, after: ViewerGraph): Either[Fallback, Planned] =
-    DotPatches.plan(text, before, after, check)
+    DotPatches.plan(text, before, after, parse)
 
-  private def check(text: String): Either[String, ViewerGraph] =
-    parse(text).toEither.left.map(e => Option(e.getMessage).getOrElse(e.toString))
+  override def parse(text: String): Either[String, ViewerGraph] =
+    parseNow(text).toEither.left.map(e => Option(e.getMessage).getOrElse(e.toString))

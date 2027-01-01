@@ -14,6 +14,11 @@ trait Patcher:
   /** The language of the text that this patcher changes. */
   def format: DiagramFormat
 
+  /** The graph of `text`, in the parse that the viewer uses, or the reason for no graph. It has no Future, because an edit
+    * changes the text and the graph in one step.
+    */
+  def parse(text: String): Either[String, ViewerGraph]
+
   /** The patch that changes `text` to a text whose parse agrees with `after`, or the reason for no patch.
     *
     * @param before the graph of `text`

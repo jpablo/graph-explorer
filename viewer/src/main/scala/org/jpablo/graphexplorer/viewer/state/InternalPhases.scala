@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.state
 import com.raquo.airstream.core.{EventStream, Observer, Signal, Transaction}
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.gxcore.patch.TextPatch
+import org.jpablo.graphexplorer.gxcore.patch.{Fallback, Planned, TextPatch}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguages, RenderOnlyDiagram, RoundTripLoss, UnmodeledContent}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.{GroupId, NodeId}
@@ -467,6 +467,58 @@ class InternalPhases(
       graphInSync = true
     )
 
+  /** The text and its graph, when the graph is the parse of the text. Else None: the person types, or the text has an
+    * error.
+    */
+  val syncedSource: Signal[Option[(String, ViewerGraph)]] = state.signal.map(synced).distinct
+
+  /** [[syncedSource]] now, for the handler of a click. */
+  def syncedSourceNow: Option[(String, ViewerGraph)] = synced(state.now())
+
+  private def synced(s: GraphState): Option[(String, ViewerGraph)] = Option.when(s.graphInSync)(s.text -> s.viewerGraph)
+
+  /** A form that reads the text and its graph, and writes the text itself. The edit of a default statement uses it (ADR
+    * 0007, step 5): the graph does not know which values a default gives, and the text does.
+    *
+    * `edit` gives the patch of a write, or the reason for no patch. The text and its parse change in one step, and the editor
+    * gets a small change ([[textPatch]]). A lock refuses the edit. While the text and the graph are out of sync, the form
+    * ignores the edit, as [[fullGraphV]] does.
+    */
+  def textForm[A](read: Option[(String, ViewerGraph)] => A)(edit: (String, ViewerGraph, A) => Either[Fallback, Planned]): Var[A] =
+    state.zoomLazy(s => read(synced(s)))((s, next) => applyTextEdit(s, edit(_, _, next)))
+
+  /** Change the text with the patch of `edit`, with the rules of [[textForm]]. */
+  def editText(edit: (String, ViewerGraph) => Either[Fallback, Planned]): Unit =
+    state.update(s => applyTextEdit(s, edit))
+
+  private def applyTextEdit(s: GraphState, edit: (String, ViewerGraph) => Either[Fallback, Planned]): GraphState =
+    def result: Either[Fallback, GraphState] =
+      for
+        patcher <- languages.patcher(s.format).toRight(Fallback.NotDot)
+        planned <- edit(s.text, s.viewerGraph)
+        next <-
+          if planned.patch.isEmpty then Right(s)
+          else
+            patcher.parse(planned.text).left.map(Fallback.Disagrees(_)).map: graph =>
+              lastPatch = Some((s.text, planned.text, planned.patch))
+              GraphState(planned.text, graph, s.format, ChangeOrigin.Graph, graphInSync = true)
+      yield next
+    if !s.graphInSync then s
+    else if sourceLocked() then
+      refuse(InternalPhases.lockedCanvasEdit)
+      s
+    else
+      // The same safety net as the setter of `fullGraphV`: an exception must not put the root state Var into a Failure.
+      Try(result) match
+        case Success(Right(next)) => next
+        case Success(Left(fallback)) =>
+          refuse(InternalPhases.refusedTextEdit(fallback.message))
+          s
+        case Failure(error) =>
+          dom.console.error("[InternalPhases] An edit of the text threw:", error.asInstanceOf[js.Any])
+          refuse(InternalPhases.refusedTextEdit(Option(error.getMessage).getOrElse(error.toString)))
+          s
+
   /** "Apply and reformat": apply the refused edit to `newGraph`, with the print of the whole text. Then do
     * `followUp`, the follow-up of the canvas action (see [[withFollowUp]]).
     *
@@ -736,6 +788,10 @@ object InternalPhases:
 
   val lockedTextEdit: String =
     "The viewer did not change the text, because the diagram is locked. Unlock the diagram to change it."
+
+  /** The message of an edit of the text with no patch, with the reason `why`. */
+  def refusedTextEdit(why: String): String =
+    s"The viewer did not apply the edit: $why. Make the change in the source editor."
 
   /** The message of a [[ReformatOffer]]: the canvas edit would remove `lost` from the source. */
   def lossyCanvasEdit(lost: Set[UnmodeledContent]): String =
