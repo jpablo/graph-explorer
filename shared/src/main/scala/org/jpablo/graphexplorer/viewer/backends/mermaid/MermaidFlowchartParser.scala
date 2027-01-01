@@ -41,7 +41,6 @@ object MermaidFlowchartParser:
     val closedMembers    = mutable.Set[String]()
     val subgraphDirs     = mutable.Map[String, String]()
     val stack            = mutable.Stack[String]()
-    val nodeStyles       = mutable.Map[String, List[String]]()
     val classAssignments = mutable.Map[String, List[String]]()
     val classDefs        = mutable.LinkedHashMap[String, MermaidClassDef]()
     val linkStyles       = mutable.Map[Int, (List[String], Option[String])]()
@@ -124,8 +123,11 @@ object MermaidFlowchartParser:
               defaultEdgeStyle = styles
               defaultEdgeInterpolate = interpolate
             else linkStyles(target.toInt) = (styles, interpolate)
+          // As in Mermaid, this line makes the node, but it does not put the node in the open subgraph. A subgraph with a
+          // style thus has a vertex too, and `toViewerGraph` moves the styles of that vertex to the group.
           case StyleLine(id, body) =>
-            nodeStyles(id) = body.stripSuffix(";").split(",").iterator.map(_.trim).filter(_.nonEmpty).toList
+            val styles = body.stripSuffix(";").split(",").iterator.map(_.trim).filter(_.nonEmpty).toList
+            registerVertex(MermaidNodeDeclaration(id, styles = styles))
           case LinkClickLine(id, url, tooltip, target) =>
             links(id) = (url.trim, Option(tooltip).filter(_.nonEmpty), Option(target))
           case other if ignoredDirective(other) => ()
@@ -162,18 +164,12 @@ object MermaidFlowchartParser:
             case None                        => edge
         }
 
-        // Mermaid creates a vertex entry for a styled group. Preserve that convention so
-        // toViewerGraph can move its styles onto the group and discard the phantom node.
-        nodeStyles.keys.foreach: id =>
-          if !vertices.contains(id) then vertices(id) = MermaidVertex(id = id, text = id)
-
         // As `FlowDB.setLink`, a link goes only to a node that exists.
         val vertexMap = vertices.iterator.map { case (id, vertex) =>
           val link = links.get(id).filter(_._1.nonEmpty)
           // The classes of a `class` line that comes before its node. Mermaid ignores this line, but the reader keeps it.
           val earlyClasses = classAssignments.getOrElse(id, Nil).filterNot(vertex.classes.contains)
           id -> vertex.copy(
-            styles = nodeStyles.getOrElse(id, vertex.styles),
             classes = vertex.classes ++ earlyClasses,
             link = link.map(_._1).orElse(vertex.link),
             tooltip = link.flatMap(_._2).orElse(vertex.tooltip),

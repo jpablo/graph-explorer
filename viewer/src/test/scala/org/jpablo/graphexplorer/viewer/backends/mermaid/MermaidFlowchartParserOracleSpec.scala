@@ -135,6 +135,12 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
       yield lines(first, "class A d", second)
     checkLaws(statements, supported = true)
 
+  test("`style` lines before, between and after the declarations of a node give the node of real Mermaid"):
+    val lineSet = Vector("A[x]", "A:::c", "B --> A", "style A fill:#f00", "style A fill:#0f0,stroke:#333", "style A stroke:#00f;", "style B fill:#00f")
+    val statements =
+      for first <- lineSet; second <- lineSet; third <- lineSet yield lines(first, second, third)
+    checkLaws(statements, supported = true)
+
   // Real Mermaid keeps an id in the subgraph that closes first. Each test below has each combination of the bodies, so
   // that each subgraph can name a node, or a subgraph that is before it, around it, in it or after it.
   private val SubgraphBodies = Vector("", "A", "A --> B", "B --> A", "g", "h --> A", "i")
@@ -158,8 +164,6 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
     checkLaws(inOneSubgraph ++ afterTheNested ++ threeLevels, supported = true)
 
   test("a `style` line or a `class` line in a subgraph gives the memberships of real Mermaid"):
-    // Each text has one such line only. For two `style` lines of a node, the parser keeps the last one and Mermaid keeps
-    // both.
     val statements =
       for
         line  <- Vector("style A fill:#f00", "class A c", "style g fill:#f00", "class g c")
