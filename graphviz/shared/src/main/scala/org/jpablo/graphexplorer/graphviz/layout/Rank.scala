@@ -130,7 +130,8 @@ object Rank:
     *     global node order.
     *   - The root is not a set.
     * It is not dot2: one minset and one maxset serve the whole graph, also for
-    * a set in a cluster. [[NewRank]] is the transcription of dot2.
+    * a set in a cluster. [[NewRank]] is the transcription of dot2. The dot1
+    * rule for `slenX` and `slenY` is different (see [[rankedDot1]]).
     * dot1 graphs use the collapse_sets walk of [[rankedDot1]]. */
   final case class RankSets(
       leader:  String => String,
@@ -471,8 +472,8 @@ object Rank:
     *      max, source or sink) unions its members to its first member (in
     *      cgraph AGSEQ, with the nodes of nested subgraphs). min and source
     *      sets union into the minset of L, max and sink sets into the maxset
-    *      of L. The walk goes into a plain subgraph, but not into a set or a
-    *      cluster.
+    *      of L. Each set writes its kind on its members (ND_ranktype). The
+    *      walk goes into a plain subgraph, but not into a set or a cluster.
     *   2. class1(L): for each edge of L, t and h are the UF roots of its
     *      ends. An edge with t == h is skipped (it is flat, or it is inside
     *      a child cluster). An edge with an end in a child cluster becomes a
@@ -482,7 +483,9 @@ object Rank:
     *      ROOTS, so the slack edge of a set member goes to the set root.
     *      Each other edge merges into the fast edge of (t, h).
     *   3. minmax_edges, decompose, acyclic on the fast graph in decompose
-    *      order, minmax_edges2 (decompose again when it adds an edge).
+    *      order, minmax_edges2 (decompose again when it adds an edge). The
+    *      distance to the minset (maxset) is strict only when its root has
+    *      the kind source (sink) after the last set (550–555).
     *   4. rank1: the NS for each connected component. TB balance only when
     *      L has no child cluster (rank.c:382).
     *   5. expand_ranksets: each member's rank is its root's rank plus its
@@ -553,28 +556,39 @@ object Rank:
         childLocal ++= loc
       }
 
-      // collapse_rankset: UF_union(u, v) keeps the root of u, so the root of
-      // a set is its first member, and the minset (maxset) root is the first
-      // member of the first min (max) set. A member of a child cluster stays
-      // in the cluster: a set with a member in a foreign cluster is the 03
-      // case (see rankedImpl).
+      // collapse_rankset (rank.c:106). A member of a child cluster stays in
+      // the cluster: a set with a member in a foreign cluster is the 03 case
+      // (see rankedImpl).
       val parent = mutable.HashMap.empty[String, String]
       def find(x: String): String = findRoot(parent, x)
-      def union(u: String, v: String): Unit =
-        val (ru, rv) = (find(u), find(v))
-        if ru != rv then parent(rv) = ru
+      // UF_union (utils.c:110): the root of u stays a root, and it is the
+      // result. UF_union(u, u) gives u, also when u is not a root.
+      def union(u: String, v: String): String =
+        if u == v then u
+        else
+          val (ru, rv) = (find(u), find(v))
+          if ru != rv then parent(rv) = ru
+          ru
+      // GD_minset and GD_maxset. The first min (max) set gives its first
+      // member, and an earlier set can have a different root for that node.
       var minset = Option.empty[String]; var maxset = Option.empty[String]
-      var slenX  = 0; var slenY = 0 // source ⇒ 1, sink ⇒ 1 (strict extreme)
+      // ND_ranktype: the kind of the last set that wrote the node.
+      val rankType = mutable.HashMap.empty[String, String]
       sets.foreach { (s, kind) =>
         val members = allNodes(s).filter(n => inLevel(n) && !childLeader.contains(n))
         members.headOption.foreach { u =>
           members.iterator.drop(1).foreach(union(u, _))
+          members.foreach(rankType(_) = kind)
           kind match
-            case "min" | "source" => minset = Some(minset.fold(u) { m => union(m, u); m })
-            case "max" | "sink"   => maxset = Some(maxset.fold(u) { m => union(m, u); m })
-            case _                => ()
-          if kind == "source" then slenX = 1
-          if kind == "sink" then slenY = 1
+            case "min" | "source" =>
+              val m = minset.fold(u)(union(_, u))
+              if kind == "source" then rankType(m) = kind
+              minset = Some(m)
+            case "max" | "sink" =>
+              val m = maxset.fold(u)(union(_, u))
+              if kind == "sink" then rankType(m) = kind
+              maxset = Some(m)
+            case _ => ()
         }
       }
       // mark_clusters: UF_setname makes the child leader the root.
@@ -614,6 +628,11 @@ object Rank:
       // cluster keeps the ranks that it has inside.
       if mn.isDefined && mn == mx then
         return (mn.get, nodes.iterator.map(m => m -> childLocal.getOrElse(m, 0)).toMap)
+      // minmax_edges (rank.c:331): only the type of the root decides. A later
+      // min or same set that has the root of a source set makes slenX 0 again.
+      // For slenY, a later max or same set does this.
+      val slenX = if mn.flatMap(rankType.get).contains("source") then 1 else 0
+      val slenY = if mx.flatMap(rankType.get).contains("sink") then 1 else 0
       fg.minmax(mn, mx)
       // decompose(L, 0): the seeds are the UF roots in agfstnode(L) order.
       // acyclic walks GD_nlist AFTER decompose put it in component DFS

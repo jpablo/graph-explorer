@@ -1,0 +1,103 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,342,108",
+  "_subgraph_cnt": 3,
+  "objects": [
+    {
+      "name": "%5",
+      "rank": "same",
+      "_gvid": 0,
+      "nodes": [
+        7,8
+      ]
+    },
+    {
+      "name": "%7",
+      "rank": "source",
+      "_gvid": 1,
+      "nodes": [
+        8
+      ]
+    },
+    {
+      "name": "%9",
+      "rank": "source",
+      "_gvid": 2,
+      "nodes": [
+        8,9
+      ]
+    },
+    {
+      "_gvid": 3,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,90",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 5,
+      "name": "c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "99,90",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 6,
+      "name": "d",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "99,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 7,
+      "name": "x",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "171,90",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 8,
+      "name": "s",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "243,90",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 9,
+      "name": "y",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "315,90",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 3,
+      "head": 4,
+      "pos": "e,27,36.104 27,71.697 27,64.407 27,55.726 27,47.536"
+    },
+    {
+      "_gvid": 1,
+      "tail": 5,
+      "head": 6,
+      "pos": "e,99,36.104 99,71.697 99,64.407 99,55.726 99,47.536"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+digraph G {
+	graph [bb="0,0,342,108"];
+	node [label="\N"];
+	{
+		graph [rank=same];
+		x	[height=0.5,
+			pos="171,90",
+			width=0.75];
+		s	[height=0.5,
+			pos="243,90",
+			width=0.75];
+	}
+	{
+		graph [rank=source];
+		s;
+	}
+	{
+		graph [rank=source];
+		s;
+		y	[height=0.5,
+			pos="315,90",
+			width=0.75];
+	}
+	a	[height=0.5,
+		pos="27,90",
+		width=0.75];
+	b	[height=0.5,
+		pos="27,18",
+		width=0.75];
+	a -> b	[pos="e,27,36.104 27,71.697 27,64.407 27,55.726 27,47.536"];
+	c	[height=0.5,
+		pos="99,90",
+		width=0.75];
+	d	[height=0.5,
+		pos="99,18",
+		width=0.75];
+	c -> d	[pos="e,99,36.104 99,71.697 99,64.407 99,55.726 99,47.536"];
+}
