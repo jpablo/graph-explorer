@@ -503,7 +503,7 @@ class AttributesOpsSpec extends FunSuite:
   test("a row has the source MermaidClass when no element has the value in its style line or as its own value"):
     def classOnly(graph: ViewerGraph, ids: NodeId*): Set[AttributeId] =
       val found = graph.rowSources(ElementIds(ids.toSet))
-      assertEquals(found.notes, Map.empty[AttributeId, String])
+      assertEquals(found.notes, Map.empty[AttributeId, SourceNote])
       found.sources.collect { case (row, sources) if sources == Set(ValueSource.MermaidClass) => row }.toSet
 
     val both = mermaidGraph(AttributeId("mermaid_class") -> AttrValue("x"), Style.attrId -> AttrValue("fill:#f9f"))

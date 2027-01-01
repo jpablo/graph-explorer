@@ -252,8 +252,27 @@ trait AttributesOps:
     val mermaidStyleIndex = AttributesOps.MermaidStyleIndex.fromGraphAttributes(elements.graphAttributes)
     val sources =
       elementIds.ids.toVector.flatMap(rowSourcesOf(_, mermaidStyleIndex)).groupMap(_._1)(_._2).view.mapValues(_.toSet).toMap
-    val notes = sources.flatMap((row, found) => sourceNote(found).map(row -> _))
-    RowSources(sources, notes)
+    withNotes(sources)
+
+  /** The sources `sources` of the rows, with the notes for a person. The groups of this graph give the names. */
+  def withNotes(sources: Map[AttributeId, Set[ValueSource]]): RowSources =
+    RowSources(sources, sources.flatMap((row, found) => sourceNote(found).map(row -> _)))
+
+  /** The index of the default statement that gives the element `id` its value of the row `key`, in the statements of the same
+    * kind and the same scope. The order is the order of the text.
+    */
+  def defaultIndexOf(id: ElementId, key: AttributeId): Option[Int] =
+    elements.statementOf(id, key).map: found =>
+      val ofScope = elements.sourceDefaults.statements.valuesIterator.filter(s => s.scope == found.scope && s.target == found.target)
+      ofScope.indexWhere(_ eq found)
+
+  /** The number of elements that the `index`-th `target` statement of `scope` reaches. */
+  def countReached(scope: Option[GroupId], target: DefaultTarget, index: Int): Int =
+    val ids = elements.sourceDefaults.statements.iterator.collect { case (id, s) if s.scope == scope && s.target == target => id }
+    ids.drop(index).nextOption().fold(0): statement =>
+      target match
+        case DefaultTarget.Node => elements.nodes.keysIterator.count(elements.reaching(_).contains(statement))
+        case DefaultTarget.Edge => elements.arrows.keysIterator.count(elements.reaching(_).contains(statement))
 
   private def rowSourcesOf(id: ElementId, mermaidStyleIndex: AttributesOps.MermaidStyleIndex): Vector[(AttributeId, ValueSource)] =
     val own         = ownRowValues(id)
@@ -290,19 +309,21 @@ trait AttributesOps:
   /** The note of a row with the sources `found`. None when a source is not a default statement: the row then has a reset
     * button, or the value comes from a Mermaid class.
     */
-  private def sourceNote(found: Set[ValueSource]): Option[String] =
+  private def sourceNote(found: Set[ValueSource]): Option[SourceNote] =
     val statements = found.collect { case s: ValueSource.Statement => s }
     def elementsOf(target: DefaultTarget) = target match
       case DefaultTarget.Node => "node"
       case DefaultTarget.Edge => "arrow"
-    def scopeName(scope: Option[GroupId]) = scope match
-      case None => "the diagram"
+    def scopeNames(scope: Option[GroupId]) = scope match
+      case None => ("Diagram", "the diagram")
       case Some(id) =>
-        val label = groups.get(id).map(g => LabelSummary.short(g.label)).filter(_.nonEmpty)
-        s"the group ${label.getOrElse(id.value)}"
+        val label = groups.get(id).map(g => LabelSummary.short(g.label)).filter(_.nonEmpty).getOrElse(id.value)
+        (label, s"the group $label")
     Option.when(statements.size == found.size)(statements.toList).collect:
-      case List(one)     => s"From the ${elementsOf(one.target)} defaults of ${scopeName(one.scope)}."
-      case first :: rest => s"From different ${elementsOf(first.target)} defaults."
+      case List(one) =>
+        val (name, inText) = scopeNames(one.scope)
+        SourceNote(name, s"From the ${elementsOf(one.target)} defaults of $inText.")
+      case first :: _ => SourceNote("different defaults", s"From different ${elementsOf(first.target)} defaults.")
 
   /** The attributes of the element `id` whose value comes from a default statement, with that statement. `written` are the
     * attributes of the element in the form of the DOT text (see [[ViewerGraphElements.combineStyleAttributes]]).

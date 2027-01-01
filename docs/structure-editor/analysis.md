@@ -809,7 +809,7 @@ The change to ADR 0002 of M.13 stays: the Mermaid sequence renderer can draw a s
 
 ### M.19 Decision: the right panel has two modes, Elements and Source
 
-Status: accepted on 2026-12-05. It changes decision 5 of M.15. The facts come from `viewer` at `761c8721`. M.20 changes items 1, 2 and 3: the Elements list moves to the left panel.
+Status: accepted on 2026-12-05. It changes decision 5 of M.15. The facts come from `viewer` at `761c8721`. M.20 changes items 1, 2 and 3: the Elements list moves to the left panel. M.27 does item 6: the raw Tree is gone.
 
 **The problem.** Four surfaces change the attributes of an element: the selection toolbar, the DOT source tree (the "Tree" of the Source panel), the inspector under the source editor, and the source text. They are on two layers:
 
@@ -847,7 +847,7 @@ Status: accepted on 2026-12-30, after a mockup in the app. It changes items 1, 2
 6. **The actions on the drawing are at the bottom of the canvas,** in one row with the zoom bar at the left and the renderer at the right. On a narrow canvas and in 3D, the actions have a line of their own.
 7. **Fit keeps the drawing clear of the bars.** It measures the bars, because they can have one, two or three lines. Auto fits again when the number of lines changes.
 
-M.19 stays for the rest. The selection toolbar hides the attribute rows while the Inspector shows (item 5), and the raw Tree goes later (item 6).
+M.19 stays for the rest. The selection toolbar hides the attribute rows while the Inspector shows (item 5), and the raw Tree goes later (item 6). M.27 removes it.
 
 **The cost.** The Library and the Elements list do not show together. The rows of an element and the text of the source do not show together, as in M.19.
 
@@ -993,6 +993,32 @@ Status: accepted on 2027-01-01, after a mockup in the app. It is proposal C of M
 **The structure.** `NodeTable` is pure: it gives the columns, the rows, the choices of a filter, and the target of each key. `ElementOutline.nodeFacts` gives the values, so the table and the tree have the same names and marks. The view keeps the filters and the sort. A different diagram starts with none.
 
 **The cost.** The canvas needs a long time to select many nodes, and "Select all" of the table waits for it. A long list of nodes has no virtual scroll: with 600 nodes, the table opens in 0.2 seconds. In a narrow panel, the names and the groups end with an ellipsis, and the table scrolls to the side.
+
+### M.27 Decision: the inspector says where a value comes from, and it edits the defaults
+
+Status: accepted on 2027-01-01, after a mockup in the app. It does item 6 of M.19, and it is step 5 of [ADR 0007](../adr/0007-the-model-knows-the-default-statements.md).
+
+**The problem.** A small ring showed that a value came from a default statement, and only its tooltip said which one. A default of Graphviz looked the same as a value of the text. To see or change a `node [...]` statement, the person used the text or the raw Tree. When the selection had different values, a field showed the default of Graphviz, which could be the value of no selected element.
+
+**The decision.**
+
+1. **A row says where its value comes from.** An own value has a dark name and the blue dot, and a click on the dot removes it. A value of a default statement has the text "from Front" or "from Diagram" under its name, and a click opens that default. A value of the notation or of a Mermaid class has such a text with no click. A default of Graphviz is gray and has no text, because most rows are of this kind.
+2. **The ring goes from the inspector,** because the text says the same. The cards of the selection toolbar keep the ring: they have no space for a text.
+3. **The defaults are parts of the inspector.** The diagram and a group have three tabs: "Values", "Node defaults" and "Arrow defaults". The rows are the rows of a node or of an arrow. A line says how many elements start with these values.
+4. **Each statement is its own set of values.** When a scope has two `node [...]` statements, the person selects one by its line. The inspector does not join them, because each one reaches different elements.
+5. **In a defaults tab, each value of the statement is an own value,** also when it is equal to the default of Graphviz. Thus the person can see and remove `shape=box`.
+6. **"Show in source"** opens the text and selects the statement of the focus.
+7. **A field says "Mixed"** when the selection has different values. A row of buttons shows no active button. The rows of buttons, the switches and the text boxes cannot say "Mixed", so they keep the warning mark.
+8. **The raw Tree is gone.** The Source section shows only the text.
+
+**The structure.** `DefaultEdits` is pure: it changes the attribute lists of one statement, or it adds or removes one statement. Each element statement stays as it is in the text. Thus an element with an own value keeps it, also when the value is equal to the old default. `SourcePlaces` gives the place of a statement in the text. `DefaultsForm` connects the rows to the text, and `InspectorPart` says which tab shows.
+
+**Limits.**
+
+- The tabs and "Show in source" are for DOT only. The `classDef default` and `linkStyle default` of Mermaid have no tab.
+- The ports, the external label and the URL are not in the defaults tabs.
+- A group shows no source for a value that it gets from the graph around it.
+- An edit of a default can be refused, for example when a comment is in the part of the text that the edit removes. The app then gives a message, and the text does not change.
 
 ## Questions for you
 

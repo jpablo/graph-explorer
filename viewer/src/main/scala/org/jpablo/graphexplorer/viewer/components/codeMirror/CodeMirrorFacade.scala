@@ -131,12 +131,18 @@ class EditorView(config: EditorViewConfig) extends js.Object:
     */
   def destroy(): Unit = js.native
 
+/** Where a scroll puts the position: `y = "center"` is the middle of the editor. */
+trait ScrollOptions extends js.Object:
+  var y: js.UndefOr[String] = js.undefined
+
 // Static members of the EditorView class.
 @js.native
 @JSImport("@codemirror/view", "EditorView")
 object EditorView extends js.Object:
   def lineWrapping: Extension             = js.native
   val updateListener: UpdateListenerFacet = js.native
+  /** An effect that scrolls the editor to the position `pos`. */
+  def scrollIntoView(pos: Int, options: ScrollOptions): StateEffect = js.native
   /** The EditorView of a `.cm-editor` element, or null. */
   def findFromDOM(element: dom.Element): EditorView = js.native
   /** An extension with the CSS rules of `spec`. Each key is a selector in
