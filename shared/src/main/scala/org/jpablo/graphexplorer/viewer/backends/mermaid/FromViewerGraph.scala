@@ -181,7 +181,7 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
       .filter(_ => printedShapeName(node).isEmpty)
       .foreach(s => lines.append(s"  class ${ids.node(nodeId)} $ShapeClassPrefix$s\n"))
   }
-  emitShapeDataClassLines(lines, graph, ids)
+  emitNodeClassLines(lines, graph, ids)
   sortedGroups.foreach { case (groupId, group) =>
     if groupId != rootGroupId then
       groupStyleDirectiveCss(group, graph.elements.ownFillColor(groupId)).foreach { css =>
@@ -353,7 +353,7 @@ private def serializeNode(nodeId: NodeId, node: ViewerNode, ids: MermaidIds): St
   *
   * The shape data is YAML, and the Mermaid lexer ends a string of it at the next `"`, with no escape. Thus a quote in
   * the label is the entity `#quot;`, as in a bracket label. With `constraint: "on"`, Mermaid keeps the aspect ratio of
-  * the image. A class of the node goes on a `class` line (see `emitImageClassLines`).
+  * the image. Each class of the node goes on a `class` line (see `emitNodeClassLines`).
   */
 private def serializeImageNode(safeId: String, image: ImageNode.Spec): String =
   val label = Option(MermaidLabelText.fromStored(image.label)).filter(_.nonEmpty)
@@ -370,7 +370,6 @@ private def shapeDataString(text: String): String =
 private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidIds): String =
   val labelOpt = node.attributes.values.get(Label.attrId).map(_.toString).filter(_.nonEmpty)
   val shapeOpt = node.attributes.values.get(Shape.attrId).map(_.toString)
-  val classOpt = node.attributes.values.get(MermaidClassAttr).map(_.toString).filter(_.nonEmpty)
   val rounded  = node.attributes.values.get(CornerStyle.attrId).exists(_.toString == "rounded")
 
   val safeId = ids.node(nodeId)
@@ -381,10 +380,10 @@ private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidId
     // Unmapped DOT shape: rectangle here, the real shape rides a gx-shape class
     case Some(_) => name.flatMap(MermaidShapes.bracketsOf).getOrElse(("[", "]"))
     case None    => if rounded then ("(", ")") else ("[", "]")
-  val classSuffix = classOpt.map(c => s":::$c").getOrElse("")
+  val classSuffix = suffixClassOf(node).map(c => s":::$c").getOrElse("")
 
   name.filter(n => shapeOpt.isDefined && MermaidShapes.bracketsOf(n).isEmpty) match
-    // A shape with no bracket form: the shape data of Mermaid 11. Its classes go on a `class` line.
+    // A shape with no bracket form: the shape data of Mermaid 11. Each of its classes goes on a `class` line.
     case Some(shapeName) =>
       val labelField =
         Option.when(label != nodeId.value || safeId != nodeId.value)(
@@ -412,6 +411,15 @@ private def printedShapeName(node: ViewerNode): Option[String] =
 /** True when the printer writes `node` in the shape data (`id@{ ... }`): an image, or a shape with no bracket form. */
 private def printedInShapeData(node: ViewerNode): Boolean =
   ImageNode.of(node.attributes).isDefined || printedShapeName(node).exists(MermaidShapes.bracketsOf(_).isEmpty)
+
+/** The class that the node line carries as the suffix `:::name`. With `None`, `emitNodeClassLines` writes the classes.
+  *
+  * The suffix takes only one class: Mermaid refuses `A[x]:::red big`. The shape data `id@{ ... }` takes no suffix.
+  */
+private def suffixClassOf(node: ViewerNode): Option[String] =
+  classNamesOf(node.attributes) match
+    case Vector(className) if !printedInShapeData(node) => Some(className)
+    case _                                              => None
 
 /** The stored (DOT-escaped) form of an id, for a label. An id with no `\` and no line break is its own stored form,
   * thus this function calls `TextUtils.escape` only for the other ids.
@@ -652,14 +660,21 @@ private def emitDefaultLinkStyleLine(lines: StringBuilder, graphAttributes: Attr
     lines.append(s"  linkStyle default $body\n")
   }
 
-/** The classes of each node in the shape data (an image, or a shape such as `doc`). The shape data `id@{ ... }`
-  * takes no `:::` suffix, so a `class` line has them.
+/** The classes of an element, in the order of its `MermaidClassAttr`. */
+private def classNamesOf(attrs: Attributes): Vector[String] =
+  attrs.values.get(MermaidClassAttr).toVector.flatMap(v => parseMermaidClassNames(v.toString))
+
+/** One `class` line for each class of the element `safeId`.
+  *
+  * The comma form `class A red,big` is not correct: Mermaid 11.12 reads it as one class with the name `red,big`.
   */
-private def emitShapeDataClassLines(lines: StringBuilder, graph: ViewerGraph, ids: MermaidIds): Unit =
+private def appendClassLines(lines: StringBuilder, safeId: String, attrs: Attributes): Unit =
+  classNamesOf(attrs).foreach(className => lines.append(s"  class $safeId $className\n"))
+
+/** The classes of each node that has no class suffix on its node line (see `suffixClassOf`). */
+private def emitNodeClassLines(lines: StringBuilder, graph: ViewerGraph, ids: MermaidIds): Unit =
   graph.nodes.foreach { case (nodeId, node) =>
-    if printedInShapeData(node) then
-      val classNames = node.attributes.values.get(MermaidClassAttr).map(_.toString).toVector.flatMap(parseMermaidClassNames)
-      if classNames.nonEmpty then lines.append(s"  class ${ids.node(nodeId)} ${classNames.mkString(",")}\n")
+    if suffixClassOf(node).isEmpty then appendClassLines(lines, ids.node(nodeId), node.attributes)
   }
 
 /** The link of each node with a `URL`: `click id href "url" "tooltip" _target`.
@@ -686,14 +701,7 @@ private def emitGroupClassLines(
     ids:          MermaidIds
 ): Unit =
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId then
-      val classNames = group.attributes.values
-        .get(MermaidClassAttr)
-        .map(_.toString)
-        .toVector
-        .flatMap(parseMermaidClassNames)
-      if classNames.nonEmpty then
-        lines.append(s"  class ${ids.group(groupId)} ${classNames.mkString(",")}\n")
+    if groupId != rootGroupId then appendClassLines(lines, ids.group(groupId), group.attributes)
   }
 
 private def mergeMermaidCssBodies(styleBodyOpt: Option[String], extraBodyOpt: Option[String]): Option[String] =

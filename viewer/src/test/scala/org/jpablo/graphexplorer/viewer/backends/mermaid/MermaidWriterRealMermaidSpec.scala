@@ -160,6 +160,39 @@ class MermaidWriterRealMermaidSpec extends FunSuite with LoggedChecks:
       check(broken.isEmpty, s"real Mermaid does not read back ${broken.size} of ${labels.size} cluster labels:\n${broken.mkString("\n")}")
     }
 
+  // ------------------------------------------------------------------ more than one class
+
+  // Mermaid 11.12 refuses `A[x]:::red big`. It reads `class A red,big` as one class with the name `red,big`, and that
+  // class has no style. `MermaidExtractor.textToGraph` hides this fault, because `MermaidClassAssignmentFallback` also
+  // reads the `class` lines. Thus this test looks at the drawing: the classes and the style of the drawn element.
+  test("real Mermaid draws a node and a subgraph with their two classes"):
+    val node    = "g.node[id*='flowchart-A-']"
+    val cluster = "g.cluster[id$='S']"
+    val cases = Vector(
+      ("a label", node, "  A[x] --> B\n  class A red\n  class A big\n"),
+      ("the id only", node, "  A --> B\n  class A red\n  class A big\n"),
+      ("shape data", node, "  A@{ shape: doc, label: \"x\" }\n  A --> B\n  class A red\n  class A big\n"),
+      ("a DOT shape", node, "  A[x] --> B\n  class A gx-shape-record\n  class A red\n  class A big\n"),
+      ("a subgraph", cluster, "  subgraph S [s]\n    A[x]\n  end\n  A --> B\n  class S red\n  class S big\n")
+    )
+    oneByOne(cases) { (name, selector, body) =>
+      val source = s"flowchart LR\n  classDef red fill:#f00\n  classDef big stroke-width:4px\n$body"
+      val g      = toViewerGraph(MermaidFlowchartParser.parse(source).fold(e => fail(s"setup: $e\n$source"), identity))
+      val text   = viewerGraphToMermaidText(g)
+      drawWithMermaid(text).map:
+        case Failure(e) => Some(s"$name: real Mermaid rejects the text: ${firstLine(e)}\n--- written ---\n$text")
+        case Success(svg) =>
+          val drawn   = Option(svg.querySelector(selector))
+          val classes = drawn.toVector.flatMap(_.getAttribute("class").split("\\s+")).filter(c => c.contains("red") || c.contains("big"))
+          val styled  = drawn.exists(_.querySelector("[style*='fill:#f00'][style*='stroke-width:4px']") != null)
+          Option.when(classes != Vector("red", "big") || !styled)(
+            s"$name: real Mermaid draws the classes $classes, and the two styles are there: $styled\n--- written ---\n$text"
+          )
+    }.map { clues =>
+      val broken = clues.flatten
+      check(broken.isEmpty, s"real Mermaid does not draw the two classes of ${broken.size} of ${cases.size} elements:\n${broken.mkString("\n")}")
+    }
+
   // ------------------------------------------------------------------ bug 4: a quote in a node label or an arrow label
 
   /** The label of each node and each arrow that has a label, with the ids of the node or of the two ends. */
