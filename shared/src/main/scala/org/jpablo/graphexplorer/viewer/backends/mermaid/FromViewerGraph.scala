@@ -563,7 +563,7 @@ private object MermaidIds:
   * The list comes from the lexer of Mermaid 11.12 (`flowDiagram`), and a check of each id with real Mermaid confirmed
   * it (MermaidWriterRealMermaidSpec). The match is case-sensitive: `End`, `Style` and `Class` are good ids.
   */
-private object MermaidKeywordIds:
+private[mermaid] object MermaidKeywordIds:
 
   /** The lexer matches these words with `\b` after them. Thus the word breaks the parse alone, and also before a
     * character that is not `[A-Za-z0-9_]`, for example `end-x` or `endé`. `end_x` and `end1` are good ids.
@@ -582,7 +582,7 @@ private object MermaidKeywordIds:
   /** The word keywords after `subgraph`. */
   private val SubgraphWordKeywords = WordKeywords ++ SubgraphKeywords
 
-  private def isAsciiWordChar(c: Char): Boolean =
+  def isAsciiWordChar(c: Char): Boolean =
     (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'
 
   /** The keyword at the start of `id` that breaks the parse, if one is there. */
@@ -591,6 +591,10 @@ private object MermaidKeywordIds:
     words
       .find(word => id.startsWith(word) && id.lift(word.length).forall(c => !isAsciiWordChar(c)))
       .orElse(SpaceKeywords.find(_ == id))
+
+  /** True when a keyword of a node statement is at the start of `text`, the text from the start of a token. */
+  def opens(text: String): Boolean =
+    keywordAt(text.takeWhile(!_.isWhitespace), subgraph = false).isDefined
 
   /** True when Mermaid reads `id` as this one id, after `subgraph` when `subgraph` is true. */
   def usable(id: String, subgraph: Boolean): Boolean =
@@ -805,14 +809,7 @@ private def formatMermaidCssBody(declarations: VectorMap[String, String]): Strin
 private def sortedArrows(arrows: Iterable[Arrow]): Vector[Arrow] =
   arrows.toVector.sortBy(arrow => (arrow.source.value, arrow.target.value, arrow.seq, arrow.id.value))
 
-/** Escape special characters in Mermaid labels. */
+/** The label as Mermaid reads it back: with no quotes when it is a plain label, and else in quotes. */
 private def escapeMermaidLabel(label: String): String =
-  // Mermaid uses double quotes for labels with special characters
-  if label.contains("\"") || label.contains("[") || label.contains("]") ||
-    label.contains("{") || label.contains("}") || label.contains("(") ||
-    label.contains(")") || label.contains("|") || label.contains("<") ||
-    label.contains(">")
-  then
-    // Wrap in quotes and escape internal quotes
-    "\"" + MermaidSourceScan.encodeQuotes(label) + "\""
-  else label
+  if MermaidFlowStatement.isPlainLabel(label) then label
+  else "\"" + MermaidSourceScan.encodeQuotes(label) + "\""

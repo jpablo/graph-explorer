@@ -5,7 +5,7 @@ import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotToViewerGraph}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.RealMermaid.*
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{CornerStyle, Label, Shape}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 import upickle.default.read
@@ -186,4 +186,37 @@ class MermaidWriterRealMermaidSpec extends FunSuite with LoggedChecks:
     }.map { clues =>
       val broken = clues.flatten
       check(broken.isEmpty, s"real Mermaid does not read back ${broken.size} of ${texts.size} labels:\n${broken.mkString("\n")}")
+    }
+
+  // ------------------------------------------------------------------ a label that starts as a bracket or a link
+
+  /** The shape and the corners of each node that has them. */
+  private def shapes(g: ViewerGraph): Vector[String] =
+    g.nodes.toVector
+      .flatMap((id, n) => n.attributes.get(Shape.attrId).map(s => s"${id.value}: $s ${n.attributes.get(CornerStyle.attrId).getOrElse("")}"))
+      .sorted
+
+  // In the text `a[/x/]`, the `[/` opens a shape of its own, and `a(-x-)` is an ellipse. Mermaid refuses `a[/etc/hosts]`,
+  // `a(-5)`, `a((-5))` and `a[~~~ a]`. It also reads the text before an `@` as a link id, thus it refuses
+  // `a[me@example.com]`. MermaidWriterRoundTripSpec (shared) has the same labels for the app's own parser.
+  test("real Mermaid reads back a label that starts with `/`, `-` or `~~~`, and a label with an `@`"):
+    val texts      = Vector("/etc/hosts", "/x/", "-5", "-x-", "~~~ a", "me@example.com")
+    val nodeShapes = Vector("shape=box", "shape=box, style=rounded", "shape=circle")
+    val cases      = for text <- texts; shape <- nodeShapes yield (text, shape)
+    oneByOne(cases) { (label, shape) =>
+      val quoted = dotQuoted(label)
+      val g = fromDot(s"digraph { subgraph cluster_s { label=$quoted; a [$shape, label=$quoted] } a -> b [label=$quoted] }")
+      check(labels(g) == Vector(s"a -> b: $label", s"a: $label"), s"setup: the DOT reader changes the labels: ${labels(g)}")
+      check(shown(g).members == Vector(s"$label in $label"), s"setup: the DOT reader changes the cluster label: ${shown(g).members}")
+      def facts(x: ViewerGraph) = (labels(x), shapes(x), shown(x).members)
+      val text                  = viewerGraphToMermaidText(g)
+      readWithMermaid(text).map:
+        case Failure(e) => Some(s"$shape, label ${literal(label)}: real Mermaid rejects the text: ${firstLine(e)}\n--- written ---\n$text")
+        case Success(rt) =>
+          Option.when(facts(rt) != facts(g))(
+            s"$shape, label ${literal(label)}: the graph changed\n  obtained: ${facts(rt)}\n  expected: ${facts(g)}\n--- written ---\n$text"
+          )
+    }.map { clues =>
+      val broken = clues.flatten
+      check(broken.isEmpty, s"real Mermaid does not read back ${broken.size} of ${cases.size} labels:\n${broken.mkString("\n")}")
     }

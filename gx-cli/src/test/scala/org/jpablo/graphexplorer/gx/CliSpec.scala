@@ -534,6 +534,31 @@ class CliSpec extends FunSuite:
     assert(text.contains("A --> B"), text)
   }
 
+  tmp.test("set keeps the arrows of a Mermaid flowchart that have no space before the link") { dir =>
+    val f = write(dir, "flow.mmd", "flowchart LR\n  A[x]-->B[y]\n  C --> D\n")
+    val before = Run(dir)
+    assertEquals(before("nodes", "flow.mmd"), ExitCode.Ok, before.stderr)
+    assertEquals(firstColumn(before), Vector("A", "B", "C", "D"))
+
+    val r = Run(dir)
+    assertEquals(r("set", "flow.mmd", "C", "color=blue"), ExitCode.Ok, r.stderr)
+    val text  = Files.readString(f)
+    val lines = text.linesIterator.map(_.trim).toVector
+    assert(lines.contains("A --> B"), text)
+    assert(lines.contains("C --> D"), text)
+    assert(lines.contains("A[x]"), text)
+    assert(lines.contains("B[y]"), text)
+  }
+
+  tmp.test("set refuses a Mermaid label that Mermaid does not accept, and does not change the file") { dir =>
+    val source = "flowchart LR\n  A[x(y)]\n  C --> D\n"
+    val f      = write(dir, "flow.mmd", source)
+    val r      = Run(dir)
+    assertEquals(r("set", "flow.mmd", "C", "color=blue"), ExitCode.InvalidPathOrPolicy, r.stderr)
+    assert(r.stderr.contains("line 2"), r.stderr)
+    assertEquals(Files.readString(f), source)
+  }
+
   tmp.test("set --diagram warns, with no element, when the value has no effect") { dir =>
     val f = arch(dir)
     manualLayout(dir, "arch.dot.layout.json")

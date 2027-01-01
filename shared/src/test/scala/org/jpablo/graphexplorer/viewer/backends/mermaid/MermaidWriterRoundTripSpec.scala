@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.backends.mermaid
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotToViewerGraph}
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{CornerStyle, Label, Shape}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 import upickle.default.read
@@ -194,3 +194,33 @@ class MermaidWriterRoundTripSpec extends FunSuite:
     assertEquals(rt.groups.keySet, g.groups.keySet, s"--- written ---\n$text")
     assertEquals(rt.nodes.keySet, g.nodes.keySet, s"--- written ---\n$text")
     assertEquals(shown(rt), shown(g), s"--- written ---\n$text")
+
+  // ------------------------------------------------------------------ a label that starts as a bracket or a link
+
+  // In the text `A[/x/]`, the `[/` opens a shape of its own, and `A(-x-)` is an ellipse. A `~~~` at the start of a label
+  // is a link. Real Mermaid 11.12 refuses the other texts: `A[/etc/hosts]`, `A(-5)`, `A((-5))` and `A[~~~ a]`. It also
+  // refuses `A[me@example.com]`, because it reads the text before the `@` as a link id. Thus the writer must quote these
+  // labels. MermaidWriterRealMermaidSpec has the same labels.
+  test("a label that starts with `/`, `-` or `~~~`, or has an `@`, keeps its text and the shape of its node"):
+    val labels = Vector("/etc/hosts", "/x/", "-5", "-x-", "~~~ a", "me@example.com")
+    val shapes = Vector("shape=box", "shape=box, style=rounded", "shape=circle")
+    val changed =
+      for
+        label <- labels
+        shape <- shapes
+        dot = s"digraph { subgraph cluster_s { label=${dotQuoted(label)}; a [$shape, label=${dotQuoted(label)}] } a -> b [label=${dotQuoted(label)}] }"
+        g          = fromDot(dot)
+        (text, rt) = roundTrip(g)
+        if facts(rt) != facts(g)
+      yield s"$shape, label ${pprint(label)}:\n  obtained: ${facts(rt)}\n  expected: ${facts(g)}\n--- written ---\n$text"
+    assert(changed.isEmpty, changed.mkString("\n"))
+
+  /** The labels of the elements, and the shape and the corners of the node `a`. */
+  private def facts(g: ViewerGraph): Vector[String] =
+    val a = g.nodes(NodeId("a")).attributes
+    Vector(
+      s"node ${shownName(g, NodeId("a"))}",
+      s"shape ${a.get(Shape.attrId)} ${a.get(CornerStyle.attrId)}",
+      s"group ${g.groups.keys.filter(_ != ViewerGraphElements.defaultRootId).map(shownGroupName(g, _)).mkString}",
+      s"arrow ${g.arrows.values.flatMap(x => labelOf(x.attributes)).mkString}"
+    )
