@@ -534,6 +534,19 @@ class CliSpec extends FunSuite:
     assert(text.contains("A --> B"), text)
   }
 
+  tmp.test("a change of a Mermaid file keeps the link of a subgraph"): dir =>
+    val click = "click S href \"https://example.com\" \"Open S\" _blank"
+    Vector(
+      s"flowchart LR\n  subgraph S\n    A\n  end\n  $click\n",
+      s"flowchart LR\n  B --> S\n  $click\n  subgraph S\n    A\n  end\n"
+    ).foreach: text =>
+      val f = write(dir, "link.mmd", text)
+      val r = Run(dir)
+      assertEquals(r("set", "link.mmd", "A", "color=red"), ExitCode.Ok, r.stderr)
+      val after = Files.readString(f)
+      assert(after.contains("stroke:red"), after)
+      assertEquals(after.linesIterator.count(_.trim == click), 1, after)
+
   tmp.test("set keeps the arrows of a Mermaid flowchart that have no space before the link") { dir =>
     val f = write(dir, "flow.mmd", "flowchart LR\n  A[x]-->B[y]\n  C --> D\n")
     val before = Run(dir)

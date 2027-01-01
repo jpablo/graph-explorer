@@ -280,11 +280,14 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
 
   /** Real Mermaid: the app prints the visible graph of the DOT text as a Mermaid flowchart, and Mermaid draws it.
     *
-    * The comparison removes three things that do not change the drawing: the id of the render (it changes with each
-    * drawing), the ids that the app stamps on the elements (`data-arrow-id` has the ports), and the text declarations
-    * (`color`, `font-*`) on the style of a path. A path draws no text, so `linkStyle` with a color and no label draws
-    * nothing new. The style of a path also loses `fill:none`, see `noEffect`. An empty label (a box of size 0) loses its
-    * content.
+    * The comparison removes four things that do not change the drawing: the id of the render (it changes with each
+    * drawing), the ids that the app stamps on the elements (`data-arrow-id` has the ports), the text declarations
+    * (`color`, `font-*`) on the style of a path, and the class `clickable` of a subgraph. A path draws no text, so
+    * `linkStyle` with a color and no label draws nothing new. The style of a path also loses `fill:none`, see
+    * `noEffect`. An empty label (a box of size 0) loses its content.
+    *
+    * Mermaid gives the class `clickable` to a subgraph with a `click` line, and it draws no link there. The CSS of a
+    * flowchart has a rule for this class only on a node.
     */
   private val mermaid: Draw = dot =>
     MermaidRenderer()
@@ -307,6 +310,7 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
     val ids = svg
       .replaceAll("mermaid-render-[A-Za-z0-9]+-[0-9]+", "R")
       .replaceAll("""\sdata-(arrow|node|group)-id="[^"]*"""", "")
+      .replaceAll("""(\sclass="cluster [^"]*)\bclickable\b""", "$1")
       .replaceAll("""(?s)<foreignObject width="0" height="0">.*?</foreignObject>""", """<foreignObject width="0" height="0"/>""")
     val pathStyle = """(<path\b[^>]*\sstyle=")([^"]*)(")""".r
     pathStyle.replaceAllIn(ids, m => Regex.quoteReplacement(m.group(1) + withoutText(m.group(2)) + m.group(3)))

@@ -76,6 +76,21 @@ case class MermaidEdge(
     length:    Option[Int] = None
 ) derives ReadWriter
 
+/** The link of a line `click id href "url" "tooltip" _target`.
+  *
+  * @param url
+  *   The address of the link
+  * @param tooltip
+  *   The tooltip of the link
+  * @param target
+  *   The window of the link (`_blank`, `_self`, `_parent`, `_top`)
+  */
+case class MermaidClickLink(
+    url:     String,
+    tooltip: Option[String] = None,
+    target:  Option[String] = None
+) derives ReadWriter
+
 /** Represents a subgraph (group) in a Mermaid flowchart.
   *
   * @param id
@@ -86,13 +101,16 @@ case class MermaidEdge(
   *   List of vertex IDs contained in this subgraph
   * @param direction
   *   The layout direction of the `direction` line in this subgraph (TB, BT, LR, RL), if it has one
+  * @param link
+  *   The link of the `click` line of this subgraph. When the subgraph has a vertex, that vertex can have the link instead.
   */
 case class MermaidSubgraph(
     id:    String,
     title: Option[String] = None,
     nodes: List[String] = Nil,
     classes: List[String] = Nil,
-    direction: Option[String] = None
+    direction: Option[String] = None,
+    link: Option[MermaidClickLink] = None
 ) derives ReadWriter
 
 /** Represents Mermaid classDef declarations.

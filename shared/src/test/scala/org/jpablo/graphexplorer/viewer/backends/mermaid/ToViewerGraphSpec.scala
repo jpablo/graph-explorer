@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Style
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Style, Target, Tooltip, URL}
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 import org.jpablo.graphexplorer.viewer.models.GroupId
 import org.jpablo.graphexplorer.viewer.models.GroupMemberId
@@ -102,14 +102,18 @@ class ToViewerGraphSpec extends FunSuite:
   // A subgraph that a link, a `style` line or a `:::` names has a vertex too. Mermaid draws the subgraph with the classes
   // of that vertex, and the last class has priority.
 
+  /** The attribute `attrId` of the group `S`, when the subgraph `S` is `subgraph` and has the vertex `vertex`. */
+  private def groupAttribute(attrId: AttributeId, subgraph: MermaidSubgraph, vertex: Option[MermaidVertex]): Option[String] =
+    val mg = MermaidGraph(
+      vertices = Map("A" -> MermaidVertex(id = "A", text = "A"), "B" -> MermaidVertex(id = "B", text = "B")) ++ vertex.map("S" -> _),
+      edges = List(MermaidEdge(start = "B", end = "S")),
+      subgraphs = List(subgraph)
+    )
+    toViewerGraph(mg).groups(GroupId("S")).attributes.get(attrId).map(_.toString)
+
   /** The classes of the group `S`, when the subgraph `S` has the classes `subgraph` and the vertex `vertex`. */
   private def groupClasses(subgraph: List[String], vertex: MermaidVertex): Option[String] =
-    val mg = MermaidGraph(
-      vertices = Map("A" -> MermaidVertex(id = "A", text = "A"), "B" -> MermaidVertex(id = "B", text = "B"), "S" -> vertex),
-      edges = List(MermaidEdge(start = "B", end = "S")),
-      subgraphs = List(MermaidSubgraph(id = "S", nodes = List("A"), classes = subgraph))
-    )
-    toViewerGraph(mg).groups(GroupId("S")).attributes.get(AttributeId("mermaid_class")).map(_.toString)
+    groupAttribute(AttributeId("mermaid_class"), MermaidSubgraph(id = "S", nodes = List("A"), classes = subgraph), Some(vertex))
 
   test("toViewerGraph should give a group the classes that only its vertex has"):
     // B --> S:::c | class S d | subgraph S
@@ -133,6 +137,32 @@ class ToViewerGraphSpec extends FunSuite:
     assertEquals(groupClasses(subgraph = Nil, vertex), Some("c"))
     assertEquals(groupClasses(subgraph = List("a", "clickable"), vertex), Some("a c"))
     assertEquals(groupClasses(subgraph = List("clickable"), vertex.copy(classes = List("clickable"))), None)
+
+  test("toViewerGraph should give a group the link of its subgraph, or else the link of its vertex"):
+    val subgraph     = MermaidSubgraph(id = "S", nodes = List("A"))
+    val withLink     = subgraph.copy(link = Some(MermaidClickLink("s", Some("Open s"), Some("_blank"))))
+    val vertex       = MermaidVertex(id = "S", text = "S")
+    val vertexOfLink = vertex.copy(link = Some("v"), tooltip = Some("Open v"), linkTarget = Some("_self"))
+    def link(subgraph: MermaidSubgraph, vertex: Option[MermaidVertex]) =
+      List(URL.attrId, Tooltip.attrId, Target.attrId).map(groupAttribute(_, subgraph, vertex))
+
+    assertEquals(link(withLink, None), List(Some("s"), Some("Open s"), Some("_blank")))
+    assertEquals(link(withLink, Some(vertex)), List(Some("s"), Some("Open s"), Some("_blank")))
+    assertEquals(link(subgraph, Some(vertexOfLink)), List(Some("v"), Some("Open v"), Some("_self")))
+    assertEquals(link(subgraph, Some(vertex)), List(None, None, None))
+    // The three values come from one link. Thus the tooltip of the vertex is not the tooltip of the subgraph.
+    assertEquals(link(subgraph.copy(link = Some(MermaidClickLink("s"))), Some(vertexOfLink)), List(Some("s"), None, None))
+
+  test("toViewerGraph should keep the class `clickable` of a group only when the group has no link"):
+    def classes(subgraph: MermaidSubgraph, vertex: Option[MermaidVertex]) = groupAttribute(AttributeId("mermaid_class"), subgraph, vertex)
+    val noLink   = MermaidSubgraph(id = "S", nodes = List("A"), classes = List("a", "clickable"))
+    val withLink = noLink.copy(link = Some(MermaidClickLink("s")))
+    val vertex   = MermaidVertex(id = "S", text = "S", classes = List("c", "clickable"))
+
+    assertEquals(classes(withLink, None), Some("a"))
+    assertEquals(classes(withLink, Some(vertex)), Some("a c"))
+    assertEquals(classes(noLink, None), Some("a clickable"))
+    assertEquals(classes(noLink, Some(vertex)), Some("a c clickable"))
 
   test("toViewerGraph should key nodes by vertex.id when parser dictionary keys are synthetic"):
     val mg = MermaidGraph(

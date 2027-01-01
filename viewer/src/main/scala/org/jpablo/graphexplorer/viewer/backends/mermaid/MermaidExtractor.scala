@@ -122,7 +122,8 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
     MermaidGraph(
       vertices = verticesWithSourceLabels,
       edges = edgesWithSourceLabels,
-      subgraphs = subgraphs,
+      // This read clears the title of Mermaid. Thus it comes after the read of the title.
+      subgraphs = MermaidSubgraphLinks.withLinks(diagram, yy, vertices, subgraphs),
       direction = direction,
       title = title,
       classDefs = classDefs,
@@ -134,8 +135,8 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       comments = MermaidComments.outlineOf(text)
     )
 
-  // The convert functions decode the labels and the titles here, where they leave Mermaid: the parser results keep
-  // the internal entity codes of Mermaid (see MermaidSourceScan.decodeEntityCodes).
+  // The convert functions decode the labels, the titles and the links here, where they leave Mermaid: the parser results
+  // keep the internal entity codes of Mermaid (see MermaidSourceScan.decodeEntityCodes).
 
   /** The tooltip of the `click` line of a vertex, by the id of the vertex. */
   private def tooltipOf(yy: DiagramYY): String => Option[String] =
@@ -149,7 +150,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       tooltip:    String => Option[String]
   ): Map[String, MermaidVertex] =
     jsVertices.map { case (id, v) =>
-      val link = v.link.toOption.filter(_.trim.nonEmpty)
+      val link = v.link.toOption.filter(_.trim.nonEmpty).map(MermaidSourceScan.decodeEntityCodes)
       id -> MermaidVertex(
         id = v.id,
         text = MermaidSourceScan.decodeEntityCodes(v.text),
@@ -163,7 +164,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
         assetHeight = v.assetHeight.toOption.filter(h => !h.isNaN),
         link = link,
         linkTarget = link.flatMap(_ => v.linkTarget.toOption.filter(_.nonEmpty)),
-        tooltip = link.flatMap(_ => tooltip(v.id))
+        tooltip = link.flatMap(_ => tooltip(v.id)).map(MermaidSourceScan.decodeEntityCodes)
       )
     }.toMap
 
