@@ -5,7 +5,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSummary, RecordTree}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.inspector.FocusPath
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.state.HiddenElements
+import org.jpablo.graphexplorer.viewer.state.{HiddenElements, SelectedCell, ViewerState}
 import org.scalajs.dom.KeyValue
 
 /** A kind of element that the list can show alone. */
@@ -97,6 +97,32 @@ final case class NodeConnection(arrow: Arrow, side: ArrowSide, other: NodeId) de
 /** A cell of a record or of a table, as the list shows it. */
 final case class OutlineCell(path: RecordTree.Path, text: String, port: Option[String]) derives CanEqual
 
+/** A group that a node is in, with the name that the list shows. */
+final case class NodeGroup(id: GroupId, label: String) derives CanEqual
+
+/** A node with the values that a table compares. They are the values that the canvas draws.
+  *
+  * @param tag    the id, when a different node has the same label
+  * @param text   all the text of the label. The label is a summary of it.
+  * @param fill   the color that fills the node, or None for no fill
+  * @param groups the groups of the node, from the outer one to the inner one
+  * @param in     the arrows that come to the node. A loop is in `in` and in `out`.
+  * @param arrows all the arrows of the node. A loop counts one time.
+  */
+final case class NodeFacts(
+    id:     NodeId,
+    label:  String,
+    tag:    Option[String],
+    text:   String,
+    mark:   ElementMark,
+    shape:  String,
+    fill:   Option[String],
+    groups: Vector[NodeGroup],
+    in:     Int,
+    out:    Int,
+    arrows: Int
+) derives CanEqual
+
 /** What a key does in the list. */
 enum OutlineStep derives CanEqual:
   case GoTo(key: RowKey)
@@ -109,9 +135,11 @@ enum OutlineStep derives CanEqual:
   *
   * @param graph   the graph of the source
   * @param drawn   the same graph with the look of its notation. The marks read it.
+  * @param isDrawnByMermaid true when Mermaid draws the diagram. The shapes are then its figures, and the colors come
+  *                         also from the CSS of the text, as in the inspector.
   * @param cellsOf the cells of a node. Empty for a node that is no record and no table.
   */
-final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, cellsOf: NodeId => Vector[OutlineCell]):
+final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, isDrawnByMermaid: Boolean, cellsOf: NodeId => Vector[OutlineCell]):
   import ElementOutline.*
   import ElementText.*
   import RowKey.*
@@ -171,9 +199,17 @@ final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, cellsOf: Node
 
   private lazy val nodeTexts: Map[NodeId, String] = graph.nodes.keys.map(id => id -> nodeSearchText(graph, id)).toMap
 
+  // One call for all the nodes, because each call reads the styles of the whole diagram.
+  private lazy val mermaidValues: Map[NodeId, Attributes] =
+    if !isDrawnByMermaid then Map.empty
+    else
+      // `rowValues` gives the values in the order of the set.
+      val ids: Set[NodeId] = drawn.nodes.keys.toSet
+      ids.toSeq.zip(drawn.rowValues(ElementIds(ids))).toMap
+
   private lazy val nodeMarks: Map[NodeId, ElementMark] =
     drawn.nodes.keys.map: id =>
-      val mark = ElementMark.ofNode(drawn, id)
+      val mark = ElementMark.ofNode(drawn, id, mermaidValues.get(id))
       // The table is the only thing that such a node draws.
       id -> (if mark.figure == MarkFigure.Text && cells.contains(id) then mark.copy(figure = MarkFigure.Table) else mark)
     .toMap
@@ -228,11 +264,14 @@ final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, cellsOf: Node
         )
       case _ => true
 
+  /** The arrows of a node on one side. A loop is on the two sides. */
+  private def count(connections: Vector[NodeConnection], side: ArrowSide): Int =
+    connections.count(c => c.side == side || c.side == ArrowSide.Loop)
+
   /** The number of arrows of a node, for example "2 in, 1 out". A loop is in both numbers. None for a node with no arrow. */
   private def degree(connections: Vector[NodeConnection]): Option[String] =
-    def count(side: ArrowSide) = connections.count(c => c.side == side || c.side == ArrowSide.Loop)
     Option.when(connections.nonEmpty):
-      if graph.tpe.isDirected then s"${count(ArrowSide.In)} in, ${count(ArrowSide.Out)} out"
+      if graph.tpe.isDirected then s"${count(connections, ArrowSide.In)} in, ${count(connections, ArrowSide.Out)} out"
       else if connections.sizeIs == 1 then "1 arrow"
       else s"${connections.size} arrows"
 
@@ -369,12 +408,46 @@ final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, cellsOf: Node
       case (_: ArrowId, Some(kind)) => Option.when(kind == ElementKind.Arrows)(Element(id))
       case _                        => Some(Element(id))
 
+  /** The groups around a node, from the outer one to the inner one. */
+  private def groupsOf(id: NodeId): Vector[NodeGroup] =
+    def around(group: GroupId, inner: Vector[GroupId]): Vector[GroupId] =
+      // A cycle in the memberships stops the walk.
+      if inner.contains(group) then inner
+      else graph.membership(group).fold(group +: inner)(around(_, group +: inner))
+    graph.membership(id).fold(Vector.empty)(around(_, Vector.empty)).filter(isListedGroup).map(g => NodeGroup(g, groupLabel(graph, g)))
+
+  /** The nodes of the diagram for a table, in the order of the source. */
+  lazy val nodeFacts: Vector[NodeFacts] =
+    graph.nodes.keys.toVector.map: id =>
+      val own  = connections.getOrElse(id, Vector.empty)
+      val mark = nodeMarks.getOrElse(id, ElementMark.ofNode(drawn, id, mermaidValues.get(id)))
+      NodeFacts(
+        id = id,
+        label = nodeLabels.getOrElse(id, id.value),
+        tag = idTag(id),
+        text = nodeTexts.getOrElse(id, ""),
+        mark = mark,
+        shape = nodeShape(drawn, id, isDrawnByMermaid),
+        fill = mark.fill,
+        groups = groupsOf(id),
+        in = count(own, ArrowSide.In),
+        out = count(own, ArrowSide.Out),
+        arrows = own.size
+      )
+
   /** The groups, and the nodes with rows below them. They can open and close. */
   lazy val groupRows: Set[RowKey] = groups.map(Element(_)).toSet
   lazy val nodeRows: Set[RowKey]  = (cells.keySet ++ connections.keySet).map(Element(_))
 
 object ElementOutline:
   import ElementText.*
+
+  /** The cells of a node on the canvas, when it is a record or a table. */
+  def cellsOf(state: ViewerState, id: NodeId): Vector[OutlineCell] =
+    state.recordCells
+      .cellBoxes(id)
+      .map(box => OutlineCell(box.path, state.recordCells.cellRowText(SelectedCell(id, box.path)), box.port))
+      .toVector
 
   /** `words` is in small letters (see [[ElementQuery.words]]). */
   def nodeMatches(graph: ViewerGraph, id: NodeId, words: String): Boolean =

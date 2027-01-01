@@ -156,8 +156,8 @@ class MermaidSourceLabelSpec extends FunSuite with LoggedChecks:
     "E" -> "e<T>"
   )
 
-  // The last label is empty. The printer writes the id in place of an empty label, which is a different fault. Thus this
-  // test reads only the graph.
+  // The last label is empty, so the second read must not bring back the label `v<T>`. This test reads only the graph.
+  // `MermaidEmptyLabelSpec` checks that a canvas edit keeps an empty label.
   test("an empty last label replaces a label that Mermaid cleans"):
     read(source("A[\"v<T>\"]", "B --> A[\" \"]")).map: graph =>
       check(nodeLabels(graph)("A").isEmpty, s"the graph has ${nodeLabels(graph)}")

@@ -2,13 +2,11 @@ package org.jpablo.graphexplorer.viewer.components.leftPanel
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
-import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidShapeAttr
-import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidShapes
 import org.jpablo.graphexplorer.viewer.color.{Srgb, x11Colors}
 import org.jpablo.graphexplorer.viewer.components.attributes.previews.{MermaidShapePreview, ShapePreview}
 import org.jpablo.graphexplorer.viewer.components.labelEditor.LabelPreview
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Color, CornerStyle, Shape, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Color, CornerStyle, FillColor, Shape, Style}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
 
@@ -44,11 +42,15 @@ final case class ElementMark(figure: MarkFigure, fill: Option[String], line: Opt
 
 object ElementMark:
 
-  def ofNode(graph: ViewerGraph, id: NodeId): ElementMark =
+  /** @param mermaid the values of the inspector rows of the node (see `ViewerGraph.rowValues`) when Mermaid draws the
+    *                diagram, else None. They include the values of the CSS of the text.
+    */
+  def ofNode(graph: ViewerGraph, id: NodeId, mermaid: Option[Attributes] = None): ElementMark =
     val attributes               = LabelPreview.drawnNodeAttributes(graph, id)
     def value(name: AttributeId) = attributes.get(name).map(_.toString.trim).filter(_.nonEmpty)
     // The attributes of `drawnNodeAttributes` have no Mermaid names.
-    val mermaid = graph.nodes.get(id).flatMap(_.attributes.values.get(MermaidShapeAttr)).flatMap(n => MermaidShapes.paletteShape(n.toString))
+    val figure = ElementText.mermaidFigure(graph, id, isDrawnByMermaid = mermaid.isDefined)
+    def css(name: AttributeId) = mermaid.flatMap(_.get(name)).map(_.toString.trim).filter(_.nonEmpty)
     val rounded =
       value(CornerStyle.attrId).contains(CornerStyle.rounded.toString) ||
         value(Style.attrId).exists(_.split(',').map(_.trim).contains(CornerStyle.rounded.toString))
@@ -59,9 +61,9 @@ object ElementMark:
       case Shape.box | Shape.rect | Shape.rectangle if rounded => MarkFigure.RoundBox
       case shape                                               => MarkFigure.Dot(plainShape(shape))
     ElementMark(
-      figure = mermaid.fold(dot)(p => MarkFigure.Mermaid(p.name)),
-      fill = ElementText.nodeFill(graph, id),
-      line = value(Color.attrId)
+      figure = figure.fold(dot)(p => MarkFigure.Mermaid(p.name)),
+      fill = ElementText.nodeFill(graph, id).orElse(css(FillColor.attrId)),
+      line = value(Color.attrId).orElse(css(Color.attrId))
     )
 
   /** The shape with no lines inside it. A mark has the size of a letter, and it has no room for these lines. */

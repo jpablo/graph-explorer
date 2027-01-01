@@ -933,7 +933,7 @@ Status: accepted on 2026-12-31, after a mockup in the app. It is step 4 of the U
 
 ### M.24 Decision: the Elements view is a calm tree
 
-Status: accepted on 2026-12-31, after a mockup in the app. There were three proposals. A is a calm tree. B is a tree that also shows the connections of each node. C is a table as a separate view. This decision is A. M.25 adds B on top of it.
+Status: accepted on 2026-12-31, after a mockup in the app. There were three proposals. A is a calm tree. B is a tree that also shows the connections of each node. C is a table as a separate view. This decision is A. M.25 adds B on top of it, and M.26 adds C.
 
 **The problem.** The rows had no fixed order. Some marks had a wrong color, and no mark showed the shape of its node. The list did not follow a selection on the canvas, and the keyboard could not move in it. A row of chips and three buttons stood above the list all the time.
 
@@ -972,6 +972,27 @@ Status: accepted on 2026-12-31, after a mockup in the app. It is proposal B of M
 **The structure.** `ElementOutline` stays pure. A row has a key with its node and its arrow, so the two rows of an arrow are two rows. The view keeps only what the person opened or closed. One rule, `VisibilityRules.arrowVisible`, says if an arrow is visible. The move of the canvas to an element now uses the scale of the drawing. Before, it used the size of the window, and the element stayed out of a canvas with panels beside it. The move also brings the element out of the area of the legend, of the toolbar and of the bars (`CanvasReveal.move`). `CanvasRevealSpec` tests this.
 
 **The cost.** An arrow shows two times when its two nodes are open. The list shows the direction in the source, so `dir=back` does not turn an arrow around. A long name goes under the text at the end of its row.
+
+### M.26 Decision: a table of the nodes is below the canvas
+
+Status: accepted on 2027-01-01, after a mockup in the app. It is proposal C of M.24. The tree of M.24 and M.25 stays as it is.
+
+**The problem.** The tree answers "where is this node" and "what does it connect to". It does not answer "which nodes have this fill" or "which node has the most arrows". To change many nodes together, the person selected them one by one on the canvas.
+
+**The decision.**
+
+1. **The table is a panel below the canvas,** so that the drawing stays in view. A button beside the filter of the Elements list opens it, and the command "Table of nodes" too. The person can drag its top edge. The app stores the height, and if the table is open.
+2. **A row is a node.** The columns are Name, Shape, Fill, Group, In and Out. An undirected graph has one column, Arrows. A diagram with no group has no column Group. The arrows have no table, because M.25 shows them.
+3. **The values are the ones of the inspector.** When Mermaid draws the diagram, the shape is the figure of Mermaid, and the fill includes the styles and the classes of the text. The fill is the color that the canvas draws. Thus a node with only `style=filled` has the fill "lightgrey" in the table, and the inspector shows "None". The marks of the Elements list follow the same rule.
+4. **A filter is one field that reads as a sentence,** for example "Group is process #2". A node must match all the filters. A filter with no value leaves no node out.
+5. **A filter is live.** When an edit changes the value, the row leaves the table. The node stays selected, so the next edit still changes it.
+6. **A click on a title sorts the rows:** up, then down, then the order of the source. A node with no value is always last.
+7. **The selection of the table is the selection of the canvas.** A click selects one row, Shift selects a range, and the command key adds or removes one row. "Select all" selects each row that the filters find. The inspector then changes all these nodes.
+8. **A double click, Enter, and the control at the end of a row go to the node on the canvas.** A click does not move the canvas. The eye hides the node, and its row stays.
+
+**The structure.** `NodeTable` is pure: it gives the columns, the rows, the choices of a filter, and the target of each key. `ElementOutline.nodeFacts` gives the values, so the table and the tree have the same names and marks. The view keeps the filters and the sort. A different diagram starts with none.
+
+**The cost.** The canvas needs a long time to select many nodes, and "Select all" of the table waits for it. A long list of nodes has no virtual scroll: with 600 nodes, the table opens in 0.2 seconds. In a narrow panel, the names and the groups end with an ellipsis, and the table scrolls to the side.
 
 ## Questions for you
 
