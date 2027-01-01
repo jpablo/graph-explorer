@@ -39,8 +39,10 @@ class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
       val found = box.querySelectorAll(selector)
       (0 until found.length).map(found(_).asInstanceOf[dom.html.Element]).toList
 
-    /** The labels of the elements in the Elements list, in the order of the list. The titles of its parts are no elements. */
-    def rows: List[String] = all("#elements-list .el-label").map(_.textContent).filterNot(Set("Nodes", "Arrows"))
+    /** The labels of the rows of the Elements list, in the order of the list. A node also has a row below each node that an
+      * arrow connects it to.
+      */
+    def rows: List[String] = all("#elements-list .el-label").map(_.textContent)
 
     /** The dim texts at the end of a row: an id, a port or the label of an arrow. */
     def ids: List[String] = all("#elements-list .el-id").map(_.textContent)
@@ -71,8 +73,9 @@ class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
           .flatMap: _ =>
             check(ready, s"precondition: the source did not load:\n$source")
             val root = render(box, div(ElementsList(state), InspectorPane(state)))
-            // The list starts with the arrows closed.
-            Option(box.querySelector("#elements-list .el-section .el-closed")).foreach(_.asInstanceOf[dom.html.Element].click())
+            // Each node starts closed.
+            val closed = box.querySelectorAll("#elements-list .el-closed")
+            (0 until closed.length).map(closed(_).asInstanceOf[dom.html.Element]).foreach(_.click())
             body(View(state, box)).transform(outcome => { root.unmount(); outcome })
       .transform: outcome =>
         box.remove()
@@ -92,7 +95,7 @@ class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
   do
     test(s"$language: the list and the headings show the drawn text of a label"):
       withLists(source): view =>
-        same(view.rows.filter(_.contains("logs")), List(shown, s"$shown → t"), "the rows")
+        same(view.rows, List(shown, "t", "t", shown), "the rows")
         view.state.selection.set(ElementIds(Set(NodeId("nd"))))
         Waits
           .settle(view.heading.nonEmpty, timeoutMs = 2000)
@@ -105,7 +108,7 @@ class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
         view.filter("""C:\logs x""")
         Waits
           .settle(!view.rows.contains("t"), timeoutMs = 2000)
-          .map(_ => same(view.rows, List(shown, s"$shown → t"), "the rows"))
+          .map(_ => same(view.rows, List(shown), "the rows"))
 
   test("the rows for the cells of a table show the drawn text of each cell"):
     val table =
@@ -144,7 +147,7 @@ class MarkupLabelListsSpec extends FunSuite with TestHelpers with LoggedChecks:
     withLists("""digraph Gr { subgraph cluster_g { label="G:\\new\lz\l"; nd }; nd -> t [label="up\rdown\r"] }"""): view =>
       Future:
         same(view.rows.take(1), List("""G:\new z"""), "the group")
-        same(view.ids.filter(_.contains("up")), List("up down"), "the label of the arrow")
+        same(view.ids.filter(_.contains("up")), List("up down", "up down"), "the label of the arrow, below each of its two nodes")
 
   // The Edit Cell dialog edits the markup, thus its text keeps the tags and each escape.
   test("the text of the Edit Cell dialog keeps the markup"):

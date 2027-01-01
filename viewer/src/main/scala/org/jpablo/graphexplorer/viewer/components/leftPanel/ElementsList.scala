@@ -29,20 +29,26 @@ private enum ElementsGap derives CanEqual:
 /** The rows of the menu of the list. */
 private enum ListOption derives CanEqual:
   case Show(kind: Option[ElementKind])
-  case ListHidden, OpenAll, CloseAll
+  case ListHidden
+  case SetGroups(isOpen: Boolean)
+  case SetNodes(isOpen: Boolean)
 
-/** The Elements list: the groups, the nodes and the arrows of the diagram as one tree. It is a section of the left panel.
+/** The Elements list: the groups and the nodes of the diagram as one tree, and the arrows of each node below it. It is a
+  * section of the left panel.
   *
-  * A row has the mark of the element (its shape and its color on the canvas), its name, and the number of its members. The
-  * controls of a row show on the row under the pointer and on a selected row. A control also shows while it says
-  * something: a hidden element has a struck eye, and a folded group has its arrows.
+  * A row has the mark of the element (its shape and its color on the canvas), its name, and the number of its members or
+  * of its arrows. The controls of a row show on the row under the pointer and on a selected row. A control also shows
+  * while it says something: a hidden element has a struck eye, and a folded group has its arrows.
   *
   * [[ElementOutline]] decides which rows there are, and what a key does. This view draws the rows, and it keeps two
-  * things: the closed rows, and the row with the highlight of the keys.
+  * things: the rows that the person opened or closed, and the row with the highlight of the keys.
   *
   *   - The list follows the selection. One selected element always has its row in the view.
   *   - A click on a row selects its element, and the arrow keys then move in the list.
-  *   - While the filter has a text or the list has one kind, all the rows are open. The tree comes back as it was.
+  *   - An arrow is below each of its two nodes. Its row leads to the node at the other end: with a double click, with the
+  *     control at its end, or with the right arrow key.
+  *   - While the filter has a text or the list has one kind, the rows have a state of their own. The tree comes back as it
+  *     was.
   *   - The command "Find elements" (`/`) puts the focus in the filter. Enter in the filter selects each match.
   */
 def ElementsList(state: ViewerState): Div =
@@ -55,11 +61,11 @@ def ElementsList(state: ViewerState): Div =
   val queryNow    = () => ElementQuery(kindV.now(), textV.now(), listHiddenV.now())
   val isLayout    = kindV.signal.map(_.contains(ElementKind.Layout)).distinct
 
-  // The closed rows of the tree, and the closed rows of a search. A new search starts with all the rows open.
-  val closedV         = Var(Set[RowKey](Section(ElementKind.Arrows)))
-  val closedInSearchV = Var(Set.empty[RowKey])
-  val closed          = query.combineWithFn(closedV.signal, closedInSearchV.signal)((q, tree, search) => if q.isNarrow then search else tree)
-  def closedNow       = if queryNow().isNarrow then closedInSearchV else closedV
+  // The rows that the person opened (true) or closed (false), in the tree and in a search. A new search starts with none.
+  val chosenV         = Var(Map.empty[RowKey, Boolean])
+  val chosenInSearchV = Var(Map.empty[RowKey, Boolean])
+  val chosen          = query.combineWithFn(chosenV.signal, chosenInSearchV.signal)((q, tree, search) => if q.isNarrow then search else tree)
+  def chosenNow       = if queryNow().isNarrow then chosenInSearchV else chosenV
 
   val outline: Signal[ElementOutline] =
     state.fullGraph.combineWithFn(state.drawnFullGraph): (graph, drawn) =>
@@ -109,33 +115,36 @@ def ElementsList(state: ViewerState): Div =
 
   // ── the selection ──────────────────────────────────────────────────────────
 
-  /** The rows of the selected elements. The canvas draws a folded group as a box with an id of its own, and the list has a
+  /** The selected elements and cells. The canvas draws a folded group as a box with an id of its own, and the list has a
     * row for the group.
     */
-  val selected: Signal[Set[RowKey]] =
+  val selected: Signal[Picked] =
     state.selection.signal.combineWithFn(state.fullGraph, state.visibleGraph, state.cellSelectionV.signal): (ids, _, _, cells) =>
-      state.editTargets(ids).ids.map(Element(_): RowKey) ++ cells.cells.map(c => Cell(c.nodeId, c.path))
+      Picked(state.editTargets(ids), cells.cells.iterator.map(c => Cell(c.nodeId, c.path): RowKey).toSet)
     .distinct
 
   /** The one row that the list must show for the selection. A selected cell stands for its node. */
-  def rowOf(selected: Set[RowKey]): Option[RowKey] =
-    val cells = selected.filter { case Cell(_, _) => true; case _ => false }
-    val rows  = if cells.nonEmpty then cells else selected
-    Option.when(rows.sizeIs == 1)(rows.head)
+  def rowOf(selected: Picked): Option[RowKey] =
+    def one[A](values: Iterable[A]) = Option.when(values.sizeIs == 1)(values.head)
+    if selected.cells.nonEmpty then one(selected.cells)
+    else
+      for
+        id      <- one(selected.ids.ids)
+        outline <- outlineV.now()
+        key     <- outline.rowOf(id, queryNow(), cursorV.now(), rowsV.now())
+      yield key
 
   def select(key: RowKey, extend: Boolean): Unit =
     cursorV.set(Some(key))
     key match
-      case Section(_) => ()
-      case Element(id) =>
-        state.selection.updateSelectionStatus(state.renderedId(id))(extend)
       // A cell stays selected only while its node is the whole selection.
       case Cell(node, path) =>
         state.selection.set2(node)
         state.recordCells.selectCell(node, path)
+      case _ => key.element.foreach(id => state.selection.updateSelectionStatus(state.renderedId(id))(extend))
 
   def setOpen(key: RowKey, isOpen: Boolean): Unit =
-    closedNow.update(set => if isOpen then set - key else set + key)
+    chosenNow.update(_ + (key -> isOpen))
 
   /** The colors of the page for the marks. */
   val page = DiagramColors.pageColors(state.diagramDarkColors.signal)
@@ -171,25 +180,29 @@ def ElementsList(state: ViewerState): Div =
     */
   def scrollTo(key: RowKey): Unit =
     setTimeout(0):
-      val rows  = rowsV.now()
-      val index = rows.indexWhere(_.key == key)
-      def rowAt(i: Int): Option[dom.Element] = Option(rowsBox.ref.children.item(i))
-      rowAt(index).foreach: row =>
-        val list   = scrollBox.ref
-        val height = row.getBoundingClientRect().height
-        // The title of a section stays at the top of the list, so its box does not give its place. The rows before it do.
-        val before = rows.lastIndexWhere(_.depth > 0, index - 1)
-        val bottom = rowAt(before).fold(0.0)(_.getBoundingClientRect().bottom - list.getBoundingClientRect().top + list.scrollTop)
-        val top    = bottom + (index - before - 1) * height
-        ElementOutline.scrollTo(list.scrollTop, list.clientHeight, top, height).foreach(list.scrollTop = _)
+      val index = rowsV.now().indexWhere(_.key == key)
+      Option(rowsBox.ref.children.item(index)).foreach: row =>
+        val list = scrollBox.ref
+        val box  = row.getBoundingClientRect()
+        val top  = box.top - list.getBoundingClientRect().top + list.scrollTop
+        ElementOutline.scrollTo(list.scrollTop, list.clientHeight, top, box.height).foreach(list.scrollTop = _)
 
   /** Show the row `key`: open the rows above it in the tree, and scroll to it. */
   def reveal(key: RowKey): Unit =
     cursorV.set(Some(key))
     outlineV.now().foreach: outline =>
-      val parents = outline.parentsOf(key)
-      closedNow.update(set => if set.exists(parents) then set -- parents else set)
+      chosenNow.update(_ ++ outline.parentsOf(key).map(_ -> true))
     scrollTo(key)
+
+  /** Go to the node at the other end of an arrow: select it, and show it in the list and on the canvas. When the filter
+    * leaves the node out, the filter becomes empty, because the person asked for this node.
+    */
+  def follow(node: NodeId): Unit =
+    if !outlineV.now().exists(_.lists(node, queryNow(), state.hiddenElements.now())) then textV.set("")
+    val key = Element(node)
+    select(key, extend = false)
+    reveal(key)
+    state.keyboardNav.reveal(state.renderedId(node))
 
   // ── the keys ───────────────────────────────────────────────────────────────
 
@@ -202,6 +215,7 @@ def ElementsList(state: ViewerState): Div =
       e.stopPropagation()
       ElementOutline.step(e.key, rowsV.now(), cursorV.now()).foreach:
         case OutlineStep.SetOpen(key, isOpen) => setOpen(key, isOpen)
+        case OutlineStep.Follow(node)         => follow(node)
         case OutlineStep.GoTo(key) =>
           select(key, extend = e.shiftKey)
           scrollTo(key)
@@ -214,15 +228,17 @@ def ElementsList(state: ViewerState): Div =
 
   def rowId(key: RowKey): String =
     val name = key match
-      case Section(kind)    => s"section-$kind"
-      case Element(id)      => s"element-$id"
-      case Cell(node, path) => s"cell-$node-${path.mkString(".")}"
+      case Element(id)             => s"element-$id"
+      case Connection(node, arrow) => s"arrow-$node-$arrow"
+      case Cell(node, path)        => s"cell-$node-${path.mkString(".")}"
     s"el-row-${js.URIUtils.encodeURIComponent(name)}"
 
   def visibility(graph: ViewerGraph, id: ElementId): Signal[Boolean] =
     id match
       case group: GroupId => state.hiddenElements.signal.map(VisibilityRules.groupVisible(graph, group, _)).distinct
-      case other          => state.isElementVisible(other)
+      case arrow: ArrowId =>
+        state.hiddenElements.signal.map(hidden => graph.arrows.get(arrow).exists(VisibilityRules.arrowVisible(_, hidden))).distinct
+      case node: NodeId => state.isElementVisible(node)
 
   def setVisible(graph: ViewerGraph, id: ElementId, visible: Boolean): Unit =
     def set(nodes: Set[NodeId]) = if visible then state.showNodes(nodes) else state.hideNodes(nodes)
@@ -230,7 +246,10 @@ def ElementsList(state: ViewerState): Div =
       // The eye of a group hides its members.
       case group: GroupId => set(VisibilityRules.memberNodes(graph, group))
       case node: NodeId   => set(Set(node))
-      case other          => state.hiddenElements.update(hidden => if visible then hidden -- Set(other) else hidden ++ Set(other))
+      // An arrow shows only with its two nodes, so the eye also shows them.
+      case arrow: ArrowId =>
+        val parts = graph.arrows.get(arrow).fold(Set[ElementId](arrow))(VisibilityRules.arrowParts)
+        state.hiddenElements.update(hidden => if visible then hidden -- parts else hidden ++ Set[ElementId](arrow))
 
   /** The eye: hide or show the element. A hidden element keeps its struck eye. */
   def eye(id: ElementId, visible: Signal[Boolean]): HtmlElement =
@@ -254,6 +273,23 @@ def ElementsList(state: ViewerState): Div =
       onClick.stopPropagation --> (_ => state.toggleGroupCollapsed(id))
     )
 
+  /** The control of an arrow: go to the node at its other end. */
+  def goTo(row: ElementRow, node: NodeId): HtmlElement =
+    span(
+      cls   := "el-go",
+      title := s"Go to ${row.label}",
+      i(cls := "bi bi-crosshair"),
+      onClick.stopPropagation --> (_ => follow(node))
+    )
+
+  def sidePicture(side: ArrowSide): HtmlElement =
+    val (icon, name) = side match
+      case ArrowSide.Out  => ("bi-arrow-right", "Arrow to")
+      case ArrowSide.In   => ("bi-arrow-left", "Arrow from")
+      case ArrowSide.Loop => ("bi-arrow-repeat", "Arrow to the same node")
+      case ArrowSide.Line => ("bi-dash-lg", "Arrow with")
+    span(cls := "el-kind", role := "img", aria.label := name, i(cls := s"bi $icon"))
+
   def chevron(key: RowKey, isOpen: Boolean): HtmlElement =
     span(
       cls := "el-chevron",
@@ -268,9 +304,7 @@ def ElementsList(state: ViewerState): Div =
     )
 
   def rowView(row: ElementRow): HtmlElement =
-    val element = row.key match
-      case Element(id) => Some(id)
-      case _           => None
+    val element = row.key.element
     val visible = element.map(id => id -> visibility(state.fullGraphNow(), id))
     div(
       cls    := "el-row",
@@ -278,34 +312,31 @@ def ElementsList(state: ViewerState): Div =
       role   := "treeitem",
       aria.level := row.depth + 1,
       row.isOpen.map(aria.expanded := _),
-      cls("el-section")  := row.depth == 0,
       cls("el-cell-row") := row.picture == RowPicture.Cell,
-      cls("el-text-row") := row.depth > 0 && row.picture == RowPicture.NoPicture,
-      cls("el-selected") <-- selected.map(_(row.key)).distinct,
+      cls("el-selected") <-- selected.map(_.has(row.key)).distinct,
       cls("el-cursor") <-- cursorV.signal.map(_.contains(row.key)).distinct,
       visible.map((_, v) => cls("el-hidden") <-- v.map(!_)),
-      Option.when(row.depth > 1)(span(cls := "el-guides", width.px := (row.depth - 1) * guideStep)),
+      Option.when(row.depth > 0)(span(cls := "el-guides", width.px := row.depth * guideStep)),
       row.isOpen.map(chevron(row.key, _)),
       row.picture match
         case RowPicture.NoPicture  => emptyMod
         case RowPicture.Cell       => span(cls := "el-kind", i(cls := "bi bi-dash-lg"))
-        case RowPicture.Mark(mark) => ElementMarkView(mark, page)
+        case RowPicture.Side(side) => sidePicture(side)
+        // A node with no arrow has no chevron. Its mark keeps the column of the other marks.
+        case RowPicture.Mark(mark) =>
+          List(Option.when(row.isOpen.isEmpty)(span(cls := "el-no-chevron")), Some(ElementMarkView(mark, page))).flatten
       ,
       span(cls := "el-label", title := row.tip, row.label),
       row.tag.map(span(cls := "el-id", _)),
       span(
         cls := "el-end",
-        row.count.map(n => span(cls := "el-count", n.toString)),
+        row.note.map(span(cls := "el-count", _)),
         element.collect { case group: GroupId => fold(group) },
+        row.leadsTo.map(goTo(row, _)),
         visible.map(eye(_, _))
       ),
-      onClick --> { e =>
-        row.key match
-          case Section(_) =>
-            cursorV.set(Some(row.key))
-            row.isOpen.foreach(open => setOpen(row.key, !open))
-          case _ => select(row.key, extend = e.shiftKey)
-      },
+      onClick --> (e => select(row.key, extend = e.shiftKey)),
+      row.leadsTo.map(node => onDblClick.preventDefault.stopPropagation --> (_ => follow(node))),
       element.collect { case node: NodeId =>
         onDblClick.preventDefault.stopPropagation(_.sample(state.isElementVisible(node))) --> { isVisible =>
           setVisible(state.fullGraphNow(), node, !isVisible)
@@ -333,10 +364,10 @@ def ElementsList(state: ViewerState): Div =
 
   def choose(option: ListOption): Unit =
     option match
-      case ListOption.Show(kind) => kindV.set(kind)
-      case ListOption.ListHidden => listHiddenV.update(!_)
-      case ListOption.OpenAll    => outlineV.now().foreach(o => closedNow.update(_ -- o.branches))
-      case ListOption.CloseAll   => outlineV.now().foreach(o => closedNow.update(_ ++ o.branches))
+      case ListOption.Show(kind)        => kindV.set(kind)
+      case ListOption.ListHidden        => listHiddenV.update(!_)
+      case ListOption.SetGroups(isOpen) => outlineV.now().foreach(o => chosenNow.update(_ ++ o.groupRows.map(_ -> isOpen)))
+      case ListOption.SetNodes(isOpen)  => outlineV.now().foreach(o => chosenNow.update(_ ++ o.nodeRows.map(_ -> isOpen)))
 
   val options: Signal[Seq[MenuEntry[ListOption]]] =
     query.map: query =>
@@ -348,8 +379,10 @@ def ElementsList(state: ViewerState): Div =
           MenuEntry.Sep,
           check("Hidden elements", ListOption.ListHidden, query.listHidden),
           MenuEntry.Sep,
-          MenuEntry.MenuOption("Open all groups", ListOption.OpenAll),
-          MenuEntry.MenuOption("Close all groups", ListOption.CloseAll)
+          MenuEntry.MenuOption("Open all groups", ListOption.SetGroups(true)),
+          MenuEntry.MenuOption("Close all groups", ListOption.SetGroups(false)),
+          MenuEntry.MenuOption("Open all nodes", ListOption.SetNodes(true)),
+          MenuEntry.MenuOption("Close all nodes", ListOption.SetNodes(false))
         )
 
   val isShown = state.leftPanelVisible.signal.combineWithFn(state.leftPanelSection.signal)(_ && _ == LeftPanelSection.elements).distinct
@@ -371,8 +404,8 @@ def ElementsList(state: ViewerState): Div =
       }
     },
     outline --> (o => outlineV.set(Some(o))),
-    outline.combineWithFn(query, state.hiddenElements.signal, closed)((o, q, hidden, closed) => o.rows(q, hidden, !closed(_))) --> rowsV,
-    query.map(q => (q.kind, q.words)).changes.distinct --> (_ => closedInSearchV.set(Set.empty)),
+    outline.combineWithFn(query, state.hiddenElements.signal, chosen)(_.rows(_, _, _)) --> rowsV,
+    query.map(q => (q.kind, q.words)).changes.distinct --> (_ => chosenInSearchV.set(Map.empty)),
     // The list also goes to the row when the panel opens, because a closed panel cannot scroll.
     selected.combineWith(isShown) --> { (selected, isShown) =>
       if isShown then rowOf(selected).foreach(reveal)
@@ -401,16 +434,23 @@ def ElementsList(state: ViewerState): Div =
       .amend(cls("hidden") <-- isLayout.map(!_)),
     div(
       cls := "el-footer flex-none flex items-center justify-between",
-      cls("hidden") <-- query.combineWithFn(gap, isLayout)((q, gap, isLayout) => !q.isNarrow || gap.isDefined || isLayout),
-      span(child.text <-- matches.map(found => s"${found.size} found")),
+      cls("hidden") <-- gap.combineWithFn(isLayout)((gap, isLayout) => gap.isDefined || isLayout),
+      span(child.text <-- matches.combineWithFn(query)((found, query) => if query.isNarrow then s"${found.size} found" else found.summary)),
       a(
         cls   := "el-select-shown",
+        cls("hidden") <-- query.map(!_.isNarrow),
         title := "Select each element that the filter finds (Enter in the filter does the same)",
         "Select all",
         onClick --> (_ => selectMatches())
       )
     )
   )
+
+/** The selected elements and cells, as the list sees them. */
+private final case class Picked(ids: ElementIds, cells: Set[RowKey]) derives CanEqual:
+
+  /** An arrow has two rows, and each of them has the color of the selection. */
+  def has(key: RowKey): Boolean = cells(key) || key.element.exists(ids.contains)
 
 /** The width of one level of the tree, in pixels. The style of the guide lines has the same value. */
 private val guideStep = 16

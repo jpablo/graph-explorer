@@ -69,6 +69,7 @@ object ElementText:
   def realGroupIds(graph: ViewerGraph): Set[GroupId] =
     (graph.groupIds - ViewerGraphElements.defaultRootId).filterNot(graph.isLayoutOnlyAlignment)
 
-  /** The one line of an arrow: the names of its two ends. */
+  /** The one line of an arrow: the names of its two ends. In an undirected graph, the canvas draws a line with no head. */
   def arrowLabel(graph: ViewerGraph, arrow: Arrow): String =
-    s"${nodeLabel(graph, arrow.source)} → ${nodeLabel(graph, arrow.target)}"
+    val line = if graph.tpe.isDirected then "→" else "—"
+    s"${nodeLabel(graph, arrow.source)} $line ${nodeLabel(graph, arrow.target)}"

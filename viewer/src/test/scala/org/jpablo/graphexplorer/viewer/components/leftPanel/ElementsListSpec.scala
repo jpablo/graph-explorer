@@ -55,14 +55,15 @@ class ElementsListSpec extends FunSuite, TestHelpers, LoggedChecks:
   test("the rows of the nodes have the order of the source, and the groups come first"):
     withList(processes): (_, box) =>
       Future:
-        val nodes = labels(box).dropWhile(_ == "Nodes").takeWhile(_ != "Arrows")
+        val nodes = labels(box)
         check(
           nodes == List("process #1", "a0", "a1", "a2", "a3", "process #2", "b0", "b1", "b2", "b3", "start", "end"),
           s"the rows are $nodes"
         )
 
+  /** The row of a node or a group. The row of an arrow has the name of a node also, and it has no mark. */
   private def row(box: dom.Element, label: String): dom.html.Element =
-    all(box, ".el-rows .el-row")
+    all(box, ".el-rows .el-row:has(.el-mark)")
       .find(_.querySelector(".el-label").textContent == label)
       .getOrElse(fail(s"no row $label in ${labels(box)}"))
       .asInstanceOf[dom.html.Element]
@@ -118,6 +119,7 @@ class ElementsListSpec extends FunSuite, TestHelpers, LoggedChecks:
         check(selected(box) == List("a2", "a3"), s"shift and down: ${selected(box)}")
         press(box, "ArrowLeft")
         check(selected(box) == List("process #1"), s"left: ${selected(box)}")
+        check(footer(box) == "10 nodes, 7 arrows", s"the footer: ${footer(box)}")
         check(!press(box, "d").defaultPrevented, "the list takes a key of the canvas")
 
   test("a selection on the canvas opens the groups of its row, and a closed group stays closed for other changes"):
@@ -154,26 +156,135 @@ class ElementsListSpec extends FunSuite, TestHelpers, LoggedChecks:
     withList(processes): (_, box) =>
       Future:
         choose(box, "Groups")
-        check(labels(box) == List("Groups", "process #1", "process #2"), s"only groups: ${labels(box)}")
+        check(labels(box) == List("process #1", "process #2"), s"only groups: ${labels(box)}")
         val back = box.querySelector(".el-only").asInstanceOf[dom.html.Element]
         check(back.textContent == "Only groups", s"the way back: ${back.textContent}")
         back.click()
         check(labels(box).contains("a0") && box.querySelector(".el-only") == null, s"all the elements: ${labels(box)}")
         choose(box, "Close all groups")
-        check(labels(box) == List("Nodes", "process #1", "process #2", "start", "end", "Arrows"), s"all closed: ${labels(box)}")
+        check(labels(box) == List("process #1", "process #2", "start", "end"), s"all closed: ${labels(box)}")
         choose(box, "Open all groups")
         check(labels(box).contains("a0") && labels(box).contains("b0"), s"all open: ${labels(box)}")
+        check(all(box, ".el-go").isEmpty, "a node is open")
+        choose(box, "Open all nodes")
+        check(all(box, ".el-go").size == 14, s"each of the 7 arrows is below its two nodes: ${labels(box)}")
+        choose(box, "Close all nodes")
+        check(all(box, ".el-go").isEmpty && labels(box).contains("a0"), s"all the nodes closed: ${labels(box)}")
 
-  test("a filter opens each row, and the tree then comes back as it was"):
+  private def footer(box: dom.Element): String = box.querySelector(".el-footer span").textContent
+
+  private def filterOf(box: dom.Element): dom.html.Input = box.querySelector("input[type=search]").asInstanceOf[dom.html.Input]
+
+  private def write(box: dom.Element, text: String): Unit =
+    val filter = filterOf(box)
+    filter.value = text
+    filter.dispatchEvent(new dom.Event("input", new dom.EventInit { bubbles = true }))
+
+  private def open(box: dom.Element, label: String): Unit =
+    row(box, label).querySelector(".el-chevron").asInstanceOf[dom.html.Element].click()
+
+  private def isOnly(ids: ElementIds, id: ElementId): Boolean = ids.ids.size == 1 && ids.contains(id)
+
+  /** The rows of the arrows: the sign of the direction, the node, and the group of the node. */
+  private def arrows(box: dom.Element): List[String] =
+    all(box, ".el-row:has(.el-kind)").map: row =>
+      val sign = if row.querySelector(".bi-arrow-right") != null then "→" else "←"
+      s"$sign ${row.querySelector(".el-label").textContent} ${Option(row.querySelector(".el-count")).fold("")(_.textContent)}".trim
+
+  private def arrowRow(box: dom.Element, text: String): dom.html.Element =
+    all(box, ".el-row:has(.el-kind)")
+      .zip(arrows(box))
+      .collectFirst { case (row, `text`) => row }
+      .getOrElse(fail(s"no row $text in ${arrows(box)}"))
+      .asInstanceOf[dom.html.Element]
+
+  private def arrowId(state: ViewerState, from: String, to: String): ElementId =
+    state.fullGraphNow().arrows.values.find(a => a.source == NodeId(from) && a.target == NodeId(to)).get.id
+
+  test("a node opens its arrows, a click on one selects it, and its two rows have the color of the selection"):
+    withList(processes): (state, box) =>
+      Future:
+        open(box, "a3")
+        check(arrows(box) == List("→ a0", "→ end", "← b2 process #2"), s"the arrows of a3: ${arrows(box)}")
+        check(state.selection.now().ids.isEmpty, "the chevron changed the selection")
+        open(box, "end")
+        arrowRow(box, "← a3 process #1").click()
+        check(isOnly(state.selection.now(), arrowId(state, "a3", "end")), s"the selection: ${state.selection.now()}")
+        check(selected(box) == List("end", "a3"), s"the two rows of the arrow: ${selected(box)}")
+        val cursor = all(box, ".el-cursor .el-label").map(_.textContent)
+        check(cursor == List("a3"), s"the list went to the other row of the arrow: $cursor")
+
+  test("the keys open a node, go to an arrow, and follow it to the node at its other end"):
+    withList(processes): (state, box) =>
+      Future:
+        open(box, "process #2")
+        row(box, "a1").click()
+        press(box, "ArrowRight")
+        check(arrows(box) == List("→ b3 process #2"), s"right opens the node: ${arrows(box)}")
+        press(box, "ArrowRight")
+        check(isOnly(state.selection.now(), arrowId(state, "a1", "b3")), s"right goes to the arrow: ${state.selection.now()}")
+        check(!labels(box).contains("b2"), "the other group opened too early")
+        press(box, "ArrowRight")
+        check(isOnly(state.selection.now(), NodeId("b3")), s"right follows the arrow: ${state.selection.now()}")
+        check(selected(box) == List("b3") && labels(box).contains("b2"), s"the group of b3 is closed: ${labels(box)}")
+
+  for (name, follow) <- List[(String, dom.html.Element => Unit)](
+      "the control at the end of the row" -> (_.querySelector(".el-go").asInstanceOf[dom.html.Element].click()),
+      "a double click" -> (_.dispatchEvent(new dom.MouseEvent("dblclick", new dom.MouseEventInit { bubbles = true; cancelable = true })))
+    )
+  do
+    test(s"$name follows the arrow, and the filter becomes empty when it leaves the node out"):
+      withList(processes): (state, box) =>
+        Future:
+          write(box, "a3")
+          check(labels(box) == List("process #1", "a3"), s"the matches: ${labels(box)}")
+          open(box, "a3")
+          follow(arrowRow(box, "← b2 process #2"))
+          check(isOnly(state.selection.now(), NodeId("b2")), s"the selection: ${state.selection.now()}")
+          check(filterOf(box).value == "" && selected(box) == List("b2"), s"the filter is “${filterOf(box).value}”, and the rows are ${labels(box)}")
+          // No hidden node: a double click on the row of a node hides it.
+          check(state.hiddenElements.now().isEmpty, "the double click hid an element")
+
+  test("the filter stays when it also finds the node at the other end"):
     withList(processes): (_, box) =>
       Future:
-        val filter = box.querySelector("input[type=search]").asInstanceOf[dom.html.Input]
-        def write(text: String) =
-          filter.value = text
-          filter.dispatchEvent(new dom.Event("input", new dom.EventInit { bubbles = true }))
+        write(box, "a")
+        open(box, "a3")
+        arrowRow(box, "→ a0").querySelector(".el-go").asInstanceOf[dom.html.Element].click()
+        check(filterOf(box).value == "a" && selected(box) == List("a0"), s"the filter is “${filterOf(box).value}”, the selection ${selected(box)}")
+
+  test("the eye of an arrow hides only the arrow, and it shows the arrow with its two nodes"):
+    withList(processes): (state, box) =>
+      Future:
+        def eye    = arrowRow(box, "→ end").querySelector(".el-eye").asInstanceOf[dom.html.Element]
+        def isDim  = arrowRow(box, "→ end").classList.contains("el-hidden")
+        val arrow  = arrowId(state, "a3", "end")
+        open(box, "a3")
+        eye.click()
+        check(isOnly(state.hiddenElements.now(), arrow) && isDim, s"after the first click: ${state.hiddenElements.now()}")
+        eye.click()
+        check(state.hiddenElements.now().isEmpty && !isDim, s"after the second click: ${state.hiddenElements.now()}")
+        state.hideNodes(Set(NodeId("end")))
+        check(isDim, "the row of an arrow to a hidden node is not dim")
+        eye.click()
+        check(state.hiddenElements.now().isEmpty && !isDim, s"the eye did not show the node: ${state.hiddenElements.now()}")
+
+  test("a selected arrow of the canvas opens the node at its source"):
+    withList(processes): (state, box) =>
+      showPanel(state)
+      state.selection.set(ElementIds(Set[ElementId](arrowId(state, "b2", "a3"))))
+      Waits
+        .settle(arrows(box).nonEmpty)
+        .map(_ => check(arrows(box) == List("→ a3 process #1") && selected(box) == List("a3"), s"the arrows: ${arrows(box)}"))
+        .transform(outcome => { hidePanel(state); outcome })
+
+  test("a filter shows the matches, and the tree then comes back as it was"):
+    withList(processes): (_, box) =>
+      Future:
         row(box, "process #1").querySelector(".el-chevron").asInstanceOf[dom.html.Element].click()
         val before = labels(box)
-        write("a0")
-        check(labels(box) == List("Nodes", "process #1", "a0", "Arrows", "a3 → a0", "start → a0"), s"the matches: ${labels(box)}")
-        write("")
+        write(box, "a0")
+        check(labels(box) == List("process #1", "a0"), s"the matches: ${labels(box)}")
+        check(footer(box) == "1 found", s"the footer: ${footer(box)}")
+        write(box, "")
         check(labels(box) == before, s"the tree: ${labels(box)}, not $before")

@@ -162,8 +162,8 @@ class PanelSectionsSpec extends FunSuite with TestHelpers:
       Future:
         view.state.leftPanelVisible.set(true)
         view.word("#left-panel", "Elements").click()
-        // The rows of the groups are the rows with a count, without the titles of the sections.
-        val marks = view.box.querySelectorAll("#elements-list .el-row:not(.el-section):has(.el-count) .el-mark")
+        // Only the row of a group has the control that folds the group.
+        val marks = view.box.querySelectorAll("#elements-list .el-row:has(.el-collapse) .el-mark")
         def fill(i: Int) = marks(i).asInstanceOf[dom.html.Element].style.getPropertyValue("--el-fill")
         assertEquals((0 until marks.length).map(fill).toList, List("#0000ff", ""))
 
