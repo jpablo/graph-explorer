@@ -534,6 +534,18 @@ class CliSpec extends FunSuite:
     assert(text.contains("A --> B"), text)
   }
 
+  // In Mermaid, a `;` ends a statement. Thus `style A font-family:a;b` has a second statement, and gx refuses that text.
+  tmp.test("set of a value with a `;` gives a Mermaid flowchart that gx reads") { dir =>
+    val f = write(dir, "flow.mmd", "flowchart LR\n  A --> B\n")
+    for (value, line) <- Vector("fontname=a;b" -> "style A font-family:a", "fillcolor=red;0.5:blue" -> "style A fill:red,font-family:a") do
+      val set = Run(dir)
+      assertEquals(set("set", "flow.mmd", "A", value), ExitCode.Ok, set.stderr)
+      val text = Files.readString(f)
+      assert(text.linesIterator.exists(_.trim == line), text)
+      val nodes = Run(dir)
+      assertEquals(nodes("nodes", "flow.mmd"), ExitCode.Ok, nodes.stderr)
+  }
+
   tmp.test("set keeps the arrows of a Mermaid flowchart that have no space before the link") { dir =>
     val f = write(dir, "flow.mmd", "flowchart LR\n  A[x]-->B[y]\n  C --> D\n")
     val before = Run(dir)

@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.backends.mermaid
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotToViewerGraph}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{CornerStyle, Label, Shape}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
@@ -215,6 +216,110 @@ class MermaidWriterRoundTripSpec extends FunSuite:
         s"$name: the class lines are $classLines, and the classes came back as ${classesOf(rt, id)}\n--- written ---\n$text"
       )
     assert(broken.isEmpty, broken.mkString("\n"))
+
+  /** DOT graphs with a `;` in the value of one attribute, each with a name such as `node fillcolor a;b`. */
+  private def semicolonGraphs: Vector[(String, String)] =
+    def dot(node: String = "", arrow: String = "", cluster: String = ""): String =
+      s"digraph { subgraph cluster_S { label=S; $cluster A [$node] } A -> B [$arrow] }"
+    val common      = Vector("color", "fontcolor", "fontname", "fontsize", "penwidth", "style", "label")
+    val nodeKeys    = common ++ Vector("fillcolor", "shape", "class", "URL", "tooltip", "mermaid_class")
+    val clusterKeys = common ++ Vector("fillcolor", "bgcolor", "pencolor", "mermaid_class")
+    Vector("red;0.5:blue", "#ff0000;0.5:#0000ff", "a;b", ";b", "a;").flatMap: value =>
+      nodeKeys.map(key => s"node $key $value" -> dot(node = s"style=filled $key=${dotQuoted(value)}")) ++
+        common.map(key => s"arrow $key $value" -> dot(arrow = s"$key=${dotQuoted(value)}")) ++
+        clusterKeys.map(key => s"cluster $key $value" -> dot(cluster = s"style=filled; $key=${dotQuoted(value)};"))
+
+  // In Mermaid, a `;` ends a statement. Mermaid reads `style A fill:red;0.5:blue` as the fill `red` and a node `0.5:blue`.
+  // The value of a DOT gradient has a `;`, and a font name can have one.
+  test("a `;` in the value of an attribute does not make a second statement"):
+    def styleLines(g: ViewerGraph): Vector[String] =
+      viewerGraphToMermaidText(g).linesIterator.map(_.trim).filter(l => l.startsWith("style ") || l.startsWith("linkStyle ")).toVector
+    val graphs = semicolonGraphs.map((name, dot) => name -> fromDot(dot))
+    val wrong = graphs.flatMap: (name, g) =>
+      val text = viewerGraphToMermaidText(g)
+      MermaidFlowchartParser.parse(text).map(m => shown(toViewerGraph(m))) match
+        case Right(facts) if facts == shown(g) => None
+        case other                             => Some(s"$name: $other\n--- written ---\n$text")
+    assert(wrong.isEmpty, s"${wrong.size} of ${graphs.size} graphs changed:\n${wrong.mkString("\n")}")
+    // The writer keeps the part of the value that Mermaid reads.
+    val lines = graphs.toMap.map((name, g) => name -> styleLines(g))
+    assertEquals(lines("node fillcolor red;0.5:blue"), Vector("style A fill:red"))
+    assertEquals(lines("node fillcolor #ff0000;0.5:#0000ff"), Vector("style A fill:#ff0000"))
+    assertEquals(lines("node fontname a;b"), Vector("style A font-family:a"))
+    assertEquals(lines("arrow color red;0.5:blue"), Vector("linkStyle 0 stroke:red"))
+    // A class name follows the same rule.
+    assertEquals(classesOf(roundTrip(fromDot("digraph { A [mermaid_class=\"a;b c ;d\"] }"))._2, "A"), Some("a c"))
+    // A value with no text before the `;` has no style.
+    assertEquals(lines("node fontname ;b"), Vector.empty)
+
+  /** The lines that give a style or a class in the Mermaid text of `g`, with no indent. */
+  private def styleAndClassLines(g: ViewerGraph): Vector[String] =
+    val starts = Vector("style ", "classDef ", "class ", "linkStyle ")
+    viewerGraphToMermaidText(g).linesIterator.map(_.trim).filter(l => starts.exists(l.startsWith)).toVector
+
+  private def checkStyleAndClassLines(expected: (String, Vector[String])*)(using munit.Location): Unit =
+    assertEquals(expected.toVector.map((dot, _) => dot -> styleAndClassLines(fromDot(dot))), expected.toVector)
+
+  test("a length with a `;` keeps its unit"):
+    checkStyleAndClassLines(
+      "digraph { A [fontsize=\"a;b\"] }"                   -> Vector("style A font-size:apx"),
+      "digraph { A [penwidth=\"2;3\"] }"                   -> Vector("style A stroke-width:2px"),
+      "digraph { A -> B [penwidth=\"2;3\"] }"              -> Vector("linkStyle 0 stroke-width:2px"),
+      "digraph { subgraph cluster_S { penwidth=\"2;3\"; A } }" -> Vector("style S stroke-width:2px"),
+      "digraph { A [fontsize=\";b\"] }"                    -> Vector.empty
+    )
+
+  /** The graph `A -> B` with the css `css` in the `style` of the node `A` and of the arrow, and with the attributes
+    * `more` of `A`. The DOT reader keeps no css of a `style` attribute, thus the graph gets it after the read.
+    */
+  private def withCss(css: String, more: (String, String)*): ViewerGraph =
+    val g     = fromDot(s"digraph { A -> B [mermaid_edgeStyle=${dotQuoted(css)}] }")
+    val attrs = (("style" -> css) +: more).map((k, v) => AttributeId(k) -> AttrValue(v)).toMap
+    val nodes = g.nodes.updatedWith(NodeId("A"))(_.map(n => ViewerNode.nodeNoDefaults(n.id, n.attributes ++ attrs)))
+    g.copy(elements = g.elements.copy(nodes = nodes))
+
+  test("a declaration with a `;` in its property name is not in the text"):
+    assertEquals(styleAndClassLines(withCss("a;b:c,stroke:red")), Vector("linkStyle 0 stroke:red", "style A stroke:red"))
+    assertEquals(styleAndClassLines(withCss("a;b:c")), Vector.empty)
+
+  test("an attribute with no text before the `;` still replaces the css value under it"):
+    val css = withCss("fill:red,stroke-width:4px,color:blue", "fillcolor" -> ";b", "penwidth" -> ";b")
+    assertEquals(styleAndClassLines(css).filter(_.startsWith("style ")), Vector("style A color:blue"))
+
+  test("a class definition and the default link style follow the rule of the `;`"):
+    checkStyleAndClassLines(
+      "digraph { mermaid_classDef_c=\"fill:red;0.5:blue,stroke:#333\"; A }" -> Vector("classDef c fill:red,stroke:#333"),
+      "digraph { mermaid_classDefText_c=\"color:red;b\"; A }"               -> Vector("classDef c color:red"),
+      "digraph { mermaid_classDef_c=\"fill:;b\"; A }"                       -> Vector.empty,
+      "digraph { \"mermaid_classDef_c;d\"=\"fill:red\"; A }"                -> Vector("classDef c fill:red"),
+      "digraph { \"mermaid_classDef_;d\"=\"fill:red\"; A }"                 -> Vector.empty,
+      "digraph { mermaid_linkStyle_default=\"stroke:red;0.5:blue\"; A -> B }" -> Vector("linkStyle default stroke:red"),
+      "digraph { mermaid_linkStyle_default=\"stroke:;b\"; A -> B }"         -> Vector.empty
+    )
+
+  test("the marker of a DOT shape follows the rule of the `;`"):
+    checkStyleAndClassLines(
+      "digraph { A [shape=\"a;b\"] }" -> Vector("class A gx-shape-a"),
+      "digraph { A [shape=\";b\"] }"  -> Vector.empty
+    )
+
+  // Mermaid accepts an empty value and a space before a value.
+  test("a value with no `;` does not change"):
+    checkStyleAndClassLines(
+      "digraph { mermaid_classDef_c=\"fill:,stroke:red\"; A }" -> Vector("classDef c fill:,stroke:red"),
+      "digraph { A [fontname=\" Arial\"] }"                    -> Vector("style A font-family: Arial")
+    )
+
+  test("a node stays in the text when it loses its class or its shape marker"):
+    val wrong = Vector("mermaid_class=\";b\"", "shape=\";b\"", "mermaid_class=\";b\" shape=\";b\"").flatMap: attributes =>
+      Vector(s"A [$attributes]", s"A [$attributes]; A -> B", s"subgraph cluster_S { label=S; A [$attributes] }").flatMap: body =>
+        val g          = fromDot(s"digraph { $body }")
+        val (text, rt) = roundTrip(g)
+        Option.when(shown(rt) != shown(g) || classesOf(rt, "A").isDefined)(s"$body\n--- written ---\n$text")
+    assert(wrong.isEmpty, wrong.mkString("\n"))
+    // One class stays, thus the node line has it as the suffix.
+    val text = viewerGraphToMermaidText(fromDot("digraph { A [mermaid_class=\"a;b ;d\"] }"))
+    assert(text.linesIterator.map(_.trim).contains("A:::a"), text)
 
   // Before the fix, the writer wrote this form. Thus files have it.
   test("the app's parser reads the old form `A[x]:::red big`"):

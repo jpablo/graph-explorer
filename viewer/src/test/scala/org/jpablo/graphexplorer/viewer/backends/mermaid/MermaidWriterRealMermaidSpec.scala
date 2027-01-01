@@ -162,6 +162,37 @@ class MermaidWriterRealMermaidSpec extends FunSuite with LoggedChecks:
 
   // ------------------------------------------------------------------ more than one class
 
+  /** DOT graphs with a `;` in the value of one attribute, each with a name such as `node fillcolor a;b`. */
+  private def semicolonGraphs: Vector[(String, String)] =
+    def dot(node: String = "", arrow: String = "", cluster: String = ""): String =
+      s"digraph { subgraph cluster_S { label=S; $cluster A [$node] } A -> B [$arrow] }"
+    val common      = Vector("color", "fontcolor", "fontname", "fontsize", "penwidth", "style", "label")
+    val nodeKeys    = common ++ Vector("fillcolor", "shape", "class", "URL", "tooltip", "mermaid_class")
+    val clusterKeys = common ++ Vector("fillcolor", "bgcolor", "pencolor", "mermaid_class")
+    Vector("red;0.5:blue", "#ff0000;0.5:#0000ff", "a;b", ";b", "a;").flatMap: value =>
+      nodeKeys.map(key => s"node $key $value" -> dot(node = s"style=filled $key=${dotQuoted(value)}")) ++
+        common.map(key => s"arrow $key $value" -> dot(arrow = s"$key=${dotQuoted(value)}")) ++
+        clusterKeys.map(key => s"cluster $key $value" -> dot(cluster = s"style=filled; $key=${dotQuoted(value)};"))
+
+  test("real Mermaid reads no second statement from a `;` in the value of an attribute"):
+    oneByOne(semicolonGraphs)((name, dot) => roundTripClue(name, fromDot(dot))).map: clues =>
+      val found = clues.flatten
+      check(found.isEmpty, s"${found.size} of ${clues.size} graphs changed:\n${found.take(5).mkString("\n")}")
+
+  test("real Mermaid reads no second statement from a `;` in a class definition, a property name or a class name"):
+    val bodies = Vector(
+      "mermaid_classDef_c=\"fill:red;0.5:blue\"; A -> B",
+      "mermaid_classDefText_c=\"color:red;b\"; A -> B",
+      "\"mermaid_classDef_c;d\"=\"fill:red\"; A -> B",
+      "mermaid_linkStyle_default=\"stroke:red;0.5:blue\"; A -> B",
+      "A -> B [mermaid_edgeStyle=\"a;b:c,stroke:red\"]",
+      "A [mermaid_class=\"a;b c ;d\"]; A -> B",
+      "A [mermaid_class=\";b\" shape=\";b\"]"
+    )
+    oneByOne(bodies)(body => roundTripClue(body, fromDot(s"digraph { $body }"))).map: clues =>
+      val found = clues.flatten
+      check(found.isEmpty, s"${found.size} of ${clues.size} graphs changed:\n${found.mkString("\n")}")
+
   // Mermaid 11.12 refuses `A[x]:::red big`. It reads `class A red,big` as one class with the name `red,big`, and that
   // class has no style. `MermaidExtractor.textToGraph` hides this fault, because `parseMermaidClassNames` reads that name
   // as two classes. Thus this test looks at the drawing: the classes and the style of the drawn element.
