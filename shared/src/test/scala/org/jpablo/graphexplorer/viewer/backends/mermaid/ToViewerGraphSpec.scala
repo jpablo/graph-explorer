@@ -4,6 +4,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Style
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 import org.jpablo.graphexplorer.viewer.models.GroupId
+import org.jpablo.graphexplorer.viewer.models.GroupMemberId
 import org.jpablo.graphexplorer.viewer.models.NodeId
 
 class ToViewerGraphSpec extends FunSuite:
@@ -186,3 +187,27 @@ class ToViewerGraphSpec extends FunSuite:
     assertEquals(vg.memberships.get(GroupId("G2")), Some(GroupId("G1")), "child subgraph must be a group member, not a node")
     assertEquals(vg.memberships.get(NodeId("b")), Some(GroupId("G2")))
     assert(!vg.nodes.contains(NodeId("G2")), "child subgraph id must not appear as a node")
+
+  test("toViewerGraph should keep a membership only for a group of the diagram or a node of the graph"):
+    val mg = MermaidGraph(
+      vertices = Map("a" -> MermaidVertex(id = "a", text = "a")),
+      edges = List(MermaidEdge(start = "a", end = "z")),
+      subgraphs = List(
+        // mermaid.js lists the value of each statement as a member. `e1` is the id of a link, and it has no vertex.
+        MermaidSubgraph(id = "G1", nodes = List("e1", "a", "G2")),
+        // `z` has no vertex, but it is the end of an arrow. Thus it is a node of the graph.
+        MermaidSubgraph(id = "G2", nodes = List("z"))
+      )
+    )
+
+    val vg = toViewerGraph(mg)
+
+    assertEquals(vg.nodes.keySet, Set(NodeId("a"), NodeId("z")))
+    assertEquals(
+      vg.memberships.toMap,
+      Map[GroupMemberId, GroupId](
+        NodeId("a")   -> GroupId("G1"),
+        GroupId("G2") -> GroupId("G1"),
+        NodeId("z")   -> GroupId("G2")
+      )
+    )
