@@ -101,25 +101,26 @@ def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
       groupId -> ViewerGroup.group(groupId, attrs)
     }.toMap
 
+  // Ensure all edge endpoints exist in nodes
+  val missingNodes = arrows.values.flatMap(_.endpoints).filterNot(nodes.contains)
+  val allNodes = nodes ++ missingNodes.map(nid => nid -> ViewerNode.nodeNoDefaults(nid, Attributes.empty))
+
   // Build memberships from subgraphs. Mermaid lists a NESTED subgraph's id in the
   // parent's member list, so an id naming another subgraph becomes a group->group
   // membership; treating it as a node would both lose the nesting and fabricate a
   // phantom node membership.
+  // Mermaid also lists the value of a statement that is not a node, for example the
+  // id of a link in `e1@{ animate: true }`. Such a member gives no membership.
   val memberships: VectorMap[GroupMemberId, GroupId] =
     VectorMap.from(
-      mermaidGraph.subgraphs.flatMap { subgraph =>
-        val groupId = GroupId(subgraph.id)
-        subgraph.nodes.map { memberId =>
-          val member: GroupMemberId =
-            if subgraphIds.contains(memberId) then GroupId(memberId) else NodeId(memberId)
-          member -> groupId
-        }
-      }
+      for
+        subgraph <- mermaidGraph.subgraphs
+        memberId <- subgraph.nodes
+        member: GroupMemberId <-
+          if subgraphIds.contains(memberId) then Some(GroupId(memberId))
+          else Some(NodeId(memberId)).filter(allNodes.contains)
+      yield member -> GroupId(subgraph.id)
     )
-
-  // Ensure all edge endpoints exist in nodes
-  val missingNodes = arrows.values.flatMap(_.endpoints).filterNot(nodes.contains)
-  val allNodes = nodes ++ missingNodes.map(nid => nid -> ViewerNode.nodeNoDefaults(nid, Attributes.empty))
 
   // Build graph attributes from direction, title, and classDefs
   val graphAttrs = scala.collection.mutable.ListBuffer[(AttributeId, AttrValue)]()
