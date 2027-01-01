@@ -147,13 +147,40 @@ object ViewerGraphElements:
       *   - The ports are the attributes `tailport` and `headport`. A loaded arrow has them in its fields.
       */
     def baseOf(id: ElementId): Attributes =
-      VizViewerGraphElements.loadedDefaults(elements.sourceDefaults.valuesFor(id))
+      if elements.sourceDefaults.statements.isEmpty then Attributes.empty
+      else VizViewerGraphElements.loadedDefaults(elements.sourceDefaults.valuesOf(reaching(id)))
+
+    /** The base of a new node or a new arrow at the end of the group `parent`, or of the root graph (see [[baseOf]]). */
+    private[graph] def baseOfNew(target: DefaultTarget, parent: Option[GroupId]): Attributes =
+      val source = elements.sourceDefaults
+      if source.statements.isEmpty then Attributes.empty
+      else
+        val scopes = SourceDefaults.scopesOf(parent, elements.memberships)
+        VizViewerGraphElements.loadedDefaults(source.valuesOf(source.atTheEndOf(scopes, target)))
+
+    /** The default statements that reach the element `id` at its present place (see [[SourceDefaults.reaching]]). */
+    def reaching(id: ElementId): Vector[StatementId] =
+      elements.sourceDefaults.reaching(id, scopesOf(id))
+
+    /** The default statement that gives the base of the element `id` its value for `key`: the last statement that reaches
+      * the element and has the attribute. A part of the style comes from the statement with the last `style`.
+      */
+    private[graph] def statementOf(id: ElementId, key: AttributeId): Option[DefaultStatement] =
+      val written = if StyleSubAttributes.subAttributeIds(key) then Style.attrId else key
+      reaching(id).reverseIterator.flatMap(elements.sourceDefaults.statements.get).find(_.values.contains(written))
+
+    /** The groups that hold the element `id`, from the outer group to the inner group. */
+    def scopesOf(id: ElementId): Vector[GroupId] =
+      val parent = id match
+        case member: GroupMemberId => elements.memberships.get(member)
+        case arrow: ArrowId        => elements.arrowMemberships.get(arrow)
+      SourceDefaults.scopesOf(parent, elements.memberships)
 
     /** The base of the element `id` in the form of [[combineStyleAttributes]]: the `style` is one text again. A text patch
       * compares it with the values that it writes.
       */
     def writtenBaseOf(id: ElementId): Attributes =
-      combineAttributes(baseOf(id), fromExpandedAttributes(Attributes.empty))
+      writtenStyle(baseOf(id))
 
     /** The elements with no default statements of the source: each element keeps its values, and its base is empty. Use it
       * for a graph whose text has no such statement, for example after a print of the whole text.
@@ -253,6 +280,15 @@ object ViewerGraphElements:
           attrs.get(FillColor).filter(c => !hasKind(attrs) || c.toString == FillColor.none || isFilledWith(node, attrs))
         case group: GroupId =>
           elements.groups.get(group).flatMap(_.attributes.get(FillColor)).filter(_ => isFilled(group))
+
+  /** The values `values` of default statements in the form of [[combineStyleAttributes]]. The printer compares the values of
+    * an element with them.
+    */
+  private[graph] def writtenValues(values: Attributes): Attributes =
+    writtenStyle(VizViewerGraphElements.loadedDefaults(values))
+
+  private def writtenStyle(attrs: Attributes): Attributes =
+    combineAttributes(attrs, fromExpandedAttributes(Attributes.empty))
 
   /** The fill of a scope (a group or the root graph) with the attributes `attrs`: true for `filled`, `radial`, `striped`
     * or `wedged`. None when `attrs` have no style. The look of the scope or its parent then gives the fill (see

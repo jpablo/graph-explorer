@@ -23,7 +23,7 @@ These parse the file and write nothing.
 | `gx nodes <file>` | `name  "label"` | `[{name, ref, label}]` |
 | `gx arrows <file>` | `name  source -> target  "label"` | `[{name, ref, source, target, sourcePort, targetPort, label}]` |
 | `gx groups <file>` | `name  "label"  (in parent)` | `[{name, ref, label, parent}]` |
-| `gx attrs <file> <element>...` | the name, then `  key=value` lines | `[{name, ref, attributes: {key: value}}]` |
+| `gx attrs <file> <element>...` | the name, then `  key=value` lines | `[{name, ref, attributes: {key: value}, inherited: {key: {statement, group}}}]` |
 | `gx attrs <file> --diagram` | `(diagram)`, then `  key=value` lines | `[{name: null, ref: null, attributes: {key: value}}]` |
 | `gx export <file> [--all]` | the DOT text that plain Graphviz draws as the app does | (none) |
 
@@ -37,6 +37,10 @@ These parse the file and write nothing.
 - `ref` is the element in the ref spelling (`node:api`, `arrow:api->db/0`, `group:svc`).
 - `attrs` gives the attributes as the DOT writer prints them. It leaves out `_gvid` and the
   other internal attributes, empty values, and group attributes that have their default.
+- `inherited` names each attribute of `attributes` whose value comes from a `node [...]` or an
+  `edge [...]` statement of a DOT file. `statement` is `node` or `edge`. `group` is the name of
+  the group with the statement, or `null` for the diagram. `gx set f a color=` changes nothing
+  for such an attribute.
 - `attrs --diagram` gives the diagram (graph) attributes: `rankdir`, `nodesep`, `label`.
   It takes no element: `--diagram` with an element is exit 1.
 - `export` prints the diagram with the looks of its notation (ADR 0006), so plain Graphviz
@@ -123,6 +127,7 @@ These write the file. Each one takes `--json` and `--reformat`.
   before you add it to a hand-written file. A patch removes no such content, so it needs no
   `--reformat`, and the flag does not change it.
   - DOT: the comments and the `strict` keyword.
+  - A rewrite of a DOT file keeps the `node [...]` and the `edge [...]` statements.
   - Mermaid: the `%%{…}%%` directives, the `#` comments and the keys of the front matter, the
     `click` lines with a callback, `accTitle`/`accDescr`, and the icon of a node (`icon:` in
     `@{ … }`). The next item gives the exceptions.

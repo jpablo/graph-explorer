@@ -259,12 +259,17 @@ object SimpleGraphObject:
   * @param scope  the `_gvid` of the subgraph whose body has the statement. None: the root graph.
   * @param values the values of the statement, also the empty ones.
   * @param _html  the keys with an HTML-like value.
+  * @param beforeGroup the `_gvid` of the next child subgraph of the scope. None: no child subgraph comes after it.
+  * @param beforeNode  the `_gvid` of the next new node. None: no new node comes after it. The two are 0 when nothing of the
+  *                    scope comes before the statement.
   */
 case class SimpleGraphDefault(
-    target: DefaultTarget,
-    values: Map[String, String],
-    scope:  Option[Int] = None,
-    _html:  Set[String] = Set.empty
+    target:      DefaultTarget,
+    values:      Map[String, String],
+    scope:       Option[Int] = None,
+    _html:       Set[String] = Set.empty,
+    beforeGroup: Option[Int] = None,
+    beforeNode:  Option[Int] = None
 ) derives ReadWriter
 
 /** The root object of the graph data structure, encompassing all elements of the graph.

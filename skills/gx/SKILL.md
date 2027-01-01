@@ -252,8 +252,6 @@ diff:
   `x` to `cluster_x`.
 - A subgraph with no name gets a name with a number: `{b c}` becomes, for example,
   `subgraph "%1"`.
-- The `node [...]` and `edge [...]` statements go. Each element gets their values in its own
-  attribute list.
 
 ### Conflicts
 
