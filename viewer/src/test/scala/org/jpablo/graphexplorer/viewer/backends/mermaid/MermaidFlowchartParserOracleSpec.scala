@@ -128,6 +128,12 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
       yield lines(first, "class A d", second)
     checkLaws(statements, supported = true)
 
+  test("`style` lines before, between and after the declarations of a node give the node of real Mermaid"):
+    val lineSet = Vector("A[x]", "A:::c", "B --> A", "style A fill:#f00", "style A fill:#0f0,stroke:#333", "style A stroke:#00f;", "style B fill:#00f")
+    val statements =
+      for first <- lineSet; second <- lineSet; third <- lineSet yield lines(first, second, third)
+    checkLaws(statements, supported = true)
+
   test("a statement that the parser does not support is an error, and not a wrong graph"):
     // Real Mermaid reads most of these forms. The parser can refuse them, but it must not read one as another graph.
     val statements = Vector(
