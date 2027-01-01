@@ -126,3 +126,10 @@ object VisibilityRules:
     val members = memberNodes(g, groupId)
     if members.isEmpty then groupId notIn hidden
     else members.exists(n => n notIn hidden)
+
+  /** Is an arrow visible? The drawing has an arrow only when it also has the two nodes of the arrow. */
+  def arrowVisible(arrow: Arrow, hidden: HiddenElements): Boolean =
+    arrowParts(arrow).forall(_ notIn hidden)
+
+  /** The elements that must be visible to see the arrow: the arrow and its two nodes. */
+  def arrowParts(arrow: Arrow): Set[ElementId] = Set(arrow.id, arrow.source, arrow.target)

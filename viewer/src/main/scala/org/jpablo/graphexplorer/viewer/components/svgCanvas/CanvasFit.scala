@@ -119,7 +119,7 @@ object CanvasFit:
     * It is empty when the card is closed, and when the page has no legend. The legend is next to the canvas container
     * of the svg. Thus an svg with no canvas container (an item of a board) has no card.
     */
-  private[svgCanvas] def legendCardOver(svg: dom.svg.SVG, svgBox: dom.DOMRect): Option[BBox] =
+  private[viewer] def legendCardOver(svg: dom.svg.SVG, svgBox: dom.DOMRect): Option[BBox] =
     for
       container <- Option(svg.closest("#canvas-container").asInstanceOf[dom.html.Element])
       area      <- Option(container.parentElement)
@@ -138,7 +138,7 @@ object CanvasFit:
     * The bars are in the same box of the page as the canvas area. Thus an svg with no such box (an item of a board, a
     * print) has the plain margins.
     */
-  private[svgCanvas] def marginsOver(svg: dom.svg.SVG, svgBox: dom.DOMRect): FitMargins =
+  private[viewer] def marginsOver(svg: dom.svg.SVG, svgBox: dom.DOMRect): FitMargins =
     val plain = CanvasTransform.FitMarginsPx
     val barsSpace =
       for
