@@ -16,7 +16,7 @@ object MermaidFlowchartParser:
   // direction with or without a space. Only a header with a direction can have a `;`.
   private val HeaderLine    = raw"^(?:flowchart|graph)(?:(?:\s+(TD|TB|BT|LR|RL|BR|v)|\s*([<>^]))\s*;?|\s*)$$".r
   private val DirectionLine = raw"^direction\s+(TD|TB|BT|LR|RL)\s*;?$$".r
-  private val SubgraphLine  = raw"^subgraph\s+([A-Za-z0-9_][A-Za-z0-9_-]*)(?:\s*\[(.*)\])?\s*;?$$".r
+  private val SubgraphLine  = raw"^subgraph\s+([A-Za-z0-9_][A-Za-z0-9_-]*)(?:\s*(\[.*\]))?\s*;?$$".r
   private val StyleLine     = raw"^style\s+([A-Za-z0-9_][A-Za-z0-9_-]*)\s+(.+?)\s*;?$$".r
   private val ClassDefLine  = raw"^classDef\s+([^\s]+)\s+(.+?)\s*;?$$".r
   private val ClassLine     = raw"^class\s+([^\s]+)\s+(.+?)\s*;?$$".r
@@ -24,18 +24,10 @@ object MermaidFlowchartParser:
   // `accTitle` and `accDescr` are text for screen readers. The graph does not keep them. With case, as Mermaid.
   private val AccessibleLine = raw"^acc(?:Title|Descr)\s*:.*$$".r
   private val AccDescrBlock  = raw"^accDescr\s*\{(.*)$$".r
-  // A node with shape data (Mermaid 11): `id@{ shape: rect, label: "Text" }` or `id@{ img: "...", w: 60, h: 60 }`.
-  private val ShapeDataLine = raw"^([A-Za-z0-9_][A-Za-z0-9_-]*)\s*@\{(.*)\}\s*;?$$".r
   // The link of a node (`click id href "url"`, or `click id "url"`), with a tooltip and a target. Mermaid reads the
   // other `click` lines as a callback, which the graph does not keep.
   private val LinkClickLine =
     raw"""^click\s+([^\s,"]+)\s+(?:href\s+)?"([^"]*)"(?:\s+"([^"]*)")?(?:\s+(_self|_blank|_parent|_top))?\s*;?$$""".r
-  // The link tokens of Mermaid (see MermaidLinks.TokenPattern): `-->`, `--o`, `x--x`, `-.->`, `===`, `~~~`, `--->`.
-  private val EdgeLine =
-    (raw"^([^\s]+)\s+(" + MermaidLinks.TokenPattern + raw")(?:\|([^|]*)\|)?\s+([^\s]+)\s*;?$$").r
-
-  /** Bracket pairs in match order, from the most specific to the most general, with the names of Mermaid. */
-  private val Brackets: List[(String, String, String)] = MermaidShapes.brackets
 
   def parse(text: String): Either[String, MermaidGraph] =
     val rawLines               = text.linesIterator.toVector
@@ -106,14 +98,16 @@ object MermaidFlowchartParser:
             if stack.nonEmpty then stack.pop()
             else failure = Some(s"could not parse the Mermaid flowchart: unmatched 'end' at line $lineNumber")
           case SubgraphLine(id, rawTitle) =>
-            if subgraphTitles.contains(id) then
-              failure = Some(s"could not parse the Mermaid flowchart: duplicate subgraph '$id' at line $lineNumber")
-            else
-              addMember(id)
-              stack.push(id)
-              subgraphsInOrder += id
-              subgraphTitles(id) = Option(rawTitle).map(MermaidSourceScan.normalizeLabel).filter(_.nonEmpty)
-              subgraphMembers.getOrElseUpdate(id, mutable.LinkedHashSet())
+            Option(rawTitle).fold(Some(""))(MermaidFlowStatement.subgraphTitle) match
+              case _ if subgraphTitles.contains(id) =>
+                failure = Some(s"could not parse the Mermaid flowchart: duplicate subgraph '$id' at line $lineNumber")
+              case None => failure = Some(unsupported(lineNumber, line))
+              case Some(title) =>
+                addMember(id)
+                stack.push(id)
+                subgraphsInOrder += id
+                subgraphTitles(id) = Some(title).filter(_.nonEmpty)
+                subgraphMembers.getOrElseUpdate(id, mutable.LinkedHashSet())
           case ClassDefLine(rawNames, body) =>
             val declarations = body.stripSuffix(";").split(",").iterator.map(_.trim).filter(_.contains(":")).toList
             rawNames.split(",").iterator.map(_.trim).filter(_.nonEmpty).foreach: name =>
@@ -131,38 +125,28 @@ object MermaidFlowchartParser:
             else linkStyles(target.toInt) = (styles, interpolate)
           case StyleLine(id, body) =>
             nodeStyles(id) = body.stripSuffix(";").split(",").iterator.map(_.trim).filter(_.nonEmpty).toList
-          case ShapeDataLine(id, body) =>
-            val vertex = shapeDataVertex(id, shapeData(body))
-            registerVertex(vertex)
-            addMember(vertex.id)
-          case EdgeLine(rawSource, arrow, rawLabel, rawTarget) =>
-            (parseNodeRef(rawSource), parseNodeRef(rawTarget)) match
-              case (Some(source), Some(target)) =>
-                registerVertex(source)
-                registerVertex(target)
-                addMember(source.id)
-                addMember(target.id)
-                val link = MermaidLinks.decode(arrow).getOrElse(MermaidLinks.fromFacts(None, None, None))
-                edges += MermaidEdge(
-                  start = source.id,
-                  end = target.id,
-                  edgeType = Some(link.typeName),
-                  text = Option(rawLabel).map(MermaidSourceScan.normalizeLabel).filter(_.nonEmpty),
-                  stroke = Option.when(link.stroke != MermaidLinks.Stroke.normal)(link.stroke.toString),
-                  length = Some(link.length)
-                )
-              case _ =>
-                failure = Some(s"could not parse the Mermaid flowchart: invalid link endpoint at line $lineNumber")
           case LinkClickLine(id, url, tooltip, target) =>
             links(id) = (url.trim, Option(tooltip).filter(_.nonEmpty), Option(target))
           case other if ignoredDirective(other) => ()
           case other =>
-            parseNodeRef(other.stripSuffix(";")).filter(v => v.id == nodeIdPrefix(other.stripSuffix(";"))) match
-              case Some(vertex) =>
-                registerVertex(vertex)
-                addMember(vertex.id)
-              case None =>
-                failure = Some(s"could not parse the Mermaid flowchart: unsupported or invalid statement at line $lineNumber: $other")
+            MermaidFlowStatement.read(other) match
+              case Some(MermaidFlowStatement.Node(node)) =>
+                registerVertex(node)
+                addMember(node.id)
+              case Some(MermaidFlowStatement.Link(source, link, label, target)) =>
+                registerVertex(source)
+                registerVertex(target)
+                addMember(source.id)
+                addMember(target.id)
+                edges += MermaidEdge(
+                  start = source.id,
+                  end = target.id,
+                  edgeType = Some(link.typeName),
+                  text = label,
+                  stroke = Option.when(link.stroke != MermaidLinks.Stroke.normal)(link.stroke.toString),
+                  length = Some(link.length)
+                )
+              case None => failure = Some(unsupported(lineNumber, other))
     }
 
     failure match
@@ -216,6 +200,9 @@ object MermaidFlowchartParser:
           )
         )
 
+  private def unsupported(lineNumber: Int, line: String): String =
+    s"could not parse the Mermaid flowchart: unsupported or invalid statement at line $lineNumber: $line"
+
   private def frontmatter(lines: Vector[String]): (Option[String], Int) =
     if !lines.headOption.exists(_.trim == "---") then (None, 0)
     else
@@ -246,82 +233,3 @@ object MermaidFlowchartParser:
   // matched an accessibility line.
   private def ignoredDirective(line: String): Boolean =
     line.startsWith("click ") || AccessibleLine.matches(line)
-
-  /** The keys and the values of the shape data `body` (the text between `@{` and `}`). The data is a YAML map on one
-    * line: `key: value` pairs with `,` between them. A value in quotes can have a `,` or a `:`. Mermaid ends a string
-    * at the next quote, so the text has `#quot;` for a quote in a value.
-    */
-  private def shapeData(body: String): Map[String, String] =
-    val pairs   = mutable.ListBuffer[String]()
-    val current = StringBuilder()
-    var quote   = Option.empty[Char]
-    body.foreach: c =>
-      quote match
-        case Some(q) =>
-          current += c
-          if c == q then quote = None
-        case None if c == '"' || c == '\'' =>
-          current += c
-          quote = Some(c)
-        case None if c == ',' =>
-          pairs += current.toString
-          current.clear()
-        case None => current += c
-    pairs += current.toString
-    pairs.iterator
-      .map(_.trim)
-      .filter(_.nonEmpty)
-      .flatMap: pair =>
-        val colon = pair.indexOf(':')
-        Option.when(colon > 0)(pair.substring(0, colon).trim -> unquote(pair.substring(colon + 1).trim))
-      .toMap
-
-  private def unquote(value: String): String =
-    val bare =
-      if value.length >= 2 && (value.head == '"' || value.head == '\'') && value.last == value.head then
-        value.substring(1, value.length - 1)
-      else value
-    MermaidSourceScan.decodeQuotes(bare)
-
-  /** The vertex of a node with shape data, as Mermaid 11 (`FlowDB.addVertex`) makes it. An image with no label has
-    * the text "", and a node with no label has its id as its text.
-    */
-  private def shapeDataVertex(id: String, data: Map[String, String]): MermaidVertex =
-    val img   = data.get("img").filter(_.trim.nonEmpty)
-    val label = data.get("label").filter(_.trim.nonEmpty)
-    MermaidVertex(
-      id = id,
-      text = label.getOrElse(if img.isDefined then "" else id),
-      shape = data.get("shape").filter(_.nonEmpty),
-      img = img,
-      assetWidth = data.get("w").flatMap(_.toDoubleOption),
-      assetHeight = data.get("h").flatMap(_.toDoubleOption)
-    )
-
-  private def nodeIdPrefix(value: String): String =
-    value.takeWhile(MermaidSourceScan.isIdentifierChar)
-
-  /** Parse an id, an optional shape/label, and optional `:::class` suffix. */
-  private def parseNodeRef(raw: String): Option[MermaidVertex] =
-    val trimmed = raw.trim
-    val classAt = trimmed.indexOf(":::")
-    val (base, classes) =
-      if classAt < 0 then (trimmed, Nil)
-      else (trimmed.substring(0, classAt), splitNames(trimmed.substring(classAt + 3)))
-
-    val id = nodeIdPrefix(base)
-    if id.isEmpty then None
-    else
-      val rest = base.drop(id.length).trim
-      if rest.isEmpty then Some(MermaidVertex(id = id, text = id, classes = classes))
-      else
-        Brackets.collectFirst {
-          case (open, close, shape)
-              if rest.startsWith(open) && rest.endsWith(close) && rest.length >= open.length + close.length =>
-            MermaidVertex(
-              id = id,
-              text = MermaidSourceScan.normalizeLabel(rest.substring(open.length, rest.length - close.length)),
-              classes = classes,
-              shape = Some(shape)
-            )
-        }
