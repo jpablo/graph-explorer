@@ -550,6 +550,18 @@ class CliSpec extends FunSuite:
     assert(lines.contains("B[y]"), text)
   }
 
+  tmp.test("set keeps the class and the label of a later declaration of a Mermaid node") { dir =>
+    val f = write(dir, "flow.mmd", "flowchart LR\n  classDef red fill:#f00\n  A[x] --> B[y]\n  C --> B:::red\n  A[z] --> C\n")
+    val r = Run(dir)
+    assertEquals(r("set", "flow.mmd", "C", "color=blue"), ExitCode.Ok, r.stderr)
+    val text  = Files.readString(f)
+    val lines = text.linesIterator.map(_.trim).toVector
+    assert(lines.contains("B[y]:::red"), text)
+    assert(lines.contains("A[z]"), text)
+    assert(lines.exists(_.startsWith("classDef red ")), text)
+    assertEquals(lines.filter(_.contains("-->")).sorted, Vector("A --> B", "A --> C", "C --> B"), text)
+  }
+
   tmp.test("set refuses a Mermaid label that Mermaid does not accept, and does not change the file") { dir =>
     val source = "flowchart LR\n  A[x(y)]\n  C --> D\n"
     val f      = write(dir, "flow.mmd", source)

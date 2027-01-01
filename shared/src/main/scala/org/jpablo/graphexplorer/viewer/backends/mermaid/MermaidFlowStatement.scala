@@ -4,10 +4,52 @@ import scala.annotation.tailrec
 import scala.collection.mutable
 import scala.util.matching.Regex
 
+/** What one statement says about a node. A node can have many declarations, and [[mergeInto]] makes one node from them.
+  *
+  * A value is `None` when the statement does not give it. Thus `A` has no label, and `A[A]` has the label `A`. A
+  * [[MermaidVertex]] cannot show this difference, because its text is the id in the two cases.
+  *
+  * @param id
+  *   The id of the node. The reader never gives an empty id.
+  * @param label
+  *   The text of the bracket, or the `label` of the shape data. The text of a bracket can be empty (`A[" "]`).
+  * @param classes
+  *   The classes of this statement, in the order of the text
+  */
+private[mermaid] final case class MermaidNodeDeclaration(
+    id:          String,
+    label:       Option[String] = None,
+    shape:       Option[String] = None,
+    img:         Option[String] = None,
+    assetWidth:  Option[Double] = None,
+    assetHeight: Option[Double] = None,
+    classes:     List[String] = Nil
+):
+
+  /** The node after this declaration, with the rules of `FlowDB.addVertex` of Mermaid 11.12. `earlier` is the node with
+    * the same id before this declaration, or `None` for the first declaration.
+    *
+    * A value that the declaration gives replaces the earlier value, and each other value stays. The classes are
+    * different: they go after the earlier classes. A class that comes again stays in the list, because the last class
+    * has priority in the drawing.
+    */
+  def mergeInto(earlier: Option[MermaidVertex]): MermaidVertex =
+    val vertex = earlier.getOrElse(MermaidVertex(id = id, text = id))
+    // An image with no label has no text. But a text that is not the id is the label of an earlier declaration.
+    val textWithNoLabel = if img.isDefined && vertex.text == id then "" else vertex.text
+    vertex.copy(
+      text = label.getOrElse(textWithNoLabel),
+      classes = vertex.classes ++ classes,
+      shape = shape.orElse(vertex.shape),
+      img = img.orElse(vertex.img),
+      assetWidth = assetWidth.orElse(vertex.assetWidth),
+      assetHeight = assetHeight.orElse(vertex.assetHeight)
+    )
+
 /** One statement of a flowchart that declares nodes: a node, or a link between two nodes. */
 private[mermaid] enum MermaidFlowStatement:
-  case Node(node: MermaidVertex)
-  case Link(source: MermaidVertex, link: MermaidLinks.Link, label: Option[String], target: MermaidVertex)
+  case Node(node: MermaidNodeDeclaration)
+  case Link(source: MermaidNodeDeclaration, link: MermaidLinks.Link, label: Option[String], target: MermaidNodeDeclaration)
 
 /** The reader of the statements `node` and `node link node`.
   *
@@ -56,7 +98,7 @@ private[mermaid] object MermaidFlowStatement:
 
   private val LinkToken = (raw"\s*(" + MermaidLinks.TokenPattern + raw")\s*").r
 
-  private def link(source: MermaidVertex, text: String): Option[MermaidFlowStatement] =
+  private def link(source: MermaidNodeDeclaration, text: String): Option[MermaidFlowStatement] =
     for
       token               <- LinkToken.findPrefixMatchOf(text)
       link                <- MermaidLinks.decode(token.group(1))
@@ -80,19 +122,19 @@ private[mermaid] object MermaidFlowStatement:
   // ---------------------------------------------------------------- the node
 
   /** The node at the start of `text`, and the text after it: an id, then its shape data, or a bracket and a class. */
-  private def node(text: String): Option[(MermaidVertex, String)] =
+  private def node(text: String): Option[(MermaidNodeDeclaration, String)] =
     val (id, rest) = name(text)
     if id.isEmpty || !id.forall(MermaidSourceScan.isIdentifierChar) then None
     else if rest.startsWith("@{") then shapeDataNode(id, rest)
     else
       // When the bracket is not correct, its open token stays in the text, and no rule after this one accepts it.
-      val (vertex, afterShape) = bracket(rest) match
-        case Some((shape, label, after)) => (MermaidVertex(id = id, text = label, shape = Some(shape)), after)
-        case None                        => (MermaidVertex(id = id, text = id), rest)
-      if !afterShape.startsWith(ClassSeparator) then Some((vertex, afterShape))
+      val (declaration, afterShape) = bracket(rest) match
+        case Some((shape, label, after)) => (MermaidNodeDeclaration(id, label = Some(label), shape = Some(shape)), after)
+        case None                        => (MermaidNodeDeclaration(id), rest)
+      if !afterShape.startsWith(ClassSeparator) then Some((declaration, afterShape))
       else
         val (className, after) = name(afterShape.drop(ClassSeparator.length))
-        Option.when(className.nonEmpty)((vertex.copy(classes = List(className)), after))
+        Option.when(className.nonEmpty)((declaration.copy(classes = List(className)), after))
 
   private val ClassSeparator = ":::"
 
@@ -101,10 +143,10 @@ private[mermaid] object MermaidFlowStatement:
     * Mermaid does not accept this form. But the writer prints it for a node with more than one class, thus files have
     * it. A bracket, a link, a keyword or an `&` after the class gives `None`.
     */
-  private def classList(source: MermaidVertex, text: String): Option[MermaidFlowStatement] =
+  private def classList(source: MermaidNodeDeclaration, text: String): Option[MermaidFlowStatement] =
     val names = text.trim.stripSuffix(";").split("\\s+").toList
     Option.when(source.classes.nonEmpty && text.headOption.exists(_.isWhitespace) && names.forall(isListedClass)):
-      Node(source.copy(classes = (source.classes ++ names).distinct))
+      Node(source.copy(classes = source.classes ++ names))
 
   private def isListedClass(className: String): Boolean =
     className.nonEmpty && !className.contains('&') && name(className) == (className, "")
@@ -222,7 +264,7 @@ private[mermaid] object MermaidFlowStatement:
   /** The node `id` with the shape data at the start of `text` (`@{ shape: rect, label: "Text" }`), and the text after
     * it. The data ends at the first `}` that is not in a string.
     */
-  private def shapeDataNode(id: String, text: String): Option[(MermaidVertex, String)] =
+  private def shapeDataNode(id: String, text: String): Option[(MermaidNodeDeclaration, String)] =
     val start = "@{".length
     // A loop and not a regex: the data can have an image as a long `data:` URL.
     @tailrec
@@ -233,7 +275,7 @@ private[mermaid] object MermaidFlowStatement:
           case '"'            => end(i + 1, !quoted)
           case '}' if !quoted => Some(i)
           case _              => end(i + 1, quoted)
-    end(start, quoted = false).map(i => (shapeDataVertex(id, shapeData(text.substring(start, i))), text.substring(i + 1)))
+    end(start, quoted = false).map(i => (shapeDataDeclaration(id, shapeData(text.substring(start, i))), text.substring(i + 1)))
 
   /** The keys and the values of the shape data `body` (the text between `@{` and `}`). The data is a YAML map on one
     * line: `key: value` pairs with `,` between them. A value in quotes can have a `,` or a `:`. Mermaid ends a string
@@ -271,17 +313,17 @@ private[mermaid] object MermaidFlowStatement:
       else value
     MermaidSourceScan.decodeQuotes(bare)
 
-  /** The vertex of a node with shape data, as Mermaid 11 (`FlowDB.addVertex`) makes it. An image with no label has
-    * the text "", and a node with no label has its id as its text.
+  /** The declaration of a node with shape data. As `FlowDB.addVertex`, it does not have an empty text or a size of 0.
+    * But a text of one space is a value.
     */
-  private def shapeDataVertex(id: String, data: Map[String, String]): MermaidVertex =
-    val img   = data.get("img").filter(_.trim.nonEmpty)
-    val label = data.get("label").filter(_.trim.nonEmpty)
-    MermaidVertex(
+  private def shapeDataDeclaration(id: String, data: Map[String, String]): MermaidNodeDeclaration =
+    def text(key: String): Option[String] = data.get(key).filter(_.nonEmpty)
+    def size(key: String): Option[Double] = data.get(key).flatMap(_.toDoubleOption).filter(_ != 0)
+    MermaidNodeDeclaration(
       id = id,
-      text = label.getOrElse(if img.isDefined then "" else id),
-      shape = data.get("shape").filter(_.nonEmpty),
-      img = img,
-      assetWidth = data.get("w").flatMap(_.toDoubleOption),
-      assetHeight = data.get("h").flatMap(_.toDoubleOption)
+      label = text("label"),
+      shape = text("shape"),
+      img = text("img"),
+      assetWidth = size("w"),
+      assetHeight = size("h")
     )

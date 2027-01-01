@@ -87,6 +87,47 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
       yield s"A$left|$label|${right}B"
     checkLaws(statements, supported = true)
 
+  // Real Mermaid makes one node from all the declarations of an id. The result depends on their order, thus each test
+  // below has each order.
+  //
+  // Two cases are not here: a later label that is empty (`A[x]`, then `A[" "]`), and a later label that is equal to the
+  // id in a line that does not start with the node (`A[x]`, then `B --> A[A]`). Mermaid and the parser give the later
+  // label, but the canvas reads the old label from the text (MermaidVertexLabelFallback). MermaidFlowchartParserSpec
+  // has these cases.
+  private def lines(declarations: String*): String = declarations.mkString("\n  ")
+
+  test("two declarations of a node, in each order, give the node of real Mermaid"):
+    val declarations = Vector(
+      "A", "A[x]", "A(y)", "A((A))", "A[[x y]]", "A:::c", "A:::d", "A[x]:::c", "A(y):::d", "A@{ shape: circle }",
+      "A@{ shape: doc, label: \"v\" }", "A@{ label: \"w\" }", "A@{ img: \"i.png\" }", "A@{ img: \"j.png\", w: 30, h: 20 }",
+      "A@{ img: \"k.png\", label: \"z\", w: 40 }"
+    )
+    checkLaws(for first <- declarations; second <- declarations yield lines(first, second), supported = true)
+
+  test("three declarations of a node, in each order, give the node of real Mermaid"):
+    val declarations = Vector("A", "A[x]", "A(y):::c", "A:::d", "A@{ shape: circle }", "A@{ label: \"w\" }")
+    val statements =
+      for first <- declarations; second <- declarations; third <- declarations yield lines(first, second, third)
+    checkLaws(statements, supported = true)
+
+  test("a node that a link declares again gives the node of real Mermaid"):
+    val ends = Vector("A", "A[x]", "A(y)", "A:::c", "A{z}:::d", "A@{ shape: circle }")
+    val statements =
+      for
+        first     <- ends
+        second    <- ends
+        statement <- Vector(s"$first-->$second", lines(first, s"B --> $second"), lines(s"$first --> B", s"B --> $second"))
+      yield statement
+    checkLaws(statements, supported = true)
+
+  test("a `class` line between the declarations of a node gives the classes of real Mermaid"):
+    val statements =
+      for
+        first  <- Vector("A", "A[x]", "A:::c", "A(y):::c", "A --> B", "B --> A:::c")
+        second <- Vector("A", "A{z}", "A:::e", "A[w]:::e", "B --> A:::e", "A@{ shape: circle }")
+      yield lines(first, "class A d", second)
+    checkLaws(statements, supported = true)
+
   test("a statement that the parser does not support is an error, and not a wrong graph"):
     // Real Mermaid reads most of these forms. The parser can refuse them, but it must not read one as another graph.
     val statements = Vector(
