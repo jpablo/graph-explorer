@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidClassDef, MermaidClassDefFallback, MermaidGraph, MermaidSubgraph, MermaidVertex, toViewerGraph}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidClassDef, MermaidGraph, MermaidSubgraph, MermaidVertex, toViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.NodeStyle.{bold, dashed, filled}
@@ -304,24 +304,14 @@ class AttributesOpsSpec extends FunSuite:
     assertEquals(result.statuses(FontSize.attrId), AttrStatus.Single(AttrValue("20")))
   }
 
-  test("getAttributesUpdatesById should resolve default classDef border for unclassed Mermaid nodes via source fallback") {
-    val source =
-      """flowchart LR
-        |subgraph G1 [Service Layer]
-        |  A[CodeMirror]
-        |  B[Parser]
-        |end
-        |A -->|parses| B
-        |classDef default fill:#fefecc,stroke:#85df72
-        |classDef pink fill:#ff66cc,stroke:#aa0099,color:#ffffff
-        |class G1 pink
-        |class A pink
-        |""".stripMargin
-
+  test("getAttributesUpdatesById should resolve default classDef border for unclassed Mermaid nodes") {
     val parserClassDefs = VectorMap(
-      "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
+      "default" -> MermaidClassDef(styles = List("fill:#fefecc", "stroke:#85df72")),
+      "pink" -> MermaidClassDef(
+        styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"),
+        textStyles = List("color:#ffffff")
+      )
     )
-    val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
 
     val mermaidGraph = MermaidGraph(
       vertices = VectorMap(
@@ -331,13 +321,30 @@ class AttributesOpsSpec extends FunSuite:
       subgraphs = List(
         MermaidSubgraph(id = "G1", title = Some("Service Layer"), nodes = List("A", "B"), classes = List("pink"))
       ),
-      classDefs = mergedClassDefs
+      classDefs = parserClassDefs
     )
 
     val viewerGraph = toViewerGraph(mermaidGraph)
     val parserAttrs = viewerGraph.getAttributesUpdatesById(ElementIds.from(NodeId("B")))
 
     assertEquals(parserAttrs.statuses(Color.attrId), AttrStatus.Single(AttrValue("#85df72")))
+  }
+
+  test("getAttributesUpdatesById should give the commas of a class value with no escape") {
+    def statuses(styles: String*) =
+      val graph = toViewerGraph(
+        MermaidGraph(
+          vertices = VectorMap("A" -> MermaidVertex(id = "A", text = "A", classes = List("c"))),
+          classDefs = VectorMap("c" -> MermaidClassDef(styles = styles.toList))
+        )
+      )
+      graph.getAttributesUpdatesById(ElementIds.from(NodeId("A"))).statuses
+
+    assertEquals(statuses("font-family:Arial,Verdana").get(FontName.attrId), Some(AttrStatus.Single(AttrValue("Arial,Verdana"))))
+    // A dash pattern can have a comma or a space between its lengths.
+    assertEquals(statuses("stroke-dasharray:0,0").get(BorderStyle.attrId), Some(AttrStatus.Single(AttrValue("solid"))))
+    assertEquals(statuses("stroke-dasharray:2,2").get(BorderStyle.attrId), Some(AttrStatus.Single(AttrValue("dotted"))))
+    assertEquals(statuses("stroke-dasharray:9,5").get(BorderStyle.attrId), Some(AttrStatus.Single(AttrValue("dashed"))))
   }
 
   test("getAttributesUpdatesById should not override explicit node attributes when Mermaid-derived values exist") {
