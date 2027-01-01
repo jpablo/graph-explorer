@@ -106,14 +106,16 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       .orElse(MermaidSourceScan.frontmatterTitle(text))
     val labels    = MermaidSecondRead.labelsOf(diagram, yy)
     val vertices  = convertVertices(MermaidBackend.jsMapToDict(yy.getVertices()), labels.vertices, tooltipOf(yy))
+    // A line of a title in the front matter can look like a statement, so the fallbacks read only the body.
+    val body      = MermaidFrontmatter.bodyOf(text)
     val jsEdges   = yy.getEdges()
     val edges     = convertEdges(jsEdges, labels.links)
     val edgesWithSourceLabels =
-      MermaidEdgeLabelFallback.withSourceEdgeLabels(text, edges)
+      MermaidEdgeLabelFallback.withSourceEdgeLabels(body, edges)
     val subgraphs = convertSubgraphs(yy.getSubGraphs(), labels.subgraphs)
     val (verticesWithSourceClasses, subgraphsWithSourceClasses) =
-      MermaidClassAssignmentFallback.withSourceClassAssignments(text, vertices, subgraphs)
-    val classDefs = MermaidClassDefFallback.withSourceClassDefs(text, convertClassDefs(MermaidBackend.jsMapToDict(yy.getClasses())))
+      MermaidClassAssignmentFallback.withSourceClassAssignments(body, vertices, subgraphs)
+    val classDefs = MermaidClassDefFallback.withSourceClassDefs(body, convertClassDefs(MermaidBackend.jsMapToDict(yy.getClasses())))
     val defaultEdgeStyle = jsEdges.defaultStyle.toOption.map(_.toList).getOrElse(Nil)
     val defaultEdgeInterpolate = jsEdges.defaultInterpolate.toOption
     val direction = yy.getDirection().toOption

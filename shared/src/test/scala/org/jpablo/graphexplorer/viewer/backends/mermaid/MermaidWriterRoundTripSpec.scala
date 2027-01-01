@@ -107,7 +107,7 @@ class MermaidWriterRoundTripSpec extends FunSuite:
   // read `Plan: Q1` correctly, but it removed the quotes around `"Core"`, and it stopped at the line break. Real
   // Mermaid rejects or cuts more of these titles (see MermaidWriterRealMermaidSpec). Now the writer writes a
   // double-quoted YAML title when a plain title is not safe (`MermaidSourceScan.titleToYaml`), and the app's reader
-  // reads it back (`MermaidSourceScan.titleFromYaml`).
+  // reads it back (`MermaidFrontmatter`).
   test("bug 2: the title keeps a colon, quotes, a hash sign, and a line break"):
     // A double-quoted YAML title keeps a line break as `\n`. The reader gives the title in the DOT form, where a line
     // break is also `\n`.
