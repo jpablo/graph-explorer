@@ -569,7 +569,7 @@ object Spline:
     // to the far ends of its edges.
     val sameGroups: Vector[(SamePort.Group, PortAnchor.GvPort)] =
       // sameport (sameport.c:91)
-      SamePort.groups(g).map { group =>
+      SamePort.groups(g, concF).map { group =>
         val u = group.node
         var x = 0.0; var y = 0.0
         group.edges.foreach { ix =>
