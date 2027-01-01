@@ -902,6 +902,9 @@ case class ViewerState(
 
   private lazy val settingsDrawingObs = settingsDrawing.observe
 
+  /** True when Mermaid draws the diagram. */
+  lazy val isDrawnByMermaid: Signal[Boolean] = settingsDrawing.map(_.drawer == settings.Drawer.Mermaid).distinct
+
   /** True when the drawer of the diagram reads the compass point of an arrow end. Only the Graphviz drawers read
     * ports. Mermaid and the 3D view ignore them, so a drop there gives no compass point.
     */
