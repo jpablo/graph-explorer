@@ -221,10 +221,10 @@ trait CollapseOps:
       // edge from the box.
       val rewritten =
         rewriteArrows(proxyOf)
-          .map(_._2)
-          .distinctBy(CollapseOps.endsOf)
+          .distinctBy((_, drawn) => CollapseOps.endsOf(drawn))
+          .map((original, drawn) => original.id -> drawn)
 
-      val remainingArrows = rewritten.map(a => a.id -> a).toMap
+      val remainingArrows = CollapseOps.withFreeIds(rewritten).map((_, a) => a.id -> a).toMap
 
       // Memberships of surviving elements, minus everything swallowed.
       val remainingMemberships =
@@ -257,6 +257,22 @@ object CollapseOps:
   /** The two ends of an arrow. A view merges the arrows of a box that have the same ends. */
   private[graph] def endsOf(a: Arrow): (NodeId, NodeId, Option[String], Option[String]) =
     (a.source, a.target, a.sourcePort, a.targetPort)
+
+  /** The arrows `edited` of an edit or of a view, each one with a different id. `edited` gives each arrow by its old id,
+    * and the result has the same order.
+    *
+    * An arrow that still has its old id keeps it. Then each other arrow gets a free id ([[Arrow.withFreeId]]), one after
+    * the other, in the order of `seq` and then of the old id.
+    */
+  private[graph] def withFreeIds(edited: Vector[(ArrowId, Arrow)]): Vector[(ArrowId, Arrow)] =
+    val (same, changed) = edited.partition((oldId, arrow) => arrow.id == oldId)
+    val (withNewIds, _) = changed
+      .sortBy((oldId, arrow) => (arrow.seq, oldId.value))
+      .foldLeft((Map.empty[ArrowId, Arrow], same.map(_._1).toSet)) { case ((done, taken), (oldId, arrow)) =>
+        val free = arrow.withFreeId(taken)
+        (done + (oldId -> free), taken + free.id)
+      }
+    edited.map((oldId, arrow) => oldId -> withNewIds.getOrElse(oldId, arrow))
 
   /** The proxy node's id is the group's id string: one identity, two spellings,
     * so a click on the box resolves back to the group it stands for. */

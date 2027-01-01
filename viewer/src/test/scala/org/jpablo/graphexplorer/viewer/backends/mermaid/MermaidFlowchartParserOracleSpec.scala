@@ -22,22 +22,23 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
 
   def checkPrefix = "MermaidFlowchartParserOracleSpec"
 
-  /** The nodes and the arrows of a graph, with all their attributes, its groups, and the group of each member, in one
-    * text. The text does not have:
+  /** The nodes and the arrows of a graph, with all their attributes, its groups with their classes, and the group of each
+    * member, in one text. The nodes have the order of the graph. The text does not have:
     *   - the DOM id of a node. Mermaid makes it for the drawing, and a file does not have it.
-    *   - the attributes of a group. For a subgraph with no title, the parser gives an empty label, and the canvas gives
-    *     the id as the label.
+    *   - the other attributes of a group. For a subgraph with no title, the parser gives an empty label, and the canvas
+    *     gives the id as the label.
     */
   private def facts(g: ViewerGraph): String =
     def attributes(as: Attributes): String =
       (as.values - MermaidAttrKeys.MermaidDomIdAttr).toVector.map((k, v) => s"${k.value}=$v").sorted.mkString(",")
     val nodes  = g.nodes.toVector.map((id, n) => s"${id.value} ${attributes(n.attributes)}")
     val arrows = g.arrows.values.toVector.map(a => s"${a.source.value}>${a.target.value} ${attributes(a.attributes)}")
-    val groups = g.groups.keys.toVector.map(id => s"subgraph ${id.value}")
+    val groups = g.groups.toVector.map: (id, group) =>
+      s"subgraph ${id.value}" + group.attributes.values.get(MermaidAttrKeys.MermaidClassAttr).fold("")(c => s" class=$c")
     val members = g.memberships.toVector.map:
       case (id: NodeId, group)  => s"node ${id.value} in ${group.value}"
       case (id: GroupId, group) => s"subgraph ${id.value} in ${group.value}"
-    (nodes.sorted ++ arrows.sorted ++ groups.sorted ++ members.sorted).mkString(" ; ")
+    (nodes ++ arrows.sorted ++ groups.sorted ++ members.sorted).mkString(" ; ")
 
   private def source(statement: String): String = s"flowchart LR\n  $statement\n"
 
@@ -169,6 +170,92 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
         )
       yield form
     checkLaws(statements, supported = true)
+
+  test("a `class` line before, in and after its node or its subgraph gives the classes of real Mermaid"):
+    val statements = Vector(
+      "A", "A --> B", "B --> S", "B --> A:::e", "S:::e", "class A c", "class S c", "class A,S d", "style A fill:#f00",
+      "style S fill:#f00", lines("subgraph S", "A", "end"), lines("subgraph S", "class A,S c", "A", "class A,S d", "end")
+    )
+    val texts =
+      for
+        first  <- statements
+        second <- statements
+        third  <- statements
+        // Two subgraphs with one id are an error for the parser.
+        if Vector(first, second, third).count(_.startsWith("subgraph S")) <= 1
+      yield lines(first, second, third)
+    checkLaws(texts, supported = true)
+
+  // This test compares the two graphs. Thus it does not find an order that both graphs lose in the same way.
+  // MermaidSourceOrderSpec compares the order with the text.
+  test("more than four nodes, and number ids, have the order of the graph from real Mermaid"):
+    checkLaws(
+      Vector(
+        lines("a[Start] --> b([Save])", "b --> c[(Store)]", "d(Round) --> e{Ask}"),
+        lines("z", "c", "y", "b", "x", "a"),
+        lines("n --> 2", "2 --> 1", "m --> 10", "10 --> 3", "k"),
+        lines("subgraph g", "z --> y", "x", "end", "subgraph h", "c --> b", "a --> z", "end"),
+        lines("f --> e", "style d fill:#f00", "class c k", "c --> f", "b", "a --> d")
+      ),
+      supported = true
+    )
+
+  test("a second statement after a `;` does not give a wrong graph"):
+    val firstStatements = Vector(
+      "A", "B --> C", "class A c", "style A fill:red", "style A fill:#f00", "classDef c fill:red",
+      "linkStyle 0 stroke:red,fill:none", "linkStyle default stroke:red",
+      "click A \"u\"", "click A href \"u;v\" \"one; two\" _blank", "click A callback", "click A call f(\"a;b\")",
+      "accTitle: one", "accDescr: one", "accDescr { one }", "accDescr { one\n  two }", "direction LR", "subgraph S", "%% one"
+    )
+    val statements =
+      for
+        first     <- firstStatements
+        separator <- Vector(";", "; ", ";; ", " ; ")
+        second    <- Vector("B[x]", "class B d", "style B fill:red", "stroke:blue", "C --> D")
+      yield lines("A --> B", s"$first$separator$second")
+    checkLaws(statements, supported = false)
+
+  test("a `;` at the end of a line or in a quoted text gives the graph of real Mermaid"):
+    val statements =
+      for
+        statement <- Vector(
+          // Mermaid adds `fill:none` to a link style that has no `fill`, and the parser does not.
+          "class A c", "style A fill:red", "style A fill:#f00", "classDef c fill:red", "linkStyle 0 stroke:red,fill:none",
+          "click A \"u\"", "click A href \"http://x/?a=1;b=2\"", "click A \"u\" \"one; two\"", "accDescr { one; two }"
+        )
+        end <- Vector("", ";", ";;", ";;;")
+        // Mermaid reads `#f00;` as the code of a character when one more `;` comes after it, and it refuses the line.
+        if !statement.contains("#") || end.length <= 1
+      yield lines("A --> B", statement + end, "class B d")
+    checkLaws(statements, supported = true)
+
+  private val DirectiveBlocks =
+    val init = Vector("%%{init: {\"theme\": \"dark\"}}%%", "%%{init: {\"theme\":\n  \"dark\"}}%%")
+    init ++ init.map(d => s"$d $d") :+ "%%{wrap}%%"
+
+  test("a statement after a `%%{...}%%` directive does not give a wrong graph"):
+    val statements =
+      for
+        directive <- DirectiveBlocks
+        rest      <- Vector("; B[x]", ";; B[x]", " B[x]", "; class B d", " style B fill:red")
+      yield lines("A --> B", directive + rest)
+    checkLaws(statements, supported = false)
+
+  test("a `%%{...}%%` directive with no statement after it gives the graph of real Mermaid"):
+    val statements =
+      for
+        directive <- DirectiveBlocks
+        rest      <- Vector("", ";", ";;", " %% one; B[x]")
+      yield lines("A --> B", directive + rest, "class B d")
+    checkLaws(statements, supported = true)
+
+  test("a `;` in the quotes of a style, or after the arguments of a callback, does not give a wrong graph"):
+    // A callback with no second statement is not in the list. Mermaid gives it the class `clickable`, and `gx` does not.
+    val statements = Vector(
+      "classDef c font-family:\"a;b\"", "style A font-family:\"a;b\"", "linkStyle 0 font-family:\"a;b\",fill:none",
+      "class A \"c;d\"", "click A call f(a;b); B[x]", "click A call f(\"a)b;c\")"
+    )
+    checkLaws(statements.map(lines("A --> B", _)), supported = false)
 
   test("a statement that the parser does not support is an error, and not a wrong graph"):
     // Real Mermaid reads most of these forms. The parser can refuse them, but it must not read one as another graph.

@@ -495,6 +495,8 @@ object LayoutTransition:
           mainGroup.appendChild(wrap)
           tween
         )
+    // A ghost of a selected element is a selected element of the new svg.
+    if ghosts.nonEmpty then SelectableElement.markHasSelected(newSvg)
 
     val boxes   = boxTweens.result()
     val edges   = edgeTweens.result()
@@ -542,6 +544,7 @@ object LayoutTransition:
       edges.foreach(et => et.path.setAttribute("d", et.finalD))
       entered.foreach(_.asInstanceOf[dom.html.Element].style.opacity = "")
       ghosts.foreach(g => if g.wrap.parentNode != null then g.wrap.parentNode.removeChild(g.wrap))
+      if ghosts.nonEmpty then SelectableElement.markHasSelected(newSvg)
       newSvg.classList.remove(transitioningClass)
       newSvg.dispatchEvent(new dom.Event(transitionEndEvent))
 

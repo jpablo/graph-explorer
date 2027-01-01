@@ -645,6 +645,27 @@ object Order:
     (seeds ++ others).foreach(n => if !done(n) then { done += n; res += n })
     res.toVector
 
+  /** `postorder` (mincross.c:1403): append each node that `v` reaches through
+    * constraining flat edges to `temp`, after the nodes that it points to. It
+    * is a loop, because one rank can have a path of all the nodes. */
+  private def postorder[N](
+      v: N, out: N => mutable.ArrayBuffer[N], constraining: (N, N) => Boolean,
+      mark: mutable.Set[N], temp: mutable.ArrayBuffer[N]): Unit =
+    val path = mutable.Stack.empty[DfsFrame[N, N]]
+    def enter(n: N): Unit =
+      mark += n
+      path.push(DfsFrame(n, out(n)))
+    enter(v)
+    while path.nonEmpty do
+      val f = path.top
+      if f.i < f.items.length then
+        val h = f.items(f.i)
+        f.i += 1
+        if constraining(f.node, h) && !mark(h) then enter(h)
+      else
+        temp += f.node
+        path.pop()
+
   /** `zapinlist` (fastgr.c): remove `x` from an edge list. gv moves the LAST
     * item into the free slot, so the list order changes. A caller that walks
     * the list by index examines the same index again after the removal. */
@@ -1897,23 +1918,30 @@ object Order:
             flatMx((ci, r)) = m
             val mark    = mutable.Set.empty[CNode]
             val onstack = mutable.Set.empty[CNode]
-            def search(v: CNode): Unit = // flat_search
-              mark += v; onstack += v
-              val lst = fOut(v)
-              var i = 0
-              while i < lst.length do
-                val h = lst(i)
-                if !(insideReal(v, ci) && insideReal(h, ci)) then i += 1 // agcontains
-                else if flWt.getOrElse((v, h), 0.0) == 0.0 then i += 1
-                else if onstack(h) then
-                  m += ((ndLow(h), ndLow(v)))
-                  flatRev(ci, v, h) // the last item moves to lst(i): do not advance
+            val path    = mutable.Stack.empty[DfsFrame[CNode, CNode]]
+            def enter(v: CNode): Unit =
+              if !mark(v) then
+                mark += v; onstack += v
+                path.push(DfsFrame(v, fOut(v)))
+            (from until until).foreach { k =>
+              enter(rb(k))
+              // flat_search: a loop, because a path can have all the nodes of the rank
+              while path.nonEmpty do
+                val f = path.top
+                val v = f.node
+                if f.i >= f.items.length then { onstack -= v; path.pop() }
                 else
-                  m += ((ndLow(v), ndLow(h)))
-                  if !mark(h) then search(h)
-                  i += 1
-              onstack -= v
-            (from until until).foreach(k => if !mark(rb(k)) then search(rb(k)))
+                  val h = f.items(f.i)
+                  if !(insideReal(v, ci) && insideReal(h, ci)) then f.i += 1 // agcontains
+                  else if flWt.getOrElse((v, h), 0.0) == 0.0 then f.i += 1
+                  else if onstack(h) then
+                    m += ((ndLow(h), ndLow(v)))
+                    flatRev(ci, v, h) // the last item moves to items(i): do not advance
+                  else
+                    m += ((ndLow(v), ndLow(h)))
+                    f.i += 1
+                    enter(h)
+            }
         }
 
       // ── flat_reorder(subg) (mincross.c) ────────────────────────────────
@@ -1936,10 +1964,7 @@ object Order:
                 flWt.getOrElse((t, h), 0.0) != 0.0 && insideReal(t, ci) && insideReal(h, ci)
               val fmark = mutable.Set.empty[CNode]
               val temp  = mutable.ArrayBuffer.empty[CNode]
-              def post(v: CNode): Unit = // postorder
-                fmark += v
-                fOut(v).foreach(h => if constraining(v, h) && !fmark(h) then post(h))
-                temp += v
+              def post(v: CNode): Unit = postorder(v, fOut, constraining, fmark, temp)
               var i = 0
               while i < n do
                 val v      = rb(until - 1 - i)
@@ -2487,22 +2512,30 @@ object Order:
           if any then
             val m = mutable.HashSet.empty[(Int, Int)] // new_matrix
             flatMx(r) = m
-            def search(v: N): Unit = // flat_search (mincross.c:1148)
-              fmark += v; onstack += v
-              val lst = fOut(v)
-              var i = 0
-              while i < lst.length do
-                val h = lst(i)
-                if flWt.getOrElse((v, h), 0.0) == 0.0 then i += 1
-                else if onstack(h) then
-                  m += ((flatIdx(h), flatIdx(v)))
-                  flatRev(v, h) // the last item moves to lst(i): do not advance
+            val path = mutable.Stack.empty[DfsFrame[N, N]]
+            def enter(v: N): Unit =
+              if !fmark(v) then
+                fmark += v; onstack += v
+                path.push(DfsFrame(v, fOut(v)))
+            rb.foreach { seed =>
+              enter(seed)
+              // flat_search (mincross.c:1148): a loop, because a path can have all
+              // the nodes of the rank
+              while path.nonEmpty do
+                val f = path.top
+                val v = f.node
+                if f.i >= f.items.length then { onstack -= v; path.pop() }
                 else
-                  m += ((flatIdx(v), flatIdx(h)))
-                  if !fmark(h) then search(h)
-                  i += 1
-              onstack -= v
-            rb.foreach(v => if !fmark(v) then search(v))
+                  val h = f.items(f.i)
+                  if flWt.getOrElse((v, h), 0.0) == 0.0 then f.i += 1
+                  else if onstack(h) then
+                    m += ((flatIdx(h), flatIdx(v)))
+                    flatRev(v, h) // the last item moves to items(i): do not advance
+                  else
+                    m += ((flatIdx(v), flatIdx(h)))
+                    f.i += 1
+                    enter(h)
+            }
         }
       /** flat_reorder (mincross.c:1420): per rank, reverse-topological sort of
         * the constraining flat DAG (postorder DFS from constraint-free seeds,
@@ -2517,10 +2550,7 @@ object Order:
               val fmark = mutable.Set.empty[N]
               val temp  = mutable.ArrayBuffer.empty[N]
               def constraining(t: N, h: N): Boolean = flWt.getOrElse((t, h), 0.0) != 0.0
-              def post(v: N): Unit = // postorder (mincross.c:1403)
-                fmark += v
-                fOut(v).foreach(h => if constraining(v, h) && !fmark(h) then post(h))
-                temp += v
+              def post(v: N): Unit = postorder(v, fOut, constraining, fmark, temp)
               val n = rb.length
               var i = 0
               while i < n do

@@ -1,6 +1,9 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
+import scala.annotation.tailrec
+import scala.collection.immutable.VectorMap
 import scala.collection.mutable
+import scala.util.matching.Regex
 
 /** A deterministic, platform-independent reader for Mermaid flowcharts.
   *
@@ -17,21 +20,62 @@ object MermaidFlowchartParser:
   private val HeaderLine    = raw"^(?:flowchart|graph)(?:(?:\s+(TD|TB|BT|LR|RL|BR|v)|\s*([<>^]))\s*;?|\s*)$$".r
   private val DirectionLine = raw"^direction\s+(TD|TB|BT|LR|RL)\s*;?$$".r
   private val SubgraphLine  = raw"^subgraph\s+([A-Za-z0-9_][A-Za-z0-9_-]*)(?:\s*(\[.*\]))?\s*;?$$".r
-  private val StyleLine     = raw"^style\s+([A-Za-z0-9_][A-Za-z0-9_-]*)\s+(.+?)\s*;?$$".r
-  private val ClassDefLine  = raw"^classDef\s+([^\s]+)\s+(.+?)\s*;?$$".r
-  private val ClassLine     = raw"^class\s+([^\s]+)\s+(.+?)\s*;?$$".r
-  private val LinkStyleLine = raw"^linkStyle\s+(default|\d+)\s+(.+?)\s*;?$$".r
+  private val StyleLine     = Directive(raw"^style\s+([A-Za-z0-9_][A-Za-z0-9_-]*)\s+(.+)$$".r)
+  private val ClassDefLine  = Directive(raw"^classDef\s+([^\s]+)\s+(.+)$$".r)
+  private val ClassLine     = Directive(raw"^class\s+([^\s]+)\s+(.+)$$".r)
+  private val LinkStyleLine = Directive(raw"^linkStyle\s+(default|\d+)\s+(.+)$$".r)
   // `accTitle` and `accDescr` are text for screen readers. The graph does not keep them. With case, as Mermaid.
   private val AccessibleLine = raw"^acc(?:Title|Descr)\s*:.*$$".r
   private val AccDescrBlock  = raw"^accDescr\s*\{(.*)$$".r
-  // The link of a node (`click id href "url"`, or `click id "url"`), with a tooltip and a target. Mermaid reads the
-  // other `click` lines as a callback, which the graph does not keep.
+  // The link of a node or a subgraph (`click id href "url"`, or `click id "url"`), with a tooltip and a target. Mermaid
+  // reads the other `click` lines as a callback, which the graph does not keep.
   private val LinkClickLine =
-    raw"""^click\s+([^\s,"]+)\s+(?:href\s+)?"([^"]*)"(?:\s+"([^"]*)")?(?:\s+(_self|_blank|_parent|_top))?\s*;?$$""".r
+    Directive(raw"""^click\s+([^\s,"]+)\s+(?:href\s+)?"([^"]*)"(?:\s+"([^"]*)")?(?:\s+(_self|_blank|_parent|_top))?$$""".r)
+  private val CallbackLine = Directive(raw"^click .*$$".r)
+
+  /** A line that is one directive. `pattern` reads the line with no `;` at its end (see [[oneStatement]]).
+    *
+    * A line with a second statement does not match. Its first word is a keyword and not the id of a node, thus
+    * [[MermaidFlowStatement]] does not read the line, and [[parse]] gives an error.
+    */
+  private final class Directive(pattern: Regex):
+    def unapplySeq(line: String): Option[List[String]] = oneStatement(line).flatMap(pattern.unapplySeq(_))
+
+  /** The directive `line` with no `;` at its end, or `None` when a `;` comes before its end.
+    *
+    * In Mermaid, a `;` ends a statement, and a line can have more than one statement. This reader reads one statement on
+    * a line. In a `click` line, a `;` in a quoted text or in the arguments of a callback is text. In the other
+    * directives, quotes do not change the `;`: Mermaid refuses `classDef c font-family:"a;b"`.
+    */
+  private def oneStatement(line: String): Option[String] =
+    val statement = line.take(line.lastIndexWhere(!endsStatement(_)) + 1)
+    val checked   = if statement.startsWith("click") then ClickText.replaceAllIn(statement, "") else statement
+    Option.unless(checked.contains(';'))(statement)
+
+  private val ClickText = raw"""(?:"[^"]*"|\([^)]*\))""".r
+
+  /** True for a character that can come after the end of a statement: a `;` or white space. */
+  private def endsStatement(c: Char): Boolean = c == ';' || c.isWhitespace
+
+  /** The text after a block that `close` ends on the line `text`, or `None` when the block continues on the next line. */
+  private def afterBlock(text: String, close: String): Option[String] =
+    val end = text.indexOf(close)
+    Option.when(end >= 0)(text.substring(end + close.length).trim)
+
+  /** As [[afterBlock]], for a `%%{...}%%` directive. Mermaid removes each directive and each comment before it reads the
+    * statements. Thus another directive or a comment can come after the `}%%`.
+    */
+  @tailrec
+  private def afterInitDirective(text: String): Option[String] =
+    afterBlock(text, "}%%") match
+      case Some(rest) if rest.startsWith("%%{") => afterInitDirective(rest)
+      case Some(rest) if rest.startsWith("%%")  => Some("")
+      case rest                                 => rest
 
   def parse(text: String): Either[String, MermaidGraph] =
-    val rawLines               = text.linesIterator.toVector
-    val (title, firstBodyLine) = frontmatter(rawLines)
+    val rawLines      = text.linesIterator.toVector
+    val frontmatter   = MermaidFrontmatter.of(text)
+    val firstBodyLine = frontmatter.bodyStart
 
     val vertices         = mutable.LinkedHashMap[String, MermaidVertex]()
     val edges            = mutable.ListBuffer[MermaidEdge]()
@@ -40,11 +84,12 @@ object MermaidFlowchartParser:
     val subgraphMembers  = mutable.Map[String, mutable.LinkedHashSet[String]]()
     val closedMembers    = mutable.Set[String]()
     val subgraphDirs     = mutable.Map[String, String]()
+    // The classes of each closed subgraph. An open subgraph is not in this map.
+    val subgraphClasses  = mutable.Map[String, List[String]]()
     val stack            = mutable.Stack[String]()
-    val classAssignments = mutable.Map[String, List[String]]()
     val classDefs        = mutable.LinkedHashMap[String, MermaidClassDef]()
     val linkStyles       = mutable.Map[Int, (List[String], Option[String])]()
-    val links            = mutable.Map[String, (String, Option[String], Option[String])]()
+    val links            = mutable.Map[String, MermaidClickLink]()
 
     var direction: Option[String]              = None
     var defaultEdgeStyle: List[String]         = Nil
@@ -61,7 +106,7 @@ object MermaidFlowchartParser:
       stack.headOption.foreach(parent => subgraphMembers(parent) += id)
 
     def splitCss(body: String): (List[String], Option[String]) =
-      val declarations          = body.stripSuffix(";").split(",").iterator.map(_.trim).filter(_.nonEmpty).toList
+      val declarations          = body.split(",").iterator.map(_.trim).filter(_.nonEmpty).toList
       val (interpolate, styles) = declarations.partition(_.toLowerCase.startsWith("interpolate:"))
       (styles, interpolate.headOption.map(_.split(":", 2)(1).trim))
 
@@ -69,14 +114,20 @@ object MermaidFlowchartParser:
       if failure.isEmpty then
         val lineNumber = firstBodyLine + relativeIndex + 1
         val line       = rawLine.trim
+
+        // `rest` is the text after a block (see `afterBlock`). True when the block continues on the next line. A
+        // statement after the block is an error.
+        def blockContinues(rest: Option[String]): Boolean =
+          if rest.exists(!_.forall(endsStatement)) then failure = Some(unsupported(lineNumber, line))
+          rest.isEmpty
+
         line match
           case ""                         => ()
           // A `%%{...}%%` directive can have more than one line. MermaidInitDirective reads the init directive.
-          case _ if inDirective           => inDirective = !line.contains("}%%")
-          case _ if line.startsWith("%%{") => inDirective = !line.contains("}%%")
+          case _ if inDirective || line.startsWith("%%{") => inDirective = blockContinues(afterInitDirective(line))
           case _ if line.startsWith("%%") => ()
           // A multi-line `accDescr { ... }` block continues to the line with `}`.
-          case _ if inAccDescrBlock       => inAccDescrBlock = !line.contains("}")
+          case _ if inAccDescrBlock       => inAccDescrBlock = blockContinues(afterBlock(line, "}"))
           case HeaderLine(letters, arrow) if !sawHeader =>
             direction = Some(headerDirection(Option(letters), Option(arrow)))
             sawHeader = true
@@ -86,14 +137,17 @@ object MermaidFlowchartParser:
             failure = Some(s"could not parse the Mermaid flowchart: expected a flowchart header at line $lineNumber")
           // The direction of a subgraph. The graph keeps it on the group, and the printer writes it back.
           case DirectionLine(dir) => stack.headOption.foreach(id => subgraphDirs(id) = dir)
-          case AccDescrBlock(rest) => inAccDescrBlock = !rest.contains("}")
+          case AccDescrBlock(rest) => inAccDescrBlock = blockContinues(afterBlock(rest, "}"))
           case "end" | "end;" =>
             if stack.nonEmpty then
               // As `FlowDB.addSubGraph`, an id stays in the subgraph that closes first, and `closedMembers` has the ids
               // of all closed subgraphs. Thus, after the parse, an id is a member of one subgraph at most.
-              val members = subgraphMembers(stack.pop())
+              val id      = stack.pop()
+              val members = subgraphMembers(id)
               members --= closedMembers
               closedMembers ++= members
+              // The subgraph exists from this line, with no classes.
+              subgraphClasses(id) = Nil
             else failure = Some(s"could not parse the Mermaid flowchart: unmatched 'end' at line $lineNumber")
           case SubgraphLine(id, rawTitle) =>
             Option(rawTitle).fold(Some(""))(MermaidFlowStatement.subgraphTitle) match
@@ -107,16 +161,22 @@ object MermaidFlowchartParser:
                 subgraphTitles(id) = Some(title).filter(_.nonEmpty)
                 subgraphMembers.getOrElseUpdate(id, mutable.LinkedHashSet())
           case ClassDefLine(rawNames, body) =>
-            val declarations = body.stripSuffix(";").split(",").iterator.map(_.trim).filter(_.contains(":")).toList
+            // As `FlowDB.addClass`, a style has a plain comma in place of the escape `\,`.
+            val declarations = MermaidStyleDeclarations
+              .split(body)
+              .map(style => MermaidStyleDeclarations.unescapeCommas(style.trim))
+              .filter(_.contains(":"))
+              .toList
             rawNames.split(",").iterator.map(_.trim).filter(_.nonEmpty).foreach: name =>
               val previous = classDefs.getOrElse(name, MermaidClassDef())
               classDefs(name) = previous.copy(styles = (previous.styles ++ declarations).distinct)
           case ClassLine(rawIds, rawClasses) =>
+            // As `FlowDB.setClass`, the line gives its classes only to a node and to a subgraph that exist at this line. A
+            // class that comes again stays in the list, because the last class has priority in the drawing.
             val classes = splitNames(rawClasses)
             splitNames(rawIds).foreach: id =>
-              classAssignments(id) = (classAssignments.getOrElse(id, Nil) ++ classes).distinct
-              // As `FlowDB.setClass`, a node that exists gets the classes here, before the classes of a later declaration.
               vertices.get(id).foreach(v => vertices(id) = v.copy(classes = v.classes ++ classes))
+              subgraphClasses.get(id).foreach(previous => subgraphClasses(id) = previous ++ classes)
           case LinkStyleLine(target, body) =>
             val (styles, interpolate) = splitCss(body)
             if target == "default" then
@@ -126,11 +186,11 @@ object MermaidFlowchartParser:
           // As in Mermaid, this line makes the node, but it does not put the node in the open subgraph. A subgraph with a
           // style thus has a vertex too, and `toViewerGraph` moves the styles of that vertex to the group.
           case StyleLine(id, body) =>
-            val styles = body.stripSuffix(";").split(",").iterator.map(_.trim).filter(_.nonEmpty).toList
+            val styles = body.split(",").iterator.map(_.trim).filter(_.nonEmpty).toList
             registerVertex(MermaidNodeDeclaration(id, styles = styles))
           case LinkClickLine(id, url, tooltip, target) =>
-            links(id) = (url.trim, Option(tooltip).filter(_.nonEmpty), Option(target))
-          case other if ignoredDirective(other) => ()
+            links(id) = MermaidClickLink(url.trim, Option(tooltip).filter(_.nonEmpty), Option(target))
+          case CallbackLine() | AccessibleLine() => ()
           case other =>
             MermaidFlowStatement.read(other) match
               case Some(MermaidFlowStatement.Node(node)) =>
@@ -164,18 +224,18 @@ object MermaidFlowchartParser:
             case None                        => edge
         }
 
+        // A `click` line with a blank URL gives no link, as in `FlowDB.setLink`.
+        def linkOf(id: String): Option[MermaidClickLink] = links.get(id).filter(_.url.nonEmpty)
+
         // As `FlowDB.setLink`, a link goes only to a node that exists.
-        val vertexMap = vertices.iterator.map { case (id, vertex) =>
-          val link = links.get(id).filter(_._1.nonEmpty)
-          // The classes of a `class` line that comes before its node. Mermaid ignores this line, but the reader keeps it.
-          val earlyClasses = classAssignments.getOrElse(id, Nil).filterNot(vertex.classes.contains)
+        val vertexMap = VectorMap.from(vertices.iterator.map { case (id, vertex) =>
+          val link = linkOf(id)
           id -> vertex.copy(
-            classes = vertex.classes ++ earlyClasses,
-            link = link.map(_._1).orElse(vertex.link),
-            tooltip = link.flatMap(_._2).orElse(vertex.tooltip),
-            linkTarget = link.flatMap(_._3).orElse(vertex.linkTarget)
+            link = link.map(_.url).orElse(vertex.link),
+            tooltip = link.flatMap(_.tooltip).orElse(vertex.tooltip),
+            linkTarget = link.flatMap(_.target).orElse(vertex.linkTarget)
           )
-        }.toMap
+        })
 
         Right(
           MermaidGraph(
@@ -186,12 +246,14 @@ object MermaidFlowchartParser:
                 id = id,
                 title = subgraphTitles(id),
                 nodes = subgraphMembers(id).toList,
-                classes = classAssignments.getOrElse(id, Nil),
-                direction = subgraphDirs.get(id)
+                classes = subgraphClasses(id),
+                direction = subgraphDirs.get(id),
+                // `FlowDB` has no place for the link of a subgraph with no vertex. The graph keeps the link on the group.
+                link = linkOf(id)
               ),
             direction = direction,
-            title = title,
-            classDefs = classDefs.toMap,
+            title = frontmatter.title.text,
+            classDefs = VectorMap.from(classDefs),
             defaultEdgeStyle = defaultEdgeStyle,
             defaultEdgeInterpolate = defaultEdgeInterpolate,
             initConfig = MermaidInitDirective.configOf(text),
@@ -201,19 +263,6 @@ object MermaidFlowchartParser:
 
   private def unsupported(lineNumber: Int, line: String): String =
     s"could not parse the Mermaid flowchart: unsupported or invalid statement at line $lineNumber: $line"
-
-  private def frontmatter(lines: Vector[String]): (Option[String], Int) =
-    if !lines.headOption.exists(_.trim == "---") then (None, 0)
-    else
-      val closing = lines.indexWhere(_.trim == "---", from = 1)
-      if closing < 0 then (None, 0)
-      else
-        val title = lines.slice(1, closing).iterator
-          .map(_.trim)
-          .collectFirst { case line if line.startsWith("title:") => line.drop("title:".length).trim }
-          .map(MermaidSourceScan.titleFromYaml)
-          .filter(_.nonEmpty)
-        (title, closing + 1)
 
   /** The layout direction of a header, as `getDirection()` of real Mermaid 11.12 gives it.
     *
@@ -226,9 +275,4 @@ object MermaidFlowchartParser:
   private val DirectionAliases = Map("v" -> "TB", ">" -> "LR", "<" -> "RL", "^" -> "BT")
 
   private def splitNames(value: String): List[String] =
-    value.stripSuffix(";").split("[\\s,]+").iterator.map(_.trim).filter(_.nonEmpty).toList
-
-  // With case, as Mermaid. The earlier test lowercased the line and then looked for `accTitle:`, thus it never
-  // matched an accessibility line.
-  private def ignoredDirective(line: String): Boolean =
-    line.startsWith("click ") || AccessibleLine.matches(line)
+    value.split("[\\s,]+").iterator.map(_.trim).filter(_.nonEmpty).toList

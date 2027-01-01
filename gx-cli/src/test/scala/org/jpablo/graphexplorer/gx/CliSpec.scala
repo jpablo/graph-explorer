@@ -534,6 +534,31 @@ class CliSpec extends FunSuite:
     assert(text.contains("A --> B"), text)
   }
 
+  // In Mermaid, a `;` ends a statement. Thus `style A font-family:a;b` has a second statement, and gx refuses that text.
+  tmp.test("set of a value with a `;` gives a Mermaid flowchart that gx reads") { dir =>
+    val f = write(dir, "flow.mmd", "flowchart LR\n  A --> B\n")
+    for (value, line) <- Vector("fontname=a;b" -> "style A font-family:a", "fillcolor=red;0.5:blue" -> "style A fill:red,font-family:a") do
+      val set = Run(dir)
+      assertEquals(set("set", "flow.mmd", "A", value), ExitCode.Ok, set.stderr)
+      val text = Files.readString(f)
+      assert(text.linesIterator.exists(_.trim == line), text)
+      val nodes = Run(dir)
+      assertEquals(nodes("nodes", "flow.mmd"), ExitCode.Ok, nodes.stderr)
+  }
+
+  tmp.test("a change of a Mermaid file keeps the link of a subgraph"): dir =>
+    val click = "click S href \"https://example.com\" \"Open S\" _blank"
+    Vector(
+      s"flowchart LR\n  subgraph S\n    A\n  end\n  $click\n",
+      s"flowchart LR\n  B --> S\n  $click\n  subgraph S\n    A\n  end\n"
+    ).foreach: text =>
+      val f = write(dir, "link.mmd", text)
+      val r = Run(dir)
+      assertEquals(r("set", "link.mmd", "A", "color=red"), ExitCode.Ok, r.stderr)
+      val after = Files.readString(f)
+      assert(after.contains("stroke:red"), after)
+      assertEquals(after.linesIterator.count(_.trim == click), 1, after)
+
   tmp.test("set keeps the arrows of a Mermaid flowchart that have no space before the link") { dir =>
     val f = write(dir, "flow.mmd", "flowchart LR\n  A[x]-->B[y]\n  C --> D\n")
     val before = Run(dir)
@@ -561,6 +586,22 @@ class CliSpec extends FunSuite:
     assert(lines.exists(_.startsWith("classDef red ")), text)
     assertEquals(lines.filter(_.contains("-->")).sorted, Vector("A --> B", "A --> C", "C --> B"), text)
   }
+
+  // Mermaid draws no text for `A[" "]`, and it draws the text "A" for `A[A]`. A change of `C` must not change `A`.
+  for node <- Seq(
+      "A[\" \"]",
+      "A(\" \")",
+      "A@{ shape: doc, label: \" \" }",
+      "A@{ img: \"i.png\", label: \" \" }"
+    )
+  do
+    tmp.test(s"set keeps the empty label of the Mermaid node $node") { dir =>
+      val f = write(dir, "flow.mmd", s"flowchart LR\n  $node\n  A --> B\n  C --> D\n")
+      val r = Run(dir)
+      assertEquals(r("set", "flow.mmd", "C", "color=blue"), ExitCode.Ok, r.stderr)
+      val text = Files.readString(f)
+      assert(text.linesIterator.exists(_.trim == node), text)
+    }
 
   tmp.test("set keeps each `style` line of a Mermaid node and of a subgraph") { dir =>
     val source =
@@ -1059,6 +1100,24 @@ class CliSpec extends FunSuite:
     assertEquals(r("group", "c.dot", "a", "--reformat"), ExitCode.Ok, r.stderr)
     assert(!Files.readString(f).contains("generated"), Files.readString(f))
     assert(Files.readString(f).contains("subgraph"), Files.readString(f))
+  }
+
+  tmp.test("a change to a Mermaid file keeps a title on more than one line") { dir =>
+    val f = write(dir, "t.mmd", "---\ntitle: |-\n  first\n  second\n---\nflowchart LR\n  a --> b\n")
+    val r = Run(dir)
+    assertEquals(r("set", "t.mmd", "a", "label=Start"), ExitCode.Ok, r.stderr)
+    val text = Files.readString(f)
+    assert(text.startsWith("---\ntitle: \"first\\nsecond\"\n---\n"), text)
+    assert(text.contains("Start"), text)
+  }
+
+  tmp.test("a change to a Mermaid file is refused when gx cannot read its title") { dir =>
+    val text = "---\ntitle: [first, second]\n---\nflowchart LR\n  a --> b\n"
+    val f    = write(dir, "l.mmd", text)
+    val r    = Run(dir)
+    assertEquals(r("set", "l.mmd", "a", "label=Start"), ExitCode.InvalidPathOrPolicy)
+    assert(r.stderr.contains("the title"), r.stderr)
+    assertEquals(Files.readString(f), text, "a refused change wrote the file")
   }
 
   tmp.test("the refusal names the strict keyword too") { dir =>

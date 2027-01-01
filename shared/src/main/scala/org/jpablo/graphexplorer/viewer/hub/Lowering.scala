@@ -28,11 +28,10 @@ object Lowering:
 
   private val KindKey = Notation.KindAttribute.value
 
-  // The values that the level D model gives to each element of a type with no source value (`nodeWithDefaults`,
-  // `ViewerGroup.group`). "Lift" reads them as no value.
-  private def defaults(dflt: Attributes): Map[String, String] = dflt.values.map((k, v) => k.value -> v.toString)
-  private lazy val nodeDefaults  = defaults(ViewerNode.defaultNodeAttributes)
-  private lazy val groupDefaults = defaults(ViewerGroup.defaultGroupAttributes)
+  // The values that the level D model gives to each group with no source value (`ViewerGroup.group`). "Lift" reads them
+  // as no value.
+  private lazy val groupDefaults: Map[String, String] =
+    ViewerGroup.defaultGroupAttributes.values.map((k, v) => k.value -> v.toString)
 
   // ----------------------------------------------------------------- lower
 
@@ -51,7 +50,7 @@ object Lowering:
       val k     = n.nodes.kind(t.kind)
       val label = k.filter(_.parts.nonEmpty).map(kk => "label" -> tableLabel(kk, t))
       val attrs = Map(KindKey -> t.kind) ++ k.fold(Map.empty[String, String])(kk => dotAttrs(kk.attrs, t.attrs)) ++ label ++ t.look
-      NodeId(t.id) -> ViewerNode.nodeWithDefaults(NodeId(t.id), attributes(attrs))
+      NodeId(t.id) -> ViewerNode.nodeNoDefaults(NodeId(t.id), attributes(attrs))
     val counts = scala.collection.mutable.Map.empty[(String, String), Int]
     val arrows = m.links.values.toVector.map: l =>
       val seq   = counts.getOrElse((l.from, l.to), 0) + 1
@@ -159,7 +158,7 @@ object Lowering:
         typed(s"node `$id`", k.fold(Seq.empty[AttrSpec])(_.attrs), attrs),
         parts,
         e.memberships.get(id).map(_.value),
-        look(attrs, Schema.reserved(k.getOrElse(dummy)), nodeDefaults)
+        look(attrs, Schema.reserved(k.getOrElse(dummy)), Map.empty)
       )
     val links = e.arrows.values.toVector.sortBy(a => (a.source.value, a.target.value, a.seq)).map: a =>
       val attrs = str(a.attributes)

@@ -67,19 +67,29 @@ object Rank:
     val reversed = mutable.Set.empty[Int]
     val mark     = mutable.Set.empty[String]
     val onStack  = mutable.Set.empty[String]
+    // dfs (acyclic.c) is a loop, because a path can have all the nodes.
+    val path     = mutable.Stack.empty[DfsFrame[String, Int]]
 
-    def dfs(n: String): Unit =
-      if mark(n) then return
-      mark += n
-      onStack += n
-      outIdx.getOrElse(n, mutable.ArrayBuffer.empty).foreach { i =>
-        val w = edges(i).head
-        if onStack(w) then reversed += i // back edge → reverse, don't recurse
-        else if !mark(w) then dfs(w)
-      }
-      onStack -= n
+    def enter(n: String): Unit =
+      if !mark(n) then
+        mark += n
+        onStack += n
+        path.push(DfsFrame(n, outIdx.getOrElse(n, mutable.ArrayBuffer.empty)))
 
-    g.nodes.foreach(n => dfs(n.id))
+    g.nodes.foreach { n =>
+      enter(n.id)
+      while path.nonEmpty do
+        val f = path.top
+        if f.i < f.items.length then
+          val i = f.items(f.i)
+          val w = edges(i).head
+          f.i += 1
+          if onStack(w) then reversed += i // back edge → reverse, don't go into it
+          else enter(w)
+        else
+          onStack -= f.node
+          path.pop()
+    }
 
     edges.zipWithIndex.map { case (e, i) =>
       val ml = minlenOf(e.attrs) * minlenScale // edgelabel_ranks: ED_minlen*=2
@@ -130,11 +140,20 @@ object Rank:
       slenY:   Int             // sink ⇒ 1, max ⇒ 0
   )
 
+  /** UF_find: the root of `x`. Each node on the way then gets this root as its
+    * parent. It is a loop, because the unions do not compare the sizes, and thus
+    * a chain of parents can be as long as the graph. */
+  private def findRoot(parent: mutable.Map[String, String], x: String): String =
+    var root = x
+    var p    = parent.getOrElse(root, root)
+    while p != root do { root = p; p = parent.getOrElse(root, root) }
+    var n = x
+    while n != root do { val next = parent(n); parent(n) = root; n = next }
+    root
+
   private def rankConstraints(g: RGraph): RankSets =
     val parent = mutable.Map.empty[String, String]
-    def find(x: String): String =
-      val p = parent.getOrElse(x, x)
-      if p == x then x else { val r = find(p); parent(x) = r; r }
+    def find(x: String): String = findRoot(parent, x)
     def union(a: String, b: String): Unit =
       val (ra, rb) = (find(a), find(b))
       if ra != rb then parent(ra) = rb
@@ -290,9 +309,7 @@ object Rank:
       balance: NSBalance, tbOrder: Vector[String] = Vector.empty
   ): Map[String, Int] =
     val parent = mutable.HashMap.empty[String, String]
-    def find(x: String): String =
-      val p = parent.getOrElse(x, x)
-      if p == x then x else { val r = find(p); parent(x) = r; r }
+    def find(x: String): String = findRoot(parent, x)
     def union(a: String, b: String): Unit =
       val (ra, rb) = (find(a), find(b))
       if ra != rb then parent(ra) = rb
@@ -395,24 +412,28 @@ object Rank:
     /** acyclic (acyclic.c:32) on the fast graph, with DFS seeds in `order`.
       * An out-edge to a head on the stack is reversed in place. The swap
       * puts the LAST edge in that slot, and gv's `i--` examines the slot
-      * again. */
+      * again. The dfs is a loop, because a path can have all the nodes. */
     def acyclic(order: Iterable[String]): Unit =
       val mark    = mutable.Set.empty[String]
       val onStack = mutable.Set.empty[String]
-      def dfs(n: String): Unit =
+      val path    = mutable.Stack.empty[DfsFrame[String, Int]]
+      def enter(n: String): Unit =
         if !mark(n) then
           mark += n; onStack += n
-          val o = out(n)
-          var i = 0
-          while i < o.length do
-            val e = o(i)
+          path.push(DfsFrame(n, out(n)))
+      order.foreach { seed =>
+        enter(seed)
+        while path.nonEmpty do
+          val f = path.top
+          if f.i < f.items.length then
+            val e = f.items(f.i)
             val w = head(e)
             if onStack(w) then reverse(e) // examine slot i again
-            else
-              if !mark(w) then dfs(w)
-              i += 1
-          onStack -= n
-      order.foreach(dfs)
+            else { f.i += 1; enter(w) }
+          else
+            onStack -= f.node
+            path.pop()
+      }
 
     /** minmax_edges2 (rank.c): for each root `n` in `roots` order, an edge
       * `n → maxset` (minlen slenY) when n has no out-edge, and an edge
@@ -538,9 +559,7 @@ object Rank:
       // in the cluster: a set with a member in a foreign cluster is the 03
       // case (see rankedImpl).
       val parent = mutable.HashMap.empty[String, String]
-      def find(x: String): String =
-        val p = parent.getOrElse(x, x)
-        if p == x then x else { val r = find(p); parent(x) = r; r }
+      def find(x: String): String = findRoot(parent, x)
       def union(u: String, v: String): Unit =
         val (ru, rv) = (find(u), find(v))
         if ru != rv then parent(rv) = ru

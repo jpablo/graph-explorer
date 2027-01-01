@@ -995,7 +995,7 @@ case class ViewerState(
     * through a selection must translate first. A graph EDIT uses
     * [[editTargets]], which calls this and also removes unknown ids:
     * `updateAttributes` mints a node for an unknown NodeId
-    * (`nodes.getOrElse(id, nodeWithDefaults(id))`). Selection itself
+    * (`nodes.getOrElse(id, nodeNoDefaults(id))`). Selection itself
     * deliberately keeps the proxy id — the SVG element is a node, and
     * highlighting resolves it as one.
     */

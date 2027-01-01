@@ -83,6 +83,14 @@ object NetworkSimplex:
     val treeOut = Array.fill(N)(mutable.ArrayBuffer.empty[Int]) // ND_tree_out
     val treeIn  = Array.fill(N)(mutable.ArrayBuffer.empty[Int]) // ND_tree_in
 
+    // The stack of each tree walk below. In C these walks call themselves for
+    // each node of a path, and a path can have all the nodes. Here each walk is
+    // a loop, because the call stack of a Web Worker is small. A node is on the
+    // stack at most once, and only one walk runs at a time.
+    val walkNode = new Array[Int](N)
+    val walkFrom = new Array[Int](N) // the node before walkNode in the walk
+    val walkPos  = new Array[Int](N) // the position in the edge lists of walkNode
+
     inline def slack(e: Int): Int = rank(ehead(e)) - rank(etail(e)) - eminlen(e)
     inline def isTree(e: Int): Boolean = treeIndex(e) >= 0
     inline def seq(l: Int, x: Int, h: Int): Boolean = l <= x && x <= h
@@ -191,41 +199,56 @@ object NetworkSimplex:
             if todo.isEmpty then rv = last.rv else todo.top.rv += last.rv
       rv
 
-    // inter_tree_edge_search (ns.c:452): tightest non-tree edge from `tree` to a
-    // DIFFERENT subtree; search forward through tree edges (out then in),
-    // recursing, short-circuiting on a slack-0 find.
-    def interTreeEdgeSearch(v: Int, from: Int, best0: Int): Int =
-      var best = best0
-      val ts   = stFind(v)
-      if best >= 0 && slack(best) == 0 then return best
-      var k = 0
-      while k < outE(v).length do
-        val e = outE(v)(k)
-        if isTree(e) then { if ehead(e) != from then best = interTreeEdgeSearch(ehead(e), v, best) }
-        else if stFind(ehead(e)) != ts then { if best < 0 || slack(e) < slack(best) then best = e }
-        k += 1
-      k = 0
-      while k < inE(v).length do
-        val e = inE(v)(k)
-        if isTree(e) then { if etail(e) != from then best = interTreeEdgeSearch(etail(e), v, best) }
-        else if stFind(etail(e)) != ts then { if best < 0 || slack(e) < slack(best) then best = e }
-        k += 1
+    // inter_tree_edge_search (ns.c:452): tightest non-tree edge from the tree of
+    // `root` to a DIFFERENT subtree; search forward through tree edges (out then
+    // in), short-circuiting on a slack-0 find: then the walk enters no more nodes.
+    def interTreeEdgeSearch(root: Int): Int =
+      var best = -1
+      val ts   = stFind(root) // the same for each node of the tree
+      var d    = 0
+      walkNode(0) = root; walkFrom(0) = -1; walkPos(0) = 0
+      while d >= 0 do
+        val v    = walkNode(d)
+        val k    = walkPos(d)
+        val nOut = outE(v).length
+        if k == nOut + inE(v).length then d -= 1
+        else
+          walkPos(d) = k + 1
+          val e = if k < nOut then outE(v)(k) else inE(v)(k - nOut)
+          val w = if k < nOut then ehead(e) else etail(e)
+          if isTree(e) then
+            if w != walkFrom(d) && !(best >= 0 && slack(best) == 0) then
+              d += 1
+              walkNode(d) = w; walkFrom(d) = v; walkPos(d) = 0
+          else if stFind(w) != ts then { if best < 0 || slack(e) < slack(best) then best = e }
       best
 
-    // tree_adjust (ns.c:541): shift ranks of a whole tree by delta.
-    def treeAdjust(v: Int, from: Int, delta: Int): Unit =
-      rank(v) += delta
-      var k = 0
-      while k < treeIn(v).length do { val e = treeIn(v)(k); if etail(e) != from then treeAdjust(etail(e), v, delta); k += 1 }
-      k = 0
-      while k < treeOut(v).length do { val e = treeOut(v)(k); if ehead(e) != from then treeAdjust(ehead(e), v, delta); k += 1 }
+    // tree_adjust (ns.c:541): shift ranks of a whole tree by delta. The order of
+    // the nodes has no effect, so the stack is a work list.
+    def treeAdjust(root: Int, delta: Int): Unit =
+      var n = 1
+      walkNode(0) = root; walkFrom(0) = -1
+      while n > 0 do
+        n -= 1
+        val v = walkNode(n); val from = walkFrom(n)
+        rank(v) += delta
+        var k = 0
+        while k < treeIn(v).length do
+          val w = etail(treeIn(v)(k))
+          if w != from then { walkNode(n) = w; walkFrom(n) = v; n += 1 }
+          k += 1
+        k = 0
+        while k < treeOut(v).length do
+          val w = ehead(treeOut(v)(k))
+          if w != from then { walkNode(n) = w; walkFrom(n) = v; n += 1 }
+          k += 1
 
     // merge_trees (ns.c:560): move the off-heap tree onto the other by SLACK(e),
     // add e as a tree edge, union the subtrees.
     def mergeTrees(e: Int): Int =
       val t0 = stFind(etail(e)); val t1 = stFind(ehead(e))
-      if !onHeap(t0) then { val d = slack(e); if d != 0 then treeAdjust(stRep(t0), -1, d) }
-      else { val d = -slack(e); if d != 0 then treeAdjust(stRep(t1), -1, d) }
+      if !onHeap(t0) then { val d = slack(e); if d != 0 then treeAdjust(stRep(t0), d) }
+      else { val d = -slack(e); if d != 0 then treeAdjust(stRep(t1), d) }
       addTreeEdge(e)
       stUnion(t0, t1)
 
@@ -266,7 +289,7 @@ object NetworkSimplex:
     buildHeap()
     while heapElt.length > 1 do
       val tree0 = extractMin()
-      val ee    = interTreeEdgeSearch(stRep(tree0), -1, -1)
+      val ee    = interTreeEdgeSearch(stRep(tree0))
       if ee < 0 then heapElt.clear() // disconnected — stop (matches gv error break)
       else { val tree1 = mergeTrees(ee); heapify(stHeap(tree1)) }
 
@@ -314,16 +337,19 @@ object NetworkSimplex:
       k = 0
       while k < inE(v).length do { sum += xVal(inE(v)(k), v, dir); k += 1 }
       cutvalue(f) = sum
-    def dfsCutval(v: Int, pe: Int): Unit =
+    // dfs_cutval is the postorder walk of dfs_range_init, and ND_lim is the
+    // number of a node in that order. A loop in the order of ND_lim thus makes the
+    // same steps, and its depth does not depend on the length of a path.
+    def dfsCutval(): Unit =
+      val byLim = new Array[Int](N)
+      var v = 0
+      while v < N do { byLim(lim(v) - 1) = v; v += 1 }
       var k = 0
-      while k < treeOut(v).length do { val e = treeOut(v)(k); if e != pe then dfsCutval(ehead(e), e); k += 1 }
-      k = 0
-      while k < treeIn(v).length do { val e = treeIn(v)(k); if e != pe then dfsCutval(etail(e), e); k += 1 }
-      if pe >= 0 then xCutval(pe)
+      while k < N do { val pe = par(byLim(k)); if pe >= 0 then xCutval(pe); k += 1 }
 
     if treeEdge.length == N - 1 then
       dfsRangeInit(0)
-      dfsCutval(0, -1)
+      dfsCutval()
 
     // ── leave_edge (ns.c:190): round-robin scan for a negative cut value ────
     var sI = 0
@@ -347,45 +373,62 @@ object NetworkSimplex:
 
     // ── enter_edge (ns.c:270) + dfs_enter_out/inedge (ns.c:226/248) ─────────
     var enterE = -1; var enterSlack = 0; var LowC = 0; var LimC = 0
-    def dfsEnterOut(v: Int): Unit =
-      var k = 0
-      while k < outE(v).length do
-        val e = outE(v)(k)
-        if !isTree(e) then
-          if !seq(LowC, lim(ehead(e)), LimC) then
-            val s = slack(e)
-            if s < enterSlack || enterE < 0 then { enterE = e; enterSlack = s }
-        else if lim(ehead(e)) < lim(v) then dfsEnterOut(ehead(e))
-        k += 1
-      k = 0
-      while k < treeIn(v).length && enterSlack > 0 do
-        val e = treeIn(v)(k); if lim(etail(e)) < lim(v) then dfsEnterOut(etail(e)); k += 1
-    def dfsEnterIn(v: Int): Unit =
-      var k = 0
-      while k < inE(v).length do
-        val e = inE(v)(k)
-        if !isTree(e) then
-          if !seq(LowC, lim(etail(e)), LimC) then
-            val s = slack(e)
-            if s < enterSlack || enterE < 0 then { enterE = e; enterSlack = s }
-        else if lim(etail(e)) < lim(v) then dfsEnterIn(etail(e))
-        k += 1
-      k = 0
-      while k < treeOut(v).length && enterSlack > 0 do
-        val e = treeOut(v)(k); if lim(ehead(e)) < lim(v) then dfsEnterIn(ehead(e)); k += 1
+    // dfs_enter_outedge is dfsEnter(v, outE, ehead, treeIn, etail), and
+    // dfs_enter_inedge is dfsEnter(v, inE, etail, treeOut, ehead). `walkPos` counts
+    // through `edges(v)` and then through `tree(v)`. Only the second list stops at
+    // enterSlack 0, also after the return from a child.
+    def dfsEnter(root: Int, edges: Array[Array[Int]], edgeEnd: Array[Int],
+                 tree: Array[mutable.ArrayBuffer[Int]], treeEnd: Array[Int]): Unit =
+      var d = 0
+      walkNode(0) = root; walkPos(0) = 0
+      while d >= 0 do
+        val v     = walkNode(d)
+        val el    = edges(v)
+        var k     = walkPos(d)
+        var child = -1
+        while child < 0 && k < el.length do
+          val e = el(k)
+          val w = edgeEnd(e)
+          if !isTree(e) then
+            if !seq(LowC, lim(w), LimC) then
+              val s = slack(e)
+              if s < enterSlack || enterE < 0 then { enterE = e; enterSlack = s }
+          else if lim(w) < lim(v) then child = w
+          k += 1
+        val tl = tree(v)
+        while child < 0 && k - el.length < tl.length && enterSlack > 0 do
+          val w = treeEnd(tl(k - el.length)); if lim(w) < lim(v) then child = w; k += 1
+        if child < 0 then d -= 1
+        else
+          walkPos(d) = k
+          d += 1
+          walkNode(d) = child; walkPos(d) = 0
     def enterEdge(e: Int): Int =
       val (v, outsearch) = if lim(etail(e)) < lim(ehead(e)) then (etail(e), false) else (ehead(e), true)
       enterE = -1; enterSlack = Int.MaxValue; LowC = low(v); LimC = lim(v)
-      if outsearch then dfsEnterOut(v) else dfsEnterIn(v)
+      if outsearch then dfsEnter(v, outE, ehead, treeIn, etail)
+      else dfsEnter(v, inE, etail, treeOut, ehead)
       enterE
 
     // ── update (ns.c:686): pivot e (leaving) ↔ f (entering) ─────────────────
-    def rerank(v: Int, delta: Int): Unit =
-      rank(v) -= delta
-      var k = 0
-      while k < treeOut(v).length do { val e = treeOut(v)(k); if e != par(v) then rerank(ehead(e), delta); k += 1 }
-      k = 0
-      while k < treeIn(v).length do { val e = treeIn(v)(k); if e != par(v) then rerank(etail(e), delta); k += 1 }
+    // rerank (ns.c): the order of the nodes has no effect, so the stack is a work list.
+    def rerank(root: Int, delta: Int): Unit =
+      var n = 1
+      walkNode(0) = root
+      while n > 0 do
+        n -= 1
+        val v = walkNode(n)
+        rank(v) -= delta
+        var k = 0
+        while k < treeOut(v).length do
+          val e = treeOut(v)(k)
+          if e != par(v) then { walkNode(n) = ehead(e); n += 1 }
+          k += 1
+        k = 0
+        while k < treeIn(v).length do
+          val e = treeIn(v)(k)
+          if e != par(v) then { walkNode(n) = etail(e); n += 1 }
+          k += 1
     def treeUpdate(v0: Int, w: Int, cv: Int, dir: Int): Int =
       var v = v0
       while !seq(low(v), lim(w), lim(v)) do

@@ -46,10 +46,11 @@ object MermaidInitDirective:
     *
     * As Mermaid, the function reads a single quote as a double quote, and it
     * merges two directives key by key. A directive that is not a JSON object
-    * gives nothing, as in Mermaid, which only logs an error for it.
+    * gives nothing, as in Mermaid, which only logs an error for it. Mermaid
+    * removes the front matter first, so a directive in it is only text.
     */
   def configOf(text: String): Option[String] =
-    val configs = Directive.findAllMatchIn(text).flatMap(m => parseObject(m.group(1).replace('\'', '"'))).toList
+    val configs = Directive.findAllMatchIn(MermaidFrontmatter.bodyOf(text)).flatMap(m => parseObject(m.group(1).replace('\'', '"'))).toList
     configs.reduceOption(merge).map(render)
 
   /** True when `directive` is one init directive that the printer writes

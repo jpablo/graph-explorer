@@ -112,6 +112,14 @@ class MermaidRowResetSpec extends ScalaCheckSuite:
     for kind <- Vector(Element.Node, Element.Group) do
       checkWrite(kind.text(Vector("fill:#f9f", "stroke:#333")), kind.ids, "fillcolor", Some("none"), kind.text(Vector("stroke:#333")))
 
+  // In Mermaid, a `;` ends a statement. A DOT gradient has one (`red;0.5:blue`).
+  test("a value with a `;` gives the style line of the part before the `;`, and gx reads the text back"):
+    for kind <- Element.values; row <- kind.rows if !row.declaration.startsWith("stroke-dasharray") do
+      checkWrite(
+        kind.text(Vector("rx:6px")), kind.ids, row.attribute, Some(s"${row.value};0.5:blue"),
+        kind.text(Vector(row.declaration, "rx:6px"))
+      )
+
   test("a dash pattern: `2 2` is dotted, `0` and `none` are solid, and each other pattern is dashed"):
     for (pattern, value) <- Vector("2 2" -> "dotted", "0" -> "solid", "none" -> "solid", "5 5" -> "dashed", "3" -> "dashed", "9 5 2" -> "dashed") do
       for (kind, row) <- Vector(Element.Node -> "borderstyle", Element.Link -> "style") do

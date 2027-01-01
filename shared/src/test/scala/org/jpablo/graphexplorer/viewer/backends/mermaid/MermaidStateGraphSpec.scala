@@ -6,6 +6,8 @@ import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidStateGraph.{Layou
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.models.*
 
+import scala.collection.immutable.VectorMap
+
 /** A Mermaid state diagram as a graph, and the graph as state diagram text.
   *
   * The layout data below is what Mermaid 11.12 gives for each source (read in a browser from `db.getData()`). The real parser and renderer
@@ -166,6 +168,16 @@ class MermaidStateGraphSpec extends FunSuite:
         |""".stripMargin
     )
 
+  // A state diagram has the style functions of a flowchart. There, Mermaid removes the `;` of a value, and the color
+  // `red0.5:blue` is not correct. The writer keeps only the color before the `;`.
+  test("a color with a `;` keeps its part before the `;` in the style of a state"):
+    val diagram = MermaidStateGraph.fromLayout(
+      nodes = Seq(LayoutNode("A", "A", cssStyles = List("fill:red;0.5:blue")), LayoutNode("B", "B")),
+      edges = Seq(LayoutEdge("edge0", "A", "B"))
+    )
+    val text = viewerGraphToMermaidText(stateDiagramToViewerGraph(diagram))
+    assertEquals(text.linesIterator.map(_.trim).filter(_.startsWith("style ")).toVector, Vector("style A fill:red"))
+
   test("a state with no transition in its block is declared in its block"):
     // state Active { Typing } and Typing --> Done at the top level.
     val diagram = MermaidStateGraph.fromLayout(
@@ -196,5 +208,25 @@ class MermaidStateGraphSpec extends FunSuite:
     assert(text.endsWith(s"  Done --> [*]\n  Done --> ${newId.value}\n"), text)
 
   test("a flowchart graph is still written as a flowchart"):
-    val graph = toViewerGraph(MermaidGraph(vertices = Map("A" -> MermaidVertex("A", "A")), edges = List(MermaidEdge("A", "B"))))
+    val graph = toViewerGraph(MermaidGraph(vertices = VectorMap("A" -> MermaidVertex("A", "A")), edges = List(MermaidEdge("A", "B"))))
     assert(viewerGraphToMermaidText(graph).startsWith("flowchart "), viewerGraphToMermaidText(graph))
+
+  // An immutable `Map` keeps the order of its entries only up to four entries. Thus this diagram has more of each kind.
+  test("the states, the composite states, the transitions and the classes have the order of the source"):
+    val composites = Vector("Z", "M", "Y", "K", "X", "A")
+    val ends       = Vector("z" -> "a", "m" -> "k", "y" -> "z", "k" -> "x", "x" -> "m", "a" -> "y")
+    val classes    = Vector("zeta", "beta", "omega", "alpha", "kappa", "default")
+    val diagram = MermaidStateGraph.fromLayout(
+      nodes = composites.map(id => LayoutNode(id, id, shape = "roundedWithTitle", isGroup = true)) ++
+        composites.map(id => LayoutNode(id.toLowerCase, id.toLowerCase, parentId = Some(id))),
+      edges = ends.zipWithIndex.map { case ((start, end), i) => LayoutEdge(s"edge$i", start, end) },
+      classDefs = classes.map(_ -> List("fill:#fff"))
+    )
+    val graph = stateDiagramToViewerGraph(diagram)
+    assertEquals(graph.membersInOrder(None).map(_.toString), composites)
+    assertEquals(graph.nodes.keys.map(_.value).toVector, composites.map(_.toLowerCase))
+    assertEquals(graph.arrows.values.map(a => a.source.value -> a.target.value).toVector, ends)
+    assertEquals(
+      graph.elements.graphAttributes.values.keys.map(_.value).filter(_.startsWith(MermaidClassDefPrefix)).toVector,
+      classes.map(MermaidClassDefPrefix + _)
+    )

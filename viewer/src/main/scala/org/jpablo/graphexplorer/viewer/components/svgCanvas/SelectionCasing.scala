@@ -125,53 +125,66 @@ object SelectionCasing:
         // zoom-only key would hold the stale widths until the next pan.
         val key = s"$upp/${ScreenConstant.nonScalingStrokeFactor}"
         if force || root.getAttribute(scaleAttr) != key then
+          // ALL the reads come before all the writes. A read of the scale or of a stroke after a write makes the
+          // browser compute the layout of the whole drawing. Before, each element was measured and then sized, so a
+          // selection of N elements cost N layouts.
+          val subjects = root.querySelectorAllT[dom.Element](".selected").toVector.flatMap(measure(_, scale))
           root.setAttribute(scaleAttr, key)
-          root.querySelectorAllT[dom.Element](".selected").foreach(size(_, scale))
+          subjects.foreach(size)
 
-  def size(el: dom.Element, scale: ScreenConstant.CanvasScale): Unit =
-    scale.userPerPx(el).foreach: upp =>
-      val ownPx    = ownStrokePx(el, upp)
-      val overhang = math.max(CasingDeltaPx, ownPx * CasingRatio)
-      val casingPx = math.max(MinCasingPx, ownPx + overhang)
-      // Every var below is consumed by the stylesheet as a stroke-width on an
-      // element carrying `vector-effect: non-scaling-stroke`, so each is written
-      // through the browser correction — see ScreenConstant.strokeWidthFor. The
-      // px figures themselves stay UNCORRECTED, because the rect geometry below
-      // is real client-space offset and must match what actually renders.
-      setStyle(el, casingVar, px(casingPx))
-      setStyle(el, haloVar, px(casingPx - ownPx))
-      // Marked and sized on the halo ITSELF. In Mermaid it is a SIBLING of its
-      // link and is never tagged selected, so neither an inherited property nor
-      // a `.selected` CSS rule reaches it — this resolves the halo once, in the
-      // one place that knows both backends' shapes, and the stylesheet just
-      // paints whatever carries the mark.
-      casingsOf(el).foreach: c =>
-        setStyle(c, "stroke-width", px(casingPx))
-        c.classList.add(SelectableElement.casingOnClass)
+  /** What [[size]] needs from the layout for the selected element `el`: the user units per client px in its frame, and
+    * the screen width of its own outline.
+    */
+  private case class Subject(el: dom.Element, upp: Double, ownPx: Double)
 
-      val ringPx = math.min(MaxRingPx, math.max(MinRingPx, ownPx + RingDeltaPx))
-      setStyle(el, ringVar, px(ringPx))
-      setStyle(el, nodeCasingVar, px(casingPx))
-      // ONE centre line for both rects: the band and the ring share it, so the
-      // solid line runs down the middle of the band instead of beside it, and
-      // the whole marker costs only the band's width. That line sits clear of
-      // the object's OUTER edge — half its own stroke past the measured box,
-      // since getBBox reports geometry and ignores stroke (a ring offset by its
-      // own half-width alone landed INSIDE a 9pt border) — plus half the band.
-      val out = (ownPx / 2 + casingPx / 2) * upp
-      el.querySelectorAllT[dom.Element](
-        s"rect.${SelectableElement.selectionRectClass}, rect.${SelectableElement.selectionCasingClass}"
-      ).foreach: r =>
-        for
-          bx <- num(r, SelectableElement.baseBoxAttr.x)
-          by <- num(r, SelectableElement.baseBoxAttr.y)
-          bw <- num(r, SelectableElement.baseBoxAttr.w)
-          bh <- num(r, SelectableElement.baseBoxAttr.h)
-        do
-          r.setAttribute("x", (bx - out).toString)
-          r.setAttribute("y", (by - out).toString)
-          r.setAttribute("width", (bw + 2 * out).toString)
-          r.setAttribute("height", (bh + 2 * out).toString)
+  /** The read phase of [[refit]] for one element. None when the element has no usable scale. */
+  private def measure(el: dom.Element, scale: ScreenConstant.CanvasScale): Option[Subject] =
+    scale.userPerPx(el).map(upp => Subject(el, upp, ownStrokePx(el, upp)))
+
+  /** The write phase of [[refit]] for one element. It must not read the layout. */
+  private def size(subject: Subject): Unit =
+    import subject.*
+    val overhang = math.max(CasingDeltaPx, ownPx * CasingRatio)
+    val casingPx = math.max(MinCasingPx, ownPx + overhang)
+    // Every var below is consumed by the stylesheet as a stroke-width on an
+    // element carrying `vector-effect: non-scaling-stroke`, so each is written
+    // through the browser correction — see ScreenConstant.strokeWidthFor. The
+    // px figures themselves stay UNCORRECTED, because the rect geometry below
+    // is real client-space offset and must match what actually renders.
+    setStyle(el, casingVar, px(casingPx))
+    setStyle(el, haloVar, px(casingPx - ownPx))
+    // Marked and sized on the halo ITSELF. In Mermaid it is a SIBLING of its
+    // link and is never tagged selected, so neither an inherited property nor
+    // a `.selected` CSS rule reaches it — this resolves the halo once, in the
+    // one place that knows both backends' shapes, and the stylesheet just
+    // paints whatever carries the mark.
+    casingsOf(el).foreach: c =>
+      setStyle(c, "stroke-width", px(casingPx))
+      c.classList.add(SelectableElement.casingOnClass)
+
+    val ringPx = math.min(MaxRingPx, math.max(MinRingPx, ownPx + RingDeltaPx))
+    setStyle(el, ringVar, px(ringPx))
+    setStyle(el, nodeCasingVar, px(casingPx))
+    // ONE centre line for both rects: the band and the ring share it, so the
+    // solid line runs down the middle of the band instead of beside it, and
+    // the whole marker costs only the band's width. That line sits clear of
+    // the object's OUTER edge — half its own stroke past the measured box,
+    // since getBBox reports geometry and ignores stroke (a ring offset by its
+    // own half-width alone landed INSIDE a 9pt border) — plus half the band.
+    val out = (ownPx / 2 + casingPx / 2) * upp
+    el.querySelectorAllT[dom.Element](
+      s"rect.${SelectableElement.selectionRectClass}, rect.${SelectableElement.selectionCasingClass}"
+    ).foreach: r =>
+      for
+        bx <- num(r, SelectableElement.baseBoxAttr.x)
+        by <- num(r, SelectableElement.baseBoxAttr.y)
+        bw <- num(r, SelectableElement.baseBoxAttr.w)
+        bh <- num(r, SelectableElement.baseBoxAttr.h)
+      do
+        r.setAttribute("x", (bx - out).toString)
+        r.setAttribute("y", (by - out).toString)
+        r.setAttribute("width", (bw + 2 * out).toString)
+        r.setAttribute("height", (bh + 2 * out).toString)
 
   /** Give a deselected element its halo back at the hit-testing width. The
     * casing leaves it either narrower (a thin edge, at the floor) or wider (a

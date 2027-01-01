@@ -12,7 +12,7 @@ class FromViewerGraphSpec extends FunSuite:
 
   test("viewerGraphToMermaidText should serialize a simple node"):
     val nodeId = NodeId("A")
-    val node   = ViewerNode.nodeWithDefaults(nodeId, Attributes.of(Label -> "Hello"))
+    val node   = ViewerNode.nodeNoDefaults(nodeId, Attributes.of(Label -> "Hello"))
     val graph = ViewerGraph(
       elements = ViewerGraphElements(
         nodes = VectorMap(nodeId -> node)
@@ -28,8 +28,8 @@ class FromViewerGraphSpec extends FunSuite:
     val nodeA = NodeId("A")
     val nodeB = NodeId("B")
     val nodes = VectorMap(
-      nodeA -> ViewerNode.nodeWithDefaults(nodeA),
-      nodeB -> ViewerNode.nodeWithDefaults(nodeB)
+      nodeA -> ViewerNode.nodeNoDefaults(nodeA),
+      nodeB -> ViewerNode.nodeNoDefaults(nodeB)
     )
     val arrow = Arrow(nodeA, nodeB)
     val graph = ViewerGraph(
@@ -48,9 +48,9 @@ class FromViewerGraphSpec extends FunSuite:
     val nodeB = NodeId("b")
     val nodeC = NodeId("c")
     val nodes = VectorMap(
-      nodeA -> ViewerNode.nodeWithDefaults(nodeA),
-      nodeB -> ViewerNode.nodeWithDefaults(nodeB),
-      nodeC -> ViewerNode.nodeWithDefaults(nodeC)
+      nodeA -> ViewerNode.nodeNoDefaults(nodeA),
+      nodeB -> ViewerNode.nodeNoDefaults(nodeB),
+      nodeC -> ViewerNode.nodeNoDefaults(nodeC)
     )
     val arrow = Arrow(nodeA, nodeB)
     val graph = ViewerGraph(
@@ -104,8 +104,8 @@ class FromViewerGraphSpec extends FunSuite:
     val nodeA = NodeId("A")
     val nodeB = NodeId("B")
     val nodes = VectorMap(
-      nodeA -> ViewerNode.nodeWithDefaults(nodeA),
-      nodeB -> ViewerNode.nodeWithDefaults(nodeB)
+      nodeA -> ViewerNode.nodeNoDefaults(nodeA),
+      nodeB -> ViewerNode.nodeNoDefaults(nodeB)
     )
     val arrow = Arrow(nodeA, nodeB, Attributes.of(Label -> "yes"))
     val graph = ViewerGraph(
@@ -123,8 +123,8 @@ class FromViewerGraphSpec extends FunSuite:
     val nodeA = NodeId("A")
     val nodeB = NodeId("B")
     val nodes = VectorMap(
-      nodeA -> ViewerNode.nodeWithDefaults(nodeA),
-      nodeB -> ViewerNode.nodeWithDefaults(nodeB)
+      nodeA -> ViewerNode.nodeNoDefaults(nodeA),
+      nodeB -> ViewerNode.nodeNoDefaults(nodeB)
     )
     val arrow = Arrow(nodeA, nodeB, Attributes.of(Style -> Style.dashed))
     val graph = ViewerGraph(
@@ -142,8 +142,8 @@ class FromViewerGraphSpec extends FunSuite:
     val nodeA = NodeId("A")
     val nodeB = NodeId("B")
     val nodes = VectorMap(
-      nodeA -> ViewerNode.nodeWithDefaults(nodeA),
-      nodeB -> ViewerNode.nodeWithDefaults(nodeB)
+      nodeA -> ViewerNode.nodeNoDefaults(nodeA),
+      nodeB -> ViewerNode.nodeNoDefaults(nodeB)
     )
     val arrow = Arrow(
       nodeA,
@@ -175,8 +175,8 @@ class FromViewerGraphSpec extends FunSuite:
     val nodeA = NodeId("A")
     val nodeB = NodeId("B")
     val nodes = VectorMap(
-      nodeA -> ViewerNode.nodeWithDefaults(nodeA),
-      nodeB -> ViewerNode.nodeWithDefaults(nodeB)
+      nodeA -> ViewerNode.nodeNoDefaults(nodeA),
+      nodeB -> ViewerNode.nodeNoDefaults(nodeB)
     )
     val arrow = Arrow(
       nodeA,
@@ -206,7 +206,7 @@ class FromViewerGraphSpec extends FunSuite:
 
   test("viewerGraphToMermaidText should emit classDef lines from graph attributes"):
     val nodeId = NodeId("A")
-    val node   = ViewerNode.nodeWithDefaults(nodeId)
+    val node   = ViewerNode.nodeNoDefaults(nodeId)
     val graph = ViewerGraph(
       elements = ViewerGraphElements(
         nodes = VectorMap(nodeId -> node),
@@ -226,7 +226,7 @@ class FromViewerGraphSpec extends FunSuite:
     val nodeId = NodeId("A")
     val graph = ViewerGraph(
       elements = ViewerGraphElements(
-        nodes = VectorMap(nodeId -> ViewerNode.nodeWithDefaults(nodeId)),
+        nodes = VectorMap(nodeId -> ViewerNode.nodeNoDefaults(nodeId)),
         graphAttributes = Attributes(VectorMap(
           AttributeId("mermaid_classDef_warn")     -> AttrValue("fill:#f66,stroke:#900"),
           AttributeId("mermaid_classDefText_warn") -> AttrValue("color:#fff")
@@ -247,8 +247,8 @@ class FromViewerGraphSpec extends FunSuite:
     val graph = ViewerGraph(
       elements = ViewerGraphElements(
         nodes = VectorMap(
-          nodeA -> ViewerNode.nodeWithDefaults(nodeA),
-          nodeB -> ViewerNode.nodeWithDefaults(nodeB)
+          nodeA -> ViewerNode.nodeNoDefaults(nodeA),
+          nodeB -> ViewerNode.nodeNoDefaults(nodeB)
         ),
         graphAttributes = Attributes(VectorMap(
           AttributeId("mermaid_linkStyle_default")       -> AttrValue("stroke:#f00,stroke-width:2px"),
@@ -271,9 +271,9 @@ class FromViewerGraphSpec extends FunSuite:
     val graph = ViewerGraph(
       elements = ViewerGraphElements(
         nodes = VectorMap(
-          nodeA -> ViewerNode.nodeWithDefaults(nodeA),
-          nodeB -> ViewerNode.nodeWithDefaults(nodeB),
-          nodeC -> ViewerNode.nodeWithDefaults(nodeC)
+          nodeA -> ViewerNode.nodeNoDefaults(nodeA),
+          nodeB -> ViewerNode.nodeNoDefaults(nodeB),
+          nodeC -> ViewerNode.nodeNoDefaults(nodeC)
         ),
         arrows = Map(
           Arrow(
@@ -407,7 +407,7 @@ class FromViewerGraphSpec extends FunSuite:
       elements = ViewerGraphElements(
         nodes = VectorMap(
           nodeId -> node,
-          nodeB  -> ViewerNode.nodeWithDefaults(nodeB)
+          nodeB  -> ViewerNode.nodeNoDefaults(nodeB)
         ),
         arrows = Map(arrow.id -> arrow)
       )
@@ -425,7 +425,7 @@ class FromViewerGraphSpec extends FunSuite:
         nodeA,
         Attributes(VectorMap(AttributeId("mermaid_class") -> AttrValue("green")))
       ),
-      nodeB -> ViewerNode.nodeWithDefaults(nodeB)
+      nodeB -> ViewerNode.nodeNoDefaults(nodeB)
     )
     val arrow = Arrow(nodeA, nodeB)
     val graph = ViewerGraph(
@@ -448,7 +448,7 @@ class FromViewerGraphSpec extends FunSuite:
         nodeA,
         Attributes(VectorMap(Style.attrId -> AttrValue("fill:#f9f,stroke:#333")))
       ),
-      nodeB -> ViewerNode.nodeWithDefaults(nodeB)
+      nodeB -> ViewerNode.nodeNoDefaults(nodeB)
     )
     val arrow = Arrow(nodeA, nodeB)
     val graph = ViewerGraph(
@@ -467,7 +467,7 @@ class FromViewerGraphSpec extends FunSuite:
     val groupId = GroupId("SG")
     val graph = ViewerGraph(
       elements = ViewerGraphElements(
-        nodes = VectorMap(nodeA -> ViewerNode.nodeWithDefaults(nodeA)),
+        nodes = VectorMap(nodeA -> ViewerNode.nodeNoDefaults(nodeA)),
         groups = Map(
           groupId -> ViewerGroup.group(
             groupId,
@@ -500,7 +500,7 @@ class FromViewerGraphSpec extends FunSuite:
     val groupId = GroupId("SG")
     val graph = ViewerGraph(
       elements = ViewerGraphElements(
-        nodes = VectorMap(nodeA -> ViewerNode.nodeWithDefaults(nodeA)),
+        nodes = VectorMap(nodeA -> ViewerNode.nodeNoDefaults(nodeA)),
         groups = Map(
           groupId -> ViewerGroup.group(
             groupId,
@@ -527,14 +527,14 @@ class FromViewerGraphSpec extends FunSuite:
 
   test("round-trip: MermaidGraph with styles → ViewerGraph → Mermaid text preserves styles"):
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "Start", classes = List("highlight")),
         "B" -> MermaidVertex(id = "B", text = "End", styles = List("fill:#f9f", "stroke:#333")),
         "C" -> MermaidVertex(id = "C", text = "C")
       ),
       edges = List(MermaidEdge(start = "A", end = "B"), MermaidEdge(start = "B", end = "C")),
       direction = Some("LR"),
-      classDefs = Map("highlight" -> MermaidClassDef(styles = List("fill:#9f6", "stroke:#333")))
+      classDefs = VectorMap("highlight" -> MermaidClassDef(styles = List("fill:#9f6", "stroke:#333")))
     )
 
     val vg     = toViewerGraph(mg)
@@ -549,7 +549,7 @@ class FromViewerGraphSpec extends FunSuite:
 
   test("round-trip edit flow should serialize flattened node/edge/group style directives"):
     val mermaidGraph = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "A"),
         "B" -> MermaidVertex(id = "B", text = "B")
       ),
@@ -596,7 +596,7 @@ class FromViewerGraphSpec extends FunSuite:
 
   test("round-trip edit flow should preserve subgraph class assignments when editing a node fill"):
     val mermaidGraph = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
         "B" -> MermaidVertex(id = "B", text = "Parser")
       ),
@@ -609,7 +609,7 @@ class FromViewerGraphSpec extends FunSuite:
           classes = List("pink")
         )
       ),
-      classDefs = Map(
+      classDefs = VectorMap(
         "default" -> MermaidClassDef(styles = List("fill:#fefecc", "stroke:#85df72")),
         "pink"    -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
       )
@@ -628,27 +628,18 @@ class FromViewerGraphSpec extends FunSuite:
     assert(serialized.contains("style B fill:#b9f8cf"), s"Node B edit should be serialized as inline style, got: $serialized")
     assert(serialized.contains("class G1 pink"), s"Subgraph class assignment should be preserved after node-only edit, got: $serialized")
 
-  test("round-trip edit flow should preserve node class assignments from source when parser omits them"):
-    val source =
-      """flowchart LR
-        |subgraph G1 [Service Layer]
-        |  A[CodeMirror]
-        |  B[Parser]
-        |end
-        |A -->|parses| B
-        |classDef default fill:#fefecc,stroke:#85df72
-        |classDef pink fill:#ff66cc,stroke:#aa0099,color:#ffffff
-        |class G1 pink
-        |class A pink
-        |""".stripMargin
-
-    // Simulate current Mermaid parser behavior where subgraph class survives but vertex class assignment is dropped.
-    val parserClassDefs = Map(
-      "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
+  test("round-trip edit flow should preserve the classes of a node and of a subgraph when editing another node"):
+    // The output of the Mermaid parser for a source with the lines `class G1 pink` and `class A pink`: each line gives its
+    // class to the element.
+    val parserClassDefs = VectorMap(
+      "default" -> MermaidClassDef(styles = List("fill:#fefecc", "stroke:#85df72")),
+      "pink" -> MermaidClassDef(
+        styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"),
+        textStyles = List("color:#ffffff")
+      )
     )
-    val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
-    val parserVertices = Map(
-      "A" -> MermaidVertex(id = "A", text = "CodeMirror"), // parser omitted `class A pink`
+    val parserVertices = VectorMap(
+      "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
       "B" -> MermaidVertex(id = "B", text = "Parser")
     )
     val parserSubgraphs = List(
@@ -659,15 +650,12 @@ class FromViewerGraphSpec extends FunSuite:
         classes = List("pink")
       )
     )
-    val (verticesWithSourceClasses, mergedSubgraphs) =
-      MermaidClassAssignmentFallback.withSourceClassAssignments(source, parserVertices, parserSubgraphs)
-    val mergedVertices = MermaidVertexLabelFallback.withSourceVertexLabels(source, verticesWithSourceClasses)
 
     val parsedMermaidGraph = MermaidGraph(
-      vertices = mergedVertices,
+      vertices = parserVertices,
       edges = List(MermaidEdge(start = "A", end = "B", text = Some("parses"))),
-      subgraphs = mergedSubgraphs,
-      classDefs = mergedClassDefs
+      subgraphs = parserSubgraphs,
+      classDefs = parserClassDefs
     )
 
     val parsedViewerGraph = toViewerGraph(parsedMermaidGraph)
@@ -686,43 +674,29 @@ class FromViewerGraphSpec extends FunSuite:
       s"Node A should remain pink after unrelated B fill edit, got: $serialized"
     )
 
-  test("round-trip edit flow should preserve node labels and classes when parser omits the node classes"):
-    val source =
-      """flowchart LR
-        |subgraph G1 [Service Layer]
-        |  A[CodeMirror]
-        |  B[Parser]
-        |end
-        |A -->|parses| B
-        |classDef default fill:#fefecc,stroke:#85df72
-        |classDef pink fill:#ff66cc,stroke:#aa0099,color:#ffffff
-        |class G1 pink
-        |class A pink
-        |linkStyle default stroke:#0044ff,stroke-width:2px
-        |""".stripMargin
-
-    // Simulate Mermaid parser output that has the node labels but not the class of node A.
-    val parserVertices = Map(
-      "A" -> MermaidVertex(id = "A", text = "CodeMirror"),
+  test("round-trip edit flow should preserve node labels and classes when editing another node"):
+    // The output of the Mermaid parser for a source with the lines `class G1 pink` and `class A pink`: each line gives its
+    // class to the element.
+    val parserVertices = VectorMap(
+      "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
       "B" -> MermaidVertex(id = "B", text = "Parser")
     )
     val parserSubgraphs = List(
       MermaidSubgraph(id = "G1", title = Some("Service Layer"), nodes = List("A", "B"), classes = List("pink"))
     )
-    val parserClassDefs = Map(
-      "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
+    val parserClassDefs = VectorMap(
+      "default" -> MermaidClassDef(styles = List("fill:#fefecc", "stroke:#85df72")),
+      "pink" -> MermaidClassDef(
+        styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"),
+        textStyles = List("color:#ffffff")
+      )
     )
 
-    val (verticesWithSourceClasses, mergedSubgraphs) =
-      MermaidClassAssignmentFallback.withSourceClassAssignments(source, parserVertices, parserSubgraphs)
-    val mergedVertices = MermaidVertexLabelFallback.withSourceVertexLabels(source, verticesWithSourceClasses)
-    val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
-
     val parsedMermaidGraph = MermaidGraph(
-      vertices = mergedVertices,
+      vertices = parserVertices,
       edges = List(MermaidEdge(start = "A", end = "B", text = Some("parses"))),
-      subgraphs = mergedSubgraphs,
-      classDefs = mergedClassDefs,
+      subgraphs = parserSubgraphs,
+      classDefs = parserClassDefs,
       direction = Some("LR"),
       defaultEdgeStyle = List("stroke:#0044ff", "stroke-width:2px")
     )
@@ -746,7 +720,7 @@ class FromViewerGraphSpec extends FunSuite:
   test("round-trip: edge label survives updateAttributes + viewerGraphToMermaidText + re-parse fallback"):
     // Simulate: user sets a label via the edit dialog, then source is re-parsed with MermaidEdgeLabelFallback
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "A"),
         "B" -> MermaidVertex(id = "B", text = "B")
       ),
@@ -769,7 +743,7 @@ class FromViewerGraphSpec extends FunSuite:
   test("round-trip: edge label is preserved when parser correctly returns it"):
     // Simulate: parser correctly returns the label — fallback should leave it untouched
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "A"),
         "B" -> MermaidVertex(id = "B", text = "B")
       ),
@@ -792,8 +766,8 @@ class FromViewerGraphSpec extends FunSuite:
     val nodeA = NodeId("A")
     val nodeB = NodeId("B")
     val nodes = VectorMap(
-      nodeA -> ViewerNode.nodeWithDefaults(nodeA, Attributes.of(Label -> "line1\\nline2")),
-      nodeB -> ViewerNode.nodeWithDefaults(nodeB)
+      nodeA -> ViewerNode.nodeNoDefaults(nodeA, Attributes.of(Label -> "line1\\nline2")),
+      nodeB -> ViewerNode.nodeNoDefaults(nodeB)
     )
     val arrow = Arrow(nodeA, nodeB, attributes = Attributes.of(Label -> "up\\ndown"))
     val graph = ViewerGraph(
@@ -811,7 +785,7 @@ class FromViewerGraphSpec extends FunSuite:
   test("viewerGraphToMermaidText should serialize a stored literal \\n as verbatim text, not a line break"):
     // Stored a\\nb is the literal 4-char text a\nb (the user typed a backslash and an n)
     val nodeId = NodeId("A")
-    val node   = ViewerNode.nodeWithDefaults(nodeId, Attributes.of(Label -> "a\\\\nb"))
+    val node   = ViewerNode.nodeNoDefaults(nodeId, Attributes.of(Label -> "a\\\\nb"))
     val graph = ViewerGraph(
       elements = ViewerGraphElements(
         nodes = VectorMap(nodeId -> node)
@@ -830,8 +804,8 @@ class FromViewerGraphSpec extends FunSuite:
     val graph = ViewerGraph(
       elements = ViewerGraphElements(
         nodes = VectorMap(
-          nodeA -> ViewerNode.nodeWithDefaults(nodeA),
-          nodeB -> ViewerNode.nodeWithDefaults(nodeB)
+          nodeA -> ViewerNode.nodeNoDefaults(nodeA),
+          nodeB -> ViewerNode.nodeNoDefaults(nodeB)
         ),
         groups = Map(
           g1 -> ViewerGroup.group(g1, Attributes.empty),
