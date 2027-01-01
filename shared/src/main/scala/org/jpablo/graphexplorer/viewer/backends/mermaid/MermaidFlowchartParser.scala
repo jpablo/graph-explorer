@@ -73,8 +73,9 @@ object MermaidFlowchartParser:
       case rest                                 => rest
 
   def parse(text: String): Either[String, MermaidGraph] =
-    val rawLines               = text.linesIterator.toVector
-    val (title, firstBodyLine) = frontmatter(rawLines)
+    val rawLines      = text.linesIterator.toVector
+    val frontmatter   = MermaidFrontmatter.of(text)
+    val firstBodyLine = frontmatter.bodyStart
 
     val vertices         = mutable.LinkedHashMap[String, MermaidVertex]()
     val edges            = mutable.ListBuffer[MermaidEdge]()
@@ -251,7 +252,7 @@ object MermaidFlowchartParser:
                 link = linkOf(id)
               ),
             direction = direction,
-            title = title,
+            title = frontmatter.title.text,
             classDefs = VectorMap.from(classDefs),
             defaultEdgeStyle = defaultEdgeStyle,
             defaultEdgeInterpolate = defaultEdgeInterpolate,
@@ -262,19 +263,6 @@ object MermaidFlowchartParser:
 
   private def unsupported(lineNumber: Int, line: String): String =
     s"could not parse the Mermaid flowchart: unsupported or invalid statement at line $lineNumber: $line"
-
-  private def frontmatter(lines: Vector[String]): (Option[String], Int) =
-    if !lines.headOption.exists(_.trim == "---") then (None, 0)
-    else
-      val closing = lines.indexWhere(_.trim == "---", from = 1)
-      if closing < 0 then (None, 0)
-      else
-        val title = lines.slice(1, closing).iterator
-          .map(_.trim)
-          .collectFirst { case line if line.startsWith("title:") => line.drop("title:".length).trim }
-          .map(MermaidSourceScan.titleFromYaml)
-          .filter(_.nonEmpty)
-        (title, closing + 1)
 
   /** The layout direction of a header, as `getDirection()` of real Mermaid 11.12 gives it.
     *

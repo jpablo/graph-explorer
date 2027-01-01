@@ -1102,6 +1102,24 @@ class CliSpec extends FunSuite:
     assert(Files.readString(f).contains("subgraph"), Files.readString(f))
   }
 
+  tmp.test("a change to a Mermaid file keeps a title on more than one line") { dir =>
+    val f = write(dir, "t.mmd", "---\ntitle: |-\n  first\n  second\n---\nflowchart LR\n  a --> b\n")
+    val r = Run(dir)
+    assertEquals(r("set", "t.mmd", "a", "label=Start"), ExitCode.Ok, r.stderr)
+    val text = Files.readString(f)
+    assert(text.startsWith("---\ntitle: \"first\\nsecond\"\n---\n"), text)
+    assert(text.contains("Start"), text)
+  }
+
+  tmp.test("a change to a Mermaid file is refused when gx cannot read its title") { dir =>
+    val text = "---\ntitle: [first, second]\n---\nflowchart LR\n  a --> b\n"
+    val f    = write(dir, "l.mmd", text)
+    val r    = Run(dir)
+    assertEquals(r("set", "l.mmd", "a", "label=Start"), ExitCode.InvalidPathOrPolicy)
+    assert(r.stderr.contains("the title"), r.stderr)
+    assertEquals(Files.readString(f), text, "a refused change wrote the file")
+  }
+
   tmp.test("the refusal names the strict keyword too") { dir =>
     write(dir, "s.dot", "strict digraph G { a -> b }\n")
     val r = Run(dir)

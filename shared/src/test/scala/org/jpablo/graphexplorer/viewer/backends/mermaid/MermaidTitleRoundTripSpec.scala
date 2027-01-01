@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import munit.ScalaCheckSuite
-import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
+import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, RoundTripLoss, UnmodeledContent}
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelSyntax, LabelText, TextUtils}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
@@ -66,6 +66,26 @@ class MermaidTitleRoundTripSpec extends ScalaCheckSuite:
   private def source(titleLine: String) = s"---\n$titleLine\n---\nflowchart TD\n  A --> B\n"
 
   private val titles = List("My chart", "Deps: v2", "Bug #1", "say \"hi\"", "it's", "a \\ b")
+
+  /** The lines of a YAML `title:` entry, and the title that YAML gives. `MermaidTitleSpec` in the viewer shows that
+    * real Mermaid draws the same titles.
+    */
+  private val multiLineTitles: List[(String, String)] = List(
+    "title: |\n  first\n  second"          -> "first\nsecond\n",
+    "title: |-\n  first\n  second"         -> "first\nsecond",
+    "title: |+\n  first\n  second"         -> "first\nsecond\n",
+    "title: |2-\n  first\n    second"      -> "first\n  second",
+    "title: | # note\n  first\n  second"   -> "first\nsecond\n",
+    "title: |\n  first\n\n  ---\n  second" -> "first\n\n---\nsecond\n",
+    "title: |-\n  first\n  title: second"  -> "first\ntitle: second",
+    "title: >\n  first\n  second"          -> "first second\n",
+    "title: >-\n  first\n\n  second"       -> "first\nsecond",
+    "title: first\n  second"               -> "first second",
+    "title:\n  first\n\n  second"          -> "first\nsecond",
+    "title: \"first\n  second\""           -> "first second",
+    "title: \"first\\\n  second\""         -> "firstsecond",
+    "title: 'it''s\n  second'"             -> "it's second"
+  )
 
   test("a printed title is written in a form that the YAML front matter keeps"):
     assert(!print(source("title: \"Deps: v2\"")).contains("title: Deps: v2"), print(source("title: \"Deps: v2\"")))
@@ -148,3 +168,44 @@ class MermaidTitleRoundTripSpec extends ScalaCheckSuite:
     for graph <- graphsWith("x") do
       val printed = viewerGraphToMermaidText(withTitle(graph, AttrValue("""a\nb\lc\rd\\e""")))
       assertEquals(MermaidSourceScan.frontmatterTitle(printed), Some("a\nb\nc\nd\\e"), s"printed:\n$printed")
+
+  // ---- a title on more than one line ----
+
+  test("the parser and the title scan read a title on more than one line"):
+    for (yaml, title) <- multiLineTitles do
+      val text = source(yaml)
+      assertEquals(MermaidSourceScan.frontmatterTitle(text), Some(title), s"scan:\n$text")
+      assertEquals(titleOf(text), Some(TextUtils.escape(title)), s"parser:\n$text")
+      assertEquals(parse(text).nodeIds, Set(NodeId("A"), NodeId("B")), s"parser:\n$text")
+
+  test("a print keeps a title on more than one line"):
+    for (yaml, title) <- multiLineTitles do
+      val printed = print(source(yaml))
+      assertEquals(MermaidSourceScan.frontmatterTitle(printed), Some(title), s"printed:\n$printed")
+
+  test("the loss scan permits an edit of a file with a title on more than one line"):
+    for (yaml, _) <- multiLineTitles do
+      val expected = if yaml.contains("# note") then Set(UnmodeledContent.Comments) else Set.empty[UnmodeledContent]
+      assertEquals(RoundTripLoss.scan(source(yaml), DiagramFormat.Mermaid), expected, source(yaml))
+
+  test("a title is longer than the lines that the card scan reads"):
+    val lines = (1 to 80).map(i => s"line $i")
+    val text  = source(s"title: |-\n${lines.map("  " + _).mkString("\n")}")
+    assertEquals(MermaidSourceScan.frontmatterTitle(text), Some(lines.mkString("\n")))
+    assertEquals(MermaidSourceScan.diagramKind(text), Some("flowchart"))
+
+  test("the name of a diagram is its title on one line"):
+    assertEquals(MermaidSourceScan.diagramTitle(source("title: |\n  first\n\n  second")), Some("first second"))
+
+  test("a title that the app cannot read is no title, and the loss scan names it"):
+    val forms = List(
+      "title: [first, second]", "title:\n  - first", "title:\n- first", "title: {a: b}", "title:\n  a: b", "title: !!str first",
+      "title: &name first", "title: *name", "title: &name |\n  first\n  second", "title: \"first\n  second", "title: \"first\" second",
+      "title: 'first' second", "title: |x\n  first", "title: first: second", "title: first\n  second: third", "title: first\ntitle: second"
+    )
+    for yaml <- forms do
+      val text = source(yaml)
+      assertEquals(MermaidSourceScan.frontmatterTitle(text), None, text)
+      assertEquals(titleOf(text), None, text)
+      val lost = UnmodeledContent.listed(RoundTripLoss.scan(text, DiagramFormat.Mermaid))
+      assert(lost.contains("the title"), s"the loss scan gives `$lost` for:\n$text")

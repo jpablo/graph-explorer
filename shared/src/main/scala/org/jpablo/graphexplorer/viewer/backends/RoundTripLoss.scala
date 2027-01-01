@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.backends
 
-import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidInitDirective, MermaidLinks, MermaidSourceScan}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidFrontmatter, MermaidInitDirective, MermaidLinks, MermaidSourceScan}
 
 /** Content that a document can have and that the graph model does not keep.
   *
@@ -13,7 +13,7 @@ import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidInitDirective, M
 enum UnmodeledContent(val label: String) derives CanEqual:
 
   /** DOT line comments, block comments and `#` lines. The `%%` lines of a
-    * Mermaid state diagram, and `#` lines in the front matter. The `%%` lines
+    * Mermaid state diagram, and the `#` comments of the front matter. The `%%` lines
     * of a flowchart are not in this set, because the graph keeps them and the
     * printer writes them back (see `MermaidComments`).
     */
@@ -27,6 +27,13 @@ enum UnmodeledContent(val label: String) derives CanEqual:
     * this set, because the graph keeps it and the printer writes it back.
     */
   case Directives extends UnmodeledContent("the configuration directives (`%%{...}%%` or front matter)")
+
+  /** A `title:` in the front matter that the app cannot read, for example a list or a text with a YAML tag. The graph
+    * has no title then. A title that the app can read is not in this set, because the graph keeps it and the printer
+    * writes it back (see `MermaidFrontmatter`).
+    */
+  case UnreadableTitle
+      extends UnmodeledContent("the title (Graph Explorer cannot read it, because it is not a simple YAML text)")
 
   /** Mermaid `click` lines with a callback. A `click` line with a link (`click id href "url"`) is not in this set,
     * because the node or the group keeps the link in `URL` and the printer writes it back.
@@ -220,16 +227,12 @@ object RoundTripLoss:
 
       // The graph keeps only the `title` of the front matter, so the printer
       // writes no other key back.
-      val bodyStart =
-        if !lines.headOption.contains("---") then 0
-        else
-          val closing = lines.indexWhere(_ == "---", 1)
-          if closing < 0 then 0
-          else
-            lines.slice(1, closing).filter(_.nonEmpty).foreach: line =>
-              if line.startsWith("#") then found += UnmodeledContent.Comments
-              else if !line.startsWith("title:") then found += UnmodeledContent.Directives
-            closing + 1
+      val frontmatter = MermaidFrontmatter.of(text)
+      if frontmatter.hasComments then found += UnmodeledContent.Comments
+      if frontmatter.hasOtherKeys then found += UnmodeledContent.Directives
+      frontmatter.title match
+        case MermaidFrontmatter.Title.Unreadable => found += UnmodeledContent.UnreadableTitle
+        case MermaidFrontmatter.Title.Absent | MermaidFrontmatter.Title.Text(_) => ()
 
       val stateDiagram    = MermaidSourceScan.diagramKind(text).contains("state")
       var depth           = 0
@@ -258,7 +261,7 @@ object RoundTripLoss:
         if inShapeData then inShapeData = !bare.contains("}")
         else if data.nonEmpty || bare.endsWith("@{") then inShapeData = !data.contains("}")
 
-      lines.drop(bodyStart).foreach: line =>
+      lines.drop(frontmatter.bodyStart).foreach: line =>
         if inDirective then
           directive ++= "\n" ++= line
           inDirective = !line.contains("}%%")
