@@ -124,11 +124,13 @@ def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
   val graphAttrs = scala.collection.mutable.ListBuffer[(AttributeId, AttrValue)]()
   mermaidGraph.direction.foreach(d => graphAttrs += Rankdir.attrId -> AttrValue(d))
   mermaidGraph.title.foreach(t => graphAttrs += Label.attrId -> titleValue(t))
+  // `FlowDB` gives the styles with plain commas. The text gets the escape back, as in the source.
+  def classDefText(styles: List[String]) = AttrValue(styles.map(MermaidStyleDeclarations.escapeCommas).mkString(","))
   mermaidGraph.classDefs.foreach { case (name, classDef) =>
     if classDef.styles.nonEmpty then
-      graphAttrs += AttributeId(MermaidClassDefPrefix + name) -> AttrValue(classDef.styles.mkString(","))
+      graphAttrs += AttributeId(MermaidClassDefPrefix + name) -> classDefText(classDef.styles)
     if classDef.textStyles.nonEmpty then
-      graphAttrs += AttributeId(MermaidClassDefTextPrefix + name) -> AttrValue(classDef.textStyles.mkString(","))
+      graphAttrs += AttributeId(MermaidClassDefTextPrefix + name) -> classDefText(classDef.textStyles)
   }
   if mermaidGraph.defaultEdgeStyle.nonEmpty then
     graphAttrs += MermaidDefaultLinkStyleAttr -> AttrValue(mermaidGraph.defaultEdgeStyle.mkString(","))

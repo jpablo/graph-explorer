@@ -40,9 +40,15 @@ object MermaidCssRows:
     case _: ArrowId => arrow
     case _: GroupId => group
 
-  /** The values that the CSS declarations `css` give to `rows`. */
+  /** The values that the CSS declarations `css` give to `rows`. A row shows a comma with no escape `\,`. */
   def values(rows: Vector[CssRow], css: VectorMap[String, String]): Map[AttributeId, AttrValue] =
-    rows.flatMap(row => css.get(row.property).flatMap(row.read).map(value => row.attribute -> AttrValue(value))).toMap
+    val values =
+      for
+        row   <- rows
+        text  <- css.get(row.property)
+        value <- row.read(MermaidStyleDeclarations.unescapeCommas(text))
+      yield row.attribute -> AttrValue(value)
+    values.toMap
 
   /** The dash pattern that the printer writes for the border style `style`. None for `solid`, which has no pattern. */
   def dashPattern(style: String): Option[String] = style match
@@ -53,10 +59,11 @@ object MermaidCssRows:
   private val DottedPattern = "2 2"
 
   /** The border style of the dash pattern `pattern`: `dotted` for the pattern that the printer writes for it, `solid` for
-    * `none` and for a pattern of zeros, and `dashed` for each other pattern. An empty text is not a pattern.
+    * `none` and for a pattern of zeros, and `dashed` for each other pattern. An empty text is not a pattern. CSS permits
+    * spaces and commas between the lengths.
     */
   private def borderStyleOf(pattern: String): Option[String] =
-    val lengths = pattern.split("\\s+").toVector.filter(_.nonEmpty)
+    val lengths = pattern.split("[\\s,]+").toVector.filter(_.nonEmpty)
     val isSolid = lengths == Vector("none") || lengths.forall(cssNumber(_).exists(_.toDouble == 0))
     Option.when(lengths.nonEmpty):
       val style =

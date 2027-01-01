@@ -45,3 +45,21 @@ class MermaidStyleDeclarationsSpec extends FunSuite:
         "stroke-width" -> "3px"
       )
     )
+
+  test("parse keeps a comma with an escape in the value, and print gives the same text"):
+    val text   = "font-family:Arial\\,Verdana,stroke-dasharray:5\\,5\\,2,fill:#fff"
+    val parsed = MermaidStyleDeclarations.parse(text)
+
+    assertEquals(
+      parsed,
+      VectorMap(
+        "font-family" -> "Arial\\,Verdana",
+        "stroke-dasharray" -> "5\\,5\\,2",
+        "fill" -> "#fff"
+      )
+    )
+    assertEquals(MermaidStyleDeclarations.print(parsed), text)
+
+  test("parse gives no declaration for an empty text and for a text with only commas"):
+    assertEquals(MermaidStyleDeclarations.parse(""), VectorMap.empty[String, String])
+    assertEquals(MermaidStyleDeclarations.parse(",\\,,"), VectorMap.empty[String, String])

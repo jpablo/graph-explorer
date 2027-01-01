@@ -107,14 +107,14 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       .orElse(MermaidSourceScan.frontmatterTitle(text))
     val labels    = MermaidSecondRead.labelsOf(diagram, yy)
     val vertices  = convertVertices(MermaidBackend.entriesOf(yy.getVertices()), labels.vertices, tooltipOf(yy))
-    // A line of a title in the front matter can look like a statement, so the fallbacks read only the body.
+    // A line of a title in the front matter can look like a statement, so the fallback reads only the body.
     val body      = MermaidFrontmatter.bodyOf(text)
     val jsEdges   = yy.getEdges()
     val edges     = convertEdges(jsEdges, labels.links)
     val edgesWithSourceLabels =
       MermaidEdgeLabelFallback.withSourceEdgeLabels(body, edges)
     val subgraphs = convertSubgraphs(yy.getSubGraphs(), labels.subgraphs)
-    val classDefs = MermaidClassDefFallback.withSourceClassDefs(body, convertClassDefs(MermaidBackend.entriesOf(yy.getClasses())))
+    val classDefs = convertClassDefs(MermaidBackend.entriesOf(yy.getClasses()))
     val defaultEdgeStyle = jsEdges.defaultStyle.toOption.map(_.toList).getOrElse(Nil)
     val defaultEdgeInterpolate = jsEdges.defaultInterpolate.toOption
     val direction = yy.getDirection().toOption
@@ -201,9 +201,13 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       )
     }
 
-  /** Convert Mermaid JS class definitions to Scala model. */
+  /** Convert Mermaid JS class definitions to Scala model.
+    *
+    * For `classDef a, b fill:#fff`, `FlowDB` also gives a class with an empty name. No element can have that class, and
+    * Mermaid refuses a `classDef` line with no name. Thus the graph does not get it.
+    */
   private def convertClassDefs(jsClasses: VectorMap[String, MermaidClassDefJS]): VectorMap[String, MermaidClassDef] =
-    jsClasses.map { case (id, cd) =>
+    jsClasses.collect { case (id, cd) if id.nonEmpty =>
       id -> MermaidClassDef(
         styles = cd.styles.toOption.map(_.toList).getOrElse(Nil),
         textStyles = cd.textStyles.toOption.map(_.toList).getOrElse(Nil)
