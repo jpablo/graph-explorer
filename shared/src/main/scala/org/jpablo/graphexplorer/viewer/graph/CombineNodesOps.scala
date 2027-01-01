@@ -9,12 +9,14 @@ import scala.collection.immutable.VectorMap
 trait CombineNodesOps:
   this: ViewerGraph =>
 
-  /** Rebuilds the arrows map by transforming every arrow, and re-keys `elements.arrowMemberships` from old to new ArrowIds so cluster
-    * ownership survives the id change — the bulk sibling of `ViewerGraph.rekeyArrowMembership`. An arrow with new ends can
-    * lose its `key` (see `ViewerGraph.withFreeNames`).
+  /** Applies `transform` to each arrow, and gives the new map of the arrows and the new `elements.arrowMemberships`. Each
+    * arrow keeps its place in the map and its group, also when its id changes (see `ViewerGraph.rekeyArrowMembership`).
+    *
+    * No arrow replaces a different arrow ([[CollapseOps.withFreeIds]]). An arrow with new ends can lose its `key` (see
+    * `ViewerGraph.withFreeNames`).
     */
   private def remapArrows(transform: Arrow => Arrow): (Map[ArrowId, Arrow], Map[ArrowId, GroupId]) =
-    val arrowRemap         = arrows.toSeq.map((oldId, arrow) => oldId -> transform(arrow))
+    val arrowRemap         = CollapseOps.withFreeIds(arrows.toVector.map((oldId, arrow) => oldId -> transform(arrow)))
     val remapped           = VectorMap.from(arrowRemap.map((_, a) => a.id -> a))
     val idRemap            = arrowRemap.map((oldId, a) => oldId -> a.id).toMap
     val rekeyedMemberships = elements.arrowMemberships.flatMap((oldId, g) => idRemap.get(oldId).map(_ -> g))

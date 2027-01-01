@@ -42,11 +42,13 @@ trait StackOps:
       val makers  = closed.flatMap(_.arrows).toSet
       val touched = rewriteArrows(stackOf).filter((original, drawn) => original.id != drawn.id)
       val merged  = touched.groupBy((_, drawn) => CollapseOps.endsOf(drawn)).values.map: same =>
-        val (_, kept) = same.find((original, _) => original.id in makers).getOrElse(same.head)
-        if same.sizeIs == 1 then kept else kept.modifyAttrs.using(_ - Tooltip)
+        val (original, kept) = same.find((original, _) => original.id in makers).getOrElse(same.head)
+        original.id -> (if same.sizeIs == 1 then kept else kept.modifyAttrs.using(_ - Tooltip))
       val nodesOfStacks = closed.map(s => s.id -> ViewerNode.nodeNoDefaults(s.id, s.attributes))
       removeElements(ElementIds(stackOf.keySet))
-        .modifyElements.using(e => e.copy(nodes = e.nodes ++ nodesOfStacks, arrows = e.arrows ++ merged.map(a => a.id -> a)))
+        .modifyElements.using: e =>
+          val drawn = CollapseOps.withFreeIds(e.arrows.toVector ++ merged)
+          e.copy(nodes = e.nodes ++ nodesOfStacks, arrows = e.arrows ++ drawn.map((_, a) => a.id -> a))
         .copy(stacks = closed.map(s => s.id -> s).toMap)
 
 object StackOps:

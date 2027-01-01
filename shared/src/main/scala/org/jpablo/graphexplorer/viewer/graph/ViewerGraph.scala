@@ -252,7 +252,7 @@ case class ViewerGraph(
 
   /** Adds the arrow `arrow` after the other arrows with the same ends. */
   private def withArrow(arrow: Arrow): (ViewerGraph, Arrow) =
-    val added = arrow.copy(seq = maxArrowSequence(arrow.source, arrow.target) + 1)
+    val added = arrow.copy(seq = maxArrowSequence(arrow.source, arrow.target) + 1).withFreeId(arrows.keySet)
     (modifyArrows.using(_ + (added.id -> added)), added)
 
   /** The node `id` with the values `own` for the group `group`. It is a new node, thus it also has the values of the `node`
@@ -357,14 +357,17 @@ case class ViewerGraph(
     val dropped = ArrowPort.parse(port)
     def newPort(sameNode: Boolean, drawn: ArrowPort): ArrowPort =
       if sameNode then dropped.copy(compass = dropped.compass.orElse(drawn.compass)) else dropped
-    val newArrow =
+    val moved =
       newEndpoint match
         case ArrowEndpointId.SourceId(id) =>
           arrow.copy(source = id).withSourcePort(newPort(id == arrow.source, arrow.drawnSourceArrowPort))
         case ArrowEndpointId.TargetId(id) =>
           arrow.copy(target = id).withTargetPort(newPort(id == arrow.target, arrow.drawnTargetArrowPort))
+    // The old id is free for the moved arrow: a move of an end to the same place gives the old id again.
+    val others   = arrows - arrowId
+    val newArrow = moved.withFreeId(others.keySet)
     val updated = modifyArrows
-      .using(all => withFreeNames(all + (newArrow.id -> newArrow) - arrowId, Map(arrowId -> newArrow.id)))
+      .using(_ => withFreeNames(others + (newArrow.id -> newArrow), Map(arrowId -> newArrow.id)))
       .rekeyArrowMembership(arrowId, newArrow.id)
     (updated, newArrow.id)
 
@@ -429,6 +432,7 @@ case class ViewerGraph(
           val newSeq    = graphWithoutOriginal.maxArrowSequence(newSource, newTarget) + 1
           // 3. Create the reversed arrow
           val reversedArrow = Arrow(newSource, newTarget, attributes = originalArrow.attributes, seq = newSeq)
+            .withFreeId(graphWithoutOriginal.arrows.keySet)
           // 4. Add the reversed arrow, carrying its cluster ownership across the id change
           val next = graphWithoutOriginal.modifyArrows.using(_ + (reversedArrow.id -> reversedArrow))
             .rekeyArrowMembership(arrowId, reversedArrow.id)
