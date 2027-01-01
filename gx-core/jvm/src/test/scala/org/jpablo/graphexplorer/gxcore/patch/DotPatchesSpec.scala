@@ -147,9 +147,26 @@ class DotPatchesSpec extends FunSuite:
   test("a node: remove the only attribute removes the list"):
     assertPatch(remove("digraph { web [color=red]; }", web, "color"), "digraph { web; }")
 
-  test("a node: remove an inherited value has no patch"):
-    assertFallback(remove("digraph { node [color=blue]; web; }", web, "color"), "inherited-value")
-    assertFallback(remove("digraph { node [style=filled, fillcolor=blue]; web; }", web, "fillcolor"), "inherited-value")
+  // The reset tests are in DefaultResetSpec.
+  test("a node: remove an inherited value changes nothing"):
+    for (text, key) <- Vector(
+        "digraph { node [color=blue]; web; }"                     -> "color",
+        "digraph { node [style=filled, fillcolor=blue]; web; }" -> "fillcolor"
+      )
+    do assertPatch(remove(text, web, key), text)
+
+  // An edit of the model always gives the value of the statement. Thus these two models come from a different edit: it
+  // removes the value of an element, and the element does not get the value of the statement.
+  test("a model with no value in place of an inherited value has no patch"):
+    val text   = "digraph { node [color=blue]; edge [color=red]; web; a -> b; }"
+    val before = parse(text)
+    val color  = AttributeId("color")
+    val noNodeColor =
+      before.modifyElements.using(e => e.copy(nodes = e.nodes.transform((_, n) => n.modifyAttrs.using(_ - color))))
+    val noArrowColor =
+      before.modifyElements.using(e => e.copy(arrows = e.arrows.transform((_, a) => a.modifyAttrs.using(_ - color))))
+    for after <- Vector(noNodeColor, noArrowColor) do
+      assertFallback(DotPatches.plan(text, before, after, DiagramText.parse), "inherited-value")
 
   test("a node: a new style with no fill leaves the unused fillcolor of the default in the text"):
     assertPatch(
@@ -253,11 +270,11 @@ class DotPatchesSpec extends FunSuite:
     val text = "strict digraph { a -> b [color=red]; a -> b [color=blue, label=x]; }"
     assertPatch(remove(text, arrow(text, "a", "b"), "color"), "strict digraph { a -> b; a -> b [label=x]; }")
 
-  test("strict: the arrow has the edge default of its first statement only"):
+  test("strict: a removal gives the edge default of the first statement of the arrow, and not of a later statement"):
     val later = "strict digraph { a -> b [color=red]; edge [color=blue]; a -> b; }"
     assertPatch(remove(later, arrow(later, "a", "b"), "color"), "strict digraph { a -> b; edge [color=blue]; a -> b; }")
     val first = "strict digraph { edge [color=blue]; a -> b; a -> b [color=red]; }"
-    assertFallback(remove(first, arrow(first, "a", "b"), "color"), "inherited-value")
+    assertPatch(remove(first, arrow(first, "a", "b"), "color"), "strict digraph { edge [color=blue]; a -> b; a -> b; }")
 
   test("strict: a new port goes after the last port of the arrow"):
     val text = "strict digraph { a -> b [tailport=n]; a:s -> b; }"
@@ -438,7 +455,7 @@ class DotPatchesSpec extends FunSuite:
     assertFallback(set("flowchart LR\n  web --> api\n", web, "fillcolor", "red"), "not-dot")
 
   test("only attribute edits have a patch"):
-    assertFallback(run("digraph { web }", SourceCommand.ResetAttributes(Set(web))), "not-attribute-edit")
+    assertFallback(run("digraph { web }", SourceCommand.Group(Set(web), "x", html = false)), "not-attribute-edit")
 
   test("the A.5 example keeps its comments: one statement changes"):
     val text   = scala.io.Source.fromResource("patch/payments-before.dot").mkString

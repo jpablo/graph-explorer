@@ -38,7 +38,8 @@ Graph Explorer has three parts:
 - **Copy and share.** Copy the diagram or the selection as SVG, or copy the
   graph as DOT or JSON. Copy a link that holds the full diagram. The link opens
   in the web app.
-- **Themes.** Twelve themes, and an experimental 3D view.
+- **Themes.** Twelve themes, and an experimental 3D view. Press `⌘,` to open
+  Preferences.
 
 ## Desktop app
 

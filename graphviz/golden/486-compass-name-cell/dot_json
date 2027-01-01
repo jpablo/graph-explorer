@@ -1,0 +1,95 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 357 129",
+  "rankdir": "LR",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "r",
+      "label": "<w> A|<f1> B|<n> C",
+      "shape": "record"
+    },
+    {
+      "_gvid": 1,
+      "name": "t",
+      "label": "<table><tr><td port=\"e\">AAAA<\/td><td port=\"x\">B<\/td><\/tr><tr><td port=\"s\">C<\/td><td port=\"y\">D<\/td><\/tr><\/table>",
+      "shape": "plaintext"
+    },
+    {
+      "_gvid": 2,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "d",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 2,
+      "tailport": "w"
+    },
+    {
+      "_gvid": 3,
+      "tail": 0,
+      "head": 3,
+      "tailport": "n"
+    },
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "headport": "e",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 1,
+      "headport": "s",
+      "tailport": "e"
+    },
+    {
+      "_gvid": 6,
+      "tail": 2,
+      "head": 1,
+      "headport": "x:w"
+    },
+    {
+      "_gvid": 4,
+      "tail": 1,
+      "head": 4,
+      "tailport": "s"
+    },
+    {
+      "_gvid": 5,
+      "tail": 1,
+      "head": 5,
+      "tailport": "n"
+    },
+    {
+      "_gvid": 7,
+      "tail": 3,
+      "head": 5,
+      "headport": "w",
+      "tailport": "e"
+    }
+  ]
+}

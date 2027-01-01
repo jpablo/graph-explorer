@@ -425,7 +425,9 @@ class InternalPhases(
     * touches changes. The comments, the order of the statements, the quotes and the spaces stay.
     *
     * None when the edit is not an attribute edit, when the language has no patcher, or when the patcher gives no patch
-    * (for example the remove of a value that a node gets from a default). Then the caller prints the whole text.
+    * (for example the remove of a value that a node list gives to more than one node). Then the caller prints the whole
+    * text. A patch does not change a `node [...]` or an `edge [...]` statement, thus the graph keeps them
+    * (`SourceDefaults`).
     */
   private def patched(currentState: GraphState, newGraph: ViewerGraph, attributeEdit: Boolean): Option[GraphState] =
     if !attributeEdit then None
@@ -449,11 +451,15 @@ class InternalPhases(
             simpleLog(s"No text patch for an attribute edit (${fallback.code}): ${fallback.message}", logLevel)
             None
 
-  /** The state with the text that the printer writes for `newGraph`: the whole text is new. */
+  /** The state with the text that the printer writes for `newGraph`: the whole text is new.
+    *
+    * The new text has no `node [...]` and no `edge [...]` statement of the old text, because each element gets its values.
+    * Thus the graph loses these statements too. Else a later reset gives a value that the text does not have (ADR 0007).
+    */
   private def reprint(currentState: GraphState, newGraph: ViewerGraph): GraphState =
     GraphState(
       text = languages.printer(currentState.format).graphToText(newGraph, omitInternal = true),
-      viewerGraph = newGraph,
+      viewerGraph = newGraph.withoutSourceDefaults,
       format = currentState.format, // Preserve format when graph is edited
       lastOrigin = ChangeOrigin.Graph,
       // The text is the serialization of the graph, so the two agree.

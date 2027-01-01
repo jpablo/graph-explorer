@@ -156,7 +156,7 @@ gx export types.dot | dot -Tsvg > types.svg
 gx set   arch.dot api db fillcolor=lightblue style=filled
 gx set   arch.dot api..db color=red label=          # label= removes the label
 gx set   arch.dot --diagram rankdir=LR nodesep=1   # the diagram attributes; no element
-gx reset arch.dot api                               # remove each attribute except the label
+gx reset arch.dot api                               # remove each attribute except the label; node [...] / edge [...] then give the values
 gx group arch.dot web db --label "edge tier"        # the output names the new group
 gx ungroup arch.dot cluster_svc                     # the members stay, the group goes
 ```

@@ -8,8 +8,11 @@ CONTROL_FILE := $(HOME)/.graph-explorer/runtime/control.json
 setup:
 	npm install
 
+# The page and the layout worker are two programs (see `layoutWorker` in
+# build.sbt). A watch of the viewer alone leaves an old worker after a change in
+# graphviz/. A change in viewer/ still compiles only the viewer.
 dev-compile:
-	sbt "~viewer/fastLinkJS"
+	sbt "~all viewer/fastLinkJS layoutWorker/fastLinkJS"
 
 dev-serve:
 	npm run dev

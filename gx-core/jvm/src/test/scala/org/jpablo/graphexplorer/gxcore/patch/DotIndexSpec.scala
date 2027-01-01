@@ -75,7 +75,11 @@ class DotIndexSpec extends ScalaCheckSuite:
 
   // -------------------------------------------------------- agreement
 
-  property("the index has the edges, the numbers and the subgraphs of the resolver"):
+  /** The values of the `edge [...]` statements that reach `e` (ADR 0007). */
+  private def defaultsOf(g: RGraph, e: REdge): Map[String, String] =
+    e.defaults.foldLeft(Map.empty[String, String])((base, i) => base ++ g.defaults(i).attrs.toMap)
+
+  property("the index has the edges, the numbers, the edge defaults and the subgraphs of the resolver"):
     Prop.forAllNoShrink(texts(Gen.oneOf(true, false), keys = true)): text =>
       val (g, ix) = (resolve(text), index(text))
       val nodeIdx = g.nodes.map(_.id).zipWithIndex.toMap
@@ -83,6 +87,7 @@ class DotIndexSpec extends ScalaCheckSuite:
       Prop.all(
         Prop(ix.edges.map(e => (e.tail, e.head)) == g.edges.map(e => (e.tail, e.head))) :| "the edges",
         Prop(ix.edgeOfGvid == byGvid.zipWithIndex.map((i, gvid) => gvid -> i).toMap) :| "the numbers of the edges",
+        Prop(ix.edges.map(_.defaults) == g.edges.map(defaultsOf(g, _))) :| "the values of the edge [...] statements",
         Prop(ix.subgraphs.map(_.name) == preorder(g).map(_.id)) :| "the names of the subgraphs"
       ) :| text
 
@@ -118,9 +123,11 @@ class DotIndexSpec extends ScalaCheckSuite:
       DotPatches.planCommands(text, before, Seq(command), DiagramText.parse).foreach: planned =>
         patches += 1
         val target = index(text).edgeOfGvid(before.arrows(id).seq)
+        // A removal gives the value of the `edge [...]` statements that reach the arrow.
+        val base = index(text).edges(target).defaults.filter((_, v) => v.nonEmpty)
         val (key, want) = command match
           case SourceCommand.SetAttribute(_, k, v) => (k, Some(v))
-          case SourceCommand.RemoveAttribute(_, k) => (k, None)
+          case SourceCommand.RemoveAttribute(_, k) => (k, base.get(k))
           case other                               => fail(s"not an edit of a value: $other")
         val expected = resolve(text).edges.zipWithIndex.map: (e, i) =>
           (e.tail, e.head, if i == target then values(e) - key ++ want.map(key -> _) else values(e))

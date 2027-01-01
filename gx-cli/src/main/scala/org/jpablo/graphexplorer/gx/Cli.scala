@@ -56,9 +56,9 @@ import scala.util.control.NonFatal
   *   - A change command (`set`, `group`, …) writes the file. It writes only
   *     when the file still has the hash that gx read. It refuses a write that
   *     removes comments or `strict`, unless the caller adds `--reformat`. It
-  *     refuses a locked file (`gx lock`). `set` on a DOT file writes a small
-  *     text patch when it can (`DotPatches`): the other text stays the same,
-  *     so it removes nothing.
+  *     refuses a locked file (`gx lock`). `set` and `reset` on a DOT file
+  *     write a small text patch when they can (`DotPatches`): the other text
+  *     stays the same, so they remove nothing.
   *   - A metadata command (`hide`, `tag`, …) writes the library entry of the
   *     file, and never the file.
   *   - A desktop command (`open`, `select`, `selection`, `fit`) needs a running
@@ -88,7 +88,8 @@ object Cli:
       |Change a diagram (gx writes the file)
       |  gx set     <file> <element>... <name>=<value>...    (<name>= removes the attribute)
       |  gx set     <file> --diagram <name>=<value>...    a diagram attribute: rankdir, nodesep, label
-      |  gx reset   <file> <element>...           remove each attribute except the label
+      |  gx reset   <file> <element>...           remove each attribute except the label; the defaults of the
+      |                                           file (node [...], edge [...]) then give the values
       |  gx group   <file> <element>... [--label L]
       |  gx ungroup <file> <group>...
       |  gx combine-record   <file> <node>...
@@ -716,9 +717,12 @@ object Cli:
   private def runSteps(graph: ViewerGraph, steps: Seq[SourceCommand], env: CliEnv): Either[Int, ViewerGraph] =
     steps.foldLeft[Either[Int, ViewerGraph]](Right(graph))((current, step) => current.flatMap(runSource(_, step, env)))
 
+  /** `reset` removes the own values of elements. An element then has the values of the `node [...]` and `edge [...]`
+    * statements of the file (ADR 0007).
+    */
   private def reset(command: Command, args: Args, env: CliEnv): Int =
-    withElements(command, args, env): (loaded, ids) =>
-      runSource(loaded.graph, SourceCommand.ResetAttributes(ids.toSet), env).map(_ -> Vector.empty)
+    withElementsWith(command, args, env): (loaded, ids) =>
+      runSource(loaded.graph, SourceCommand.ResetAttributes(ids.toSet), env).map(Edited(_, Vector.empty, patch = true))
 
   /** `group` writes the label of the new group, so it warns as `set` does
     * when the label has no effect (ADR 0005).
@@ -781,7 +785,7 @@ object Cli:
   ): Int =
     withElementsWith(command, args, env)((loaded, ids) => edit(loaded, ids).map((graph, extra) => Edited(graph, extra)))
 
-  /** [[withElements]] for a command that writes attribute values. */
+  /** [[withElements]] for a command that writes attribute values, or that can write a text patch. */
   private def withElementsWith(command: Command, args: Args, env: CliEnv)(
       edit: (Loaded, Vector[ElementId]) => Either[Int, Edited]
   ): Int =
@@ -806,8 +810,8 @@ object Cli:
     *      (`requireUnlocked`). This check comes before step 2, so a locked
     *      file gives the same refusal for each change.
     *   2. Make the change on the graph.
-    *   3. Render the text: a text patch of the file for `set` on a DOT file
-    *      (`DotPatches`), else the whole text. If a save of it gives the same text as a save of
+    *   3. Render the text: a text patch of the file for `set` and `reset` on a
+    *      DOT file (`DotPatches`), else the whole text. If a save of it gives the same text as a save of
     *      the file over itself, write nothing (`LineEnding.sameOnDisk`). The
     *      renderer gives LF, and a save keeps the line endings and the end of
     *      the file (V-04). Thus a check with `==` sees a change on each CRLF
@@ -891,7 +895,7 @@ object Cli:
     * fields for the output, and the attribute values that the edit wrote.
     * `written` is None for a command that writes no attribute value: its
     * output has no `warnings` list. `patch` is true when gx can write the edit
-    * of a DOT file as a small text patch (`DotPatches`): only `set` now.
+    * of a DOT file as a small text patch (`DotPatches`): `set` and `reset`.
     */
   private final case class Edited(
       graph:   ViewerGraph,

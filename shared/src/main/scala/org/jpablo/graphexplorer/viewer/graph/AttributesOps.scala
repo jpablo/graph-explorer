@@ -77,6 +77,15 @@ trait AttributesOps:
     * in the style line of the element (see [[AttributesOps.withoutCssOf]]). The write does not change a class or the
     * default link style, because other elements can use them.
     *
+    * The removal of a value gives the value of the `node [...]` or `edge [...]` statements of the DOT text, when they have
+    * one (ADR 0007, and [[AttributesOps.withBase]]). An element with no such value loses the attribute. Three cases need
+    * care:
+    *   - The removal of the `style` gives the whole style of the statements. The removal of one part gives that part. An
+    *     element that loses its last part gets `solid` when the statements have a style. Thus it does not get that style.
+    *   - A `fillcolor` of the statements does not fill a node. When the update fills the node, the node uses this color.
+    *     The removal of the `fillcolor` also gives the fill of the statements, because `fillcolor=none` removes the two.
+    *   - The removal of a port gives the port of the statements (see [[AttributesOps.writePortRows]]).
+    *
     * @return
     *   Updated ViewerGraphData with the new attributes applied
     */
@@ -90,7 +99,12 @@ trait AttributesOps:
     val arrowAttrs        = selectionAttrs - TailPort.attrId - HeadPort.attrId
     val mermaidStyleIndex = AttributesOps.MermaidStyleIndex.fromGraphAttributes(elements.graphAttributes)
 
-    def updated(id: ElementId, attrs: Attributes): Attributes =
+    def updated(id: ElementId, current: Attributes): Attributes =
+      val base = elements.baseOf(id)
+      // The load removes the fill color of the statements from a node with no fill. The update can fill the node, thus
+      // the node has the color during the update.
+      val joinedFillColor = base.get(FillColor).filter(_ => AttributesOps.hasNoFill(id, current))
+      val attrs           = joinedFillColor.fold(current)(color => current + (FillColor.attrId -> color))
       val forKind = id match
         case _: ArrowId => arrowAttrs
         case _          => selectionAttrs
@@ -111,27 +125,32 @@ trait AttributesOps:
         // The parts that the update carries over are old parts, thus the update does not write them.
         case StyleWrite.Replace | StyleWrite.Remove =>
           AttributeUpdates(forElement.statuses -- StyleSubAttributes.subAttributeIds)
+      // A fill color of the statements is not a value that the update writes.
       val written = AttributesOps.writtenFillColor(elementUpdates, attrs, newFill)
+      val removesFillColor = forElement.statuses.get(FillColor.attrId).contains(AttrStatus.Missing)
+      val hasBaseFillColor = joinedFillColor.isDefined || (removesFillColor && base.contains(FillColor.attrId))
+      val withBase =
+        AttributesOps.withBase(elementUpdates, base, wholeStyle = styleWrite == StyleWrite.Remove, colorHasFill = id.isNodeId)
       def withNeededFill(member: GroupMemberId, result: Attributes): Attributes =
         val keepsFill = !newFill && elements.ownFillColor(member).isDefined
         AttributesOps.normalizeGroupFill(result, written, keepsFill, elements.isFilledWith(member, result))
       val write: Attributes => Attributes = id match
         case _: ArrowId =>
           a =>
-            val applied = elementUpdates.applyTo(a)
+            val applied = withBase.applyTo(a)
             if newStyle then AttributesOps.withLoadedStyle(applied) else applied
         case n: NodeId =>
           a =>
-            val applied = elementUpdates.applyTo(a)
+            val applied = withBase.applyTo(a)
             val result  = if newStyle then AttributesOps.withLoadedStyle(applied) else applied
             // With no `kind` in `result`, a `kind` in `attrs` is a kind that the update removes.
             val losesKind = attrs.contains(Notation.KindAttribute)
             if result.contains(Notation.KindAttribute) then withNeededFill(n, result)
-            else if (newFill || losesKind) && written.isEmpty then AttributesOps.withoutUnusedFillColor(result, elements.defaultNodeAttributes)
+            else if (newFill || losesKind || hasBaseFillColor) && written.isEmpty then AttributesOps.withoutUnusedFillColor(result, elements.defaultNodeAttributes)
             else AttributesOps.normalizeFill(result)
         case g: GroupId =>
           a =>
-            val applied = elementUpdates.applyTo(a)
+            val applied = withBase.applyTo(a)
             withNeededFill(g, if newStyle then AttributesOps.withLoadedGroupStyle(applied) else applied)
       val afterWrite =
         if losesParts then
@@ -144,12 +163,14 @@ trait AttributesOps:
             case Some(n) if !wholeStyle && !Notation.hasStyle(attrs) && Notation.hasStyle(result) =>
               write(attrs ++ n.lookStyleOf(id, result))
             case _ => result
+      val ownStyle = AttributesOps.withStyleOverBase(attrs, afterWrite, base)
       // The update of a panel carries over the old CSS text, thus the declarations go away after the write.
-      AttributesOps.withoutCssOf(id, forElement, ownValues, afterWrite)
+      AttributesOps.withoutCssOf(id, forElement, ownValues, ownStyle)
 
     val updatedArrows = arrows.view
       .filterKeys(classified.arrows)
-      .map((id, a) => id -> AttributesOps.writePortRows(a.modify(_.attributes).using(updated(id, _)), selectionAttrs))
+      .map: (id, a) =>
+        id -> AttributesOps.writePortRows(a.modify(_.attributes).using(updated(id, _)), selectionAttrs, elements.baseOf(id))
       .toMap
 
     val updatedClusters = groups.view
@@ -315,23 +336,31 @@ trait AttributesOps:
   /** Resets all attributes except 'label' from the specified elements. Under a notation (ADR 0006), each element also
     * keeps `kind` and the attributes of the modifiers, because they give the element its role, not its look.
     *
+    * Each value goes back to the value of the `node [...]` or `edge [...]` statements of the DOT text (see
+    * [[updateAttributes]]). An arrow keeps its structural ports. An element also keeps its `_gvid` and its name: they are
+    * not values of the text, and the `_gvid` gives the place of the element in the text.
+    *
     * @return
     *   Updated ViewerGraph with attributes reset (keeping only 'label')
     */
   def resetAttributes(selection: ElementIds): ViewerGraph =
 
-    val keepAttributes = Set(Label.attrId.value, Cluster.attrId.value)
+    val keepAttributes = Set(Label.attrId.value, Cluster.attrId.value, GvId.attrId.value, Name.attrId.value)
     val notation       = Notation.of(this)
 
     selection.ids.foldLeft(this): (currentGraph, elementId) =>
       val currentAttrs = currentGraph.getAttributesById(elementId).toDotAttr
-      if currentAttrs.isEmpty then
+      // The element can have no value for a key of the statements, for example with `color=""`. With a style in the
+      // statements, the whole style goes back, and not each part.
+      val base     = currentGraph.elements.baseOf(elementId) - TailPort.attrId - HeadPort.attrId
+      val baseKeys = base.values.keySet.map(_.value) ++ Option.when(Notation.hasStyle(base))(Style.attrId.value)
+      if currentAttrs.isEmpty && baseKeys.isEmpty then
         // No attributes to remove
         currentGraph
       else
         val roleAttributes = notation.fold(Set.empty[String])(_.rulesFor(elementId).roleAttributes.map(_.value))
         // Get keys as Strings from toDotAttr, compare with Label.attrId.value
-        val keysToRemove = currentAttrs.map(_.id).toSet -- keepAttributes -- roleAttributes
+        val keysToRemove = currentAttrs.map(_.id).toSet ++ baseKeys -- keepAttributes -- roleAttributes
         if keysToRemove.isEmpty then
           // Only label attribute was present (or attrs were empty), nothing to remove
           currentGraph
@@ -349,6 +378,53 @@ trait AttributesOps:
             case _ => updated
 
 object AttributesOps:
+
+  /** `updates` with the value of `base` in place of each removal (ADR 0007). `base` holds the values that the default
+    * statements of the DOT text give to the element (see [[ViewerGraphElements.baseOf]]). A removal of a value that `base`
+    * does not have stays a removal.
+    *
+    * @param wholeStyle
+    *   true when the update removes the whole style. The element then gets each style part of `base`.
+    * @param colorHasFill
+    *   true when a removal of the `fillcolor` also gives the fill part of `base`. This is so for a node: `fillcolor=none`
+    *   removes the color and the fill, thus the removal gives back the two. An arrow uses its `fillcolor` with no fill
+    *   part.
+    */
+  private def withBase(updates: AttributeUpdates, base: Attributes, wholeStyle: Boolean, colorHasFill: Boolean): AttributeUpdates =
+    if base.values.isEmpty then updates
+    else
+      val restored = updates.statuses.map: (key, status) =>
+        key -> (if status == AttrStatus.Missing then base.get(key).fold(status)(Single(_)) else status)
+      val parts =
+        if wholeStyle then base.values.filter((key, _) => StyleSubAttributes.subAttributeIds(key)).map((key, value) => key -> Single(value))
+        else Map.empty
+      val fill =
+        if colorHasFill && updates.statuses.get(FillColor.attrId).contains(AttrStatus.Missing) && !updates.statuses.contains(FillStyle.attrId) then
+          base.values.filter((key, _) => key.value == FillStyle.attrId.value).map((key, value) => key -> Single(value))
+        else Map.empty
+      AttributeUpdates(restored ++ parts ++ fill)
+
+  /** `after`, the values of an element after a write, with a solid border when the write removed the last style part of
+    * `before` and `base` has a style. With no style in the text, the element gets the style of the statements.
+    */
+  private def withStyleOverBase(before: Attributes, after: Attributes, base: Attributes): Attributes =
+    if Notation.hasStyle(before) && !Notation.hasStyle(after) && Notation.hasStyle(base) then
+      after + (BorderStyle.attrId -> AttrValue(BorderStyle.default.toString))
+    else after
+
+  /** The values `source` of the element `id` after a reset of the row `key`, as [[updateAttributes]] writes them. The
+    * rows of a panel use this to show the look that the element has after the reset (`Notation.lookValues`).
+    */
+  private[viewer] def afterReset(id: ElementId, source: Attributes, base: Attributes, key: AttributeId): Attributes =
+    val removal = withBase(AttributeUpdates.remove(Set(key)), base, wholeStyle = false, colorHasFill = id.isNodeId)
+    withStyleOverBase(source, removal.applyTo(source), base)
+
+  /** True when `id` is a node with no `kind` and no fill. The load removes the `fillcolor` of such a node, also a color of
+    * the statements, because the node does not use it (see [[StyleSubAttributes.removeIncorrectCombos]]).
+    */
+  private def hasNoFill(id: ElementId, attrs: Attributes): Boolean =
+    id.isNodeId && !attrs.contains(FillColor.attrId) && !attrs.contains(Notation.KindAttribute) && !StyleSubAttributes.fillsNode(attrs)
+
   /** `attrs` of a node with no `kind`, with the fill part that agrees with `fillcolor`. A panel write carries over all the
     * values of the selection (see [[elementAttributesUpdates]]). Thus each write of such a node with a `fillcolor` comes
     * here with it. A new style, the removal of the style, a new role, or the removal of the `kind` comes here only when
@@ -423,18 +499,23 @@ object AttributesOps:
     * `n` on an end at the cell `f1` gives `f1:n`. A value with a cell (`f2:s`) replaces the whole port. The removal of
     * the value removes only the compass point and keeps the cell. The write changes only the attribute, thus the
     * arrow keeps its `id` (see `Arrow.withDrawnSourcePort`). A `Multiple` status changes nothing.
+    *
+    * When `base`, the values of the `edge [...]` statements, has the port, the removal gives this port. An arrow end at a
+    * cell keeps its cell, and it gets the compass point.
     */
-  private[graph] def writePortRows(arrow: Arrow, updates: AttributeUpdates): Arrow =
-    def newPort(status: AttrValueWithStatus, drawn: ArrowPort): Option[ArrowPort] =
+  private[graph] def writePortRows(arrow: Arrow, updates: AttributeUpdates, base: Attributes): Arrow =
+    def newPort(key: AttributeId, drawn: ArrowPort): Option[ArrowPort] = updates.statuses.get(key).flatMap: status =>
       status match
         case Single(v) =>
           val written = ArrowPort.parse(v.toString)
           Some(if written.cell.isDefined then written else drawn.copy(compass = written.compass))
-        case AttrStatus.Missing => Some(drawn.copy(compass = None))
-        case Multiple           => None
-    val tail = updates.statuses.get(TailPort.attrId).flatMap(newPort(_, arrow.drawnSourceArrowPort))
+        case AttrStatus.Missing =>
+          val ofBase = base.get(key).fold(ArrowPort.none)(v => ArrowPort.parse(v.toString))
+          Some(if drawn.cell.isDefined then drawn.copy(compass = ofBase.compass) else ofBase)
+        case Multiple => None
+    val tail = newPort(TailPort.attrId, arrow.drawnSourceArrowPort)
     val withTail = tail.fold(arrow)(arrow.withDrawnSourcePort)
-    val head = updates.statuses.get(HeadPort.attrId).flatMap(newPort(_, withTail.drawnTargetArrowPort))
+    val head = newPort(HeadPort.attrId, withTail.drawnTargetArrowPort)
     head.fold(withTail)(withTail.withDrawnTargetPort)
 
   /** The attributes of `arrow` as the toolbar rows read them. The Tail Port and Head Port rows show the compass point
