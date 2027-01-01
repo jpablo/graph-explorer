@@ -744,7 +744,8 @@ enforce the deferral halves of it):
   20. ~~**A `splines=polyline` arch.**~~ CLOSED (458): `Spline.routeFlat`
       gives the shortest path itself in polyline mode. See the §7 entry
       "449–458".
-  21. **A self-loop label.** In gv, a self-loop label also sets
+  21. ~~**A self-loop label.**~~ CLOSED: `Rank.hasEdgeLabel` now counts
+      self-loops, and the two heights are 109. The old text: In gv, a self-loop label also sets
       `GD_has_labels & EDGE_LABEL`, so gv doubles the ranks and halves
       ranksep. `Rank.hasEdgeLabel` does not count self-loops. For
       `a -> a [label=L]; a -> b`, the bb height is 109 in gv and 108 in the
@@ -1089,7 +1090,7 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
 | Cluster structural model + `dot_json` | ✅ (`dot_json` byte-exact; `json0`-geom/svg deferred) | ClusterSpec + DifferentialSpec | **CLOSED 2026-05-29 — the two "unknowns" cracked by oracle-probing, no instrumented-gv build.** Per §1 (match viz-js *strings*) 03 is geometry-free (viz-js doesn't lay clusters out ⇒ `bb`/`pos` degenerate). Landed: additive `RGraph.subgraphs` tree (`AttrResolver.walk` now keeps what it discarded) → `Output` emits `_subgraph_cnt`, subgraph objects **first** (preorder `label_subgs` gvid 0..cnt-1), real-node `_gvid` offset by `sgCnt`, top-level edges array **AGSEQ-sorted** (gv `qsort`) while `_gvid` stays node-traversal. **03 `dot_json` byte-exact.** The recon's "genuine unknown" (the node→subgraph ownership partition) did **not** need an instrumented `agfstnode(sg)` dump — it's directly observable in ordinary `-Tjson` output (`write_nodes(sg)` = raw `agfstnode(sg)`), so a handful of **probe DOT files through the version-matched oracle (viz-js == gv 13.0.1)** nailed it: **(rule 1 — ownership, SUPERSEDED 2026-07-11)** the observed "eviction" of rank-constrained nodes from cluster node lists was the first stage of gv's *default-ranking corruption* on cross-cluster ranksets (12.2.1 literally warns "deleted from cluster" then errors) — under the correct `newrank` semantics no eviction happens (03b golden keeps `a0` in `cluster_0`); membership is purely additive and the eviction code was removed. **(rule 2 — anon `%N`)** id = `counter*2+1` over the unnamed root + every (keyless) edge + anon subgraphs in parse order (id.c `idmap`) ⇒ the 3 cluster edges tick to 3 before `{rank=same}` ⇒ `%7`. **(rule 3 — root attrs)** gv `write_attrs` prints every declared graph-attr with the root's value, skipping empty *except* `label` ⇒ 03 root gets `label:""` (declared by a cluster) but not `rank` (empty at root). **json0 cluster geometry + svg cluster boxes CLOSED 2026-07-11** (cluster geometry subsystem, §7 — byte-exact vs the 03b newrank goldens). Nested-cluster membership union + non-`cluster`-prefixed subgraph edge cases have no corpus. |
 | Spline routing — straight/clipped | ✅ | SplineSpec | All edges route via the real `routesplines` pipeline (no straight-leg special-case). `clip_and_install`+`bezier_clip` ported faithfully (ellipse `insidefn` semi-axes = (sizePt+penwidth)/2). **Arrow clip uses the TRUE `arrow_length_normal`** (≈11.53, not nominal 10 — `Arrow.lengthNormal`, 2026-05-17): the directed corpus spline is now **byte-exact** vs `plain` (07/01/04 Hausdorff ≤0.00004 in, was the documented sub-2px residual) |
 | Spline routing — box-fit (bowed curves) | ✅ | SplineSpec | **Closed 2026-05-17 by instrument-and-port (§2.5); residual fully eliminated by the arrow-length port.** Ported box channel (`completeregularpath`/`maximal_bbox`/`rank_box`/`adjustregularpath`/`checkpath`; MINW=16, FUDGE=4, Splinesep=nodesep/4), channel polygon, `Pshortestpath` (since 495 the exact port of shortest.c, before it a taut funnel over box portals), `Proutespline` (recursive least-squares cubic fit + `solve3`). Verified vs instrumented gv 13.0.1: box channel, shortest path AND raw spline reproduce the probe **byte-for-byte** for 01 `a→c`. 01 `a→c` 0.25 → 0.024 → **0.00002 in** (the true `arrow_length` closed the last endpoint residual). Earlier Catmull-Rom cheap-approx (measured 0.25/0.54 in) stays a recorded dead end |
-| Self-loops, parallel/multi-edges | ✅ | SplineSpec + OutputSpec + SvgSpec | **Parallel/multi-edge de-merge** (2026-05-17): `Spline` re-keyed `(tail,head)`→**g.edges index**; every consumer correlates by index. **Self-loops** (2026-05-17): added the `08-selfloop` corpus probe (01–07 goldens byte-identical on re-capture); ported `makeSelfEdge`→`selfRight` (no-port: 7-pt 2-cubic bowing right by `rw+(i+1)·nodesep`, `sizey` per the dotsplines.c rank-position rule) + the `make_LR_constraints` `selfRightSpace` (+`SELF_EDGE_SIZE`=18 to `ND_rw`, seen by `dot_compute_bb`/`Output.bbox`). Self-edges don't rank (excluded from acyclic/order); routed separately. **08 byte-exact** vs golden: spline (a→a + a→b), json0/dot_json `bb` (incl. the +18), svg. Additive: portless/non-self graphs byte-identical (01–07 green). Ports-on-self-edges (`selfTop/Left/Bottom`) = documented no-corpus deferral |
+| Self-loops, parallel/multi-edges | ✅ | SplineSpec + OutputSpec + SvgSpec | **Parallel/multi-edge de-merge** (2026-05-17): `Spline` re-keyed `(tail,head)`→**g.edges index**; every consumer correlates by index. **Self-loops** (2026-05-17): added the `08-selfloop` corpus probe (01–07 goldens byte-identical on re-capture); ported `makeSelfEdge`→`selfRight` (no-port: 7-pt 2-cubic bowing right by `rw+(i+1)·nodesep`, `sizey` per the dotsplines.c rank-position rule) + the `make_LR_constraints` `selfRightSpace` (+`SELF_EDGE_SIZE`=18 to `ND_rw`, seen by `dot_compute_bb`/`Output.bbox`). Self-edges don't rank (excluded from acyclic/order); routed separately. **08 byte-exact** vs golden: spline (a→a + a→b), json0/dot_json `bb` (incl. the +18), svg. Additive: portless/non-self graphs byte-identical (01–07 green). Ports-on-self-edges (`selfTop/Left/Bottom`) CLOSED 2026-12-31 (488, 489, 493, 494: `SelfArrow`) |
 | Port/compass-anchored edge endpoints | ✅ | SplineSpec + OutputSpec + RecordSpec | **Closed 2026-05-17 by instrument-and-port (§2.5).** Beyond the model/emission/anchor layer: ported the `beginpath`/`endpath` REGULAREDGE record-port branch — `RecordLabel.pos_reclbl` field `sides`; `compassPort` + `resolvePort`/`closestSide` (a `_`/no-compass port is dynamically resolved to the field side nearest the other node); the side box + ±1 router nudge; `record_path` pbox fallback (`b:n`, b has no TOP ⇒ side 0 ⇒ field box clipped to node height); constrained-tangent `Proutespline` (`evs`); `clip=false` ⇒ skip the ellipse shape-clip. **Also** ported `make_edge_pairs`'s port x-offset (`m0=(int)(headport.p.x−tailport.p.x)`, slack minlens `m0+1`/`m1+1`) into `XCoord` — struct2.x 65.99→**63.99** == golden (the f0-left/f2-right weighted-median balance). Verified: instrumented gv-13.0.1 box channel/start/end/raw spline reproduced byte-for-byte for **both** 04 edges; final splines match the `plain`/`json0` golden — Hausdorff ≤0.04 in (SplineSpec, mirror **disallowed**: 04 is TB & unmirrored, asserted), json0 `e,EX,EY` exact (≤0.5 pt) + spline ≤2 pt (OutputSpec, the `getEdgePos` contract). The ~0.5 pt `f2:s` begin-nudge is the documented spline-pipeline ±1 (now absorbed end-to-end). Reference worktree reverted pristine |
 
 ### 5.3 Node shapes & labels
@@ -4486,7 +4487,8 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
       `k -> r [headport=n]; r -> k [headport=n]`. gv gives the two curves to
       one arrow and no `pos` to the other arrow. The port gives one curve to
       each arrow.
-    - A self arrow with a port on the left or on the bottom. `selfLeft` and
+    - ~~**Open**~~ (closed by 488, 489, 493, 494): a self arrow with a port on
+      the left or on the bottom. `selfLeft` and
       `selfBottom` are not ported, and `selfRight` does not read the ports. The
       loop goes to the right. gv reserves no space there, so the loop can touch
       the next node. Before this change, `r:w -> r:w` on a record had that
@@ -4615,4 +4617,79 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     four, gv does not draw an arrow of a record node. For two of these, gv
     writes an empty `<g class="edge">` in the svg, and the port writes nothing.
   Corpus 422/430. graphvizJVM 1864/1864. `testFull` passes in all modules.
+- **2026-12-31 (488, 489, 493, 494)** — **A self arrow with ports goes to the
+  side of its ports.** `SelfArrow.scala` is new. It has the port of
+  `makeSelfEdge` (splines.c) with its four routes: right, left, top and bottom.
+  - **Cause**: the port had only `selfRight`, and a part of `selfTop`. A loop
+    with a port on the left or on the bottom went to the right. `selfRight` did
+    not read the ports. `Coord.selfRightSpace` had its own copy of the rule for
+    the side. That copy did not know a compass port on a node with no cell.
+    Now the space and the route both use `SelfArrow.sideOf`.
+  - **Groups of loops**: gv sorts the loops of the whole graph with `edgecmp`.
+    Loops with no port come first. Then the order is: the main edge, the points
+    of the ports, and the sequence. Adjacent loops with the same main edge and
+    equal ports are one group. The main edge of a node is its first loop. A
+    loop with no port compares the ports of its main edge. Thus it can take
+    that first loop into its group (493).
+  - **Labels of loops**: `updateBB` adds each label to the bb. `set_ycoords`
+    reads the label height for the height of the rank. The port did neither.
+    `GraphBB` also used the edge index in a list that did not have the loops.
+    Thus a loop before a labelled arrow could give the wrong bb.
+  - **`sizey`**: gv uses the rank above only if `r > 0`. The port compared with
+    the minimum rank, and that rank is −1 when a flat arrow has a label.
+  - **Flat labels**: `flat_node` and the constraints of the label read `ND_rw`
+    before gv adds the space of the loops. The port read it after.
+  - **`splines=curved`** (494): gv puts the main edge in the place of the first
+    edge of each group. Thus the main loop gets one curve for each group, and
+    the first loop of another group gets no `pos`. The bb also grows after each
+    route, and the next curve reads its center.
+  - **HTML tables**: `size_html_tbl` starts from the space and the borders, and
+    then adds each row and each column. The port added in a different order, so
+    the last bit was different. A loop on a cell shows this bit in its points.
+  - **Checks**: random graphs with self arrows and ports, against viz-js, in
+    dot_json, json0 and svg. The nodes are boxes, ellipses, records and HTML
+    tables. Each set has 200 graphs. "Directions" means that each graph has one of the four
+    `rankdir` values. The table gives the number of exact graphs. No graph got
+    worse.
+
+    | Set | Before | After |
+    |---|---|---|
+    | plain | 9 | 200 |
+    | directions | 10 | 198 |
+    | labels | 6 | 200 |
+    | labels, directions | 6 | 200 |
+    | clusters, labels | 4 | 197 |
+    | clusters, labels, directions | 6 | 198 |
+    | node shapes and sizes | 12 | 200 |
+    | node shapes and sizes, directions | 10 | 200 |
+    | separations, labels | 8 | 200 |
+    | graph label, labels, directions | 7 | 196 |
+    | `headclip` and `tailclip` | 7 | 200 |
+    | `xlabel`, labels | 0 | 200 |
+    | `xlabel`, directions | 5 | 200 |
+    | `concentrate=true` | 13 | 200 |
+    | `concentrate=true`, labels, directions | 4 | 198 |
+    | flat arrows, no records | 6 | 200 |
+    | flat arrows, labels, directions, no records | 7 | 200 |
+    | `splines=line` | 8 | 200 |
+    | `splines=polyline`, directions | 9 | 200 |
+    | `splines=curved` | 47 | 200 |
+    | `splines=curved`, directions | 43 | 200 |
+    | `splines=ortho` | 122 | 196 |
+    | `splines=ortho`, labels, directions | 93 | 200 |
+
+    Four more sets of 300 graphs, with new seeds, gave 298, 298, 300 and 300.
+  - The `dot_json`, `json0` and `svg` of the 485 other `.dot` files of the
+    repository did not change.
+  - **Open** (none of these comes from the route of a loop):
+    - The last digit of a number. In the table, each difference that remains is
+      of this kind. The port adds the shift of the drawing to y before the
+      route, and gv adds it after. `GraphBB.snap` also rounds the bb. The
+      graphs have `rankdir=BT`, clusters, or a graph label below.
+    - A set with flat arrows and records gives 109 of 200. A set with flat
+      arrows and clusters gives 65 of 200. The same graphs without the loops
+      have the same differences. The cause in the first set is an adjacent pair
+      with a record end (§0 item 10). The cause in the second set is a
+      `rank=same` set with members in a cluster (the entry "261–269").
+  Corpus 426/434. graphvizJVM 1900/1900. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

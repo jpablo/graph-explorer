@@ -1,0 +1,19 @@
+// Self arrows with cell ports in LR: a record and an HTML table, labels, more
+// than one loop with the same ports, and a cell port that clips at its cell.
+digraph G {
+  rankdir=LR
+  r [shape=record label="<f0> long name|{<f1> B|<f2> C}"]
+  t [shape=none label=<<table><tr><td port="f0">AA</td></tr><tr><td port="f1">BBB</td></tr><tr><td port="f2">C</td></tr></table>>]
+  r:f0 -> r:f1
+  r:f2 -> r:f2 [label="same cell"]
+  r:w -> r:w [label="left" dir=both]
+  r -> r [tailport="f1:s" headport="f1:s"]
+  r:f1:s -> r:f1:s [label="two\nlines"]
+  t:f0 -> t:f2 [label="table"]
+  t:f1:e -> t:f1:w
+  t -> t [tailport=_ headport=n]
+  t:f2:w -> t:f0:w
+  r -> t
+  t:f0 -> a:w [label="next"]
+  a:s -> a:s
+}

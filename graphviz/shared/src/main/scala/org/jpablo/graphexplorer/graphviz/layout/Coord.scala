@@ -93,45 +93,23 @@ object Coord:
 
   /** `selfRightSpace(e)` (splines.c:1146): the extra RIGHT-side space a
     * self-edge needs — `SELF_EDGE_SIZE` (18) plus its label width (`dimen.y`
-    * under flip), unless a port routes it away from the right (any LEFT-side
-    * port, or both ports on the same TOP/BOTTOM side). `make_LR_constraints`
-    * (position.c:264) inflates `ND_rw` by the SUM over a node's self-edges
-    * before the x solve (the original rw is parked in `ND_mval`), and
-    * `dot_compute_bb` sees the inflated value too. */
-  /** The resolved gv `port` struct for one end of an edge — the portless
-    * `Center` when there is no port. A NAMED record/HTML port carries a
-    * `side` bitmap of the node edges its field box lies along (`html_port`
-    * fills `sides`, and compass `_` takes it wholesale), which is what
-    * `selfRightSpace` tests; deriving sides from the COMPASS alone leaves a
-    * named port at 0 and silently flips the test's outcome. */
-  private def gvPortOf(g: RGraph, nodeId: String,
-                       p: Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]): PortAnchor.GvPort =
-    val gp =
-      for
-        port <- p
-        n    <- g.nodes.find(_.id == nodeId)
-        res  <- PortAnchor.gvRecordPort(n, g, port).orElse(PortAnchor.gvHtmlPort(n, g, port))
-      yield res
-    gp.getOrElse(PortAnchor.GvPort.center)
-
+    * under flip), unless its ports put it on another side
+    * ([[SelfArrow.sideOf]]). `make_LR_constraints` (position.c:264) inflates
+    * `ND_rw` by the SUM over a node's self-edges before the x solve (the
+    * original rw is parked in `ND_mval`), and `dot_compute_bb` sees the
+    * inflated value too. */
   def selfRightSpace(e: REdge, g: RGraph): Double =
-    // geom.h side bits — BOTTOM/RIGHT/TOP/LEFT, not the compass order.
-    val BOTTOM = 1; val RIGHT = 2; val TOP = 4; val LEFT = 8
-    val tp = gvPortOf(g, e.tail, e.tailPort)
-    val hp = gvPortOf(g, e.head, e.headPort)
-    // splines.c:1146 verbatim: an undefined pair, or neither side on the LEFT
-    // and not the same TOP/BOTTOM side on both ends.
-    val onRight =
-      (!tp.defined && !hp.defined) ||
-        ((tp.side & LEFT) == 0 && (hp.side & LEFT) == 0 &&
-          (tp.side != hp.side || (tp.side & (TOP | BOTTOM)) == 0))
-    if !onRight then 0.0
-    else
-      val lbl = e.attrs.get("label").filter(_.nonEmpty).map { _ =>
-        val (w, h) = edgeLabelDim(e, g)
-        if Rank.flip(g) then h else w
-      }.getOrElse(0.0)
-      18.0 + lbl // SELF_EDGE_SIZE
+    // Only an end with a port needs its node.
+    def portOf(port: Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]): PortAnchor.GvPort =
+      port.flatMap(_ => g.nodes.find(_.id == e.tail)).fold(PortAnchor.GvPort.center)(PortAnchor.gvPort(_, g, port))
+    SelfArrow.sideOf(PortAnchor.EdgePorts(portOf(e.tailPort), portOf(e.headPort))) match
+      case SelfArrow.Side.OnLeft | SelfArrow.Side.OnTop | SelfArrow.Side.OnBottom => 0.0
+      case SelfArrow.Side.OnRight =>
+        val lbl = e.attrs.get("label").filter(_.nonEmpty).map { _ =>
+          val (w, h) = edgeLabelDim(e, g)
+          if Rank.flip(g) then h else w
+        }.getOrElse(0.0)
+        18.0 + lbl // SELF_EDGE_SIZE
 
   /** Σ selfRightSpace over a node's self-edges — the `ND_rw` inflation the
     * whole position phase (aux x solve + graph bbox) sees. */
@@ -265,9 +243,15 @@ object Coord:
 
     // The scan inputs are the same in each pass, so compute them one time.
     // Real nodes: (rank, half-height, innermost cluster or −1 for the root).
+    // The label of a self-loop can be higher than its node (position.c:749).
+    // C reads dimen.y also for a flipped graph.
+    val loopLabelHalfH: Map[String, Double] =
+      g.edges.filter(e => e.tail == e.head && e.attrs.get("label").exists(_.nonEmpty))
+        .groupMapReduce(_.tail)(edgeLabelDim(_, g)._2 / 2.0)(math.max)
     val nodeHts: Vector[(Int, Double, Int)] = g.nodes.flatMap { n =>
       NodeSize.layoutSize(n, g).map(sz =>
-        (ranks(n.id), sz.halfHeightPt.value, clustOf.getOrElse(n.id, -1)))
+        (ranks(n.id), math.max(sz.halfHeightPt.value, loopLabelHalfH.getOrElse(n.id, 0.0)),
+          clustOf.getOrElse(n.id, -1)))
     }
     // Edge vnodes (make_chain): plain chain vnodes have ND_ht = 1 (half 0.5).
     // A labelled edge seats a label-sized vnode at the mid rank
