@@ -281,8 +281,7 @@ private def itemFrame(
           case (Some(_), RenderState.Pending(Some(earlier))) => sized(earlier.svg, width, last = false)
           case (Some(_), RenderState.Pending(None))       => waiting
           case (Some(_), RenderState.NoDrawing(cause)) =>
-            val text = cause.filter(_.trim.nonEmpty).getOrElse("The renderer gave no drawing of this diagram.")
-            placeholder("bi-exclamation-triangle", text, last = true)
+            placeholder("bi-exclamation-triangle", RenderState.noDrawingText(cause), last = true)
         node
 
   def bodyOf(shown: ItemContent): Signal[Node] = shown match
