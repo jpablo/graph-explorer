@@ -1,0 +1,12 @@
+// splines=curved: each group of loops puts the main arrow in the place of its
+// first arrow, and each spline makes the box for the next centroid larger.
+digraph G {
+  splines=curved
+  b -> b:nw
+  b -> b
+  a -> a [headport=s]
+  c -> c [headport=se]
+  c -> c [headport=se]
+  a -> b
+  b -> c
+}

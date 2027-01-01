@@ -65,14 +65,17 @@ object GraphBB:
     if spls.isEmpty then (minX, minY, maxX, maxY)
     else
       val bb = Array(minX, minY, maxX, maxY)
-      spls.valuesIterator.flatMap(_.beziers).foreach { es =>
-        val pts = es.pts
-        var i = 0
-        while i + 3 < pts.length do
-          updateBBbz(bb, Array(pts(i), pts(i + 1), pts(i + 2), pts(i + 3)))
-          i += 3
-      }
+      spls.valuesIterator.flatMap(_.beziers).foreach(growByBezier(bb, _))
       (bb(0), bb(1), bb(2), bb(3))
+
+  /** The update_bb_bz calls of one clip_and_install: `bb` is a mutable
+    * `[minX, minY, maxX, maxY]`. */
+  private[layout] def growByBezier(bb: Array[Double], es: Spline.ESpline): Unit =
+    val pts = es.pts
+    var i = 0
+    while i + 3 < pts.length do
+      updateBBbz(bb, Array(pts(i), pts(i + 1), pts(i + 2), pts(i + 3)))
+      i += 3
 
   private val bboxMemo = GraphMemo[(Pt, Pt, Pt, Pt)]()
   /** Canonical-frame graph bbox (see class doc). */
@@ -80,8 +83,8 @@ object GraphBB:
   /** dot_compute_bb (position.c): the canonical bb after the positions and
     * before the splines. The bb has the nodes (with the self-loop space in
     * ND_rw), the top-level clusters and the root rank band. It has no edge
-    * labels, no splines and no graph label. splines=curved reads it for the
-    * centroid of an edge without a cycle (routespl.c get_centroid). */
+    * labels, no splines and no graph label. splines=curved starts from it for
+    * the centroid of an edge without a cycle (routespl.c get_centroid). */
   private[graphviz] def computeBB(g: RGraph): (Double, Double, Double, Double) =
     val (_, yOf) = Coord.rankY(g)
     val ranks    = Rank.assign(g)
@@ -195,16 +198,16 @@ object GraphBB:
     locally {
       val lps = Spline.labelPositions(g)
       if lps.nonEmpty then
-        val realEdges = g.edges.filter(e => e.tail != e.head)
         lps.foreach { (idx, p) =>
-          // only INTER-RANK labels ride a class2 label vnode; a flat-edge
-          // label (92) is placed inside the rank band, no fast node.
-          realEdges.lift(idx).filter(e => ranks.get(e.tail) != ranks.get(e.head)).foreach { e =>
+          // INTER-RANK labels ride a class2 label vnode, and dot_splines_
+          // calls updateBB for each self-loop label (dotsplines.c:424). A
+          // flat-edge label (92) is placed inside the rank band, no fast node.
+          val e = g.edges(idx)
+          if e.tail == e.head || ranks.get(e.tail) != ranks.get(e.head) then
             val (w0, h0) = Coord.edgeLabelDim(e, g)
             val (wl, hl) = if Rank.flip(g) then (h0, w0) else (w0, h0)
             minX = math.min(minX, p.x - wl / 2.0); maxX = math.max(maxX, p.x + wl / 2.0)
             minY = math.min(minY, p.y - hl / 2.0); maxY = math.max(maxY, p.y + hl / 2.0)
-          }
         }
         // make_flat_adj_edges (dotsplines.c:1332) calls updateBB for each
         // flat label that it copies from its auxiliary graph.

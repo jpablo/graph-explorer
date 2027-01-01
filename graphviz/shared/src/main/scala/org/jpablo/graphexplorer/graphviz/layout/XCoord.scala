@@ -373,8 +373,10 @@ object XCoord:
                         (if hasEL then 2 else 1)
             val m0  = (ml0 * NodeSep.toInt) / 2 // C integer division
             val w   = flatLabelWeight(d)
+            // `half(l)`, not `rw(l)`: the endpoints are on the next rank, and
+            // C adds the self-loop space to them only when it gets there.
             if !canreach(u.name, l.name) then
-              addLR(l.name, u.name, math.round(m0 + rw(l) + lw(u)).toInt, w)
+              addLR(l.name, u.name, math.round(m0 + half(l) + lw(u)).toInt, w)
             if !canreach(r.name, u.name) then
               addLR(u.name, r.name, math.round(m0 + rw(u) + lw(r)).toInt, w)
           case _ => ()
@@ -571,7 +573,9 @@ object XCoord:
       val t    = LayoutNode.Real(fe.tail): LayoutNode
       val h    = LayoutNode.Real(fe.head): LayoutNode
       val fw   = flatLabelWeight(d)
-      Vector((t, rw(t) + hv), (h, lw(h) - hv)).foreach { (endp, mRaw) =>
+      // `half(t)`, not `rw(t)`: flat_node runs before make_LR_constraints adds
+      // the self-loop space.
+      Vector((t, half(t) + hv), (h, lw(h) - hv)).foreach { (endp, mRaw) =>
         val sn: LayoutNode = LayoutNode.Slack(slackNodes.length + res.segments.length)
         slackNodes += sn
         val m = mRaw.toInt // C `int` truncation toward zero
