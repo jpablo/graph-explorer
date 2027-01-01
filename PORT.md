@@ -4557,18 +4557,62 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   - The `dot_json`, `json0` and `svg` of the 485 other `.dot` files of the
     repository did not change. The time for these files is the same.
   - **Open** (all are older than this change, and viz-js confirms each one):
-    - A port against the direction of the arrow in a graph with edge labels.
+    - ~~A port against the direction of the arrow in a graph with edge labels.
       Example: `r [shape=box width=1.07 height=1.05]; r:n -> d [label=x]`. The
       box above or below the node is too high. `beginPathR` and `endPathR` read
       `Coord.rankSepBasePt / 2`. C reads `GD_ranksep(g) / 2`, an integer
       division, and rank.c:100 makes `GD_ranksep` smaller when the graph has
-      edge labels. A trial with the value of C gave 200 (from 129) and 198
-      (from 137) exact graphs in the sets of boxes, flat arrows and labels, and
-      no graph got worse.
+      edge labels.~~ (closed by 498, 499)
     - A flat arrow with a label and `splines=line`. gv draws a line of 7 points
       through the label (`make_flat_labeled_edge`). The port makes a spline.
     - A flat arrow with a label and a port between two nodes of one rank, for
       example `r0:s -> g [label=x]` in some graphs. gv draws the arrow, and the
       port draws nothing. The cause is not known.
   Corpus 420/428. graphvizJVM 1852/1852. `testFull` passes in all modules.
+- **2026-12-31 (498, 499)** — **The box above or below a node has the height that
+  gv gives it.** This closes the first open item of 495, 496, 497.
+  - **498-port-box-height-labels**, **499-port-box-height-ranksep**: these files
+    fail with the code before this change.
+  - **The rule**: a port on the far side of a node sends the arrow round the
+    node. `beginpath` and `endpath` (splines.c) put a box above or below the
+    node for this. Its height is `GD_ranksep / 2`, an integer division. When
+    the graph has edge labels, `edgelabel_ranks` (rank.c:100) first makes
+    `GD_ranksep` smaller: `(GD_ranksep + 1) / 2`.
+  - **Cause**: `beginPathR` and `endPathR` read `Coord.rankSepBasePt`, the
+    value of the attribute `ranksep` in points. With labels and the default
+    `ranksep`, the height was 18 and not 9. All arrows of the graph had this
+    fault, also those with no label. With no labels, the error was less than
+    1 pt: with `ranksep=0.6`, the height was 21.6 and not 21 (499).
+  - **Correction**: `halfRanksep` in `Spline` is now the one value for this
+    height. The flat arrows had the correct value before, and they use it too.
+    `Coord.rankSepBasePt` is private now, so a later step of the layout cannot
+    read it in error.
+  - **Checks**: random graphs with compass ports, against viz-js, in dot_json,
+    json0 and svg. The table gives the number of exact graphs, from 200 for
+    each set. No graph got worse, also not in the 22 sets of 495, 496, 497.
+
+    | Set | Before | After |
+    |---|---|---|
+    | boxes, labels | 137 | 200 |
+    | the same, LR/RL/BT | 153 | 199 |
+    | the same, separations | 120 | 200 |
+    | the same, `splines=polyline` | 200 | 200 |
+    | boxes, flat arrows and labels | 137 | 198 |
+    | the same, more ports | 129 | 200 |
+    | the same, more ports, a second seed | 118 | 199 |
+    | records, labels | 130 | 200 |
+    | the same, LR/RL/BT, sizes | 147 | 200 |
+    | the same, arrows in a subgraph | 127 | 200 |
+    | the same, clusters | 141 | 194 |
+    | cells with the names of compass points, HTML tables, labels | 148 | 200 |
+    | no ports, flat arrows and labels | 142 | 145 |
+    | boxes, separations, no labels | 199 | 200 |
+
+  - The `dot_json`, `json0` and `svg` of the 485 `.dot` files that are older
+    than 495 did not change.
+  - **Open** (older than this change): six graphs of the set of records with
+    clusters stay different. Two of them have other x coordinates. In the other
+    four, gv does not draw an arrow of a record node. For two of these, gv
+    writes an empty `<g class="edge">` in the svg, and the port writes nothing.
+  Corpus 422/430. graphvizJVM 1864/1864. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

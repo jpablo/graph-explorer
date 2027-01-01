@@ -1,0 +1,15 @@
+// The height of the box above a node is GD_ranksep / 2, and C divides integers.
+// Here GD_ranksep is 43 (0.6 inches are 43.2 points), and the height is 21.
+digraph G {
+  nodesep=1
+  ranksep=0.6
+  r0 [shape=box width=1.6 height=0.5]
+  f -> b
+  r0 -> f [headport=w]
+  r0 -> d [tailport=ne]
+  r0 -> a
+  b -> d
+  r0 -> e
+  r0:w -> b
+  b -> e
+}

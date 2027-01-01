@@ -626,9 +626,13 @@ object Spline:
     // the segment's OTHER endpoint — so the same declared port lands on a
     // different field side per edge. The resolved port then shapes the end's
     // channel boxes (side branches / record_path corridor) and start point.
-    val rd        = Rank.rankdir(g)
-    val flip      = Rank.flip(g)
-    val RanksepPt = Coord.rankSepBasePt(g)
+    val rd   = Rank.rankdir(g)
+    val flip = Rank.flip(g)
+    // The height of the box that beginpath and endpath put above or below a
+    // node: `GD_ranksep(agraphof(n))/2`, an integer division (splines.c:426,
+    // 439, 497, 629, 642, 695). When the graph has edge labels,
+    // edgelabel_ranks (rank.c:100) makes GD_ranksep smaller first.
+    val halfRanksep = (Coord.gdRanksep(g) / 2).toDouble
     // splines=polyline (utils.c edgeType → routespl.c:471): the installed
     // route is the Pshortestpath POLYLINE run through make_polyline
     // (pathplan/util.c:59 — endpoints doubled, interior corners tripled into
@@ -751,11 +755,11 @@ object Spline:
             val bs =
               if sx < ncx then // go left
                 Vector(
-                  Box(nb.llx - 1, sy, nb.urx, ncy + hh + RanksepPt / 2.0),
+                  Box(nb.llx - 1, sy, nb.urx, ncy + hh + halfRanksep),
                   Box(nb.llx - 1, ncy - hh, ncx - lw(id) - (BpFudge - 2), sy))
               else
                 Vector(
-                  Box(nb.llx, sy, nb.urx + 1, ncy + hh + RanksepPt / 2.0),
+                  Box(nb.llx, sy, nb.urx + 1, ncy + hh + halfRanksep),
                   Box(ncx + rw(id) + (BpFudge - 2), ncy - hh, nb.urx + 1, sy))
             sy += 1
             bs
@@ -816,13 +820,12 @@ object Spline:
             if above then
               // The path goes round the node: out at the bottom, then up on
               // the far side of the other end.
-              val cut  = ncy - hh
-              val half = (Coord.gdRanksep(g) / 2).toDouble // C integer division
+              val cut = ncy - hh
               if pathStart.isEmpty then Vector(
-                Box(ex, cut - half, nb.urx + 1, cut),
+                Box(ex, cut - halfRanksep, nb.urx + 1, cut),
                 Box(ncx + rw(id) + (BpFudge - 2), cut, nb.urx + 1, ncy + hh))
               else Vector(
-                Box(nb.llx - 1, cut - half, ex, cut),
+                Box(nb.llx - 1, cut - halfRanksep, ex, cut),
                 Box(nb.llx - 1, cut, ncx - lw(id) - 2, ncy + hh))
             else
               // endpath reads P->start.p here, not P->end.p (splines.c:694).
@@ -873,11 +876,11 @@ object Spline:
             val bs =
               if ex < ncx then // go left
                 Vector(
-                  Box(nb.llx - 1, ncy - hh - RanksepPt / 2.0, nb.urx, ey),
+                  Box(nb.llx - 1, ncy - hh - halfRanksep, nb.urx, ey),
                   Box(nb.llx - 1, ey, ncx - lw(id) - (BpFudge - 2), ncy + hh))
               else
                 Vector(
-                  Box(nb.llx, ncy - hh - RanksepPt / 2.0, nb.urx + 1, ey),
+                  Box(nb.llx, ncy - hh - halfRanksep, nb.urx + 1, ey),
                   Box(ncx + rw(id) + (BpFudge - 2), ey, nb.urx + 1, ncy + hh))
             ey -= 1
             bs
