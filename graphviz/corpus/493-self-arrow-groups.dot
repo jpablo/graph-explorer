@@ -1,0 +1,24 @@
+// The groups of the self arrows. The loop of `a` with no port takes the first
+// loop of `a` to its group. The loop of `d` separates the two loops of `b`.
+// The label of `a -> d` adds a rank above, and the label of `e` is higher
+// than its node.
+digraph G {
+  c -> c:e
+  a:w -> a:w
+  b -> b [headport=n]
+  b -> b
+  d -> d
+  d -> d
+  subgraph { rank=same; a; m; d; e }
+  a -> d [label="x"]
+  a -> m
+  m:s -> m:s [label="low"]
+  m:s -> m:s
+  m:n -> m:n [label="high"]
+  e:w -> e:w [label="four\nlines\nof\ntext"]
+  e:w -> e:w
+  e -> c
+  a -> b
+  a -> a
+  c:e -> c:e [label="a wide label"]
+}

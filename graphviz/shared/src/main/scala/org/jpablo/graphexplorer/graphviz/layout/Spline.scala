@@ -995,6 +995,15 @@ object Spline:
     def portsDefined(d: Int): Boolean =
       portAt(d, flatDedges(d).tail).defined || portAt(d, flatDedges(d).head).defined
     def hasLabel(e: REdge): Boolean = e.attrs.get("label").exists(_.nonEmpty)
+    /** The self-loops of the graph, in the groups of dot_splines_. */
+    def selfGroups: Vector[SelfArrow.Group] =
+      def port(e: REdge, p: Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]) =
+        rawPort(e.tail, p).getOrElse(PortAnchor.GvPort.center)
+      val loops = g.edges.zipWithIndex.collect {
+        case (e, i) if e.tail == e.head && rankOf.contains(e.tail) =>
+          e.tail -> SelfArrow.Arrow(i, PortAnchor.EdgePorts(port(e, e.tailPort), port(e, e.headPort)))
+      }
+      SelfArrow.groups(loops.groupMap(_._1)(_._2).values)
     def hasPorts(e: REdge): Boolean = e.tailPort.isDefined || e.headPort.isDefined
     def isFlatE(e: REdge): Boolean =
       e.tail != e.head && rankOf.get(e.tail).exists(rt => rankOf.get(e.head).contains(rt))
@@ -1475,11 +1484,17 @@ object Spline:
           grp.foreach(seen += _)
           groups += grp.map(dedgeOrigIdx)
       }
-      // class2.c:207: the self-loops of one node merge into the first one.
-      g.edges.indices.filter(i => g.edges(i).tail == g.edges(i).head)
-        .groupBy(g.edges(_).tail).values.toVector.sortBy(_.min)
-        .foreach(ixs => groups += ixs.sorted.toVector)
-      routeCurved(g, groups.toVector, byId, centerOf, rankOf, orderOf, rawPort, out)
+      // The order of edgecmp: the self-loops, the flat edges, the regular
+      // edges, then |Δrank| and |Δx| of the main edge.
+      val ordered = groups.toVector.sortBy { ixs =>
+        val e = g.edges(ixs.head)
+        (!isFlatE(e), math.abs(rankOf(e.tail) - rankOf(e.head)), math.abs(cx(e.tail) - cx(e.head)), ixs.head)
+      }
+      // dotsplines.c:399: C puts the main edge in the place of the first edge
+      // of each group. So the main edge of a node with two groups of
+      // self-loops gets two beziers, and one loop gets none.
+      val loops = selfGroups.map(grp => grp.main +: grp.arrows.tail.map(_.edge))
+      routeCurved(g, loops ++ ordered, byId, centerOf, rankOf, orderOf, rawPort, out)
       // place_vnlabel (dotsplines.c:437) for the label vnodes of regular
       // edges, and the copy of a flat-label vnode position (dotsplines.c:296).
       labelW.foreach { (vn, w) =>
@@ -2079,137 +2094,38 @@ object Spline:
       val l  = if rankOf.getOrElse(ge.head, 0) < rankOf.getOrElse(ge.tail, 0) then bzs.reverse else bzs
       out(oi) = l.head.copy(rest = l.tail.toVector)
     }
-    // ── self-edges (makeSelfEdge → selfRight, no-port case) ───────────────
+    // ── self-edges (makeSelfEdge) ─────────────────────────────────────────
     // Self-loops don't rank (excluded above & in acyclic); route them here
-    // keyed by their g.edges index. Ports-on-self-edges (selfTop/Left/
-    // Bottom) are a documented deferral (no corpus). `sizey` mirrors the
-    // rank-position rule at the dotsplines.c call site; selfRight bows the
-    // loop right of the node by `rw + (i+1)·nodesep`.
-    /** `selfTop` (splines.c:887) — the loop arcs over the TOP of the node
-      * instead of bowing right. Reached when a port side pins the loop away
-      * from the right: either both ports on top, or the "handle L-R specially"
-      * case where one port carries both LEFT and RIGHT (a cell spanning the
-      * node's full width). `dx`'s starting offset comes from
-      * `convert_sides_to_points`, a lookup over the eight node "vertices"
-      * (cumulative side values 12,4,6,2,3,1,9,8); a side of 0 — an undefined
-      * port — is not in that table, so the pair falls through to `dx = 0`. */
-    def selfTop(nid: String, group: Vector[(REdge, Int)], np: XY,
-                tGp: PortAnchor.GvPort, hGp: PortAnchor.GvPort,
-                stepy: Double, cnt: Int): Unit =
-      val sizex = NodeSep // sd.Multisep at the makeSelfEdge call site
-      val stepx = math.max(sizex / 2.0 / cnt, 2.0)
-      val tp = XY(np.x + tGp.px, np.y + tGp.py)
-      val hp = XY(np.x + hGp.px, np.y + hGp.py)
-      val sgn = if tp.x >= hp.x then 1.0 else -1.0
-      val vertices = Vector(12, 4, 6, 2, 3, 1, 9, 8)
-      val ti = vertices.indexOf(tGp.side)
-      val hi = vertices.indexOf(hGp.side)
-      val pointPair = if ti < 0 || hi < 0 then 0 else (ti + 1) * 10 + (hi + 1)
-      val nlw = lw(nid); val nrw = rw(nid)
-      var dx = pointPair match
-        case 15 => sgn * (nrw - (hp.x - np.x) + stepx)
-        case 38 => sgn * (nlw - (np.x - hp.x) + stepx)
-        case 41 | 48 => sgn * (nrw - (tp.x - np.x) + stepx)
-        case 14 | 37 | 47 | 51 | 57 | 58 =>
-          sgn * ((nlw - (np.x - tp.x) + (nrw - (hp.x - np.x))) / 3.0)
-        case 73 => sgn * (nlw - (np.x - tp.x) + stepx)
-        case 83 => sgn * (nlw - (np.x - tp.x))
-        case 84 => sgn * ((nlw - (np.x - tp.x) + (nrw - (hp.x - np.x))) / 2.0 + stepx)
-        case 74 | 75 | 85 =>
-          sgn * ((nlw - (np.x - tp.x) + (nrw - (hp.x - np.x))) / 2.0 + 2 * stepx)
-        case _ => 0.0
-      var dy = halfH(nid)
-      var ty = math.min(dy, 3 * (np.y + dy - tp.y))
-      var hy = math.min(dy, 3 * (np.y + dy - hp.y))
-      group.foreach { case (e, origIdx) =>
-        dy += stepy; ty += stepy; hy += stepy; dx += sgn * stepx
-        val pts = Vector(
-          tp,
-          XY(tp.x + dx, tp.y + ty / 3.0),
-          XY(tp.x + dx, np.y + dy),
-          XY((tp.x + hp.x) / 2.0, np.y + dy),
-          XY(hp.x - dx, np.y + dy),
-          XY(hp.x - dx, hp.y + hy / 3.0),
-          hp)
-        e.attrs.get("label").filter(_.nonEmpty).foreach { _ =>
-          val (wl, hl) = Coord.edgeLabelDim(e, g)
-          val height   = if Rank.flip(g) then wl else hl
-          labelPos(origIdx) = XY(np.x, np.y + dy + height / 2.0)
-          if height > stepy then dy += height - stepy
-        }
-        out(origIdx) = clipInstall(g, pts, e, byId, centerOf,
-          tailClip = tGp.clip, headClip = hGp.clip)
-      }
-
+    // keyed by their g.edges index. [[SelfArrow]] gives the groups and the
+    // points. `sizey` mirrors the rank-position rule at the dotsplines.c call
+    // site.
     val minRank = if ranksSorted.isEmpty then 0 else ranksSorted.head
     val maxRank = if ranksSorted.isEmpty then 0 else ranksSorted.last
-    g.edges.zipWithIndex
-      .filter { case (e, _) => e.tail == e.head && rankOf.contains(e.tail) }
-      .groupBy(_._1.tail)
-      .foreach { case (nid, group) =>
-        val r    = rankOf(nid)
-        val ndHt = 2.0 * halfH(nid)
-        val sizeyCs =
-          if r == maxRank then
-            if r > minRank then yOf(r - 1).value - yOf(r).value else ndHt
-          else if r == minRank then yOf(r).value - yOf(r + 1).value
-          else math.min(yOf(r - 1).value - yOf(r).value, yOf(r).value - yOf(r + 1).value)
-        val cnt   = group.length
-        val stepx = NodeSep                                  // sd.Multisep
-        val stepy = math.max(sizeyCs / 2.0 / 2.0 / cnt, 2.0) // selfRight
-        val np    = XY(cx(nid), cy(nid))
-        val rw    = lw(nid)
-        // makeSelfEdge's dispatch (splines.c:1179). selfRight covers the
-        // portless case and any pair that is neither LEFT-sided nor a matching
-        // TOP/BOTTOM pair; a LEFT-sided port goes to selfLeft, or — the
-        // "handle L-R specially" case — to selfTop when the other bit is RIGHT.
-        // 191's SignatureLayoutType loop lands there: its head cell spans the
-        // node, so closestSide gives LEFT|RIGHT.
-        val e0 = group.head._1
-        val t0Raw = rawPort(nid, e0.tailPort)
-        val h0Raw = rawPort(nid, e0.headPort)
-        val t0Gp  = t0Raw.getOrElse(PortAnchor.GvPort.center)
-        val h0Gp  = h0Raw.getOrElse(PortAnchor.GvPort.center)
-        val tSide = t0Raw.map(_.side).getOrElse(0)
-        val hSide = h0Raw.map(_.side).getOrElse(0)
-        val bothUndef = !t0Raw.exists(_.defined) && !h0Raw.exists(_.defined)
-        val goesRight = bothUndef ||
-          ((tSide & RecordLabel.Left) == 0 && (hSide & RecordLabel.Left) == 0 &&
-            (tSide != hSide || (tSide & (RecordLabel.Top | RecordLabel.Bottom)) == 0))
-        val useTop = !goesRight &&
-          ((tSide & RecordLabel.Left) != 0 || (hSide & RecordLabel.Left) != 0) &&
-          ((tSide & RecordLabel.Right) != 0 || (hSide & RecordLabel.Right) != 0)
-        // the call site passes `sizey / 2`; selfRight halves AGAIN per loop
-        // (`stepy = max(sizey/2/cnt, 2)`) but selfTop takes that value as its
-        // step directly — hence the loop reaching twice as far over the top.
-        if useTop then selfTop(nid, group, np, t0Gp, h0Gp, sizeyCs / 2.0, cnt)
-        else
-        // selfRight accumulates dx/tx/hx/dy ACROSS the node's loops, and a
-        // LABELLED loop bumps dx by (labelWidth − stepx) so the next loop
-        // clears the label. Label pos = (n.x + dx + width/2, n.y) with the
-        // flip-aware width (dimen.y under LR/RL) — fsm's S(a)/S(b) lps.
-          var dx = rw; var tx = rw; var hx = rw; var dy = 0.0
-          group.foreach { case (e, origIdx) =>
-            dx += stepx; tx += stepx; hx += stepx
-            dy += stepy // sgn = +1 (tp.y == hp.y, no-port ⇒ no flip)
-            val pts = Vector(
-              np,
-              XY(np.x + tx / 3.0, np.y + dy),
-              XY(np.x + dx, np.y + dy),
-              XY(np.x + dx, np.y),
-              XY(np.x + dx, np.y - dy),
-              XY(np.x + hx / 3.0, np.y - dy),
-              np
-            )
-            e.attrs.get("label").filter(_.nonEmpty).foreach { _ =>
-              val (wl, hl) = Coord.edgeLabelDim(e, g)
-              val width    = if Rank.flip(g) then hl else wl
-              labelPos(origIdx) = XY(np.x + dx + width / 2.0, np.y)
-              if width > stepx then dx += width - stepx
-            }
-            out(origIdx) = clipInstall(g, pts, e, byId, centerOf)
-          }
+    selfGroups.foreach { case SelfArrow.Group(main, group) =>
+      val nid = g.edges(main).tail
+      val r   = rankOf(nid)
+      val sizeyCs =
+        if r == maxRank then
+          // C tests `r > 0`: the rank -1 of a flat edge label does not count.
+          if r > 0 then yOf(r - 1).value - yOf(r).value else 2.0 * halfH(nid)
+        else if r == minRank then yOf(r).value - yOf(r + 1).value
+        else math.min(yOf(r - 1).value - yOf(r).value, yOf(r).value - yOf(r + 1).value)
+      val node   = SelfArrow.Node(XY(cx(nid), cy(nid)), lw(nid), rw(nid), halfH(nid))
+      val labels = group.map(a => Option.when(hasLabel(g.edges(a.edge))) {
+        val (w, h) = Coord.edgeLabelDim(g.edges(a.edge), g)
+        if flip then SelfArrow.LabelSize(h, w) else SelfArrow.LabelSize(w, h)
+      })
+      // dotsplines.c:421: sizex = sd.Multisep, sizey = half of the space
+      val loops = SelfArrow.route(node, group.head.ports, labels, NodeSep, sizeyCs / 2.0)
+      group.zip(loops).foreach { (a, loop) =>
+        loop.label.foreach(labelPos(a.edge) = _)
+        // clip_and_install reads `clip` and `bp` from the ports of the edge
+        // itself. A cell port clips against the box of its cell.
+        out(a.edge) = clipInstall(g, loop.points, g.edges(a.edge), byId, centerOf,
+          tailClip = a.ports.tail.clip, headClip = a.ports.head.clip,
+          tailBp = a.ports.tail.bp, headBp = a.ports.head.bp)
       }
+    }
     // any merged-away member not installed by the regular Multisep loop
     // (flat/HTML classes — no corpus) inherits its rep's spline verbatim.
     res.mergedInto.indices.foreach { d =>
@@ -3013,10 +2929,12 @@ object Spline:
           if visited.nonEmpty then visited.remove(visited.length - 1)
       g.nodes.foreach { n => visited.clear(); dfs(n.id, n.id) }
       found.toVector
-    // get_centroid: the centre of GD_bb (dot_compute_bb, before the splines).
-    lazy val bbCentre: XY =
+    // get_centroid: the centre of GD_bb. It starts as dot_compute_bb gives it,
+    // and each installed spline makes it larger.
+    val bb: Array[Double] =
       val (lx, ly, ux, uy) = GraphBB.computeBB(g)
-      XY((lx + ux) / 2.0, (ly + uy) / 2.0)
+      Array(lx, ly, ux, uy)
+    def bbCentre: XY = XY((bb(0) + bb(2)) / 2.0, (bb(1) + bb(3)) / 2.0)
     // get_cycle_centroid: the mean of the nodes of the shortest cycle (3 nodes
     // or more) that has the edge tail → head; else the centre of the bb.
     def cycleCentroid(tail: String, head: String): XY =
@@ -3056,7 +2974,12 @@ object Spline:
     // right to left), the head port gives the flag and the box of the start.
     // A rank-reversed curved edge keeps tn = agtail(orig): no swap.
     val selfRw: Map[String, Double] = selfLoopSpace(g)
-    def install(ctrl: Vector[XY], e: REdge): ESpline =
+    // new_spline adds a bezier to the ones that the edge has.
+    def install(ix: Int, ctrl: Vector[XY]): Unit =
+      val sp = clipped(ctrl, g.edges(ix))
+      GraphBB.growByBezier(bb, sp)
+      out(ix) = out.get(ix).fold(sp)(first => first.copy(rest = first.rest :+ sp))
+    def clipped(ctrl: Vector[XY], e: REdge): ESpline =
       val (rt, rh) = (rankOf(e.tail), rankOf(e.head))
       val swapEnds = rh < rt || (rh == rt && orderOf(e.head) < orderOf(e.tail))
       val tp = rawPort(e.tail, e.tailPort)
@@ -3081,7 +3004,7 @@ object Spline:
       dumb(3) = XY(c3.x + hp.x, c3.y + hp.y); dumb(2) = dumb(3)
       if group.length == 1 || concentrate then
         bend(dumb, cycleCentroid(e.tail, e.head))
-        out(group.head) = install(dumb.toVector, e)
+        install(group.head, dumb.toVector)
       else
         var del = XY(0, 0)
         if math.abs(dumb(0).x - dumb(3).x) < 0.001 && math.abs(dumb(0).y - dumb(3).y) < 0.001 then
@@ -3096,7 +3019,7 @@ object Spline:
         group.foreach { ix =>
           val e0 = g.edges(ix)
           val dumber = if e0.head == head then dumb.toVector else dumb.toVector.reverse
-          out(ix) = install(dumber, e0)
+          install(ix, dumber)
           dumb(1) = vadd(dumb(1), del); dumb(2) = vadd(dumb(2), del)
         }
     groups.foreach(straight)

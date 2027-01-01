@@ -170,9 +170,10 @@ object HtmlTableLayout:
         for j <- i.row until i.row + i.rowspan do rowH(j) += widen
     }
 
-    // table box (size_html_tbl)
-    var wd = (ncols + 1) * space + 2 * tblBorder + colW.sum
-    var ht = (nrows + 1) * space + 2 * tblBorder + rowH.sum
+    // table box (size_html_tbl). C adds each column to the space and the
+    // borders. The sum of the columns first can give another last bit.
+    var wd = colW.foldLeft(((ncols + 1) * space + 2 * tblBorder).toDouble)(_ + _)
+    var ht = rowH.foldLeft(((nrows + 1) * space + 2 * tblBorder).toDouble)(_ + _)
     // pos_html_tbl (htmltable.c:1592): stretch into the container box.
     fit.foreach { (fw, fh) =>
       def cRound(v: Double): Int = if v >= 0 then (v + 0.5).toInt else (v - 0.5).toInt

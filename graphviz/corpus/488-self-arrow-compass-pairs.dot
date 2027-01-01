@@ -1,0 +1,22 @@
+// Self arrows with a compass port on each end: the 64 pairs of
+// convert_sides_to_points (splines.c). Each loop is one group.
+digraph G {
+  node [shape=box]
+  pnw [label="nw"]
+  pn [label="n"]
+  pne [label="ne"]
+  pe [label="e"]
+  pse [label="se"]
+  ps [label="s"]
+  psw [label="sw"]
+  pw [label="w"]
+  pnw:nw -> pnw:nw; pnw:nw -> pnw:n; pnw:nw -> pnw:ne; pnw:nw -> pnw:e; pnw:nw -> pnw:se; pnw:nw -> pnw:s; pnw:nw -> pnw:sw; pnw:nw -> pnw:w
+  pn:n -> pn:nw; pn:n -> pn:n; pn:n -> pn:ne; pn:n -> pn:e; pn:n -> pn:se; pn:n -> pn:s; pn:n -> pn:sw; pn:n -> pn:w
+  pne:ne -> pne:nw; pne:ne -> pne:n; pne:ne -> pne:ne; pne:ne -> pne:e; pne:ne -> pne:se; pne:ne -> pne:s; pne:ne -> pne:sw; pne:ne -> pne:w
+  pe:e -> pe:nw; pe:e -> pe:n; pe:e -> pe:ne; pe:e -> pe:e; pe:e -> pe:se; pe:e -> pe:s; pe:e -> pe:sw; pe:e -> pe:w
+  pse:se -> pse:nw; pse:se -> pse:n; pse:se -> pse:ne; pse:se -> pse:e; pse:se -> pse:se; pse:se -> pse:s; pse:se -> pse:sw; pse:se -> pse:w
+  ps:s -> ps:nw; ps:s -> ps:n; ps:s -> ps:ne; ps:s -> ps:e; ps:s -> ps:se; ps:s -> ps:s; ps:s -> ps:sw; ps:s -> ps:w
+  psw:sw -> psw:nw; psw:sw -> psw:n; psw:sw -> psw:ne; psw:sw -> psw:e; psw:sw -> psw:se; psw:sw -> psw:s; psw:sw -> psw:sw; psw:sw -> psw:w
+  pw:w -> pw:nw; pw:w -> pw:n; pw:w -> pw:ne; pw:w -> pw:e; pw:w -> pw:se; pw:w -> pw:s; pw:w -> pw:sw; pw:w -> pw:w
+  pn -> ps; pe -> pw
+}
