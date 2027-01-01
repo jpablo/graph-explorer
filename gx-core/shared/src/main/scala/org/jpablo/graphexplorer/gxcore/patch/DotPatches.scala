@@ -90,7 +90,8 @@ final case class Planned(patch: TextPatch, text: String) derives CanEqual
   *        exception: a new style that does not fill the node also removes its `fillcolor`. The default then stays,
   *        because the reader drops a `fillcolor` that the style of the node does not use.
   *      - An arrow: its edge statement. A statement with more than two ends splits when the edit names only some of
-  *        its arrows (`a -> b -> c` becomes `a -> b; b -> c`). A statement with a subgraph end has no patch then.
+  *        its arrows (`a -> b -> c` becomes `a -> b; b -> c`). A statement with a subgraph end or a node list
+  *        has no patch then.
   *        In a strict graph, or with the same `key`, more than one statement can write an arrow, and the last write
   *        wins. A value then changes in the last statement that sets it, or else in the last statement of the arrow. A
   *        remove changes each statement that sets the value. An edit of a `key` can change which arrows the text has.
@@ -425,7 +426,11 @@ object DotPatches:
             index.edges(ix).writes.filter(_.stmt eq stmt).map(_.pair -> cs)
           splits(stmt.span.start) = (stmt, pairs.toMap)
         else
-          refuse(Fallback.SharedStatement("an edge statement with a subgraph end writes more arrows than the edit names"))
+          refuse(
+            Fallback.SharedStatement(
+              "an edge statement with a subgraph end or a node list writes more arrows than the edit names"
+            )
+          )
 
     private def scopeOf(id: GroupId): DotIndex.Scope =
       val group = before.elements.groups.getOrElse(id, refuse(Fallback.Unmapped(s"no group $id")))

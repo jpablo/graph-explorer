@@ -1,0 +1,18 @@
+// A node list as an end of an edge statement is not a subgraph. Each node keeps
+// its port, the edges come in the order of the list, and the list takes no
+// anonymous id.
+digraph G {
+  a:n, b:s -> c
+  // the order of the list, and not the order of the nodes
+  c, b:e -> d:w, e
+  // a list next to a subgraph end
+  e, d:s -> { f g } -> h:n, i [color=red]
+  // the nodes get the defaults of the statement
+  node [style=filled, fillcolor=lightblue]
+  j, k:s -> a
+  // the nodes are in the subgraph of the statement
+  subgraph cluster_s { l:s, m -> n, o:n }
+  // the list of attributes wins over the ports
+  l:n, m:n -> h [tailport=s]
+  { p }
+}

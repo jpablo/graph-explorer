@@ -321,6 +321,25 @@ class DotPatchesSpec extends FunSuite:
     val red  = parse(text).arrows.collectFirst { case (id, a) if a.attributes.get(AttributeId("color")).isDefined => id }.get
     assertPatch(set(text, red, "color", "blue"), "digraph { a -> b [key=<x>]; a -> b [key=x, color=blue]; }")
 
+  test("a node list as an end: an edit of all its arrows is a patch, and it keeps the ports"):
+    val text   = "digraph { a:n, b:s -> c; }"
+    val arrows = parse(text).arrows.keys.map(id => id: ElementId).toSet
+    assertPatch(
+      run(text, SourceCommand.SetAttribute(arrows, "color", "red")),
+      "digraph { a:n, b:s -> c [color=red]; }"
+    )
+    assertFallback(set(text, arrow(text, "a", "c"), "color", "red"), "shared-statement")
+
+  test("a node list as an end: a print of the whole text keeps the ports and makes no group"):
+    val graph = parse("digraph { a:n, b:s -> c:w, d }")
+    assertEquals(graph.groups.size, 0)
+    def ports(g: ViewerGraph) =
+      g.arrows.values.toVector.sortBy(_.seq).map: a =>
+        (a.source.value, a.drawnSourcePort.getOrElse(""), a.target.value, a.drawnTargetPort.getOrElse(""))
+    val expected = Vector(("a", "n", "c", "w"), ("a", "n", "d", ""), ("b", "s", "c", "w"), ("b", "s", "d", ""))
+    assertEquals(ports(graph), expected)
+    assertEquals(ports(parse(DiagramText.render(graph))), expected)
+
   // ------------------------------------------------------------- groups
 
   test("a group: change one value"):

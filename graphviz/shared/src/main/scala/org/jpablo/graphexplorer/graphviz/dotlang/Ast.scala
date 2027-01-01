@@ -54,9 +54,11 @@ enum AttrTarget derives CanEqual:
   */
 final case class Subgraph(id: Option[Id], stmts: List[Stmt]) derives CanEqual
 
-/** An edge operand: either a node or a (sub)graph. */
+/** An edge operand: nodes or a (sub)graph. */
 enum EdgeEnd derives CanEqual:
-  case Node(node: NodeId)
+  /** One node, or a node list (`a:n, b`) in the order of the text. The parser
+    * gives one node or more. A node can be in the list two times. */
+  case Nodes(nodes: List[NodeId])
   case Sub(subgraph: Subgraph)
 
 enum Stmt derives CanEqual:

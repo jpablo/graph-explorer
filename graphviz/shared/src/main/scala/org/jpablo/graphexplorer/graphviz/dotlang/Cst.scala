@@ -54,7 +54,7 @@ object Cst:
 
   /** One end of an edge statement. */
   enum End derives CanEqual:
-    /** A node, or a node list (`a, b`). The AST makes a node list an anonymous subgraph. */
+    /** A node, or a node list (`a, b`). */
     case Nodes(nodes: Vector[NodeRef], span: Span)
 
     /** A subgraph end. `span` is the span of the subgraph. */
@@ -130,10 +130,8 @@ object Cst:
     def sub(sg: Subgraph): org.jpablo.graphexplorer.graphviz.dotlang.Subgraph =
       org.jpablo.graphexplorer.graphviz.dotlang.Subgraph(sg.id.map(_.id), toAst(sg.body.stmts))
     def end(e: End): EdgeEnd = e match
-      case End.Nodes(Vector(n), _) => EdgeEnd.Node(n.toAst)
-      case End.Nodes(ns, _) =>
-        EdgeEnd.Sub(org.jpablo.graphexplorer.graphviz.dotlang.Subgraph(None, ns.toList.map(n => A.NodeStmt(n.toAst, Nil))))
-      case End.Sub(sg, _) => EdgeEnd.Sub(sub(sg))
+      case End.Nodes(ns, _) => EdgeEnd.Nodes(ns.toList.map(_.toAst))
+      case End.Sub(sg, _)   => EdgeEnd.Sub(sub(sg))
     stmts.toList.flatMap:
       case Stmt.Node(nodes, lists, _, _)     => nodes.toList.map(n => A.NodeStmt(n.toAst, attrs(lists)))
       case Stmt.Edge(ends, lists, _, _)      => List(A.EdgeStmt(ends.toList.map(end), attrs(lists)))

@@ -131,24 +131,19 @@ object DotIndex:
         nodes(id) = sc.node
         nodeDefaults(id) = sc.node
 
-    def enterSub(id: Option[Cst.IdTok], body: Option[Cst.Body], start: Int, sc: Defaults, parent: Builder)(
-        walkBody: (Defaults, Builder) => Unit
-    ): Builder =
+    def enterSub(sg: Cst.Subgraph, sc: Defaults, parent: Builder): Builder =
       def create(name: String): Builder =
-        val b = Builder(name, sc.graph, start, parent.edges.subgraph())
+        val b = Builder(name, sc.graph, sg.span.start, parent.edges.subgraph())
         parent.children += b
         b
-      val b = id match
+      val b = sg.id match
         case Some(name) => parent.named.getOrElseUpdate(name.id.value, create(name.id.value))
         case None       => create(edgeTable.anonymousSubgraphName())
-      body.foreach(b.bodies += _)
-      walkBody(Defaults(sc.node ++ b.localNode, sc.edge ++ b.localEdge, b.graph), b)
+      b.bodies += sg.body
+      walk(sg.body.stmts, Defaults(sc.node ++ b.localNode, sc.edge ++ b.localEdge, b.graph), b)
       b
 
     def allNodeIds(b: Builder): Iterator[String] = b.nodeIds.iterator ++ b.children.iterator.flatMap(allNodeIds)
-
-    def subgraph(sg: Cst.Subgraph, sc: Defaults, parent: Builder): Builder =
-      enterSub(sg.id, Some(sg.body), sg.span.start, sc, parent)((d, b) => walk(sg.body.stmts, d, b))
 
     def walk(stmts: Vector[Cst.Stmt], sc0: Defaults, level: Builder): Unit =
       var sc = sc0
@@ -187,20 +182,15 @@ object DotIndex:
 
         case stmt @ Cst.Stmt.Edge(ends, lists, _, _) =>
           // Read all ends first. The node set of a subgraph end also has the nodes of a later end of the statement.
-          val read: Vector[Either[String, Builder]] = ends.map:
-            case Cst.End.Nodes(Vector(ref), _) =>
-              see(ref)
-              ensureNode(ref.id.id.value, sc)
-              Left(ref.id.id.value)
-            case Cst.End.Nodes(refs, span) =>
-              // The AST makes a node list an anonymous subgraph of node statements.
-              Right(enterSub(None, None, span.start, sc, level): (d, b) =>
-                refs.foreach: ref =>
-                  see(ref)
-                  ensureNode(ref.id.id.value, d)
-                  b.nodeIds += ref.id.id.value)
-            case Cst.End.Sub(sg, _) => Right(subgraph(sg, sc, level))
-          val ids  = read.map(_.fold(Vector(_), sub => ordered(allNodeIds(sub))))
+          val read: Vector[Either[Vector[String], Builder]] = ends.map:
+            case Cst.End.Nodes(refs, _) =>
+              refs.foreach: ref =>
+                see(ref)
+                ensureNode(ref.id.id.value, sc)
+              Left(refs.map(_.id.id.value))
+            case Cst.End.Sub(sg, _) => Right(enterSub(sg, sc, level))
+          // A node list keeps its order, and a node can occur two times. A subgraph gives its set of nodes.
+          val ids  = read.map(_.fold(identity, sub => ordered(allNodeIds(sub))))
           val name = edgeList(lists).name
           ids.foreach(_.foreach(level.nodeIds += _))
           ids.zip(ids.drop(1)).zipWithIndex.foreach:
@@ -213,7 +203,7 @@ object DotIndex:
                   case EdgeTable.Outcome.NoEdge    => ()
 
         case Cst.Stmt.Sub(sg, _, _, _) =>
-          subgraph(sg, sc, level)
+          enterSub(sg, sc, level)
 
     def ordered(ids: Iterator[String]): Vector[String] =
       val seq = nodes.keysIterator.zipWithIndex.toMap

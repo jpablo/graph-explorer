@@ -1,0 +1,40 @@
+graph 1 3.9722 5.7222
+node a 1.9167 4.4722 0.75 0.5 a solid ellipse black lightgrey
+node b 2.9167 4.4722 0.75 0.5 b solid ellipse black lightgrey
+node c 2.2639 3.4722 0.75 0.5 c solid ellipse black lightgrey
+node d 3.5972 2.4722 0.75 0.5 d solid ellipse black lightgrey
+node e 2.5972 2.4722 0.75 0.5 e solid ellipse black lightgrey
+node f 2.5972 1.4722 0.75 0.5 f solid ellipse black lightgrey
+node g 3.5972 1.4722 0.75 0.5 g solid ellipse black lightgrey
+node h 2.5972 0.47222 0.75 0.5 h solid ellipse black lightgrey
+node i 3.5972 0.47222 0.75 0.5 i solid ellipse black lightgrey
+node j 1.4167 5.4722 0.75 0.5 j filled ellipse black lightblue
+node k 2.4167 5.4722 0.75 0.5 k filled ellipse black lightblue
+node l 0.59722 1.4722 0.75 0.5 l filled ellipse black lightblue
+node m 1.5972 1.4722 0.75 0.5 m filled ellipse black lightblue
+node n 0.59722 0.47222 0.75 0.5 n filled ellipse black lightblue
+node o 1.5972 0.47222 0.75 0.5 o filled ellipse black lightblue
+node p 3.4167 5.4722 0.75 0.5 p filled ellipse black lightblue
+edge a c 7 1.9167 4.7406 1.9167 4.9073 2.1759 4.8468 2.2917 4.7267 2.405 4.6091 2.3744 4.1958 2.3305 3.8783 solid black
+edge b c 4 2.9167 4.2222 2.9167 4.0346 2.7965 3.8725 2.6593 3.7485 solid black
+edge b d 7 3.3091 4.4722 4.0879 4.4722 3.3175 3.4947 3.2187 2.7222 3.215 2.6929 3.2044 2.6615 3.1929 2.6312 solid black
+edge b e 4 3.3091 4.4722 3.6502 4.4722 3.118 3.4206 2.8028 2.8478 solid black
+edge c d 7 2.5168 3.2825 2.6976 3.1464 2.9364 2.9442 3.0972 2.7222 3.1216 2.6885 3.1277 2.6485 3.13 2.6104 solid black
+edge c e 4 2.3446 3.223 2.381 3.1167 2.425 2.9884 2.466 2.8688 solid black
+edge d f 4 3.5972 2.2222 3.5972 2.2022 3.2608 1.9578 2.9782 1.756 solid red
+edge d g 4 3.5972 2.2222 3.5972 2.1119 3.5972 1.9923 3.5972 1.8822 solid red
+edge e f 4 2.5972 2.218 2.5972 2.1168 2.5972 1.9962 2.5972 1.8824 solid red
+edge e g 4 2.8044 2.2569 2.9412 2.1239 3.1231 1.9471 3.2781 1.7963 solid red
+edge f h 4 2.5972 1.2196 2.5972 1.1195 2.5972 0.99844 2.5972 0.87814 solid red
+edge f i 4 2.8044 1.2569 2.9412 1.1239 3.1231 0.94709 3.2781 0.79634 solid red
+edge g h 4 3.3026 1.3099 3.0814 1.191 2.7952 1.0193 2.666 0.86633 solid red
+edge g i 4 3.5972 1.218 3.5972 1.1168 3.5972 0.9962 3.5972 0.88244 solid red
+edge j a 4 1.5326 5.2328 1.5913 5.1187 1.664 4.9774 1.7303 4.8485 solid black
+edge k a 4 2.4167 5.2222 2.4167 5.064 2.3366 4.9145 2.2406 4.7922 solid black
+edge l h 7 0.59722 1.2222 0.59722 0.5019 1.4739 0.99918 2.1389 0.72222 2.1497 0.71771 2.1607 0.71303 2.1717 0.70823 solid black
+edge l n 4 0.59722 1.2222 0.59722 1.1119 0.59722 0.99227 0.59722 0.88216 solid black
+edge l o 4 0.59722 1.2222 0.59722 0.79131 1.3492 1.1054 1.549 0.87242 solid black
+edge m h 4 1.5972 1.2222 1.5972 1.0717 1.8948 0.86633 2.1653 0.71076 solid black
+edge m n 4 1.39 1.2569 1.2533 1.1239 1.0714 0.94709 0.91631 0.79634 solid black
+edge m o 4 1.5972 1.2196 1.5972 1.1195 1.5972 0.99844 1.5972 0.87814 solid black
+stop

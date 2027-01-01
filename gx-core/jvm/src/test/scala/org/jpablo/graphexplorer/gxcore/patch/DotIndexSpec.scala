@@ -54,7 +54,7 @@ class DotIndexSpec extends ScalaCheckSuite:
     val ref = Gen.frequency(3 -> node, 1 -> Gen.zip(node, port).map((n, p) => s"$n:$p"))
     val end =
       if depth == 0 then ref
-      else Gen.frequency(8 -> ref, 1 -> block, 1 -> Gen.listOfN(2, node).map(_.mkString(", ")))
+      else Gen.frequency(8 -> ref, 1 -> block, 1 -> Gen.listOfN(2, ref).map(_.mkString(", ")))
     val edge =
       for
         n    <- Gen.frequency(4 -> 2, 1 -> 3, 1 -> 4)

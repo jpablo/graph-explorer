@@ -1,0 +1,264 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 286 412",
+  "_subgraph_cnt": 3,
+  "objects": [
+    {
+      "name": "%13",
+      "_gvid": 0,
+      "nodes": [
+        8,9
+      ]
+    },
+    {
+      "name": "cluster_s",
+      "_gvid": 1,
+      "nodes": [
+        14,15,16,17
+      ],
+      "edges": [
+        17,18,20,21
+      ]
+    },
+    {
+      "name": "%47",
+      "_gvid": 2,
+      "nodes": [
+        18
+      ]
+    },
+    {
+      "_gvid": 3,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "e",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "f",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "g",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "h",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "i",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "j",
+      "fillcolor": "lightblue",
+      "label": "\\N",
+      "style": "filled"
+    },
+    {
+      "_gvid": 13,
+      "name": "k",
+      "fillcolor": "lightblue",
+      "label": "\\N",
+      "style": "filled"
+    },
+    {
+      "_gvid": 14,
+      "name": "l",
+      "fillcolor": "lightblue",
+      "label": "\\N",
+      "style": "filled"
+    },
+    {
+      "_gvid": 15,
+      "name": "m",
+      "fillcolor": "lightblue",
+      "label": "\\N",
+      "style": "filled"
+    },
+    {
+      "_gvid": 16,
+      "name": "n",
+      "fillcolor": "lightblue",
+      "label": "\\N",
+      "style": "filled"
+    },
+    {
+      "_gvid": 17,
+      "name": "o",
+      "fillcolor": "lightblue",
+      "label": "\\N",
+      "style": "filled"
+    },
+    {
+      "_gvid": 18,
+      "name": "p",
+      "fillcolor": "lightblue",
+      "label": "\\N",
+      "style": "filled"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 3,
+      "head": 5,
+      "tailport": "n"
+    },
+    {
+      "_gvid": 1,
+      "tail": 4,
+      "head": 5,
+      "tailport": "s"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6,
+      "headport": "w"
+    },
+    {
+      "_gvid": 5,
+      "tail": 5,
+      "head": 7
+    },
+    {
+      "_gvid": 2,
+      "tail": 4,
+      "head": 6,
+      "headport": "w",
+      "tailport": "e"
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 7,
+      "tailport": "e"
+    },
+    {
+      "_gvid": 8,
+      "tail": 7,
+      "head": 8,
+      "color": "red"
+    },
+    {
+      "_gvid": 9,
+      "tail": 7,
+      "head": 9,
+      "color": "red"
+    },
+    {
+      "_gvid": 6,
+      "tail": 6,
+      "head": 8,
+      "color": "red",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 7,
+      "tail": 6,
+      "head": 9,
+      "color": "red",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 10,
+      "tail": 8,
+      "head": 10,
+      "color": "red",
+      "headport": "n"
+    },
+    {
+      "_gvid": 11,
+      "tail": 8,
+      "head": 11,
+      "color": "red"
+    },
+    {
+      "_gvid": 12,
+      "tail": 9,
+      "head": 10,
+      "color": "red",
+      "headport": "n"
+    },
+    {
+      "_gvid": 13,
+      "tail": 9,
+      "head": 11,
+      "color": "red"
+    },
+    {
+      "_gvid": 14,
+      "tail": 12,
+      "head": 3
+    },
+    {
+      "_gvid": 15,
+      "tail": 13,
+      "head": 3,
+      "tailport": "s"
+    },
+    {
+      "_gvid": 17,
+      "tail": 14,
+      "head": 16,
+      "tailport": "s"
+    },
+    {
+      "_gvid": 18,
+      "tail": 14,
+      "head": 17,
+      "headport": "n",
+      "tailport": "s"
+    },
+    {
+      "_gvid": 20,
+      "tail": 15,
+      "head": 16
+    },
+    {
+      "_gvid": 21,
+      "tail": 15,
+      "head": 17,
+      "headport": "n"
+    },
+    {
+      "_gvid": 16,
+      "tail": 14,
+      "head": 10,
+      "tailport": "s"
+    },
+    {
+      "_gvid": 19,
+      "tail": 15,
+      "head": 10,
+      "tailport": "s"
+    }
+  ]
+}

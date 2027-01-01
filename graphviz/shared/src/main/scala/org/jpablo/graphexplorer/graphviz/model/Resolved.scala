@@ -377,18 +377,22 @@ object AttrResolver:
           // statement (`endedge`), so the node set of a subgraph end also has
           // the nodes of a later body of that subgraph in the same statement:
           // `x -> subgraph t { a } -> subgraph t { b }` also gives `x -> b`.
-          val read: List[Either[ast.NodeId, Builder]] = ends.map {
-            case ast.EdgeEnd.Node(n) =>
+          val read: List[Either[List[ast.NodeId], Builder]] = ends.map {
+            case ast.EdgeEnd.Nodes(ns) =>
               // cgraph appendnode: an edge endpoint declares its node THE
               // MOMENT it is parsed — before any later subgraph end declares
-              // its members (`A -> {B,C}` seq-numbers A before B/C).
-              ensureNode(n.id.value, sc)
-              Left(n)
+              // its members (`A -> {B,C}` seq-numbers A before B/C). A node
+              // list declares each of its nodes in the scope of the statement.
+              ns.foreach(n => ensureNode(n.id.value, sc))
+              Left(ns)
             case ast.EdgeEnd.Sub(sg) => Right(enterSub(sg, sc, level))
           }
           lazy val seqIdx = nodes.keysIterator.zipWithIndex.toMap
           val ids: List[Seq[(String, Option[ast.Port])]] = read.map {
-            case Left(n) => List((n.id.value, n.port))
+            // cgraph `getedgeitems` keeps a node list as it is: the order of
+            // the list gives the order of the edges, each node has its port,
+            // and a node can occur two times.
+            case Left(ns) => ns.map(n => (n.id.value, n.port))
             case Right(sub) =>
               // cgraph expands a subgraph endpoint via agfstnode/agnxtnode
               // over the subgraph's node SET — ordered by global node seq

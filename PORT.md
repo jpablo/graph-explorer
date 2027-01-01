@@ -4472,10 +4472,22 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
       writes one of them. The search tree of cgraph selects it, and its order
       comes from the memory addresses of the names. The port takes the edge that
       the statements wrote last. This is a guess, and it is frequently wrong.
-    - A node list as an end (`a:n, b:s -> c`) is not a subgraph in gv. The port
-      makes an anonymous subgraph of it: it takes an anonymous id, and the ports
-      are lost.
     - gv gives an anonymous id also to a node or a subgraph whose name starts
       with `%`, and changes its printed name. The port does not.
   Corpus 419/427. graphvizJVM 1838/1838. `testFull` passes in all modules.
+- **2026-12-31 (510)** — **A node list as an end of an edge statement keeps its
+  ports.**
+  - **510-node-list-end**: for `a:n, b:s -> c`, gv gives `a:n -> c` and
+    `b:s -> c`. The port made an anonymous subgraph of the list. Thus the ports
+    were lost, the JSON had a subgraph `%3`, and the names `%<n>` of the later
+    subgraphs changed.
+  - A node list is not a subgraph (`appendnode` in grammar.y). Each node is in
+    the scope of the statement. The edges come in the order of the list, and not
+    in the order of the nodes. A node can be in the list two times.
+  - Check: 2000 random graphs, 1516 of them with a node list as an end, against
+    viz-js 3.14.0. The structure is equal in 1501 of the 1516. The other 15 are
+    strict graphs with more than one possible edge for an edge statement (see
+    the open point of the entry 490, 491, 492). The 482 other files did not
+    change.
+  Corpus 420/428. graphvizJVM 1854/1854. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_
