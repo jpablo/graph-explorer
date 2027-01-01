@@ -7,12 +7,14 @@ import org.jpablo.graphexplorer.viewer.models.GroupId
 import org.jpablo.graphexplorer.viewer.models.GroupMemberId
 import org.jpablo.graphexplorer.viewer.models.NodeId
 
+import scala.collection.immutable.VectorMap
+
 class ToViewerGraphSpec extends FunSuite:
 
   test("toViewerGraph should preserve classDefs including default and text styles"):
     val mg = MermaidGraph(
-      vertices = Map("A" -> MermaidVertex(id = "A", text = "A")),
-      classDefs = Map(
+      vertices = VectorMap("A" -> MermaidVertex(id = "A", text = "A")),
+      classDefs = VectorMap(
         "default" -> MermaidClassDef(
           styles = List("fill:#fafafa", "stroke:#222"),
           textStyles = List("fill:#111")
@@ -40,7 +42,7 @@ class ToViewerGraphSpec extends FunSuite:
 
   test("toViewerGraph should preserve edge style inputs needed for flattening"):
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "A"),
         "B" -> MermaidVertex(id = "B", text = "B")
       ),
@@ -81,7 +83,7 @@ class ToViewerGraphSpec extends FunSuite:
 
   test("toViewerGraph should preserve Mermaid subgraph classes"):
     val mg = MermaidGraph(
-      vertices = Map("A" -> MermaidVertex(id = "A", text = "A")),
+      vertices = VectorMap("A" -> MermaidVertex(id = "A", text = "A")),
       subgraphs = List(
         MermaidSubgraph(
           id = "ClusterA",
@@ -105,7 +107,7 @@ class ToViewerGraphSpec extends FunSuite:
   /** The classes of the group `S`, when the subgraph `S` has the classes `subgraph` and the vertex `vertex`. */
   private def groupClasses(subgraph: List[String], vertex: MermaidVertex): Option[String] =
     val mg = MermaidGraph(
-      vertices = Map("A" -> MermaidVertex(id = "A", text = "A"), "B" -> MermaidVertex(id = "B", text = "B"), "S" -> vertex),
+      vertices = VectorMap("A" -> MermaidVertex(id = "A", text = "A"), "B" -> MermaidVertex(id = "B", text = "B"), "S" -> vertex),
       edges = List(MermaidEdge(start = "B", end = "S")),
       subgraphs = List(MermaidSubgraph(id = "S", nodes = List("A"), classes = subgraph))
     )
@@ -136,7 +138,7 @@ class ToViewerGraphSpec extends FunSuite:
 
   test("toViewerGraph should key nodes by vertex.id when parser dictionary keys are synthetic"):
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "flowchart-A-0" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
         "flowchart-B-0" -> MermaidVertex(id = "B", text = "Parser")
       ),
@@ -156,7 +158,7 @@ class ToViewerGraphSpec extends FunSuite:
 
   test("toViewerGraph should keep parser dictionary keys when they are the ids referenced by edges/subgraphs"):
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "flowchart-A-0", text = "CodeMirror", classes = List("pink")),
         "B" -> MermaidVertex(id = "flowchart-B-0", text = "Parser")
       ),
@@ -176,7 +178,7 @@ class ToViewerGraphSpec extends FunSuite:
 
   test("toViewerGraph should convert <br/> in labels to the stored line-break escape"):
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "line1<br/>line2"),
         "B" -> MermaidVertex(id = "B", text = "B")
       ),
@@ -193,7 +195,7 @@ class ToViewerGraphSpec extends FunSuite:
 
   test("toViewerGraph should store a verbatim \\n in mermaid text as literal characters, not a line break"):
     val mg = MermaidGraph(
-      vertices = Map("A" -> MermaidVertex(id = "A", text = "a\\nb"))
+      vertices = VectorMap("A" -> MermaidVertex(id = "A", text = "a\\nb"))
     )
 
     val vg = toViewerGraph(mg)
@@ -203,7 +205,7 @@ class ToViewerGraphSpec extends FunSuite:
 
   test("toViewerGraph should reconstruct nested subgraphs as group-in-group memberships"):
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "a" -> MermaidVertex(id = "a", text = "a"),
         "b" -> MermaidVertex(id = "b", text = "b"),
         // mermaid.js also reports subgraph ids as entries in the vertices dictionary
@@ -225,7 +227,7 @@ class ToViewerGraphSpec extends FunSuite:
 
   test("toViewerGraph should keep a membership only for a group of the diagram or a node of the graph"):
     val mg = MermaidGraph(
-      vertices = Map("a" -> MermaidVertex(id = "a", text = "a")),
+      vertices = VectorMap("a" -> MermaidVertex(id = "a", text = "a")),
       edges = List(MermaidEdge(start = "a", end = "z")),
       subgraphs = List(
         // mermaid.js lists the value of each statement as a member. `e1` is the id of a link, and it has no vertex.
@@ -246,3 +248,10 @@ class ToViewerGraphSpec extends FunSuite:
         NodeId("z")   -> GroupId("G2")
       )
     )
+
+  // An arrow to a subgraph ends at a node that has the id of the subgraph. These nodes come after the nodes of the source.
+  test("toViewerGraph should give the nodes of the arrow ends that have no vertex the order of the arrows"):
+    val ends  = List("g5" -> "g3", "g1" -> "g4", "g2" -> "g5", "g4" -> "g6", "g3" -> "g7", "g6" -> "g1")
+    val edges = ends.map((start, end) => MermaidEdge(start, end))
+    val order = ends.flatMap((start, end) => List(start, end)).distinct
+    assertEquals(toViewerGraph(MermaidGraph(edges = edges)).nodes.keys.map(_.value).toList, order)

@@ -4,6 +4,7 @@ import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.StateDia
 import org.jpablo.graphexplorer.viewer.components.selection.{MermaidSelectionStrategy, SelectableElement}
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
 
+import scala.collection.immutable.VectorMap
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
 import org.scalajs.dom
@@ -20,18 +21,17 @@ object MermaidBackend:
   private val MarkerAttributes = List("marker-start", "marker-end")
   private val NodeTextStyleKeys = Set("color", "font-size", "font-family", "font-weight", "font-style")
 
-  /** Convert a JS Map (Mermaid v11) or plain object (Mermaid v10) to js.Dictionary.
+  /** The entries of a JS `Map` (Mermaid v11) or of a plain object (Mermaid v10), in the order of Mermaid.
     *
-    * Mermaid v11 changed `getVertices()` and `getClasses()` to return ES6 `Map` objects
-    * instead of plain objects. `js.Dictionary` iterates via `Object.keys()` which yields
-    * zero entries for Maps, so we must convert Maps with `Object.fromEntries()` first.
+    * Mermaid v11 changed `getVertices()` and `getClasses()` to return ES6 `Map` objects instead of plain objects.
+    * `js.Dictionary` reads the keys with `Object.keys()`, which gives no key for a `Map`. Thus this function reads the
+    * entries of the `Map` itself. A plain object cannot hold them, because an object has its number keys first: the
+    * nodes of `b --> 2 --> 1` then have the order 1, 2, b.
     */
-  private[mermaid] def jsMapToDict[A](raw: js.Dictionary[A]): js.Dictionary[A] =
-    val dyn = raw.asInstanceOf[js.Dynamic]
-    if !js.isUndefined(dyn.selectDynamic("entries")) && js.typeOf(dyn.selectDynamic("entries")) == "function" then
-      js.Dynamic.global.Object.fromEntries(dyn).asInstanceOf[js.Dictionary[A]]
-    else
-      raw
+  private[mermaid] def entriesOf[A](raw: js.Dictionary[A]): VectorMap[String, A] =
+    if js.typeOf(raw.asInstanceOf[js.Dynamic].selectDynamic("entries")) == "function" then
+      VectorMap.from(raw.asInstanceOf[js.Map[String, A]])
+    else VectorMap.from(raw)
 
   // Check initialization flag from window object to survive HMR
   private def windowDyn = dom.window.asInstanceOf[js.Dynamic]
@@ -167,7 +167,7 @@ object MermaidBackend:
       val edges = data.edges.toSeq.map { e =>
         MermaidStateGraph.LayoutEdge(e.id, e.start, e.end, e.label.getOrElse(""), e.classes.getOrElse(""))
       }
-      val classDefs = jsMapToDict(db.getClasses()).toSeq.map { (name, classDef) =>
+      val classDefs = entriesOf(db.getClasses()).toSeq.map { (name, classDef) =>
         name -> classDef.styles.toOption.map(_.toList).getOrElse(Nil)
       }
       MermaidStateGraph.fromLayout(

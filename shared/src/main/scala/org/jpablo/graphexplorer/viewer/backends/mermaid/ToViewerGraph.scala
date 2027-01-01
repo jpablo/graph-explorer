@@ -42,6 +42,9 @@ private def titleValue(title: String): AttrValue =
   HtmlLabels.labelValue(MermaidLabelText.titleToStored(title), html = false)
 
 /** Converts a MermaidGraph to ViewerGraphElements.
+  *
+  * The nodes, the arrows and the groups keep the order of `mermaidGraph`. The lists of the elements read this order,
+  * because an element of a Mermaid text has no `_gvid` (see `membersInOrder`).
   */
 def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
   val referencedNodeIds: Set[String] =
@@ -66,8 +69,8 @@ def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
     }
 
   // Convert edges to arrows
-  val arrows: Map[ArrowId, Arrow] =
-    mermaidGraph.edges.zip(flowchartArrowSeqs(mermaidGraph.edges.map(e => (e.start, e.end)))).map { (edge, seq) =>
+  val arrows: VectorMap[ArrowId, Arrow] =
+    VectorMap.from(mermaidGraph.edges.zip(flowchartArrowSeqs(mermaidGraph.edges.map(e => (e.start, e.end)))).map { (edge, seq) =>
       val sourceId = NodeId(edge.start)
       val targetId = NodeId(edge.end)
 
@@ -79,7 +82,7 @@ def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
         attributes = attrs
       )
       arrow.id -> arrow
-    }.toMap
+    })
 
   // A subgraph that a link, a `style` line or a `:::` names has a vertex too. That
   // vertex is not a node of the graph, thus the group gets its styles and its classes.
@@ -89,12 +92,12 @@ def toViewerGraphElements(mermaidGraph: MermaidGraph): ViewerGraphElements =
     }.toMap
 
   // Convert subgraphs to groups
-  val groups: Map[GroupId, ViewerGroup] =
-    mermaidGraph.subgraphs.map { subgraph =>
+  val groups: VectorMap[GroupId, ViewerGroup] =
+    VectorMap.from(mermaidGraph.subgraphs.map { subgraph =>
       val groupId = GroupId(subgraph.id)
       val attrs   = subgraphToAttributes(subgraph, subgraphVertices.get(subgraph.id))
       groupId -> ViewerGroup.group(groupId, attrs)
-    }.toMap
+    })
 
   // Ensure all edge endpoints exist in nodes
   val missingNodes = arrows.values.flatMap(_.endpoints).filterNot(nodes.contains)
@@ -170,8 +173,8 @@ def stateDiagramToViewerGraphElements(diagram: MermaidStateGraph): ViewerGraphEl
     }
 
   val numbered = diagram.numberedTransitions
-  val arrows: Map[ArrowId, Arrow] =
-    numbered.map { (transition, seq) =>
+  val arrows: VectorMap[ArrowId, Arrow] =
+    VectorMap.from(numbered.map { (transition, seq) =>
       val arrow = Arrow(
         source = NodeId(transition.start),
         target = NodeId(transition.end),
@@ -179,13 +182,13 @@ def stateDiagramToViewerGraphElements(diagram: MermaidStateGraph): ViewerGraphEl
         attributes = transitionToAttributes(transition)
       )
       arrow.id -> arrow
-    }.toMap
+    })
 
-  val groups: Map[GroupId, ViewerGroup] =
-    diagram.composites.map { composite =>
+  val groups: VectorMap[GroupId, ViewerGroup] =
+    VectorMap.from(diagram.composites.map { composite =>
       val groupId = GroupId(composite.id)
       groupId -> ViewerGroup.group(groupId, compositeToAttributes(composite))
-    }.toMap
+    })
 
   val memberships: VectorMap[GroupMemberId, GroupId] =
     VectorMap.from(

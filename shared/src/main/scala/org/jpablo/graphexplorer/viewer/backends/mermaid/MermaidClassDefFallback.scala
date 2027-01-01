@@ -1,5 +1,7 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
+import scala.collection.immutable.VectorMap
+
 object MermaidClassDefFallback:
   private val MermaidClassDefPrefix = "classdef"
 
@@ -8,8 +10,8 @@ object MermaidClassDefFallback:
     */
   def withSourceClassDefs(
       sourceText: String,
-      classDefs:  Map[String, MermaidClassDef]
-  ): Map[String, MermaidClassDef] =
+      classDefs:  VectorMap[String, MermaidClassDef]
+  ): VectorMap[String, MermaidClassDef] =
     extractClassDefsFromText(sourceText).foldLeft(classDefs) { case (acc, (className, fromSource)) =>
       acc.get(className) match
         case Some(existing) if existing.styles.nonEmpty || existing.textStyles.nonEmpty => acc
@@ -20,7 +22,7 @@ object MermaidClassDefFallback:
     *
     * Supports declarations with multiple class names: `classDef a,b fill:#fff,stroke:#333`.
     */
-  def extractClassDefsFromText(sourceText: String): Map[String, MermaidClassDef] =
+  def extractClassDefsFromText(sourceText: String): VectorMap[String, MermaidClassDef] =
     sourceText.linesIterator
       .map(_.trim)
       .filter(line => line.toLowerCase.startsWith(MermaidClassDefPrefix))
@@ -43,7 +45,7 @@ object MermaidClassDefFallback:
             classNames.map(_ -> declarations)
           else Nil
       }
-      .foldLeft(Map.empty[String, MermaidClassDef]) { case (acc, (className, declarations)) =>
+      .foldLeft(VectorMap.empty[String, MermaidClassDef]) { case (acc, (className, declarations)) =>
         val mergedStyles = acc.get(className).map(_.styles).getOrElse(Nil) ++ declarations
         acc + (className -> MermaidClassDef(styles = mergedStyles))
       }

@@ -2,6 +2,8 @@ package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import munit.FunSuite
 
+import scala.collection.immutable.VectorMap
+
 class MermaidClassDefFallbackSpec extends FunSuite:
 
   test("extractClassDefsFromText should parse classDef declarations including default"):
@@ -28,7 +30,7 @@ class MermaidClassDefFallbackSpec extends FunSuite:
 
     val merged = MermaidClassDefFallback.withSourceClassDefs(
       source,
-      classDefs = Map.empty
+      classDefs = VectorMap.empty
     )
 
     assert(merged.contains("default"))
@@ -44,7 +46,7 @@ class MermaidClassDefFallbackSpec extends FunSuite:
 
     val merged = MermaidClassDefFallback.withSourceClassDefs(
       source,
-      classDefs = Map("default" -> MermaidClassDef(styles = List("fill:#111111")))
+      classDefs = VectorMap("default" -> MermaidClassDef(styles = List("fill:#111111")))
     )
 
     assertEquals(merged("default").styles, List("fill:#111111"))

@@ -527,14 +527,14 @@ class FromViewerGraphSpec extends FunSuite:
 
   test("round-trip: MermaidGraph with styles → ViewerGraph → Mermaid text preserves styles"):
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "Start", classes = List("highlight")),
         "B" -> MermaidVertex(id = "B", text = "End", styles = List("fill:#f9f", "stroke:#333")),
         "C" -> MermaidVertex(id = "C", text = "C")
       ),
       edges = List(MermaidEdge(start = "A", end = "B"), MermaidEdge(start = "B", end = "C")),
       direction = Some("LR"),
-      classDefs = Map("highlight" -> MermaidClassDef(styles = List("fill:#9f6", "stroke:#333")))
+      classDefs = VectorMap("highlight" -> MermaidClassDef(styles = List("fill:#9f6", "stroke:#333")))
     )
 
     val vg     = toViewerGraph(mg)
@@ -549,7 +549,7 @@ class FromViewerGraphSpec extends FunSuite:
 
   test("round-trip edit flow should serialize flattened node/edge/group style directives"):
     val mermaidGraph = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "A"),
         "B" -> MermaidVertex(id = "B", text = "B")
       ),
@@ -596,7 +596,7 @@ class FromViewerGraphSpec extends FunSuite:
 
   test("round-trip edit flow should preserve subgraph class assignments when editing a node fill"):
     val mermaidGraph = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
         "B" -> MermaidVertex(id = "B", text = "Parser")
       ),
@@ -609,7 +609,7 @@ class FromViewerGraphSpec extends FunSuite:
           classes = List("pink")
         )
       ),
-      classDefs = Map(
+      classDefs = VectorMap(
         "default" -> MermaidClassDef(styles = List("fill:#fefecc", "stroke:#85df72")),
         "pink"    -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
       )
@@ -643,11 +643,11 @@ class FromViewerGraphSpec extends FunSuite:
         |""".stripMargin
 
     // The output of the Mermaid parser for the source: each `class` line gives its class to the element.
-    val parserClassDefs = Map(
+    val parserClassDefs = VectorMap(
       "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
     )
     val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
-    val parserVertices = Map(
+    val parserVertices = VectorMap(
       "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
       "B" -> MermaidVertex(id = "B", text = "Parser")
     )
@@ -699,14 +699,14 @@ class FromViewerGraphSpec extends FunSuite:
         |""".stripMargin
 
     // The output of the Mermaid parser for the source: each `class` line gives its class to the element.
-    val parserVertices = Map(
+    val parserVertices = VectorMap(
       "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
       "B" -> MermaidVertex(id = "B", text = "Parser")
     )
     val parserSubgraphs = List(
       MermaidSubgraph(id = "G1", title = Some("Service Layer"), nodes = List("A", "B"), classes = List("pink"))
     )
-    val parserClassDefs = Map(
+    val parserClassDefs = VectorMap(
       "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
     )
 
@@ -740,7 +740,7 @@ class FromViewerGraphSpec extends FunSuite:
   test("round-trip: edge label survives updateAttributes + viewerGraphToMermaidText + re-parse fallback"):
     // Simulate: user sets a label via the edit dialog, then source is re-parsed with MermaidEdgeLabelFallback
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "A"),
         "B" -> MermaidVertex(id = "B", text = "B")
       ),
@@ -763,7 +763,7 @@ class FromViewerGraphSpec extends FunSuite:
   test("round-trip: edge label is preserved when parser correctly returns it"):
     // Simulate: parser correctly returns the label — fallback should leave it untouched
     val mg = MermaidGraph(
-      vertices = Map(
+      vertices = VectorMap(
         "A" -> MermaidVertex(id = "A", text = "A"),
         "B" -> MermaidVertex(id = "B", text = "B")
       ),
