@@ -1811,13 +1811,39 @@ button.gx-crumb {
         @apply pb-1.5;
       }
 
-      // While no kind is active, the four words share the width of the panel, so the last
-      // word is not cut. With an active kind, daisyUI hides the other words.
-      .filter:not(:has([type="radio"]:checked)) {
-        @apply w-full;
+      // The picture and the button of the options are inside the field.
+      .el-field {
+        @apply relative flex items-center;
 
-        [type="radio"] {
-          @apply flex-auto px-1;
+        > .bi-search {
+          @apply absolute left-2 z-10 pointer-events-none opacity-50;
+          font-size: 11px;
+        }
+
+        .input {
+          @apply w-full;
+          padding-left: 1.65rem;
+          padding-right: 2rem;
+        }
+
+        .gx-dropdown {
+          @apply absolute right-1;
+        }
+
+        .gx-icon-btn {
+          @apply text-xs;
+          width: 20px;
+          height: 20px;
+        }
+      }
+
+      // The one kind that the list shows. A click goes back to all the elements.
+      .el-only {
+        @apply self-start inline-flex items-center gap-1 cursor-pointer rounded-full bg-base-200 text-xs px-2 mb-1.5;
+        min-height: 1.3rem;
+
+        &:hover {
+          @apply bg-base-300;
         }
       }
 
@@ -1850,41 +1876,44 @@ button.gx-crumb {
         @apply truncate px-1.5 cursor-pointer hover:text-primary;
       }
 
-      // The scroll CONTENT: as wide as the widest row (so the list scrolls to
-      // reveal it), never narrower than the viewport (so rows fill it).
+      // As wide as the widest row, and never narrower than the list. Thus the color of each row has the full width
+      // also after a scroll to the side.
       .el-rows {
         width: max-content;
         min-width: 100%;
+        outline: none;
       }
 
-      // One row shape for everything listable: node, arrow, group head, section
-      // head. Anatomy: [swatch|kind] label [id-tag] ................ [eye]
+      // One form for each row: [lines of the levels] [chevron] [mark] name, dim text ......... count or controls.
       .el-row {
-        @apply flex items-center gap-1.5 px-1.5 rounded-sm cursor-pointer select-none relative;
+        // The space at the left and the right of the row.
+        --el-inset: 0.375rem;
+        @apply flex items-center gap-1.5 rounded-sm cursor-pointer select-none relative;
+        padding: 0 var(--el-inset);
         min-height: 1.6rem;
         font-size: 0.8rem;
-        // Full width of .el-rows — which is the WIDEST row — so every row's
-        // hover/selection background spans the scrolled area, and short rows
-        // do not end mid-scroll.
         width: 100%;
-        // An explicit surface, so the sticky eye below can inherit it and mask
-        // the text sliding under it. base-100 is what the panel already paints,
-        // so nothing looks different.
+        // The end of the row takes this background, and it covers a long name that goes under it. Thus the color of the
+        // panel is always there, and a state puts its color on it as a picture: that color can be transparent.
         background-color: var(--color-base-100);
 
         &:hover {
-          @apply bg-base-200;
+          background-image: linear-gradient(var(--el-hover, var(--color-base-200)) 0 0);
         }
 
+        // The name is not cut: the list scrolls to the side.
         .el-label {
-          // NOT truncated: the row grows and the list scrolls sideways instead,
-          // the way a file tree does. Truncation here hid the end of every
-          // fully-qualified name with no way to reveal it.
           @apply whitespace-nowrap;
         }
 
+        // A row with no picture (an arrow): its name starts below the title of the section, after the place of the
+        // chevron and the gap.
+        &.el-text-row > .el-label {
+          margin-left: calc(12px + 0.375rem);
+        }
+
         .el-id {
-          @apply font-mono opacity-50;
+          @apply font-mono opacity-50 whitespace-nowrap;
           font-size: 10px;
         }
 
@@ -1893,108 +1922,129 @@ button.gx-crumb {
           font-size: 11px;
         }
 
-        // The node's canvas fill, travelling into the list — as a glyph in the
-        // same slot the arrow rows use, so it reads as a pictogram rather than
-        // a checkbox. Outline = no fill attribute; solid+colored = the fill.
-        .el-swatch {
-          @apply shrink-0;
-          font-size: 11px;
-
-          // The no-fill outline: smaller and quieter than the colored chip, so
-          // it reads as a faint pictogram — any bigger and a square outline
-          // starts to look like a checkbox again.
-          i.bi-square {
-            font-size: 8px;
-            opacity: 0.35;
-          }
-        }
-
-        // Hover reveals the eye; a hidden row pins it (struck) — visibility is
-        // now an explicit control, not a font weight.
-        .el-eye {
-          @apply ml-auto shrink-0 px-0.5 opacity-0;
-          // Pinned to the visible right edge while the row scrolls under it:
-          // hide/show is a primary action and must not scroll out of reach on a
-          // long name. `inherit` takes the row's current surface (base-100,
-          // hover, selection) so the name passes behind it, not through it.
-          position: sticky;
-          right: 0;
-          background-color: inherit;
-        }
-        &:hover .el-eye, &.el-hidden .el-eye {
-          @apply opacity-60;
-        }
-        .el-eye:hover {
-          @apply opacity-100 text-primary;
-        }
-
-        // Fold state, on group rows only. Same rules as the eye — quiet, sticky
-        // so it stays reachable while a long name scrolls under it — parked one
-        // glyph-width left of it. `ml-auto` here rather than on the eye: the
-        // FIRST auto margin eats the free space, so with both present the two
-        // controls end up adjacent at the right edge.
-        .el-collapse {
-          @apply ml-auto shrink-0 px-0.5 opacity-0;
-          position: sticky;
-          right: 1.1rem;
-          background-color: inherit;
-        }
-        &:hover .el-collapse {
-          @apply opacity-60;
-        }
-        // The exception that makes this a MARKER and not just a button: a folded
-        // group keeps its control lit and tinted, so it is findable in a long
-        // list without hovering every row — the same trick the struck eye plays
-        // for a hidden row.
-        .el-collapse.el-is-collapsed, .el-collapse:hover {
-          @apply opacity-100 text-primary;
-        }
-
         &.el-hidden {
-          .el-swatch, .el-label, .el-id, .el-kind {
+          .el-mark, .el-label, .el-id, .el-kind {
             @apply opacity-40;
           }
         }
 
-        // Selection mirrors the canvas language: accent bar + wash, not a grey box.
         &.el-selected {
-          background-color: var(--gx-mark-soft);
-
-          &::before {
-            content: "";
-            @apply absolute left-0 rounded-full;
-            top: 0.3rem;
-            bottom: 0.3rem;
-            width: 2.5px;
-            background-color: var(--gx-select);
-          }
+          background-image: linear-gradient(var(--el-selected, var(--gx-mark-soft)) 0 0);
         }
       }
 
-      .el-nested {
-        @apply ml-4;
+      // The row of the keys. The ring shows only while the focus comes from the keyboard.
+      .el-rows:focus-visible .el-cursor {
+        box-shadow: inset 0 0 0 1.5px var(--gx-select);
+      }
+
+      // One thin line for each level, below the chevron of the group. The rows have no space between them, so the lines
+      // of the rows are one line. The width of a level is `guideStep` in ElementsList.scala.
+      .el-guides {
+        @apply shrink-0 self-stretch;
+        background-image: repeating-linear-gradient(
+          to right,
+          transparent 0 6px,
+          color-mix(in oklab, var(--color-base-content) 14%, transparent) 6px 7px,
+          transparent 7px 16px
+        );
+      }
+
+      .el-chevron {
+        @apply shrink-0 flex items-center justify-center opacity-50;
+        width: 12px;
+        font-size: 10px;
+
+        &:hover {
+          @apply opacity-100;
+        }
+
+        // A larger place for the pointer, with no change of the layout.
+        &::before {
+          content: "";
+          position: absolute;
+          width: 24px;
+          height: 100%;
+        }
+
+        i {
+          @apply relative;
+        }
+
+        &.el-closed i {
+          transform: rotate(-90deg);
+        }
+      }
+
+      // The picture of a node or a group. All the marks have one width, so the names are in one column.
+      .el-mark {
+        @apply shrink-0 flex items-center justify-center;
+        width: 16px;
+        height: 14px;
+        font-size: 13px;
+        color: var(--el-line, var(--el-mark-line, color-mix(in oklab, var(--color-base-content) 50%, transparent)));
+
+        svg {
+          width: 16px;
+          height: 12px;
+        }
+
+        .node-preview {
+          fill: var(--el-fill, none);
+        }
+      }
+
+      // The count and the controls are at the visible end of the row, also when a long name goes under them.
+      .el-end {
+        @apply ml-auto flex items-center gap-1.5 shrink-0 self-stretch;
+        position: sticky;
+        right: 0;
+        // This box goes to the edge of the row and has the space of the row in it. Thus the space stays also when the
+        // list scrolls to the side.
+        margin-right: calc(-1 * var(--el-inset));
+        padding: 0 var(--el-inset) 0 6px;
+        border-top-right-radius: inherit;
+        border-bottom-right-radius: inherit;
+      }
+      // It covers a long name only when it shows something.
+      .el-row:is(:hover, .el-selected, .el-hidden) > .el-end, .el-end:has(.el-count, .el-is-collapsed) {
+        background: inherit;
+      }
+
+      .el-count {
+        @apply opacity-50 tabular-nums;
+        font-size: 11px;
+      }
+
+      // A control shows on the row under the pointer, on a selected row, and while it says something: a hidden element
+      // and a folded group. On the row under the pointer, it takes the place of the count.
+      .el-eye, .el-collapse {
+        @apply hidden opacity-60;
+
+        &:hover {
+          @apply opacity-100 text-primary;
+        }
+      }
+      .el-row:hover, .el-row.el-selected {
+        .el-eye, .el-collapse {
+          @apply block;
+        }
+        .el-eye ~ .el-count, .el-end:has(.el-eye) .el-count {
+          @apply hidden;
+        }
+      }
+      .el-row.el-hidden .el-eye {
+        @apply block;
+      }
+      .el-collapse.el-is-collapsed {
+        @apply block opacity-100 text-primary;
       }
 
       .el-section {
-        @apply font-semibold sticky top-0 z-10 bg-base-100;
+        @apply font-semibold sticky top-0 z-10;
       }
-
-      .el-chevron i {
-        @apply inline-block transition-transform motion-reduce:transition-none;
-      }
-      .el-section.el-closed .el-chevron i,
-      .el-group:not([open]) > summary .el-chevron i {
-        transform: rotate(-90deg);
-      }
-
-      .el-group > summary {
-        list-style: none;
-        &::-webkit-details-marker {
-          display: none;
-        }
-      }
-      .el-group > div {
-        @apply ml-3;
+      .el-row:not(.el-section) + .el-section {
+        margin-top: 6px;
       }
 
       .el-footer {

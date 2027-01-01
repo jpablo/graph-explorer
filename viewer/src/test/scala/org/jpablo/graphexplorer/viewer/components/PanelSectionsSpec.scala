@@ -149,7 +149,7 @@ class PanelSectionsSpec extends FunSuite with TestHelpers:
         assert(first.querySelector("input[placeholder='Filter elements']") != null, "the first row has no filter")
         assertEquals((list.getAttribute("role"), list.getAttribute("aria-label")), ("region", "Elements"))
 
-  test("the folder of a group has the color of the group only when Graphviz fills the group"):
+  test("the mark of a group has the color of the group only when Graphviz fills the group"):
     val clusters =
       """digraph G {
         |  color=red; fillcolor=green
@@ -162,9 +162,10 @@ class PanelSectionsSpec extends FunSuite with TestHelpers:
       Future:
         view.state.leftPanelVisible.set(true)
         view.word("#left-panel", "Elements").click()
-        assertEquals(view.count("#elements-list .el-group-head .bi-folder, #elements-list .el-group-head .bi-folder-fill"), 2)
-        val colored = view.box.querySelectorAll("#elements-list .bi-folder-fill")
-        assertEquals((0 until colored.length).map(colored(_).getAttribute("style")).toList, List("color: blue"))
+        // The rows of the groups are the rows with a count, without the titles of the sections.
+        val marks = view.box.querySelectorAll("#elements-list .el-row:not(.el-section):has(.el-count) .el-mark")
+        def fill(i: Int) = marks(i).asInstanceOf[dom.html.Element].style.getPropertyValue("--el-fill")
+        assertEquals((0 until marks.length).map(fill).toList, List("#0000ff", ""))
 
   test("Find elements opens the Elements section and puts the focus in the filter; a click on the word does not"):
     withPanel("sections-find"): view =>

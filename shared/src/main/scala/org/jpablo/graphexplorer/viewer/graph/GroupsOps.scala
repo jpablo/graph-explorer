@@ -112,6 +112,15 @@ trait GroupsOps:
   def getRootChildren: Set[GroupMemberId] =
     (nodes.keySet ++ groups.keySet) -- memberships.keySet
 
+  /** The direct members of each group, and of the root graph (None). A list of the elements reads its order here.
+    *
+    * The groups come first, and then the nodes. Each part has the order of the source. Graphviz counts the groups and the
+    * nodes apart, so the graph does not know if the source has a group before a node.
+    */
+  def membersInOrder: Map[Option[GroupId], Vector[GroupMemberId]] =
+    val groupIds = groups.toVector.sortBy((_, g) => gvidOrder(g.attributes)).map(_._1)
+    (groupIds ++ nodes.keys).groupBy(membership)
+
   /** Returns all children elements within the specified groups, including nested elements. This includes direct children as well as
     * children of any subgroups recursively.
     *

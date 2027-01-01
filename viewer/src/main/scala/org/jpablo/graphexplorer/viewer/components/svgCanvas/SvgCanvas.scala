@@ -803,8 +803,9 @@ def SvgCanvas(
           // but NOT while the user is typing in an editable element (e.g. the source editor):
           // selection can change from a background re-parse, and stealing focus there routes
           // subsequent keystrokes to the canvas shortcuts ('n' adds a node, Backspace deletes).
+          // The Elements list also keeps the focus: its arrow keys select one row after another.
           dom.window.requestAnimationFrame { _ =>
-            if !isTextEditingActive() then viewerOps.canvasContainerFocus.emit(true)
+            if !isTextEditingActive() && !isInElementTree() then viewerOps.canvasContainerFocus.emit(true)
           }
         }
       )
@@ -846,6 +847,12 @@ private enum ClickResult derives CanEqual:
 
   /** The press opened an editor: a double-click. */
   case Edited
+
+/** True while the tree of the Elements list has the focus. The list gives the keys that it does not use to the canvas
+  * (see `routesToCanvas`).
+  */
+private def isInElementTree(): Boolean =
+  Option(dom.document.activeElement).exists(_.matches("#elements-list [role=tree]"))
 
 /** True while an editable element (input/textarea/contenteditable, incl. the CodeMirror
   * source editor) has keyboard focus — used to avoid stealing focus to the canvas.

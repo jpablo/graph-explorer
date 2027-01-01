@@ -931,6 +931,27 @@ Status: accepted on 2026-12-31, after a mockup in the app. It is step 4 of the U
 
 **The cost.** Editing and Experimental have only one or two settings, so these sections are almost empty. They stay, because a later setting then has a place.
 
+### M.24 Decision: the Elements view is a calm tree
+
+Status: accepted on 2026-12-31, after a mockup in the app. There were three proposals. A is a calm tree. B is a tree that also shows the connections of each node. C is a table as a separate view. This decision is A. B can come later on top of it.
+
+**The problem.** The rows had no fixed order. Some marks had a wrong color, and no mark showed the shape of its node. The list did not follow a selection on the canvas, and the keyboard could not move in it. A row of chips and three buttons stood above the list all the time.
+
+**The decision.**
+
+1. **The list is one tree with two sections, Nodes and Arrows.** The groups come first, and then the nodes, each in the order of the source. The arrows follow the order of their nodes. The Arrows section starts closed.
+2. **The mark of a node has its shape, its fill and its line.** The mark of a group has the fill and the line of the group. The colors follow the theme, as on the canvas. A node that is only an HTML table has the mark of a table.
+3. **An arrow has no mark,** because its name has an arrow between the two nodes.
+4. **A click on a row selects the element. The chevron opens and closes the row.** Thus a click on a group does not move the rows below it.
+5. **The list follows the canvas.** A selection opens the parents of its row, and the list scrolls to the row. Nothing else scrolls.
+6. **The arrow keys move in the list.** Up and down select the next row. Left and right close and open a row. Escape gives the focus to the canvas. The list gives each key that it does not use to the canvas.
+7. **One button in the filter field has all the options.** It selects the kind of the elements, and it shows or hides the hidden elements. It also opens or closes all the groups. When the list shows one kind, a small label says so, and a click on it goes back.
+8. **A filter opens each row with a match.** The tree comes back as it was when the filter is empty. The number of results and "Select all" show only during a filter.
+
+**The structure.** `ElementOutline` is pure: it gives the rows, the target of each key, and the scroll. The view keeps only the closed rows and the row of the keys. The selection of the list is the selection of the canvas, so the two cannot disagree.
+
+**The cost.** Graphviz counts the groups and the nodes apart. Thus the list cannot show a node before a group, also when the source has that order. A name that is wider than the panel needs a scroll to the side. A mark has no fill for an HSV color or for a color of a color scheme. For a gradient, it shows only the first color.
+
 ## Questions for you
 
 These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place. M.17 answers question 14: a PlantUML renderer in the app with `@plantuml/core`, and an export to `.puml`. M.18 answers question 15: sequence edits are in scope, last, with their own model. M.19 and M.20 change the answer to question 5.

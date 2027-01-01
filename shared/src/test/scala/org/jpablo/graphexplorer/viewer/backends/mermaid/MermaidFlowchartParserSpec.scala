@@ -310,7 +310,7 @@ class MermaidFlowchartParserSpec extends FunSuite:
   //
   // Real Mermaid makes one node from all its declarations (`FlowDB.addVertex`). Each expected value below is the result
   // of real Mermaid 11.12 for the same lines. The facts of a node are its label in brackets, its shape, its classes
-  // with `::`, and its image with its size.
+  // with `::`, its image with its size, and its styles in braces.
 
   private def nodesOf(lines: Seq[String]): Either[String, String] =
     MermaidFlowchartParser
@@ -321,7 +321,8 @@ class MermaidFlowchartParserSpec extends FunSuite:
           .map: v =>
             val size  = Vector(v.assetWidth, v.assetHeight).map(_.fold("?")(n => n.toInt.toString)).mkString("x")
             val image = v.img.fold("")(src => s" $src $size")
-            s"${v.id}[${v.text}]" + v.shape.fold("")(" " + _) + v.classes.map(" ::" + _).mkString + image
+            val style = if v.styles.isEmpty then "" else v.styles.mkString(" {", ",", "}")
+            s"${v.id}[${v.text}]" + v.shape.fold("")(" " + _) + v.classes.map(" ::" + _).mkString + image + style
           .mkString("; ")
 
   private def checkNodes(expected: (Seq[String], String)*)(using munit.Location): Unit =
@@ -402,3 +403,99 @@ class MermaidFlowchartParserSpec extends FunSuite:
       Seq("A@{ img: \"i.png\", label: \"y\" }", "A@{ img: \"j.png\" }")            -> "A[y] j.png ?x?",
       Seq("A@{ img: \"i.png\" }", "A@{ shape: rect }")                             -> "A[] rect i.png ?x?"
     )
+
+  test("the `style` lines of a node add up, in the order of the text"):
+    checkNodes(
+      Seq("style A fill:#f00", "style A stroke:#00f", "A[x]")        -> "A[x] square {fill:#f00,stroke:#00f}",
+      Seq("A[x]", "style A fill:#f00", "style A stroke:#00f;")       -> "A[x] square {fill:#f00,stroke:#00f}",
+      Seq("A", "style A fill:#f00,stroke:#333", "style A fill:#0f0") -> "A[A] {fill:#f00,stroke:#333,fill:#0f0}",
+      // The last value of a property has priority in the drawing. Thus Mermaid keeps a value that comes again.
+      Seq("A", "style A fill:#f00", "style A fill:#0f0", "style A fill:#f00") -> "A[A] {fill:#f00,fill:#0f0,fill:#f00}",
+      Seq("style A fill:#f00", "A(y):::c", "style A stroke:#00f")    -> "A[y] round ::c {fill:#f00,stroke:#00f}"
+    )
+
+  test("a `style` line makes a node, but it does not put the node in a subgraph"):
+    checkNodes(
+      Seq("style B fill:#f00", "style B stroke:#00f")  -> "B[B] {fill:#f00,stroke:#00f}",
+      // The node exists at the `class` line, thus the class `c` comes before the class `d`.
+      Seq("style A fill:#f00", "class A c", "A:::d")   -> "A[A] ::c ::d {fill:#f00}"
+    )
+    val graph = MermaidFlowchartParser.parse("flowchart LR\n  subgraph g\n    A\n    style B fill:#f00\n  end\n")
+    assertEquals(graph.map(_.subgraphs.map(g => g.id -> g.nodes)), Right(List("g" -> List("A"))))
+
+  test("the `style` lines of a subgraph add up too"):
+    def groupStyle(lines: String*) =
+      MermaidFlowchartParser
+        .parse(lines.map("  " + _).mkString("flowchart LR\n", "\n", "\n"))
+        .map(g => toViewerGraph(g).groups.get(GroupId("g")).flatMap(_.attributes.get(Style.attrId)).map(_.toString))
+    val expected = Right(Some("fill:#f00,stroke:#00f"))
+    assertEquals(groupStyle("subgraph g", "A", "end", "style g fill:#f00", "style g stroke:#00f"), expected)
+    assertEquals(groupStyle("style g fill:#f00", "subgraph g", "A", "end", "style g stroke:#00f"), expected)
+
+  // ------------------------------------------------------------------ the subgraph of a node
+  //
+  // Each expected value below is the result of `getSubGraphs()` of real Mermaid 11.12 for the same lines. An id goes to
+  // the subgraph that closes first. Each subgraph that closes later does not get it (`FlowDB.addSubGraph` and
+  // `makeUniq`). The rule is the same for a node and for the id of a subgraph. A text has a `;` between its lines.
+
+  private def flowchartOf(body: String): String =
+    (("flowchart LR" +: body.split(";").toVector.map("  " + _.trim)).mkString("\n")) + "\n"
+
+  /** The subgraphs of a flowchart, each with its members, in the order of their names. */
+  private def subgraphsOf(body: String): Either[String, String] =
+    MermaidFlowchartParser
+      .parse(flowchartOf(body))
+      .map(_.subgraphs.sortBy(_.id).map(g => s"${g.id}=${g.nodes.sorted.mkString("[", ",", "]")}").mkString(" "))
+
+  private def checkSubgraphs(expected: (String, String)*)(using munit.Location): Unit =
+    assertEquals(
+      expected.toVector.map((body, _) => body -> subgraphsOf(body)),
+      expected.toVector.map((body, subgraphs) => body -> (Right(subgraphs): Either[String, String]))
+    )
+
+  test("a node that two subgraphs name stays in the subgraph that closes first: the reported file"):
+    checkSubgraphs("subgraph g; A; end; subgraph h; A --> B; end" -> "g=[A] h=[B]")
+
+  test("a node that three subgraphs name stays in the subgraph that closes first"):
+    checkSubgraphs(
+      "subgraph g; A; end; subgraph h; A --> B; end; subgraph i; A; B --> C; end"      -> "g=[A] h=[B] i=[C]",
+      // The names of the subgraphs are not in the order of the text.
+      "subgraph z; A; end; subgraph m; B --> A; end; subgraph a; A; B; end"            -> "a=[] m=[B] z=[A]",
+      "A --> B; subgraph g; A; end; subgraph h; B --> A; end"                          -> "g=[A] h=[B]"
+    )
+
+  test("a node in nested subgraphs stays in the subgraph that closes first"):
+    checkSubgraphs(
+      "subgraph g; subgraph h; A --> B; end; A; end"                                   -> "g=[h] h=[A,B]",
+      "subgraph g; A; subgraph h; A --> B; end; end"                                   -> "g=[h] h=[A,B]",
+      "subgraph o; subgraph g; A; end; subgraph h; A; B; end; A; B; C; end"            -> "g=[A] h=[B] o=[C,g,h]",
+      "subgraph o; subgraph p; A; end; end; subgraph q; A; B; end"                     -> "o=[p] p=[A] q=[B]",
+      "subgraph o; A; subgraph p; B; end; end; subgraph q; A; B; C; end"               -> "o=[A,p] p=[B] q=[C]"
+    )
+
+  test("a subgraph that another subgraph names goes to the subgraph that closes first"):
+    checkSubgraphs(
+      "subgraph g; A; end; subgraph h; g; B; end"                                      -> "g=[A] h=[B,g]",
+      "subgraph g; A; end; subgraph h; g --> B; end"                                   -> "g=[A] h=[B,g]",
+      "subgraph h; g; B; end; subgraph g; A; end"                                      -> "g=[A] h=[B,g]",
+      "subgraph g; A; end; subgraph h; g; end; subgraph i; g --> C; end"               -> "g=[A] h=[g] i=[C]",
+      "subgraph g; subgraph h; A; end; B; end; subgraph k; h --> C; end"               -> "g=[B,h] h=[A] k=[C]",
+      // The subgraph `k` closes before `h` opens inside `g`.
+      "subgraph k; h; end; subgraph g; subgraph h; A; end; B; end"                     -> "g=[B] h=[A] k=[h]"
+    )
+
+  test("a `style` line or a `class` line in a subgraph does not put the node in that subgraph"):
+    checkSubgraphs("subgraph g; style A fill:#f00; class B c; C; end; subgraph h; A; B; end" -> "g=[C] h=[A,B]")
+
+  test("a printed flowchart gives each node and each subgraph the same parent when the parser reads it again"):
+    Vector(
+      "subgraph g; A; end; subgraph h; A --> B; end",
+      "subgraph z; A; end; subgraph m; B --> A; end; subgraph a; A; B; end",
+      "subgraph o; subgraph g; A; end; subgraph h; A; B; end; A; B; C; end",
+      "subgraph g; A; end; subgraph h; g; B; end; subgraph i; g --> C; end",
+      "subgraph k; h; end; subgraph g; subgraph h; A; end; B; end"
+    ).foreach: body =>
+      val subgraphs = subgraphsOf(body)
+      val printed   = viewerGraphToMermaidText(toViewerGraph(MermaidFlowchartParser.parse(flowchartOf(body)).fold(fail(_), identity)))
+      val again     = printed.linesIterator.drop(1).mkString(";")
+      assertEquals(subgraphsOf(again), subgraphs, s"$body\n$printed")

@@ -15,6 +15,8 @@ import scala.util.matching.Regex
   *   The text of the bracket, or the `label` of the shape data. The text of a bracket can be empty (`A[" "]`).
   * @param classes
   *   The classes of this statement, in the order of the text
+  * @param styles
+  *   The styles of a `style` line (`fill:#f00`), in the order of the text
   */
 private[mermaid] final case class MermaidNodeDeclaration(
     id:          String,
@@ -23,15 +25,16 @@ private[mermaid] final case class MermaidNodeDeclaration(
     img:         Option[String] = None,
     assetWidth:  Option[Double] = None,
     assetHeight: Option[Double] = None,
-    classes:     List[String] = Nil
+    classes:     List[String] = Nil,
+    styles:      List[String] = Nil
 ):
 
   /** The node after this declaration, with the rules of `FlowDB.addVertex` of Mermaid 11.12. `earlier` is the node with
     * the same id before this declaration, or `None` for the first declaration.
     *
-    * A value that the declaration gives replaces the earlier value, and each other value stays. The classes are
-    * different: they go after the earlier classes. A class that comes again stays in the list, because the last class
-    * has priority in the drawing.
+    * A value that the declaration gives replaces the earlier value, and each other value stays. The classes and the
+    * styles are different: they go after the earlier ones. A class or a style that comes again stays in the list,
+    * because the last one has priority in the drawing.
     */
   def mergeInto(earlier: Option[MermaidVertex]): MermaidVertex =
     val vertex = earlier.getOrElse(MermaidVertex(id = id, text = id))
@@ -40,6 +43,7 @@ private[mermaid] final case class MermaidNodeDeclaration(
     vertex.copy(
       text = label.getOrElse(textWithNoLabel),
       classes = vertex.classes ++ classes,
+      styles = vertex.styles ++ styles,
       shape = shape.orElse(vertex.shape),
       img = img.orElse(vertex.img),
       assetWidth = assetWidth.orElse(vertex.assetWidth),
