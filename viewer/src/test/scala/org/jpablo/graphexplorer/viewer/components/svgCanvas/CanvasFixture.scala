@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import com.raquo.airstream.ownership.ManualOwner
-import com.raquo.laminar.api.L.render
+import com.raquo.laminar.api.L.{render, HtmlElement}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.router.Router
@@ -43,8 +43,12 @@ trait CanvasFixture:
 
   /** Show `source` in a canvas in the document, and run `body` when `ready` is true. A source that a different
     * renderer draws (Mermaid) has no Graphviz node groups, so it needs a different test of the start.
+    *
+    * @param page what the document shows: the canvas alone, or the canvas with more of its page
     */
-  def withCanvasWhen(source: String, what: String)(ready: TestCanvas => Boolean)(body: TestCanvas => Future[Unit]): Future[Unit] =
+  def withCanvasWhen(source: String, what: String, page: (ViewerState, Commands) => HtmlElement = CanvasContainer(_, _))(
+      ready: TestCanvas => Boolean
+  )(body: TestCanvas => Future[Unit]): Future[Unit] =
     val dot       = source
     val startHref = dom.window.location.href
     val owner     = ManualOwner()
@@ -55,7 +59,7 @@ trait CanvasFixture:
       box.style.width = "800px"
       box.style.height = "600px"
       dom.document.body.appendChild(box)
-      val root   = render(box, CanvasContainer(state, commands))
+      val root   = render(box, page(state, commands))
       val canvas = TestCanvas(state, box)
       def isReady = canvas.box.querySelector("svg") != null && ready(canvas)
       Waits

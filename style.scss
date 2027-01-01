@@ -1607,13 +1607,16 @@ button.gx-crumb {
   // The View-only chip also anchors to that top edge. While the strip shows,
   // the chip moves below the strip. The chip stays under the z-20 strip, so it
   // does not cover the strip controls.
-  &:has(#selection-toolbar:not(.hidden)) #view-only-chip {
+  // The strip comes before the canvas in `.gx-canvas-pane`, so `~` finds it. `:has()` on the page is slow in WebKit
+  // (see "Focus mode").
+  #selection-toolbar:not(.hidden) ~ #canvas-container #view-only-chip {
     @apply top-14;
   }
 
   // The offer of Freeze (CanvasContainer) moves below the strip in the same way.
   // A drag selects the node, so the strip shows when the offer shows.
-  &:has(#selection-toolbar:not(.hidden)) #gx-freeze-offer {
+  // It uses `~` for the same reason: `:has()` on the page is slow in WebKit.
+  #selection-toolbar:not(.hidden) ~ #canvas-container #gx-freeze-offer {
     @apply top-14;
   }
 
@@ -2482,8 +2485,13 @@ button.gx-crumb {
       // ---- Focus mode ----
       // With a selection active, the accent color alone drowns in dense graphs;
       // figure/ground does the work instead: fade everything that is NOT selected.
-      // Keyed on DOM state via :has() — no state plumbing. Opacity only: filters
-      // and animations on many edges are a known perf trap (see note below).
+      // `SelectableElement.markHasSelected` puts `gx-has-selected` on this svg
+      // while an element in it is `.selected`. This rule does not ask with
+      // `:has(.selected)`: WebKit looks for the answer again for each class that
+      // changes in the svg. With this question and the two of the selection strip,
+      // "Select all" of 600 nodes and 600 arrows took 2.7 s. Without them, it takes
+      // 0.5 s. Opacity only: filters and animations on many edges are a known perf
+      // trap (see note below).
       g.node, g.edge, g.cluster, g.statediagram-cluster, g.edgeLabel, path.flowchart-link, path.transition {
         transition: opacity 150ms ease;
       }
@@ -2508,7 +2516,7 @@ button.gx-crumb {
       &.gx-transitioning :is(g.node, g.edge, g.cluster, g.statediagram-cluster, g.edgeLabel, path.flowchart-link, path.transition) {
         transition: none;
       }
-      &:has(.selected) {
+      &.gx-has-selected {
         :is(g.node, g.edge, g.cluster, g.statediagram-cluster, g.edgeLabel, path.flowchart-link, path.transition):not(.selected) {
           opacity: 0.5;
         }
