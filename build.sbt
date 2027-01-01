@@ -397,6 +397,6 @@ def welcomeMessage = onLoadMessage := {
   s"""|${header(s"Graph Explorer ${version.value}")}
       |
       |Useful sbt tasks:
-      |${item("~ viewer/fastLinkJS")} - compile ui
+      |${item("~ all viewer/fastLinkJS layoutWorker/fastLinkJS")} - compile the page and the layout worker after each change
       """.stripMargin
 }

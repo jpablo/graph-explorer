@@ -29,8 +29,9 @@
 3. **Run the Scala.js build in watch mode:**
     Open a terminal and run:
     ```bash
-    sbt "~viewer/fastLinkJS"
+    make dev-compile
     ```
+    It compiles the page and the layout worker again after each change.
 4.  **Start the Vite development server:**
     Open a second terminal and run:
     ```bash

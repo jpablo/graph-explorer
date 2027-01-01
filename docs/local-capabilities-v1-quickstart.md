@@ -57,7 +57,7 @@ touch desktop/src-tauri/src/main.rs                     # force the re-embed (se
 > sbt task, `buildLocalCapabilitiesRelease`, and it could not complete: vite
 > resolves `scalajs:main.js` by shelling back into sbt, and that nested client
 > queues behind the very task waiting for it — a circular wait, not a slow
-> build. For the same reason, stop any `~viewer/fastLinkJS` watch first: a
+> build. For the same reason, stop any `make dev-compile` watch first: a
 > watch owns the sbt server's exec loop, so the build queues behind it and
 > looks like a hang.
 
@@ -192,5 +192,5 @@ Events include watch lifecycle, document write/conflict, and rate-limit rejectio
   inside an sbt task, or an sbt `~watch` owns the server's exec loop. vite
   resolves `scalajs:main.js` by shelling back into sbt, so a vite build started
   from within sbt waits on a nested sbt client that is queued behind it. Build
-  from a shell, and stop `~viewer/fastLinkJS` first. Confirm with
+  from a shell, and stop `make dev-compile` first. Confirm with
   `ps -o pcpu -p <sbt-server-pid>` — a deadlocked server sits at 0% CPU.
