@@ -1,7 +1,8 @@
 package org.jpablo.graphexplorer.viewer.components.leftPanel
 
+import org.jpablo.graphexplorer.viewer.components.labelEditor.LabelPreview
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, FillColor}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, Color, FillColor, PenColor}
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 
@@ -28,8 +29,11 @@ object ElementText:
   def nodeSearchText(graph: ViewerGraph, nodeId: NodeId): String =
     graph.getNode(nodeId).map(n => LabelSummary.full(n.label, graph.isRecordNode(nodeId))).getOrElse("")
 
+  /** The color that fills the node on the canvas, or None when the canvas does not fill it. A Mermaid node can have a
+    * `fillcolor` with no fill style.
+    */
   def nodeFill(graph: ViewerGraph, nodeId: NodeId): Option[String] =
-    graph.getNode(nodeId).flatMap(_.attributes.values.get(FillColor.attrId)).map(_.toString).filter(_.nonEmpty)
+    LabelPreview.elementFill(graph, nodeId).orElse(graph.elements.ownFillColor(nodeId).map(_.toString).filter(_.nonEmpty))
 
   def groupLabel(graph: ViewerGraph, groupId: GroupId): String =
     graph.groups
@@ -39,14 +43,28 @@ object ElementText:
         if lbl.nonEmpty then lbl else groupId.value
       .getOrElse(groupId.value)
 
-  /** A cluster's background is `bgcolor`; `fillcolor` also paints one when
-    * Graphviz fills the group. Either tints the folder glyph, the way the same
-    * rule paints the collapsed box.
+  /** The color that fills the group on the canvas, or None when the canvas does not fill it (`emit_clusters` in emit.c).
+    * With a fill style, the color is `fillcolor`, else `color`, else `bgcolor`, else light gray. With no fill style, only
+    * `bgcolor` fills a group. For a gradient (`red:blue`), the color is the first color.
     */
   def groupFill(graph: ViewerGraph, groupId: GroupId): Option[String] =
-    graph.groups.get(groupId).flatMap { g =>
-      g.attributes.get(BgColor).orElse(graph.elements.ownFillColor(groupId)).map(_.toString).filter(_.nonEmpty)
-    }
+    val background = groupValue(graph, groupId, BgColor.attrId)
+    val fill =
+      if graph.elements.isFilled(groupId) then
+        groupValue(graph, groupId, FillColor.attrId)
+          .orElse(groupValue(graph, groupId, Color.attrId))
+          .orElse(background)
+          .orElse(Some(FillColor.filledDefault))
+      else background
+    fill.map(_.takeWhile(c => c != ':' && c != ';').trim)
+
+  /** The color of the border of the group on the canvas, or None when the group has no color for it. */
+  def groupLine(graph: ViewerGraph, groupId: GroupId): Option[String] =
+    groupValue(graph, groupId, PenColor.attrId).orElse(groupValue(graph, groupId, Color.attrId))
+
+  /** The value that the canvas uses, also an inherited one. Graphviz ignores an empty color. */
+  private def groupValue(graph: ViewerGraph, groupId: GroupId, attribute: AttributeId): Option[String] =
+    graph.elements.drawnGroupValue(groupId, attribute).map(_.toString.trim).filter(_.nonEmpty)
 
   def realGroupIds(graph: ViewerGraph): Set[GroupId] =
     (graph.groupIds - ViewerGraphElements.defaultRootId).filterNot(graph.isLayoutOnlyAlignment)

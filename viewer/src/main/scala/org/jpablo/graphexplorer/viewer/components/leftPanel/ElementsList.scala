@@ -2,17 +2,17 @@ package org.jpablo.graphexplorer.viewer.components.leftPanel
 
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.domUtils.open
-import org.jpablo.graphexplorer.viewer.extensions.*
-import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, VisibilityRules}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
+import org.jpablo.graphexplorer.viewer.domUtils.ariaActiveDescendant
+import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.state.{HiddenElements, RecordCellBox, SelectedCell, ViewerState}
-import org.jpablo.graphexplorer.viewer.widgets.{Button, EmptySize, EmptyState, FilterChips, IconButton, IconToggle, Search, TooltipPos, small}
+import org.jpablo.graphexplorer.viewer.state.{HiddenElements, LeftPanelSection, SelectedCell, ViewerState}
+import org.jpablo.graphexplorer.viewer.widgets.{Button, EmptySize, EmptyState, IconMenu, MenuEntry, Search, small}
+import org.scalajs.dom
+import org.scalajs.dom.KeyValue
 
-/** Which kind the segmented filter narrows to; `None` in the Var means All. */
-private enum ElementKind derives CanEqual:
-  case Nodes, Arrows, Groups, Layout
+import scala.scalajs.js
+import scala.scalajs.js.timers.setTimeout
 
 /** The cause of an Elements list with no row. */
 private enum ElementsGap derives CanEqual:
@@ -26,482 +26,333 @@ private enum ElementsGap derives CanEqual:
   /** Each match is hidden, and the list leaves the hidden elements out. */
   case OnlyHidden
 
-/** The unified Elements list — nodes and arrows in ONE scannable outline.
+/** The rows of the menu of the list. */
+private enum ListOption derives CanEqual:
+  case Show(kind: Option[ElementKind])
+  case ListHidden, OpenAll, CloseAll
+
+/** The Elements list: the groups, the nodes and the arrows of the diagram as one tree. It is a section of the left panel.
   *
-  * A section of the left panel. The inspector of the focus is in the right panel. The
-  * command "Find elements" (`/`) puts the focus in the filter, and Enter in the
-  * filter selects every match.
+  * A row has the mark of the element (its shape and its color on the canvas), its name, and the number of its members. The
+  * controls of a row show on the row under the pointer and on a selected row. A control also shows while it says
+  * something: a hidden element has a struck eye, and a folded group has its arrows.
   *
-  * Row anatomy (the legibility work): the node's canvas fill as a swatch, a dim
-  * id tag when two labels collide, and an EYE control that replaces the old
-  * invisible encodings — bold-as-visible becomes dimmed-with-struck-eye, and
-  * the secret double-click gains a visible, clickable synonym.
+  * [[ElementOutline]] decides which rows there are, and what a key does. This view draws the rows, and it keeps two
+  * things: the closed rows, and the row with the highlight of the keys.
+  *
+  *   - The list follows the selection. One selected element always has its row in the view.
+  *   - A click on a row selects its element, and the arrow keys then move in the list.
+  *   - While the filter has a text or the list has one kind, all the rows are open. The tree comes back as it was.
+  *   - The command "Find elements" (`/`) puts the focus in the filter. Enter in the filter selects each match.
   */
 def ElementsList(state: ViewerState): Div =
-  val filterVar     = Var("")
-  val kindVar       = Var[Option[ElementKind]](None)
-  val showHiddenVar = Var(true) // list hidden elements (dimmed) or drop them
-  val layoutActive  = kindVar.signal.map(_.contains(ElementKind.Layout)).distinct
+  import RowKey.*
 
-  // group tree state (same model NodesList used)
-  val expandOverrideV = Var[Option[Boolean]](Some(true))
-  val expandedGroupsV = Var(Set.empty[GroupId])
-  // Records disclose their cells the same way groups disclose members, but keyed
-  // by NodeId — a record is a node, not a group.
-  val expandedRecordsV = Var(Set.empty[NodeId])
-  val knownGroupsV    = Var(Set.empty[GroupId])
-  val nodesOpenV      = Var(true)
-  val arrowsOpenV     = Var(true)
+  val textV       = Var("")
+  val kindV       = Var(Option.empty[ElementKind])
+  val listHiddenV = Var(true)
+  val query       = kindV.signal.combineWithFn(textV.signal, listHiddenV.signal)(ElementQuery(_, _, _)).distinct
+  val queryNow    = () => ElementQuery(kindV.now(), textV.now(), listHiddenV.now())
+  val isLayout    = kindV.signal.map(_.contains(ElementKind.Layout)).distinct
 
-  // ── model helpers ──────────────────────────────────────────────────────────
-  import ElementText.*
+  // The closed rows of the tree, and the closed rows of a search. A new search starts with all the rows open.
+  val closedV         = Var(Set[RowKey](Section(ElementKind.Arrows)))
+  val closedInSearchV = Var(Set.empty[RowKey])
+  val closed          = query.combineWithFn(closedV.signal, closedInSearchV.signal)((q, tree, search) => if q.isNarrow then search else tree)
+  def closedNow       = if queryNow().isNarrow then closedInSearchV else closedV
 
-  def groupMatches(graph: ViewerGraph, groupId: GroupId, filter: String): Boolean =
-    val f = filter.trim.toLowerCase
-    f.isEmpty
-      || groupId.value.toLowerCase.contains(f)
-      || groupLabel(graph, groupId).toLowerCase.contains(f)
+  val outline: Signal[ElementOutline] =
+    state.fullGraph.combineWithFn(state.drawnFullGraph): (graph, drawn) =>
+      ElementOutline(
+        graph,
+        drawn,
+        id =>
+          state.recordCells
+            .cellBoxes(id)
+            .map(box => OutlineCell(box.path, state.recordCells.cellRowText(SelectedCell(id, box.path)), box.port))
+      )
 
-  def descendantNodeIds(graph: ViewerGraph, groupId: GroupId): Set[NodeId] =
-    VisibilityRules.memberNodes(graph, groupId)
+  // The list on the page shows this value, so an event handler reads the same rows as the person sees.
+  val outlineV = Var(Option.empty[ElementOutline])
+  val rowsV    = Var(Vector.empty[ElementRow])
+  val cursorV  = Var(Option.empty[RowKey])
 
-  def groupVisible(graph: ViewerGraph, groupId: GroupId): Signal[Boolean] =
-    state.hiddenElements.signal.map(VisibilityRules.groupVisible(graph, groupId, _))
+  val matches = outline.combineWithFn(query, state.hiddenElements.signal)(_.matches(_, _)).distinct
 
-  /** [[listed]] one level up: a fully hidden group drops out with its members
-    * unless hidden elements are being listed. */
-  def groupListed(graph: ViewerGraph, groupId: GroupId, showHidden: Boolean, hidden: HiddenElements): Boolean =
-    showHidden || VisibilityRules.groupVisible(graph, groupId, hidden)
+  def gapOf(found: ElementMatches, outline: ElementOutline, query: ElementQuery, hidden: HiddenElements): Option[ElementsGap] =
+    def exists(text: String) = outline.matches(ElementQuery(query.kind, text, listHidden = true), hidden).size > 0
+    if found.size > 0 || query.kind.contains(ElementKind.Layout) then None
+    else if !exists("") then Some(ElementsGap.NoElements(query.kind))
+    else if exists(query.text) then Some(ElementsGap.OnlyHidden)
+    else Some(ElementsGap.NoMatch(query.text.trim))
 
-  /** Labels used by more than one node: those rows carry a dim id tag. */
-  def collidingLabels(graph: ViewerGraph): Set[String] =
-    graph.nodes.keys
-      .groupBy(id => nodeLabel(graph, id))
-      .collect { case (lbl, ids) if ids.size > 1 => lbl }
-      .toSet
-
-  def nodeMatches(graph: ViewerGraph, nodeId: NodeId, filter: String): Boolean =
-    val f = filter.trim.toLowerCase
-    f.isEmpty
-      || nodeId.value.toLowerCase.contains(f)
-      || nodeSearchText(graph, nodeId).toLowerCase.contains(f)
-
-  def arrowMatches(graph: ViewerGraph, arrow: Arrow, filter: String): Boolean =
-    val f = filter.trim.toLowerCase
-    f.isEmpty
-      || LabelSummary.full(arrow.label).toLowerCase.contains(f)
-      || nodeSearchText(graph, arrow.source).toLowerCase.contains(f)
-      || nodeSearchText(graph, arrow.target).toLowerCase.contains(f)
-
-  def listed(id: ElementId, showHidden: Boolean, hidden: HiddenElements): Boolean =
-    showHidden || (id notIn hidden)
-
-  /** The ids the current query matches — the footer count, Enter and “Select
-    * shown” all read this one definition, so they can never disagree.
-    */
-  def shownIds(
-      graph:      ViewerGraph,
-      kind:       Option[ElementKind],
-      filter:     String,
-      showHidden: Boolean,
-      hidden:     HiddenElements
-  ): Set[ElementId] =
-    val nodes: Set[ElementId] =
-      if kind.exists(_ != ElementKind.Nodes) then Set.empty
-      else graph.nodeIds.filter(n => nodeMatches(graph, n, filter) && listed(n, showHidden, hidden)).toSet
-    val arrows: Set[ElementId] =
-      if kind.exists(_ != ElementKind.Arrows) then Set.empty
-      else
-        graph.arrows.values
-          .filter(a => arrowMatches(graph, a, filter) && listed(a.id, showHidden, hidden))
-          .map(_.id)
-          .toSet
-    val groups: Set[ElementId] =
-      if kind.exists(_ != ElementKind.Groups) then Set.empty
-      else
-        realGroupIds(graph)
-          .filter(g => groupMatches(graph, g, filter) && groupListed(graph, g, showHidden, hidden))
-          .toSet
-    nodes ++ arrows ++ groups
-
-  val shownSignal =
-    state.fullGraph.combineWithFn(
-      kindVar.signal,
-      filterVar.signal,
-      showHiddenVar.signal,
-      state.hiddenElements.signal
-    )(shownIds)
-
-  /** The cause of a list with no row, or None when the list has a row. The Layout chip has its own list. */
-  def gapOf(
-      shown:      Set[ElementId],
-      graph:      ViewerGraph,
-      kind:       Option[ElementKind],
-      filter:     String,
-      hidden:     HiddenElements
-  ): Option[ElementsGap] =
-    if shown.nonEmpty || kind.contains(ElementKind.Layout) then None
-    else if shownIds(graph, kind, "", showHidden = true, hidden).isEmpty then Some(ElementsGap.NoElements(kind))
-    else if shownIds(graph, kind, filter, showHidden = true, hidden).nonEmpty then Some(ElementsGap.OnlyHidden)
-    else Some(ElementsGap.NoMatch(filter.trim))
-
-  val gapSignal: Signal[Option[ElementsGap]] =
-    shownSignal
-      .combineWithFn(state.fullGraph, kindVar.signal, filterVar.signal, state.hiddenElements.signal)(gapOf)
-      .distinct
+  val gap: Signal[Option[ElementsGap]] =
+    matches.combineWithFn(outline, query, state.hiddenElements.signal)(gapOf).distinct
 
   def gapView(gap: ElementsGap): Div =
     gap match
       case ElementsGap.NoElements(None) =>
         EmptyState("bi-diagram-3", "No elements yet", "The nodes and the arrows of the diagram show here.", EmptySize.Section)()
       case ElementsGap.NoElements(Some(kind)) =>
-        EmptyState("bi-diagram-3", s"No ${kind.toString.toLowerCase}", s"This diagram has no ${kind.toString.toLowerCase}.", EmptySize.Section)()
+        EmptyState("bi-diagram-3", s"No ${kind.title.toLowerCase}", s"This diagram has no ${kind.title.toLowerCase}.", EmptySize.Section)()
       case ElementsGap.NoMatch(filter) =>
         EmptyState("bi-search", s"Nothing found for “$filter”", "The filter reads the names of the elements.", EmptySize.Section)(
-          Button("Clear the filter", onClick --> (_ => filterVar.set(""))).small
+          Button("Clear the filter", onClick --> (_ => textV.set(""))).small
         )
       case ElementsGap.OnlyHidden =>
         EmptyState("bi-eye-slash", "Only hidden elements", "The list leaves the hidden elements out.", EmptySize.Section)(
-          Button("List the hidden elements", onClick --> (_ => showHiddenVar.set(true))).small
+          Button("List the hidden elements", onClick --> (_ => listHiddenV.set(true))).small
         )
 
-  val hasGap = gapSignal.map(_.isDefined).distinct
+  def selectMatches(): Unit =
+    outlineV.now().foreach(o => state.selection.set1(o.matches(queryNow(), state.hiddenElements.now()).ids))
 
-  def selectShown(): Unit =
-    state.selection.set1(
-      shownIds(
-        state.fullGraphNow(),
-        kindVar.now(),
-        filterVar.now(),
-        showHiddenVar.now(),
-        state.hiddenElements.now()
-      )
-    )
+  // ── the selection ──────────────────────────────────────────────────────────
 
-  // ── rows ───────────────────────────────────────────────────────────────────
+  /** The rows of the selected elements. The canvas draws a folded group as a box with an id of its own, and the list has a
+    * row for the group.
+    */
+  val selected: Signal[Set[RowKey]] =
+    state.selection.signal.combineWithFn(state.fullGraph, state.visibleGraph, state.cellSelectionV.signal): (ids, _, _, cells) =>
+      state.editTargets(ids).ids.map(Element(_): RowKey) ++ cells.cells.map(c => Cell(c.nodeId, c.path))
+    .distinct
 
-  def eyeControl(id: ElementId, hide: () => Unit, show: () => Unit) =
+  /** The one row that the list must show for the selection. A selected cell stands for its node. */
+  def rowOf(selected: Set[RowKey]): Option[RowKey] =
+    val cells = selected.filter { case Cell(_, _) => true; case _ => false }
+    val rows  = if cells.nonEmpty then cells else selected
+    Option.when(rows.sizeIs == 1)(rows.head)
+
+  def select(key: RowKey, extend: Boolean): Unit =
+    cursorV.set(Some(key))
+    key match
+      case Section(_) => ()
+      case Element(id) =>
+        state.selection.updateSelectionStatus(state.renderedId(id))(extend)
+      // A cell stays selected only while its node is the whole selection.
+      case Cell(node, path) =>
+        state.selection.set2(node)
+        state.recordCells.selectCell(node, path)
+
+  def setOpen(key: RowKey, isOpen: Boolean): Unit =
+    closedNow.update(set => if isOpen then set - key else set + key)
+
+  /** The colors of the page for the marks. */
+  val page = DiagramColors.pageColors(state.diagramDarkColors.signal)
+
+  // ── the scroll ─────────────────────────────────────────────────────────────
+
+  lazy val rowsBox: Div = div(
+    // As wide as the widest row, so the color of each row has the full width also after a scroll to the side.
+    cls        := "el-rows",
+    role       := "tree",
+    aria.label := "Elements of the diagram",
+    tabIndex   := 0,
+    cls("hidden") <-- gap.map(_.isDefined),
+    ariaActiveDescendant <-- cursorV.signal.map(_.fold("")(rowId)),
+    // The rows are values. An equal row keeps its element in the page.
+    children <-- rowsV.signal.split(identity)((row, _, _) => rowView(row)),
+    onFocus --> { _ =>
+      if !rowsV.now().exists(row => cursorV.now().contains(row.key)) then cursorV.set(rowsV.now().headOption.map(_.key))
+    },
+    onKeyDown --> handleKey
+  )
+
+  lazy val scrollBox: Div = div(
+    // A long name does not end with an ellipsis: the list scrolls to the side.
+    cls := "el-contents grow overflow-y-auto overflow-x-auto",
+    cls("hidden") <-- isLayout,
+    child.maybe <-- gap.map(_.map(gapView)),
+    rowsBox
+  )
+
+  /** Scroll the list to the row `key`. Only the list scrolls: `scrollIntoView` also moves the containers of the panel. The
+    * page gets the new rows first.
+    */
+  def scrollTo(key: RowKey): Unit =
+    setTimeout(0):
+      val rows  = rowsV.now()
+      val index = rows.indexWhere(_.key == key)
+      def rowAt(i: Int): Option[dom.Element] = Option(rowsBox.ref.children.item(i))
+      rowAt(index).foreach: row =>
+        val list   = scrollBox.ref
+        val height = row.getBoundingClientRect().height
+        // The title of a section stays at the top of the list, so its box does not give its place. The rows before it do.
+        val before = rows.lastIndexWhere(_.depth > 0, index - 1)
+        val bottom = rowAt(before).fold(0.0)(_.getBoundingClientRect().bottom - list.getBoundingClientRect().top + list.scrollTop)
+        val top    = bottom + (index - before - 1) * height
+        ElementOutline.scrollTo(list.scrollTop, list.clientHeight, top, height).foreach(list.scrollTop = _)
+
+  /** Show the row `key`: open the rows above it in the tree, and scroll to it. */
+  def reveal(key: RowKey): Unit =
+    cursorV.set(Some(key))
+    outlineV.now().foreach: outline =>
+      val parents = outline.parentsOf(key)
+      closedNow.update(set => if set.exists(parents) then set -- parents else set)
+    scrollTo(key)
+
+  // ── the keys ───────────────────────────────────────────────────────────────
+
+  def handleKey(e: dom.KeyboardEvent): Unit =
+    val isPlain = !e.metaKey && !e.ctrlKey && !e.altKey
+    val isMove  = Set(KeyValue.ArrowDown, KeyValue.ArrowUp, KeyValue.ArrowLeft, KeyValue.ArrowRight, KeyValue.Home, KeyValue.End, KeyValue.Enter, " ")(e.key)
+    if isPlain && isMove then
+      // The browser scrolls the list for these keys, and the canvas moves its selection.
+      e.preventDefault()
+      e.stopPropagation()
+      ElementOutline.step(e.key, rowsV.now(), cursorV.now()).foreach:
+        case OutlineStep.SetOpen(key, isOpen) => setOpen(key, isOpen)
+        case OutlineStep.GoTo(key) =>
+          select(key, extend = e.shiftKey)
+          scrollTo(key)
+    else if isPlain && e.key == KeyValue.Escape then
+      e.preventDefault()
+      e.stopPropagation()
+      state.canvasContainerFocus.emit(true)
+
+  // ── the rows ───────────────────────────────────────────────────────────────
+
+  def rowId(key: RowKey): String =
+    val name = key match
+      case Section(kind)    => s"section-$kind"
+      case Element(id)      => s"element-$id"
+      case Cell(node, path) => s"cell-$node-${path.mkString(".")}"
+    s"el-row-${js.URIUtils.encodeURIComponent(name)}"
+
+  def visibility(graph: ViewerGraph, id: ElementId): Signal[Boolean] =
+    id match
+      case group: GroupId => state.hiddenElements.signal.map(VisibilityRules.groupVisible(graph, group, _)).distinct
+      case other          => state.isElementVisible(other)
+
+  def setVisible(graph: ViewerGraph, id: ElementId, visible: Boolean): Unit =
+    def set(nodes: Set[NodeId]) = if visible then state.showNodes(nodes) else state.hideNodes(nodes)
+    id match
+      // The eye of a group hides its members.
+      case group: GroupId => set(VisibilityRules.memberNodes(graph, group))
+      case node: NodeId   => set(Set(node))
+      case other          => state.hiddenElements.update(hidden => if visible then hidden -- Set(other) else hidden ++ Set(other))
+
+  /** The eye: hide or show the element. A hidden element keeps its struck eye. */
+  def eye(id: ElementId, visible: Signal[Boolean]): HtmlElement =
     span(
       cls := "el-eye",
-      title <-- state.isElementVisible(id).map(v => if v then "Hide" else "Show"),
-      i(cls("bi bi-eye") <-- state.isElementVisible(id), cls("bi bi-eye-slash") <-- state.isElementVisible(id).not),
-      onClick.stopPropagation(_.sample(state.isElementVisible(id))) --> { visible =>
-        if visible then hide() else show()
-      }
+      title <-- visible.map(if _ then "Hide" else "Show"),
+      i(cls := "bi", cls("bi-eye") <-- visible, cls("bi-eye-slash") <-- visible.map(!_)),
+      onClick.stopPropagation(_.sample(visible)) --> (isVisible => setVisible(state.fullGraphNow(), id, !isVisible))
     )
 
-  def nodeRow(graph: ViewerGraph, nodeId: NodeId, colliding: Set[String], nested: Boolean): Div =
-    div(cls := "el-row", cls("el-nested") := nested, nodeRowMods(graph, nodeId, colliding))
-
-  /** A record/table node listed as a PARENT of its rows.
-    *
-    * Cells were a whole level of structure the inventory did not show: you can
-    * select one on the canvas, act on it, navigate by it — and the panel still
-    * called the record a leaf, so the only way to reach a row was to find the
-    * node in the drawing and click it twice.
-    *
-    * Only nodes that actually have cells become expandable; everything else
-    * stays the plain row it was. `cellBoxes` is gated on `kindOf`, so a diagram
-    * of ordinary nodes pays a label sniff per node and nothing more.
+  /** The arrows: fold the group on the canvas into one box, or unfold it. A folded group keeps its arrows, because its box
+    * is easy to lose in a large diagram. The arrows point to where the group goes: in to fold, and out to unfold.
     */
-  def nodeEntry(graph: ViewerGraph, nodeId: NodeId, colliding: Set[String], nested: Boolean): Div =
-    // Fewer than TWO cells is not a structure worth disclosing: `shape=record`
-    // is often a graph-wide default, so an ordinary one-line node is a
-    // single-cell record, and expanding it would just repeat its own label back
-    // as a lone child.
-    val boxes = state.recordCells.cellBoxes(nodeId)
-    if boxes.sizeIs < 2 then nodeRow(graph, nodeId, colliding, nested)
-    else
-      div(
-        detailsTag(
-          cls := "el-group",
-          open <-- expandOverrideV.signal.combineWith(expandedRecordsV.signal).map {
-            case (Some(value), _) => value
-            case (None, set)      => set.contains(nodeId)
-          },
-          summaryTag(
-            cls := "el-row el-group-head",
-            cls("el-nested") := nested,
-            span(cls := "el-kind el-chevron", i(cls := "bi bi-chevron-down")),
-            nodeRowMods(graph, nodeId, colliding),
-            // The row's own click already selects the node; this only adds the
-            // disclosure, and preventDefault stops <summary>'s native toggle from
-            // fighting the explicit one (same shape as the group head).
-            onClick.preventDefault --> { _ =>
-              expandOverrideV.set(None)
-              expandedRecordsV.update(set => if set.contains(nodeId) then set - nodeId else set + nodeId)
-            }
-          ),
-          div(boxes.map(cellRow(nodeId, _)))
-        )
-      )
+  def fold(id: GroupId): HtmlElement =
+    val isFolded = state.isGroupCollapsed(id)
+    span(
+      cls := "el-collapse",
+      cls("el-is-collapsed") <-- isFolded,
+      title <-- isFolded.map(if _ then "Unfold the group on the canvas" else "Fold the group on the canvas"),
+      i(cls := "bi", cls("bi-arrows-angle-expand") <-- isFolded, cls("bi-arrows-angle-contract") <-- isFolded.map(!_)),
+      onClick.stopPropagation --> (_ => state.toggleGroupCollapsed(id))
+    )
 
-  /** One row of a record/table. Selecting it has to claim the NODE as well: a
-    * clicked cell only survives while its node is the whole selection
-    * (RecordCellOps.pruneAgainstSelection), so setting the cell alone would be
-    * undone the moment the selection signal fired. Each selected cell shows as
-    * selected, also when several cells are selected.
-    */
-  def cellRow(nodeId: NodeId, box: RecordCellBox): Div =
-    val text = state.recordCells.cellRowText(SelectedCell(nodeId, box.path))
-    val isSelected =
-      state.cellSelectionV.signal.map(_.cells.exists(c => c.nodeId == nodeId && c.path == box.path))
-    div(
-      cls := "el-row el-nested el-cell-row",
-      cls("el-selected") <-- isSelected,
-      span(cls := "el-kind", i(cls := "bi bi-dash-lg")),
-      span(cls := "el-label", title := text, if text.nonEmpty then text else "—"),
-      box.port.map(p => span(cls := "el-id", s"<$p>")),
-      onMouseDown.preventDefault --> Observer.empty,
+  def chevron(key: RowKey, isOpen: Boolean): HtmlElement =
+    span(
+      cls := "el-chevron",
+      cls("el-closed") := !isOpen,
+      i(cls := "bi bi-chevron-down"),
       onClick.stopPropagation --> { _ =>
-        state.selection.set2(nodeId)
-        state.recordCells.selectCell(nodeId, box.path)
-      }
+        cursorV.set(Some(key))
+        setOpen(key, !isOpen)
+      },
+      // Two fast clicks on the chevron are not a double click on the row.
+      onDblClick.stopPropagation --> Observer.empty
     )
 
-  def nodeRowMods(graph: ViewerGraph, nodeId: NodeId, colliding: Set[String]): Seq[Modifier[HtmlElement]] =
-    val label = nodeLabel(graph, nodeId)
-    Seq(
-      cls("el-hidden") <-- state.isElementVisible(nodeId).not,
-      cls("el-selected") <-- state.selection.contains(nodeId),
-      // A node pictogram, not a control: the same glyph slot the arrow rows use.
-      // With a fill attribute it becomes that color; without one it stays a
-      // quiet outline (a bordered box here read as an unchecked checkbox).
-      span(
-        cls := "el-swatch",
-        nodeFill(graph, nodeId) match
-          case Some(c) => i(cls := "bi bi-square-fill", styleAttr := s"color: $c")
-          case None    => i(cls := "bi bi-square")
-      ),
-      // The tooltip carries what the row had to drop: a summarized label keeps
-      // the rest of the table reachable on hover, and a label that fits shows
-      // the id, as before.
-      span(
-        cls := "el-label",
-        title := {
-          val full = nodeSearchText(graph, nodeId)
-          if full.nonEmpty && full != label then full else nodeId.toString
-        },
-        label
-      ),
-      Option.when(colliding.contains(label) && nodeId.value != label)(span(cls := "el-id", s"#${nodeId.value}")),
-      eyeControl(nodeId, () => state.hideNodes(Set(nodeId)), () => state.showNodes(Set(nodeId))),
-      onMouseDown.preventDefault --> Observer.empty,
-      onClick.map(_.shiftKey) --> state.selection.updateSelectionStatus(nodeId),
-      onDblClick.preventDefault.stopPropagation(_.sample(state.isElementVisible(nodeId))) --> { visible =>
-        if visible then state.hideNodes(Set(nodeId)) else state.showNodes(Set(nodeId))
-      }
-    )
-  end nodeRowMods
-
-  def arrowRow(graph: ViewerGraph, arrow: Arrow): Div =
-    val lbl = LabelSummary.short(arrow.label)
+  def rowView(row: ElementRow): HtmlElement =
+    val element = row.key match
+      case Element(id) => Some(id)
+      case _           => None
+    val visible = element.map(id => id -> visibility(state.fullGraphNow(), id))
     div(
-      cls := "el-row el-nested",
-      cls("el-hidden") <-- state.isElementVisible(arrow.id).not,
-      cls("el-selected") <-- state.selection.contains(arrow.id),
-      span(cls := "el-kind", i(cls := "bi bi-arrow-right")),
+      cls    := "el-row",
+      idAttr := rowId(row.key),
+      role   := "treeitem",
+      aria.level := row.depth + 1,
+      row.isOpen.map(aria.expanded := _),
+      cls("el-section")  := row.depth == 0,
+      cls("el-cell-row") := row.picture == RowPicture.Cell,
+      cls("el-text-row") := row.depth > 0 && row.picture == RowPicture.NoPicture,
+      cls("el-selected") <-- selected.map(_(row.key)).distinct,
+      cls("el-cursor") <-- cursorV.signal.map(_.contains(row.key)).distinct,
+      visible.map((_, v) => cls("el-hidden") <-- v.map(!_)),
+      Option.when(row.depth > 1)(span(cls := "el-guides", width.px := (row.depth - 1) * guideStep)),
+      row.isOpen.map(chevron(row.key, _)),
+      row.picture match
+        case RowPicture.NoPicture  => emptyMod
+        case RowPicture.Cell       => span(cls := "el-kind", i(cls := "bi bi-dash-lg"))
+        case RowPicture.Mark(mark) => ElementMarkView(mark, page)
+      ,
+      span(cls := "el-label", title := row.tip, row.label),
+      row.tag.map(span(cls := "el-id", _)),
       span(
-        cls   := "el-label",
-        title := arrow.id.toString,
-        arrowLabel(graph, arrow)
+        cls := "el-end",
+        row.count.map(n => span(cls := "el-count", n.toString)),
+        element.collect { case group: GroupId => fold(group) },
+        visible.map(eye(_, _))
       ),
-      Option.when(lbl.nonEmpty)(span(cls := "el-id whitespace-nowrap", lbl)),
-      eyeControl(
-        arrow.id,
-        () => state.hiddenElements.update(_ ++ Set(arrow.id)),
-        () => state.hiddenElements.update(_ -- Set(arrow.id))
-      ),
-      onMouseDown.preventDefault --> Observer.empty,
-      onClick.map(_.shiftKey) --> state.selection.handleClickOnArrow(arrow)
-    )
-
-  /** The group pictogram: the app's own collapse metaphor. A cluster with a
-    * bgcolor gets a folder in that color, like the collapsed box would wear it.
-    */
-  def groupSwatch(graph: ViewerGraph, groupId: GroupId) =
-    span(
-      cls := "el-swatch",
-      groupFill(graph, groupId) match
-        case Some(c) => i(cls := "bi bi-folder-fill", styleAttr := s"color: $c")
-        case None    => i(cls := "bi bi-folder")
-    )
-
-  /** The group's eye works on its members: hide them all, or bring them back.
-    * (The old panel had this as an invisible double-click on the group row.)
-    */
-  def groupEye(graph: ViewerGraph, groupId: GroupId) =
-    val visible = groupVisible(graph, groupId)
-    span(
-      cls := "el-eye",
-      title <-- visible.map(v => if v then "Hide members" else "Show members"),
-      i(cls("bi bi-eye") <-- visible, cls("bi bi-eye-slash") <-- visible.not),
-      onClick.stopPropagation(_.sample(visible)) --> { isVisible =>
-        val members = descendantNodeIds(graph, groupId)
-        if isVisible then state.hideNodes(members) else state.showNodes(members)
+      onClick --> { e =>
+        row.key match
+          case Section(_) =>
+            cursorV.set(Some(row.key))
+            row.isOpen.foreach(open => setOpen(row.key, !open))
+          case _ => select(row.key, extend = e.shiftKey)
+      },
+      element.collect { case node: NodeId =>
+        onDblClick.preventDefault.stopPropagation(_.sample(state.isElementVisible(node))) --> { isVisible =>
+          setVisible(state.fullGraphNow(), node, !isVisible)
+        }
       }
     )
 
-  /** Fold state, as a control that is also the marker.
-    *
-    * A folded group is a single small box on the canvas, which is easy to lose
-    * in a large diagram — and its panel row used to be indistinguishable from an
-    * unfolded group's, so the list could not answer "which one did I collapse?".
-    * Rather than add a separate badge AND a separate button, this one control
-    * does both: it follows the eye's rules (quiet, appears on hover) with one
-    * exception — a folded group keeps it lit, exactly as a hidden row pins its
-    * struck eye. So an unfolded list stays clean and a folded group announces
-    * itself.
-    *
-    * The arrows point the way the click goes: inward to fold, outward to unfold.
-    */
-  def groupCollapse(groupId: GroupId) =
-    val collapsed = state.isGroupCollapsed(groupId)
-    span(
-      cls                   := "el-collapse",
-      cls("el-is-collapsed") <-- collapsed,
-      title <-- collapsed.map(c => if c then "Expand group" else "Collapse group"),
-      i(
-        cls("bi bi-arrows-angle-expand")   <-- collapsed,
-        cls("bi bi-arrows-angle-contract") <-- collapsed.not
-      ),
-      // preventDefault as well as stopPropagation: on the tree's group head this
-      // sits inside a <summary>, where a plain click also toggles the <details>.
-      onClick.preventDefault.stopPropagation --> { _ => state.toggleGroupCollapsed(groupId) }
-    )
-
-  def renderGroup(
-      graph:      ViewerGraph,
-      groupId:    GroupId,
-      colliding:  Set[String],
-      filter:     String,
-      showHidden: Boolean,
-      hidden:     HiddenElements
-  ): Option[Div] =
-    if groupId == ViewerGraphElements.defaultRootId || graph.isLayoutOnlyAlignment(groupId) then None
-    else
-      val children: Seq[Div] =
-        graph.getDirectChildren(Set(groupId)).toSeq
-          .flatMap:
-            case gid: GroupId => renderGroup(graph, gid, colliding, filter, showHidden, hidden)
-            case nid: NodeId =>
-              Option.when(nodeMatches(graph, nid, filter) && listed(nid, showHidden, hidden))(
-                nodeEntry(graph, nid, colliding, nested = true)
-              )
-      // A group with no listed members earns its row when its own name matches
-      // the query AND it is itself listed — a name-only match shows the
-      // (childless) folder rather than dropping it. The visibility conjunct is
-      // what was missing: an empty query matches every name, so a cluster whose
-      // members had all been hidden away stayed on the list as a bright, empty
-      // folder — present, clickable, and standing for nothing.
-      if children.isEmpty
-        && !(groupMatches(graph, groupId, filter) && groupListed(graph, groupId, showHidden, hidden))
-      then None
-      else
-        Some(
-          div(
-            detailsTag(
-              cls := "el-group",
-              open <-- expandOverrideV.signal.combineWith(expandedGroupsV.signal).map {
-                case (Some(value), _) => value
-                case (None, set)      => set.contains(groupId)
-              },
-              summaryTag(
-                cls := "el-row el-group-head",
-                // Dimmed + struck eye on the same terms as a node row: a group
-                // is as hidden as its members are.
-                cls("el-hidden") <-- groupVisible(graph, groupId).not,
-                cls("el-selected") <-- state.selection.contains(groupId),
-                span(cls := "el-kind el-chevron", i(cls := "bi bi-chevron-down")),
-                groupSwatch(graph, groupId),
-                span(cls := "el-label", title := groupId.toString, groupLabel(graph, groupId)),
-                groupCollapse(groupId),
-                groupEye(graph, groupId),
-                onMouseDown.preventDefault --> Observer.empty,
-                onClick.preventDefault --> { e =>
-                  state.selection.updateSelectionStatus(groupId)(e.shiftKey)
-                  expandOverrideV.set(None)
-                  expandedGroupsV.update(set => if set.contains(groupId) then set - groupId else set + groupId)
-                }
-              ),
-              div(children)
-            )
-          )
-        )
-
-  /** The Groups facet: the flat inventory (structure lives in the All tree). */
-  def renderGroupsSection(graph: ViewerGraph, filter: String, showHidden: Boolean, hidden: HiddenElements): Seq[Div] =
-    realGroupIds(graph).toSeq
-      .filter(g => groupMatches(graph, g, filter) && groupListed(graph, g, showHidden, hidden))
-      .sortBy(g => groupLabel(graph, g).toLowerCase)
-      .map { groupId =>
-        div(
-          cls := "el-row el-nested",
-          cls("el-hidden") <-- groupVisible(graph, groupId).not,
-          cls("el-selected") <-- state.selection.contains(groupId),
-          groupSwatch(graph, groupId),
-          span(cls := "el-label", title := groupId.toString, groupLabel(graph, groupId)),
-          span(cls := "el-id", descendantNodeIds(graph, groupId).size.toString),
-          groupCollapse(groupId),
-          groupEye(graph, groupId),
-          onMouseDown.preventDefault --> Observer.empty,
-          // A folded group is drawn as a proxy node; select the id the canvas uses.
-          onClick --> { e => state.selection.updateSelectionStatus(state.renderedId(groupId))(e.shiftKey) }
-        )
-      }
-
-  def renderNodesSection(
-      graph:      ViewerGraph,
-      colliding:  Set[String],
-      filter:     String,
-      showHidden: Boolean,
-      hidden:     HiddenElements
-  ): Seq[Div] =
-    val (groups, nodes) = graph.getRootChildren.partition(_.isGroupId)
-    val renderedGroups = groups.toSeq
-      .collect { case id if id.isGroupId => GroupId(id.value) }
-      .flatMap(gid => renderGroup(graph, gid, colliding, filter, showHidden, hidden))
-    val renderedNodes = nodes.toSeq
-      .collect { case id if id.isNodeId => NodeId(id.value) }
-      .filter(nid => nodeMatches(graph, nid, filter) && listed(nid, showHidden, hidden))
-      .map(nid => nodeEntry(graph, nid, colliding, nested = true))
-    renderedGroups ++ renderedNodes
-
-  def renderArrowsSection(
-      graph:      ViewerGraph,
-      filter:     String,
-      showHidden: Boolean,
-      hidden:     HiddenElements
-  ): Seq[Div] =
-    graph.arrows.values.toSeq
-      .filter(a => arrowMatches(graph, a, filter) && listed(a.id, showHidden, hidden))
-      .sortBy(a => (nodeLabel(graph, a.source).toLowerCase, nodeLabel(graph, a.target).toLowerCase))
-      .map(arrowRow(graph, _))
-
-  def sectionHead(label: String, count: Signal[Int], openV: Var[Boolean]) =
-    div(
-      cls := "el-row el-section",
-      cls("el-closed") <-- openV.signal.not,
-      span(cls := "el-kind el-chevron", i(cls := "bi bi-chevron-down")),
-      span(cls := "el-label", label),
-      span(cls := "el-id", child.text <-- count.map(_.toString)),
-      onClick --> { _ => openV.update(!_) }
-    )
-
-  // ── assembly ───────────────────────────────────────────────────────────────
+  // ── the page ───────────────────────────────────────────────────────────────
 
   val searchBox: Input =
     Search(
       placeholder := "Filter elements",
-      controlled(value <-- filterVar, onInput.mapToValue --> filterVar),
+      controlled(value <-- textV, onInput.mapToValue --> textV),
       onKeyDown --> { e =>
-        if e.key == "Enter" && !kindVar.now().contains(ElementKind.Layout) then
-          e.preventDefault()
-          selectShown()
+        e.key match
+          case KeyValue.Enter if !kindV.now().contains(ElementKind.Layout) =>
+            e.preventDefault()
+            selectMatches()
+          case KeyValue.ArrowDown if rowsV.now().nonEmpty =>
+            e.preventDefault()
+            rowsBox.ref.focus(new dom.FocusOptions { preventScroll = true })
+          case _ => ()
       }
     )
 
-  val summary = state.fullGraph.map(_.summary)
+  def choose(option: ListOption): Unit =
+    option match
+      case ListOption.Show(kind) => kindV.set(kind)
+      case ListOption.ListHidden => listHiddenV.update(!_)
+      case ListOption.OpenAll    => outlineV.now().foreach(o => closedNow.update(_ -- o.branches))
+      case ListOption.CloseAll   => outlineV.now().foreach(o => closedNow.update(_ ++ o.branches))
+
+  val options: Signal[Seq[MenuEntry[ListOption]]] =
+    query.map: query =>
+      def check(text: String, option: ListOption, isOn: Boolean) =
+        MenuEntry.MenuOption(text, option, icon = Option.when(isOn)("bi-check2"))
+      val kinds = None +: ElementKind.values.toSeq.map(Some(_))
+      (MenuEntry.Heading("Show") +: kinds.map(kind => check(kind.fold("All elements")(_.title), ListOption.Show(kind), query.kind == kind)))
+        ++ Seq(
+          MenuEntry.Sep,
+          check("Hidden elements", ListOption.ListHidden, query.listHidden),
+          MenuEntry.Sep,
+          MenuEntry.MenuOption("Open all groups", ListOption.OpenAll),
+          MenuEntry.MenuOption("Close all groups", ListOption.CloseAll)
+        )
+
+  val isShown = state.leftPanelVisible.signal.combineWithFn(state.leftPanelSection.signal)(_ && _ == LeftPanelSection.elements).distinct
 
   // No visible title: the word Elements at the top of the panel shows the section. The region has the name for a screen reader.
   div(
@@ -515,93 +366,51 @@ def ElementsList(state: ViewerState): Div =
     // preventScroll: the filter is at the top of the list, so it needs no scroll. At this time the panel has only
     // started to open, and a scroll to the filter moved the row of the panels to the side.
     state.elementsFilterFocus.events --> { _ =>
-      scala.scalajs.js.timers.setTimeout(0) {
+      setTimeout(0) {
         searchBox.ref.focus(new dom.FocusOptions { preventScroll = true })
       }
     },
-    // Track known groups; new ones default to expanded (same policy NodesList had).
-    state.fullGraph --> { g =>
-      val currentGroups = g.groupIds - ViewerGraphElements.defaultRootId
-      val newlyAdded    = currentGroups -- knownGroupsV.now()
-      knownGroupsV.set(currentGroups)
-      expandedGroupsV.update(set => (set intersect currentGroups) ++ newlyAdded)
+    outline --> (o => outlineV.set(Some(o))),
+    outline.combineWithFn(query, state.hiddenElements.signal, closed)((o, q, hidden, closed) => o.rows(q, hidden, !closed(_))) --> rowsV,
+    query.map(q => (q.kind, q.words)).changes.distinct --> (_ => closedInSearchV.set(Set.empty)),
+    // The list also goes to the row when the panel opens, because a closed panel cannot scroll.
+    selected.combineWith(isShown) --> { (selected, isShown) =>
+      if isShown then rowOf(selected).foreach(reveal)
     },
     div(
-      cls := "el-tools flex-none flex items-center gap-1",
-      searchBox.amend(cls := "grow"),
-      span(
-        cls := "flex items-center gap-1",
-        cls("hidden") <-- layoutActive,
-        IconButton("bi-chevron-expand", "Expand all groups", TooltipPos.bottomEnd)(expandOverrideV.set(Some(true))),
-        IconButton("bi-chevron-contract", "Collapse all groups", TooltipPos.bottomEnd)(expandOverrideV.set(Some(false))),
-        IconToggle("bi-eye", "List hidden elements (dimmed)", showHiddenVar, TooltipPos.bottomEnd)
-      )
-    ),
-    div(
       cls := "el-tools flex-none",
-      FilterChips(
-        groupName  = "elements-kind-filter",
-        options    = ElementKind.values.toSeq,
-        labelOf    = _.toString,
-        selected   = kindVar,
-        resetTitle = "All"
-      )
-    ),
-    div(
-      // Scrolls BOTH ways: long names (a fully-qualified type, a table's first
-      // cell) used to truncate with no way to read the rest.
-      cls := "el-contents grow overflow-y-auto overflow-x-auto",
-      cls("hidden") <-- layoutActive,
-      child.maybe <-- gapSignal.map(_.map(gapView)),
       div(
-      // Sizes to the WIDEST row so every row can be `width: 100%` of it. Without
-      // this each row would size to its own content, and a short row would end
-      // mid-scroll — its background stopping short and its eye control scrolled
-      // out of reach.
-      cls := "el-rows",
-      cls("hidden") <-- hasGap,
-      children <-- state.fullGraph.combineWithFn(
-        kindVar.signal,
-        filterVar.signal,
-        showHiddenVar.signal,
-        state.hiddenElements.signal
-      ) { (graph, kind, filter, showHidden, hidden) =>
-        val colliding = collidingLabels(graph)
-        val nodesSection =
-          if kind.exists(_ != ElementKind.Nodes) then Seq.empty
-          else
-            sectionHead("Nodes", summary.map(_.nodes), nodesOpenV)
-              +: Seq(div(cls("hidden") <-- nodesOpenV.signal.not, renderNodesSection(graph, colliding, filter, showHidden, hidden)))
-        val arrowsSection =
-          if kind.exists(_ != ElementKind.Arrows) then Seq.empty
-          else
-            sectionHead("Arrows", summary.map(_.arrows), arrowsOpenV)
-              +: Seq(div(cls("hidden") <-- arrowsOpenV.signal.not, renderArrowsSection(graph, filter, showHidden, hidden)))
-        // Groups live INSIDE the Nodes tree as structure; the facet is the flat
-        // inventory view of them.
-        val groupsSection =
-          if !kind.contains(ElementKind.Groups) then Seq.empty
-          else
-            // The graph's group INVENTORY, like the Nodes/Arrows heads (the
-            // rows below may list fewer — hidden ones drop out; the footer is
-            // what counts those). realGroupIds, not summary.groups, which
-            // assumes a materialized root group and undercounts without one.
-            sectionHead("Groups", state.fullGraph.map(g => realGroupIds(g).size), nodesOpenV)
-              +: Seq(div(cls("hidden") <-- nodesOpenV.signal.not, renderGroupsSection(graph, filter, showHidden, hidden)))
-        nodesSection ++ arrowsSection ++ groupsSection
-      }
+        cls := "el-field",
+        i(cls := "bi bi-search", aria.hidden := true),
+        searchBox,
+        IconMenu("bi-sliders2", "List options", options, choose, isOn = query.map(q => q.kind.isDefined || !q.listHidden))
       )
     ),
-    LayoutAlignments(state, filterVar.signal, nodeLabel, nodeMatches).amend(cls("hidden") <-- layoutActive.not),
+    // A list of one kind says so, and it gives the way back.
+    child.maybe <-- kindV.signal.map(_.map: kind =>
+      button(
+        typ := "button",
+        cls := "el-only flex-none",
+        title := "Show all the elements",
+        s"Only ${kind.title.toLowerCase}",
+        i(cls := "bi bi-x"),
+        onClick --> (_ => kindV.set(None))
+      )),
+    scrollBox,
+    LayoutAlignments(state, textV.signal, ElementText.nodeLabel, (graph, id, text) => ElementOutline.nodeMatches(graph, id, text.trim.toLowerCase))
+      .amend(cls("hidden") <-- isLayout.map(!_)),
     div(
       cls := "el-footer flex-none flex items-center justify-between",
-      cls("hidden") <-- layoutActive.combineWithFn(hasGap)(_ || _),
-      span(child.text <-- shownSignal.map(ids => s"${ids.size} shown")),
+      cls("hidden") <-- query.combineWithFn(gap, isLayout)((q, gap, isLayout) => !q.isNarrow || gap.isDefined || isLayout),
+      span(child.text <-- matches.map(found => s"${found.size} found")),
       a(
-        cls := "el-select-shown",
-        title := "Select every element the current filter matches (Enter in the filter does the same)",
-        "Select shown",
-        onClick --> { _ => selectShown() }
+        cls   := "el-select-shown",
+        title := "Select each element that the filter finds (Enter in the filter does the same)",
+        "Select all",
+        onClick --> (_ => selectMatches())
       )
     )
   )
+
+/** The width of one level of the tree, in pixels. The style of the guide lines has the same value. */
+private val guideStep = 16
