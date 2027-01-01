@@ -28,7 +28,7 @@ class EditorLayoutLookSpec extends FunSuite with TestHelpers with TimerHelpers w
   override def munitFixtures = List(mockStorageFixture())
 
   /** Show `content` in a page that is `width` px wide, with the styles of the app. */
-  private def withPage(theme: String, width: Int)(content: DiagramView => HtmlElement)(body: dom.Element => Unit): Future[Unit] =
+  private def withPage(theme: String, width: Int, source: String = "digraph { a -> b [label=calls] }")(content: DiagramView => HtmlElement)(body: dom.Element => Unit): Future[Unit] =
     val owner = ManualOwner()
     val box   = dom.document.createElement("div").asInstanceOf[dom.html.Element]
     box.style.cssText = s"position: fixed; left: 0; top: 0; width: ${width}px; height: 600px"
@@ -36,7 +36,7 @@ class EditorLayoutLookSpec extends FunSuite with TestHelpers with TimerHelpers w
     TestHelpers.sharedGraphviz
       .flatMap: graphviz =>
         AppStyles.withTheme(Some(theme)):
-          val state = ViewerState(ViewTarget.diagram("layout-look"), graphviz, initialSource = Some("digraph { a -> b [label=calls] }"))(using owner)
+          val state = ViewerState(ViewTarget.diagram("layout-look"), graphviz, initialSource = Some(source))(using owner)
           val view  = DiagramView(state, Commands(state, RouterCommands(Router())))
           val root  = render(box, div(idAttr := "top-level", styleAttr := "height: 600px", content(view)))
           after(100)(body(box)).transform: outcome =>
@@ -102,7 +102,10 @@ class EditorLayoutLookSpec extends FunSuite with TestHelpers with TimerHelpers w
     test(s"$theme: a row of an arrow has a space between the names of the ends and the label"):
       // The styles of the rows are the ones of the left panel.
       withPage(theme, width = 600)(view => div(idAttr := "left-panel", ElementsList(view.state))): box =>
-        val row   = box.querySelector(".el-row .bi-arrow-right").closest(".el-row")
+        // The list starts with the arrows closed.
+        box.querySelector(".el-section .el-closed").asInstanceOf[dom.html.Element].click()
+        val title = box.querySelector(".el-section .el-label")
+        val row   = box.querySelector(".el-text-row")
         val label = row.querySelector(".el-id")
         same(label.textContent, "calls", s"$theme: the label in the row")
         // The box of the text of the ends only, because the element can also hold the label.
@@ -110,3 +113,27 @@ class EditorLayoutLookSpec extends FunSuite with TestHelpers with TimerHelpers w
         ends.selectNodeContents(row.querySelector(".el-label").firstChild)
         val space = label.getBoundingClientRect().left - ends.getBoundingClientRect().right
         check(space >= 4, s"$theme: the space is $space px")
+        // The label has an arrow between the names, so the row has no icon. The names start below the title.
+        check(row.querySelector(".bi-arrow-right, .el-mark, .el-kind") == null, s"$theme: the row has a picture")
+        val offset = ends.getBoundingClientRect().left - title.getBoundingClientRect().left
+        check(math.abs(offset) <= 1, s"$theme: the names start $offset px after the title")
+
+    test(s"$theme: a name that is wider than the list does not move the count of a row to the edge"):
+      val longName = "a_name_that_is_much_wider_than_the_panel_at_the_left_of_the_canvas"
+      withPage(theme, width = 600, source = s"digraph { a; $longName }")(view =>
+        div(idAttr := "left-panel", width.px := 260, ElementsList(view.state))
+      ): box =>
+        val list = box.querySelector("#elements-list .el-contents")
+        check(list.scrollWidth > list.clientWidth, s"$theme: the name is not wider than the list")
+        val count = dom.document.createRange()
+        count.selectNodeContents(box.querySelector(".el-section .el-count"))
+        val row   = box.querySelector(".el-section").asInstanceOf[dom.html.Element]
+        val inset = dom.window.getComputedStyle(row).paddingLeft.stripSuffix("px").toDouble
+        val gap   = list.getBoundingClientRect().right - count.getBoundingClientRect().right
+        check(math.abs(gap - inset) <= 1, s"$theme: the gap is $gap px, and the row starts with $inset px")
+        // The end of a row covers the name only when it shows a control.
+        val nameRow = box.querySelectorAll(".el-row").toSeq.find(_.textContent.contains(longName)).get.asInstanceOf[dom.html.Element]
+        def covers  = dom.window.getComputedStyle(nameRow.querySelector(".el-end")).backgroundColor != "rgba(0, 0, 0, 0)"
+        check(!covers, s"$theme: the empty end of the row covers the name")
+        nameRow.click()
+        check(covers, s"$theme: the name shows under the eye")

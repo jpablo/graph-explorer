@@ -179,14 +179,26 @@ object ViewerGraphElements:
       *   the style of one scope or of one look, or None when the attributes have no style
       */
     private def nearestStyle[A](id: GroupId)(styleOf: Attributes => Option[A]): Option[A] =
+      nearest(id, Style.attrId)(styleOf)
+
+    /** The value of the attribute `key` that the drawing of the group `id` uses: its own value, else the value of the look
+      * of its `kind`, else the value of the nearest scope above it that has one. The load keeps no own value that is equal
+      * to the inherited value, thus the attributes of a group do not give each value of its drawing.
+      */
+    def drawnGroupValue(id: GroupId, key: AttributeId): Option[AttrValue] =
+      val valueOf = (attrs: Attributes) => attrs.get(key)
+      elements.groups.get(id).flatMap(g => ownOrLook(valueOf)(g.attributes)).orElse(nearest(id, key)(valueOf))
+
+    /** The value of the attribute `key` in the nearest scope above the group `id`, by the rules of [[nearestStyle]]. */
+    private def nearest[A](id: GroupId, key: AttributeId)(valueOf: Attributes => Option[A]): Option[A] =
       // `path` stops the walk at a cycle in the memberships.
       def walk(child: GroupId, path: Set[GroupId]): Option[A] =
         val parent = elements.memberships.get(child).filter(p => elements.groups.contains(p) && !path(p))
-        def style  = parent.fold(styleOf(elements.graphAttributes))(p => ownOrLook(styleOf)(elements.groups(p).attributes))
+        def value  = parent.fold(valueOf(elements.graphAttributes))(p => ownOrLook(valueOf)(elements.groups(p).attributes))
         val places = parent.fold(elements.attributePlaces.root)(elements.attributePlaces.groups.getOrElse(_, Map.empty))
         val order  = elements.groups.get(child).fold(NoGvid)(g => gvidOrder(g.attributes))
-        val reaches = places.get(Style.attrId).forall(place => place != AttributePlaces.AfterAll && place <= order)
-        Option.when(reaches)(style).flatten.orElse(parent.flatMap(p => walk(p, path + p)))
+        val reaches = places.get(key).forall(place => place != AttributePlaces.AfterAll && place <= order)
+        Option.when(reaches)(value).flatten.orElse(parent.flatMap(p => walk(p, path + p)))
       walk(id, Set(id))
 
     /** True when the drawing fills the group `id` (see [[isFilledWith]]). The `fillcolor` does not decide: a group can
