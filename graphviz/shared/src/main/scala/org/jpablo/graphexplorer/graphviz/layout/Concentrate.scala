@@ -73,14 +73,24 @@ object Concentrate:
   private val resultMemo = GraphMemo[Order.Result]()
 
   /** The merged fast graph, or None when `concentrate` is off. */
-  def fast(g: RGraph): Option[Fast] = fastMemo(g)(if enabled(g) then Some(run(g)) else None)
+  def fast(g: RGraph): Option[Fast] = fastMemo(g) {
+    FillRanks.of(g) match
+      case Some(filled) =>
+        fast(filled.graph).map(f => f.copy(order = f.order.view.mapValues(_.filterNot(filled.added)).toMap))
+      case None => if enabled(g) then Some(run(g)) else None
+  }
 
   /** [[Order.order]] after `dot_concentrate`. Without `concentrate` it is
     * [[Order.order]] itself. The segments are the live fast edges, grouped
     * by tail in `ND_out` order, and `segContrib` gives the weights. */
   def result(g: RGraph): Order.Result = resultMemo(g) {
-    val res = Order.order(g)
-    fast(g) match
+    FillRanks.of(g) match
+      case None         => merged(Order.order(g), fast(g))
+      case Some(filled) => result(filled.graph).without(filled.added)
+  }
+
+  private def merged(res: Order.Result, fast: Option[Fast]): Order.Result =
+    fast match
       case None => res
       case Some(f) =>
         val tails = mutable.LinkedHashSet.empty[LayoutNode]
@@ -101,7 +111,6 @@ object Concentrate:
           nlist      = res.nlist.filterNot(f.deleted),
           segContrib = ctb.result()
         )
-  }
 
   private def run(g: RGraph): Fast =
     val res    = Order.order(g)

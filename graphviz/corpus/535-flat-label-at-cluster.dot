@@ -1,0 +1,10 @@
+// The same rule as in 534, without newrank: the label of n0 -> n3 can come into the box of cluster_0.
+digraph G {
+subgraph cluster_0 { n7; n3; n5 }
+subgraph cluster_1 { n8; n2 }
+n7->n8
+n5->n3
+n2->n4
+n0->n4
+n0->n3 [constraint=false,label="x"]
+}

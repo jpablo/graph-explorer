@@ -1,0 +1,9 @@
+// The min set and the max set share y, and a rank set holds b of cluster_one (the 03 case).
+digraph G {
+  newrank=true
+  subgraph cluster_one { a -> b -> c }
+  c -> d
+  { rank=same; b; x }
+  { rank=max; x; y }
+  { rank=min; z; y }
+}

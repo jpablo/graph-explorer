@@ -200,7 +200,11 @@ object Coord:
   ) derives CanEqual
 
   private val yInfoMemo = GraphMemo[YInfo]()
-  def yInfo(g: RGraph): YInfo = yInfoMemo(g)(yInfoImpl(g))
+  def yInfo(g: RGraph): YInfo = yInfoMemo(g) {
+    FillRanks.of(g) match
+      case None         => yInfoImpl(g)
+      case Some(filled) => yInfo(filled.graph).copy(ranks = Rank.assign(g))
+  }
   private def yInfoImpl(g: RGraph): YInfo =
     val ranks = Rank.assign(g)
     if ranks.isEmpty then

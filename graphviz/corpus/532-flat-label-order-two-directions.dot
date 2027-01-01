@@ -1,0 +1,14 @@
+// checkLabelOrder again: the labels of arrows that go in the two directions.
+digraph G {
+{
+rank=same
+n5
+n4
+n5->n3 [label="e2"]
+n1->n2
+n0->n4 [label="e1"]
+n4->n2 [label="e3"]
+n0->n3 [label="e0"]
+}
+n8->n2
+}

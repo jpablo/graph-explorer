@@ -199,8 +199,14 @@ final case class RGraph(
     images: ImageDim.Table = ImageDim.empty,
     // The `node [...]` and `edge [...]` statements of each scope, in text order.
     // The layout does not read them: each element already has their values.
-    defaults: Vector[RDefault] = Vector.empty
+    defaults: Vector[RDefault] = Vector.empty,
+    // Only the layout sets it, on the copy that it makes of a graph (`FillRanks`).
+    filledFrom: Option[FilledFrom] = None
 ) derives CanEqual
+
+/** What the layout knows of a graph that it made from `source`: the nodes that it added, each with its rank. The other
+  * nodes keep the ranks that they have in `source`. */
+final case class FilledFrom(source: RGraph, addedRanks: Map[String, Int]) derives CanEqual
 
 /** AST → [[RGraph]]. Implements DOT scoping: `node`/`edge`/`graph` default
   * statements affect items created *after* them in the current scope and are

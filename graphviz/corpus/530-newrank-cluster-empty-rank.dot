@@ -1,0 +1,12 @@
+// fillRanks (mincross.c): dot2 can leave a rank of a cluster with no node and
+// no edge. gv adds a small node there, thus z, x and y stay out of the two
+// clusters. removeFill (dotinit.c) then removes the added nodes and keeps
+// ND_order, and the splines read that old order (c -> x).
+digraph {
+  newrank=true
+  subgraph cluster_a { a; b; subgraph cluster_c { c; d } }
+  c -> x -> y -> d
+  a -> c
+  d -> b
+  a -> z -> b
+}

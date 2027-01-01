@@ -1,0 +1,7 @@
+// newrank=true gives cluster_in0 no node on the middle rank, thus gv adds a node there (mincross.c:1030).
+// The long arrow goes from a cluster into its child cluster. class2 counts it one time for the root and
+// one time for cluster_0, thus its two parts have different weights.
+digraph G { newrank=true
+subgraph cluster_0 { subgraph cluster_in0 { n2; n0 }; n1; }
+n1->n2 [minlen=2]
+}

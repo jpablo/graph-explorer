@@ -1,0 +1,15 @@
+// Three labelled arrows on one rank. The label nodes are in the rank above, and mincross gives
+// them an order that contradicts the order of the arrows. checkLabelOrder (mincross.c:342) sorts them.
+digraph G {
+{
+rank=same
+n4->n6 [label="e2"]
+n0->n4 [label="e1"]
+n4->n6 [label="e3"]
+n4->n6 [label="e0"]
+n4->n5
+n0->n1
+n2
+}
+n8->n2
+}

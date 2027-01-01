@@ -21,11 +21,17 @@ import scala.collection.mutable
   */
 object XCoord:
 
-  // Memoized (per-graph, size-1): renderFormats hits xSolve ~7× on one graph.
+  // Memoized (per graph): renderFormats hits xSolve ~7× on one graph.
   // Third element: solved cluster [ln, rn] border x per Cluster.clusters idx.
   private val solveMemo = GraphMemo[(Order.Result, Map[LayoutNode, Pt], Vector[(Double, Double)])]()
   private def xSolve(g: RGraph): (Order.Result, Map[LayoutNode, Pt], Vector[(Double, Double)]) =
-    solveMemo(g)(xSolveImpl(g))
+    solveMemo(g) {
+      FillRanks.of(g) match
+        case None => xSolveImpl(g)
+        case Some(filled) =>
+          val (res, x, borders) = xSolve(filled.graph)
+          (res.without(filled.added), x -- filled.added, borders)
+    }
 
   /** gv `decompose` (decomp.c): rebuild the node list in DFS order from
     * declaration-order seeds, following out-edges before in-edges over the
@@ -175,17 +181,23 @@ object XCoord:
       rootWc(e.head) = rootWc(e.head) + 1 // a self-loop bumps the same node twice
     }
     val intraWc = mutable.HashMap.empty[(String, Int), Int].withDefaultValue(0)
+    // The clusters around a node, from the innermost one to the outermost one.
+    def clustersOf(id: String): List[Int] =
+      List.unfold(clustOfX.getOrElse(id, -1))(c => if c < 0 then None else Some((c, Cluster.clusters(g)(c).parent)))
+    def commonClusters(e: org.jpablo.graphexplorer.graphviz.model.REdge): List[Int] =
+      clustersOf(e.tail).intersect(clustersOf(e.head))
     g.edges.foreach { e =>
-      (clustOfX.get(e.tail), clustOfX.get(e.head)) match
-        case (Some(a), Some(b)) if a == b =>
-          intraWc((e.tail, a)) = intraWc((e.tail, a)) + 1
-          intraWc((e.head, a)) = intraWc((e.head, a)) + 1
-        case _ => ()
+      commonClusters(e).foreach { c =>
+        intraWc((e.tail, c)) = intraWc((e.tail, c)) + 1
+        intraWc((e.head, c)) = intraWc((e.head, c)) + 1
+      }
     }
-    /** `ND_weight_class` as it stands when `ci`'s class2 builds a chain —
-      * the root's count plus that cluster's own re-count, saturated at 3. */
+    /** `ND_weight_class` as it stands when `ci`'s class2 builds a chain: the
+      * root's count, plus the re-count of each cluster from the outermost one
+      * down to `ci`, saturated at 3. */
     def weightClass(id: String, ci: Option[Int]): Int =
-      math.min(3, rootWc(id) + ci.map(c => intraWc((id, c))).getOrElse(0))
+      def sum(c: Int): Int = if c < 0 then 0 else intraWc((id, c)) + sum(Cluster.clusters(g)(c).parent)
+      math.min(3, rootWc(id) + ci.fold(0)(sum))
     def cls(n: LayoutNode, ci: Option[Int]): NSClass = n match
       case _: LayoutNode.FlatLabel => NSClass.Virtual
       case _: LayoutNode.Virtual => NSClass.Virtual
@@ -630,13 +642,10 @@ object XCoord:
           res.mergedInto.indices.iterator
             .filter(d => d != owner && res.mergedInto(d) == owner).map(weightAttr).sum
         else 0
-      // which class2 built this chain: the owning edge's cluster if it is
-      // intra-cluster, else the root's.
-      val chainCi = owned.flatMap { re =>
-        (clustOfX.get(re.tail), clustOfX.get(re.head)) match
-          case (Some(a), Some(b)) if a == b => Some(a)
-          case _                            => None
-      }
+      // which class2 built this chain: that of the innermost cluster that
+      // holds the two ends of the owning edge, else the root's. One end can be
+      // in a child of that cluster (533).
+      val chainCi = owned.flatMap(re => commonClusters(re).headOption)
       // `interclexp` REBUILDS an inter-cluster chain's end segments when the
       // cluster expands: make_interclust_chain → map_path swaps the rankleader
       // endpoint for the real node by creating a fresh `virtual_edge(...)` —
@@ -796,16 +805,15 @@ object XCoord:
         Cluster.childrenOf(g, ci).foreach(containClustnodes)
       // vnode_not_related_to: a virtual whose original edge has no endpoint
       // in the cluster (its chain merely passes alongside).
-      def vnodeNotRelated(ci: Int, n: LayoutNode): Boolean = n match
-        case LayoutNode.Virtual(d, _) =>
-          realEdges.lift(d).forall(re =>
-            !cluInfos(ci).nodeIds.contains(re.tail) && !cluInfos(ci).nodeIds.contains(re.head))
-        // gv's test is `ND_clust(u) != ND_clust(v)`, and a flat-edge label
-        // vnode is created by `virtual_node` in dot_position — long after
-        // `mark_clusters` — so its ND_clust is NULL and it ALWAYS differs.
-        // It therefore stops the scan and takes the keepout edge itself.
-        case _: LayoutNode.FlatLabel => true
-        case _ => false
+      def vnodeNotRelated(ci: Int, n: LayoutNode): Boolean =
+        def noEndInside(d: Int): Boolean =
+          realEdges.lift(d).forall(re => !holdsX(ci)(re.tail) && !holdsX(ci)(re.head))
+        n match
+          case LayoutNode.Virtual(d, _) => noEndInside(d)
+          // `flat_node` (flat.c:168) gives the label node two edges with the
+          // flat edge as their original edge.
+          case LayoutNode.FlatLabel(d) => noEndInside(d)
+          case _                       => false
       def isNormal(n: LayoutNode): Boolean = n match
         case _: LayoutNode.Real => true
         case _                  => false

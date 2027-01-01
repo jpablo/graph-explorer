@@ -173,6 +173,10 @@ object Spline:
     val orderByRank: Map[Int, Vector[String]] =
       res.order.view.mapValues(_.map(_.name)).toMap
     val rankOf       = orderByRank.iterator.flatMap { case (r, ids) => ids.map(_ -> r) }.toMap
+    // ND_order: the position in the rank, or an older position after removeFill.
+    val orderIdx: Map[String, Int] =
+      orderByRank.iterator.flatMap((_, ids) => ids.zipWithIndex).toMap ++
+        res.orderBefore.iterator.map((n, i) => n.name -> i)
 
     def isV(id: String): Boolean = LayoutNode.isVirtualName(id)
     // recover_slack (dotsplines.c:2126) mutates virtual-node x/lw/rw after each
@@ -250,12 +254,12 @@ object Spline:
     // and flat ends — equivalent to gv's when no chains cross).
     def neighbor(vn: String, dir: Int, ownPath: Set[String]): Option[String] =
       val row = orderByRank(rankOf(vn))
-      val idx = row.indexOf(vn)
-      var i   = idx + dir
+      var i   = orderIdx(vn) + dir
       var ans: Option[String] = None
       while ans.isEmpty && i >= 0 && i < row.length do
         val n = row(i)
-        if !ownPath.contains(n) then ans = Some(n)
+        // After removeFill, the old position can lead to vn itself.
+        if n == vn || !ownPath.contains(n) then ans = Some(n)
         i += dir
       ans
 
@@ -296,8 +300,6 @@ object Spline:
     // vn's (pathscross) — the channel then extends past it to the next
     // normal/labelled/non-crossing node (ds: node7's box reaches past the
     // crossing V(4,*) chains). Needs the fast-graph chain topology.
-    val orderIdx: Map[String, Int] =
-      orderByRank.iterator.flatMap((_, ids) => ids.zipWithIndex).toMap
     // working ends + rank span per dedge (segments run working tail → head)
     val workEnds: Vector[(String, String, Int, Int)] = dedges.map { e =>
       val rt = rankOf.getOrElse(e.tail, 0); val rh = rankOf.getOrElse(e.head, 0)
@@ -1019,6 +1021,15 @@ object Spline:
     val flatClustOf = Cluster.clustOf(g)
     def flatSameClust(a: String, b: String): Boolean = flatClustOf.get(a) == flatClustOf.get(b)
 
+    /** checkFlatAdjacent (flat.c:209) for two nodes of one rank. It ran before
+      * removeFill, when a removed node between the two was still there. Then
+      * the two are farther apart in ND_order than in `row`. */
+    def flatAdjacent(row: Vector[String], tail: String, head: String): Boolean =
+      val ti = row.indexOf(tail); val hi = row.indexOf(head)
+      val (lo, hi2) = if ti < hi then (ti, hi) else (hi, ti)
+      lo >= 0 && math.abs(orderIdx(tail) - orderIdx(head)) == hi2 - lo &&
+        (lo + 1 until hi2).forall(k => isV(row(k)) && !isLabelV(row(k)))
+
     // The label node of a labelled non-adjacent flat edge.
     // make_flat_labeled_edge follows ED_to_virt from the edge, so the label
     // goes on the node of the last edge of that way (235 and 239: b -> a uses
@@ -1470,9 +1481,7 @@ object Spline:
           val grp =
             if isFlatE(e) then
               val row = orderByRank.getOrElse(rankOf(e.tail), Vector.empty)
-              val ti  = row.indexOf(e.tail); val hi = row.indexOf(e.head)
-              val (lo, hi2) = if ti < hi then (ti, hi) else (hi, ti)
-              val adjacent = lo >= 0 && (lo + 1 until hi2).forall(k => isV(row(k)) && !isLabelV(row(k)))
+              val adjacent = flatAdjacent(row, e.tail, e.head)
               val pair = pairOf(d)
               if adjacent then pair
               else if hasLabel(e) then Vector(d)
@@ -1966,10 +1975,7 @@ object Spline:
         // plain (unlabeled) VIRTUAL — chain vnodes don't block the straight
         // rank-level route (sdh's trail edges span 3-4 chain vnodes); a
         // NORMAL node or a label vnode does.
-        val adjacent =
-          val ti = row.indexOf(e.tail); val hi = row.indexOf(e.head)
-          val (lo, hi2) = if ti < hi then (ti, hi) else (hi, ti)
-          lo >= 0 && (lo + 1 until hi2).forall(k => isV(row(k)) && !isLabelV(row(k)))
+        val adjacent  = flatAdjacent(row, e.tail, e.head)
         val ports     = hasPorts(e)
         val labelled  = hasLabel(e)
         val pair      = pairOf(i)

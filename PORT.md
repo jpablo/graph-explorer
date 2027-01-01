@@ -723,15 +723,12 @@ enforce the deferral halves of it):
 
   The rank-set probes (261–269) found two gaps in the newrank path
   (`rankedGlobal`). No corpus case has them:
-  17. **A `rank` on the root under `newrank`.** dot2 calls
-      `compile_samerank` on the root too, so a root `rank=same` puts ALL
-      nodes on one rank. A probe with `newrank=true` and a root `rank=same`
-      after two clusters gave this in gv. `rankConstraints` does not make
-      the root a set.
-  18. **Root-level min and max sets under `newrank`.** dot2 records a
-      min/max set in `GD_minrep`/`GD_maxrep` only when the set is in a
-      cluster (`if (clust != NULL)`). `rankConstraints` makes a minset and a
-      maxset at the root level too. This is not checked against gv.
+  17. ~~**A `rank` on the root under `newrank`.**~~ CLOSED (525): `NewRank`
+      makes the root a set, as `compile_samerank` does.
+  18. ~~**Root-level min and max sets under `newrank`.**~~ CLOSED (520, 526).
+      This item said that dot2 records such a set only when it is in a
+      cluster. That was wrong: `is_a_cluster` (utils.c:692) is true for the
+      root, thus dot2 records it for the root. See the §7 entry "520–535".
 
   The probes of 280–288 found three more gaps. No corpus case has them yet,
   and a probe shows each of them:
@@ -834,6 +831,25 @@ enforce the deferral halves of it):
       A related case stays open. In json0 with polyline, gv prints
       `3.5527e-15` for a zero that it rounds in its own frame, and the port
       prints `0`. The svg agrees.
+  The work on the layout index errors (2027-01-01, 520–535) found more gaps.
+  Random graphs show each of them, and no corpus case has them:
+  35. **`source` and `sink` sets in dot1.** `{rank=source; n0} {rank=min; n6;
+      n0}` gives different ranks. `minmax_edges` reads the type of the leader
+      after the last set. The port uses the strict distance when one such set
+      exists. This cause is not tested. 19 of 1097 graphs have different ranks.
+  36. **`concentrate=true` with clusters.** About half of the random graphs
+      differ. Example: `digraph { newrank=true; concentrate=true; subgraph
+      cluster_0 { n3; n1 } n1 -> n2; n0 -> n1 [minlen=0]; n0 -> n1 }`.
+  37. **A flat arrow between two clusters.** gv draws some of these arrows two
+      times. Example: `digraph { newrank=true; subgraph cluster_0 { n1; n0; n2 }
+      subgraph cluster_1 { n3 } n0 -> n2; n1 -> n3; n2 -> n3; {rank=same; n0;
+      n2} {rank=same; n0; n3; n1} }`.
+  38. **Clusters with flat labels or `constraint=false` in dot1.** 43 of 400
+      random graphs differ. The cause is not known. `splines=curved` with a
+      2-cycle into a cluster differs also.
+  39. **Attribute values that gv reads in a different way.** A negative
+      `minlen`, a `constraint` value that is not a boolean, and `compact=true`.
+      This is from a comparison of the two sources. No probe checks it.
 
 ## 1. Goal & locked decisions
 
@@ -4788,4 +4804,42 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     0007 and the other entries from 483 to 499, with the exception of 484, 485,
     490, 491, 492 and 510.
   Corpus 432/440. graphvizJVM 1992/1992. `testFull` passes in all modules.
+- **2027-01-01 (520–535)** — **A node in a min set and in a max set, empty ranks
+  of a cluster, and the order of flat labels.** Five random
+  graphs stopped the layout with an index error.
+  - **Cause 1: a cycle in the rank graph** (`NetworkSimplex.tbBalance`). A node in
+    a min set and in a max set makes the two sets one set. Each edge between that
+    set and a different node then makes a cycle.
+  - With `newrank`, `rankedGlobal` was only near to `dot2_rank`. `NewRank` is now
+    a transcription of it. Its parts are the sets of each cluster, the turned
+    edges, `break_cycles`, and the connected components. One quirk of gv decides
+    the ranks: a cluster keeps the leader that a set had when gv read it (523).
+  - Without `newrank`, gv cannot rank such a level. It reports "trouble in
+    init_rank", and draws nodes on top of each other or stops. The port puts all
+    nodes of that level on one rank, which is the rule of dot2 ("degenerate").
+    527 and 529 compare with their `newrank` twins, as 261–267 do. 528 is equal
+    to the drawing of gv itself.
+  - **Cause 2: the order of flat labels** (`ortho/Trapezoid`). The mincross can
+    put two label nodes in an order that contradicts the order of their arrows.
+    The x constraints then have a cycle, the nodes overlap, and the `ortho` router
+    stops. `checkLabelOrder` (mincross.c:342) corrects the order, and the port did
+    not have it (531, 532, `FlatLabelOrderSpec`).
+  - **One difference from gv is intentional.** `isBackedge` (mincross.c) has the
+    wrong sign. Thus gv skips a group in which each pair of labels is in the wrong
+    order, and its nodes overlap. The port sorts that group too.
+  - **Empty ranks (521, 530)**: with `newrank`, a cluster can have a rank with no
+    node. `fillRanks` (mincross.c:1071) adds a small node there, and `removeFill`
+    takes it out before the splines. `FillRanks` does the two phases on a copy of
+    the graph. After `removeFill`, `ND_order` keeps the old position, and the
+    splines read it (`Order.Result.orderBefore`).
+  - **Two faults of the x constraints**. The added nodes made them visible in
+    graphs that were exact before. `ND_weight_class` counts an arrow one time for
+    EACH cluster that holds its two ends, also when one end is in a child cluster
+    (533). A flat label can come into the box of a cluster that holds one end of
+    its arrow (534, 535). The port kept each label out of the box.
+  - Check: 10 500 random graphs against viz-js, with the engine before and after
+    this change. No graph that was exact became different. 2693 more graphs are
+    exact. The old engine stopped for 104 of the graphs, and the new engine stops
+    for none. Each `newrank` graph that viz-js draws has the same ranks as in gv.
+  Corpus 448/458. graphvizJVM 2059/2059. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

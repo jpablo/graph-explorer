@@ -1,0 +1,15 @@
+graph 1 6.6944 1.7333
+node n5 0.375 0.25 0.75 0.5 n5 solid ellipse black lightgrey
+node n4 4.0694 0.25 0.75 0.5 n4 solid ellipse black lightgrey
+node n3 3.0694 0.25 0.75 0.5 n3 solid ellipse black lightgrey
+node n1 5.0694 0.25 0.75 0.5 n1 solid ellipse black lightgrey
+node n2 6.3194 0.25 0.75 0.5 n2 solid ellipse black lightgrey
+node n0 1.375 0.25 0.75 0.5 n0 solid ellipse black lightgrey
+node n8 6.3194 1.4833 0.75 0.5 n8 solid ellipse black lightgrey
+edge n5 n3 7 0.62825 0.43859 1.023 0.708 1.8055 1.143 2.439 0.88056 2.5818 0.82138 2.7092 0.71241 2.8114 0.60149 e2 2.3472 0.86667 solid black
+edge n4 n2 7 4.2697 0.46462 4.5024 0.68697 4.9037 0.98806 5.2862 0.88056 5.5271 0.81284 5.7675 0.67167 5.9557 0.54003 e3 5.1944 0.86667 solid black
+edge n1 n2 4 5.4503 0.25 5.5611 0.25 5.6718 0.25 5.7826 0.25 solid black
+edge n0 n4 7 1.5325 0.48265 1.6452 0.62706 1.811 0.79998 2.0055 0.88056 2.5746 1.1163 3.264 0.78916 3.6845 0.5249 e1 2.0972 0.86667 solid black
+edge n0 n3 4 1.7553 0.25 1.9842 0.25 2.2792 0.25 2.5318 0.25 e0 2.2222 0.40833 solid black
+edge n8 n2 4 6.3194 1.2313 6.3194 1.0689 6.3194 0.84989 6.3194 0.66136 solid black
+stop

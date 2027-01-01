@@ -1,0 +1,139 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 299 396",
+  "newrank": "true",
+  "_subgraph_cnt": 3,
+  "objects": [
+    {
+      "name": "%21",
+      "newrank": "true",
+      "rank": "max",
+      "_gvid": 0,
+      "nodes": [
+        8,9
+      ]
+    },
+    {
+      "name": "%23",
+      "newrank": "true",
+      "rank": "min",
+      "_gvid": 1,
+      "nodes": [
+        5,10
+      ]
+    },
+    {
+      "name": "%25",
+      "newrank": "true",
+      "rank": "same",
+      "_gvid": 2,
+      "nodes": [
+        4,11
+      ]
+    },
+    {
+      "_gvid": 3,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "e",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "m",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "k",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "y",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "u",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "v",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 3,
+      "head": 4
+    },
+    {
+      "_gvid": 2,
+      "tail": 4,
+      "head": 5
+    },
+    {
+      "_gvid": 3,
+      "tail": 5,
+      "head": 6
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 7
+    },
+    {
+      "_gvid": 1,
+      "tail": 3,
+      "head": 8
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 9
+    },
+    {
+      "_gvid": 7,
+      "tail": 9,
+      "head": 7
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 6
+    },
+    {
+      "_gvid": 6,
+      "tail": 7,
+      "head": 3
+    },
+    {
+      "_gvid": 9,
+      "tail": 11,
+      "head": 12
+    }
+  ]
+}

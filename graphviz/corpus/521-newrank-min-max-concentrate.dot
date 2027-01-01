@@ -1,0 +1,89 @@
+digraph G {
+rankdir=TB
+splines=polyline
+newrank=true
+concentrate=true
+subgraph cluster_0 {  n50; n51; n52; n53; {rank=same; n50; n51} n50->n51;n51->n52;n52->n53; }
+subgraph cluster_1 { label="Group 1"; n40; n41; n42; n43; {rank=same; n40; n41} n41->n40;n41->n42;n42->n43; }
+subgraph cluster_2 { label="Group 2"; n65; n66; n67; n68;   subgraph cluster_3 {  n16; n17; n18;  n16->n17;n17->n18; } subgraph cluster_4 { label="Group 4"; n55; n56; n57;  n55->n56;n56->n57; } subgraph cluster_5 { label="Group 5"; n21; n22; n23; n24;   } }
+subgraph cluster_6 { label="Group 6"; n62;   subgraph cluster_7 {  n63; n64;   } }
+n1->n0 [minlen=3]
+n1->n2 [weight=3,minlen=0]
+n2->n3 [dir=both]
+n3->n4 [weight=4]
+n4->n5
+n5->n6
+n6->n7 [weight=4]
+n7->n8
+n8->n9
+n9->n10 [constraint=false]
+n11->n10 [minlen=3]
+n11->n12
+n12->n13
+n13->n14
+n14->n15
+n15->n16
+n17->n16 [weight=5]
+n17->n18
+n18->n19
+n19->n20
+n21->n20
+n21->n22
+n22->n23
+n23->n24
+n24->n25
+n25->n26
+n27->n26 [minlen=1]
+n27->n28 [minlen=2,constraint=false]
+n28->n29
+n29->n30
+n30->n31
+n32->n31
+n32->n33
+n33->n34
+n34->n35
+n35->n36 [constraint=false]
+n36->n37 [weight=8,dir=both]
+n37->n38
+n38->n39
+n39->n40
+n40->n41
+n41->n42
+n42->n43
+n43->n44 [minlen=1]
+n45->n44
+n45->n46
+n46->n47
+n47->n48
+n49->n48
+n49->n50
+n50->n51
+n51->n52
+n52->n53
+n54->n53 [weight=2,dir=both]
+n54->n55 [weight=6]
+n55->n56 [dir=both]
+n56->n57
+n58->n57
+n58->n59
+n59->n60
+n60->n61
+n61->n62
+n62->n63
+n63->n64
+n64->n65
+n65->n66 [dir=both]
+n66->n67
+n67->n68 [weight=2]
+n68->n69
+n69->n70 [minlen=4]
+n70->n71
+n71->n72 [minlen=2]
+n72->n73 [weight=8]
+n3->n61
+n67->n14 [minlen=2]
+n57->n7
+{ rank=max; n44; n45; n46; n47; n48; n49; n50; n45->n44; n46->n47 [constraint=false]; n49->n50; n44->n47; n44->n45 }
+{ rank=source; n47; n48; n49; n50; n51;  }
+{ rank=max; n31; n32; n33; n34; n35; n36; n31->n32; n32->n33 [weight=8,dir=both]; n33->n34 [weight=6]; n35->n34 [weight=4]; n35->n36; n35->n31; n34->n33 }
+}

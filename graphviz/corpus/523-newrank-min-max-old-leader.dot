@@ -1,0 +1,12 @@
+// b is in the max set and in the min set, but c comes before b. The min set
+// then gets a new leader, and GD_maxrep keeps the old one. gv compares the
+// two leaders, sees two different nodes, and keeps only the min set.
+digraph G {
+  newrank=true
+  c; b; a
+  c -> d -> e
+  a -> f -> g
+  f -> b
+  { rank=max; b; a }
+  { rank=min; c; b }
+}

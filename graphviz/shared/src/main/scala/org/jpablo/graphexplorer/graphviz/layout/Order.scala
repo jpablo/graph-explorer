@@ -128,7 +128,12 @@ object Order:
         * interclexp of a cluster adds a root flat edge for each flat edge
         * with an end outside the cluster (two opposite edges of such a pair
         * stay two edges). `make_LR_constraints` walks these lists. */
-      flatOut: Map[LayoutNode, Vector[(LayoutNode, Double)]] = Map.empty
+      flatOut: Map[LayoutNode, Vector[(LayoutNode, Double)]] = Map.empty,
+      /** `ND_order` of each node on a rank that lost a node to `removeFill`
+        * ([[without]]). `remove_from_rank` closes the gap in the rank array,
+        * but `ND_order` keeps the old position, and the splines read it. On
+        * each other rank, `ND_order` is the position in [[order]]. */
+      orderBefore: Map[LayoutNode, Int] = Map.empty
   ) derives CanEqual:
     /** [[fastRep]] with the identity default. */
     def fastRepOf(d: Int): Int = if d >= 0 && d < fastRep.length then fastRep(d) else d
@@ -137,6 +142,15 @@ object Order:
       * fast edge of that rep (with clusters, `map_path` puts the one-rank edges
       * of one pair of live ends into one fast edge). */
     def chainOf(d: Int): Int = fastRepOf(mergedInto.lift(d).getOrElse(d))
+    /** `removeFill` (dotinit.c:255): the result with no node of `gone`. Such a node has no edge. */
+    private[layout] def without(gone: Set[LayoutNode]): Result =
+      copy(
+        rank  = rank.filterNot((id, _) => gone(LayoutNode.Real(id))),
+        order = order.view.mapValues(_.filterNot(gone)).toMap,
+        nlist = nlist.filterNot(gone),
+        orderBefore = order.valuesIterator.filter(_.exists(gone))
+          .flatMap(_.iterator.zipWithIndex.filterNot((n, _) => gone(n))).toMap
+      )
     /** rank index → real-node ids (Strings), preserving left-to-right order. */
     def realOrder: Map[Int, Vector[String]] =
       order.view.mapValues(_.collect { case LayoutNode.Real(id) => id }).toMap
@@ -147,7 +161,11 @@ object Order:
     * declaration order — so the head of the list is the LAST cluster's
     * block, itself reversed. Only `flat_edges` reads it. */
   private val orderMemo = GraphMemo[Result]()
-  def order(g: RGraph): Result = orderMemo(g)(orderImpl(g))
+  def order(g: RGraph): Result = orderMemo(g) {
+    FillRanks.of(g) match
+      case None         => orderImpl(g)
+      case Some(filled) => order(filled.graph).without(filled.added)
+  }
   private def orderImpl(g: RGraph): Result =
     val (rank0, dedges) = Rank.ranked(g)
 
@@ -509,7 +527,72 @@ object Order:
             created += i
         }
     }
+    if created.nonEmpty then
+      checkLabelOrder(ranks, i => (ordOf(LayoutNode.Real(dedges(i).tail)), ordOf(LayoutNode.Real(dedges(i).head))))
     (ranks.view.mapValues(_.toVector).toMap, created.toVector)
+
+  /** `checkLabelOrder` and `fixLabelOrder` (mincross.c:342, 283). `flat_edges`
+    * calls them after it makes the label nodes.
+    *
+    * XCoord puts a label node between the two ends of its flat edge. When the
+    * ends of edge A are all at the left of the ends of edge B, the label of A
+    * must also be at the left of the label of B. Otherwise the constraints of
+    * the x solve make a cycle. Then the nodes of the rank overlap, and the
+    * `splines=ortho` router stops. For each group of labels with such an order,
+    * this step sorts the labels into the slots of the group.
+    *
+    * One difference from gv: `isBackedge` (mincross.c) has the wrong sign, so
+    * gv skips a group in which EACH pair of labels is in the wrong order. gv
+    * then reports "trouble in init_rank", and its nodes overlap. This step sorts
+    * that group too. It skips the group, as gv does, when the only wrong pairs
+    * share an end node: gv then leaves one constraint out and makes no cycle.
+    *
+    * @param endsOf the two ND_order values of the ends of the flat edge `i`. */
+  private def checkLabelOrder(ranks: mutable.Map[Int, mutable.Buffer[LayoutNode]], endsOf: Int => (Int, Int)): Unit =
+    /** One node of the graph `lg`: a label, its slot, and the span of its ends. */
+    final case class Label(node: LayoutNode, slot: Int, lo: Int, hi: Int)
+    ranks.valuesIterator.foreach { row =>
+      val labels = row.iterator.zipWithIndex.collect { case (n @ LayoutNode.FlatLabel(i), slot) =>
+        val (a, b) = endsOf(i)
+        Label(n, slot, math.min(a, b), math.max(a, b))
+      }.toVector
+      // before(a)(b): the label a must be at the left of the label b. For the
+      // pair (i, k) with i < k, gv tests the wrong order first.
+      val K = labels.length
+      val before = Array.fill(K)(mutable.BitSet.empty)
+      for i <- 0 until K; k <- i + 1 until K do
+        if labels(k).hi <= labels(i).lo then before(k) += i
+        else if labels(i).hi <= labels(k).lo then before(i) += k
+      // getComp: the groups of labels that have an order.
+      val group = Array.fill(K)(-1)
+      (0 until K).foreach { seed =>
+        if group(seed) < 0 then
+          val todo = mutable.Stack(seed)
+          group(seed) = seed
+          while todo.nonEmpty do
+            val a = todo.pop()
+            (0 until K).foreach { b =>
+              if group(b) < 0 && (before(a)(b) || before(b)(a)) then { group(b) = seed; todo.push(b) }
+            }
+      }
+      (0 until K).groupBy(group(_)).valuesIterator.foreach { members =>
+        val inOrder = members.exists(a => before(a).exists(_ > a))
+        val crossed = members.exists(a => before(a).exists(b => b < a && labels(a).hi < labels(b).lo))
+        if inOrder || crossed then
+          // topsort: take the first label, in slot order, with no label before it.
+          // `waits` counts the labels that are still before a label.
+          val slots = members.map(labels(_).slot).sorted
+          val left  = mutable.ArrayBuffer.from(members.sorted)
+          val waits = Array.fill(K)(0)
+          members.foreach(a => before(a).foreach(b => waits(b) += 1))
+          slots.foreach { slot =>
+            // `before` has no cycle: each step goes to a span that is more to the right.
+            val a = left.remove(left.indexWhere(waits(_) == 0))
+            before(a).foreach(b => waits(b) -= 1)
+            row(slot) = labels(a).node
+          }
+      }
+    }
 
   /** Local collapsed-graph node: either a free (root-level) layout node passed
     * through, or a cluster **skeleton** rankleader `Sk(cluster, rank)` standing

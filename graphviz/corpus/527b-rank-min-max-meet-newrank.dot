@@ -1,0 +1,9 @@
+// x is in a max set and in a min set. gv dot1 stops with "trouble in init_rank".
+digraph G {
+  newrank=true
+  a -> b -> c
+  c -> d [weight=0]
+  e -> d
+  { rank=max; x -> y }
+  { rank=min; z -> x }
+}
