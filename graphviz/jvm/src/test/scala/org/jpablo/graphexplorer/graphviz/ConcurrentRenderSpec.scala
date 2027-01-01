@@ -72,7 +72,12 @@ class ConcurrentRenderSpec extends FunSuite:
   test("clearAll holds no lock while it waits for a memo"):
     val memo    = GraphMemo[Vector[String]]()
     val cleaner = daemon(() => GraphMemo.clearAll())
-    def info    = ManagementFactory.getThreadMXBean.getThreadInfo(Array(cleaner.threadId), true, false).head
+    cleaner.setName("ConcurrentRenderSpec-cleaner")
+    // The name finds the thread. CI has Java 17, which has no `Thread.threadId`, and `Thread.getId` is deprecated later.
+    def info = ManagementFactory.getThreadMXBean
+      .dumpAllThreads(true, false)
+      .find(_.getThreadName == cleaner.getName)
+      .getOrElse(fail("the thread of clearAll does not run"))
     val held = memo(OracleHarness.corpusGraph("01-minimal")):
       cleaner.start()
       val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
