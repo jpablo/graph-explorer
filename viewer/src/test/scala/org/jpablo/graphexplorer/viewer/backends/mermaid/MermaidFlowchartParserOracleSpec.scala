@@ -63,12 +63,11 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
     checkLaws(statements.distinct, supported = true)
 
   test("each bracket shape gives the graph of real Mermaid, for each label"):
-    // A label of only spaces is not here. Mermaid and the parser give an empty label, but the canvas reads `[` from
-    // `A[[ ]]` (MermaidVertexLabelFallback).
     val brackets = MermaidShapes.brackets.map((open, close, _) => open -> close).toVector
     val labels = Vector(
       "x", "x y", "x --> y", "x-->y", "~~~", "a ~~~ b", "-5", "/a", "a/", "\\a", "a\\", "a|b", "a(b", "a)b", "a[b", "a]b",
-      "a{b", "a}b", "x:::y", "a;b", "a>b", "\"x --> y\"", "\"a]-->B[b\"", "\"a|b\"", "\"a)b\"", "\"x\" ", " \"x\"", "a \"b\""
+      "a{b", "a}b", "x:::y", "a;b", "a>b", "\"x --> y\"", "\"a]-->B[b\"", "\"a|b\"", "\"a)b\"", "\"x\" ", " \"x\"", "a \"b\"",
+      " ", "\" \"", "A"
     )
     val statements =
       for
@@ -88,30 +87,25 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
     checkLaws(statements, supported = true)
 
   // Real Mermaid makes one node from all the declarations of an id. The result depends on their order, thus each test
-  // below has each order.
-  //
-  // Two cases are not here: a later label that is empty (`A[x]`, then `A[" "]`), and a later label that is equal to the
-  // id in a line that does not start with the node (`A[x]`, then `B --> A[A]`). Mermaid and the parser give the later
-  // label, but the canvas reads the old label from the text (MermaidVertexLabelFallback). MermaidFlowchartParserSpec
-  // has these cases.
+  // below has each order. A later label can be empty (`A[" "]`) or equal to the id (`A[A]`).
   private def lines(declarations: String*): String = declarations.mkString("\n  ")
 
   test("two declarations of a node, in each order, give the node of real Mermaid"):
     val declarations = Vector(
       "A", "A[x]", "A(y)", "A((A))", "A[[x y]]", "A:::c", "A:::d", "A[x]:::c", "A(y):::d", "A@{ shape: circle }",
       "A@{ shape: doc, label: \"v\" }", "A@{ label: \"w\" }", "A@{ img: \"i.png\" }", "A@{ img: \"j.png\", w: 30, h: 20 }",
-      "A@{ img: \"k.png\", label: \"z\", w: 40 }"
+      "A@{ img: \"k.png\", label: \"z\", w: 40 }", "A[\" \"]", "A[[ ]]", "A[A]", "A@{ label: \"A\" }"
     )
     checkLaws(for first <- declarations; second <- declarations yield lines(first, second), supported = true)
 
   test("three declarations of a node, in each order, give the node of real Mermaid"):
-    val declarations = Vector("A", "A[x]", "A(y):::c", "A:::d", "A@{ shape: circle }", "A@{ label: \"w\" }")
+    val declarations = Vector("A", "A[x]", "A(y):::c", "A:::d", "A@{ shape: circle }", "A@{ label: \"w\" }", "A[\" \"]", "A[A]")
     val statements =
       for first <- declarations; second <- declarations; third <- declarations yield lines(first, second, third)
     checkLaws(statements, supported = true)
 
   test("a node that a link declares again gives the node of real Mermaid"):
-    val ends = Vector("A", "A[x]", "A(y)", "A:::c", "A{z}:::d", "A@{ shape: circle }")
+    val ends = Vector("A", "A[x]", "A(y)", "A:::c", "A{z}:::d", "A@{ shape: circle }", "A[\" \"]", "A[A]")
     val statements =
       for
         first     <- ends

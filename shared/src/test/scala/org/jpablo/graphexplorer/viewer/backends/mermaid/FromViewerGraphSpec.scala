@@ -686,7 +686,7 @@ class FromViewerGraphSpec extends FunSuite:
       s"Node A should remain pink after unrelated B fill edit, got: $serialized"
     )
 
-  test("round-trip edit flow should preserve node labels from source when parser omits vertex text"):
+  test("round-trip edit flow should preserve node labels and classes when parser omits the node classes"):
     val source =
       """flowchart LR
         |subgraph G1 [Service Layer]
@@ -701,10 +701,10 @@ class FromViewerGraphSpec extends FunSuite:
         |linkStyle default stroke:#0044ff,stroke-width:2px
         |""".stripMargin
 
-    // Simulate Mermaid parser output that preserves topology but drops node labels/classes.
+    // Simulate Mermaid parser output that has the node labels but not the class of node A.
     val parserVertices = Map(
-      "A" -> MermaidVertex(id = "A", text = "A"),
-      "B" -> MermaidVertex(id = "B", text = "B")
+      "A" -> MermaidVertex(id = "A", text = "CodeMirror"),
+      "B" -> MermaidVertex(id = "B", text = "Parser")
     )
     val parserSubgraphs = List(
       MermaidSubgraph(id = "G1", title = Some("Service Layer"), nodes = List("A", "B"), classes = List("pink"))
