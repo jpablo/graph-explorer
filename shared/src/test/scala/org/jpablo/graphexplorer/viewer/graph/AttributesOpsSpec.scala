@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidClassDef, MermaidClassDefFallback, MermaidGraph, MermaidSubgraph, MermaidVertex, toViewerGraph}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidClassDef, MermaidGraph, MermaidSubgraph, MermaidVertex, toViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.NodeStyle.{bold, dashed, filled}
@@ -304,24 +304,14 @@ class AttributesOpsSpec extends FunSuite:
     assertEquals(result.statuses(FontSize.attrId), AttrStatus.Single(AttrValue("20")))
   }
 
-  test("getAttributesUpdatesById should resolve default classDef border for unclassed Mermaid nodes via source fallback") {
-    val source =
-      """flowchart LR
-        |subgraph G1 [Service Layer]
-        |  A[CodeMirror]
-        |  B[Parser]
-        |end
-        |A -->|parses| B
-        |classDef default fill:#fefecc,stroke:#85df72
-        |classDef pink fill:#ff66cc,stroke:#aa0099,color:#ffffff
-        |class G1 pink
-        |class A pink
-        |""".stripMargin
-
+  test("getAttributesUpdatesById should resolve default classDef border for unclassed Mermaid nodes") {
     val parserClassDefs = Map(
-      "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
+      "default" -> MermaidClassDef(styles = List("fill:#fefecc", "stroke:#85df72")),
+      "pink" -> MermaidClassDef(
+        styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"),
+        textStyles = List("color:#ffffff")
+      )
     )
-    val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
 
     val mermaidGraph = MermaidGraph(
       vertices = Map(
@@ -331,7 +321,7 @@ class AttributesOpsSpec extends FunSuite:
       subgraphs = List(
         MermaidSubgraph(id = "G1", title = Some("Service Layer"), nodes = List("A", "B"), classes = List("pink"))
       ),
-      classDefs = mergedClassDefs
+      classDefs = parserClassDefs
     )
 
     val viewerGraph = toViewerGraph(mermaidGraph)

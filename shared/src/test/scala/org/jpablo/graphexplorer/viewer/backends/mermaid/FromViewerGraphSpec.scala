@@ -644,9 +644,12 @@ class FromViewerGraphSpec extends FunSuite:
 
     // The output of the Mermaid parser for the source: each `class` line gives its class to the element.
     val parserClassDefs = Map(
-      "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
+      "default" -> MermaidClassDef(styles = List("fill:#fefecc", "stroke:#85df72")),
+      "pink" -> MermaidClassDef(
+        styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"),
+        textStyles = List("color:#ffffff")
+      )
     )
-    val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
     val parserVertices = Map(
       "A" -> MermaidVertex(id = "A", text = "CodeMirror", classes = List("pink")),
       "B" -> MermaidVertex(id = "B", text = "Parser")
@@ -665,7 +668,7 @@ class FromViewerGraphSpec extends FunSuite:
       vertices = mergedVertices,
       edges = List(MermaidEdge(start = "A", end = "B", text = Some("parses"))),
       subgraphs = parserSubgraphs,
-      classDefs = mergedClassDefs
+      classDefs = parserClassDefs
     )
 
     val parsedViewerGraph = toViewerGraph(parsedMermaidGraph)
@@ -708,17 +711,20 @@ class FromViewerGraphSpec extends FunSuite:
       MermaidSubgraph(id = "G1", title = Some("Service Layer"), nodes = List("A", "B"), classes = List("pink"))
     )
     val parserClassDefs = Map(
-      "pink" -> MermaidClassDef(styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"))
+      "default" -> MermaidClassDef(styles = List("fill:#fefecc", "stroke:#85df72")),
+      "pink" -> MermaidClassDef(
+        styles = List("fill:#ff66cc", "stroke:#aa0099", "color:#ffffff"),
+        textStyles = List("color:#ffffff")
+      )
     )
 
-    val mergedVertices  = MermaidVertexLabelFallback.withSourceVertexLabels(source, parserVertices)
-    val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
+    val mergedVertices = MermaidVertexLabelFallback.withSourceVertexLabels(source, parserVertices)
 
     val parsedMermaidGraph = MermaidGraph(
       vertices = mergedVertices,
       edges = List(MermaidEdge(start = "A", end = "B", text = Some("parses"))),
       subgraphs = parserSubgraphs,
-      classDefs = mergedClassDefs,
+      classDefs = parserClassDefs,
       direction = Some("LR"),
       defaultEdgeStyle = List("stroke:#0044ff", "stroke-width:2px")
     )
