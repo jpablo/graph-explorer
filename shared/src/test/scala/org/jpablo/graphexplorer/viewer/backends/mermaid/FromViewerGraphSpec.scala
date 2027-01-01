@@ -661,10 +661,9 @@ class FromViewerGraphSpec extends FunSuite:
     )
     val (verticesWithSourceClasses, mergedSubgraphs) =
       MermaidClassAssignmentFallback.withSourceClassAssignments(source, parserVertices, parserSubgraphs)
-    val mergedVertices = MermaidVertexLabelFallback.withSourceVertexLabels(source, verticesWithSourceClasses)
 
     val parsedMermaidGraph = MermaidGraph(
-      vertices = mergedVertices,
+      vertices = verticesWithSourceClasses,
       edges = List(MermaidEdge(start = "A", end = "B", text = Some("parses"))),
       subgraphs = mergedSubgraphs,
       classDefs = mergedClassDefs
@@ -715,11 +714,10 @@ class FromViewerGraphSpec extends FunSuite:
 
     val (verticesWithSourceClasses, mergedSubgraphs) =
       MermaidClassAssignmentFallback.withSourceClassAssignments(source, parserVertices, parserSubgraphs)
-    val mergedVertices = MermaidVertexLabelFallback.withSourceVertexLabels(source, verticesWithSourceClasses)
     val mergedClassDefs = MermaidClassDefFallback.withSourceClassDefs(source, parserClassDefs)
 
     val parsedMermaidGraph = MermaidGraph(
-      vertices = mergedVertices,
+      vertices = verticesWithSourceClasses,
       edges = List(MermaidEdge(start = "A", end = "B", text = Some("parses"))),
       subgraphs = mergedSubgraphs,
       classDefs = mergedClassDefs,
