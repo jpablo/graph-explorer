@@ -23,7 +23,7 @@ private[mermaid] enum MermaidFlowStatement:
   *
   * The reader is less strict than Mermaid at these places, where the text has only one meaning: an empty quoted label
   * (`""`), more than one space after an arrow label, a space between the shape data and the `;`, and a list of classes
-  * after a node with no link (`a:::c d`, a form that the writer prints).
+  * after a node with no link (`a:::c d`, a form that an old writer printed).
   */
 private[mermaid] object MermaidFlowStatement:
 
@@ -98,8 +98,8 @@ private[mermaid] object MermaidFlowStatement:
 
   /** A node with a list of classes: `text` is the second class and the classes after it, with a space before each one.
     *
-    * Mermaid does not accept this form. But the writer prints it for a node with more than one class, thus files have
-    * it. A bracket, a link, a keyword or an `&` after the class gives `None`.
+    * Mermaid does not accept this form. But an old writer printed it for a node with more than one class, thus files
+    * have it. A bracket, a link, a keyword or an `&` after the class gives `None`.
     */
   private def classList(source: MermaidVertex, text: String): Option[MermaidFlowStatement] =
     val names = text.trim.stripSuffix(";").split("\\s+").toList

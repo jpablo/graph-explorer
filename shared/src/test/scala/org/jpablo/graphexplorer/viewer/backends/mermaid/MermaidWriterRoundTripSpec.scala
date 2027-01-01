@@ -176,6 +176,51 @@ class MermaidWriterRoundTripSpec extends FunSuite:
     val (text, rt) = roundTrip(g)
     assertEquals(shown(rt), shown(g), s"--- written ---\n$text")
 
+  // ------------------------------------------------------------------ more than one class
+
+  private def fromMermaid(body: String): ViewerGraph =
+    val source = s"flowchart LR\n  classDef red fill:#f00\n  classDef big stroke-width:4px\n$body"
+    toViewerGraph(MermaidFlowchartParser.parse(source).fold(e => fail(s"setup: $e\n$source"), identity))
+
+  /** The classes of the node or the subgraph `id`, as the graph keeps them. */
+  private def classesOf(g: ViewerGraph, id: String): Option[String] =
+    g.nodes.get(NodeId(id)).map(_.attributes)
+      .orElse(g.groups.get(GroupId(id)).map(_.attributes))
+      .flatMap(_.get(MermaidAttrKeys.MermaidClassAttr))
+      .map(_.toString)
+
+  // Real Mermaid 11.12 refuses `A[x]:::red big`. It reads `class A red,big` as one class with the name `red,big`, and
+  // that class has no style. Only a `class` line for each class gives the two classes (MermaidWriterRealMermaidSpec).
+  // The app's parser accepts the three forms, thus this test also looks at the text.
+  test("a node and a subgraph with two classes have a `class` line for each class"):
+    val cases = Vector(
+      ("a label", "A", "  A[x] --> B\n  class A red\n  class A big\n"),
+      ("the id only", "A", "  A --> B\n  class A red\n  class A big\n"),
+      ("round corners", "A", "  A(x) --> B\n  class A red\n  class A big\n"),
+      ("shape data", "A", "  A@{ shape: doc, label: \"x\" }\n  A --> B\n  class A red\n  class A big\n"),
+      ("an image", "A", "  A@{ img: \"a.png\", label: \"x\" }\n  A --> B\n  class A red\n  class A big\n"),
+      ("a DOT shape", "A", "  A[x] --> B\n  class A gx-shape-record\n  class A red\n  class A big\n"),
+      ("a node in a subgraph", "A", "  subgraph S [s]\n    A[x]\n  end\n  A --> B\n  class A red\n  class A big\n"),
+      ("a subgraph", "S", "  subgraph S [s]\n    A[x]\n  end\n  A --> B\n  class S red\n  class S big\n")
+    )
+    val broken = cases.flatMap: (name, id, body) =>
+      val g = fromMermaid(body)
+      assertEquals(classesOf(g, id), Some("red big"), s"setup: $name")
+      val (text, rt) = roundTrip(g)
+      // Each line that gives a class to an element. The `classDef` lines are not such lines.
+      val classLines =
+        text.linesIterator.filter(l => (l.contains("red") || l.contains("big")) && !l.contains("classDef")).toVector
+      val expected = Vector(s"  class $id red", s"  class $id big")
+      Option.when(classLines != expected || classesOf(rt, id) != classesOf(g, id))(
+        s"$name: the class lines are $classLines, and the classes came back as ${classesOf(rt, id)}\n--- written ---\n$text"
+      )
+    assert(broken.isEmpty, broken.mkString("\n"))
+
+  // Before the fix, the writer wrote this form. Thus files have it.
+  test("the app's parser reads the old form `A[x]:::red big`"):
+    val g = fromMermaid("  A[x]:::red big\n  A --> B\n")
+    assertEquals(classesOf(g, "A"), Some("red big"))
+
   test("an arrow to a subgraph stays an arrow to the subgraph"):
     // Mermaid lets an arrow end at a subgraph. The Mermaid reader then makes a node with no attributes that has the id
     // of the subgraph. The writer must keep that id for the subgraph and for the arrow. If the subgraph gets a new id,

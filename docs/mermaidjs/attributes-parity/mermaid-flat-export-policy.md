@@ -41,7 +41,7 @@ Serializer output order must be stable:
 
 ### Node-level Mermaid metadata
 
-- `mermaid_class` -> `:::className` suffix on node declarations.
+- `mermaid_class` -> `:::className` suffix on node declarations for one class, and one `class` line for each class for more than one.
 - CSS-like `Style` values (`k:v,...`) -> `style <nodeId> ...`.
 
 ## Flattening Rules
