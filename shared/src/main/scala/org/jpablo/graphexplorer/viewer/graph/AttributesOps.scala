@@ -9,7 +9,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.{Multiple, Single}
-import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeWithDefaults
+import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeNoDefaults
 import org.jpablo.graphexplorer.viewer.notation.Notation
 
 import scala.collection.immutable.VectorMap
@@ -179,7 +179,7 @@ trait AttributesOps:
       .toMap
 
     val updatedNodes = classified.nodes.foldLeft(nodes): (nodes, id) =>
-      nodes.updated(id, nodes.getOrElse(id, nodeWithDefaults(id)).modifyAttrs.using(updated(id, _)))
+      nodes.updated(id, nodes.getOrElse(id, nodeNoDefaults(id)).modifyAttrs.using(updated(id, _)))
 
     modifyElements.using(
       _.copy(

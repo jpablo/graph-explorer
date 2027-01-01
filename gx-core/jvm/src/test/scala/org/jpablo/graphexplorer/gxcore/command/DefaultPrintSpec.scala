@@ -171,7 +171,23 @@ class DefaultPrintSpec extends ScalaCheckSuite:
     assertEquals(value(linked, link.id, "color"), None, "the arrow is in the root graph")
     val text = flat(checkEdited(linked))
     assert(text.contains(""""a" -> "n";"""), text)
-    assert(text.contains(""""n" [label=""];"""), text)
+    assert(text.contains(""""n";"""), text)
+
+  // A new node with no label has no label of its own. Thus it shows its id, or the label of the statement of its scope.
+  test("a new node with no label gets the label of the statement of its scope"):
+    val g    = parse("digraph { a; node [label=X]; b }")
+    val n    = g.addNodeWithId(NodeId("n"))
+    val text = flat(checkEdited(n))
+    assertEquals(value(n, NodeId("n"), "label"), Some("X"))
+    assert(text.contains(""""n";"""), text)
+
+  test("a copy of a node with no label shows its id, and a copy of a node with an empty label shows no text"):
+    def copyOf(source: String, id: String): String =
+      flat(checkEdited(parse(source).duplicateSelection(IdsByKind(nodes = Set(NodeId(id))))._1))
+    assert(copyOf("digraph { a }", "a").contains(""""a"; "b"; }"""), copyOf("digraph { a }", "a"))
+    assert(copyOf("""digraph { a [label=""] }""", "a").contains(""""b" [label=""];"""), copyOf("""digraph { a [label=""] }""", "a"))
+    val inScope = copyOf("digraph { a; node [label=X]; b }", "a")
+    assert(inScope.contains(""""c" [label="\N"];"""), inScope)
 
   test("the statements that reach the nodes of a new group come before the group"):
     val g    = parse("digraph { a; node [color=red]; b; c }")
@@ -208,7 +224,7 @@ class DefaultPrintSpec extends ScalaCheckSuite:
     val g = parse("""digraph { node [color=red, style="filled,rounded", fillcolor=blue]; a }""")
     val n = g.addNodeWithId(NodeId("n"), attributes = Attributes.of("color" -> "black", "style" -> "dashed"))
     val text = flat(checkEdited(n))
-    assert(text.contains(""""n" [color="black", label="", style="dashed"];"""), text)
+    assert(text.contains(""""n" [color="black", style="dashed"];"""), text)
     assertEquals(value(n, NodeId("n"), "fillcolor"), None)
 
   test("a move to a group keeps the look of the node, and a reset then gives the values of the group"):
