@@ -2509,20 +2509,26 @@ object Spline:
     val ltrii = tris.indices.find(pointInTri(_, t))
     if ftrii.isEmpty || ltrii.isEmpty then return None
 
+    // marktripath (shortest.c): a depth-first walk from a to b. The triangles on
+    // the path keep mark 1. It is a loop, because a route over many ranks has
+    // many triangles.
     def markTriPath(a: Int, b: Int): Boolean =
-      if tris(a).mark != 0 then false
-      else
-        tris(a).mark = 1
-        if a == b then true
+      val path = mutable.Stack.empty[DfsFrame[Int, TEdge]]
+      def enter(k: Int): Unit =
+        if tris(k).mark == 0 then
+          tris(k).mark = 1
+          path.push(DfsFrame(k, tris(k).e))
+      enter(a)
+      while path.nonEmpty && path.top.node != b do
+        val f = path.top
+        if f.i < f.items.length then
+          val r = f.items(f.i).right
+          f.i += 1
+          if r != -1 then enter(r)
         else
-          var found = false
-          var ei = 0
-          while !found && ei < 3 do
-            val r = tris(a).e(ei).right
-            if r != -1 && markTriPath(r, b) then found = true
-            ei += 1
-          if !found then tris(a).mark = 0
-          found
+          tris(f.node).mark = 0
+          path.pop()
+      path.nonEmpty
     // "a straight line is better than failing", and one triangle is a line
     if !markTriPath(ftrii.get, ltrii.get) || ftrii.get == ltrii.get then
       return Some(Vector(s, t))
@@ -2920,14 +2926,22 @@ object Spline:
       val visited = mutable.ArrayBuffer.empty[String]
       def unique(c: mutable.ArrayBuffer[String]): Boolean =
         !found.exists(cur => cur.length == c.length && cur.forall(c.contains))
-      def dfs(search: String, end: String): Unit =
+      // `visited` holds the nodes of `path`. The walk is a loop, because a path
+      // can have all the nodes.
+      val path    = mutable.Stack.empty[DfsFrame[String, String]]
+      def enter(search: String, end: String): Unit =
         if visited.contains(search) then
           if search == end && unique(visited) then found += visited.toVector
         else
           visited += search
-          outHeads.getOrElse(search, Vector.empty).foreach(dfs(_, end))
-          if visited.nonEmpty then visited.remove(visited.length - 1)
-      g.nodes.foreach { n => visited.clear(); dfs(n.id, n.id) }
+          path.push(DfsFrame(search, outHeads.getOrElse(search, Vector.empty)))
+      g.nodes.foreach { n =>
+        enter(n.id, n.id)
+        while path.nonEmpty do
+          val f = path.top
+          if f.i < f.items.length then { f.i += 1; enter(f.items(f.i - 1), n.id) }
+          else { path.pop(); visited.remove(visited.length - 1) }
+      }
       found.toVector
     // get_centroid: the centre of GD_bb. It starts as dot_compute_bb gives it,
     // and each installed spline makes it larger.

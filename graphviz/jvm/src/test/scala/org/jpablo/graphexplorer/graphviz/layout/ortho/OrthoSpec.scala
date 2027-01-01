@@ -1,5 +1,7 @@
 package org.jpablo.graphexplorer.graphviz.layout.ortho
 
+import org.jpablo.graphexplorer.graphviz.SmallStackSpec
+
 /** Unit checks of the lib/ortho kernels. The byte-exact gate of the whole
   * router is the 313* corpus probes. */
 class OrthoSpec extends munit.FunSuite:
@@ -16,6 +18,14 @@ class OrthoSpec extends munit.FunSuite:
     assertEquals(Trapezoid.log2(8.0), 3.0)
     assertEquals(Trapezoid.log2(1024.0), 10.0)
     assertEqualsDouble(Trapezoid.log2(20.0), 4.321928094887363, 1e-15)
+
+  // A channel has one node for each segment, and its segments can be one long path (see SmallStackSpec).
+  test("top_sort orders a long path in a small stack"):
+    val n = 20000
+    val g = RawGraph(n)
+    (0 until n - 1).foreach(i => g.insertEdge(i, i + 1))
+    SmallStackSpec.onSmallStack(g.topSort())
+    assertEquals(g.topsortOrder.toVector, Vector.range(0, n))
 
   test("the partition of one node box covers the free space with 4 rectangles"):
     val bb    = BoxF(-46, -46, 46, 46)
