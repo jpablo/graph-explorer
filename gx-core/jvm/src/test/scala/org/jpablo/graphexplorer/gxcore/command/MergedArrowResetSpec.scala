@@ -97,6 +97,15 @@ class MergedArrowResetSpec extends ScalaCheckSuite:
     val out = DiagramText.render(after)
     assertEquals(parse(out).arrows.values.map(_.drawnSourcePort).toVector, Vector(Some("e"), Some("e")), out)
 
+  // ------------------------------------------------- the name of the arrow
+
+  // `key` is the name of an arrow and not a value of its look. Without it, two arrows can become one.
+  test("a reset of all the values keeps the key, because it is the name of the arrow"):
+    def source(own: String) = s"strict graph { a -- b; b -- a [key=x$own]; }"
+    val text  = source(", color=red")
+    val named = parse(text).arrows.values.find(_.attributes.get(AttributeId("key")).isDefined).get.id
+    assertNoDiff(edited(text, SourceCommand.ResetAttributes(Set(named))), source(""))
+
   // --------------------------------------------------------- generated texts
 
   private def checkEdit(source: Source, command: SourceCommand, expected: Map[String, String]): Unit =
@@ -117,7 +126,7 @@ class MergedArrowResetSpec extends ScalaCheckSuite:
         checkEdit(source, set(source.text, key, value), look(parse(source.without(key).withOwn(key, value).text)))
 
   property("a reset of all the values keeps the ports"):
-    forAllNoShrink(genSource.suchThat(_.kind != Kind.Keyed)): source =>
+    forAllNoShrink(genSource): source =>
       val bare = keys.filterNot(_.endsWith("port")).foldLeft(source)(_.withNoOwn(_))
       checkEdit(source, resetAll(source.text), look(parse(bare.text)))
 end MergedArrowResetSpec
