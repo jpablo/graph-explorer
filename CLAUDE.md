@@ -13,7 +13,7 @@ module.
 
 ```bash
 # Terminal 1: Scala.js compilation with hot reload
-sbt "~viewer/fastLinkJS"
+make dev-compile
 
 # Terminal 2: Development server
 npm run dev
