@@ -1,0 +1,21 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 70 54",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "dotted",
+      "label": "<TABLE COLOR=\"red\"><TR><TD>a<\/TD><VR\/><TD STYLE=\"DOTTED\">b<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 1,
+      "name": "dashed",
+      "label": "<TABLE><TR><TD>a<\/TD><\/TR><HR\/><TR><TD STYLE=\"DASHED\">b<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+digraph G {
+	graph [bb="0,0,1440.2,664"];
+	node [label="\N"];
+	t00	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD>ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="72.083,612",
+		shape=plain,
+		width=2.0023];
+	t01	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="72.083,472",
+		shape=plain,
+		width=2.0023];
+	t00 -> t01	[pos="e,72.083,523.78 72.083,560.01 72.083,551.88 72.083,543.39 72.083,535.04"];
+	t02	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="72.083,332",
+		shape=plain,
+		width=2.0023];
+	t01 -> t02	[pos="e,72.083,383.78 72.083,420.01 72.083,411.88 72.083,403.39 72.083,395.04"];
+	t03	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="72.083,192",
+		shape=plain,
+		width=2.0023];
+	t02 -> t03	[pos="e,72.083,243.78 72.083,280.01 72.083,271.88 72.083,263.39 72.083,255.04"];
+	t04	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="72.083,52",
+		shape=plain,
+		width=2.0023];
+	t03 -> t04	[pos="e,72.083,103.78 72.083,140.01 72.083,131.88 72.083,123.39 72.083,115.04"];
+	t10	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="234.08,612",
+		shape=plain,
+		width=2.0023];
+	t11	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="234.08,472",
+		shape=plain,
+		width=2.0023];
+	t10 -> t11	[pos="e,234.08,523.78 234.08,560.01 234.08,551.88 234.08,543.39 234.08,535.04"];
+	t12	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="234.08,332",
+		shape=plain,
+		width=2.0023];
+	t11 -> t12	[pos="e,234.08,383.78 234.08,420.01 234.08,411.88 234.08,403.39 234.08,395.04"];
+	t13	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="234.08,192",
+		shape=plain,
+		width=2.0023];
+	t12 -> t13	[pos="e,234.08,243.78 234.08,280.01 234.08,271.88 234.08,263.39 234.08,255.04"];
+	t14	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="234.08,52",
+		shape=plain,
+		width=2.0023];
+	t13 -> t14	[pos="e,234.08,103.78 234.08,140.01 234.08,131.88 234.08,123.39 234.08,115.04"];
+	t20	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="396.08,612",
+		shape=plain,
+		width=2.0023];
+	t21	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="396.08,472",
+		shape=plain,
+		width=2.0023];
+	t20 -> t21	[pos="e,396.08,523.78 396.08,560.01 396.08,551.88 396.08,543.39 396.08,535.04"];
+	t22	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="396.08,332",
+		shape=plain,
+		width=2.0023];
+	t21 -> t22	[pos="e,396.08,383.78 396.08,420.01 396.08,411.88 396.08,403.39 396.08,395.04"];
+	t23	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="396.08,192",
+		shape=plain,
+		width=2.0023];
+	t22 -> t23	[pos="e,396.08,243.78 396.08,280.01 396.08,271.88 396.08,263.39 396.08,255.04"];
+	t24	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="396.08,52",
+		shape=plain,
+		width=2.0023];
+	t23 -> t24	[pos="e,396.08,103.78 396.08,140.01 396.08,131.88 396.08,123.39 396.08,115.04"];
+	t30	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="558.08,612",
+		shape=plain,
+		width=2.0023];
+	t31	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="558.08,472",
+		shape=plain,
+		width=2.0023];
+	t30 -> t31	[pos="e,558.08,523.78 558.08,560.01 558.08,551.88 558.08,543.39 558.08,535.04"];
+	t32	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="558.08,332",
+		shape=plain,
+		width=2.0023];
+	t31 -> t32	[pos="e,558.08,383.78 558.08,420.01 558.08,411.88 558.08,403.39 558.08,395.04"];
+	t33	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="558.08,192",
+		shape=plain,
+		width=2.0023];
+	t32 -> t33	[pos="e,558.08,243.78 558.08,280.01 558.08,271.88 558.08,263.39 558.08,255.04"];
+	t34	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="558.08,52",
+		shape=plain,
+		width=2.0023];
+	t33 -> t34	[pos="e,558.08,103.78 558.08,140.01 558.08,131.88 558.08,123.39 558.08,115.04"];
+	t40	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="720.08,612",
+		shape=plain,
+		width=2.0023];
+	t41	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="882.08,612",
+		shape=plain,
+		width=2.0023];
+	t42	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="1044.1,612",
+		shape=plain,
+		width=2.0023];
+	t43	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="1206.1,612",
+		shape=plain,
+		width=2.0023];
+	t44	[height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="1368.1,612",
+		shape=plain,
+		width=2.0023];
+}

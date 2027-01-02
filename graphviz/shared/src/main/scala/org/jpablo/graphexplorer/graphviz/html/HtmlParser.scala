@@ -266,7 +266,6 @@ object HtmlParser:
         i += 1
         val rows = mutable.ListBuffer.empty[List[HtmlCell]]
         val hrs  = mutable.Set.empty[Int] // boundary index (row below) with an <hr/>
-        val vrs  = mutable.Set.empty[Int] // column boundary (col to the right) with a <vr/>
         var ok   = true
         while i < arr.length && ok do
           arr(i) match
@@ -280,7 +279,11 @@ object HtmlParser:
                     cell match
                       case Some(c) => cells += c; i = next
                       case None    => ok = false
-                  case Tok.Open("vr", _, _) => vrs += cells.size; i += 1
+                  // A <vr/> belongs to the cell before it. gv refuses a <vr/>
+                  // with no cell before it; here it has no effect.
+                  case Tok.Open("vr", _, _) =>
+                    if cells.nonEmpty then cells(cells.size - 1) = cells.last.copy(vruled = true)
+                    i += 1
                   case Tok.Close("tr")      => // handled by while guard
                   case _                    => i += 1 // tolerate stray whitespace tokens
               if i < arr.length && isClose(arr(i), "tr") then i += 1
@@ -289,7 +292,7 @@ object HtmlParser:
             case Tok.Close("table")   => i = arr.length
             case _                    => i += 1
         if !ok then None
-        else Some(mkTable(rows.toList, tattrs, hrs.toSet, vrs.toSet))
+        else Some(mkTable(rows.toList, tattrs, hrs.toSet))
       case _ => None
 
   private def isClose(t: Tok, name: String): Boolean = t match
@@ -320,7 +323,7 @@ object HtmlParser:
 
   /** The table with these rows and the attributes `a` of its `<table>` tag. */
   def mkTable(rows: List[List[HtmlCell]], a: Map[String, String],
-              hrAfter: Set[Int], vrAfter: Set[Int]): HtmlTable =
+              hrAfter: Set[Int]): HtmlTable =
     HtmlTable(
       rows        = rows,
       border      = HtmlIntAttr.Border.in(a).getOrElse(HtmlTable.DefaultBorder),
@@ -329,8 +332,7 @@ object HtmlParser:
       cellpadding = HtmlIntAttr.CellPadding.in(a).getOrElse(HtmlTable.DefaultCellPadding),
       align       = alignOf(a).getOrElse(HtmlAlign.Center),
       attrs       = a,
-      hrAfter     = hrAfter,
-      vrAfter     = vrAfter
+      hrAfter     = hrAfter
     )
 
 end HtmlParser

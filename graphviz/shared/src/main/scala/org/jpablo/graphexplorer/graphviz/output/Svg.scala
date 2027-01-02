@@ -933,7 +933,8 @@ object Svg:
       * `<defs>` of a gradient to the output and give the fill paint
       * `url(#…)` (svg_grstyle). `a` holds the points of the drawn shape in
       * graph coordinates; for an ellipse it is the centre and the corner.
-      * `angleDeg` is the integer `gradientangle` (late_int). */
+      * `angleDeg` is the integer `gradientangle` (late_int). `objId` is empty
+      * for a fill of an HTML table, because that object has no id. */
     def gradientFill(objId: String, c0: String, c1: String, angleDeg: Int, frac: Double,
                      radial: Boolean, a: IndexedSeq[(Double, Double)]): String =
       val (defs, paint) = gradientDefs(objId, c0, c1, angleDeg, frac, radial, a)
@@ -945,7 +946,7 @@ object Svg:
     def gradientDefs(objId: String, c0: String, c1: String, angleDeg: Int, frac: Double,
                      radial: Boolean, a: IndexedSeq[(Double, Double)]): (String, String) =
       val sb  = new StringBuilder
-      val pre = xml(objId) + "_"
+      val pre = if objId.isEmpty then "" else xml(objId) + "_"
       if radial then
         val id = rGradId; rGradId += 1
         val (ifx, ify) =
@@ -961,7 +962,11 @@ object Svg:
       else
         val id = htmlGradId; htmlGradId += 1
         val ((x1, y1), (x2, y2)) = MultiFill.linearGradientPoints(a, angleDeg * math.Pi / 180)
-        sb ++= s"""<defs>\n<linearGradient id="${pre}l_$id" gradientUnits="userSpaceOnUse" x1="${d2(x1)}" y1="${d2(y1)}" x2="${d2(x2)}" y2="${d2(y2)}" >\n"""
+        // The first point of a rounded box with no width is a NaN (see `htmlTable`).
+        val line =
+          if x1.isNaN then """x1="nan" y1="nan" x2="nan" y2="-nan""""
+          else s"""x1="${d2(x1)}" y1="${d2(y1)}" x2="${d2(x2)}" y2="${d2(y2)}""""
+        sb ++= s"""<defs>\n<linearGradient id="${pre}l_$id" gradientUnits="userSpaceOnUse" $line >\n"""
         sb ++= gradStop(if frac > 0 then frac - 0.001 else 0.0, c0)
         sb ++= gradStop(if frac > 0 then frac else 1.0, c1)
         sb ++= "</linearGradient>\n</defs>\n"
@@ -976,11 +981,12 @@ object Svg:
     /** Render an HTML text block centred at (cx, cyc): each line is left-anchored
       * at its justified x, items laid left-to-right with per-run font styling.
       * The baseline reuses the quoted-label placement (gv's simple-text path);
-      * multi-line stacks each line down by its height from the block top. */
+      * multi-line stacks each line down by its height from the block top. The block
+      * has the width `alignWidth` and the height `alignHeight`, or its own height. */
     def htmlText(cx: Double, cyc: Double, block: org.jpablo.graphexplorer.graphviz.html.HtmlText,
                  defColor: String, alignWidth: Double,
                  defAlign: org.jpablo.graphexplorer.graphviz.html.HtmlAlign,
-                 baseSize: Double, baseName: String): String =
+                 baseSize: Double, baseName: String, alignHeight: Option[Double] = None): String =
       import org.jpablo.graphexplorer.graphviz.html.{HtmlLayout, HtmlAlign}
       val out = new StringBuilder
       // emit_htextspans (htmltable.c:116): the baseline cursor starts at the
@@ -989,7 +995,7 @@ object Svg:
       // `simple` block and the constant 1 otherwise (svg_textspan adds it).
       val tm   = HtmlLayout.textLayout(block, baseSize, baseName)
       val boxW = alignWidth
-      var baseline = cyc + tm.height / 2.0
+      var baseline = cyc + alignHeight.getOrElse(tm.height) / 2.0
       block.spans.zip(tm.lines).foreach { (sp, ln) =>
         baseline -= ln.lfsize
         val x0 = sp.align.getOrElse(defAlign) match
@@ -1035,50 +1041,63 @@ object Svg:
       }
       out.toString
 
-    /** Render an HTML `<table>` centred at (cx, cyc): cells first (border box +
-      * centred content), then the outer table border (emit order: cell, content,
-      * …, table border last — matches gv). Coords are table-local y-up + centre. */
+    /** Draw an HTML `<table>` label with its centre at (cx, cyc) (emit_html_tbl,
+      * htmltable.c). The order is: the fill of the table, the cells, the rules, and
+      * the border of the table. Each cell draws its fill, its border and its content. */
     def htmlTable(cx: Double, cyc: Double, tbl: org.jpablo.graphexplorer.graphviz.html.HtmlTable,
-                  defColor: String, baseSize: Double, baseName: String,
-                  defPen: String, fit: Option[(Double, Double)] = None): String =
-      import org.jpablo.graphexplorer.graphviz.html.{HtmlTableLayout, HtmlLabel, HtmlAlign, HtmlStyle}
-      val laid     = HtmlTableLayout.layout(tbl, baseSize, baseName, g.images, fit)
-      val tblSpace = tbl.cellspacing.toDouble
-      val out      = new StringBuilder
-      // box polygon in world coords: LL, UL, UR, LR, LL (gvrender_box order).
-      def boxPoly(b: HtmlTableLayout.BoxLocal): String =
-        val (l, r) = (cx + b.llx, cx + b.urx)
+                  defColor: String, baseSize: Double, baseName: String, defPen: String): String =
+      import org.jpablo.graphexplorer.graphviz.html.{HtmlIntAttr, HtmlStyle, HtmlTableLayout}
+      import HtmlTableLayout.{BoxLocal, Laid, PlacedCell, PlacedContent}
+      val out = new StringBuilder
+      // The pen of this label (`obj->penwidth` and `obj->pen`). emit_html_label sets it
+      // to a solid line of 1. Each border changes it, and the fills and the rules that
+      // come after use it as it is.
+      var penWidth = 1
+      var penDash  = ""
+      // svg_grstyle writes stroke-width before stroke-dasharray.
+      def pen: String = (if penWidth != 1 then s""" stroke-width="$penWidth"""" else "") + penDash
+      // A box as a closed polygon: LL, UL, UR, LR, LL (gvrender_box).
+      def boxPoly(b: BoxLocal): String =
+        val (l, r)   = (cx + b.llx, cx + b.urx)
         val (lo, hi) = (cyc + b.lly, cyc + b.ury)
-        s"${d2(l)},${d2(-lo)} ${d2(l)},${d2(-hi)} ${d2(r)},${d2(-hi)} ${d2(r)},${d2(-lo)} ${d2(l)},${d2(-lo)}"
+        svgPts(Seq((l, lo), (l, hi), (r, hi), (r, lo), (l, lo)))
+      // mkPts (htmltable.c:226): the four corners of the box b in graph
+      // coordinates (y up), in the order LL, LR, UR, UL. A border > 1 insets
+      // the corners by border/2.
+      def mkPts(b: BoxLocal, border: Int): Vector[(Double, Double)] =
+        val delta = if border > 1 then border / 2.0 else 0.0
+        val (l, r)   = (cx + b.llx + delta, cx + b.urx - delta)
+        val (lo, hi) = (cyc + b.lly + delta, cyc + b.ury - delta)
+        Vector((l, lo), (r, lo), (r, hi), (l, hi))
+      // The `d` text of the bezier path that gvrender_beziercurve gets. A rounded box
+      // with a side of length 0 has corners at 0/0. gv writes `nan` for them, and the
+      // browser does not draw the path. An error here would stop the full diagram.
+      def pathD(pts: Seq[(Double, Double)]): String =
+        val texts = pts.map(p => if p._1.isNaN then "nan,-nan" else svgPts(Seq(p)))
+        s"M${texts.head}C${texts.tail.mkString(" ")}"
+
       // doBorder (htmltable.c:251): draw a cell/table border. A `sides` attr
       // (any of l/t/r/b; naming all four is ignored, per sidesfn) masks which
       // edges are stroked, as open polylines chained through the corners
       // SW→SE→NE→NW (mkPts order); otherwise the full box polygon. border > 1
       // insets the corners by border/2 and sets the pen width.
-      def doBorder(attrs: Map[String, String], border: Int, b: HtmlTableLayout.BoxLocal,
-                   inherited: String): Unit =
-        // emit_html_tbl: border pencolor = the element's COLOR attr, else the
-        // pencolor that the element inherits (pos_html_tbl, pos_html_cell).
-        val (stroke, strokeOp) = strokeSplit(attrs.get("color").getOrElse(inherited))
+      def doBorder(attrs: Map[String, String], border: Int, b: BoxLocal, color: String): Unit =
+        val (stroke, strokeOp) = strokeSplit(color)
         val st = HtmlStyle(attrs)
-        val dash =
+        penWidth = border
+        penDash =
           if st.dashed then """ stroke-dasharray="5,2""""
           else if st.dotted then """ stroke-dasharray="1,5""""
           else ""
-        // svg_grstyle writes stroke-width before stroke-dasharray.
-        val swA   = if border != 1 then s""" stroke-width="$border"""" else ""
-        val delta = if border > 1 then border / 2.0 else 0.0
-        val (l, r)   = (cx + b.llx + delta, cx + b.urx - delta)
-        val (lo, hi) = (-(cyc + b.lly + delta), -(cyc + b.ury - delta))
-        def pt(px: Double, py: Double) = s"${d2(px)},${d2(py)}"
-        val (sw, se, ne, nw) = (pt(l, lo), pt(r, lo), pt(r, hi), pt(l, hi))
+        val af = mkPts(b, border)
+        val Vector(sw, se, ne, nw) = af.map(pt => svgPts(Seq(pt))): @unchecked
         def line(pts: String*): Unit =
-          out ++= s"""<polyline fill="none" stroke="$stroke"$swA$dash$strokeOp points="${pts.mkString(" ")}"/>\n"""
+          out ++= s"""<polyline fill="none" stroke="$stroke"$pen$strokeOp points="${pts.mkString(" ")}"/>\n"""
         val mask = attrs.get("sides").map(_.toLowerCase.filter("ltrb".contains(_)).toSet).getOrElse(Set.empty)
         // doBorder: a rounded style wins over `sides`. round_corners(ROUNDED)
         // strokes the mkPts box as one bezier path with no fill.
         if st.rounded then
-          out ++= s"""<path fill="none" stroke="$stroke"$swA$dash$strokeOp d="${roundedD(mkPts(b, border))}"/>\n"""
+          out ++= s"""<path fill="none" stroke="$stroke"$pen$strokeOp d="${pathD(RoundCorners.rounded(af))}"/>\n"""
         else mask.toSeq.sorted.mkString match
           case "b"    => line(sw, se)
           case "r"    => line(se, ne)
@@ -1095,104 +1114,93 @@ object Svg:
           case "bt"   => line(sw, se); line(ne, nw)
           case "lr"   => line(nw, sw); line(se, ne)
           case _      => // none or all four sides ⇒ the full closed box
-            out ++= s"""<polygon fill="none" stroke="$stroke"$swA$dash$strokeOp points="$sw $nw $ne $se $sw"/>\n"""
-      // mkPts (htmltable.c:226): the four corners of the box b in graph
-      // coordinates (y up), in the order LL, LR, UR, UL. A border > 1 insets
-      // the corners by border/2.
-      def mkPts(b: HtmlTableLayout.BoxLocal, border: Int): Vector[(Double, Double)] =
-        val delta = if border > 1 then border / 2.0 else 0.0
-        val (l, r)   = (cx + b.llx + delta, cx + b.urx - delta)
-        val (lo, hi) = (cyc + b.lly + delta, cyc + b.ury - delta)
-        Vector((l, lo), (r, lo), (r, hi), (l, hi))
-      // rounded_draw (shapes.c:641) over the mkPts corners: the `d` text of
-      // the bezier path that gvrender_beziercurve gets (svg y is negated).
-      def roundedD(af: Vector[(Double, Double)]): String =
-        val pts = RoundCorners.rounded(af).map((px, py) => s"${d2(px)},${d2(-py)}")
-        s"M${pts.head}C${pts.tail.mkString(" ")}"
-      // Background fill: solid, or a two-colour left→right linear gradient when
-      // bgcolor is `c0:c1` (a `<defs>` linearGradient across the box + url() ref).
-      // emit_html_tbl / emit_html_cell: a rounded style fills the mkPts box
-      // with round_corners(ROUNDED); else gvrender_box fills the full box.
-      def bgFill(bg: String, box: HtmlTableLayout.BoxLocal, attrs: Map[String, String], border: Int): Unit =
-        val rounded = HtmlStyle(attrs).rounded
-        val af      = mkPts(box, if rounded then border else 0)
-        def shape(paint: String): String =
-          if rounded then s"""<path fill="$paint" stroke="none" d="${roundedD(af)}"/>\n"""
-          else s"""<polygon fill="$paint" stroke="none" points="${boxPoly(box)}"/>\n"""
-        val parts = bg.split(":")
-        if parts.length >= 2 then
-          val id     = s"l_$htmlGradId"; htmlGradId += 1
-          // get_gradient_points: the bounding box of the drawn points.
-          val (l, r) = (af(0)._1, af(1)._1)
-          val gy     = -(cyc + box.cy)
-          def col(s: String) = s.split(";").head
-          out ++= s"""<defs>\n<linearGradient id="$id" gradientUnits="userSpaceOnUse" x1="${d2(l)}" y1="${d2(gy)}" x2="${d2(r)}" y2="${d2(gy)}" >\n"""
-          out ++= s"""<stop offset="0" style="stop-color:${col(parts(0))};stop-opacity:1.;"/>\n"""
-          out ++= s"""<stop offset="1" style="stop-color:${col(parts(1))};stop-opacity:1.;"/>\n"""
-          out ++= "</linearGradient>\n</defs>\n"
-          out ++= shape(s"url(#$id)")
-        else
-          out ++= shape(fillPaint(bg))
-      // table bgcolor fills the whole table box first (behind cells).
-      val tblBox = HtmlTableLayout.BoxLocal(-laid.width / 2.0, -laid.height / 2.0, laid.width / 2.0, laid.height / 2.0)
-      tbl.attrs.get("bgcolor").foreach(bg => bgFill(bg, tblBox, tbl.attrs, laid.border))
-      // pos_html_tbl / pos_html_cell: a table without COLOR takes the pencolor
-      // of its parent; a cell without COLOR takes the pencolor of its table.
-      val tblPen = tbl.attrs.get("color").getOrElse(defPen)
-      laid.cells.foreach { pc =>
-        // cell bgcolor fill (no stroke) before the border.
-        pc.cell.attrs.get("bgcolor").foreach(bg => bgFill(bg, pc.box, pc.cell.attrs, pc.cellBorder))
-        if pc.cellBorder > 0 then doBorder(pc.cell.attrs, pc.cellBorder, pc.box, tblPen)
-        val ccx = cx + pc.contentBox.cx
-        pc.cell.content match
-          case HtmlLabel.Text(block)  =>
-            // valign positions the text within the (taller) content area:
-            // top ⇒ text top at the area top, bottom ⇒ text bottom at the
-            // area bottom, middle (default) ⇒ centred. (pos_html_cell alignment.)
-            val (_, contentH) = org.jpablo.graphexplorer.graphviz.html.HtmlLayout.size(pc.cell.content, baseSize, baseName, g.images)
-            val ccy = pc.cell.attrs.get("valign").map(_.toLowerCase) match
-              case Some("top")    => cyc + pc.contentBox.ury - contentH / 2.0
-              case Some("bottom") => cyc + pc.contentBox.lly + contentH / 2.0
-              case _              => cyc + pc.contentBox.cy
-            val cw = pc.contentBox.urx - pc.contentBox.llx
-            val al = pc.cell.attrs.get("align").map(_.toLowerCase) match
-              case Some("left")  => HtmlAlign.Left
-              case Some("right") => HtmlAlign.Right
-              case _             => HtmlAlign.Center
-            out ++= htmlText(ccx, ccy, block, defColor, cw, al, baseSize, baseName)
-          case HtmlLabel.Table(inner) =>
-            // pos_html_cell calls pos_html_tbl with the whole content box, and
-            // pos_html_tbl stretches the table to fill it. So the cell's VALIGN
-            // does not move a nested table: its centre is the box centre.
-            out ++= htmlTable(ccx, cyc + pc.contentBox.cy, inner, defColor, baseSize, baseName,
-              pc.cell.attrs.get("color").getOrElse(tblPen),
-              Some((pc.contentBox.urx - pc.contentBox.llx, pc.contentBox.ury - pc.contentBox.lly)))
-          case HtmlLabel.Image(src, scale) =>
+            out ++= s"""<polygon fill="none" stroke="$stroke"$pen$strokeOp points="$sw $nw $ne $se $sw"/>\n"""
+
+      // The BGCOLOR of a table or a cell (setFill). A color list gives a gradient, with
+      // the GRADIENTANGLE of the same element; the STYLE RADIAL makes it radial. The
+      // stroke has no color, but it keeps the width and the dashes of the pen. A
+      // rounded style fills the mkPts box with round_corners(ROUNDED); else
+      // gvrender_box fills the full box.
+      def fill(attrs: Map[String, String], border: Int, box: BoxLocal): Unit =
+        attrs.get("bgcolor").foreach { bg =>
+          val style = HtmlStyle(attrs)
+          val pts   = if style.rounded then RoundCorners.rounded(mkPts(box, border)) else mkPts(box, 0)
+          val paint = MultiFill.findStopColor(bg) match
+            case None => fillPaint(bg)
+            case Some((c0, c1, frac)) =>
+              val angle = HtmlIntAttr.GradientAngle.in(attrs).getOrElse(0)
+              val (defs, url) = gradientDefs("", c0, c1.getOrElse("black"), angle, frac, style.radial, pts.toIndexedSeq)
+              out ++= defs
+              url
+          if style.rounded then out ++= s"""<path fill="$paint" stroke="none"$pen d="${pathD(pts)}"/>\n"""
+          else out ++= s"""<polygon fill="$paint" stroke="none"$pen points="${boxPoly(box)}"/>\n"""
+        }
+
+      // emit_html_rules: the rules on the right and below the cell `pc`. A rule is a box
+      // with no width or no height. It goes through the middle of the space between the
+      // cells, and at the side of the table it goes to the middle of the border. `next`
+      // is the cell after `pc` in the markup. Thus `next` in another row tells that `pc`
+      // is the last cell of an incomplete row: then its rule goes to the end of the table.
+      def rules(t: Laid, pc: PlacedCell, next: Option[PlacedCell], color: String): Unit =
+        val space = t.tbl.cellspacing
+        val half  = space / 2 // an integer, as in C
+        val edge  = t.tbl.border + half
+        val (llx, urx) = (pc.box.llx + cx, pc.box.urx + cx)
+        val (lly, ury) = (pc.box.lly + cyc, pc.box.ury + cyc)
+        def rule(x: Double, y: Double, w: Double, h: Double): Unit =
+          val (stroke, strokeOp) = strokeSplit(color)
+          val pts = svgPts(Seq((x, y), (x, y + h), (x + w, y + h), (x + w, y), (x, y)))
+          out ++= s"""<polygon fill="${fillPaint(color)}" stroke="$stroke"$pen$strokeOp points="$pts"/>\n"""
+        if pc.cell.vruled && pc.col + pc.colspan < t.ncols then
+          val (base, y) =
+            if pc.row == 0 then (edge, lly - half)
+            else if pc.row + pc.rowspan == t.nrows then (edge, lly - half - edge)
+            else (0, lly - half)
+          rule(urx + half, y, 0, base + ury - lly + space)
+        if pc.hruled && pc.row + pc.rowspan < t.nrows then
+          val isLastCol = pc.col + pc.colspan == t.ncols
+          def toTheEnd: Double =
+            if next.exists(_.row != pc.row) then t.box.urx + cx - (urx + half) else 0.0
+          val (base, x) =
+            if pc.col == 0 then
+              (if isLastCol then (edge * 2).toDouble else edge + toTheEnd, llx - edge - half)
+            else if isLastCol then (edge.toDouble, llx - half)
+            else (toTheEnd, llx - half)
+          rule(x, lly - half, base + urx - llx + space, 0)
+
+      // emit_html_tbl. `inherited` is the pencolor of the parent. A table with no COLOR
+      // takes it, and a cell with no COLOR takes the one of its table (pos_html_tbl,
+      // pos_html_cell).
+      def table(t: Laid, inherited: String): Unit =
+        val color = t.tbl.attrs.get("color").getOrElse(inherited)
+        fill(t.tbl.attrs, t.tbl.border, t.box)
+        t.cells.foreach(cell(_, color))
+        // Each rule has the width 1. The dashes of the last border stay.
+        penWidth = 1
+        t.cells.zipWithIndex.foreach((pc, i) => rules(t, pc, t.cells.lift(i + 1), color))
+        if t.tbl.border > 0 then doBorder(t.tbl.attrs, t.tbl.border, t.box, color)
+
+      // emit_html_cell
+      def cell(pc: PlacedCell, inherited: String): Unit =
+        val color = pc.cell.attrs.get("color").getOrElse(inherited)
+        fill(pc.cell.attrs, pc.border, pc.box)
+        if pc.border > 0 then doBorder(pc.cell.attrs, pc.border, pc.box, color)
+        pc.content match
+          case PlacedContent.Text(block, box, align) =>
+            out ++= htmlText(cx + box.cx, cyc + box.cy, block, defColor, box.urx - box.llx, align,
+              baseSize, baseName, alignHeight = Some(box.ury - box.lly))
+          case PlacedContent.Table(inner) => table(inner, color)
+          case PlacedContent.Image(src, scale, box) =>
             // Emit an `<image>` only when the dimensions are known (else gv can't
             // load the file and draws nothing — the missing-image case). The
             // target box is the cell content box; the shared usershape placer
             // handles SCALE + centring.
             g.images.get(src).foreach { dim =>
-              out ++= usershapeImage(src,
-                cx + pc.contentBox.llx, cx + pc.contentBox.urx,
-                cyc + pc.contentBox.lly, cyc + pc.contentBox.ury,
+              out ++= usershapeImage(src, cx + box.llx, cx + box.urx, cyc + box.lly, cyc + box.ury,
                 dim.w, dim.h, scale)
             }
-      }
-      // <hr/>/<vr/> rules: degenerate (zero-width/height) black polygons.
-      // HR spans the full table width; VR the full height minus the bottom gap.
-      val (tl, tr) = (cx - laid.width / 2.0, cx + laid.width / 2.0)
-      val (tb, tt) = (cyc - laid.height / 2.0, cyc + laid.height / 2.0)
-      laid.hrs.foreach { hy =>
-        val y = -(cyc + hy)
-        out ++= s"""<polygon fill="black" stroke="black" points="${d2(tl)},${d2(y)} ${d2(tl)},${d2(y)} ${d2(tr)},${d2(y)} ${d2(tr)},${d2(y)} ${d2(tl)},${d2(y)}"/>\n"""
-      }
-      laid.vrs.foreach { vx =>
-        val x  = cx + vx
-        val lo = -(tb + tblSpace); val hi = -tt
-        out ++= s"""<polygon fill="black" stroke="black" points="${d2(x)},${d2(lo)} ${d2(x)},${d2(hi)} ${d2(x)},${d2(hi)} ${d2(x)},${d2(lo)} ${d2(x)},${d2(lo)}"/>\n"""
-      }
-      if laid.border > 0 then doBorder(tbl.attrs, laid.border, tblBox, defPen)
+
+      table(HtmlTableLayout.layout(tbl, baseSize, baseName, g.images), defPen)
       out.toString
 
     /** Default border colour of an HTML table in a label of a graph, a cluster,
