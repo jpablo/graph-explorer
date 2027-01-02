@@ -1,0 +1,13 @@
+graph 1 4.4472 8.9333
+node fractions 1.8099 8.6833 1.1657 0.5 <<TABLE><TR><TD><FONT POINT-SIZE="9.5">nine</FONT></TD><TD><FONT POINT-SIZE="10.5">ten</FONT></TD><TD><FONT POINT-SIZE="10.9">ten</FONT></TD></TR></TABLE>> solid box black lightgrey
+node prefixes 1.8099 7.55 2.0907 0.5 <<FONT POINT-SIZE="+12">sign</FONT> <FONT POINT-SIZE=" 11">space</FONT> <FONT POINT-SIZE="13pt">unit</FONT> <FONT POINT-SIZE="1e1">one</FONT> <FONT POINT-SIZE="020">twenty</FONT>> solid box black lightgrey
+node refused 1.1849 5.8306 1.2984 1.9111 <<FONT POINT-SIZE="-12">negative</FONT><BR/><FONT POINT-SIZE="abc">no number</FONT><BR/><FONT POINT-SIZE=".5">no digit</FONT><BR/><FONT POINT-SIZE="">empty</FONT><BR/><FONT POINT-SIZE="256">large</FONT><BR/><FONT POINT-SIZE="99999999999">very large</FONT>> solid box black lightgrey
+node refused_in_font 2.9905 5.8306 0.75 0.5 <<FONT POINT-SIZE="10">ten <FONT POINT-SIZE="-12">a</FONT><FONT POINT-SIZE="abc">b</FONT><FONT POINT-SIZE="256">c</FONT></FONT>> solid box black lightgrey
+node zero 0.90715 2.1806 1.8143 0.5 <<FONT POINT-SIZE="10">ten <FONT POINT-SIZE="0">zero</FONT> <FONT POINT-SIZE="0.9"><B>zero</B></FONT> <FONT POINT-SIZE="-0.5">zero</FONT></FONT>> solid box black lightgrey
+node largest 3.2544 2.1806 2.3856 4.3611 <<FONT POINT-SIZE="255.9">L</FONT>> solid box black lightgrey
+edge fractions prefixes 4 1.8099 8.4296 1.8099 8.2934 1.8099 8.1194 1.8099 7.9632 "<FONT POINT-SIZE=\"8.7\">edge</FONT>" 1.9148 8.1167 solid black
+edge prefixes refused 4 1.7204 7.2937 1.6834 7.1938 1.6378 7.0703 1.589 6.938 solid black
+edge prefixes refused_in_font 4 1.9791 7.2937 2.1754 7.0123 2.5016 6.545 2.7303 6.2173 solid black
+edge refused zero 4 1.1123 4.8697 1.0555 4.1285 0.9793 3.1352 0.9376 2.5914 solid black
+edge refused_in_font largest 4 3.0078 5.579 3.025 5.3425 3.0534 4.9532 3.0849 4.5212 solid black
+stop

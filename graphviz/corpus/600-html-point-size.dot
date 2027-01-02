@@ -1,0 +1,16 @@
+digraph {
+  // POINT-SIZE is an integer from 0 to 255 (`doInt`, htmllex.c). Graphviz reads
+  // the number at the start of the value, and ignores the text after it.
+  node [shape=box]
+  fractions [label=<<TABLE><TR><TD><FONT POINT-SIZE="9.5">nine</FONT></TD><TD><FONT POINT-SIZE="10.5">ten</FONT></TD><TD><FONT POINT-SIZE="10.9">ten</FONT></TD></TR></TABLE>>]
+  prefixes [label=<<FONT POINT-SIZE="+12">sign</FONT> <FONT POINT-SIZE=" 11">space</FONT> <FONT POINT-SIZE="13pt">unit</FONT> <FONT POINT-SIZE="1e1">one</FONT> <FONT POINT-SIZE="020">twenty</FONT>>]
+  // A value that Graphviz refuses keeps the size of the font around it.
+  refused [fontsize=18 label=<<FONT POINT-SIZE="-12">negative</FONT><BR/><FONT POINT-SIZE="abc">no number</FONT><BR/><FONT POINT-SIZE=".5">no digit</FONT><BR/><FONT POINT-SIZE="">empty</FONT><BR/><FONT POINT-SIZE="256">large</FONT><BR/><FONT POINT-SIZE="99999999999">very large</FONT>>]
+  refused_in_font [fontsize=18 label=<<FONT POINT-SIZE="10">ten <FONT POINT-SIZE="-12">a</FONT><FONT POINT-SIZE="abc">b</FONT><FONT POINT-SIZE="256">c</FONT></FONT>>]
+  // Zero gives the size of the label, and not the size of the font around it.
+  zero [fontsize=18 label=<<FONT POINT-SIZE="10">ten <FONT POINT-SIZE="0">zero</FONT> <FONT POINT-SIZE="0.9"><B>zero</B></FONT> <FONT POINT-SIZE="-0.5">zero</FONT></FONT>>]
+  largest [label=<<FONT POINT-SIZE="255.9">L</FONT>>]
+  fractions -> prefixes [label=<<FONT POINT-SIZE="8.7">edge</FONT>>]
+  prefixes -> refused -> zero
+  prefixes -> refused_in_font -> largest
+}

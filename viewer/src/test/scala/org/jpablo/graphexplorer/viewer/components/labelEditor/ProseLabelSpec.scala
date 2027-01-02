@@ -50,7 +50,8 @@ class ProseLabelSpec extends FunSuite:
         " split" -> plain,
         " [0, 3]" -> HtmlFont(color = Some("#438173"))
       ),
-      line(None, "middle" -> HtmlFont(size = Some(9.12345)))
+      // A whole size: Graphviz reads POINT-SIZE as an integer, so the markup of a fraction does not read back.
+      line(None, "middle" -> HtmlFont(size = Some(9)))
     )),
     "each flag" -> HtmlText(List(
       line(None,
@@ -105,6 +106,11 @@ class ProseLabelSpec extends FunSuite:
       val back   = HtmlParser.parse(markup)
       val want   = HtmlLabel.Text(ProseLabel.normalize(text))
       check(back.contains(want), s"$name: parse(write(fromDoc(toDoc(t)))) != normalize(t)\nmarkup: $markup\n got: $back")
+
+  test("a document keeps the fraction of a font size"):
+    val text = HtmlText(List(line(None, "middle" -> HtmlFont(size = Some(9.12345)))))
+    val back = ProseLabel.fromDoc(ProseLabel.toDoc(text))
+    check(back == text, s"fromDoc(toDoc(t)) != t\n got: $back\nwant: $text")
 
   test("normalize joins adjacent runs of the same font and removes empty runs"):
     val text = HtmlText(List(line(None, "a" -> HtmlFont(bold = true), "" -> plain, "b" -> HtmlFont(bold = true), "c" -> plain)))

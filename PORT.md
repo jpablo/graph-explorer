@@ -938,6 +938,12 @@ enforce the deferral halves of it):
   49. **The last digit of a curve.** 1 of 9571 random graphs with
       `splines=curved` has `82.562` in gv and `82.563` in the port, in json0 only.
       The cause is not known.
+  50. **The other integer attributes of an HTML table.** gv reads BORDER,
+      CELLBORDER, CELLPADDING, CELLSPACING, WIDTH, HEIGHT, COLSPAN and ROWSPAN with
+      the same `doInt` as POINT-SIZE (600, §7). The port uses `toIntOption` or
+      `toDoubleOption`. Thus `BORDER="2.9"` and `CELLPADDING="3px"` have no effect,
+      and `WIDTH="60.9"` is not 60. 28 of 60 small cases differ. Each attribute has
+      its own range in htmllex.c.
 
 ## 1. Goal & locked decisions
 
@@ -5107,4 +5113,21 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   Corpus 482/492. graphvizJVM 2181/2181. `testFull` passes in all modules.
   The entries 568–580 and 590–595 come from two branches. With both of them:
   corpus 495/505, graphvizJVM 2220/2220. `testFull` passes in all modules.
+- **2027-01-01 (600)** — **The size of a font in an HTML label is an integer.**
+  The port read POINT-SIZE as a number with a fraction. Thus it drew and measured
+  `<FONT POINT-SIZE="10.5">` at 10.5, and gv does both at 10.
+  - **The rule is `doInt`** (htmllex.c:201), with the range 0 to 255. `strtol` reads
+    the integer at the start of the value, and the text after it has no effect:
+    `10.9` is 10, `+12` is 12, `13pt` is 13, and `1e1` is 1.
+  - **A value that gv refuses** keeps the size of the font around it. Such a value
+    has no integer at its start, or its integer is not in the range.
+  - **Zero** gives the size of the label, and not the size of the font around it.
+    `pushFont` (htmlparse.y) keeps the 0, and htmltable.c uses a size only when it
+    is more than 0.
+  - The label writers keep a fraction in the markup. The round-trip tests now use
+    whole sizes, because a fraction does not read back.
+  - Check: 1000 random graphs with POINT-SIZE values of all these forms against
+    viz-js, in json0 and svg. 23 were exact before, and all of them are exact now.
+  - 7 mutants of the rule: the case 600 finds each of them.
+  Corpus 496/506. graphvizJVM 2223/2223. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_
