@@ -65,7 +65,15 @@ final case class DiagramMetadata(
       * A stack is closed in each diagram from before the stacks existed. Thus
       * the field holds the open stacks, and not the closed stacks.
       */
-    openStacks: Set[String] = Set.empty
+    openStacks: Set[String] = Set.empty,
+    /** True when the person selected the columns of a call graph: each
+      * function is in the column of its distance from the focus, and the
+      * arrows on no shortest way show only for a selected function
+      * (`Columns` in `shared/`).
+      *
+      * The columns hide arrows, so they are off until a person selects them.
+      */
+    columns: Boolean = false
 ) derives CanEqual
 
 object DiagramMetadata:

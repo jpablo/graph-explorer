@@ -86,6 +86,17 @@ class LibraryEntrySpec extends FunSuite:
     assertEquals(read.metadata.openStacks, Set.empty[String])
     assertEquals(upickle.default.write(read), representativeJson)
 
+  test("an entry with columns has the columns key at the end"):
+    val entry = LibraryEntry(path, DiagramMetadata(openStacks = Set("node:a"), columns = true), 1, 2)
+    val json  = upickle.default.write(entry)
+    assertEquals(json, minimalJson.stripSuffix("}") + ""","openStacks":["node:a"],"columns":true}""")
+    assertEquals(upickle.default.read[LibraryEntry](json), entry)
+
+  test("an entry from before the columns reads as no columns, and a write gives the same bytes"):
+    val read = upickle.default.read[LibraryEntry](representativeJson)
+    assertEquals(read.metadata.columns, false)
+    assertEquals(upickle.default.write(read), representativeJson)
+
   test("an entry from before the extractor and the lock reads as no selection and not locked, and a write gives the same bytes"):
     val read = upickle.default.read[LibraryEntry](representativeJson)
     assertEquals(read.metadata.extractor, None)

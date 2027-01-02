@@ -509,6 +509,15 @@ def Checked(row: InputAttribute) =
     )
   )
 
+/** The switch of a panel row for a value that is not an attribute of the source. It has the look of [[Checked]]. */
+def RowSwitch(on: Var[Boolean], name: String): Input =
+  input(
+    typ        := "checkbox",
+    cls        := "toggle toggle-xs",
+    aria.label := name,
+    controlled(checked <-- on, onClick.mapToChecked --> on)
+  )
+
 /** "This attribute is set, and this puts it back." The ONE marker for undoing a single
   * attribute, wherever an attribute is edited: a bare control in the toolbar, a row in a
   * popup card, a row in the side panel.

@@ -531,6 +531,54 @@ diagram concentrate          | neato auto dot shared-ends text          | inacti
 diagram concentrate          | neato auto dot ports text                | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
 diagram concentrate          | neato auto dot parallel text splines=none | inactive [RemoveValue] This routing draws no arrows.
 diagram concentrate          | neato manual dot shared-ends text overlap=true splines=true | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram fan                  | dot auto dot text                        | inactive [RemoveValue] No two arrows of this diagram share an end.
+diagram fan                  | neato auto dot text                      | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | fdp auto dot text                        | inactive [ChangeEngine(dot)] The Force-directed placement engine does not read the fans of the arrows.
+diagram fan                  | sfdp auto dot text                       | inactive [ChangeEngine(dot)] The Multilevel force-directed placement engine does not read the fans of the arrows.
+diagram fan                  | twopi auto dot text                      | inactive [ChangeEngine(dot)] The Radial engine does not read the fans of the arrows.
+diagram fan                  | circo auto dot text                      | inactive [ChangeEngine(dot)] The Circular engine does not read the fans of the arrows.
+diagram fan                  | osage auto dot text                      | inactive [ChangeEngine(dot)] The Clustered engine does not read the fans of the arrows.
+diagram fan                  | patchwork auto dot text                  | inactive [ChangeEngine(dot)] The Squarified treemap engine does not read the fans of the arrows.
+diagram fan                  | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram fan                  | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram fan                  | neato manual dot text                    | inactive [Arrange] The Manual mode places the nodes.
+diagram fan                  | dot auto dot no-text                     | inactive [RemoveValue] No two arrows of this diagram share an end.
+diagram fan                  | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram fan                  | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram fan                  | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram fan                  | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram fan                  | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram fan                  | dot auto dot loop+parallel text          | inactive [RemoveValue] No two arrows of this diagram share an end.
+diagram fan                  | neato auto dot loop text                 | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot parallel text             | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot loop+parallel text        | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot loop text splines=spline  | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot loop text splines=ortho   | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot loop text splines=none    | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot parallel text splines=spline | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot parallel text splines=polyline | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot parallel text splines=curved | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot parallel text splines=ortho | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot parallel text concentrate=true | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot loop+parallel text splines=spline | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | circo auto dot parallel text splines=spline | inactive [ChangeEngine(dot)] The Circular engine does not read the fans of the arrows.
+diagram fan                  | osage auto dot parallel text splines=spline | inactive [ChangeEngine(dot)] The Clustered engine does not read the fans of the arrows.
+diagram fan                  | osage auto dot parallel text splines=ortho | inactive [ChangeEngine(dot)] The Clustered engine does not read the fans of the arrows.
+diagram fan                  | sfdp auto dot parallel text splines=spline | inactive [ChangeEngine(dot)] The Multilevel force-directed placement engine does not read the fans of the arrows.
+diagram fan                  | sfdp auto dot loop text splines=ortho    | inactive [ChangeEngine(dot)] The Multilevel force-directed placement engine does not read the fans of the arrows.
+diagram fan                  | sfdp auto dot parallel text overlap=false splines=spline | inactive [ChangeEngine(dot)] The Multilevel force-directed placement engine does not read the fans of the arrows.
+diagram fan                  | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot)] The Squarified treemap engine does not read the fans of the arrows.
+diagram fan                  | neato manual dot loop text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
+diagram fan                  | neato manual dot parallel text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
+diagram fan                  | dot auto dot shared-ends text            | applies
+diagram fan                  | dot auto dot shared-ends text splines=none | inactive [RemoveValue] Only the Spline routing draws fans.
+diagram fan                  | dot auto dot loop+node-pairs text        | inactive [RemoveValue] No two arrows of this diagram share an end.
+diagram fan                  | dot auto dot ports text                  | inactive [RemoveValue] No two arrows of this diagram share an end.
+diagram fan                  | neato auto dot loop+node-pairs text      | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot shared-ends text          | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot ports text                | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato auto dot parallel text splines=none | inactive [ChangeEngine(dot)] The Spring model engine does not read the fans of the arrows.
+diagram fan                  | neato manual dot shared-ends text overlap=true splines=true | inactive [Arrange] The Manual mode places the nodes.
 diagram crossings            | dot auto dot text                        | applies
 diagram crossings            | neato auto dot text                      | applies
 diagram crossings            | fdp auto dot text                        | applies
@@ -579,6 +627,150 @@ diagram crossings            | neato auto dot shared-ends text          | applie
 diagram crossings            | neato auto dot ports text                | applies
 diagram crossings            | neato auto dot parallel text splines=none | inactive [RemoveValue] This routing draws no arrows.
 diagram crossings            | neato manual dot shared-ends text overlap=true splines=true | applies
+diagram gapwidth             | dot auto dot text                        | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | fdp auto dot text                        | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | sfdp auto dot text                       | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | twopi auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | circo auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | osage auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | patchwork auto dot text                  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the look of the crossings.
+diagram gapwidth             | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram gapwidth             | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram gapwidth             | neato manual dot text                    | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | dot auto dot no-text                     | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapwidth             | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapwidth             | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapwidth             | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapwidth             | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram gapwidth             | dot auto dot loop+parallel text          | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot loop text                 | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot parallel text             | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot loop+parallel text        | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot loop text splines=spline  | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot loop text splines=ortho   | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot loop text splines=none    | inactive [RemoveValue] This routing draws no arrows.
+diagram gapwidth             | neato auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot parallel text splines=polyline | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot parallel text splines=curved | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot parallel text splines=ortho | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot parallel text concentrate=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot loop+parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | circo auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | osage auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | osage auto dot parallel text splines=ortho | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | sfdp auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | sfdp auto dot loop text splines=ortho    | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | sfdp auto dot parallel text overlap=false splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the look of the crossings.
+diagram gapwidth             | neato manual dot loop text overlap=true splines=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato manual dot parallel text overlap=true splines=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | dot auto dot shared-ends text            | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | dot auto dot shared-ends text splines=none | inactive [RemoveValue] This routing draws no arrows.
+diagram gapwidth             | dot auto dot loop+node-pairs text        | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | dot auto dot ports text                  | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot loop+node-pairs text      | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot shared-ends text          | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot ports text                | inactive [RemoveValue] The crossings have no gap.
+diagram gapwidth             | neato auto dot parallel text splines=none | inactive [RemoveValue] This routing draws no arrows.
+diagram gapwidth             | neato manual dot shared-ends text overlap=true splines=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | dot auto dot text                        | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | fdp auto dot text                        | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | sfdp auto dot text                       | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | twopi auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | circo auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | osage auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | patchwork auto dot text                  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the look of the crossings.
+diagram gapopacity           | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram gapopacity           | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram gapopacity           | neato manual dot text                    | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | dot auto dot no-text                     | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapopacity           | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapopacity           | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapopacity           | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapopacity           | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram gapopacity           | dot auto dot loop+parallel text          | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot loop text                 | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot parallel text             | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot loop+parallel text        | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot loop text splines=spline  | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot loop text splines=ortho   | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot loop text splines=none    | inactive [RemoveValue] This routing draws no arrows.
+diagram gapopacity           | neato auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot parallel text splines=polyline | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot parallel text splines=curved | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot parallel text splines=ortho | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot parallel text concentrate=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot loop+parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | circo auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | osage auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | osage auto dot parallel text splines=ortho | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | sfdp auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | sfdp auto dot loop text splines=ortho    | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | sfdp auto dot parallel text overlap=false splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the look of the crossings.
+diagram gapopacity           | neato manual dot loop text overlap=true splines=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato manual dot parallel text overlap=true splines=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | dot auto dot shared-ends text            | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | dot auto dot shared-ends text splines=none | inactive [RemoveValue] This routing draws no arrows.
+diagram gapopacity           | dot auto dot loop+node-pairs text        | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | dot auto dot ports text                  | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot loop+node-pairs text      | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot shared-ends text          | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot ports text                | inactive [RemoveValue] The crossings have no gap.
+diagram gapopacity           | neato auto dot parallel text splines=none | inactive [RemoveValue] This routing draws no arrows.
+diagram gapopacity           | neato manual dot shared-ends text overlap=true splines=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | dot auto dot text                        | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | fdp auto dot text                        | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | sfdp auto dot text                       | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | twopi auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | circo auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | osage auto dot text                      | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | patchwork auto dot text                  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the look of the crossings.
+diagram gapgroups            | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram gapgroups            | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram gapgroups            | neato manual dot text                    | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | dot auto dot no-text                     | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapgroups            | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapgroups            | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapgroups            | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram gapgroups            | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram gapgroups            | dot auto dot loop+parallel text          | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot loop text                 | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot parallel text             | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot loop+parallel text        | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot loop text splines=spline  | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot loop text splines=ortho   | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot loop text splines=none    | inactive [RemoveValue] This routing draws no arrows.
+diagram gapgroups            | neato auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot parallel text splines=polyline | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot parallel text splines=curved | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot parallel text splines=ortho | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot parallel text concentrate=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot loop+parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | circo auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | osage auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | osage auto dot parallel text splines=ortho | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | sfdp auto dot parallel text splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | sfdp auto dot loop text splines=ortho    | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | sfdp auto dot parallel text overlap=false splines=spline | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the look of the crossings.
+diagram gapgroups            | neato manual dot loop text overlap=true splines=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato manual dot parallel text overlap=true splines=true | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | dot auto dot shared-ends text            | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | dot auto dot shared-ends text splines=none | inactive [RemoveValue] This routing draws no arrows.
+diagram gapgroups            | dot auto dot loop+node-pairs text        | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | dot auto dot ports text                  | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot loop+node-pairs text      | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot shared-ends text          | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot ports text                | inactive [RemoveValue] The crossings have no gap.
+diagram gapgroups            | neato auto dot parallel text splines=none | inactive [RemoveValue] This routing draws no arrows.
+diagram gapgroups            | neato manual dot shared-ends text overlap=true splines=true | inactive [RemoveValue] The crossings have no gap.
 diagram bgcolor              | dot auto dot text                        | applies
 diagram bgcolor              | neato auto dot text                      | applies
 diagram bgcolor              | fdp auto dot text                        | applies

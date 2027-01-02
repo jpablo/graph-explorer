@@ -8,20 +8,20 @@ import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, Diagra
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{Graphviz, SvgWithPositions}
 import org.jpablo.graphexplorer.viewer.components.{CanvasPattern, SystemScheme, resolveTheme}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElementStrategy
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.{RankGuides, SvgCanvas, XRayGuides}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{DetourArrows, RankGuides, SvgCanvas, XRayGuides}
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, TextUtils}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, RowSources, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.logging.{Level, withLog}
-import org.jpablo.graphexplorer.viewer.notation.{Legend, LookValues, Notation}
+import org.jpablo.graphexplorer.viewer.notation.{Columns, Legend, LookValues, Notation}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ClientSize.Normal
 import org.jpablo.graphexplorer.viewer.state.mouseActions.{AddNewArrowOps, ArrowEndpoint, ExtendSelectionOps, MouseActionVar, MoveArrowEndpointOps}
-import org.jpablo.graphexplorer.gxcore.command.{AttributeForms, SourceCommand}
+import org.jpablo.graphexplorer.gxcore.command.{AttributeForms, MetadataView, SourceCommand}
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata, LayoutPoint, LibraryEntry}
 import org.jpablo.graphexplorer.viewer.settings
-import org.jpablo.graphexplorer.viewer.settings.{Contexts, Drawing}
+import org.jpablo.graphexplorer.viewer.settings.{CommandEffects, Contexts, Drawing}
 import org.scalajs.dom.svg.SVG
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -262,8 +262,9 @@ case class ViewerState(
   /** The visible graph with the look of its notation (ADR 0006): the same rule as `MetadataView.drawn`. The notation
     * applies to the full graph first, and then the hide, the collapse and the stacks apply as for `visibleGraph`. Thus
     * the box of a collapsed group gets the drawn attributes of its group. The ids are the ids of `visibleGraph`,
-    * because the notation changes only attributes. The renderers get this graph: the selection and the panels read the
-    * source values of `visibleGraph`.
+    * because the notation changes only attributes. But with [[columns]], this graph does not have the detours, and
+    * `visibleGraph` has them: a command such as "Select predecessors" must also find a caller behind a detour. The
+    * renderers get this graph: the selection and the panels read the source values of `visibleGraph`.
     */
   lazy val drawnGraph: Signal[ViewerGraph] =
     drawnFullGraph
@@ -271,9 +272,29 @@ case class ViewerState(
         metadata.hiddenElements.signal,
         metadata.collapsedGroups.signal,
         metadata.openStacks.signal,
-        hasFreeLayout
+        hasFreeLayout,
+        drawsColumns
       )(Notation.drawnView)
       .distinct
+
+  /** True when the person selected the columns of a call graph, and the engine of the drawing makes columns: the same
+    * rule as `MetadataView.drawn`.
+    */
+  private lazy val drawsColumns: Signal[Boolean] =
+    metadata.signal.combineWithFn(settingsDrawing)(MetadataView.drawsColumns).distinct
+
+  /** The columns of the drawing ([[Columns]]). None when the drawing has no columns. */
+  lazy val columns: Signal[Option[Columns]] =
+    drawsColumns
+      .combineWithFn(fullGraph, visibleGraph)((draws, full, view) => Option.when(draws)(Notation.columnsOf(full, view)).flatten)
+      .distinct
+
+  /** The number of arrows that the drawing does not show because of the columns. */
+  lazy val detourCount: Signal[Int] = columns.map(_.fold(0)(_.hidden.size)).distinct
+
+  /** True when the switch of the columns has an effect (ADR 0005). */
+  lazy val columnsAvailable: Signal[Boolean] = commandContext.map(CommandEffects.columns.applies).distinct
+
   /** The legend of the notation of the view: a row for each kind, each grade and each modifier that the view shows
     * (ADR 0006).
     */
@@ -332,6 +353,7 @@ case class ViewerState(
   private lazy val fullGraphObs         = fullGraph.observe
   private lazy val visibleGraphObs      = visibleGraph.observe
   private lazy val drawnGraphObs        = drawnGraph.observe
+  private lazy val columnsObs           = columns.observe
   private lazy val selectionStrategyObs = selectionStrategy.observe
   private lazy val graphRankDirObs      = graphRankDir.observe
   private lazy val currentFormatObs     = currentFormat.observe
@@ -600,6 +622,15 @@ case class ViewerState(
             else Vector.empty
           val outlines = showXRay.signal.combineWithFn(xRayAvailable): (show, available) =>
             if show && available then XRayGuides.plan(svgWithPos) else Vector.empty
+          // Only a drawing with columns has no detours in it. A change of the switch keeps the old drawing for a moment.
+          val detours =
+            if columnsObs.now().isEmpty then Val(Vector.empty)
+            else
+              visibleGraph.combineWithFn(columns, selection.signal): (view, now, selected) =>
+                now.fold(Vector.empty): c =>
+                  val direction = drawn.elements.graphAttributes.getAs(Rankdir)
+                  DetourArrows.plan(DetourArrows.shown(view, c, selected), view, c, svgWithPos.nodePositions, svgWithPos.nodeSizes, direction)
+              .distinct
           SvgCanvas(
             rawSvg = svgWithPos.svg,
             transform = canvasTransform,
@@ -611,6 +642,7 @@ case class ViewerState(
             nodeSizes = svgWithPos.nodeSizes,
             rankGuides = guides,
             xRayGuides = outlines,
+            detours = detours,
             // consistent with THIS svg: any change to graph/hidden/collapsed re-renders.
             // Computed on the COLLAPSE-APPLIED view, so a box whose members have
             // concealed outside neighbors wears the badge itself.
@@ -923,8 +955,8 @@ case class ViewerState(
     * arrows) comes from the graph that the canvas draws.
     */
   lazy val diagramContexts: Signal[Seq[settings.Context]] =
-    settingsDrawing.combineWithFn(settingsLanguage, fullGraph, visibleGraph): (d, l, g, v) =>
-      Seq(Contexts.diagram(d, l, g, drawn = Some(v)))
+    settingsDrawing.combineWithFn(settingsLanguage, fullGraph, drawnGraph): (d, l, g, drawn) =>
+      Seq(Contexts.diagram(d, l, g, drawn = Some(drawn)))
 
   /** One context for each element of `ids` (law 4). A collapsed group is a node of the visible graph only.
     *

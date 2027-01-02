@@ -335,6 +335,9 @@ gx extract calls.dot --focus evolve,decide   # two foci in one view
   with the distance. Each node shows its type above its name.
 - More than four overrides of one method draw as one node, "N overrides". The person opens it in
   the app. `gx export` draws the stacks as the app does, and `gx export --all` draws each override.
+- The person can turn on "Columns" in the app. Then each member is in the column of its distance from
+  the focus, and the drawing leaves out the calls on no shortest way. `gx export` also leaves them out,
+  and a note tells how many. `gx arrows` and the other commands still see each arrow, and so does `--all`.
 - The focus is an id or the end of a name (`evolve`, `SessionState.evolve`). When two members
   have the name, the error lists them: give more of the name.
 - `--focus` takes more members, with a comma between them (`--focus evolve,decide`). The view

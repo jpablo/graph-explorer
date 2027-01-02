@@ -4,6 +4,7 @@ import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
 import org.jpablo.graphexplorer.library.{Library, LibraryNavigation}
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.components.Command.{and, selectionNonEmpty, single}
+import org.jpablo.graphexplorer.viewer.components.attributes.views.ColumnsRow
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, DiagramId, ElementIds}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguages, SpecializedDiagram}
 import org.jpablo.graphexplorer.viewer.settings.{CommandContext, CommandEffects, CommandRule}
@@ -644,6 +645,15 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       description = Some("Leave the manual mode: remove each stored position, and lay out the diagram automatically again"),
       effect = CommandEffects.arrange,
       icon = Some("bi-diagram-3")
+    )
+
+    val toggleColumns = Command(
+      "Toggle columns",
+      () => state.metadata.columns.update(!_),
+      always,
+      description = Some(ColumnsRow.meaning),
+      effect = CommandEffects.columns,
+      icon = Some("bi-layout-three-columns")
     )
 
     val toggleLayoutAnimation = Command(
@@ -1323,6 +1333,7 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       all.expandAllGroups,
       all.freezeLayout,
       all.arrangeLayout,
+      all.toggleColumns,
       all.nudgeLeft,
       all.nudgeRight,
       all.nudgeUp,

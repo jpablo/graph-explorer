@@ -52,8 +52,11 @@ enum FileRename derives CanEqual:
   * each file for its title and its thumbnail (`read_document`, with no watch),
   * and a diagram opens through its file (`open_document`), with a document
   * session, an explicit Save and the conflict banner.
+  *
+  * @param folders the folders that make a path short on the screen. They come
+  *                from the environment of the shell, so they do not change.
   */
-final class DesktopLibrary private () extends LibraryListing:
+final class DesktopLibrary private (val folders: KnownFolders) extends LibraryListing:
   import DesktopLibrary.*
 
   /** The entries, by key. */
@@ -185,6 +188,9 @@ final class DesktopLibrary private () extends LibraryListing:
   def idOfPath(path: String): Option[DiagramId] =
     keys.now().get(path).filter(entries.now().contains).map(DiagramId(_))
 
+  /** The file of an entry, as the app shows it. An entry is a diagram or a board. */
+  def fileOf(id: String): Option[ShownFile] = entries.now().get(id).map(e => ShownFile.of(e.path, folders))
+
   def fileState(id: DiagramId): Option[FileState] =
     entries.now().get(id.value).flatMap(e => files.now().get(e.path))
 
@@ -215,13 +221,13 @@ final class DesktopLibrary private () extends LibraryListing:
     */
   def diagramCardInfo(id: DiagramId, languages: DiagramLanguages): Option[DiagramCardInfo] =
     entries.now().get(id.value).flatMap: e =>
-      val fileName = LibraryEntry.nameOf(e.path)
+      val file = ShownFile.of(e.path, folders)
+      def unread(problem: String) =
+        DiagramCardInfo(formatOfPath(e.path), LibraryEntry.nameOf(e.path), None, Some(problem), Some(file))
       files.now().get(e.path).map:
-        case FileState.Loaded(text, _) => DiagramCardInfo.ofFile(e.path, text, languages)
-        case FileState.Missing =>
-          DiagramCardInfo(formatOfPath(e.path), fileName, None, problem = Some(s"The file is missing: ${e.path}"))
-        case FileState.Unreadable(message) =>
-          DiagramCardInfo(formatOfPath(e.path), fileName, None, problem = Some(s"The file cannot be read: $message"))
+        case FileState.Loaded(text, _)     => DiagramCardInfo.ofFile(file, text, languages)
+        case FileState.Missing             => unread(s"The file is missing: ${e.path}")
+        case FileState.Unreadable(message) => unread(s"The file cannot be read: $message")
 
   /** "Remove from library": the entry goes, and the file stays. */
   def deleteDiagram(id: DiagramId): Unit =
@@ -724,8 +730,23 @@ object DesktopLibrary:
 
   /** Read the library, and the file of each entry. */
   def load(): Future[DesktopLibrary] =
-    val library = new DesktopLibrary()
-    library.refresh().map(_ => library)
+    for
+      folders <- knownFolders()
+      library = new DesktopLibrary(folders)
+      _ <- library.refresh()
+    yield library
+
+  /** The folders that make a path short. They are only for the screen: when the shell does not give them, the app shows
+    * each full path.
+    */
+  private def knownFolders(): Future[KnownFolders] =
+    DesktopIpc
+      .diagramsFolder()
+      .map(folder => KnownFolders(Some(folder.path), folder.home))
+      .recover:
+        case NonFatal(error) =>
+          dom.console.warn(s"[library] the shell did not give the folders, so each path shows in full: ${messageOf(error)}")
+          KnownFolders.none
 
   /** The fields of the metadata that the viewer owns. `None` and `Some(true)`
     * of the language mode are the same value: the viewer reads `None` as on.
@@ -739,7 +760,8 @@ object DesktopLibrary:
       locked:     Boolean,
       tags:       List[String],
       notes:      String,
-      openStacks: Set[String]
+      openStacks: Set[String],
+      columns:    Boolean
   ) derives CanEqual
 
   private object Owned:
@@ -753,7 +775,8 @@ object DesktopLibrary:
         m.locked,
         m.tags,
         m.notes,
-        m.openStacks
+        m.openStacks,
+        m.columns
       )
     val none: Owned = of(DiagramMetadata.empty)
 
@@ -789,7 +812,8 @@ object DesktopLibrary:
       locked = field(base.locked, before.locked, viewer.locked),
       tags = list(base.tags, before.tags, viewer.tags),
       notes = field(base.notes, before.notes, viewer.notes),
-      openStacks = set(base.openStacks, before.openStacks, viewer.openStacks)
+      openStacks = set(base.openStacks, before.openStacks, viewer.openStacks),
+      columns = field(base.columns, before.columns, viewer.columns)
     )
 
   private[library] def messageOf(error: Throwable): String = error match

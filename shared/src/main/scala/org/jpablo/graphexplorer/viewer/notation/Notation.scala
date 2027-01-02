@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.notation
 
 import org.jpablo.graphexplorer.viewer.attributes.styleSubAttributes.StyleSubAttributes
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, FillStyle, Label, Style}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{FillColor, FillStyle, Label, Layout, Style}
 import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, NodeStack, ViewerGraph, ViewerGraphElements, VizViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.HiddenElements
@@ -223,6 +223,15 @@ trait GraphRules:
     */
   def arrange(full: ViewerGraph, view: ViewerGraph, freeLayout: Boolean): ViewerGraph = view
 
+  /** The columns of `view` ([[Columns]]), or None when the notation has no columns or the view has no focus.
+    *
+    * @param full
+    *   the full graph
+    * @param view
+    *   the graph that the canvas shows ([[Notation.view]])
+    */
+  def columns(full: ViewerGraph, view: ViewerGraph): Option[Columns] = None
+
 object GraphRules:
   /** A notation whose looks read one element alone. */
   val none: GraphRules = new GraphRules {}
@@ -358,16 +367,29 @@ object Notation:
     *
     * @param drawnFull
     *   the full graph with its looks ([[drawn]])
+    * @param columns
+    *   true to put each node in the column of its distance from the focus, and to hide the detours ([[columnsOf]]). Only
+    *   the `dot` engine makes columns, so a free layout and a graph with a different `layout` draw each arrow.
     */
   def drawnView(
       drawnFull:  ViewerGraph,
       hidden:     HiddenElements,
       collapsed:  Set[GroupId],
       openStacks: Set[NodeId],
-      freeLayout: Boolean
+      freeLayout: Boolean,
+      columns:    Boolean
   ): ViewerGraph =
-    val shown = view(drawnFull, hidden, collapsed, openStacks)
-    of(drawnFull).fold(shown)(_.graphRules.arrange(drawnFull, shown, freeLayout))
+    val shown    = view(drawnFull, hidden, collapsed, openStacks)
+    val arranged = of(drawnFull).fold(shown)(_.graphRules.arrange(drawnFull, shown, freeLayout))
+    val byDot    = !freeLayout && shown.elements.graphAttributes.getAs(Layout) == Layout.dot
+    Option.when(columns && byDot)(columnsOf(drawnFull, shown)).flatten.fold(arranged)(_.applyTo(arranged))
+
+  /** The columns of the view `view` of the graph `full` ([[Columns]]). None when the notation of the graph has no columns,
+    * or when the view has no focus. The looks do not change them, so the legend and the canvas can ask with the source
+    * values.
+    */
+  def columnsOf(full: ViewerGraph, view: ViewerGraph): Option[Columns] =
+    of(full).flatMap(_.graphRules.columns(full, view))
 
   /** True when `attrs` have a style: a part of `style`, or a `style` attribute. The `style` attribute holds the tokens
     * with no part, for example `tapered`.

@@ -1427,8 +1427,9 @@ object Cli:
   // ------------------------------------------------------------ export
 
   /** `export` prints the DOT text that plain Graphviz draws as the app draws it (ADR 0006): the looks of the
-    * notation, with no hidden element, and with each collapsed group as one node ([[MetadataView]]). `--all` keeps
-    * each element of the file. It writes nothing, so it works on a locked file.
+    * notation, with no hidden element, and with each collapsed group as one node ([[MetadataView]]). With the columns of a
+    * call graph, it also leaves out the detours, and a note tells how many. `--all` keeps each element of the file. It
+    * writes nothing, so it works on a locked file.
     *
     * A diagram with a free layout (ADR 0004) gets the places of its nodes and the free layout engine
     * ([[FreeLayout.renderGraph]]). The app also draws the bend points of the arrows and the nested group boxes after
@@ -1451,7 +1452,10 @@ object Cli:
           if args.has("all") then Right(MetadataView.showingAll(loaded.graph))
           else entryOf(loaded.path, env).map(_.fold(DiagramMetadata.empty)(_.metadata))
       yield
-        val layout = layoutOf(loaded.path, env).restrictedTo(loaded.graph.nodeIds.map(_.value))
+        val layout  = layoutOf(loaded.path, env).restrictedTo(loaded.graph.nodeIds.map(_.value))
+        val detours = MetadataView.detourCount(loaded.graph, metadata, layout.isManual)
+        if detours > 0 then
+          env.err(s"gx: note: the diagram has columns, so the output does not have $detours arrow${if detours == 1 then "" else "s"}. Use --all to keep each element.")
         DiagramText.render(FreeLayout.renderGraph(MetadataView.drawn(loaded.graph, metadata, layout.isManual), layout))
     result match
       case Left(code) => code

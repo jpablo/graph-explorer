@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.backends.graphviz
 
 import org.jpablo.graphexplorer.gxcore.layout.BendPath
 import org.jpablo.graphexplorer.gxcore.layout.BendPath.Cubic
+import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.scalajs.dom
 
 /** The path of an arrow in the SVG: its full path, and the path that the page shows.
@@ -13,6 +14,9 @@ import org.scalajs.dom
   * object, so no old mark stays after a new path. Each tool that works with the route of an arrow (the drag of a bend
   * or of an end, the move of a node, the animation of a new layout, the place of a badge) reads [[full]]. Thus it does
   * not see the gaps.
+  *
+  * The parts that are left out can show in a pale look. They are then in one more element, just after the path, with
+  * the class `SelectableElement.gapPartClass`. This object owns that element: it is there only while `d` shows pieces.
   *
   * The hit halo of an arrow always has the full path, so a press in a gap hits the arrow.
   */
@@ -36,25 +40,51 @@ object ArrowPath:
   def draw(path: dom.Element, d: String): Unit =
     path.setAttribute("d", d)
     path.removeAttribute(FullAttr)
+    paleOf(path).foreach(_.remove())
 
-  /** Show only `pieces` of the path. The full path does not change. */
-  def showPieces(path: dom.Element, pieces: Vector[Vector[Cubic]]): Unit =
+  /** Show only `pieces` of the path. The full path does not change.
+    *
+    * @param rest        the other parts of the path
+    * @param restOpacity the opacity of these parts. With 0, they are not in the page.
+    */
+  def showPieces(path: dom.Element, pieces: Vector[Vector[Cubic]], rest: Vector[Vector[Cubic]] = Vector.empty, restOpacity: Double = 0): Unit =
     full(path).foreach: whole =>
+      draw(path, pieces.map(BendPath.pathData).mkString)
       path.setAttribute(FullAttr, whole)
-      path.setAttribute("d", pieces.map(BendPath.pathData).mkString)
+      if restOpacity > 0 then
+        val pale = paleCopy(path, restOpacity)
+        pale.setAttribute("d", rest.map(BendPath.pathData).mkString)
+        path.parentNode.insertBefore(pale, path.nextSibling)
 
-  /** What the page shows for a path, and its full path. */
-  final case class Shown private[ArrowPath] (values: Seq[(String, Option[String])])
+  /** A copy of `shape` with no fill, for its part in the gaps. A press goes through it. */
+  private[graphviz] def paleCopy(shape: dom.Element, opacity: Double): dom.Element =
+    val pale = shape.cloneNode(false).asInstanceOf[dom.Element]
+    // The marks of the arrow are for its line.
+    (0 until pale.attributes.length).map(pale.attributes(_).name).filter(n => n == "id" || n.startsWith("data-")).foreach(pale.removeAttribute)
+    pale.setAttribute("class", SelectableElement.gapPartClass)
+    pale.setAttribute("fill", "none")
+    pale.setAttribute("opacity", BendRender.fmt(opacity))
+    pale.setAttribute("pointer-events", "none")
+    pale
+
+  /** The element with the pale parts of `path`. */
+  private def paleOf(path: dom.Element): Option[dom.Element] =
+    Option(path.nextElementSibling).filter(_.classList.contains(SelectableElement.gapPartClass))
+
+  /** What the page shows for a path, its full path, and the element with its pale parts. */
+  final case class Shown private[ArrowPath] (values: Seq[(String, Option[String])], pale: Option[dom.Element])
 
   /** The look of `path` now, for a later [[restore]]. */
   def shown(path: dom.Element): Shown =
-    Shown(attributes.map(name => name -> Option(path.getAttribute(name))))
+    Shown(attributes.map(name => name -> Option(path.getAttribute(name))), paleOf(path))
 
   /** Put back a look of `path`. */
   def restore(path: dom.Element, shown: Shown): Unit =
+    paleOf(path).foreach(_.remove())
     shown.values.foreach:
       case (name, Some(value)) => path.setAttribute(name, value)
       case (name, None)        => path.removeAttribute(name)
+    shown.pale.foreach(path.parentNode.insertBefore(_, path.nextSibling))
 
   /** Remove each mark in `root`: a copy of the drawing that no tool edits (a thumbnail, an export). The look stays. */
   def forget(root: dom.Element): Unit =

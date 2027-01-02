@@ -25,6 +25,7 @@ import scala.scalajs.js
   *
   * The value holds elements of the page, and an element has one place. Thus each card and each row needs its own value.
   *
+  * @param file       the file of the object. An object of the web app has none.
   * @param address    the link of the name, or None when the object has no address
   * @param badges     the kind of the object, as small labels
   * @param detail     one quiet line: the date, and for a board also its count
@@ -35,6 +36,7 @@ import scala.scalajs.js
   */
 private final case class LibraryItem(
     name:      String,
+    file:      Option[ShownFile],
     address:   Option[String],
     badges:    Seq[HtmlElement],
     detail:    Signal[String],
@@ -45,6 +47,9 @@ private final case class LibraryItem(
     remove:    HtmlElement
 ):
   def openIfPossible(): Unit = if problem.isEmpty then open()
+
+  /** The quiet line with the file, or None when the name already says all. */
+  def fileLine: Option[HtmlElement] = file.flatMap(FileText.line(_, name))
 
 /** The colors of the format badge. The text comes from the format itself. A new
   * format gets the neutral color with no change here.
@@ -114,6 +119,7 @@ private def diagramItem(
   val problem = info.flatMap(_.problem)
   LibraryItem(
     name = info.map(_.displayName).getOrElse(diagram.name),
+    file = info.flatMap(_.file),
     address = Some(s"#/${diagram.id.value}"),
     badges = Seq(
       info.map(i => formatBadge(i.format)),
@@ -151,6 +157,7 @@ private[library] def boardItem(
   val date = if Library.isDesktop then Val(None) else dateLine(sort, board.createdAt, board.lastModified, now).map(Some(_))
   LibraryItem(
     name = board.name,
+    file = Library.fileOfBoard(board.id),
     address = None,
     badges = Nil,
     detail = count.combineWithFn(date)((c, d) => (c ++ d).mkString(" · ")),
@@ -188,7 +195,7 @@ private def removeControl(label: String, question: String)(remove: => Unit): Htm
 
 // ------------------------------------------------------------ the two looks
 
-/** A card: a big preview, and under it the name, the badges and one quiet line. */
+/** A card: a big preview, and under it the name, the badges, the file and one quiet line. */
 private[library] def itemCard(item: LibraryItem, mods: Mods*): Div =
   div(
     cls := "library-card card",
@@ -212,6 +219,7 @@ private[library] def itemCard(item: LibraryItem, mods: Mods*): Div =
       ),
       // The badges are in their own box, so a long name cannot push them out of the card.
       Option.when(item.badges.nonEmpty)(div(cls := "card-badges", item.badges)),
+      item.fileLine.map(_.amend(cls := "library-file")),
       detailLine(item)
     )
   )
@@ -224,7 +232,7 @@ private[library] def itemRow(item: LibraryItem, mods: Mods*): Div =
     onClick --> (_ => item.openIfPossible()),
     div(cls := "row-thumb", Option.when(item.problem.isEmpty)(lazyPicture(item.picture))),
     // The name is cut to one line. The `title` attribute shows the full name.
-    div(cls := "library-row-name", nameLink(item, cls := "truncate")),
+    div(cls := "library-row-name", nameLink(item, cls := "truncate"), item.fileLine.map(_.amend(cls := "library-file"))),
     div(cls := "card-badges", item.badges),
     detailLine(item),
     // A click on the row opens the object. Without this fence, a remove also opens it.
@@ -236,13 +244,18 @@ private def detailLine(item: LibraryItem): Div =
 
 /** The name of the object. It opens the object. A name with an address is a link, so that a middle click and "open in
   * new tab" work.
+  *
+  * A name that is the name of a file has the extension of the file after it, and the full path under the pointer. Such
+  * an object can have no line for its file.
   */
 private def nameLink(item: LibraryItem, mods: Mods*): HtmlElement =
   // The row also opens the object, so the click stops here.
   val open: Mods = onClick.preventDefault.stopPropagation --> (_ => item.openIfPossible())
+  val extension  = item.file.flatMap(FileText.afterName(_, item.name))
+  val tip        = item.file.filter(_ => extension.isDefined).fold(item.name)(_.path)
   item.address match
-    case Some(address) => a(cls := "library-name", href := address, title := item.name, item.name, open, mods)
-    case None          => button(cls := "library-name", typ := "button", title := item.name, item.name, open, mods)
+    case Some(address) => a(cls := "library-name", href := address, title := tip, item.name, extension, open, mods)
+    case None          => button(cls := "library-name", typ := "button", title := tip, item.name, extension, open, mods)
 
 /** A picture, from the time when its box is on the screen for the first time. */
 private[graphexplorer] def lazyPicture(picture: () => Signal[Option[Element]]): Seq[Modifier[HtmlElement]] =

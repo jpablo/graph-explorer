@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.settings
 
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId}
+import org.jpablo.graphexplorer.viewer.notation.Notation
 
 /** The facts of the graph of a view that a command reads (ADR 0005, "Commands").
   *
@@ -13,6 +14,7 @@ import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId}
   * @param hidden          the view hides an element of the graph
   * @param expandedGroups  a group of the graph is not collapsed
   * @param collapsedGroups a group of the graph is collapsed
+  * @param columns         the view has a focus, so the notation can draw columns ([[Notation.columnsOf]])
   */
 final case class GraphFacts(
     nodes:           Boolean = false,
@@ -22,7 +24,8 @@ final case class GraphFacts(
     shownNonRoots:   Boolean = false,
     hidden:          Boolean = false,
     expandedGroups:  Boolean = false,
-    collapsedGroups: Boolean = false
+    collapsedGroups: Boolean = false,
+    columns:         Boolean = false
 ) derives CanEqual
 
 object GraphFacts:
@@ -48,7 +51,8 @@ object GraphFacts:
       shownNonRoots = shown(full.nodeIds -- full.roots),
       hidden = hidden.ids.exists(id => elements.contains(id)),
       expandedGroups = groups.exists(g => !collapsed.contains(g)),
-      collapsedGroups = groups.exists(collapsed.contains)
+      collapsedGroups = groups.exists(collapsed.contains),
+      columns = Notation.columnsOf(full, visible).isDefined
     )
 
 /** What decides when a command has an effect (ADR 0005, "Commands"). The selection is not here: the `isVisible`
@@ -151,6 +155,10 @@ object CommandRule:
   /** The 3D view does not show. The 3D view places the nodes with its own layout. */
   def not3D(why: String): CommandRule =
     when(On.Drawer, _.drawing.drawer != Drawer.ThreeD, why, Fix.Leave3D)
+
+  /** The `dot` engine draws the diagram. */
+  def drawnByDot(why: String): CommandRule =
+    when(On.Drawer, _.drawing.drawer == Drawer.GraphvizPort, why)
 
   /** The Manual mode does not draw the diagram. */
   def notManualMode(why: String): CommandRule =

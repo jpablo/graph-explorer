@@ -25,7 +25,7 @@ import scala.util.control.NonFatal
 import scala.util.{Failure, Success, Try}
 
 /** The inputs of a thumbnail, other than the source, that change the drawing of the view: the hidden elements, the
-  * collapsed groups, the open stacks, and the selected renderer of the metadata, the layout of the manual mode, and the file of the
+  * collapsed groups, the open stacks, the columns, and the selected renderer of the metadata, the layout of the manual mode, and the file of the
   * diagram on the desktop.
   *
   * [[of]] keeps only these parts. Thus a change of a different part (a tag, a note) does not draw a card again. A
@@ -42,6 +42,7 @@ final case class ThumbnailView(metadata: DiagramMetadata, layout: DiagramLayout,
     val refs = (metadata.hiddenElements.toVector.sorted.map("hide:" + _) ++
       metadata.collapsedGroups.toVector.sorted.map("fold:" + _) ++
       metadata.openStacks.toVector.sorted.map("open:" + _) ++
+      Option.when(metadata.columns)("columns").toVector ++
       metadata.renderer.map("renderer:" + _).toVector ++
       file.map("file:" + _).toVector).mkString("\u0001")
     if layout.isManual then s"$refs\u0000layout:${DiagramLayout.render(layout)}" else refs
@@ -57,7 +58,8 @@ object ThumbnailView:
         hiddenElements = metadata.hiddenElements,
         collapsedGroups = metadata.collapsedGroups,
         renderer = metadata.renderer,
-        openStacks = metadata.openStacks
+        openStacks = metadata.openStacks,
+        columns = metadata.columns
       ),
       if layout.isManual then layout else DiagramLayout.empty,
       file
@@ -157,8 +159,10 @@ object ThumbnailRenderer:
     * `thumb-v7`: a diagram with `notation="call-graph"` draws the looks of the call graph notation.
     * `thumb-v8`: a call graph draws the type of a member in its node, the color of its side, and the stacks.
     * `thumb-v9`: a diagram with `crossings="gap"` draws a gap where two arrows cross.
+    * `thumb-v10`: two arrows that share a node get a gap too, and a smaller angle gives a gap. The gaps have options,
+    * and a diagram with `fan=true` draws fans.
     */
-  private val CacheVersion = "thumb-v9"
+  private val CacheVersion = "thumb-v10"
 
   /** The cache key of a thumbnail: each input that changes the drawing. A source has no NUL character, so each part
     * of the key stays apart.

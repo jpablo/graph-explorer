@@ -1,0 +1,304 @@
+digraph G {
+	graph [_draw_="c 9 -#fffffe00 C 7 -#ffffff P 4 0 0 0 664 1440.17 664 1440.17 0 ",
+		bb="0,0,1440.2,664",
+		xdotversion=1.7
+	];
+	node [label="\N"];
+	t00	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3 638.2 3 661 141.17 661 141.17 638.2 F 14 11 -Times-Roman c 7 -#000000 T 6 645.4 -1 132.17 23 -a much \
+longer text here S 5 -solid c 7 -#000000 p 4 3 563 3 636.2 141.17 636.2 141.17 563 F 14 11 -Times-Roman c 7 -#000000 T 65.48 620.6 \
+-1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 41.37 603.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 T 41.37 \
+587 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 68.58 570.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 0 560 0 664 144.17 664 \
+144.17 560 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD>ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="72.083,612",
+		shape=plain,
+		width=2.0023];
+	t01	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3 498.2 3 521 141.17 521 141.17 498.2 F 14 11 -Times-Roman c 7 -#000000 T 6 505.4 -1 132.17 23 -a much \
+longer text here S 5 -solid c 7 -#000000 p 4 3 423 3 496.2 141.17 496.2 141.17 423 F 14 11 -Times-Roman c 7 -#000000 T 41.37 480.6 \
+-1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 41.37 463.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 T 41.37 \
+447 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 41.37 430.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 0 420 0 524 144.17 524 \
+144.17 420 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="72.083,472",
+		shape=plain,
+		width=2.0023];
+	t00 -> t01	[_draw_="c 7 -#000000 B 4 72.08 560.01 72.08 551.88 72.08 543.39 72.08 535.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 75.58 535.3 72.08 525.3 68.58 535.3 ",
+		pos="e,72.083,523.78 72.083,560.01 72.083,551.88 72.083,543.39 72.083,535.04"];
+	t02	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3 358.2 3 381 141.17 381 141.17 358.2 F 14 11 -Times-Roman c 7 -#000000 T 6 365.4 -1 132.17 23 -a much \
+longer text here S 5 -solid c 7 -#000000 p 4 3 283 3 356.2 141.17 356.2 141.17 283 F 14 11 -Times-Roman c 7 -#000000 T 89.58 340.6 \
+-1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 41.37 323.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 T 41.37 \
+307 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 95.79 290.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 0 280 0 384 144.17 384 \
+144.17 280 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="72.083,332",
+		shape=plain,
+		width=2.0023];
+	t01 -> t02	[_draw_="c 7 -#000000 B 4 72.08 420.01 72.08 411.88 72.08 403.39 72.08 395.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 75.58 395.3 72.08 385.3 68.58 395.3 ",
+		pos="e,72.083,383.78 72.083,420.01 72.083,411.88 72.083,403.39 72.083,395.04"];
+	t03	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3 218.2 3 241 141.17 241 141.17 218.2 F 14 11 -Times-Roman c 7 -#000000 T 6 225.4 -1 132.17 23 -a much \
+longer text here S 5 -solid c 7 -#000000 p 4 3 143 3 216.2 141.17 216.2 141.17 143 F 14 11 -Times-Roman c 7 -#000000 T 65.48 200.6 \
+-1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 41.37 183.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 T 41.37 \
+167 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 68.58 150.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 0 140 0 244 144.17 244 \
+144.17 140 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="72.083,192",
+		shape=plain,
+		width=2.0023];
+	t02 -> t03	[_draw_="c 7 -#000000 B 4 72.08 280.01 72.08 271.88 72.08 263.39 72.08 255.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 75.58 255.3 72.08 245.3 68.58 255.3 ",
+		pos="e,72.083,243.78 72.083,280.01 72.083,271.88 72.083,263.39 72.083,255.04"];
+	t04	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3 78.2 3 101 141.17 101 141.17 78.2 F 14 11 -Times-Roman c 7 -#000000 T 6 85.4 -1 132.17 23 -a much \
+longer text here S 5 -solid c 7 -#000000 p 4 3 3 3 76.2 141.17 76.2 141.17 3 F 14 11 -Times-Roman c 7 -#000000 T 41.37 60.6 -1 13.21 \
+2 -ab F 14 11 -Times-Roman c 7 -#000000 T 41.37 43.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 T 41.37 27 -1 26.43 \
+4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 41.37 10.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 0 0 0 104 144.17 104 144.17 0 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="72.083,52",
+		shape=plain,
+		width=2.0023];
+	t03 -> t04	[_draw_="c 7 -#000000 B 4 72.08 140.01 72.08 131.88 72.08 123.39 72.08 115.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 75.58 115.3 72.08 105.3 68.58 115.3 ",
+		pos="e,72.083,103.78 72.083,140.01 72.083,131.88 72.083,123.39 72.083,115.04"];
+	t10	[_ldraw_="S 5 -solid c 7 -#000000 p 4 165 638.2 165 661 303.17 661 303.17 638.2 F 14 11 -Times-Roman c 7 -#000000 T 168 645.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 165 563 165 636.2 303.17 636.2 303.17 563 F 14 11 -Times-Roman c 7 -#000000 \
+T 192.1 620.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 168 603.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 \
+T 168 587 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 195.21 570.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 162 560 162 664 \
+306.17 664 306.17 560 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="234.08,612",
+		shape=plain,
+		width=2.0023];
+	t11	[_ldraw_="S 5 -solid c 7 -#000000 p 4 165 498.2 165 521 303.17 521 303.17 498.2 F 14 11 -Times-Roman c 7 -#000000 T 168 505.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 165 423 165 496.2 303.17 496.2 303.17 423 F 14 11 -Times-Roman c 7 -#000000 \
+T 168 480.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 168 463.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 \
+T 168 447 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 168 430.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 162 420 162 524 306.17 \
+524 306.17 420 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="234.08,472",
+		shape=plain,
+		width=2.0023];
+	t10 -> t11	[_draw_="c 7 -#000000 B 4 234.08 560.01 234.08 551.88 234.08 543.39 234.08 535.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 237.58 535.3 234.08 525.3 230.58 535.3 ",
+		pos="e,234.08,523.78 234.08,560.01 234.08,551.88 234.08,543.39 234.08,535.04"];
+	t12	[_ldraw_="S 5 -solid c 7 -#000000 p 4 165 358.2 165 381 303.17 381 303.17 358.2 F 14 11 -Times-Roman c 7 -#000000 T 168 365.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 165 283 165 356.2 303.17 356.2 303.17 283 F 14 11 -Times-Roman c 7 -#000000 \
+T 216.21 340.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 168 323.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#\
+000000 T 168 307 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 222.42 290.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 162 280 \
+162 384 306.17 384 306.17 280 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="234.08,332",
+		shape=plain,
+		width=2.0023];
+	t11 -> t12	[_draw_="c 7 -#000000 B 4 234.08 420.01 234.08 411.88 234.08 403.39 234.08 395.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 237.58 395.3 234.08 385.3 230.58 395.3 ",
+		pos="e,234.08,383.78 234.08,420.01 234.08,411.88 234.08,403.39 234.08,395.04"];
+	t13	[_ldraw_="S 5 -solid c 7 -#000000 p 4 165 218.2 165 241 303.17 241 303.17 218.2 F 14 11 -Times-Roman c 7 -#000000 T 168 225.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 165 143 165 216.2 303.17 216.2 303.17 143 F 14 11 -Times-Roman c 7 -#000000 \
+T 192.1 200.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 168 183.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 \
+T 168 167 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 195.21 150.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 162 140 162 244 \
+306.17 244 306.17 140 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="234.08,192",
+		shape=plain,
+		width=2.0023];
+	t12 -> t13	[_draw_="c 7 -#000000 B 4 234.08 280.01 234.08 271.88 234.08 263.39 234.08 255.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 237.58 255.3 234.08 245.3 230.58 255.3 ",
+		pos="e,234.08,243.78 234.08,280.01 234.08,271.88 234.08,263.39 234.08,255.04"];
+	t14	[_ldraw_="S 5 -solid c 7 -#000000 p 4 165 78.2 165 101 303.17 101 303.17 78.2 F 14 11 -Times-Roman c 7 -#000000 T 168 85.4 -1 132.17 23 -a \
+much longer text here S 5 -solid c 7 -#000000 p 4 165 3 165 76.2 303.17 76.2 303.17 3 F 14 11 -Times-Roman c 7 -#000000 T 168 60.6 \
+-1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 168 43.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 T 168 27 \
+-1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 168 10.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 162 0 162 104 306.17 104 306.17 \
+0 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="234.08,52",
+		shape=plain,
+		width=2.0023];
+	t13 -> t14	[_draw_="c 7 -#000000 B 4 234.08 140.01 234.08 131.88 234.08 123.39 234.08 115.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 237.58 115.3 234.08 105.3 230.58 115.3 ",
+		pos="e,234.08,103.78 234.08,140.01 234.08,131.88 234.08,123.39 234.08,115.04"];
+	t20	[_ldraw_="S 5 -solid c 7 -#000000 p 4 327 638.2 327 661 465.17 661 465.17 638.2 F 14 11 -Times-Roman c 7 -#000000 T 330 645.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 327 563 327 636.2 465.17 636.2 465.17 563 F 14 11 -Times-Roman c 7 -#000000 \
+T 424.85 620.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 400.75 603.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 \
+-#000000 T 400.75 587 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 427.96 570.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 324 \
+560 324 664 468.17 664 468.17 560 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="396.08,612",
+		shape=plain,
+		width=2.0023];
+	t21	[_ldraw_="S 5 -solid c 7 -#000000 p 4 327 498.2 327 521 465.17 521 465.17 498.2 F 14 11 -Times-Roman c 7 -#000000 T 330 505.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 327 423 327 496.2 465.17 496.2 465.17 423 F 14 11 -Times-Roman c 7 -#000000 \
+T 400.75 480.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 400.75 463.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 \
+-#000000 T 400.75 447 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 400.75 430.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 324 \
+420 324 524 468.17 524 468.17 420 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="396.08,472",
+		shape=plain,
+		width=2.0023];
+	t20 -> t21	[_draw_="c 7 -#000000 B 4 396.08 560.01 396.08 551.88 396.08 543.39 396.08 535.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 399.58 535.3 396.08 525.3 392.58 535.3 ",
+		pos="e,396.08,523.78 396.08,560.01 396.08,551.88 396.08,543.39 396.08,535.04"];
+	t22	[_ldraw_="S 5 -solid c 7 -#000000 p 4 327 358.2 327 381 465.17 381 465.17 358.2 F 14 11 -Times-Roman c 7 -#000000 T 330 365.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 327 283 327 356.2 465.17 356.2 465.17 283 F 14 11 -Times-Roman c 7 -#000000 \
+T 448.95 340.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 400.75 323.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 \
+-#000000 T 400.75 307 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 455.17 290.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 324 \
+280 324 384 468.17 384 468.17 280 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="396.08,332",
+		shape=plain,
+		width=2.0023];
+	t21 -> t22	[_draw_="c 7 -#000000 B 4 396.08 420.01 396.08 411.88 396.08 403.39 396.08 395.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 399.58 395.3 396.08 385.3 392.58 395.3 ",
+		pos="e,396.08,383.78 396.08,420.01 396.08,411.88 396.08,403.39 396.08,395.04"];
+	t23	[_ldraw_="S 5 -solid c 7 -#000000 p 4 327 218.2 327 241 465.17 241 465.17 218.2 F 14 11 -Times-Roman c 7 -#000000 T 330 225.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 327 143 327 216.2 465.17 216.2 465.17 143 F 14 11 -Times-Roman c 7 -#000000 \
+T 424.85 200.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 400.75 183.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 \
+-#000000 T 400.75 167 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 427.96 150.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 324 \
+140 324 244 468.17 244 468.17 140 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="396.08,192",
+		shape=plain,
+		width=2.0023];
+	t22 -> t23	[_draw_="c 7 -#000000 B 4 396.08 280.01 396.08 271.88 396.08 263.39 396.08 255.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 399.58 255.3 396.08 245.3 392.58 255.3 ",
+		pos="e,396.08,243.78 396.08,280.01 396.08,271.88 396.08,263.39 396.08,255.04"];
+	t24	[_ldraw_="S 5 -solid c 7 -#000000 p 4 327 78.2 327 101 465.17 101 465.17 78.2 F 14 11 -Times-Roman c 7 -#000000 T 330 85.4 -1 132.17 23 -a \
+much longer text here S 5 -solid c 7 -#000000 p 4 327 3 327 76.2 465.17 76.2 465.17 3 F 14 11 -Times-Roman c 7 -#000000 T 400.75 \
+60.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 400.75 43.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 T \
+400.75 27 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 400.75 10.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 324 0 324 104 468.17 \
+104 468.17 0 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="396.08,52",
+		shape=plain,
+		width=2.0023];
+	t23 -> t24	[_draw_="c 7 -#000000 B 4 396.08 140.01 396.08 131.88 396.08 123.39 396.08 115.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 399.58 115.3 396.08 105.3 392.58 115.3 ",
+		pos="e,396.08,103.78 396.08,140.01 396.08,131.88 396.08,123.39 396.08,115.04"];
+	t30	[_ldraw_="S 5 -solid c 7 -#000000 p 4 489 638.2 489 661 627.17 661 627.17 638.2 F 14 11 -Times-Roman c 7 -#000000 T 492 645.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 489 563 489 636.2 627.17 636.2 627.17 563 F 14 11 -Times-Roman c 7 -#000000 \
+T 551.48 620.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 527.37 603.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 \
+-#000000 T 527.37 587 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 554.58 570.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 486 \
+560 486 664 630.17 664 630.17 560 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="558.08,612",
+		shape=plain,
+		width=2.0023];
+	t31	[_ldraw_="S 5 -solid c 7 -#000000 p 4 489 498.2 489 521 627.17 521 627.17 498.2 F 14 11 -Times-Roman c 7 -#000000 T 492 505.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 489 423 489 496.2 627.17 496.2 627.17 423 F 14 11 -Times-Roman c 7 -#000000 \
+T 527.37 480.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 527.37 463.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 \
+-#000000 T 527.37 447 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 527.37 430.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 486 \
+420 486 524 630.17 524 630.17 420 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="558.08,472",
+		shape=plain,
+		width=2.0023];
+	t30 -> t31	[_draw_="c 7 -#000000 B 4 558.08 560.01 558.08 551.88 558.08 543.39 558.08 535.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 561.58 535.3 558.08 525.3 554.58 535.3 ",
+		pos="e,558.08,523.78 558.08,560.01 558.08,551.88 558.08,543.39 558.08,535.04"];
+	t32	[_ldraw_="S 5 -solid c 7 -#000000 p 4 489 358.2 489 381 627.17 381 627.17 358.2 F 14 11 -Times-Roman c 7 -#000000 T 492 365.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 489 283 489 356.2 627.17 356.2 627.17 283 F 14 11 -Times-Roman c 7 -#000000 \
+T 575.58 340.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 527.37 323.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 \
+-#000000 T 527.37 307 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 581.79 290.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 486 \
+280 486 384 630.17 384 630.17 280 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="558.08,332",
+		shape=plain,
+		width=2.0023];
+	t31 -> t32	[_draw_="c 7 -#000000 B 4 558.08 420.01 558.08 411.88 558.08 403.39 558.08 395.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 561.58 395.3 558.08 385.3 554.58 395.3 ",
+		pos="e,558.08,383.78 558.08,420.01 558.08,411.88 558.08,403.39 558.08,395.04"];
+	t33	[_ldraw_="S 5 -solid c 7 -#000000 p 4 489 218.2 489 241 627.17 241 627.17 218.2 F 14 11 -Times-Roman c 7 -#000000 T 492 225.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 489 143 489 216.2 627.17 216.2 627.17 143 F 14 11 -Times-Roman c 7 -#000000 \
+T 551.48 200.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 527.37 183.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 \
+-#000000 T 527.37 167 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 554.58 150.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 486 \
+140 486 244 630.17 244 630.17 140 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="558.08,192",
+		shape=plain,
+		width=2.0023];
+	t32 -> t33	[_draw_="c 7 -#000000 B 4 558.08 280.01 558.08 271.88 558.08 263.39 558.08 255.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 561.58 255.3 558.08 245.3 554.58 255.3 ",
+		pos="e,558.08,243.78 558.08,280.01 558.08,271.88 558.08,263.39 558.08,255.04"];
+	t34	[_ldraw_="S 5 -solid c 7 -#000000 p 4 489 78.2 489 101 627.17 101 627.17 78.2 F 14 11 -Times-Roman c 7 -#000000 T 492 85.4 -1 132.17 23 -a \
+much longer text here S 5 -solid c 7 -#000000 p 4 489 3 489 76.2 627.17 76.2 627.17 3 F 14 11 -Times-Roman c 7 -#000000 T 527.37 \
+60.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 527.37 43.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#000000 T \
+527.37 27 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 527.37 10.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 486 0 486 104 630.17 \
+104 630.17 0 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="558.08,52",
+		shape=plain,
+		width=2.0023];
+	t33 -> t34	[_draw_="c 7 -#000000 B 4 558.08 140.01 558.08 131.88 558.08 123.39 558.08 115.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 561.58 115.3 558.08 105.3 554.58 115.3 ",
+		pos="e,558.08,103.78 558.08,140.01 558.08,131.88 558.08,123.39 558.08,115.04"];
+	t40	[_ldraw_="S 5 -solid c 7 -#000000 p 4 651 638.2 651 661 789.17 661 789.17 638.2 F 14 11 -Times-Roman c 7 -#000000 T 654 645.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 651 563 651 636.2 789.17 636.2 789.17 563 F 14 11 -Times-Roman c 7 -#000000 \
+T 713.48 620.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 724.75 603.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 \
+-#000000 T 654 587 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 716.58 570.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 648 560 \
+648 664 792.17 664 792.17 560 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="720.08,612",
+		shape=plain,
+		width=2.0023];
+	t41	[_ldraw_="S 5 -solid c 7 -#000000 p 4 813 638.2 813 661 951.17 661 951.17 638.2 F 14 11 -Times-Roman c 7 -#000000 T 816 645.4 -1 132.17 23 \
+-a much longer text here S 5 -solid c 7 -#000000 p 4 813 563 813 636.2 951.17 636.2 951.17 563 F 14 11 -Times-Roman c 7 -#000000 \
+T 816 620.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 886.75 603.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c 7 -#\
+000000 T 816 587 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 816 570.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 810 560 810 \
+664 954.17 664 954.17 560 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="882.08,612",
+		shape=plain,
+		width=2.0023];
+	t42	[_ldraw_="S 5 -solid c 7 -#000000 p 4 975 638.2 975 661 1113.17 661 1113.17 638.2 F 14 11 -Times-Roman c 7 -#000000 T 978 645.4 -1 132.17 \
+23 -a much longer text here S 5 -solid c 7 -#000000 p 4 975 563 975 636.2 1113.17 636.2 1113.17 563 F 14 11 -Times-Roman c 7 -#000000 \
+T 1096.95 620.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 1048.75 603.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman c \
+7 -#000000 T 978 587 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 1103.17 570.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 972 \
+560 972 664 1116.17 664 1116.17 560 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="1044.1,612",
+		shape=plain,
+		width=2.0023];
+	t43	[_ldraw_="S 5 -solid c 7 -#000000 p 4 1137 638.2 1137 661 1275.17 661 1275.17 638.2 F 14 11 -Times-Roman c 7 -#000000 T 1140 645.4 -1 132.17 \
+23 -a much longer text here S 5 -solid c 7 -#000000 p 4 1137 563 1137 636.2 1275.17 636.2 1275.17 563 F 14 11 -Times-Roman c 7 -#\
+000000 T 1199.48 620.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 1210.75 603.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman \
+c 7 -#000000 T 1140 587 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 1202.58 570.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 \
+1134 560 1134 664 1278.17 664 1278.17 560 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="1206.1,612",
+		shape=plain,
+		width=2.0023];
+	t44	[_ldraw_="S 5 -solid c 7 -#000000 p 4 1299 638.2 1299 661 1437.17 661 1437.17 638.2 F 14 11 -Times-Roman c 7 -#000000 T 1302 645.4 -1 132.17 \
+23 -a much longer text here S 5 -solid c 7 -#000000 p 4 1299 563 1299 636.2 1437.17 636.2 1437.17 563 F 14 11 -Times-Roman c 7 -#\
+000000 T 1302 620.6 -1 13.21 2 -ab F 14 11 -Times-Roman c 7 -#000000 T 1372.75 603.8 -1 61.42 11 -a wide line F 14 11 -Times-Roman \
+c 7 -#000000 T 1302 587 -1 26.43 4 -abcd F 14 11 -Times-Roman c 7 -#000000 T 1302 570.2 -1 7 1 -x S 5 -solid c 7 -#000000 p 4 1296 \
+560 1296 664 1440.17 664 1440.17 560 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>,
+		pos="1368.1,612",
+		shape=plain,
+		width=2.0023];
+}

@@ -430,13 +430,14 @@ private[library] def libraryBody(
     val query = term.combineWithFn(kindFilterVar.signal, sortOptionVar.signal)(LibraryQuery(_, _, _)).distinct
     cardInfos.combineWithFn(Library.boards, query): (indexed, boards, query) =>
       val (index, infos) = indexed
+      val boardFiles     = boards.flatMap(b => Library.fileOfBoard(b.id).map(b.id -> _)).toMap
       Telemetry.time(
         "home.projects.computeCards",
         "projectsTotal" -> index.diagrams.size,
         "searchLen"     -> query.words.length,
         "sort"          -> query.sort.toString,
         "kind"          -> query.kind.fold("AllKinds")(_.toString)
-      )(ShownLibrary(LibraryContent.of(index.diagrams, boards, infos, query), infos, query.sort))
+      )(ShownLibrary(LibraryContent.of(index.diagrams, boards, infos, query, boardFiles), infos, query.sort))
 
   // The Library tab: the diagrams and the boards, or what to do when there is nothing.
   def libraryTab =
@@ -726,6 +727,11 @@ private def sectionHead(name: String, count: Signal[Int], control: Mods*): Div =
 private[library] val firstExamples: Seq[String] =
   Seq("Hierarchical: CI/CD pipeline", "Sequence Diagram", "Clustered: Cloud deployment", "Type hierarchy: Scala ADTs")
 
+/** What the search of the Library tab reads. Only the desktop app has files. */
+private def searchScope: String =
+  if Library.isDesktop then "The search reads the names and the file paths of the diagrams and the boards."
+  else "The search reads the names of the diagrams and the boards."
+
 /** The Library tab with nothing in it: what is not here, and the next steps. */
 private def emptyLibrary(
     graphviz:     Graphviz,
@@ -774,7 +780,7 @@ private def emptyLibrary(
               Button("Show all kinds", onClick --> (_ => showAllKinds())).small
             )
           case (_, None) =>
-            EmptyState("bi-search", s"Nothing found for “$words”", "The search reads the names of the diagrams and the boards.")(
+            EmptyState("bi-search", s"Nothing found for “$words”", searchScope)(
               Button("Clear the search", onClick --> (_ => clearSearch())).small
             )
           case (_, Some(k)) =>

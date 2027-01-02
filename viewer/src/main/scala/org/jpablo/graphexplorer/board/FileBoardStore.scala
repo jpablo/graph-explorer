@@ -38,6 +38,8 @@ final class FileBoardStore(session: DocumentSessionId, library: Option[DesktopLi
   val name: Signal[String] =
     DesktopDocumentRegistry.signal(session).map(_.fold("")(file => LibraryEntry.nameOf(file.path)))
 
+  val path: Signal[Option[String]] = DesktopDocumentRegistry.signal(session).map(_.map(_.path)).distinct
+
   def load(): Future[Either[String, Board]] =
     Future.successful(open.toRight("This board file is not open any more.").flatMap(file => Board.parse(file.sourceText)))
 

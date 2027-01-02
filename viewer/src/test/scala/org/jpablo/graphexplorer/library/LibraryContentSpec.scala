@@ -12,7 +12,8 @@ import org.scalacheck.Prop.*
   * The rules:
   *   - The tab is never empty with no text: an empty tab has its cause.
   *   - "Nothing found" comes only from a search or a kind chip, and it names the ones in use.
-  *   - The search reads the names of the diagrams and of the boards. A kind chip leaves the boards out.
+  *   - The search reads the names of the diagrams and of the boards, and the short paths of their files. A kind chip
+  *     leaves the boards out.
   */
 class LibraryContentSpec extends ScalaCheckSuite:
 
@@ -34,6 +35,9 @@ class LibraryContentSpec extends ScalaCheckSuite:
     DiagramId("c") -> info(DiagramFormat.DOT, "Pipeline")
   )
   private val boards = List(board("x", "Plan"))
+
+  private val inHome             = KnownFolders(Some("/home/me/Documents/Graph Explorer"), Some("/home/me"))
+  private def file(path: String) = ShownFile.of(path, inHome)
 
   private def ids(content: LibraryContent) = content.shownDiagrams.map(_.id.value)
 
@@ -60,6 +64,35 @@ class LibraryContentSpec extends ScalaCheckSuite:
     val plan = LibraryContent.of(diagrams, boards, infos, query("plan"))
     assertEquals(plan.shownBoards.map(_.id), List("x"))
     assert(!plan.hasDiagramSection, "a search that finds only a board shows an empty section of diagrams")
+
+  private def found(term: String, files: Map[String, String], boardFile: Option[String] = None) =
+    val withFiles = infos.map((id, card) => id -> card.copy(file = files.get(id.value).map(file)))
+    LibraryContent.of(diagrams, boards, withFiles, query(term), boardFile.map(path => "x" -> file(path)).toMap)
+
+  test("the search reads the folder and the name of the file, as the card shows them"):
+    val files = Map(
+      "a" -> "/home/me/Documents/Graph Explorer/demo/orders.dot",
+      "b" -> "/home/me/Documents/Graph Explorer/orders-v2.mmd",
+      "c" -> "/home/me/work/demo/stock.gv"
+    )
+    def ids(term: String) = found(term, files).shownDiagrams.map(_.id.value).toSet
+    assertEquals(ids("demo/orders"), Set("a"))
+    assertEquals(ids(" Orders "), Set("a", "b"))
+    assertEquals(ids("demo"), Set("a", "c"))
+    assertEquals(ids(".gv"), Set("c"))
+    assertEquals(ids("~/work"), Set("c"))
+    assertEquals(ids("demo\\orders"), Set("a"), "the separator of Windows")
+    // The names still match.
+    assertEquals(ids("checkout"), Set("b"))
+    assertEquals(ids("zoo"), Set("a"))
+    // Each diagram has these folders, so a match there helps nobody.
+    assertEquals(ids("graph explorer"), Set.empty[String])
+    assertEquals(ids("/home/me"), Set.empty[String])
+
+  test("the search reads the path of a board file"):
+    val board = found("shop/", Map.empty, boardFile = Some("/home/me/Documents/Graph Explorer/shop/Plan.gxboard"))
+    assertEquals(board.shownBoards.map(_.id), List("x"))
+    assertEquals(found("shop/", Map.empty).emptyCause, Some(EmptyLibrary.NothingFound("shop/", None)))
 
   test("a kind chip leaves the boards out"):
     val dot = LibraryContent.of(diagrams, boards, infos, query(kind = Some(DiagramFormat.DOT), sort = SortOption.Title))

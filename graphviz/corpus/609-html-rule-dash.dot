@@ -1,0 +1,6 @@
+// A rule has the dashes of the last border. Keep this file small, and do not add a BORDER: the xdot writer of gv
+// reads freed memory here, and viz-js stops on other files.
+digraph G {
+  dotted [shape=plain label=<<TABLE COLOR="red"><TR><TD>a</TD><VR/><TD STYLE="DOTTED">b</TD></TR></TABLE>>]
+  dashed [shape=plain label=<<TABLE><TR><TD>a</TD></TR><HR/><TR><TD STYLE="DASHED">b</TD></TR></TABLE>>]
+}

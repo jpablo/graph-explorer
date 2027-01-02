@@ -56,7 +56,7 @@ class LegendLookSpec extends FunSuite with TestHelpers with TimerHelpers with Lo
               div(
                 cls := "gx-canvas-pane relative flex flex-1 min-w-0",
                 div(idAttr := "canvas-container"),
-                NotationLegend(Val(Some(Legend.full(TypeHierarchy.notation))), Var(true), Val(false), () => ())
+                NotationLegend(Val(Some(Legend.full(TypeHierarchy.notation))), Var(true), Val(false), Val(0), () => ())
               ),
               div(
                 cls := "gx-canvas-bars",

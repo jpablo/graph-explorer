@@ -1,0 +1,214 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 344 398",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "b",
+      "label": "\\N",
+      "shape": "box"
+    },
+    {
+      "_gvid": 1,
+      "name": "c",
+      "label": "\\N",
+      "shape": "diamond"
+    },
+    {
+      "_gvid": 2,
+      "name": "d",
+      "label": "x|y",
+      "shape": "record"
+    },
+    {
+      "_gvid": 3,
+      "name": "e",
+      "label": "\\N",
+      "shape": "star"
+    },
+    {
+      "_gvid": 4,
+      "name": "f",
+      "label": "\\N",
+      "shape": "point",
+      "width": "0.3"
+    },
+    {
+      "_gvid": 5,
+      "name": "s",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "t",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "u",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 11,
+      "tail": 5,
+      "head": 6,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 20,
+      "tail": 7,
+      "head": 6,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 22,
+      "tail": 8,
+      "head": 6,
+      "label": ""
+    },
+    {
+      "_gvid": 18,
+      "tail": 6,
+      "head": 6,
+      "label": "a long label"
+    },
+    {
+      "_gvid": 12,
+      "tail": 6,
+      "head": 0,
+      "label": "",
+      "sametail": "y"
+    },
+    {
+      "_gvid": 14,
+      "tail": 6,
+      "head": 1,
+      "label": "",
+      "sametail": "y"
+    },
+    {
+      "_gvid": 15,
+      "tail": 6,
+      "head": 2,
+      "label": ""
+    },
+    {
+      "_gvid": 10,
+      "tail": 5,
+      "head": 0,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 13,
+      "tail": 6,
+      "head": 0,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 0,
+      "label": "two\\nlines"
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 0,
+      "label": ""
+    },
+    {
+      "_gvid": 21,
+      "tail": 8,
+      "head": 1,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 1,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 3,
+      "tail": 1,
+      "head": 1,
+      "label": "a long label"
+    },
+    {
+      "_gvid": 16,
+      "tail": 6,
+      "head": 2,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 19,
+      "tail": 7,
+      "head": 2,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 6,
+      "tail": 2,
+      "head": 2,
+      "label": ""
+    },
+    {
+      "_gvid": 4,
+      "tail": 1,
+      "head": 3,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 17,
+      "tail": 6,
+      "head": 3,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 8,
+      "tail": 3,
+      "head": 3,
+      "label": ""
+    },
+    {
+      "_gvid": 7,
+      "tail": 2,
+      "head": 4,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 5,
+      "tail": 1,
+      "head": 4,
+      "label": "",
+      "samehead": "x"
+    },
+    {
+      "_gvid": 9,
+      "tail": 4,
+      "head": 4,
+      "label": ""
+    }
+  ]
+}

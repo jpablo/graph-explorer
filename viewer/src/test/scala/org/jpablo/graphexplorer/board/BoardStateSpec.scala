@@ -25,6 +25,7 @@ class BoardStateSpec extends FunSuite with TestHelpers with TimerHelpers:
     val outside                                             = EventBus[Either[String, Board]]()
     val changes: EventStream[Either[String, Board]]         = outside.events
     val name: Signal[String]                                = Val("Test board")
+    val path: Signal[Option[String]]                        = Val(None)
     def load(): Future[Either[String, Board]]               = Future.successful(start)
     def save(board: Board): Future[Option[String]]          = { saves += board; Future.successful(refusal) }
     def target(item: BoardItem): Future[Option[ViewTarget]] = Future.successful(None)

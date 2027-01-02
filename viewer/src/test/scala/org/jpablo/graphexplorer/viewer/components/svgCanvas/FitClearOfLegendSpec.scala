@@ -45,7 +45,7 @@ class FitClearOfLegendSpec extends FunSuite with TestHelpers with LoggedChecks:
   private def legend(state: ViewerState): Modifier[HtmlElement] =
     modSeq(
       styleTag(styles),
-      NotationLegend(state.legend, state.legendOpen, Val(false), () => state.fitSpaceChanged())
+      NotationLegend(state.legend, state.legendOpen, Val(false), state.detourCount, () => state.fitSpaceChanged())
     )
 
   /** Put the open legend into the stored settings. All the specs of a run share these settings. */

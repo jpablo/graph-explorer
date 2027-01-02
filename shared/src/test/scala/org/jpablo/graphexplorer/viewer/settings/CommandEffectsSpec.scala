@@ -60,6 +60,7 @@ class CommandEffectsSpec extends FunSuite:
     "graph"             -> graph,
     "freeze"            -> freeze,
     "arrange"           -> arrange,
+    "columns"           -> columns,
     "nudge"             -> nudge,
     "matchWidth"        -> matchWidth,
     "selectAll"         -> selectAll,
@@ -128,6 +129,15 @@ class CommandEffectsSpec extends FunSuite:
       rule.effect(ctx(drawing = threeD, manualLayout = stored)) match
         case Effect.Inactive(_, fix) => assertEquals(fix, Fix.Leave3D)
         case Effect.Applies          => fail(s"a layout command applies in the 3D view (stored manual: $stored)")
+
+  // ---------------------------------------------------------------- the columns of a call graph
+
+  test("the columns have an effect only with a focus in the view and with the dot engine"):
+    val focus = someGraph.copy(columns = true)
+    assert(columns.applies(ctx(graph = focus)), s"${columns.effect(ctx(graph = focus))}")
+    assert(!columns.applies(ctx()), "a graph with no focus has columns")
+    for d <- List(manual, mermaid, threeD, Drawing(Drawer.GraphvizViz(Layout.neato), Mode.Auto)) do
+      assert(!columns.applies(ctx(drawing = d, graph = focus)), s"$d makes columns")
 
   // ---------------------------------------------------------------- the language
 
@@ -228,6 +238,12 @@ class CommandEffectsSpec extends FunSuite:
       GraphFacts(nodes = true, arrows = true, groups = true, shownNodes = true, shownNonRoots = true,
         expandedGroups = true)
     )
+
+  test("a call graph has the columns fact while the view shows its focus"):
+    val calls = """digraph { notation="call-graph"; f [focus="true"]; a -> f }"""
+    assert(facts(calls).columns, "the focus is in the view")
+    assert(!facts(calls, hidden = Set(NodeId("f"))).columns, "the focus is hidden")
+    assert(!facts("digraph { f [focus=true]; a -> f }").columns, "the graph has no notation")
 
   test("a graph with no group has no group fact: the root graph does not count"):
     val f = facts("digraph { a -> b }")

@@ -96,6 +96,22 @@ class ExportCliSpec extends FunSuite:
     assertEquals(all.nodeIds, (1 to 5).map(i => NodeId(s"o$i")).toSet + NodeId("base"))
   }
 
+  tmp.test("with the columns of a call graph, export leaves out the detours and a note tells how many; --all keeps them") { dir =>
+    val file = dir.resolve("types.dot")
+    Files.writeString(file, """digraph G { notation="call-graph"; f [focus="true"]; a -> f; b -> f; a -> b }""")
+    // No command of gx turns the columns on. So the test writes the choice of the app in the library entry.
+    val run = TestRun(dir)
+    assertEquals(run("tag", "types.dot", "t"), ExitCode.Ok, run.stderr)
+    val entry = run.entry(file).getOrElse(fail("no library entry"))
+    run.env.library.put(entry.copy(metadata = entry.metadata.copy(columns = true))).fold(e => fail(s"$e"), identity)
+    val shown = exported(dir)
+    assertEquals(parse(shown.stdout).arrows.size, 2)
+    assert(shown.stderr.contains("1 arrow."), shown.stderr)
+    val all = exported(dir, "--all")
+    assertEquals(parse(all.stdout).arrows.size, 3)
+    assertEquals(all.stderr, "")
+  }
+
   tmp.test("a diagram with no notation exports its elements and attributes, with no look") { dir =>
     Files.writeString(dir.resolve("plain.dot"), "digraph G { a [color=red]; a -> b }\n")
     val r = TestRun(dir)

@@ -48,6 +48,9 @@ final class FakeDesktopShell:
   /** The folder for new diagrams. */
   var folder: String = "/docs/Graph Explorer"
 
+  /** The home folder of the person. None: an older shell, which does not send it. */
+  var home: Option[String] = None
+
   /** The paths that `open_document` watches. */
   val watched: mutable.Set[String] = mutable.Set.empty
 
@@ -251,7 +254,7 @@ final class FakeDesktopShell:
           ok(js.Dynamic.literal(committed = items.length))
 
       case "diagrams_folder" =>
-        ok(js.Dynamic.literal(path = folder, existing = js.Array(namesInFolder*)))
+        ok(js.Dynamic.literal(path = folder, existing = js.Array(namesInFolder*), home = home.orNull))
 
       case "read_document" =>
         val path = canonical(str(a, "path"))

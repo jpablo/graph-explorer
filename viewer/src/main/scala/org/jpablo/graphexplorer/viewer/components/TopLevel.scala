@@ -117,7 +117,7 @@ object DiagramParts:
         canvasArea,
         AttributesToolbar(state.displayTitle, commands, state),
         CanvasContainer(state, commands),
-        NotationLegend(state.legend, state.legendOpen, state.diagramDarkColors.signal, () => state.fitSpaceChanged())
+        NotationLegend(state.legend, state.legendOpen, state.diagramDarkColors.signal, state.detourCount, () => state.fitSpaceChanged())
       ),
       elements = ElementsList(state),
       nodeTable = NodeTablePane(state),

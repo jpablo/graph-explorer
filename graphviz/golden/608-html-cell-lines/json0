@@ -1,0 +1,332 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,1440.2,664",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "t00",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD>ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "72.083,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 1,
+      "name": "t01",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD BALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "72.083,472",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 2,
+      "name": "t02",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD BALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "72.083,332",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 3,
+      "name": "t03",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD BALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "72.083,192",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 4,
+      "name": "t04",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD BALIGN=\"left\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "72.083,52",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 5,
+      "name": "t10",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "234.08,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 6,
+      "name": "t11",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"LEFT\" BALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "234.08,472",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 7,
+      "name": "t12",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"LEFT\" BALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "234.08,332",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 8,
+      "name": "t13",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"LEFT\" BALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "234.08,192",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 9,
+      "name": "t14",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"LEFT\" BALIGN=\"left\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "234.08,52",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 10,
+      "name": "t20",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "396.08,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 11,
+      "name": "t21",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"RIGHT\" BALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "396.08,472",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 12,
+      "name": "t22",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"RIGHT\" BALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "396.08,332",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 13,
+      "name": "t23",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"RIGHT\" BALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "396.08,192",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 14,
+      "name": "t24",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"RIGHT\" BALIGN=\"left\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "396.08,52",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 15,
+      "name": "t30",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "558.08,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 16,
+      "name": "t31",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"CENTER\" BALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "558.08,472",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 17,
+      "name": "t32",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"CENTER\" BALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "558.08,332",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 18,
+      "name": "t33",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"CENTER\" BALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "558.08,192",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 19,
+      "name": "t34",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"CENTER\" BALIGN=\"left\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "558.08,52",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 20,
+      "name": "t40",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"TEXT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "720.08,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 21,
+      "name": "t41",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"TEXT\" BALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "882.08,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 22,
+      "name": "t42",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"TEXT\" BALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "1044.1,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 23,
+      "name": "t43",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"TEXT\" BALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "1206.1,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 24,
+      "name": "t44",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"TEXT\" BALIGN=\"left\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "1368.1,612",
+      "shape": "plain",
+      "width": "2.0023"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "pos": "e,72.083,523.78 72.083,560.01 72.083,551.88 72.083,543.39 72.083,535.04"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "pos": "e,72.083,383.78 72.083,420.01 72.083,411.88 72.083,403.39 72.083,395.04"
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3,
+      "pos": "e,72.083,243.78 72.083,280.01 72.083,271.88 72.083,263.39 72.083,255.04"
+    },
+    {
+      "_gvid": 3,
+      "tail": 3,
+      "head": 4,
+      "pos": "e,72.083,103.78 72.083,140.01 72.083,131.88 72.083,123.39 72.083,115.04"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6,
+      "pos": "e,234.08,523.78 234.08,560.01 234.08,551.88 234.08,543.39 234.08,535.04"
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 7,
+      "pos": "e,234.08,383.78 234.08,420.01 234.08,411.88 234.08,403.39 234.08,395.04"
+    },
+    {
+      "_gvid": 6,
+      "tail": 7,
+      "head": 8,
+      "pos": "e,234.08,243.78 234.08,280.01 234.08,271.88 234.08,263.39 234.08,255.04"
+    },
+    {
+      "_gvid": 7,
+      "tail": 8,
+      "head": 9,
+      "pos": "e,234.08,103.78 234.08,140.01 234.08,131.88 234.08,123.39 234.08,115.04"
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 11,
+      "pos": "e,396.08,523.78 396.08,560.01 396.08,551.88 396.08,543.39 396.08,535.04"
+    },
+    {
+      "_gvid": 9,
+      "tail": 11,
+      "head": 12,
+      "pos": "e,396.08,383.78 396.08,420.01 396.08,411.88 396.08,403.39 396.08,395.04"
+    },
+    {
+      "_gvid": 10,
+      "tail": 12,
+      "head": 13,
+      "pos": "e,396.08,243.78 396.08,280.01 396.08,271.88 396.08,263.39 396.08,255.04"
+    },
+    {
+      "_gvid": 11,
+      "tail": 13,
+      "head": 14,
+      "pos": "e,396.08,103.78 396.08,140.01 396.08,131.88 396.08,123.39 396.08,115.04"
+    },
+    {
+      "_gvid": 12,
+      "tail": 15,
+      "head": 16,
+      "pos": "e,558.08,523.78 558.08,560.01 558.08,551.88 558.08,543.39 558.08,535.04"
+    },
+    {
+      "_gvid": 13,
+      "tail": 16,
+      "head": 17,
+      "pos": "e,558.08,383.78 558.08,420.01 558.08,411.88 558.08,403.39 558.08,395.04"
+    },
+    {
+      "_gvid": 14,
+      "tail": 17,
+      "head": 18,
+      "pos": "e,558.08,243.78 558.08,280.01 558.08,271.88 558.08,263.39 558.08,255.04"
+    },
+    {
+      "_gvid": 15,
+      "tail": 18,
+      "head": 19,
+      "pos": "e,558.08,103.78 558.08,140.01 558.08,131.88 558.08,123.39 558.08,115.04"
+    }
+  ]
+}

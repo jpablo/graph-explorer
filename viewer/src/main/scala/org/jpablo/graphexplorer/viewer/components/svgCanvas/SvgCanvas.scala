@@ -36,6 +36,8 @@ def SvgCanvas(
     nodeSizes:     Map[String, (Double, Double)] = Map.empty,
     rankGuides:    Signal[Vector[RankGuides.Guide]] = Val(Vector.empty),
     xRayGuides:    Signal[Vector[XRayGuides.Guide]] = Val(Vector.empty),
+    /** The hidden arrows of the selected functions, in a drawing with columns. */
+    detours: Signal[Vector[DetourArrows.Curve]] = Val(Vector.empty),
     /** Concealed-neighbor counts per visible node (successors, predecessors) — the expand-badge model — and the badge click's action.
       */
     concealedCounts:   Map[org.jpablo.graphexplorer.viewer.models.NodeId, (Int, Int)] = Map.empty,
@@ -524,6 +526,7 @@ def SvgCanvas(
         svg.className := "graphviz",
         rankGuides --> (guides => RankGuides.paint(mainGroup, guides)),
         xRayGuides --> (guides => XRayGuides.paint(mainGroup, guides)),
+        detours --> (curves => DetourArrows.paint(mainGroup, curves)),
         transform --> { tr =>
           // Every control holds its SCREEN size across pan/zoom (none of them
           // rebuild here — a re-fit keeps listeners and drag state intact).

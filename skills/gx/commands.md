@@ -48,6 +48,8 @@ These parse the file and write nothing.
   hidden elements and draws each collapsed group as one node, as the app does. `--all` keeps
   each element of the file. An attribute in the source wins over a look. A Mermaid file is
   exit 4, because the export is DOT. It works on a locked file.
+- When the person turned on "Columns" for a call graph, the export leaves out the calls on no
+  shortest way to or from the focus. A note on stderr tells how many. `--all` keeps them.
 - A diagram with a free layout (ADR 0004) keeps the places of its nodes in the export: each
   node with a place gets `pos="x,y!"`, and the graph gets `layout=neato`. gx reads the side
   file `<file name>.layout.json` (`arch.dot.layout.json`). An older build wrote
@@ -64,7 +66,7 @@ These write the file. Each one takes `--json` and `--reformat`.
 | Command | Takes |
 |---|---|
 | `gx set <file> <element>... <name>=<value>...` | each kind of element. `<name>=` (empty value) removes the attribute |
-| `gx set <file> --diagram <name>=<value>...` | no element. It writes the diagram attributes (`rankdir`, `nodesep`, `label`). `crossings=gap` is an attribute of Graph Explorer: where two arrows cross, the lower arrow gets a gap |
+| `gx set <file> --diagram <name>=<value>...` | no element. It writes the diagram attributes (`rankdir`, `nodesep`, `label`). `crossings=gap` is an attribute of Graph Explorer: where two arrows cross, the lower arrow gets a gap. Its options are `gapwidth` (1 to 10 points, the default is 3), `gapopacity` (0 is an empty gap, 1 is no gap) and `gapgroups=true` (the border of a group gets a gap below an arrow). `fan=true` gives new paths to the arrows of a node that cross each other (only with the layout `dot`) |
 | `gx reset <file> <element>...` | each kind. It removes each attribute except the label and the `key` of an arrow. In a DOT file, the element then has the values of the `node [...]` and `edge [...]` statements |
 | `gx group <file> <element>... [--label L]` | nodes and groups. It makes a new group around them |
 | `gx ungroup <file> <group>...` | groups. The members move to the parent of the group, and the group goes |

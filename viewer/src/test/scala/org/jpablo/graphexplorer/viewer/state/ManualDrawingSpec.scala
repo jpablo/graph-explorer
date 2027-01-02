@@ -385,7 +385,7 @@ class ManualDrawingSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   test("C9: the cache key of a thumbnail has the version of this drawing rule"):
     val key = ThumbnailRenderer.cacheKeyOf("digraph { a }")
-    check(key.startsWith("thumb-v9\u0000"), s"the key has an old version: ${key.takeWhile(_ != '\u0000')}")
+    check(key.startsWith("thumb-v10\u0000"), s"the key has an old version: ${key.takeWhile(_ != '\u0000')}")
     Future.unit
 
   test("a card draws again when the person opens a stack"):
@@ -393,6 +393,13 @@ class ManualDrawingSpec extends FunSuite with TestHelpers with LoggedChecks:
     val open   = ThumbnailView.of(DiagramMetadata(openStacks = Set("node:base")), DiagramLayout.empty)
     check(closed.key != open.key, s"one key for two drawings: ${open.key}")
     check(open.metadata.openStacks == Set("node:base"), "the view of the card has no open stack")
+    Future.unit
+
+  test("a card draws again when the person turns the columns on"):
+    val off = ThumbnailView.of(DiagramMetadata(), DiagramLayout.empty)
+    val on  = ThumbnailView.of(DiagramMetadata(columns = true), DiagramLayout.empty)
+    check(off.key != on.key, s"one key for two drawings: ${on.key}")
+    check(on.metadata.columns, "the view of the card has no columns")
     Future.unit
 
 object ManualDrawingSpec:

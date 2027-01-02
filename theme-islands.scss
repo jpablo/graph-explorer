@@ -677,9 +677,13 @@
       font-size: 13px;
     }
 
-    .nt-count, .nt-blank, .nt-tag, .nt-filter .nt-test, .nt-filter .nt-unset {
+    .nt-count, .nt-filter .nt-test, .nt-filter .nt-unset {
       color: var(--gx-muted);
       opacity: 1;
+    }
+
+    .nt-blank, .nt-tag {
+      color: var(--gx-muted);
     }
 
     .nt-filter {
@@ -1488,7 +1492,7 @@
       color: var(--gx-muted);
     }
 
-    .library-detail {
+    .library-file, .library-detail {
       font-size: 11.5px;
       color: var(--gx-muted);
     }

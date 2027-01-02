@@ -159,7 +159,7 @@ A snapshot is `{path, text, format, revision, timestampMs}`. The `path` of a sna
 | `create_document` | `path`, `text` | a snapshot. It never writes over a file: a hard link gives the file its name | `DOCUMENT_DENIED`, `DOCUMENT_EXISTS`, `DOCUMENT_WRITE_FAILED` |
 | `rename_document` | `from`, `to` | `path`, `revision`, `watchMoved`. It never writes over a file, and the watch moves to the new path | `DOCUMENT_DENIED`, `DOCUMENT_MISSING`, `DOCUMENT_EXISTS`, `DOCUMENT_RENAME_FAILED` |
 | `list_documents` | none | the watch descriptors | none |
-| `diagrams_folder` | none | `path`: the folder for new diagrams. `existing`: the names in it and in its `Recovered/` folder | `DIAGRAMS_FOLDER_INVALID`, `DOCUMENT_DENIED` |
+| `diagrams_folder` | none | `path`: the folder for new diagrams. `existing`: the names in it and in its `Recovered/` folder. `home`: the home folder of the person, or `null` | `DIAGRAMS_FOLDER_INVALID`, `DOCUMENT_DENIED` |
 | `hash_text` | `text` | the hex SHA-256 of the UTF-8 bytes of `text` | none |
 
 The folder for new diagrams is `$GX_DIAGRAMS_DIR`, or `~/Documents/Graph Explorer` when it is not set. `GX_HOME` does not move it. `fixtures/diagrams-dir.json` holds the rule, and the Scala tests and the Rust tests both read it.

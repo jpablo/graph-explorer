@@ -1,13 +1,13 @@
 package org.jpablo.graphexplorer.viewer.backends.graphviz
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.gxcore.layout.BendPath.Cubic
+import org.jpablo.graphexplorer.gxcore.layout.BendPath.{Cubic, Vec}
 import org.jpablo.graphexplorer.gxcore.layout.{BendPath, FreeLayout}
 import org.jpablo.graphexplorer.gxcore.model.{ArrowBends, DiagramLayout, LayoutPoint, NodePlace}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.ArrowPosition
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Crossings, Layout}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Crossings, GapGroups, GapOpacity, GapWidth, Layout}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.settings.*
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
@@ -97,7 +97,10 @@ class CrossingStepSpec extends FunSuite with TestHelpers:
   test("a diagram with no value has the drawing of Graphviz, and no finish step changes it"):
     withGraphvizAsync: graphviz =>
       Future
-        .traverse(Seq("", "layout=fdp", "layout=neato splines=curved", "crossings=none", """crossings="unknown"""")): attributes =>
+        .traverse(Seq(
+          "", "layout=fdp", "layout=neato splines=curved", "crossings=none", """crossings="unknown"""",
+          "gapwidth=9 gapopacity=0.5 gapgroups=true", "fan=false", "layout=fdp fan=true", "splines=ortho fan=true"
+        )): attributes =>
           graphOf(graphviz, text(attributes)).map: graph =>
             val plain  = graphviz.textToSvg(DotText(DotPrinter.graphToText(graph, omitInternal = false))).get
             val before = plain.svg.ref.outerHTML
@@ -134,6 +137,132 @@ class CrossingStepSpec extends FunSuite with TestHelpers:
         check(drawn.placed.keySet == Set("new"), s"precondition: the renderer placed ${drawn.placed.keySet}")
         check(gaps(drawn) == 1, s"${gaps(drawn)} gaps, and one crossing")
         check(whole(drawn) == plain.svg.ref.outerHTML, "the drawing with each arrow whole is not the drawing with no value")
+
+  // ------------------------------------------------------------ the options
+
+  /** The attributes of a diagram with gaps. */
+  private def gap(options: String): String = s"crossings=gap $options"
+
+  private def paleParts(root: dom.Element): Vector[dom.Element] = elements(root, s".${SelectableElement.gapPartClass}")
+
+  /** The gap of the one arrow of `drawn` that has a gap: its two ends. */
+  private def gapOf(drawn: SvgWithPositions): (Vec, Vec) =
+    val Vector(first, second) = pieces(splines(edge(drawn, "a")).head): @unchecked
+    (first.last.p1, second.head.p0)
+
+  test("the option gapwidth gives the length of a gap"):
+    def length(options: String) =
+      TestHelpers.sharedGraphviz.flatMap(draw(_, cross(attributes = gap(options)), corners)).map(gapOf).map((p, q) => (q - p).length)
+    for normal <- length(""); same <- length("gapwidth=3"); wide <- length("gapwidth=6"); wrong <- length("gapwidth=wide") yield
+      check(math.abs(wide / normal - 2) < 0.01, s"the gap is $normal pt, and $wide pt with gapwidth=6")
+      check(same == normal && wrong == normal, s"gapwidth=3 gives $same, gapwidth=wide gives $wrong, and no value gives $normal")
+
+  test("the option gapopacity draws the part of the lower arrow in the gap, in a pale look"):
+    withGraphvizAsync: graphviz =>
+      for
+        plain <- draw(graphviz, cross(attributes = ""), corners)
+        empty <- draw(graphviz, cross(), corners)
+        drawn <- draw(graphviz, cross("style=dashed color=red", attributes = gap("gapopacity=0.3")), corners)
+        full  <- draw(graphviz, cross(attributes = gap("gapopacity=0.3")), corners)
+      yield
+        check(paleParts(empty.svg.ref).isEmpty, "a gap with no option has a pale part")
+        val parts = paleParts(drawn.svg.ref)
+        check(parts.size == 1 && (parts.head.previousElementSibling eq splines(edge(drawn, "a")).head), s"the pale parts: ${parts.map(_.outerHTML)}")
+        val pale = parts.head
+        def value(name: String) = pale.getAttribute(name)
+        check(value("opacity") == "0.3" && value("pointer-events") == "none" && value("fill") == "none", s"the look: ${pale.outerHTML}")
+        check(value("stroke") == "red" && value("stroke-dasharray") != null, s"the pale part has not the color and the dashes of the arrow: ${pale.outerHTML}")
+        val line = BendPath.parsePath(value("d"))
+        val (from, to) = gapOf(drawn)
+        check((line.head.p0 - from).length < 0.02 && (line.last.p1 - to).length < 0.02, s"the pale part is not in the gap: ${value("d")}")
+        check(whole(full) == plain.svg.ref.outerHTML, "the drawing with each arrow whole is not the drawing with no value")
+
+  /** An arrow that goes into a group, and the style of the group. */
+  private def grouped(attributes: String, style: String): String =
+    s"digraph G {\n  rankdir=LR $attributes\n  subgraph cluster_g { label=\"Group\" $style; b; c }\n  a -> b; a -> c; b -> d\n}"
+
+  /** The parts of the border that the dashes leave out, in the drawing with a solid border. */
+  private def borderOf(drawn: SvgWithPositions): dom.Element = drawn.svg.ref.querySelector("g.cluster > polygon, g.cluster > path")
+
+  test("the option gapgroups gives the border of a group a gap at each arrow, and no other part of the group changes"):
+    withGraphvizAsync: graphviz =>
+      Future
+        .traverse(Seq("", "style=rounded", "style=filled fillcolor=yellow", "style=\"rounded,filled\"", "penwidth=3")): style =>
+          for
+            plain  <- draw(graphviz, grouped("", style))
+            gaps   <- draw(graphviz, grouped(gap(""), style))
+            drawn  <- draw(graphviz, grouped(gap("gapgroups=true"), style))
+            pale   <- draw(graphviz, grouped(gap("gapgroups=true gapopacity=0.4"), style))
+          yield
+            val clusters = (d: SvgWithPositions) => elements(d.svg.ref, "g.cluster").map(_.outerHTML)
+            check(clusters(gaps) == clusters(plain), s"$style: a group changed with no gapgroups")
+            val dashes = borderOf(drawn).getAttribute("stroke-dasharray").split(",").map(_.toDouble).toVector
+            // A dash, a space, and so on. The last space is after the end of the border. Three arrows go through it: two
+            // of them with the arrowhead, so their gaps are longer.
+            val spaces = dashes.grouped(2).map(_.last).toVector.init
+            check(spaces.size == 3, s"$style: the spaces of the border are $spaces")
+            check(spaces.count(s => s >= 6 && s < 7) == 1 && spaces.count(s => s >= 11 && s < 14) == 2, s"$style: the spaces of the border are $spaces")
+            borderOf(drawn).removeAttribute("stroke-dasharray")
+            check(clusters(drawn) == clusters(plain), s"$style: another part of the group changed")
+            check(paleParts(pale.svg.ref).count(_.closest("g.cluster") != null) == 1, s"$style: the border has no pale part")
+            paleParts(pale.svg.ref).foreach(_.remove())
+            borderOf(pale).removeAttribute("stroke-dasharray")
+            check(clusters(pale) == clusters(plain), s"$style: with the pale part, another part of the group changed")
+        .map(_ => ())
+
+  test("a dashed border keeps its dashes between the gaps"):
+    withGraphvizAsync: graphviz =>
+      for
+        plain <- draw(graphviz, grouped("", "style=dashed"))
+        drawn <- draw(graphviz, grouped(gap("gapgroups=true"), "style=dashed"))
+      yield
+        val pattern = borderOf(plain).getAttribute("stroke-dasharray").split(",").map(_.toDouble).toVector
+        val dashes  = borderOf(drawn).getAttribute("stroke-dasharray").split(",").map(_.toDouble).toVector
+        check(dashes.take(pattern.size) == pattern && dashes.size > 10 * pattern.size, s"the pattern is $pattern, and the dashes are $dashes")
+        check(dashes.grouped(2).map(_.last).exists(_ >= 6), s"the border has no gap: $dashes")
+
+  test("an invisible border gets no gap"):
+    withGraphvizAsync: graphviz =>
+      for
+        plain <- draw(graphviz, grouped("", "color=transparent"))
+        drawn <- draw(graphviz, grouped(gap("gapgroups=true gapopacity=0.4"), "color=transparent"))
+      yield check(
+        elements(drawn.svg.ref, "g.cluster").map(_.outerHTML) == elements(plain.svg.ref, "g.cluster").map(_.outerHTML),
+        "the group changed"
+      )
+
+  test("two arrows that share a node get a gap at a real crossing, and none at the common node"):
+    val source = "digraph G {\n  crossings=gap\n  a -> b\n  a -> d\n}"
+    withGraphvizAsync: graphviz =>
+      for
+        graph <- graphOf(graphviz, source)
+        keys   = FreeLayout.arrowKeys(graph)
+        // The arrow to `d` first goes above the arrow to `b`, and then it goes down through it.
+        bends  = graph.arrows.values.filter(_.target.value == "d").map(a => keys(a.id) -> ArrowBends(Vector(LayoutPoint(100, 290), LayoutPoint(200, 110))))
+        apart <- draw(graphviz, source, corners)
+        drawn <- draw(graphviz, source, corners.copy(arrows = bends.toMap))
+      yield
+        check(gaps(apart) == 0, s"${gaps(apart)} gaps between two arrows that do not cross")
+        check(gaps(drawn) == 1, s"${gaps(drawn)} gaps, and one crossing")
+
+  // The oracle of the rows of the options (ADR 0005): a row applies if and only if its value can change the drawing.
+  test("the rules of the options agree with the drawings"):
+    val body = crossed.replace("point", "box") + "\n  subgraph cluster_g { b1; b2 }"
+    val rows = Seq(GapWidth -> "gapwidth=8", GapOpacity -> "gapopacity=0.5", GapGroups -> "gapgroups=true")
+    withGraphvizAsync: graphviz =>
+      Future
+        .traverse(for base <- Seq("", "crossings=gap", "crossings=none", "crossings=gap splines=none"); row <- rows yield (base, row)):
+          case (base, (row, value)) =>
+            for
+              graph  <- graphOf(graphviz, text(base, body))
+              before <- draw(graphviz, text(base, body))
+              after  <- draw(graphviz, text(s"$base $value", body))
+            yield
+              val context = Contexts.diagram(Drawing(Drawer.GraphvizPort, Mode.Auto), Language.Dot, graph)
+              val applies = Settings.effect(Kind.Diagram, row, List(context)).effect.applies
+              val changed = before.svg.ref.outerHTML != after.svg.ref.outerHTML
+              check(applies == changed, s"'$base', $value: the rule says $applies, and the drawing changed: $changed")
+        .map(_ => ())
 
   // The oracle of the Crossings row (ADR 0005): the row applies if and only if the value can change the drawing. The
   // oracle of the other rows reads only the engine (`SettingsBrowserOracleSpec`), and the engine ignores this value.

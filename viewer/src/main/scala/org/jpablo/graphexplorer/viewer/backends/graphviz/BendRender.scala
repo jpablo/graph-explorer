@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.backends.graphviz
 
-import org.jpablo.graphexplorer.gxcore.layout.BendPath
+import org.jpablo.graphexplorer.gxcore.layout.{ArrowFans, BendPath}
 import org.jpablo.graphexplorer.gxcore.layout.BendPath.{ArrowEnd, Cubic, NodeShape, Vec}
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{ArrowPosition, Point}
@@ -233,8 +233,12 @@ object BendRender:
       case "path" => rectOf(BendPath.pathPoints(e.getAttribute("d")))
       case _      => rectOf(pointsOf(e.getAttribute("points")))
 
+  /** The box of the text `e` of the SVG (see [[rectOfElement]]), for the arrows that must not go through it. */
+  private[graphviz] def boxOfText(e: dom.Element): Option[ArrowFans.Box] =
+    rectOfElement(e).map(r => ArrowFans.Box(r.x0, r.y0, r.x1, r.y1))
+
   /** The points of a shape: the points of a polygon or of a path, or the four sides of an ellipse. */
-  private def shapePoints(e: dom.Element): Vector[Vec] =
+  private[graphviz] def shapePoints(e: dom.Element): Vector[Vec] =
     if e.tagName.equalsIgnoreCase("ellipse") then
       (for
         cx <- num(e, "cx")
@@ -258,6 +262,7 @@ object BendRender:
     */
   def partsOf(edge: dom.Element, current: ArrowPosition): Option[EdgeParts] =
     val elements = edge.querySelectorAll("path, polygon, polyline, ellipse, text, image").toSeq.collect { case e: dom.Element => e }.toVector
+      .filterNot(_.classList.contains(SelectableElement.gapPartClass))
     val halos    = elements.filter(_.classList.contains(SelectableElement.hitAreaClass))
     val rest     = elements.filterNot(_.classList.contains(SelectableElement.hitAreaClass))
     val marked   = rest.exists(_.hasAttribute(PartAttr))
