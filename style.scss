@@ -3026,6 +3026,11 @@ button.gx-row-origin {
       transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s;
     }
 
+    // With the transition, the edge stays behind the pointer during a drag.
+    html.resizing-h & {
+      transition: none;
+    }
+
     // Drag target for resizing: sits ON the panel's left border and straddles it, so the
     // grabbable area is wider than the hairline it appears to be.
     .right-panel-resizer {
