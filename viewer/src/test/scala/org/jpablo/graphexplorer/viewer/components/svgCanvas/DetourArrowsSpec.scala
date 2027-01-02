@@ -11,7 +11,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.views.KindRows
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Rankdir
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.ViewerState
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{ForcedReads, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -89,6 +89,18 @@ class DetourArrowsSpec extends FunSuite with TestHelpers with LoggedChecks with 
           Waits.after(50).map: _ =>
             check(curves(canvas) == 0, "curves with no selection")
             check(svg.querySelector(".gx-detours") == null, "an empty layer")
+
+  // The canvas reads the geometry of a new selection before its first write (see `MountMeasure`). The curves are also a
+  // write, so they must come after these reads.
+  test("the curves of a new selection force no layout of the drawing"):
+    withColumns(): canvas =>
+      // The work after a render (the fit, the badges) is not a part of the cost.
+      Waits.after(60).map: _ =>
+        canvas.state.selection.set2(a)
+        canvas.svg.getBoundingClientRect()
+        val report = ForcedReads.count(canvas.state.selection.set2(b))
+        check(curves(canvas) == 2, s"precondition: ${curves(canvas)} curves")
+        check(report.forced == 0, s"${report.forced} forced reads: ${report.forcedBy}; calls: ${report.calls}")
 
   test("a selected hidden arrow shows its curve, for example from the list of the elements"):
     withColumns(): canvas =>

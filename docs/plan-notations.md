@@ -106,8 +106,8 @@ Measured with the `dot` port of the app:
 |---|---|---|---|---|
 | The gallery example, 22 nodes | Flow | 38 | 5 | 0 |
 | | Columns | 21 | 0 | 8 |
-| A private one, 267 nodes | Flow | 1,847 | 881 | 0 |
-| | Columns | 451 | 64 | 153 |
+| A private one, 267 nodes | Flow | 1,880 | 876 | 0 |
+| | Columns | 460 | 64 | 153 |
 
 Invariants and assumptions:
 
