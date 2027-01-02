@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.formats.dot.attributes
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 import org.jpablo.graphexplorer.viewer.settings.Rule
 import org.jpablo.graphexplorer.viewer.settings.Rule.*
-import org.jpablo.graphexplorer.viewer.settings.{Drawer, Kind, Routing, ShapeFamily, graphvizBool}
+import org.jpablo.graphexplorer.viewer.settings.{Drawer, Kind, Routing, ShapeFamily, graphvizBool, graphvizBoolOf}
 
 import scala.util.Try
 
@@ -509,6 +509,13 @@ object Overlap extends DotAttributeEnum[Overlap]:
   val default = `true`
   val label   = "Overlap"
 
+  /** Graphviz ignores the case of a name, and it also reads a boolean (`getAdjustMode` in `lib/neatogen/adjust.c`). For
+    * example, `yes` is `true`, and `0` is `false`. A name that the row does not offer gives None, for example `prism`.
+    */
+  override def fromString(s: String): Option[Overlap] =
+    values.find(_.toString.equalsIgnoreCase(s))
+      .orElse(graphvizBoolOf(s).map(b => if b then `true` else `false`))
+
   /** The value that the drawer `d` draws when the diagram has no value. None for fdp: with no value, fdp removes the
     * overlaps with a step of its own, and no value of the row gives that drawing (viz-js 3.14, see
     * `SettingsBrowserOracleSpec`). The other engines draw no value as `true`.
@@ -787,8 +794,9 @@ object Size extends DotAttributeSimple[Double]:
 object Skew:
   val default = 0.0
 
+/** The routings that the row offers. `splines` has more than one spelling for some of them (see [[Splines.fromString]]). */
 enum Splines:
-  case line, spline, polyline, ortho, curved, `true`, `false`, none
+  case line, spline, polyline, ortho, curved, none
 
 object Splines extends DotAttributeEnum[Splines]:
   override def appliesWhen: Rule = engines(_ != Layout.patchwork, "the routing")
@@ -800,10 +808,15 @@ object Splines extends DotAttributeEnum[Splines]:
     ("Polyline", polyline),
     ("Orthogonal", ortho),
     ("Curved", curved),
-    // ("True", `true`),
-    // ("False", `false`),
     ("None", none)
   )
+
+  /** The value with the routing of `s` ([[Routing.of]]). For example, `true` and `yes` are `spline`, and `false` and `no`
+    * are `line`. The row does not offer `compound`, so it gives None.
+    */
+  override def fromString(s: String): Option[Splines] =
+    val routing = Routing.of(Some(s))
+    values.find(v => Routing.of(Some(v.toString)) == routing)
 
 enum Style:
   case filled, dashed, dotted, solid, bold, invis, diagonals, rounded, striped, wedged, tapered

@@ -343,7 +343,7 @@ def SelectWithValue(
     row.options.map(o => option(o.name, value := o.value.toString)),
     controlled(
       value <-- row.combineDefault.map: (v, d) =>
-        if row.noValue.isDefined && v == Missing then noValueKey else v.getOrElse(d).toString,
+        if row.noValue.isDefined && v == Missing then noValueKey else row.optionOf(v.getOrElse(d).toString),
       onChange.mapToValue.map(v => if row.noValue.isDefined && v == noValueKey then Missing else Single(AttrValue(v))) -->
         row.inputVar
     ),
