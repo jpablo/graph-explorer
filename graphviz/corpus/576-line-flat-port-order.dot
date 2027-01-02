@@ -1,0 +1,20 @@
+// splines=line: gv can restore an older order after the last flat_reorder. Then
+// the flat edge `i -> f` goes from right to left, but flat_rev did not turn it.
+digraph G {
+  splines=line
+  subgraph cluster_0 { b }
+  subgraph cluster_1 { e }
+  c -> f
+  i -> f [tailport=sw, minlen=0]
+  c -> a
+  a -> h
+  d -> j [headport=e, minlen=0]
+  c -> h [minlen=0]
+  c -> a [headport=w]
+  d -> e
+  d -> j [headport=e, minlen=0]
+  h -> j
+  f -> j
+  h -> j
+  i -> j [tailport=e, headport=se]
+}

@@ -1,0 +1,16 @@
+// splines=curved: the ports of the second edge of each pair are different, so
+// the first edge gets two curves, and the second edge gets none. The place of
+// each label comes from all the curves of the edge. The midpoint (edgeMidpoint,
+// splines.c:1297) uses the start of the first curve and the end of the last
+// curve. The head end (edgeHeadpoint, place_portlabel) is on the last curve.
+digraph G {
+  splines=curved
+  a -> b [tailport=n, minlen=0, label="two\nlines", xlabel=y]
+  a -> b [headport=s, minlen=0]
+  b -> c
+  c -> d [tailport=n, minlen=0, headlabel=head, taillabel=tail]
+  c -> d [headport=s, minlen=0]
+  d -> e
+  e -> f [tailport=n, minlen=0, headlabel=head, labelangle=40]
+  e -> f [headport=s, minlen=0]
+}

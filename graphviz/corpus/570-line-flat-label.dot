@@ -1,0 +1,11 @@
+// splines=line: a labelled flat edge between two nodes that are not adjacent.
+// make_flat_labeled_edge draws two lines with a corner at the bottom of the
+// label. The ports stay at the point of the port struct.
+digraph G {
+  splines=line
+  a -> c [minlen=0, label=x]
+  b -> c [minlen=0]; a -> b [minlen=0]
+  f -> d [minlen=0, label="two\nlines", tailport=n, headport=sw]
+  d -> e -> f [minlen=0]
+  b -> e
+}

@@ -626,12 +626,6 @@ object Output:
       attrPairs(a).foreach((k, v) => kv(k) = s""""${jesc(v)}"""")
       // output.c:349 writes the label positions only for an edge with a spline.
       lps.get(e.idx).filter(_ => spl.contains(e.idx)).foreach { p => val (lpx, lpy) = tf(p.x, p.y); kv("lp") = s""""${g5(lpx)},${g5(lpy)}"""" }
-      // splines=curved does not set the label of a self-loop or of an
-      // adjacent flat edge. output.c:375 still writes ED_label(e)->pos, and
-      // map_edge (postproc.c) moved the unset (0,0) with the drawing.
-      if !lps.contains(e.idx) && spl.contains(e.idx) && Spline.edgeTypeCurved(g) &&
-         g.edges(e.idx).attrs.get("label").exists(_.nonEmpty) then
-        val (lpx, lpy) = tf(0.0, 0.0); kv("lp") = s""""${g5(lpx)},${g5(lpy)}""""
       org.jpablo.graphexplorer.graphviz.layout.XLabels.place(g).edges.get(e.idx).foreach { p =>
         val (x, y) = tf(p.cx, p.cy); kv("xlp") = s""""${g5(x)},${g5(y)}""""
       }
