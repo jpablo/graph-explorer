@@ -8,29 +8,43 @@ import org.jpablo.graphexplorer.graphviz.model.RGraph
   */
 private[graphviz] object EdgeMerge:
 
+  /** True when `flat_rev` turned the flat edge `d`: after the mincross, the edge
+    * is not in `ND_flat_out` of its tail.
+    *
+    * `flat_reorder` turns each edge with the wrong way: right to left, or left to
+    * right under a flipped rankdir. In a graph without clusters, the last order
+    * tells this. In a graph with clusters it does not, and only the lists of the
+    * mincross tell it. flat_reorder of one cluster also turns an edge to a node
+    * out of the cluster, if interclexp made that edge before (575). And gv can
+    * restore an older order after the last flat_reorder (576). */
+  def flatTurned(g: RGraph): Int => Boolean =
+    val dedges = g.edges.filter(e => e.tail != e.head)
+    val res    = Concentrate.result(g)
+    if res.flatOut.nonEmpty then
+      d =>
+        val e = dedges(d)
+        !res.flatOut.get(LayoutNode.Real(e.tail)).exists(_.exists(_._1 == LayoutNode.Real(e.head)))
+    else
+      val flip  = Rank.flip(g)
+      // ND_order: the position in the rank, or an older position after removeFill.
+      val place = res.order.valuesIterator.flatMap(_.zipWithIndex).toMap ++ res.orderBefore
+      def at(id: String): Int = place.getOrElse(LayoutNode.Real(id), 0)
+      d => (at(dedges(d).tail) < at(dedges(d).head)) == flip
+
   /** The way of `ED_to_virt` from a flat edge, as edges of the graph. It has
     * the edge itself, then the first edge of its direction (`merge_oneway` in
     * class2), then the first edge of the opposite direction, if `flat_rev`
     * merged the turned edge into it.
     *
-    * The last pass of flat_reorder turns each flat edge that points the wrong
-    * way: right to left, or left to right under a flipped rankdir. It does not
-    * turn an edge between two different clusters (or a cluster and the root):
-    * interclexp makes that edge after these passes. If no opposite edge
-    * exists, flat_rev makes a virtual edge with the ports of the turned edge,
-    * and the way ends at the turned edge. */
+    * If no opposite edge exists, flat_rev makes a virtual edge with the ports of
+    * the turned edge ([[flatTurned]]), and the way ends at the turned edge. */
   def flatWay(g: RGraph): Int => Vector[Int] =
     val dedges  = g.edges.filter(e => e.tail != e.head)
-    val clustOf = Cluster.clustOf(g)
-    val flip    = Rank.flip(g)
-    val place   = Concentrate.result(g).order.valuesIterator
-      .flatMap(_.iterator.map(_.name).zipWithIndex).toMap
+    val turned  = flatTurned(g)
     val firstOf = dedges.indices.groupBy(k => (dedges(k).tail, dedges(k).head)).view.mapValues(_.min).toMap
     d =>
       val e        = dedges(d)
-      val kept     = (place.getOrElse(e.tail, 0) < place.getOrElse(e.head, 0)) != flip
-      val turned   = !kept && clustOf.get(e.tail) == clustOf.get(e.head)
-      val opposite = if turned then firstOf.get((e.head, e.tail)) else None
+      val opposite = if turned(d) then firstOf.get((e.head, e.tail)) else None
       (Vector(d, firstOf((e.tail, e.head))) ++ opposite).distinct
 
   /** The type of the segments of the chain of a regular edge between clusters.

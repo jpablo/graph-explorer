@@ -191,6 +191,11 @@ object Spline:
     def cy(id: String): Double   = yOf(rankOf(id)).value
     val labelW = Coord.labelVnodeWidths(g) // class2 label_vnode: lw=nodesep, rw=labelWidth
     def isLabelV(id: String): Boolean = labelW.contains(id)
+    /** dedge index → its label node, when the drawing has that node. */
+    val labelNodeOf: Map[Int, String] =
+      labelW.keysIterator.flatMap(vn => LayoutNode.fromName(vn) match
+        case LayoutNode.Virtual(d, _) if allX.contains(vn) => Some(d -> vn)
+        case _                                             => None).toMap
     // ND_rw of a label vnode: 1 for a floating label (ED_label_ontop).
     val labelRw = Coord.labelVnodeRw(g)
     // gv quirk (as in XCoord): intra-cluster chain vnodes are created by
@@ -712,6 +717,13 @@ object Spline:
           if gp0.dyna then PortAnchor.resolveDyna(gp0, rd, (cx(id), cy(id)), (otherCanon.x, otherCanon.y))
           else gp0
 
+    /** The port structs of the edge i (g.edges index) after dot_sameports:
+      * the tail, then the head. */
+    def endPorts(i: Int): (Option[PortAnchor.GvPort], Option[PortAnchor.GvPort]) =
+      val e = g.edges(i)
+      (samePorts.get((i, e.tail)).orElse(rawPort(e.tail, e.tailPort)),
+       samePorts.get((i, e.head)).orElse(rawPort(e.head, e.headPort)))
+
     // splines=ortho (dotsplines.c:259): dot_splines_ gives all the edges to
     // the orthogonal router of lib/ortho and does nothing else.
     // setEdgeLabelPos (dotsplines.c:208) runs first if the graph has edge
@@ -729,11 +741,6 @@ object Spline:
         val ln = LayoutNode.FlatLabel(d).name
         if rankOf.contains(ln) && allX.contains(ln) then labelPos(origOf(d)) = XY(cx(ln), cy(ln))
       }
-      // ortho.c:1143 reads the ports after dot_sameports.
-      def endPorts(i: Int): (Option[PortAnchor.GvPort], Option[PortAnchor.GvPort]) =
-        val e = g.edges(i)
-        (samePorts.get((i, e.tail)).orElse(rawPort(e.tail, e.tailPort)),
-         samePorts.get((i, e.head)).orElse(rawPort(e.head, e.headPort)))
       return (orthoSplines(g, byId, centerOf, endPorts), labelPos.toMap, bbLabels.toSet)
 
     /** record_path (shapes.c:3817), canonical: the top-level field whose
@@ -1086,23 +1093,20 @@ object Spline:
     // dedges that a flat group has routed already
     val flatDone = mutable.HashSet.empty[Int]
 
-    /** flat_reorder keeps a flat edge that goes from left to right (from
-      * right to left under a flipped rankdir). It turns the other edges. */
-    def flatKept(x: REdge): Boolean =
-      (orderIdx.getOrElse(x.tail, 0) < orderIdx.getOrElse(x.head, 0)) != flip
+    val flatTurned: Int => Boolean = EdgeMerge.flatTurned(g)
 
     /** The port test of edgecmp (dotsplines.c:629) for the flat edges `pair`
       * of one main edge, between the nodes ln (left) and rn (right): portcmp
       * of the left end, then of the right end. */
     def flatPortcmp(ln: String, rn: String, pair: Vector[Int]): (Int, Int) => Int =
-      val main = pair.find(k => flatKept(flatDedges(k)) || !flatSameClust(ln, rn)).getOrElse(pair.head)
+      val main = pair.find(!flatTurned(_)).getOrElse(pair.head)
       val me   = flatDedges(main)
       def cmpPorts(k: Int): (PortAnchor.GvPort, PortAnchor.GvPort) =
         if portsDefined(k) then (portAt(k, ln), portAt(k, rn))
         // An edge without ports compares the ports of the main edge. A main
         // edge that flat_rev turned is not in the list, so it has no BWDEDGE
         // flag, and its ports stay in its own direction.
-        else if !flatKept(me) && flatSameClust(ln, rn) then (portAt(main, me.tail), portAt(main, me.head))
+        else if flatTurned(main) then (portAt(main, me.tail), portAt(main, me.head))
         else (portAt(main, ln), portAt(main, rn))
       val ports = pair.iterator.map(k => k -> cmpPorts(k)).toMap
       (a, b) =>
@@ -1111,16 +1115,15 @@ object Spline:
 
     /** The tail, head and ports of `edges[ind]`, the first edge of a flat
       * group, as gv has it after flat_reorder. class2 merges the edges of one
-      * direction into the first one, and flat_rev turns that first edge if it
-      * has the wrong way and is inside one cluster: if the pair has no edge in
-      * the kept direction, a new virtual edge goes in the kept direction, with
-      * the ports of its own ends. Each other wrong-way edge stays as it is
-      * (in ND_other). */
+      * direction into the first one, and flat_rev turns that first edge
+      * (flatTurned): if the two nodes have no edge in the kept direction, a new
+      * virtual edge goes in the kept direction, with the ports of its own ends.
+      * Each other wrong-way edge stays as it is (in ND_other). */
     def flatIndEdge(d: Int): (String, String, Option[org.jpablo.graphexplorer.graphviz.dotlang.Port],
                               Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]) =
       val e = flatDedges(d)
-      val turned = !flatKept(e) && flatSameClust(e.tail, e.head) &&
-        pairOf(d).head == d && !pairOf(d).exists(k => flatKept(flatDedges(k)))
+      val turned = pairOf(d).head == d && pairOf(d).forall(flatTurned) &&
+        !flatByPair.contains((e.head, e.tail, true))
       if turned then (e.head, e.tail, e.headPort, e.tailPort)
       else (e.tail, e.head, e.tailPort, e.headPort)
 
@@ -1659,62 +1662,51 @@ object Spline:
           case _: FlatIt | _: SelfIt => None
       }
 
+    /** All the groups of the flat edges `edges` of one main edge, in the order of
+      * the dot_splines_ loop: one group when the two nodes are adjacent, else the
+      * groups of [[flatGroup]]. */
+    def flatGroups(edges: Vector[Int]): Vector[Vector[Int]] =
+      val e        = flatDedges(edges.head)
+      val (ln, rn) = if orderIdx(e.tail) < orderIdx(e.head) then (e.tail, e.head) else (e.head, e.tail)
+      val cmp      = flatPortcmp(ln, rn, edges)
+      val sorted   = edgeSort(edges, (a, b) => { val c = cmp(a, b); if c != 0 then c else a.compare(b) })
+      if isAdjacent(edges.head) then Vector(sorted)
+      else
+        sorted.foldLeft(Vector.empty[Vector[Int]]) { (groups, d) =>
+          groups.lastOption match
+            case Some(group) if cmp(group.head, d) == 0 &&
+              !hasLabel(flatDedges(group.head)) && !hasLabel(flatDedges(d)) => groups.init :+ (group :+ d)
+            case _ => groups :+ Vector(d)
+        }
+
     // ── splines=curved (dot_splines_, dotsplines.c:397) ─────────────────────
     // Each group of equivalent edges goes to makeStraightEdges (routespl.c:945)
     // before the self-loop, flat and regular branches. No channel is routed.
     if edgeTypeCurved(g) then
       val orderOf: Map[String, Int] =
         orderByRank.valuesIterator.flatMap(_.zipWithIndex).toMap
-      // The groups of the dot_splines_ loop: the edges with one main edge
-      // (getmainedge), the main edge first, then by AGSEQ (edgecmp).
-      val groups = mutable.ArrayBuffer.empty[Vector[Int]]
-      val seen   = mutable.HashSet.empty[Int]
-      // class2.c:256: an unlabelled back edge merges into the chain of the
-      // first unlabelled opposite edge with equal ports (merge_chain).
-      // ports_eq compares the points of the ports, not their names.
-      val portsOf = PortAnchor.edgePorts(g, flatDedges)
-      def backRep(d: Int): Option[Int] =
-        val e = flatDedges(d)
-        if rankOf(e.head) >= rankOf(e.tail) || hasLabel(e) then None
-        else flatDedges.indices // agfstout(head): all have one head, so by AGSEQ
-          .filter(k => flatDedges(k).tail == e.head && flatDedges(k).head == e.tail)
-          .find(k => !hasLabel(flatDedges(k)) && portsOf(d).portsEq(portsOf(k)))
-          .map(k => res.mergedInto(k))
-      val regMembers: Map[Int, Vector[Int]] =
-        flatDedges.indices.filterNot(d => isFlatE(flatDedges(d)))
-          .groupBy(d => backRep(d).getOrElse(res.mergedInto(d))).view.mapValues(_.sorted.toVector).toMap
-      flatDedges.indices.foreach { d =>
-        if !seen(d) then
-          val e = flatDedges(d)
-          val grp =
-            if isFlatE(e) then
-              val row = orderByRank.getOrElse(rankOf(e.tail), Vector.empty)
-              val adjacent = flatAdjacent(row, e.tail, e.head)
-              val pair = pairOf(d)
-              if adjacent then pair
-              else if hasLabel(e) then Vector(d)
-              else unlabelledRun(d, pair)
-            else
-              val rep = backRep(d).getOrElse(res.mergedInto(d))
-              val ms  = regMembers.getOrElse(rep, Vector(d))
-              rep +: ms.filter(_ != rep)
-          grp.foreach(seen += _)
-          groups += grp.map(dedgeOrigIdx)
-      }
-      // The order of edgecmp: the self-loops, the flat edges, the regular
-      // edges, then |Δrank| and |Δx| of the main edge.
-      val ordered = groups.toVector.sortBy { ixs =>
-        val e = g.edges(ixs.head)
-        (!isFlatE(e), math.abs(rankOf(e.tail) - rankOf(e.head)), math.abs(cx(e.tail) - cx(e.head)), ixs.head)
-      }
-      // dotsplines.c:399: C puts the main edge in the place of the first edge
-      // of each group. So the main edge of a node with two groups of
-      // self-loops gets two beziers, and one loop gets none.
-      val loops = selfGroups.map(grp => grp.main +: grp.arrows.tail.map(_.edge))
+      // dotsplines.c:399: C puts the main edge (getmainedge) in the place of
+      // the first edge of each group. So a main edge with two groups gets two
+      // curves, and the first edge of the other group gets none (572).
+      def inPlace(main: Int, group: Vector[Int]): Vector[Int] = main +: group.tail
+      def dedgeCurves(mains: Vector[Int], groups: Int => Vector[Vector[Int]]): Vector[Vector[Int]] =
+        // The order of edgecmp: |Δrank| and |Δx| of the main edge, then its AGSEQ.
+        mains.sortBy { main =>
+          val e = flatDedges(main)
+          (math.abs(rankOf(e.tail) - rankOf(e.head)), math.abs(cx(e.tail) - cx(e.head)), main)
+        }.flatMap(main => groups(main).map(inPlace(main, _).map(dedgeOrigIdx)))
       // With concentrate=true, each piece of a merged edge is a group too, and
       // each group draws only its main edge (makeStraightEdges).
-      val curves = concF.fold(loops ++ ordered)(concGroups(_).map(group => Vector(group.main)))
-      routeCurved(g, curves, byId, centerOf, rankOf, orderOf, rawPort, out)
+      val curves = concF match
+        case Some(fast) => concGroups(fast).map(group => Vector(group.main))
+        case None =>
+          val (flat, regular) = flatDedges.indices.toVector.partition(d => isFlatE(flatDedges(d)))
+          val flatOfMain      = flat.groupBy(flatWay(_).last)
+          // The order of edgecmp: the self-loops, the flat edges, the regular edges.
+          selfGroups.map(group => inPlace(group.main, group.arrows.map(_.edge))) ++
+            dedgeCurves(flatOfMain.keys.toVector, main => flatGroups(flatOfMain(main))) ++
+            dedgeCurves(regular.filter(d => bundleRep(d) == d), main => regularGroups(bundleOf(main)))
+      routeCurved(g, curves, byId, centerOf, rankOf, orderOf, endPorts, out)
       // place_vnlabel (dotsplines.c:437) for the label vnodes of regular
       // edges, and the copy of a flat-label vnode position (dotsplines.c:296).
       labelW.foreach { (vn, w) =>
@@ -1730,6 +1722,30 @@ object Spline:
           labelPos(dedgeOrigIdx(d)) = XY(cx(ln), cy(ln))
       }
       return (out.toMap, labelPos.toMap, bbLabels.toSet)
+
+    // ── splines=line with a label ───────────────────────────────────────────
+    /** The label of a regular edge in the layout frame: the center and the size.
+      * dot_splines_ calls place_vnlabel for splines=line before the loop
+      * (dotsplines.c:365). */
+    final case class LineLabel(center: XY, width: Double, height: Double)
+    def lineLabel(d: Int): Option[LineLabel] =
+      labelNodeOf.get(d).map { vn =>
+        val (w, h) = Coord.edgeLabelDim(flatDedges(d), g)
+        val (width, height) = if flip then (h, w) else (w, h)
+        LineLabel(XY(cx(vn) + width / 2.0, cy(vn)), width, height)
+      }
+    /** Two lines with a corner, as 7 points. */
+    def cornerLine(start: XY, corner: XY, end: XY): Vector[XY] =
+      Vector(start, start, corner, corner, corner, end, end)
+    /** makeLineEdge with a label: the corner is at the corner of the label box
+      * that is near the line from `start` to `end` (leftOf, dotsplines.c:1682). */
+    def lineAround(start: XY, end: XY, label: LineLabel): Vector[XY] =
+      val c    = label.center
+      val left = (end.y - start.y) * (c.x - start.x) - (c.y - start.y) * (end.x - start.x) > 0
+      val corner =
+        if left then XY(c.x + label.width / 2.0, c.y - label.height / 2.0)
+        else XY(c.x - label.width / 2.0, c.y + label.height / 2.0)
+      cornerLine(start, corner, end)
 
     /** The ends of a regular edge in the direction of the layout. */
     def workingEnds(e: REdge): (String, String) =
@@ -1951,9 +1967,8 @@ object Spline:
           else if lineMode && math.abs(rt - rh) > 1 && !(math.abs(rt - rh) == 2 && Rank.hasEdgeLabel(g)) then
             // makeLineEdge (dotsplines.c:1700): a line-mode edge spanning >1
             // rank bypasses routing — a straight centre(+static port) line
-            // [startp, startp, endp, endp], then the normal clip+install.
-            // (The labeled 7-point variant detours through ED_label pos; no
-            // corpus case — labeled line edges keep the straight route.)
+            // [startp, startp, endp, endp], then the normal clip+install. A
+            // label adds a corner (lineAround).
             // `e` is the original edge of the first edge of the group, so the
             // line starts and ends at the ports of that edge. A piece of a
             // merged edge gets the full line too. The line goes from the tail
@@ -1964,7 +1979,8 @@ object Spline:
             val hp = portAt(i, to)
             val startp = XY(cx(from) + tp.px, cy(from) + tp.py)
             val endp   = XY(cx(to) + hp.px, cy(to) + hp.py)
-            installGroup(Vector(startp, startp, endp, endp), to, tCleared = false, hCleared = false)
+            val line   = lineLabel(i).fold(Vector(startp, startp, endp, endp))(lineAround(startp, endp, _))
+            installGroup(line, to, tCleared = false, hCleared = false)
           else
             // ── unified make_regular_edge channel (dotsplines.c:1820) ─────
             // Ported or portless, adjacent or chained. Both ends resolve their
@@ -2175,7 +2191,22 @@ object Spline:
           val lnIdx  = flatLabelRep(i)
           val lnNode = LayoutNode.FlatLabel(lnIdx)
           val lnName = lnNode.name
-          if rankOf.contains(lnName) then
+          if rankOf.contains(lnName) && lineMode then
+            // make_flat_labeled_edge for EDGETYPE_LINE (dotsplines.c:1400): two
+            // lines with a corner at the bottom of the label. beginpath and
+            // endpath do not run: a port keeps its point and its clip flag.
+            labelPos(origIdx) = XY(cx(lnName), cy(lnName))
+            val (tp, hp) = (portAt(i, ln), portAt(i, rn))
+            // gv reads dimen.y also when rankdir turns the drawing.
+            val (_, labelHeight) = Coord.edgeLabelDim(flatDedges(i), g)
+            val corner = XY(cx(lnName), cy(lnName) - labelHeight / 2.0)
+            val line   = cornerLine(XY(cx(ln) + tp.px, cy(ln) + tp.py), corner, XY(cx(rn) + hp.px, cy(rn) + hp.py))
+            out(origIdx) = clipInstall(g, line, e, byId, centerOf,
+              tailClip = tp.clip, headClip = hp.clip,
+              reversedWork = e.tail != ln,
+              tailBp = if tp.defined then tp.bp else None,
+              headBp = if hp.defined then hp.bp else None)
+          else if rankOf.contains(lnName) then
             val (tn, hn) = if cx(e.tail) <= cx(e.head) then (e.tail, e.head) else (e.head, e.tail)
             // ports follow the WORKING orientation (MAKEFWDEDGE)
             val (tPort, hPort) =
@@ -2219,8 +2250,6 @@ object Spline:
             // carries the same constrained tangent a regular one does.
             val fev0 = if tGp.constrained then XY(math.cos(tGp.theta), math.sin(tGp.theta)) else XY(0, 0)
             val fev1 = if hGp.constrained then XY(-math.cos(hGp.theta), -math.sin(hGp.theta)) else XY(0, 0)
-            // EDGETYPE_LINE has its own path in gv: a line of 7 points through
-            // the label. This code does not have that path: it makes a spline.
             routeBoxes(boxes, st, en, fev0, fev1, polyline = polylineMode).foreach { ctrl =>
               // beginpath/endpath's FLATEDGE side branch clears the ORIGINAL
               // port's clip flag ("if (n == aghead(orig)) ED_head_port(orig).clip
@@ -3053,13 +3082,14 @@ object Spline:
     * one edge bends away from the centroid of its shortest cycle (bend,
     * get_cycle_centroid). With `concentrate`, only the first edge of a group
     * gets this bent spline. Else the edges are straight and parallel, xstep =
-    * GD_nodesep apart. All points are in the canonical frame. gv finds all
+    * GD_nodesep apart. `endPorts` gives the ports of the tail and of the head of
+    * an edge. All points are in the canonical frame. gv finds all
     * the cycles with a DFS of all paths, so a dense graph is slow. */
   private def routeCurved(
       g: RGraph, groups: Vector[Vector[Int]],
       byId: Map[String, org.jpablo.graphexplorer.graphviz.model.RNode],
       centerOf: String => XY, rankOf: String => Int, orderOf: String => Int,
-      rawPort: (String, Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]) => Option[PortAnchor.GvPort],
+      endPorts: Int => (Option[PortAnchor.GvPort], Option[PortAnchor.GvPort]),
       out: mutable.LinkedHashMap[Int, ESpline]): Unit =
     val nodeSeq: Map[String, Int] = g.nodes.iterator.map(_.id).zipWithIndex.toMap
     // agfstout order (cgraph): the out-edges of a node by (head seq, edge seq).
@@ -3123,9 +3153,7 @@ object Spline:
       if magV != 0 then
         val a = XY(midpt.x - vX / magV * r, midpt.y - vY / magV * r)
         spl(1) = a; spl(2) = a
-    def portP(id: String, port: Option[org.jpablo.graphexplorer.graphviz.dotlang.Port]): XY =
-      val (px, py, _) = port.flatMap(pp => byId.get(id).map(n => PortAnchor.canonical(n, g, Some(pp)))).getOrElse((0.0, 0.0, 128))
-      XY(px, py)
+    def portP(port: Option[PortAnchor.GvPort]): XY = port.fold(XY(0, 0))(p => XY(p.px, p.py))
     // clip_and_install (splines.c): a flat edge from right to left swaps tn
     // and hn, so the start clips at the orig head. arrow_clip swaps the arrow
     // flags when swap_ends_p holds, and edge_normalize reverses the spline.
@@ -3141,7 +3169,7 @@ object Spline:
     def install(ix: Int, ctrl: Vector[XY]): Unit =
       val e    = g.edges(ix)
       val swap = swapEnds(e)
-      val sp   = clipped(ctrl, e, swap, Concentrate.opposite(g, ix))
+      val sp   = clipped(ctrl, e, endPorts(ix), swap, Concentrate.opposite(g, ix))
       GraphBB.growByBezier(bb, sp)
       out(ix) = out.get(ix).fold(sp) { first =>
         if swap then sp.copy(rest = first.copy(rest = Vector.empty) +: first.rest)
@@ -3150,10 +3178,10 @@ object Spline:
     def swapEnds(e: REdge): Boolean = // swap_ends_p
       val (rt, rh) = (rankOf(e.tail), rankOf(e.head))
       rh < rt || (rh == rt && orderOf(e.head) < orderOf(e.tail))
-    def clipped(ctrl: Vector[XY], e: REdge, swap: Boolean, oppE: Option[REdge]): ESpline =
+    def clipped(ctrl: Vector[XY], e: REdge, ports: (Option[PortAnchor.GvPort], Option[PortAnchor.GvPort]),
+                swap: Boolean, oppE: Option[REdge]): ESpline =
       val (rt, rh) = (rankOf(e.tail), rankOf(e.head))
-      val tp = rawPort(e.tail, e.tailPort)
-      val hp = rawPort(e.head, e.headPort)
+      val (tp, hp) = ports
       def bpOf(p: Option[PortAnchor.GvPort]) = p.filter(_.defined).flatMap(_.bp)
       if rt == rh && orderOf(e.tail) > orderOf(e.head) then
         clipInstall(g, ctrl, e, byId, centerOf, reversedWork = true, selfRw = selfRw,
@@ -3167,7 +3195,8 @@ object Spline:
     def straight(group: Vector[Int]): Unit =
       val e    = g.edges(group.head)
       val head = e.head
-      val tp   = portP(e.tail, e.tailPort); val hp = portP(e.head, e.headPort)
+      val (tPort, hPort) = endPorts(group.head)
+      val tp   = portP(tPort); val hp = portP(hPort)
       val c0   = centerOf(e.tail); val c3 = centerOf(e.head)
       val dumb = Array.fill(4)(XY(0, 0))
       dumb(0) = XY(c0.x + tp.x, c0.y + tp.y); dumb(1) = dumb(0)

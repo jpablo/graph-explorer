@@ -1,0 +1,9 @@
+// splines=line with rankdir=LR: makeLineEdge exchanges the width and the height
+// of the label before it moves the corner of the line.
+digraph G {
+  splines=line; rankdir=LR
+  a -> b [minlen=2, label="a long label"]
+  a -> c [minlen=2, label=x]
+  b -> c [label=y, minlen=2]
+  c -> a [label=z]
+}

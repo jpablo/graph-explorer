@@ -1,0 +1,91 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 351 344",
+  "splines": "line",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "f",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "e",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "label": "x",
+      "minlen": "2"
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 2,
+      "label": "two\\nlines",
+      "minlen": "3"
+    },
+    {
+      "_gvid": 2,
+      "tail": 0,
+      "head": 3,
+      "label": ""
+    },
+    {
+      "_gvid": 5,
+      "tail": 3,
+      "head": 2,
+      "label": "short"
+    },
+    {
+      "_gvid": 6,
+      "tail": 4,
+      "head": 0,
+      "label": "back",
+      "minlen": "2"
+    },
+    {
+      "_gvid": 3,
+      "tail": 0,
+      "head": 4,
+      "label": "a long label",
+      "minlen": "2"
+    },
+    {
+      "_gvid": 4,
+      "tail": 1,
+      "head": 5,
+      "headport": "ne",
+      "label": "ports",
+      "minlen": "2",
+      "tailport": "w"
+    }
+  ]
+}

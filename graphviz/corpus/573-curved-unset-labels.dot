@@ -1,0 +1,7 @@
+// splines=curved does not place the label of a self-loop or of an adjacent flat
+// edge. With an external label in the graph, addXLabels places it too.
+digraph G {
+  splines=curved
+  a -> a [label=loop]; a -> b [xlabel=y]
+  b -> c [minlen=0, label=flat]
+}

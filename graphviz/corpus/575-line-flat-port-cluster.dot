@@ -1,0 +1,9 @@
+// splines=line with a port on a flat edge between two clusters. flat_reorder of
+// `cluster_1` turns `a -> b`, and the turned edge has the port at `b`.
+digraph G {
+  splines=line
+  subgraph cluster_0 { b }
+  subgraph cluster_1 { a; c }
+  a -> b [minlen=0, headport=se]
+  c -> a [minlen=0]
+}
