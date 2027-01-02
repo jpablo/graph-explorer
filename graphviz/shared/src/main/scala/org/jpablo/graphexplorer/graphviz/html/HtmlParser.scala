@@ -199,6 +199,16 @@ object HtmlParser:
       HtmlLabel.Image(a.getOrElse("src", ""), a.get("scale"))
     }
 
+  /** The integer at the start of a value, as C `strtol` with base 10 finds it. */
+  private val LeadingInteger = """\s*([+-]?[0-9]+)""".r
+
+  /** The POINT-SIZE value `v`, as gv reads it: `doInt(v, "POINT-SIZE", 0, UCHAR_MAX)`
+    * (htmllex.c). The text after the integer has no effect: "10.9" is 10.
+    * `None` means that gv ignores the attribute. Then `v` has no integer at its
+    * start, or the integer is not in 0..255. */
+  private def pointSize(v: String): Option[Double] =
+    LeadingInteger.findPrefixMatchOf(v).flatMap(_.group(1).toDoubleOption).filter(n => 0 <= n && n <= 255)
+
   private def applyFont(f: HtmlFont, name: String, a: Map[String, String]): HtmlFont =
     name match
       case "b"    => f.copy(bold = true)
@@ -210,7 +220,9 @@ object HtmlParser:
       case "sup"  => f.copy(sup = true)
       case "font" =>
         f.copy(
-          size  = a.get("point-size").flatMap(_.toDoubleOption).orElse(f.size),
+          // Size 0 gives the base size of the label (the `size > 0` tests in
+          // htmltable.c), and not the size of the font around it.
+          size  = a.get("point-size").flatMap(pointSize).fold(f.size)(n => Option.when(n > 0)(n)),
           name  = a.get("face").orElse(f.name),
           color = a.get("color").orElse(f.color)
         )
