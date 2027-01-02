@@ -293,7 +293,7 @@ class BoardFileSpec extends FunSuite with TestHelpers with LoggedChecks:
         child <-- router.currentRoute.map:
           case Route.File(sessionId) =>
             DocumentSessionId.parse(sessionId).flatMap(DesktopDocumentRegistry.get) match
-              case Some(open) if Board.isBoardPath(open.path) => BoardFileView(open.id, graphviz, router, bus)
+              case Some(open) if Board.isBoardPath(open.path) => BoardFileView(open.id, graphviz, router, bus, Library.loadViewerSettings().signal)
               case _                                          => div()
           case _ => div()
       )

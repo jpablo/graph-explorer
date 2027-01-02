@@ -115,7 +115,7 @@ def Toolbar(
       e.preventDefault()
       leftPanelVisible.update(!_)
     },
-    PreferencesEntry.onKey(views, isMac)(_.commands.all.openPreferences.execute()),
+    PreferencesEntry.onRequest(views, isMac)(_.commands.all.openPreferences.execute()),
     // -------- Navigation --------
     div(
       cls := "navbar-start gap-2",

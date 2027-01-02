@@ -74,7 +74,7 @@ class BoardViewSpec extends FunSuite with TestHelpers with TimerHelpers:
     TestHelpers.sharedGraphviz
       .flatMap: graphviz =>
         val store   = BrowserBoardStore(boardId, DefaultDiagramLanguages(graphviz))
-        val mounted = render(container, BoardView(store, graphviz, Router(), bus))
+        val mounted = render(container, BoardView(store, graphviz, Router(), bus, Library.loadViewerSettings().signal))
         body(Page(boardId, container, errors)).transform: outcome =>
           mounted.unmount()
           outcome
@@ -257,7 +257,7 @@ class BoardViewSpec extends FunSuite with TestHelpers with TimerHelpers:
     TestHelpers.sharedGraphviz
       .flatMap: graphviz =>
         val store   = BrowserBoardStore(boardId, DefaultDiagramLanguages(graphviz))
-        val mounted = render(container, BoardView(store, graphviz, Router(), EventBus[String]()))
+        val mounted = render(container, BoardView(store, graphviz, Router(), EventBus[String](), Library.loadViewerSettings().signal))
         waitFor("the cause is on the page")(container.textContent.contains("version 9")).transform: outcome =>
           mounted.unmount()
           outcome

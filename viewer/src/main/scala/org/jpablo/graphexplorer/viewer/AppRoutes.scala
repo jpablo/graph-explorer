@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.library.{BrowserBoards, Library, LibraryView}
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.backends.DefaultDiagramLanguages
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExamples, Graphviz}
-import org.jpablo.graphexplorer.viewer.components.{CanvasBars, Commands, DiagramBanners, DiagramParts, DiagramView, QuickSwitchRow, RouterCommands, Toolbar, TopLevel, TopLevelFrame, UnsavedChangesDialog}
+import org.jpablo.graphexplorer.viewer.components.{CanvasBars, Commands, DiagramBanners, DiagramParts, DiagramView, QuickSwitchRow, RouterCommands, StoredPreferences, Toolbar, TopLevel, TopLevelFrame, UnsavedChangesDialog}
 import org.jpablo.graphexplorer.viewer.components.leftPanel.LeftPanel
 import org.jpablo.graphexplorer.viewer.desktop.{DesktopClose, DesktopDocumentRegistry, DesktopViewWiring}
 import org.jpablo.graphexplorer.viewer.logging.Level
@@ -237,6 +237,10 @@ object AppRoutes:
         rest = children <-- pages.map(_.body.rest)
       )
 
+    /** A page with no diagram, with Preferences. The library page has its own, because its settings menu opens it. */
+    def withPreferences(page: Div): Div =
+      page.amend(StoredPreferences(viewerSettings, setTheme))
+
     def page(route: Route): Page =
       route match
         case Route.Home                => Page.Home
@@ -290,20 +294,21 @@ object AppRoutes:
                   // rather than redirecting mid-render (a route change inside the
                   // route signal's own propagation) or drawing an empty viewer
                   // that just looks broken.
-                  unknownExample(slug, routerCmds)
+                  withPreferences(unknownExample(slug, routerCmds))
 
             case Page.BoardFile(session) =>
-              BoardFileView(session, graphviz, router, errors)
+              withPreferences(BoardFileView(session, graphviz, router, errors, viewerSettings.signal))
 
             case Page.UnknownFile(_) =>
-              unknownDocumentSession(routerCmds)
+              withPreferences(unknownDocumentSession(routerCmds))
 
             case Page.Board(id) =>
               // A board of the web app. The desktop app keeps a board as a
               // file, on the route of a file.
               if !Library.isDesktop && BrowserBoards.exists(id) then
-                BoardView(BrowserBoardStore(id, DefaultDiagramLanguages(graphviz)), graphviz, router, errors)
-              else unknownBoard(routerCmds)
+                val store = BrowserBoardStore(id, DefaultDiagramLanguages(graphviz))
+                withPreferences(BoardView(store, graphviz, router, errors, viewerSettings.signal))
+              else withPreferences(unknownBoard(routerCmds))
 
     div(
       onMountInsert(_ => child <-- routePages()),

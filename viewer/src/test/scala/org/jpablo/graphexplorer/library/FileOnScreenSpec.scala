@@ -285,7 +285,7 @@ class FileOnScreenSpec extends FunSuite with TestHelpers with LoggedChecks:
         val session = DesktopDocumentRegistry.find(board).getOrElse(fail("precondition: the board is not open"))
         withBox("board-box", 1000): box =>
           withGraphvizAsync: graphviz =>
-            val root = render(box, BoardFileView(session.id, graphviz, Router(), com.raquo.laminar.api.L.EventBus[String]()))
+            val root = render(box, BoardFileView(session.id, graphviz, Router(), com.raquo.laminar.api.L.EventBus[String](), Library.loadViewerSettings().signal))
             Waits.settle(box.querySelector("#board-name") != null).map: _ =>
               try same(box.querySelector("#board-name").textContent, "demo/Plan.gxboard")
               finally root.unmount()
