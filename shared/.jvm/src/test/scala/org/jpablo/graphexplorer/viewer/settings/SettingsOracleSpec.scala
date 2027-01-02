@@ -33,7 +33,7 @@ class SettingsOracleSpec extends FunSuite:
     val port = Drawing(Drawer.GraphvizPort, Mode.Auto)
     val mismatches =
       for
-        s     <- Settings.diagram if s.probe.values.nonEmpty
+        s     <- drawnByGraphviz
         title <- if s.rule.valueIds.contains(Label.attrId) then List("Title", "") else List("Title")
         base  <- withTitle(s.probe.base, title)
         m     <- checkDiagram(s, port, (b: Seq[(String, String)]) => Probe.diagramText(base ++ b))
@@ -45,7 +45,7 @@ class SettingsOracleSpec extends FunSuite:
     val mismatches =
       for
         st <- Probe.structures
-        s  <- Settings.diagram if s.probe.values.nonEmpty
+        s  <- drawnByGraphviz
         m  <- checkDiagram(s, port, (b: Seq[(String, String)]) => Probe.diagramText(s.probe.base ++ b, Probe.arrowsOf(st)))
       yield m
     assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
@@ -57,13 +57,19 @@ class SettingsOracleSpec extends FunSuite:
     val port = Drawing(Drawer.GraphvizPort, Mode.Auto)
     val mismatches =
       for
-        s     <- Settings.diagram if s.probe.values.nonEmpty
+        s     <- drawnByGraphviz
         title <- if s.rule.valueIds.contains(Label.attrId) then List("Title", "") else List("Title")
         base  <- withTitle(s.probe.base, title)
         text   = (b: Seq[(String, String)]) => Probe.diagramText(Probe.keptByFlowchart(base ++ b))
         m     <- checkDiagram(s, port, text, Language.MermaidFlowchart)
       yield m
     assert(mismatches.isEmpty, mismatches.mkString("\n", "\n", ""))
+
+  test("the dot port ignores each Diagram setting that the app draws, so the engine stays strict"):
+    val byApp = Settings.diagram.filter(_.probe.byApp)
+    assertEquals(byApp.map(_.name), List("diagram crossings"))
+    for s <- byApp; v <- s.probe.values; extra <- List(Nil, List("splines" -> "ortho"), List("concentrate" -> "true")) do
+      assertEquals(render(Probe.diagramText(extra ++ v)), render(Probe.diagramText(extra)), s"${s.name}, $v, $extra")
 
   test("a Mermaid flowchart keeps exactly the Diagram rows that Mermaid draws"):
     // The printer of a flowchart writes the title, the direction and the init directive. A Graphviz row is lost at the
@@ -206,6 +212,9 @@ object SettingsOracle:
   val portDefects: List[String] = List(
     "node borderstyle in dot auto dot shape=point "
   )
+
+  /** The Diagram settings that the drawing of an engine shows. */
+  val drawnByGraphviz: List[Setting] = Settings.diagram.filter(s => s.probe.values.nonEmpty && !s.probe.byApp)
 
   /** The number of generated graphs of the Merge parallel oracle. */
   val generatedGraphs = 2000

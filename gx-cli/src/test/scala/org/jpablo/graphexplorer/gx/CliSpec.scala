@@ -743,6 +743,31 @@ class CliSpec extends FunSuite:
     assertEquals(r.json("warnings"), ujson.Arr())
   }
 
+  tmp.test("set --diagram crossings=gap writes the value, with no warning for each layout that draws arrows") { dir =>
+    for layout <- Vector("dot", "fdp", "free") do
+      val f = write(dir, "arch.dot", if layout == "fdp" then Arch.replaceFirst("\\{", "{ layout=fdp") else Arch)
+      if layout == "free" then manualLayout(dir, "arch.dot.layout.json")
+      val r = Run(dir)
+      assertEquals(r("set", "arch.dot", "--diagram", "crossings=gap"), ExitCode.Ok, r.stderr)
+      assertEquals(r.stderr, "", layout)
+      assertEquals(graphValue(Files.readString(f), "crossings"), Some("gap"), layout)
+  }
+
+  tmp.test("set --diagram crossings=gap warns when the drawing has no arrows") { dir =>
+    val f = write(dir, "p.dot", "digraph { layout=patchwork; a -> b }\n")
+    val p = Run(dir)
+    assertEquals(p("set", "p.dot", "--diagram", "crossings=gap"), ExitCode.Ok, p.stderr)
+    assertEquals(graphValue(Files.readString(f), "crossings"), Some("gap"))
+    assertEquals(warnings(p).size, 1, p.stderr)
+    assert(warnings(p).head.startsWith("warning: crossings has no effect: "), p.stderr)
+
+    write(dir, "n.dot", "digraph { splines=none; a -> b }\n")
+    val n = Run(dir)
+    assertEquals(n("set", "n.dot", "--diagram", "crossings=gap"), ExitCode.Ok, n.stderr)
+    assertEquals(warnings(n).size, 1, n.stderr)
+    assert(warnings(n).head.startsWith("warning: crossings has no effect: "), n.stderr)
+  }
+
   tmp.test("set --diagram refuses a locked file") { dir =>
     val f = arch(dir)
     val l = Run(dir)

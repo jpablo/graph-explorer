@@ -37,7 +37,7 @@ class DiagramPanelDrawerSpec extends FunSuite with TestHelpers with LoggedChecks
   private val dot       = "digraph G {\n  a -> b\n  a -> c\n}"
 
   private val mermaidRows  = List("mermaid_theme", "mermaid_fontFamily", "mermaid_fontSize", "mermaid_background")
-  private val graphvizRows = List("labelloc", "labeljust", "ranksep", "nodesep", "pad", "splines", "bgcolor", "graphtype")
+  private val graphvizRows = List("labelloc", "labeljust", "ranksep", "nodesep", "pad", "splines", "crossings", "bgcolor", "graphtype")
 
   private final class Panel(val state: ViewerState, val box: dom.html.Element):
     private def rowOf(attr: String): Option[dom.Element] = Option(box.querySelector(s"[data-gx-attr='$attr']"))

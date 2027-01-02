@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.settings
 
 import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
-import org.jpablo.graphexplorer.viewer.models.AttributeId
+import org.jpablo.graphexplorer.viewer.models.{AttributeId, Attributes}
 
 /** The registry of the settings (ADR 0005): examples of the rules of the Diagram panel and of the nodes. The golden
   * file (`SettingsGoldenSpec`, JVM) holds the whole table.
@@ -33,7 +33,7 @@ class SettingsSpec extends FunSuite:
 
   test("each row of the Diagram panel is in the registry"):
     val ids = Settings.diagram.map(_.id.value).toSet
-    List("label", "labelloc", "labeljust", "layout", "rankdir", "ranksep", "nodesep", "overlap", "pad", "splines", "concentrate", "bgcolor")
+    List("label", "labelloc", "labeljust", "layout", "rankdir", "ranksep", "nodesep", "overlap", "pad", "splines", "concentrate", "crossings", "bgcolor")
       .foreach(id => assert(ids.contains(id), s"no Diagram setting $id"))
 
   test("each row of the node toolbar is in the registry, and the options of the Corner row"):
@@ -71,6 +71,25 @@ class SettingsSpec extends FunSuite:
     assertApplies(Kind.Diagram, RankSep, diagram(GraphvizPort))
     assertApplies(Kind.Diagram, RankSep, diagram(GraphvizViz(Layout.twopi)))
     assertInactive(Kind.Diagram, RankSep, diagram(GraphvizViz(Layout.fdp)), Fix.ChangeEngine(List(GraphvizPort, GraphvizViz(Layout.twopi))))
+
+  test("Crossings applies with each engine of Graphviz that draws arrows, and in the Manual mode"):
+    List(GraphvizPort, GraphvizViz(Layout.neato), GraphvizViz(Layout.fdp), GraphvizViz(Layout.osage)).foreach: d =>
+      assertApplies(Kind.Diagram, Crossings, diagram(d))
+    assertApplies(Kind.Diagram, Crossings, manual)
+    val noArrows = diagram(GraphvizPort).copy(values = Map(Splines.attrId -> "none"))
+    assertInactive(Kind.Diagram, Crossings, noArrows, Fix.RemoveValue)
+    List(GraphvizViz(Layout.patchwork), Drawer.Mermaid).foreach: d =>
+      effect(Kind.Diagram, Crossings, diagram(d)) match
+        case Effect.Inactive(_, Fix.ChangeEngine(ds)) => assert(ds.contains(GraphvizPort) && !ds.contains(Drawer.Mermaid), s"$d: $ds")
+        case other                                    => fail(s"Crossings with $d: $other")
+    assertInactive(Kind.Diagram, Crossings, diagram(ThreeD), Fix.Leave3D)
+
+  test("the value of Crossings: no value and an unknown value draw the plain crossings"):
+    def of(value: String*) = Crossings.of(Attributes.of(value.map("crossings" -> _)*))
+    assertEquals(of(), Crossings.none)
+    assertEquals(of("gap"), Crossings.gap)
+    assertEquals(of("none"), Crossings.none)
+    assertEquals(of("bridge-of-sighs"), Crossings.none)
 
   test("the position and the alignment of the title need a title"):
     assertInactive(Kind.Diagram, LabelJust, diagram(GraphvizPort, title = ""), Fix.RemoveValue)

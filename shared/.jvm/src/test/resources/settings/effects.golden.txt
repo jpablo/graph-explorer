@@ -531,6 +531,54 @@ diagram concentrate          | neato auto dot shared-ends text          | inacti
 diagram concentrate          | neato auto dot ports text                | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
 diagram concentrate          | neato auto dot parallel text splines=none | inactive [RemoveValue] This routing draws no arrows.
 diagram concentrate          | neato manual dot shared-ends text overlap=true splines=true | inactive [RemoveValue] This engine merges only parallel arrows, and this diagram has none.
+diagram crossings            | dot auto dot text                        | applies
+diagram crossings            | neato auto dot text                      | applies
+diagram crossings            | fdp auto dot text                        | applies
+diagram crossings            | sfdp auto dot text                       | applies
+diagram crossings            | twopi auto dot text                      | applies
+diagram crossings            | circo auto dot text                      | applies
+diagram crossings            | osage auto dot text                      | applies
+diagram crossings            | patchwork auto dot text                  | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the look of the crossings.
+diagram crossings            | mermaid auto dot text                    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage,patchwork)] Mermaid does not read this setting.
+diagram crossings            | 3d auto dot text                         | inactive [Leave3D] The 3D view does not read this setting.
+diagram crossings            | neato manual dot text                    | applies
+diagram crossings            | dot auto dot no-text                     | applies
+diagram crossings            | mermaid auto flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram crossings            | neato manual flowchart text              | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram crossings            | dot auto flowchart text                  | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram crossings            | 3d auto flowchart text                   | inactive [RemoveValue] A Mermaid flowchart does not keep this setting.
+diagram crossings            | mermaid auto render-only text            | inactive [Hide] This kind of diagram has no graph.
+diagram crossings            | dot auto dot loop+parallel text          | applies
+diagram crossings            | neato auto dot loop text                 | applies
+diagram crossings            | neato auto dot parallel text             | applies
+diagram crossings            | neato auto dot loop+parallel text        | applies
+diagram crossings            | neato auto dot loop text splines=spline  | applies
+diagram crossings            | neato auto dot loop text splines=ortho   | applies
+diagram crossings            | neato auto dot loop text splines=none    | inactive [RemoveValue] This routing draws no arrows.
+diagram crossings            | neato auto dot parallel text splines=spline | applies
+diagram crossings            | neato auto dot parallel text splines=polyline | applies
+diagram crossings            | neato auto dot parallel text splines=curved | applies
+diagram crossings            | neato auto dot parallel text splines=ortho | applies
+diagram crossings            | neato auto dot parallel text concentrate=true | applies
+diagram crossings            | neato auto dot loop+parallel text splines=spline | applies
+diagram crossings            | circo auto dot parallel text splines=spline | applies
+diagram crossings            | osage auto dot parallel text splines=spline | applies
+diagram crossings            | osage auto dot parallel text splines=ortho | applies
+diagram crossings            | sfdp auto dot parallel text splines=spline | applies
+diagram crossings            | sfdp auto dot loop text splines=ortho    | applies
+diagram crossings            | sfdp auto dot parallel text overlap=false splines=spline | applies
+diagram crossings            | patchwork auto dot loop+parallel text    | inactive [ChangeEngine(dot,neato,fdp,sfdp,twopi,circo,osage)] The Squarified treemap engine does not read the look of the crossings.
+diagram crossings            | neato manual dot loop text overlap=true splines=true | applies
+diagram crossings            | neato manual dot parallel text overlap=true splines=true | applies
+diagram crossings            | dot auto dot shared-ends text            | applies
+diagram crossings            | dot auto dot shared-ends text splines=none | inactive [RemoveValue] This routing draws no arrows.
+diagram crossings            | dot auto dot loop+node-pairs text        | applies
+diagram crossings            | dot auto dot ports text                  | applies
+diagram crossings            | neato auto dot loop+node-pairs text      | applies
+diagram crossings            | neato auto dot shared-ends text          | applies
+diagram crossings            | neato auto dot ports text                | applies
+diagram crossings            | neato auto dot parallel text splines=none | inactive [RemoveValue] This routing draws no arrows.
+diagram crossings            | neato manual dot shared-ends text overlap=true splines=true | applies
 diagram bgcolor              | dot auto dot text                        | applies
 diagram bgcolor              | neato auto dot text                      | applies
 diagram bgcolor              | fdp auto dot text                        | applies

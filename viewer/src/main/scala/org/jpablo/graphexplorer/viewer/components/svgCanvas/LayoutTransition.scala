@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
+import org.jpablo.graphexplorer.viewer.backends.graphviz.ArrowPath
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.formats.svg.PathSampling
@@ -164,7 +165,7 @@ object LayoutTransition:
     * not know (an arc) still asks the browser.
     */
   private def samplePath(path: dom.Element): Option[Vector[(Double, Double)]] =
-    Option(path.getAttribute("d")).fold(None): d =>
+    ArrowPath.full(path).fold(None): d =>
       PathSampling.samples(d, Samples) match
         case PathSampling.Result.Points(points) => Some(points)
         case PathSampling.Result.NoLength       => None
@@ -334,7 +335,7 @@ object LayoutTransition:
     else el.setAttribute("transform", base)
   private final case class EdgeTween(
       path:   dom.Element,
-      finalD: String,
+      last:   ArrowPath.Shown, // the look at the end of the tween, with the gaps of the arrow
       from:   Vector[(Double, Double)],
       to:     Vector[(Double, Double)]
   )
@@ -408,7 +409,7 @@ object LayoutTransition:
               ctm       <- ctmOf(path)
               to        <- samplePath(path)
               oldClient <- snap.edges.get(key)
-            yield edgeTweens += EdgeTween(path, path.getAttribute("d"), oldClient.map(ctm.toLocal), to)
+            yield edgeTweens += EdgeTween(path, ArrowPath.shown(path), oldClient.map(ctm.toLocal), to)
             ).isDefined
           }
           // The casing of a selected edge (its hit halo) has the route of the path. It gets the same tween, so that it
@@ -419,7 +420,7 @@ object LayoutTransition:
             halo      <- halosOf(se.ref)
             ctm       <- ctmOf(halo)
             to        <- samplePath(halo)
-          do edgeTweens += EdgeTween(halo, halo.getAttribute("d"), oldClient.map(ctm.toLocal), to)
+          do edgeTweens += EdgeTween(halo, ArrowPath.shown(halo), oldClient.map(ctm.toLocal), to)
           // Arrowheads and labels morph as rects of their own — a head that
           // only translated kept its NEW size and orientation at frame 0.
           se.ref.querySelectorAll("text").zipWithIndex.foreach { (t, i) =>
@@ -529,7 +530,7 @@ object LayoutTransition:
           val (tx, ty) = et.to(i)
           s"${fx + (tx - fx) * e},${fy + (ty - fy) * e}"
         }
-        et.path.setAttribute("d", "M" + pts.head + "L" + pts.tail.mkString(" "))
+        ArrowPath.draw(et.path, "M" + pts.head + "L" + pts.tail.mkString(" "))
       }
       entered.foreach(_.asInstanceOf[dom.html.Element].style.opacity = (((e - 0.4) / 0.6) max 0.0 min 1.0).toString)
       // Ghosts move as well as fade: holding the compensation still would park
@@ -541,7 +542,7 @@ object LayoutTransition:
     def finish(): Unit =
       boxes.foreach(b => restore(b.g, b.base))
       sheetTween.foreach(st => st.el.removeAttribute("transform"))
-      edges.foreach(et => et.path.setAttribute("d", et.finalD))
+      edges.foreach(et => ArrowPath.restore(et.path, et.last))
       entered.foreach(_.asInstanceOf[dom.html.Element].style.opacity = "")
       ghosts.foreach(g => if g.wrap.parentNode != null then g.wrap.parentNode.removeChild(g.wrap))
       if ghosts.nonEmpty then SelectableElement.markHasSelected(newSvg)

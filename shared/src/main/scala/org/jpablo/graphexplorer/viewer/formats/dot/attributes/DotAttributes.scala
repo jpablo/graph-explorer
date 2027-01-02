@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.formats.dot.attributes
 
-import org.jpablo.graphexplorer.viewer.models.AttributeId
+import org.jpablo.graphexplorer.viewer.models.{AttributeId, Attributes}
 import org.jpablo.graphexplorer.viewer.settings.Rule
 import org.jpablo.graphexplorer.viewer.settings.Rule.*
 import org.jpablo.graphexplorer.viewer.settings.{Drawer, Kind, Routing, ShapeFamily, graphvizBool}
@@ -126,6 +126,34 @@ object Constraint extends DotAttributeSimple[Boolean]:
   override def appliesWhen: Rule = engines(_ == Layout.dot, "the constraint")
   val label                 = "Constraint"
   val default               = true
+
+/** How the drawing shows a crossing of two arrows. */
+enum Crossings derives CanEqual:
+  /** As Graphviz draws it: the two arrows are whole. */
+  case none
+
+  /** The lower arrow has a gap. */
+  case gap
+
+/** The look of each crossing of two arrows (`crossings`). It is an attribute of Graph Explorer: Graphviz ignores it, and
+  * the app applies it to the drawing of Graphviz (see `FinishStep` of the viewer). With no value, or with a value that
+  * is not in [[Crossings]], the drawing does not change.
+  *
+  * The rule does not model the crossings themselves: the row shows also for a diagram where no arrows cross.
+  */
+object Crossings extends DotAttributeEnum[Crossings]:
+  override def appliesWhen: Rule =
+    engines(_ != Layout.patchwork, "the look of the crossings") &&
+      whenValueOption(Splines.attrId, v => Routing.of(v).drawsArrows, "This routing draws no arrows.")
+  val default = none
+  val label   = "Crossings"
+  override val valuesWithLabel = Array(
+    ("Plain", none),
+    ("Gap in the lower arrow", gap)
+  )
+
+  /** The look of the crossings for the attributes `graph` of a diagram. */
+  def of(graph: Attributes): Crossings = graph.get(attrId).flatMap(v => fromString(v.toString)).getOrElse(default)
 
 object Decorate extends DotAttributeSimple[Boolean]:
   override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Arrow then ElementFacts.arrowLabel else appliesWhen
