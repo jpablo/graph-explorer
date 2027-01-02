@@ -300,11 +300,15 @@ If the editor is clean, a remote change may reload automatically. If both local 
 
 ### 7.4 Leaving a dirty session
 
-Navigating away from or closing a dirty loose document offers:
+A navigation away from a dirty file does not ask. The unsaved work stays in memory, with the session of the file, and the next view of the file has it. A change on disk while the work waits is a conflict (§7.3). The title and the cards show a mark for a file with unsaved work.
+
+The close of the window asks about all the files with unsaved work, also when no view shows them. It offers:
 
 - Save
 - Discard
 - Cancel
+
+A file that the save does not write keeps the window open, and the dialog shows the reason.
 
 Do not rely solely on asynchronous `pagehide` work; IPC completion during teardown is not guaranteed.
 

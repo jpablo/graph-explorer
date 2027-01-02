@@ -911,11 +911,19 @@ enforce the deferral halves of it):
   45. ~~**The attributes `class` and `comment` in the svg.**~~ CLOSED (590–594) for
       the root graph, the clusters, the nodes and the edges. See the §7 entry
       "590–594". That work found these gaps:
-      - Two clusters with the same name and different parents: json0 gives the two
-        clusters the `bb` of the last one, because `cluLayoutAttrs` (Output.scala)
-        finds them by name. Example: `digraph { subgraph cluster_a { subgraph
-        cluster_b { x } } subgraph cluster_c { subgraph cluster_b { y } } }`. The
-        svg is exact.
+      - ~~Two clusters with the same name and different parents: json0 gives the
+        two clusters the `bb` of the last one.~~ CLOSED (595). See the §7 entry
+        "595". The random graphs of that work found the next two gaps.
+      - A new subgraph in a subgraph that opens again. Example: `digraph {
+        subgraph cluster_2 { subgraph q { subgraph { label=L } } } subgraph
+        cluster_2 { label=h; subgraph q { subgraph q { } } } }`. gv gives the inner
+        `q` the label `h`, and the port gives it an empty label. This is in
+        `AttrResolver`. The cause is not known.
+      - The path of one edge, in a graph with clusters, self-loops and two opposite
+        edges. Example: `digraph { subgraph cluster_2 { label=L;
+        subgraph { b -> b; subgraph { cluster=true; a } a -> b } a } a -> a
+        [style=invis, label=l]; a -> b; a -> a; b -> a }`. One edge between `a`
+        and `b` is about 1 point away from its path in gv. The cause is not known.
       - The root attributes `layers` and `stylesheet`: gv writes a group
         `class="layer"` for each layer, and the line `<?xml-stylesheet …?>`. The
         port reads neither of them.
@@ -5034,4 +5042,14 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     name 1914 are exact, and with the lookup by `seq` all of them.
   - 17 mutants of the new rules: the cases 590–594 find each of them.
   Corpus 481/491. graphvizJVM 2178/2178. `testFull` passes in all modules.
+- **2027-01-01 (595)** — **json0 of subgraphs with the same name.** json0 found
+  the `bb`, `lp`, `lheight` and `lwidth` of a cluster by its name. Thus two clusters
+  with the same name and different parents got the values of the last one. A plain
+  subgraph with the name of a cluster got a box that gv does not write.
+  `cluLayoutAttrs` now uses `RSubgraph.seq`, as the svg does (590–594).
+  - Check: 2000 random graphs with many subgraphs of the same name against viz-js.
+    806 were exact in json0 before, and 1994 are exact now. No graph that was exact
+    became different. Of the 6 that stay, 5 have another layout, and 1 has another
+    inherited label (§0, item 45).
+  Corpus 482/492. graphvizJVM 2181/2181. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

@@ -277,6 +277,27 @@ class DefaultPrintSpec extends ScalaCheckSuite:
       text
     )
 
+  // An `edge` statement gives the values to the two arrows. The reversed arrow has them at the other end, thus its text must
+  // also stop the defaults.
+  test("a reversed arrow keeps the values that an edge statement gives to one of its ends"):
+    val g     = parse("digraph { edge [taillabel=1, headclip=false]; a -> b; c -> d }")
+    val after = g.reverseArrows(ElementIds(Set[ElementId](arrow(g, "a", "b"))))
+    val text  = checkEdited(after)
+    val again = parse(text)
+    def ends(source: String, target: String) =
+      List("taillabel", "headlabel", "tailclip", "headclip").flatMap(key => value(again, arrow(again, source, target), key).map(key -> _))
+    assertEquals(ends("b", "a"), List("headlabel" -> "1", "tailclip" -> "false"), text)
+    assertEquals(ends("c", "d"), List("taillabel" -> "1", "headclip" -> "false"), text)
+
+  test("the text of a reversed arrow has each label at its node, and the border of the group at the node in the group"):
+    val g    = parse("digraph { compound=true; subgraph cluster_k { a }; b -> a [taillabel=\"1\", headlabel=<<b>*</b>>, lhead=cluster_k] }")
+    val text = flat(checkEdited(g.reverseArrows(ElementIds(Set[ElementId](arrow(g, "b", "a"))))))
+    val line = text.drop(text.indexOf("\"a\" -> \"b\""))
+    assert(line.contains("""headlabel="1""""), text)
+    assert(line.contains("taillabel=<<b>*</b>>"), text)
+    assert(line.contains("""ltail="cluster_k""""), text)
+    assert(!text.contains("lhead"), text)
+
   // ------------------------------------------------- generated texts and edits
 
   property("a print keeps the values of each element, and a second print gives the same text (I4 and I5)"):

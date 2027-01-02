@@ -23,6 +23,9 @@ def Toolbar(
   * search, the history, the settings and the right panel at the right. The
   * button at each end opens and closes the panel at that side.
   *
+  * The path has two steps. "Library" goes to the library page, and the title
+  * opens the list of the diagrams ([[DiagramSwitcher]]).
+  *
   * The actions on the drawing are not here. They are in the bar of the canvas
   * ([[CreateToolbar]]), beside the thing that they change.
   *
@@ -34,7 +37,7 @@ def Toolbar(
   * menus and the title come from the current view through `flatMapSwitch`. A
   * click reads the view at the time of the click, not at construction.
   *
-  * @param leftPanelVisible the visibility of the Library panel. The workspace
+  * @param leftPanelVisible the visibility of the left panel. The workspace
   *                         gives its own Var, because the value outlives each
   *                         view.
   */
@@ -104,7 +107,7 @@ def Toolbar(
     // The command key of the platform + B shows or hides the left panel: ⌘B on a
     // Mac, Ctrl+B on Windows and Linux (see Platform.commandKey). The listener
     // is on the document, so the key also works when the source editor or the
-    // Library has the focus. A key with Shift or Alt is not this key. The bar
+    // list of the elements has the focus. A key with Shift or Alt is not this key. The bar
     // mounts one time for all the views, so the page has one listener.
     documentEvents(_.onKeyDown).filter(e =>
       e.key.toLowerCase == "b" && !e.shiftKey && !e.altKey && Platform.commandKey(e.metaKey, e.ctrlKey, isMac)
@@ -136,21 +139,12 @@ def Toolbar(
               onClick(_.sample(views)) --> (_.commands.routerCmds.navigateHome.execute())
             )
           ),
-          li(
-            cls := "text-sm",
-            // The title itself is the rename affordance.
-            span(
-              cls   := "cursor-pointer hover:underline decoration-dotted underline-offset-4",
-              title := "Rename diagram",
-              text <-- diagramName,
-              onClick(_.sample(views)) --> (_.commands.all.renameDiagram.execute())
-            )
-          )
+          li(cls := "text-sm", DiagramSwitcher(views, diagramName))
         )
       ),
       // The menu of the document: its name, and its two ends (import and export).
-      // It is beside the breadcrumbs and not in them, because they clip what
-      // goes past their box.
+      // Its picture is different from the arrow of the title beside it, because
+      // that arrow opens the list of the diagrams.
       Dropdown(
         title = aria.label := "Diagram menu",
         options = ViewMenu.offered(views): commands =>
@@ -160,7 +154,8 @@ def Toolbar(
             commands.sections.exportAs
           )
         ,
-        onPick = ViewMenu.onCurrentView(views)
+        onPick = ViewMenu.onCurrentView(views),
+        icon = i(cls := "bi bi-three-dots")
       ).amend(idAttr := "diagram-menu")
     ),
     // -------- Search · history · panels · settings --------

@@ -128,56 +128,29 @@ class OpenHandshakeSpec extends FunSuite with TestHelpers with LoggedChecks:
               s"the save after the fix did not succeed; the open answer was $answer, the watches are ${shell.watched}"
             )
 
-  /** a.dot is on the screen with an edit, and `gx open b.dot` comes. The
-    * person clicks `button` in the dialog. Then the person edits b.dot and
-    * saves it.
-    */
-  private def refusedOpenThenSave(button: String, a: String, b: String): Future[Unit] =
+  // Before, the page asked "Save this file?", and it answered ACTIVATION_REFUSED at once. Thus `gx open` failed, and
+  // the file opened later, after the answer of the person.
+  test("an open of b.dot while a.dot has an edit is displayed with no question, and the two files can be saved"):
+    val (a, b) = ("/w/edited-a.dot", "/w/open-b.dot")
     shell.files(a) = good
     shell.files(b) = goodB
     withPage: page =>
       within(2000)(shell.show(a)).flatMap: shownA =>
         same(shownA.map(_.status), Some("displayed"), "precondition: a.dot did not open")
         until(2000)(ready(page, a)).flatMap: _ =>
-          val stateA = onScreen(page, a).get
-          stateA.sourceText.set(edited)
-          val answerB = shell.show(b)
-          after(50).flatMap: _ =>
-            check(stateA.pendingLeave.now().isDefined, "precondition: the open of b.dot did not ask about the edit")
-            check(page.click(button), s"the dialog has no $button button")
-            // The page can answer before the click or after it. The fake
-            // removes a watch only when the answer comes, so wait for it.
-            within(500)(answerB).flatMap: answered =>
-              until(2000)(ready(page, b)).flatMap: _ =>
-                val stateB = onScreen(page, b)
-                check(stateB.isDefined, s"precondition: the view does not show b.dot after $button")
-                check(shell.watched.contains(b), s"the open removed the watch of b.dot; answer: $answered")
-                stateB.get.sourceText.set(editedB)
-                stateB.get.save().map: result =>
-                  same(
-                    result,
-                    SaveResult.Saved,
-                    s"the save of b.dot did not succeed; the open answer was $answered, the watches are ${shell.watched}"
-                  )
-
-  // Finding 9, trigger (b), with Discard. The leave guard opens the dialog,
-  // and the page answers ACTIVATION_REFUSED at once. Before the fix, the shell
-  // removed the watch of b.dot that this open made. Then Discard calls
-  // `forceNavigateTo`, and the view showed b.dot with no watch.
-  // Failure before the fix: the shell has no watch for b.dot on the screen,
-  // and (with no retry of a save) the save of b.dot fails with "path is not
-  // currently watched".
-  test("after Discard in the dialog of a refused open, the file that opens can be saved"):
-    refusedOpenThenSave("Discard", "/w/discard-a.dot", "/w/discard-b.dot")
-
-  // Finding 9, trigger (b), with Save. The same order: the answer is
-  // ACTIVATION_REFUSED, the shell removed the watch of b.dot before the fix,
-  // and Save writes a.dot and then calls `forceNavigateTo`.
-  // Failure before the fix: the shell has no watch for b.dot on the screen,
-  // and (with no retry of a save) the save of b.dot fails with "path is not
-  // currently watched".
-  test("after Save in the dialog of a refused open, the file that opens can be saved"):
-    refusedOpenThenSave("Save", "/w/save-a.dot", "/w/save-b.dot")
+          onScreen(page, a).get.sourceText.set(edited)
+          within(2000)(shell.show(b)).flatMap: shownB =>
+            same(shownB.map(_.status), Some("displayed"), s"the open of b.dot was not displayed: $shownB")
+            same(DesktopClose.question.now().isDefined, false, "the open of b.dot asked about the edit of a.dot")
+            val stateB = onScreen(page, b)
+            check(stateB.isDefined, "the view does not show b.dot")
+            stateB.get.sourceText.set(editedB)
+            stateB.get.save().flatMap: resultB =>
+              same(resultB, SaveResult.Saved, "the save of b.dot did not succeed")
+              within(2000)(shell.show(a)).flatMap: _ =>
+                onScreen(page, a).get.save().map: resultA =>
+                  same(resultA, SaveResult.Saved, "the save of a.dot did not succeed")
+                  same(shell.files(a), edited, "the edit of a.dot is not in the file")
 
   // ---------------------------------------------------------------------------
   // A save of a file that lost its watch.
@@ -224,23 +197,16 @@ class OpenHandshakeSpec extends FunSuite with TestHelpers with LoggedChecks:
         same(state.sourceText.now(), edited, "the conflict replaced the edit")
 
   // ---------------------------------------------------------------------------
-  // Related 1: the leave guard ran for the route on the screen.
+  // Related 1: a navigation to the route on the screen.
   // ---------------------------------------------------------------------------
 
-  // Related 1. Before the fix, `tryNavigateTo` asked the leave guard also for
-  // the route that is on the screen now, and `forceNavigateTo` pushed a second
-  // history entry for it. With a dirty file on the screen, a click on the same
-  // file in the left panel opened "Save this file?", and a stay loses nothing.
-  // Failure before the fix: the guard was asked one time.
-  test("a navigation to the route on the screen does not ask the leave guard, and adds no history entry"):
+  // Related 1. Before the fix, a navigation to the route that is on the screen
+  // now pushed a second history entry for it.
+  // Failure before the fix: one more history entry.
+  test("a navigation to the route on the screen adds no history entry"):
     val router = Router()
     val route  = Route.File("doc-same-route")
-    router.forceNavigateTo(route)
-    var asked = 0
-    val guard: Route => Boolean = _ =>
-      asked += 1
-      false
-    router.guardNavigation(guard)
+    router.navigateTo(route)
     // Count the history entries that the router adds. A count of
     // `history.length` stops at the limit of the browser (50 entries).
     js.eval(
@@ -253,19 +219,14 @@ class OpenHandshakeSpec extends FunSuite with TestHelpers with LoggedChecks:
         };
       """
     )
-    val accepted =
-      try router.tryNavigateTo(route)
-      finally
-        router.clearNavigationGuard(guard)
-        js.eval("delete window.history.pushState;")
+    try router.navigateTo(route)
+    finally js.eval("delete window.history.pushState;")
     val pushes = js.Dynamic.global.window.__pushes.asInstanceOf[Int]
-    same(asked, 0, "the leave guard was asked about the route on the screen")
-    check(accepted, "the navigation to the route on the screen was refused")
     same(pushes, 0, "the navigation to the route on the screen added a history entry")
 
   // Related 1, through `gx open`. a.dot holds an edit, and `gx open a.dot`
-  // comes. Before the fix, the page asked the leave guard about the route on
-  // the screen, opened the dialog, and answered ACTIVATION_REFUSED.
+  // comes. Before the fix, the page asked about the edit, opened the dialog, and
+  // answered ACTIVATION_REFUSED.
   // Failure before the fix: the answer is `rejected` with ACTIVATION_REFUSED.
   test("an open request for the dirty file on the screen is answered displayed, with no dialog"):
     val a = "/w/same-a.dot"
@@ -278,7 +239,7 @@ class OpenHandshakeSpec extends FunSuite with TestHelpers with LoggedChecks:
           state.sourceText.set(edited)
           within(2000)(shell.show(a)).map: second =>
             same(second.map(_.status), Some("displayed"), s"the open of the file on the screen was not displayed: $second")
-            same(state.pendingLeave.now(), None, "the open of the file on the screen asked about the edit")
+            same(DesktopClose.question.now().isDefined, false, "the open of the file on the screen asked about the edit")
             same(state.sourceText.now(), edited, "the open of the file on the screen dropped the edit")
             check(onScreen(page, a).exists(_ eq state), "the open of the file on the screen made a new view")
 
@@ -337,7 +298,7 @@ class OpenHandshakeSpec extends FunSuite with TestHelpers with LoggedChecks:
   *
   * The view is linked by `DesktopViewWiring.attach`, the function that
   * `Viewer.diagramView` calls, and its teardown is the teardown of `Viewer`.
-  * The view shows only the unsaved-changes dialog.
+  * The page shows only the unsaved-changes dialog, and the view is empty.
   */
 final class DesktopPage(graphviz: Graphviz):
 
@@ -361,9 +322,9 @@ final class DesktopPage(graphviz: Graphviz):
       case Some(session) =>
         val viewOwner     = new ManualOwner
         val state         = ViewerState(ViewTarget.File(session), graphviz)(using viewOwner)
-        val detachDesktop = DesktopViewWiring.attach(state, router)
+        val detachDesktop = DesktopViewWiring.attach(state)
         onScreen = Some(state)
-        div(UnsavedChangesDialog(state, router)).amend(
+        div(
           onUnmountCallback { _ =>
             detachDesktop()
             state.closePersistence()
@@ -379,8 +340,13 @@ final class DesktopPage(graphviz: Graphviz):
         child <-- router.currentRoute.map:
           case Route.File(sessionId) => fileView(sessionId)
           case _                     => div()
+        ,
+        UnsavedChangesDialog(router)
       )
     )
+
+  /** The text of the page. Only the dialog has text. */
+  def text: String = box.textContent
 
   /** Click the button with the text `label`. False when there is no such
     * button.

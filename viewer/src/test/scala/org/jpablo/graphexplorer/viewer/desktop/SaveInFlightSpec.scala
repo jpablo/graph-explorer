@@ -4,10 +4,10 @@ import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.render
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.{FakeDesktopShell, LoggedChecks}
-import org.jpablo.graphexplorer.router.{Route, Router}
+import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.components.{Commands, RouterCommands, UnsavedChangesDialog}
 import org.jpablo.graphexplorer.viewer.desktop.DesktopDocumentRegistry.{Conflict, Session}
-import org.jpablo.graphexplorer.viewer.state.{LeaveIntent, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
 import org.jpablo.graphexplorer.viewer.utils.KeyEvents.keyDown
 import org.jpablo.graphexplorer.viewer.utils.Waits.after
@@ -38,6 +38,7 @@ class SaveInFlightSpec extends FunSuite with TestHelpers with LoggedChecks:
   private var shell = FakeDesktopShell()
 
   override def beforeEach(context: BeforeEach): Unit =
+    DesktopClose.reset()
     DesktopDocumentRegistry.reset()
     DesktopBridge.reset()
     shell = FakeDesktopShell()
@@ -46,6 +47,7 @@ class SaveInFlightSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   override def afterEach(context: AfterEach): Unit =
     shell.uninstall()
+    DesktopClose.reset()
     DesktopDocumentRegistry.reset()
     DesktopBridge.reset()
 
@@ -219,14 +221,15 @@ class SaveInFlightSpec extends FunSuite with TestHelpers with LoggedChecks:
   // with the same base.
   // Failure: the error bus shows "The file changed on disk. Reload it and
   // try again." for the second click.
-  test("a second click on Save in the leave dialog while a save is in flight does not end in a conflict"):
+  test("a second click on Save in the close dialog while a save is in flight does not end in a conflict"):
     val startHref = dom.window.location.href
     val box       = dom.document.createElement("div")
     dom.document.body.appendChild(box)
     val run = withFile("/w/dialog-two-saves.dot", base): view =>
-      val root = render(box, UnsavedChangesDialog(view.state, Router()))
+      val root = render(box, UnsavedChangesDialog(Router()))
       view.state.sourceText.set(first)
-      view.state.pendingLeave.set(Some(LeaveIntent.Navigate(Route.Home)))
+      DesktopClose.install(view.state)
+      dom.window.dispatchEvent(dom.CustomEvent("ge:close.requested", js.undefined))
       after(50)
         .flatMap: _ =>
           val save = box.querySelectorAll("button").toSeq.find(_.textContent.trim == "Save")
@@ -237,7 +240,8 @@ class SaveInFlightSpec extends FunSuite with TestHelpers with LoggedChecks:
         .map: _ =>
           same(view.errors.toList, Nil, "a save of our own came back as a conflict")
           same(shell.files.get(view.open.path), Some(first), "the file does not hold the saved text")
-          same(view.state.pendingLeave.now(), None, "the dialog did not close after the save")
+          same(DesktopClose.question.now().isDefined, false, "the dialog did not close after the save")
+          same(shell.callsOf("confirm_close").size, 1, "the window did not close one time")
         .transform: outcome =>
           root.unmount()
           outcome

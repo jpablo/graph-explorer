@@ -201,7 +201,7 @@ private def CommandWindow(views: Signal[DiagramView], close: () => Unit): HtmlEl
   )
 
 /** True while a person writes with an input method. The type of the DOM library does not have this property. */
-private def isComposing(e: dom.KeyboardEvent): Boolean =
+private[components] def isComposing(e: dom.KeyboardEvent): Boolean =
   e.asInstanceOf[js.Dynamic].isComposing.asInstanceOf[js.UndefOr[Boolean]].contains(true)
 
 /** Show an element that is hidden. A group shows with all its nodes. */

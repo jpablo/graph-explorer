@@ -1,15 +1,14 @@
 package org.jpablo.graphexplorer.library
 
 import com.raquo.airstream.ownership.ManualOwner
-import com.raquo.laminar.api.L.{emptyMod, render, Signal, Val, Var}
+import com.raquo.laminar.api.L.{render, Signal, Val, Var}
 import munit.FunSuite
 import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
-import org.jpablo.graphexplorer.viewer.components.RouterCommands
-import org.jpablo.graphexplorer.viewer.components.leftPanel.LeftPanel
+import org.jpablo.graphexplorer.viewer.components.{Commands, DiagramView, RouterCommands, Toolbar}
 import org.jpablo.graphexplorer.viewer.models.DiagramId
-import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, DiagramSnapshot, LeftPanelSection, ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.TestHelpers
+import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, DiagramSnapshot, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.utils.{DiagramLists, TestHelpers}
 import org.scalajs.dom
 import upickle.default.read
 
@@ -34,9 +33,9 @@ import scala.scalajs.js
   *     that Auto draws. The breadcrumb shows it at once. The breadcrumb reads `displayTitle` through `flatMapSwitch`
   *     (`AppRoutes.diagramWorkspace`), so this spec reads it the same way.
   *   - The stored payload has the tag of the language that Auto draws, and the library card shows the title.
-  *   - The Library panel list shows the new title also after the person opens a different diagram. The list keeps
-  *     the names of the closed diagrams, and the open row reads `displayTitle` live. Before, the list read the names
-  *     again only when the set of diagrams changed, so the row of the closed diagram kept its old name.
+  *   - The list of the diagrams shows the new title also after the person opens a different diagram. The list reads
+  *     the names of the closed diagrams from the library, and the open row reads `displayTitle` live. Before, the list
+  *     read the names again only when the set of diagrams changed, so the row of the closed diagram kept its old name.
   *   - A payload that an older build stored with the wrong tag shows the correct card, while Auto is on.
   *   - A language that the person selected by hand stays: Auto does not change it, and the stored tag keeps it.
   */
@@ -147,9 +146,9 @@ class TitleFollowsLanguageSpec extends FunSuite with TestHelpers with LoggedChec
           same(payloadOf(id).flatMap(_.format), Some("DOT"), "the stored tag is not the language of the person")
           same(crumb(), DiagramSnapshot.defaultDiagramName, "a DOT text with no label has no title")
 
-  // ------------------------------------------------------------ the Library panel list
+  // ------------------------------------------------------------ the list of the diagrams
 
-  test("the Library panel list keeps the new title of a diagram after the person opens a different diagram"):
+  test("the list of the diagrams keeps the new title of a diagram after the person opens a different diagram"):
     clearLibrary()
     val alpha = Library.createEmptyDiagram(DiagramSnapshot.defaultDiagramName)
     val bravo = BrowserLibrary.createDiagram("Bravo", "digraph G {\n  b\n}")
@@ -161,13 +160,16 @@ class TitleFollowsLanguageSpec extends FunSuite with TestHelpers with LoggedChec
         ViewerState(ViewTarget.Diagram(alpha), graphviz, initialSource = Some(DiagramSnapshot.minimalGraphText))(
           using owner
         )
-      // As the diagram workspace: one panel, and the views one after the other.
-      val views  = Var(alphaState)
-      val router = Router()
-      val root   = render(box, LeftPanel(
-        views.signal, Val(true), Var(LeftPanelSection.library), DefaultDiagramLanguages(graphviz), router,
-        RouterCommands(router), emptyMod))
-      def titles = box.querySelectorAll("#left-panel ul.menu > li").toSeq.map(_.textContent.trim).sorted
+      // As the diagram workspace: one title bar, and the views one after the other. The list stays open.
+      val routerCmds                = RouterCommands(Router())
+      def viewOf(state: ViewerState) = DiagramView(state, Commands(state, routerCmds))
+      val views                     = Var(viewOf(alphaState))
+      val root = render(
+        box,
+        Toolbar(views.signal, views.signal.flatMapSwitch(_.state.displayTitle), alphaState.leftPanelVisible, isMac = true)
+      )
+      DiagramLists.button(box).click()
+      def titles = DiagramLists.names.sorted
       settle(alphaState.loadStatus.now() == DiagramLoadStatus.Ready)
         .flatMap: _ =>
           same(titles, Seq("Bravo", DiagramSnapshot.defaultDiagramName), "precondition: the list of the two diagrams")
@@ -175,10 +177,11 @@ class TitleFollowsLanguageSpec extends FunSuite with TestHelpers with LoggedChec
           settle(titles.contains("Hello Mermaid") && alphaState.loadStatus.now() != DiagramLoadStatus.Loading)
         .flatMap: _ =>
           same(titles, Seq("Bravo", "Hello Mermaid"), "the open row does not show the title of the new source")
-          views.set(ViewerState(ViewTarget.Diagram(bravo), graphviz)(using owner))
+          views.set(viewOf(ViewerState(ViewTarget.Diagram(bravo), graphviz)(using owner)))
           after(200)
         .map: _ =>
           same(titles, Seq("Bravo", "Hello Mermaid"), "after a switch, the row of the closed diagram lost its new title")
+          same(DiagramLists.marked, Seq("Bravo"), "after a switch, the mark is not on the open diagram")
         .transform: result =>
           root.unmount()
           owner.killSubscriptions()

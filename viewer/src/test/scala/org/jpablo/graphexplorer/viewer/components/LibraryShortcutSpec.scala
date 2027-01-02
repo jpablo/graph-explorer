@@ -13,13 +13,12 @@ import org.scalajs.dom
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
-/** The command key of the platform + B shows or hides the left panel (the
-  * Library, or the elements), as the button of the title bar does: ⌘B on a
+/** The command key of the platform + B shows or hides the left panel, as the button of the title bar does: ⌘B on a
   * Mac, Ctrl+B on Windows and Linux.
   *
   * The key works from each place of the page, also from a text field such as
   * the source editor. The canvas has its own key listener, but it does not
-  * see a key that the focus sends to the editor or to the Library.
+  * see a key that the focus sends to the editor or to the list of the elements.
   */
 class LibraryShortcutSpec extends FunSuite with TestHelpers with LoggedChecks:
 

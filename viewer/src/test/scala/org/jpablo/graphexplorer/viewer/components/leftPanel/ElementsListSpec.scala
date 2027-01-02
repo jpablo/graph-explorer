@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.render
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, NodeId}
-import org.jpablo.graphexplorer.viewer.state.{LeftPanelSection, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
 import org.scalajs.dom
 
@@ -92,12 +92,10 @@ class ElementsListSpec extends FunSuite, TestHelpers, LoggedChecks:
       .click()
 
   private def showPanel(state: ViewerState): Unit =
-    state.leftPanelSection.set(LeftPanelSection.elements)
     state.leftPanelVisible.set(true)
 
   private def hidePanel(state: ViewerState): Unit =
     state.leftPanelVisible.set(false)
-    state.leftPanelSection.set(LeftPanelSection.library)
 
   test("the chevron closes a group, and a click on the row only selects the group"):
     withList(processes): (_, box) =>

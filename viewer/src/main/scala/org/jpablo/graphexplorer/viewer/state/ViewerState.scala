@@ -43,7 +43,7 @@ case class ViewerState(
       * named no diagram.
       */
     target:                   ViewTarget,
-    graphviz:                 Graphviz,
+    val graphviz:             Graphviz,
     writeText:                String => Any = _ => (),
     /** The system clipboard, read side. Injected like `writeText` so the paste
       * command is testable without a real `navigator.clipboard` — and so the
@@ -67,14 +67,12 @@ case class ViewerState(
       * the stored viewer settings.
       */
     rightPanelActiveSection:  Var[RightPanelSection] = Var(RightPanelSection.none),
-    /** The visibility of the Library panel. The diagram workspace gives its
+    /** The visibility of the left panel. The diagram workspace gives its
       * own Var, so a switch of diagrams keeps the panel as it is. A view with
       * no workspace gets a Var of its own, and the restore sets it from the
       * stored viewer settings.
       */
     leftPanelVisible:         Var[Boolean] = Var(false),
-    /** The section of the left panel. The diagram workspace gives its own Var, as for its visibility. */
-    leftPanelSection:         Var[LeftPanelSection] = Var(LeftPanelSection.library),
     /** The 3D settings. The diagram workspace gives its own value, so a switch
       * of diagrams keeps the 3D controls of the zoom bar as they are. A view
       * with no workspace gets values of its own, and the restore sets them
@@ -88,7 +86,9 @@ case class ViewerState(
       * and it does not write them. Thus a change of its panels, for example
       * the Source panel that a parse error opens, stays in this state.
       */
-    embedded:                 Boolean = false
+    embedded:                 Boolean = false,
+    /** What the last view of this diagram left: the place of the canvas, and the undo steps. */
+    val left:                 Option[LeftVisit] = None
 )(
     // All the subscriptions of this state use this owner. Give an owner that you
     // can kill (for example, a ManualOwner that unmount kills). Then a navigation
@@ -171,7 +171,8 @@ case class ViewerState(
       renderer     = metadata.renderer,
       selection    = selection.signal,
       selectionNow = () => selection.now(),
-      select       = selection.set
+      select       = selection.set,
+      computed     = () => computedNow
     )
   val editorNotice: Var[Option[EditorNotice]] = Var(None)
 

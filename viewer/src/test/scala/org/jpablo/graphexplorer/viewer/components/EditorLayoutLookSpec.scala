@@ -52,7 +52,7 @@ class EditorLayoutLookSpec extends FunSuite with TestHelpers with TimerHelpers w
   for theme <- Seq("islands", "drafting", "light") do
     test(s"$theme: a long title ends with an ellipsis, and the buttons of the title bar stay in the window"):
       withPage(theme, width = 620)(view => Toolbar(Val(longTitle), view.commands, view.state)): box =>
-        val title = box.querySelector("#toolbar [title='Rename diagram']")
+        val title = box.querySelector("#diagram-switcher .gx-title-text")
         val style = dom.window.getComputedStyle(title)
         check(title.scrollWidth > title.clientWidth, s"$theme: the title is not cut: ${title.scrollWidth} in ${title.clientWidth} px")
         same(style.getPropertyValue("text-overflow"), "ellipsis", s"$theme: the end of the title")

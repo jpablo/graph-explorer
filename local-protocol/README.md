@@ -120,7 +120,7 @@ Two writes of the same bytes give the same revision, and an edit A → B → A g
 4. It waits until the page says that it shows the file (`complete_open`), for 45 seconds at most (`OPEN_TIMEOUT`).
 5. It raises the window. `focused: false` tells that no window came to the front.
 
-The page refuses a file that does not parse with `PARSE_FAILED`. When an open fails, the desktop removes the watch that this open made, and it keeps a watch that was there before. It also keeps the new watch for `PARSE_FAILED` and `ACTIVATION_REFUSED`, because the page holds the file: it shows the text with an error, or it can show the file after the unsaved-changes dialog. When the window goes to a different view before it shows the file, the page refuses with `OPEN_SUPERSEDED`. An open of the file that the window shows now does not ask about an unsaved edit. A second `show` of a file sends its text again, and the answer has the same `sessionId`. The `sessionId` is opaque. It never holds the path.
+The page refuses a file that does not parse with `PARSE_FAILED`. When an open fails, the desktop removes the watch that this open made, and it keeps a watch that was there before. It also keeps the new watch for `PARSE_FAILED`, because the page holds the file: it shows the text with an error. When the window goes to a different view before it shows the file, the page refuses with `OPEN_SUPERSEDED`. An open does not ask about an unsaved edit: the edit stays with its file, and only the close of the window asks. A second `show` of a file sends its text again, and the answer has the same `sessionId`. The `sessionId` is opaque. It never holds the path.
 
 ### `live-view`
 
@@ -234,7 +234,7 @@ This is the complete list of codes that the shell can return.
 | `DOCUMENT_NOT_FOUND` | socket | `show`: the page has no document session for the path |
 | `OPEN_DENIED` | socket | `show`: the shell passes it on from the page. The page of this version does not send it |
 | `PARSE_FAILED` | socket | `show`: the page cannot parse the file |
-| `ACTIVATION_REFUSED` | socket | `show`: the page did not go to the file |
+| `ACTIVATION_REFUSED` | socket | `show`: the page did not go to the file. The page of this version does not send it |
 | `OPEN_SUPERSEDED` | socket | `show`: the window went to a different view before it showed the file |
 | `VIEW_REJECTED` | socket | `show`: the page cannot route the target. `live-view`: the window shows a different diagram or session |
 | `OPEN_TIMEOUT` | socket | `show`: the page did not come up, or did not answer, in 45 seconds |

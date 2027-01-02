@@ -46,11 +46,18 @@ import scala.util.control.NonFatal
   * with no content removes the side file. When a different tool changed or
   * removed the side file, the save reads it again, and the view shows a
   * choice ([[layoutConflict]]): "Keep my layout" or "Use the file".
+  *
+  * A file can have unsaved work from an earlier view ([[Draft]]). The store
+  * then opens with that work and with its bases, so the view is dirty at once.
   */
 final class FilePersistence(session: DocumentSessionId, library: Option[DesktopLibrary]) extends DiagramPersistence:
 
+  /** The unsaved work of an earlier view, as it is when this store opens. */
+  private val draft: Option[Draft] = DesktopDocumentRegistry.get(session).flatMap(_.draft)
+
   /** The text that the shell read, its language, and the metadata of the
-    * entry. A file with no entry starts with empty metadata.
+    * entry. A file with no entry starts with empty metadata. The unsaved work
+    * of an earlier view replaces the text and the layout.
     *
     * The language is the language that the text declares, or else the
     * language of the extension (`DiagramFormat.ofFile`). Before, the
@@ -60,10 +67,12 @@ final class FilePersistence(session: DocumentSessionId, library: Option[DesktopL
   lazy val initial: DiagramSnapshot =
     DesktopDocumentRegistry.get(session) match
       case Some(open) =>
+        val edit = draft.flatMap(_.source)
         DiagramSnapshot(
-          source = open.sourceText,
-          format = DiagramFormat.ofFile(open.path, open.sourceText).map(_.toString),
-          metadata = library.flatMap(_.metadataOf(open.path)).getOrElse(DiagramMetadata.empty)
+          source = edit.fold(open.sourceText)(_.text),
+          format = edit.map(_.format).orElse(DiagramFormat.ofFile(open.path, open.sourceText).map(_.toString)),
+          metadata = library.flatMap(_.metadataOf(open.path)).getOrElse(DiagramMetadata.empty),
+          layout = draft.flatMap(_.layout).fold(DiagramLayout.empty)(_.layout)
         )
       case None =>
         // The route named a session the registry does not hold. A viewer opens
@@ -73,18 +82,8 @@ final class FilePersistence(session: DocumentSessionId, library: Option[DesktopL
 
   private var current = initial
 
-  /** The side file as this store knows it: the path of its diagram, the layout, the revision of its bytes (`None`:
-    * no side file), and the reason when this build cannot read it.
-    */
-  private final case class DiskLayout(
-      path:       String,
-      layout:     DiagramLayout,
-      revision:   Option[String],
-      unreadable: Option[String] = None
-  ) derives CanEqual
-
-  /** `None` until the read of the side file ends, and always with no shell. */
-  private val disk: Var[Option[DiskLayout]] = Var(None)
+  /** The side file as this store knows it. `None` until the read of the side file ends, and always with no shell. */
+  private val disk: Var[Option[DiskLayout]] = Var(draft.flatMap(_.layout).map(_.disk))
 
   /** The layout of each read of the side file. A save does not come through here. */
   private val loadedLayouts = EventBus[DiagramLayout]()
@@ -95,9 +94,11 @@ final class FilePersistence(session: DocumentSessionId, library: Option[DesktopL
 
   override def savedLayoutNow: Option[DiagramLayout] = disk.now().map(_.layout)
 
-  /** The session whose side file this store reads when it opens. `None` with no shell, or with no session. */
+  /** The session whose side file this store reads when it opens. `None` with no shell, or with no session. `None` also
+    * for a draft with a change of the layout: the change keeps its base, so a save finds a later change of the side file.
+    */
   private val readOnOpen: Option[DesktopDocumentRegistry.Session] =
-    DesktopDocumentRegistry.get(session).filter(_ => DesktopIpc.available)
+    DesktopDocumentRegistry.get(session).filter(_ => DesktopIpc.available && draft.forall(_.layout.isEmpty))
 
   private var readPending: Boolean = readOnOpen.isDefined
 
@@ -126,16 +127,19 @@ final class FilePersistence(session: DocumentSessionId, library: Option[DesktopL
   // read sends a layout, so the view never waits for a read that ended.
   // A failed read counts as no side file: a later save then expects no side
   // file, and the shell refuses it if one exists.
-  locally:
+  private val firstRead: Future[Unit] =
     import scala.concurrent.ExecutionContext.Implicits.global
-    for open <- readOnOpen do
-      readDisk(open.path).foreach: read =>
+    readOnOpen.fold(Future.unit): open =>
+      readDisk(open.path).map: read =>
         readPending = false
         disk.set(Some(read))
         loadedLayouts.emit(read.layout)
 
   /** The side file of the second read, after a save found a change on disk (B3). */
-  private val conflict: Var[Option[DiskLayout]] = Var(None)
+  private val conflict: Var[Option[DiskLayout]] = Var(draft.flatMap(_.layout).flatMap(_.conflict))
+
+  override def layoutDraft(layout: DiagramLayout): Option[Draft.Layout] =
+    disk.now().map(Draft.Layout(layout, _, conflict.now()))
 
   private def conflictOf(fresh: DiskLayout): LayoutConflict = LayoutConflict(fresh.layout, removed = fresh.revision.isEmpty)
 
@@ -383,6 +387,24 @@ final class FilePersistence(session: DocumentSessionId, library: Option[DesktopL
   private[desktop] def latest: DiagramSnapshot = current
 
 object FilePersistence:
+
+  /** Save the unsaved work of a file that no view shows, by the same rules as a save in a view. The draft goes when the
+    * save wrote all of it.
+    */
+  def saveDraft(session: DocumentSessionId, library: Option[DesktopLibrary])(using ExecutionContext): Future[SaveResult] =
+    DesktopDocumentRegistry.get(session).flatMap(_.draft) match
+      case None => Future.successful(SaveResult.Saved)
+      case Some(draft) =>
+        val store = FilePersistence(session, library)
+        // A draft with no change of the layout has no layout. Take the layout of the side file, so that the save does
+        // not change the side file.
+        store.firstRead
+          .flatMap: _ =>
+            val state = draft.layout.fold(store.initial.copy(layout = store.savedLayoutNow.getOrElse(DiagramLayout.empty)))(_ => store.initial)
+            DiagramPersistence.saveFile(store, state, sourceDirty = draft.source.isDefined, layoutDirty = draft.layout.isDefined)
+          .map: result =>
+            if result == SaveResult.Saved then DesktopDocumentRegistry.dropDraft(session)
+            result
 
   /** A save that waits for the save in flight of its session. A request that
     * comes while it waits gives its snapshot, so the save writes the last one.

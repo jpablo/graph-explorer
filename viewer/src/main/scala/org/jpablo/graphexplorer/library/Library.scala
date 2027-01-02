@@ -14,7 +14,7 @@ import scala.concurrent.{ExecutionContext, Future}
   * Call sites name this rather than a backend, so "where does the library
   * live" is answered once, at startup, instead of at each call site.
   *
-  * The list (what the home page and the library panel show) comes from the
+  * The list (what the home page and the title bar show) comes from the
   * desktop library when one is installed, and else from `localStorage`. A
   * desktop that fails to give its own library keeps working on the browser one
   * rather than presenting an empty shelf.

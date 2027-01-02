@@ -5,9 +5,9 @@ import org.jpablo.graphexplorer.library.{Library, LibraryNavigation}
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.components.Command.{and, selectionNonEmpty, single}
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, DiagramId, ElementIds}
-import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, SpecializedDiagram}
+import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguages, SpecializedDiagram}
 import org.jpablo.graphexplorer.viewer.settings.{CommandContext, CommandEffects, CommandRule}
-import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, FitMode, NavDirection, LeftPanelSection, SaveResult, UndoOps, ViewerState}
+import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, FitMode, NavDirection, SaveResult, UndoOps, ViewerState}
 import org.jpablo.graphexplorer.viewer.state.DiagramSnapshot.minimalGraphText
 import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
 import org.jpablo.graphexplorer.viewer.utils.Platform
@@ -173,6 +173,44 @@ class RouterCommands(router: Router, reportError: String => Unit = message => Li
 
   /** Open a diagram of the library. */
   def openDiagram(id: DiagramId): Unit = LibraryNavigation.open(router, id, reportError)
+
+  /** Open what a selector of diagrams shows. */
+  def openPlace(place: Place): Unit =
+    place match
+      case Place.InLibrary(id)     => openDiagram(id)
+      case Place.OpenFile(session) => router.navigateTo(Route.File(session.value))
+      case Place.Example(slug)     => router.navigateTo(Route.Example(slug))
+
+  /** The routes that this window showed. The last one is the first. */
+  def visited: Signal[Vector[Route]] = router.visited
+
+  /** The diagrams of the quick switch: the open one, then the other ones that the person had open in this window, and
+    * then the other diagrams of the library by their last change.
+    */
+  private def recentPlaces(limit: Int): Vector[Place] =
+    val stored = Library.indexNow().diagrams.sortBy(-_.lastModified).map(diagram => Place.InLibrary(diagram.id))
+    // A diagram that the person deleted is still a visit.
+    val visited = router.visited.now().flatMap(Place.of(_)).filter:
+      case place: Place.InLibrary => stored.contains(place)
+      case _                      => true
+    (visited ++ stored).distinct.take(limit)
+
+  def recentChoices(languages: DiagramLanguages): Vector[DiagramChoice] =
+    DiagramChoices.forPlaces(recentPlaces(QuickSwitch.maxCards), languages, Place.of(router.currentRouteNow))
+
+  /** One press of the key of the quick switch, for the command window and for the help. */
+  val previousDiagram =
+    Command(
+      "Go to the previous diagram",
+      () =>
+        val open = Place.of(router.currentRouteNow)
+        recentPlaces(QuickSwitch.maxCards).find(place => !open.contains(place)).foreach(openPlace)
+      ,
+      always,
+      shortcut = Some(QuickSwitch.shortcut(Library.isDesktop)),
+      description = Some("Go back to the diagram that you had open before. Hold Ctrl to see the recent diagrams"),
+      icon = Some("bi-arrow-left-right")
+    )
 
   /** A command with no argument. The ⌘K palette runs each command with no
     * argument (`cmd.execute()`). Before, this command took the source as its
@@ -919,7 +957,6 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
       "Find elements",
       // Open or refocus: the panel opens if it is closed, and the filter gets the focus each time.
       () => {
-        state.leftPanelSection.set(LeftPanelSection.elements)
         state.leftPanelVisible.set(true)
         state.elementsFilterFocus.emit(())
       },
@@ -1326,6 +1363,7 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
     ),
     application -> List(
       routerCmds.navigateHome,
+      routerCmds.previousDiagram,
       all.openPreferences,
       all.helpKeyboardShortcuts,
       all.openAboutDialog
@@ -1436,6 +1474,9 @@ class Commands(state: ViewerState, val routerCmds: RouterCommands):
     val isPreferencesShortcut =
       ev.key == PreferencesEntry.shortcut.key && (ev.metaKey || ev.ctrlKey) && !ev.altKey
     if isPreferencesShortcut then return
+
+    // The quick switch takes its key before this handler. It leaves the key only while a dialog or a menu is open.
+    if QuickSwitch.isKey(ev) then return
 
     val sh = normalizeShortcut(Shortcut(ev.key, ev.shiftKey, ev.metaKey, ev.altKey, ev.ctrlKey))
     // A shortcut only fires — and only CONSUMES the key — when the palette and

@@ -11,7 +11,7 @@
   border-radius: var(--radius-box);
 }
 
-.gx-menu, .gx-search-box {
+.gx-menu, .gx-search-box, .gx-quick-switch {
   --gx-row-active: var(--gx-field-hover, color-mix(in oklab, var(--color-base-content) 10%, transparent));
   --gx-quiet: var(--gx-muted, color-mix(in oklab, var(--color-base-content) 62%, transparent));
   --gx-line: color-mix(in oklab, var(--color-base-content) 10%, transparent);
@@ -170,6 +170,258 @@
     height: 34px;
     padding: 0;
   }
+}
+
+// ---- The cards of the diagrams ----
+// The grid of the title bar and the quick switch show a diagram as a small canvas with its name under it.
+.gx-card {
+  --gx-card-edge: color-mix(in oklab, var(--color-base-content) 14%, transparent);
+
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 5px;
+  border-radius: calc(var(--radius-box) - 3px);
+  cursor: default;
+
+  &.gx-card-active {
+    background-color: var(--gx-row-active);
+  }
+}
+
+.gx-card-picture {
+  flex: none;
+  display: flex;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: var(--gx-canvas-bg);
+  background-image: var(--gx-canvas-img);
+  background-size: var(--gx-canvas-size);
+  background-position: var(--gx-canvas-pos);
+  box-shadow: 0 0 0 1px var(--gx-card-edge);
+
+  .bi {
+    margin: auto;
+    font-size: 18px;
+    color: var(--gx-quiet);
+  }
+}
+
+.gx-card-drawing {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 7px;
+  overflow: hidden;
+}
+
+// The open diagram has the color of the action on its edge, and a check mark at its name.
+.gx-card[aria-current="true"] .gx-card-picture {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+// A file with changes that are not on disk, at its name.
+.gx-unsaved-mark {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--color-warning);
+}
+
+// The question before the window closes: the files, and the reason below a file that a save did not write.
+.gx-unsaved-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 40vh;
+  // The box cuts its content, so it has space for the focus frame of a name.
+  margin: 6px -4px 0;
+  padding: 4px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.gx-card-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 2px 1px;
+  font-size: 12px;
+  line-height: 16px;
+
+  .bi {
+    flex: none;
+  }
+}
+
+// ---- The grid of the diagrams ----
+// The title of the title bar opens it. The field and "New diagram" stay in view, and the cards between them scroll.
+// The width stays the same for each search.
+.gx-menu.gx-switcher {
+  display: flex;
+  flex-direction: column;
+  width: min(45rem, calc(100vw - 16px));
+  max-width: none;
+  max-height: 620px;
+  overflow: hidden;
+  cursor: default;
+}
+
+.gx-switcher-head {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  margin-bottom: 5px;
+}
+
+.gx-switcher-field {
+  flex: 1 1 14rem;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: calc(var(--radius-box) - 5px);
+  background-color: var(--gx-field, color-mix(in oklab, var(--color-base-content) 6%, transparent));
+  cursor: text;
+
+  .bi {
+    flex: none;
+    width: 16px;
+    font-size: 12px;
+    text-align: center;
+    color: var(--gx-quiet);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: none;
+    border: 0;
+    outline: none;
+
+    &::placeholder {
+      color: var(--gx-quiet);
+      opacity: 1;
+    }
+  }
+}
+
+.gx-switcher-filter {
+  flex: none;
+  display: flex;
+  gap: 2px;
+
+  button {
+    height: 26px;
+    padding: 0 9px;
+    border-radius: calc(var(--radius-box) - 5px);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--gx-quiet);
+    cursor: default;
+
+    &:hover {
+      color: var(--color-base-content);
+    }
+
+    &[aria-pressed="true"] {
+      background-color: var(--gx-row-active);
+      color: var(--color-base-content);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+    }
+  }
+}
+
+.gx-switcher-rows {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex: none;
+  }
+
+  > .gx-switcher-diagrams {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+}
+
+.gx-switcher-section + .gx-switcher-section:not([hidden]) {
+  margin-top: 6px;
+}
+
+.gx-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 2px;
+}
+
+.gx-switcher-empty {
+  padding: 28px 8px;
+  text-align: center;
+  color: var(--gx-quiet);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+// ---- The quick switch ----
+// One row of cards in the center of the window, while the person holds Ctrl (components/QuickSwitch.scala). It shows at
+// once, because the code already waits before it shows the row. In a narrow window, the cards become narrow.
+.gx-quick-switch {
+  @include gx-surface;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: fit-content;
+  height: fit-content;
+  max-width: calc(100vw - 32px);
+  margin: auto;
+  padding: 8px;
+  border-radius: calc(var(--radius-box) + 2px);
+  user-select: none;
+  box-shadow: var(
+    --gx-dialog-shadow,
+    0 0 0 1px color-mix(in oklab, var(--color-base-content) 14%, transparent),
+    0 24px 60px -16px rgb(0 0 0 / 0.5)
+  );
+
+  .gx-card-picture {
+    height: 112px;
+  }
+
+  // The release of Ctrl opens the card with the highlight, so only that card has the color of the action. The open
+  // diagram has its check mark.
+  .gx-card[aria-current="true"] .gx-card-picture {
+    box-shadow: 0 0 0 1px var(--gx-card-edge);
+  }
+
+  .gx-card.gx-card-active .gx-card-picture {
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+}
+
+.gx-quick-cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 11rem);
+  gap: 2px;
 }
 
 // ---- The button of the search ----

@@ -232,13 +232,17 @@ object Routing:
             case "polyline"                => Polyline
             case _                         => Default
 
-/** A boolean value of Graphviz (`mapBool` in `lib/common/utils.c`): `true`, `yes`, or a number that is not 0. Another
-  * text, and no value, give `false`.
+/** The boolean that the text `s` means in Graphviz (`mapBool` in `lib/common/utils.c`): `true`, `yes`, `false`, `no`, or a
+  * number. The number 0 is `false`. None for another text.
   */
-def graphvizBool(value: Option[String]): Boolean = value.exists: s =>
+def graphvizBoolOf(s: String): Option[Boolean] =
   s.toLowerCase match
-    case "true" | "yes" => true
-    case _              => s.takeWhile(_.isDigit).toIntOption.exists(_ != 0)
+    case "true" | "yes" => Some(true)
+    case "false" | "no" => Some(false)
+    case _              => s.takeWhile(_.isDigit).toIntOption.map(_ != 0)
+
+/** A boolean value of Graphviz ([[graphvizBoolOf]]). Another text, and no value, give `false`. */
+def graphvizBool(value: Option[String]): Boolean = value.flatMap(graphvizBoolOf).getOrElse(false)
 
 /** What decides the effect of a setting (ADR 0005, "The context").
   *

@@ -125,13 +125,10 @@ class PersistenceSpec extends FunSuite with TestHelpers:
     assertEquals(RightPanelSection.fromStored(4), RightPanelSection.none, "an unknown number")
     assertEquals(RightPanelSection.fromStored(-1), RightPanelSection.none, "an unknown number")
 
-  /** Data from before the sections has no name of a section. */
-  test("the section of the left panel round-trips, and old data opens the Library"):
-    for section <- LeftPanelSection.values do
-      val settings = read[ViewerSettings](write(ViewerSettings(leftPanelSection = Some(section.toString))))
-      assertEquals(LeftPanelSection.fromStored(settings.leftPanelSection), section)
-    assertEquals(LeftPanelSection.fromStored(read[ViewerSettings]("{}").leftPanelSection), LeftPanelSection.library)
-    assertEquals(LeftPanelSection.fromStored(Some("unknown")), LeftPanelSection.library)
+  /** An older build stored the section of the left panel. The panel has no sections now. */
+  test("settings with a stored section of the left panel still load"):
+    val settings = read[ViewerSettings]("""{"leftPanelVisible": false, "leftPanelSection": "library", "rightPanelWidth": 512}""")
+    assertEquals((settings.leftPanelVisible, settings.rightPanelWidth), (false, Some(512)))
 
   test("a stored width round-trips"):
     val settings = read[ViewerSettings](write(ViewerSettings(rightPanelWidth = Some(512))))

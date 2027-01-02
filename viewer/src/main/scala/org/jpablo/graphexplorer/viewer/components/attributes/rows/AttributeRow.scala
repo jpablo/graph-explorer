@@ -75,6 +75,10 @@ object AttributeRow:
       // The text of a select row when the element has no value: what the drawer does then (ADR 0005). The select
       // offers it as its first option, and a pick of it removes the value. Example: the Overlap row of fdp.
       noValue: Option[Signal[String]] = None,
+      // The value of the option that a select row shows for a source value. Graphviz has more than one spelling for some
+      // values: `splines=true` shows the option `spline`. The row does not change the source. A value with no option
+      // stays as it is.
+      optionOf: String => String = identity,
       // The note of a value that the selection does not have itself. There are two cases:
       //   - A value of the notation of the diagram (ADR 0006), for example "From the Type hierarchy notation." The source
       //     has no value for the selection, and the row shows the value of the notation as its `default`.
