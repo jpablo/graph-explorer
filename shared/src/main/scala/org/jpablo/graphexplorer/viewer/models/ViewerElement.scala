@@ -4,7 +4,23 @@ import com.softwaremill.quicklens.*
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidStateTypeAttr
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, RecordTree}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, ClusterLabelLoc, HeadPort, Id, Label, LabelJust, Shape, TailPort}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{
+  Cluster,
+  ClusterLabelLoc,
+  HeadPort,
+  Id,
+  Label,
+  LabelJust,
+  SameHead,
+  SameTail,
+  Shape,
+  TailClip,
+  TailLp,
+  TailPort,
+  TailTarget,
+  TailTooltip,
+  TailURL
+}
 import org.jpablo.graphexplorer.viewer.models.Arrow.{sequenceSeparator, titleIdSeparator}
 import org.jpablo.graphexplorer.viewer.models.ViewerElement.idAttributeKey
 import upickle.default.*
@@ -220,6 +236,33 @@ object Arrow:
   private def drawnPortAttr(attrs: Attributes, key: AttributeId, port: ArrowPort, structural: Option[String]): Attributes =
     if port.render == structural then attrs - key
     else attrs + (key -> AttrValue(port.render.getOrElse("")))
+
+  /** The attributes about the node at one end of an arrow: the key for the tail, and the key for the head.
+    *
+    * The shapes (`arrowhead`, `arrowtail`, `dir`, `tailmarker`) are not here, because they are about the direction. The
+    * ports are not here, because the id of an arrow contains them (see [[Arrow.withSourcePort]]).
+    */
+  private val endKeys: List[(AttributeId, AttributeId)] = List(
+    AttributeId("taillabel") -> AttributeId("headlabel"),
+    AttributeId("ltail")     -> AttributeId("lhead"),
+    TailClip.attrId          -> AttributeId("headclip"),
+    SameTail.attrId          -> SameHead.attrId,
+    TailURL.attrId           -> AttributeId("headURL"),
+    AttributeId("tailhref")  -> AttributeId("headhref"),
+    TailTarget.attrId        -> AttributeId("headtarget"),
+    TailTooltip.attrId       -> AttributeId("headtooltip"),
+    TailLp.attrId            -> AttributeId("head_lp")
+  )
+
+  // Each key is in one pair only. Thus two different keys stay different, and the exchange loses no value.
+  private val otherEndKey: Map[AttributeId, AttributeId] = (endKeys ++ endKeys.map(_.swap)).toMap
+
+  /** `attributes` with each value of one end at the other end. Example: `taillabel=1` becomes `headlabel=1`.
+    *
+    * The order, the values, and all other keys stay the same. A second exchange gives `attributes` back.
+    */
+  def exchangeEnds(attributes: Attributes): Attributes =
+    Attributes(attributes.values.map((key, value) => otherEndKey.getOrElse(key, key) -> value))
 
   val titleIdSeparator  = "->"
   val sequenceSeparator = "/"

@@ -404,8 +404,14 @@ case class ViewerGraph(
             updatedAttributes += (ArrowTail -> effectiveHead)
           currentGraph.modifyArrows.using(_ + (arrowId -> ogArrow.copy(attributes = updatedAttributes)))
 
-  /** Reverses the direction of the specified arrows. Each node keeps its drawn port. Example: `a:w -> b:e` becomes
-    * `b:e -> a:w`.
+  /** Reverses the direction of the specified arrows. Example: `a:w -> b:e [taillabel=1]` becomes
+    * `b:e -> a:w [headlabel=1]`.
+    *
+    * Each node keeps its drawn port, and each attribute that is about the node at one end (see [[Arrow.exchangeEnds]]).
+    * Examples are the label, the link, and the group border of that end.
+    *
+    * The shapes stay at the head and at the tail (`arrowhead`, `arrowtail`, `dir`), because they show the direction.
+    * [[reverseArrowsStyle]] exchanges the two shapes.
     *
     * @param elementIds
     *   The IDs of the elements to process. Only ArrowIds within this set will be reversed.
@@ -431,9 +437,9 @@ case class ViewerGraph(
           val newSource = originalArrow.target
           val newTarget = originalArrow.source
           val newSeq    = graphWithoutOriginal.maxArrowSequence(newSource, newTarget) + 1
-          // 3. Create the reversed arrow. Each node keeps its drawn port (see `Arrow.drawnSourcePort`).
-          // The id contains the ports, thus `withFreeId` comes after them.
-          val reversedArrow = Arrow(newSource, newTarget, attributes = originalArrow.attributes, seq = newSeq)
+          // 3. Create the reversed arrow. Each node keeps the attributes of its end, and its drawn port (see
+          // `Arrow.drawnSourcePort`). The id contains the ports, thus `withFreeId` comes after them.
+          val reversedArrow = Arrow(newSource, newTarget, Arrow.exchangeEnds(originalArrow.attributes), seq = newSeq)
             .withSourcePort(originalArrow.drawnTargetArrowPort)
             .withTargetPort(originalArrow.drawnSourceArrowPort)
             .withFreeId(graphWithoutOriginal.arrows.keySet)
