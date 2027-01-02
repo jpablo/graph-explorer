@@ -42,7 +42,15 @@ export default defineConfig({
     root: '.',
     publicDir: 'viewer/src/main/resources',
     build: {
-        sourcemap: true,
+        // No source maps. They made `npm run build` go over its heap of 4 GB
+        // (CI run 53214495090). Measured on commit cbacc0663, with Node 22:
+        // with the maps, the build fails with a heap of 4 GB and passes with
+        // 5 GB. Without them, it passes with 2 GB. The largest map has 1.8
+        // million segments, for the 17 MB of the optimized Scala.js output.
+        // The maps did not reach the Scala sources: they stopped at that
+        // output. For a build with maps:
+        // NODE_OPTIONS=--max-old-space-size=8192 npx vite build --sourcemap
+        sourcemap: false,
         // Two pages. `index.html` is the app, for the web and the desktop.
         // `site/index.html` is the product page, which Netlify serves at `/`
         // (see viewer/src/main/resources/_redirects). The desktop never loads
