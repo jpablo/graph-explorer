@@ -908,10 +908,21 @@ enforce the deferral halves of it):
       `digraph { { rank=sink; c } a -> b; a -> d }`, where `c` has no edge: gv
       gives `a` another x coordinate. And `digraph { rankdir=LR; a -> b
       [minlen=0]; b -> a [minlen=0] }`: gv exchanges the two nodes.
-  45. **The attributes `class` and `comment` in the svg.** gv adds the value of
-      `class` to the class of the group, and it writes `comment` as an XML comment.
-      The port writes neither of them, for nodes and for edges. Example: `digraph {
-      a [class=bar, comment=hi] }`.
+  45. ~~**The attributes `class` and `comment` in the svg.**~~ CLOSED (590–594) for
+      the root graph, the clusters, the nodes and the edges. See the §7 entry
+      "590–594". That work found these gaps:
+      - Two clusters with the same name and different parents: json0 gives the two
+        clusters the `bb` of the last one, because `cluLayoutAttrs` (Output.scala)
+        finds them by name. Example: `digraph { subgraph cluster_a { subgraph
+        cluster_b { x } } subgraph cluster_c { subgraph cluster_b { y } } }`. The
+        svg is exact.
+      - The root attributes `layers` and `stylesheet`: gv writes a group
+        `class="layer"` for each layer, and the line `<?xml-stylesheet …?>`. The
+        port reads neither of them.
+      - A labelled edge of a node with the empty name has another path, in a graph
+        with clusters. Example: `digraph { subgraph cluster_0 { "" -> b } d -> b;
+        subgraph cluster_z { d -> b; "" -> a [label=l] } }`. With the name `c` in
+        place of `""`, the graph is exact. The cause is not known.
 
 ## 1. Goal & locked decisions
 
@@ -4992,4 +5003,35 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     36 and 41–44).
   - 20 mutants of the new rules: the cases 560–567 find each of them.
   Corpus 476/486. graphvizJVM 2162/2162. `testFull` passes in all modules.
+- **2027-01-01 (590–594)** — **`class` and `comment` in the svg.** The port wrote
+  neither of them.
+  - **One function for each C function.** `groupStart` is `svg_print_id_class`
+    (gvrender_core_svg.c:97): it opens the group of the root graph, of a cluster,
+    of a node and of an edge, and the value of `class` comes after the kind.
+    `commentLine` is `gvrender_comment` with `svg_comment`: an empty text gives no
+    line. Thus a node with the empty name has no name comment (594).
+  - **The place of `comment`.** For a node and an edge, it comes after the name
+    comment and before the test of `style=invis` (590). For the root graph, it comes
+    before the `Title` comment (591). gv does not write the `comment` of a cluster.
+  - **The value.** The escape of both is `gvputs_xml`. There is no substitution of
+    `\N`, `\E`, `\G` or `\n`, and an entity stays (592). A cluster gets the `class`
+    that the root graph has when the cluster starts (591): `RSubgraph.attrs` already
+    has this value.
+  - A `class` with an entity that XML does not define, for example `&copy;`, gives
+    an svg that is not valid XML, as in gv. A browser then shows a parse error. A
+    node name with such an entity already had this result, in the `<title>`.
+  - **Clusters with the same name.** The svg found the attributes of a cluster by
+    its name, so a cluster got the `class` and the colors of a later cluster with
+    the same name. It now uses `RSubgraph.seq` (`ClusterSpec`).
+  - The viewer reads the svg with class selectors (`g.node`, `g.edge`) and
+    `classList`. No code needs the exact value `class="node"`. The tests of the
+    repository that do need it have no `class` in their graphs.
+  - Check: 4000 random graphs with `class` and `comment` at each level against
+    viz-js. 57 were exact before, and 3999 are exact now. The one that stays is the
+    graph with the empty name of §0, item 45. The lines of the drawing are the same
+    before and after in all 4000.
+    In 2000 more graphs, the clusters often have the same name: with the lookup by
+    name 1914 are exact, and with the lookup by `seq` all of them.
+  - 17 mutants of the new rules: the cases 590–594 find each of them.
+  Corpus 481/491. graphvizJVM 2178/2178. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_
