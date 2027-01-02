@@ -3,7 +3,6 @@ package org.jpablo.graphexplorer.library
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
 import org.jpablo.graphexplorer.Mods
-import org.jpablo.graphexplorer.gxcore.model.DiagramMetadata
 import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.backends.graphviz.DotExamples.{ExampleEngine, ExampleSource}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExamples, Graphviz}
@@ -11,9 +10,8 @@ import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
 import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, Command, PreferencesDialog, PreferencesEntry, RouterCommands, SystemScheme, resolveTheme}
-import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.models.DiagramId
-import org.jpablo.graphexplorer.viewer.state.{ThumbnailRenderer, ThumbnailView, ViewerSettings}
+import org.jpablo.graphexplorer.viewer.state.ViewerSettings
 import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
 import org.jpablo.graphexplorer.viewer.utils.Platform
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
@@ -626,21 +624,7 @@ private def exampleCard(
             div(
               cls := "w-full h-full",
               child <--
-                DotExamples
-                  .fetch(example)
-                  .flatMapSwitch: (str, layout) =>
-                    Telemetry.log("home.exampleThumb.start", "example" -> name, "path" -> example.path, "sourceChars" -> str.length)
-                    ThumbnailRenderer
-                      .processDotText(
-                        graphviz,
-                        DotText(str),
-                        // An example with a layout file draws its card with that layout, as the example opens.
-                        ThumbnailView.of(DiagramMetadata(), layout),
-                        telemetryContext = Seq(
-                          "example" -> name,
-                          "path"    -> example.path
-                        )
-                      )
+                exampleDrawing(graphviz, name, example)
                   .map: svgElement =>
                     previewDrawing(svgElement, darkColors).amend(
                       title := openExampleTitle,

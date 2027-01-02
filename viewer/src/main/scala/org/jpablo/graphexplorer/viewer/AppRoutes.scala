@@ -8,15 +8,14 @@ import org.jpablo.graphexplorer.library.{BrowserBoards, Library, LibraryView}
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.backends.DefaultDiagramLanguages
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExamples, Graphviz}
-import org.jpablo.graphexplorer.viewer.components.{CanvasBars, Commands, DiagramBanners, DiagramParts, DiagramView, RouterCommands, Toolbar, TopLevel, TopLevelFrame}
+import org.jpablo.graphexplorer.viewer.components.{CanvasBars, Commands, DiagramBanners, DiagramParts, DiagramView, QuickSwitchRow, RouterCommands, Toolbar, TopLevel, TopLevelFrame, UnsavedChangesDialog}
 import org.jpablo.graphexplorer.viewer.components.leftPanel.LeftPanel
-import org.jpablo.graphexplorer.viewer.desktop.{DesktopDocumentRegistry, DesktopViewWiring}
+import org.jpablo.graphexplorer.viewer.desktop.{DesktopClose, DesktopDocumentRegistry, DesktopViewWiring}
 import org.jpablo.graphexplorer.viewer.logging.Level
 import org.jpablo.graphexplorer.viewer.models.ClientSize
-import org.jpablo.graphexplorer.viewer.state.{DocumentSessionId, LeftPanelSection, RightPanelSection, Settings3D, ViewerSettings, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.state.{DocumentSessionId, RightPanelSection, Settings3D, ViewerSettings, ViewerState, ViewTarget, VisitMemory}
 import org.jpablo.graphexplorer.viewer.utils.Platform
 import org.jpablo.graphexplorer.viewer.widgets.{Button, EmptyState, primary, small, tiny}
-import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
@@ -85,7 +84,6 @@ private final case class DiagramPage(view: DiagramView, banners: Seq[HtmlElement
 /** The panels and the 3D settings that a workspace gives to each of its views. */
 private final case class Panels(
     leftPanelVisible:        Var[Boolean],
-    leftPanelSection:        Var[LeftPanelSection],
     rightPanelActiveSection: Var[RightPanelSection],
     settings3D:              Settings3D
 )
@@ -98,10 +96,13 @@ object AppRoutes:
   def apply(services: AppServices): Div =
     import services.*
 
+    // The places that the person left in this window. It is above all the pages, because an example is a different page.
+    val visits = VisitMemory()
+
     /** Make the state of one diagram visit, and link it to the desktop.
       *
       * The panels come from the caller. The workspace gives one Var of each to
-      * all its views, so the Library panel and the right panel stay as they
+      * all its views, so the left panel and the right panel stay as they
       * are after a switch.
       */
     def openVisit(
@@ -129,26 +130,15 @@ object AppRoutes:
           initialLayout = layout,
           rightPanelActiveSection = panels.rightPanelActiveSection,
           leftPanelVisible = panels.leftPanelVisible,
-          leftPanelSection = panels.leftPanelSection,
           settings3D = panels.settings3D,
           clientSize = clientSize,
-          logLevel = logLevel
+          logLevel = logLevel,
+          left = visits.recall(target)
         )(using viewOwner)
-      // The leave guard, the close guard, the live view tier and the open
-      // handshake, on the owner of this view. The tests call the same
+      // The close guard, the live view tier and the open handshake, on the
+      // owner of this view. The tests call the same
       // function, so they drive this wiring and not a copy.
-      val detachDesktop = DesktopViewWiring.attach(state, router)
-
-      // The BROWSER's window closing. A tab has no shell to ask, so the
-      // generic prompt is all there is. The desktop does not rely on this:
-      // it refuses the close and raises the real three-answer dialog
-      // through `DesktopClose`, because §7.4 needs Save, Discard AND
-      // Cancel, and a `beforeunload` prompt offers one answer.
-      val warnOnClose: js.Function1[dom.Event, Unit] = event =>
-        if state.documentIsDirty then
-          event.preventDefault()
-          event.asInstanceOf[js.Dynamic].updateDynamic("returnValue")("")
-      dom.window.addEventListener("beforeunload", warnOnClose)
+      val detachDesktop = DesktopViewWiring.attach(state)
 
       DiagramVisit(
         state,
@@ -159,8 +149,8 @@ object AppRoutes:
           // the view that set it, so a query after navigation was answered
           // by a viewer nobody was looking at. The document bridge no
           // longer needs one at all: a viewer follows its OWN session.
+          visits.remember(target, state.leave())
           detachDesktop()
-          dom.window.removeEventListener("beforeunload", warnOnClose)
           state.closePersistence()
           viewOwner.killSubscriptions()
       )
@@ -173,19 +163,18 @@ object AppRoutes:
       val stored = Library.readViewerSettings()
       Panels(
         Var(stored.leftPanelVisible),
-        Var(LeftPanelSection.fromStored(stored.leftPanelSection)),
         Var(RightPanelSection.fromStored(stored.rightPanelTabIndex)),
         Settings3D.stored(stored)
       )
 
-    /** The page of a built-in example: a read-only visit with its own Library
+    /** The page of a built-in example: a read-only visit with its own left
       * panel. It turns off persistence and puts the "copy to my library" strip
       * on top. An example is the SAME viewer as a diagram, not a second,
       * weaker one. Each example route builds the whole page again.
       */
     def exampleView(slug: String, name: String, text: String, layout: DiagramLayout): Div =
       val visit = openVisit(ViewTarget.Example(slug, name), Some(text), storedPanels(), layout)
-      TopLevel(visit.state, router, visit.commands, Some(exampleBanner(name, visit.state, routerCmds)))
+      TopLevel(visit.state, visit.commands, Some(exampleBanner(name, visit.state, routerCmds)))
         .amend(onUnmountCallback(_ => visit.close()))
 
     /** The parts of one diagram in the workspace.
@@ -209,15 +198,14 @@ object AppRoutes:
         banners = DiagramBanners(visit.state, banner = None),
         // The view dies when its canvas area unmounts. That occurs in the
         // transaction of the switch, as before the workspace.
-        body = DiagramParts(visit.state, router, visit.commands, canvasArea = onUnmountCallback(_ => visit.close()))
+        body = DiagramParts(visit.state, visit.commands, canvasArea = onUnmountCallback(_ => visit.close()))
       )
 
     /** The page of the diagram routes. It stays on the screen while a person
       * opens one diagram after another. Only the parts of one diagram (the
       * banners, the canvas, the Elements list, the right panel, the dialogs) are
       * built again. The title bar, the left panel and the bars of the canvas
-      * keep their DOM nodes, and the list of the diagrams keeps its scroll
-      * position.
+      * keep their DOM nodes.
       *
       * The page split makes a new workspace each time that the screen comes to
       * the diagram routes from a different page, and the route split is new on
@@ -226,7 +214,7 @@ object AppRoutes:
       */
     def diagramWorkspace(diagrams: Signal[WorkspaceDiagram]): Div =
       // The workspace owns the panels and the 3D settings, so they outlive each
-      // view. The toolbar toggles the Library panel (Cmd+B), the zoom bar
+      // view. The toolbar toggles the left panel (Cmd+B), the zoom bar
       // shows the 3D settings, and each view saves them to the settings.
       val panels = storedPanels()
       // One split for all the parts below, so each diagram gets one view.
@@ -239,16 +227,8 @@ object AppRoutes:
           // Under the toolbar, and above the canvas row.
           children <-- pages.map(_.banners)
         ),
-        leftPanel = LeftPanel(
-          views.map(_.state),
-          panels.leftPanelVisible.signal,
-          panels.leftPanelSection,
-          DefaultDiagramLanguages(graphviz),
-          router,
-          routerCmds,
-          // The Elements list belongs to one diagram, so a switch replaces it.
-          elements = child <-- pages.map(_.body.elements)
-        ),
+        // The Elements list belongs to one diagram, so a switch replaces it.
+        leftPanel = LeftPanel(panels.leftPanelVisible.signal, elements = child <-- pages.map(_.body.elements)),
         canvas = Seq(
           child <-- pages.map(_.body.canvas),
           CanvasBars(views, panels.settings3D, DefaultDiagramLanguages(graphviz).renderers)
@@ -325,7 +305,18 @@ object AppRoutes:
                 BoardView(BrowserBoardStore(id, DefaultDiagramLanguages(graphviz)), graphviz, router, errors)
               else unknownBoard(routerCmds)
 
-    div(onMountInsert(_ => child <-- routePages()))
+    div(
+      onMountInsert(_ => child <-- routePages()),
+      QuickSwitchRow(graphviz, routerCmds),
+      UnsavedChangesDialog(router),
+      // A reload of the page ends this window too, and the shell does not see it. The prompt of the browser has one
+      // answer. A close of the window does not use it: the shell asks the page, and the dialog has three answers.
+      windowEvents(_.onBeforeUnload) --> { event =>
+        if DesktopClose.hasUnsavedWork then
+          event.preventDefault()
+          event.asInstanceOf[js.Dynamic].updateDynamic("returnValue")("")
+      }
+    )
 
   /** The strip that makes an ephemeral visit legible: what you are looking at,
     * that it is not yours, and the one click that changes that.

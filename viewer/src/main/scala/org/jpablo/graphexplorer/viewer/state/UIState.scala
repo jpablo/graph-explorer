@@ -7,19 +7,6 @@ import org.jpablo.graphexplorer.graphviz.dotlang.Span
 import org.jpablo.graphexplorer.viewer.components.CanvasPattern
 import org.jpablo.graphexplorer.viewer.models.ElementId
 
-/** The section that the left panel shows: the list of the diagrams, or the elements of the open diagram.
-  *
-  * The visibility of the panel is a different value (`leftPanelVisible`), so a closed panel opens again with its last
-  * section. The settings store the name of the case.
-  */
-enum LeftPanelSection derives CanEqual:
-  case library, elements
-
-object LeftPanelSection:
-  /** The section of a stored name (`ViewerSettings.leftPanelSection`). No name, or an unknown name, gives Library. */
-  def fromStored(name: Option[String]): LeftPanelSection =
-    values.find(s => name.contains(s.toString)).getOrElse(library)
-
 /** The table of the nodes below the canvas.
   *
   * @param height the height of the panel in pixels. The person drags its top edge.
@@ -109,15 +96,10 @@ trait UIState:
   val rightPanelActiveSection: Var[RightPanelSection]
   val helpDialogOpen          = Var(false)
 
-  /** True when the Library panel shows. A workspace of diagrams can give one
+  /** True when the left panel shows. A workspace of diagrams can give one
     * Var to each view that it makes. Thus the value outlives each view.
     */
   val leftPanelVisible: Var[Boolean]
-
-  /** The section of the left panel. A workspace of diagrams can give one Var
-    * to each view that it makes. Thus the value outlives each view.
-    */
-  val leftPanelSection: Var[LeftPanelSection]
 
   val canvasContainerFocus    = EventBus[Boolean]()
 

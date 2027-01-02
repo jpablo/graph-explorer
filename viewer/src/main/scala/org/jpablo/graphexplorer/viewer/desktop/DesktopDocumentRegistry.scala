@@ -24,8 +24,9 @@ import org.jpablo.graphexplorer.viewer.state.DocumentSessionId
   * [[Session.conflict]]: the newest version of the file, while it disagrees
   * with an edit. `local` is the text of an editor. A view gives its editor to
   * the registry ([[attach]]), and the registry reads the text when a version
-  * of the file arrives. The page holds all three texts, so it compares the
-  * texts and needs no hash.
+  * of the file arrives. When the view goes, its unsaved work stays here
+  * ([[Session.draft]]), and it is then the `local` text. The page holds all
+  * three texts, so it compares the texts and needs no hash.
   *
   * The §7.3 rule has ONE place: [[receive]]. Each version of the file that the
   * shell reports goes through it, and only it decides if the base moves.
@@ -55,7 +56,11 @@ object DesktopDocumentRegistry:
       /** `remote`, and only while it disagrees with an edit (§7.3). It is
         * always the newest version of the file that the shell reported.
         */
-      conflict:   Option[Conflict] = None
+      conflict:   Option[Conflict] = None,
+      /** The unsaved work of this file, while no view holds it. Its source is
+        * always different from the base.
+        */
+      draft:      Option[Draft] = None
   ) derives CanEqual:
 
     /** The name to show for this file.
@@ -84,17 +89,29 @@ object DesktopDocumentRegistry:
       */
     private lazy val onDisk = LineEnding.savedOver(sourceText, sourceText)
 
-    /** The base moves to this version of the file, and a conflict ends. */
+    /** The base moves to this version of the file, and a conflict ends. The
+      * source of a draft goes when the file has it now.
+      */
     def rebased(revision: String, text: String): Session =
-      copy(revision = revision, sourceText = text, conflict = None)
+      val moved = copy(revision = revision, sourceText = text, conflict = None)
+      moved.copy(draft = draft.flatMap(_.without(moved.holds)))
 
   /** A view of a session, as the registry sees it.
     *
     * `text` reads the editor now (`local`). `take` puts the text of the file
     * in the editor, and the registry calls it only for an editor that holds
     * the base: a clean editor has no edit to lose.
+    *
+    * `work` is for a view where a person edits. Such a view holds the draft of
+    * its session while it lives, and `work` gives its unsaved work when it
+    * goes. An item of a board only shows the file, so it has no `work`, and
+    * the draft stays with the session.
     */
-  final class Editor(val text: () => String, val take: String => Unit)
+  final class Editor(
+      val text: () => String,
+      val take: String => Unit,
+      val work: Option[() => Option[Draft]] = None
+  )
 
   /** A `Var`, so a view can follow its own session (§10).
     *
@@ -145,6 +162,9 @@ object DesktopDocumentRegistry:
 
   def all: List[Session] = sessions.now().values.toList
 
+  /** All the sessions as they change, for a list of the open files. */
+  def allSignal: Signal[List[Session]] = sessions.signal.map(_.values.toList)
+
   private def put(session: Session): Unit = sessions.update(_.updated(session.id, session))
 
   /** Record what the shell sent, and return the session for that file.
@@ -178,11 +198,11 @@ object DesktopDocumentRegistry:
     *     change.
     *   - the version is the text of a save of this page (the event of the
     *     save). The editor can have more keys than the save, and it keeps them.
-    *   - no editor holds an edit. Each editor holds the base, or holds the
-    *     new text already. An editor that holds the base takes the new text.
-    *     A session that no view shows has no editor, so it takes the file.
+    *   - no editor and no draft holds an edit. Each editor holds the base, or
+    *     holds the new text already. An editor that holds the base takes the
+    *     new text. A session with no view and no draft takes the file.
     *
-    * Otherwise an editor holds an edit, and the file has a different text:
+    * Otherwise an editor or a draft holds an edit, and the file has a different text:
     * the base stays, the version becomes the conflict, and the banner shows.
     * A save then sends the old base, and the shell refuses it. A conflict
     * always holds the NEWEST version, so a later event replaces it and does
@@ -196,11 +216,13 @@ object DesktopDocumentRegistry:
     saving -= session.id
     // The editors matter only for a version that is not the base and not our
     // own save. An editor that holds the base is clean, and it takes the text.
-    val (clean, dirty) =
+    val (clean, edits) =
       if ownSave || session.holds(text) then (Nil, Nil)
-      else editors.getOrElse(session.id, Nil).partition(view => session.holds(view.text()))
+      else
+        val (clean, dirty) = editors.getOrElse(session.id, Nil).partition(view => session.holds(view.text()))
+        (clean, dirty.map(_.text()) ++ session.draft.flatMap(_.source).map(_.text))
     val next =
-      if dirty.exists(view => !LineEnding.sameOnDisk(text, view.text())) then
+      if edits.exists(edit => !LineEnding.sameOnDisk(text, edit)) then
         session.copy(conflict = Some(Conflict(revision, text)))
       else session.rebased(revision, text)
     put(next)
@@ -243,20 +265,40 @@ object DesktopDocumentRegistry:
   /** Give the editor of a view to its session (§7.3), and return the call
     * that takes it back.
     *
-    * The view gives it for its whole life. When the last editor of a session
-    * goes, nothing holds an edit of that session. A conflict is then false,
-    * and the file's version becomes the base: a view that opens later shows
-    * the file, with no banner.
+    * The view gives it for its whole life. A view where a person edits takes
+    * the draft of the session, and it gives back its unsaved work when it goes
+    * ([[Editor.work]]).
+    *
+    * When the last editor of a session goes, and no draft stays, nothing holds
+    * an edit of that session. A conflict is then false, and the file's version
+    * becomes the base: a view that opens later shows the file, with no banner.
     */
   def attach(id: DocumentSessionId, editor: Editor): () => Unit =
     editors = editors.updated(id, editors.getOrElse(id, Nil) :+ editor)
+    if editor.work.isDefined then setDraft(id, None)
     () =>
+      // Read the work here. In the transaction of a route change, a change of
+      // `sessions` comes later, so `get(id)` does not show it yet.
+      val draft = editor.work match
+        case Some(work) => work()
+        case None       => get(id).flatMap(_.draft)
+      if editor.work.isDefined then setDraft(id, draft)
       editors.getOrElse(id, Nil).filterNot(_ eq editor) match
         case Nil =>
           editors = editors.removed(id)
-          acceptRemote(id)
+          if draft.isEmpty then acceptRemote(id)
           ()
         case rest => editors = editors.updated(id, rest)
+
+  private def setDraft(id: DocumentSessionId, draft: Option[Draft]): Unit =
+    if get(id).exists(_.draft != draft) then sessions.update(_.updatedWith(id)(_.map(_.copy(draft = draft))))
+
+  /** Drop the unsaved work of a file that no view shows: the person chose
+    * "Discard", or a save wrote all of it. A conflict ends too.
+    */
+  def dropDraft(id: DocumentSessionId): Unit =
+    acceptRemote(id)
+    setDraft(id, None)
 
   /** The file of a session has a new path, because the person renamed it.
     *

@@ -31,6 +31,7 @@ import scala.scalajs.js
   *
   * @param restoreText writes a text of the history, as an undo of the source editor did (`ImportOps.restoreSource`)
   * @param renderer    the id of the selected renderer (`MetadataOps.renderer`)
+  * @param computed    the nodes that have the place that a render computed now (`ManualLayoutOps.computedNow`)
   */
 final class UndoOps(
     text:        StrictSignal[String],
@@ -43,26 +44,11 @@ final class UndoOps(
     selection:   Signal[ElementIds],
     selectionNow: () => ElementIds,
     select:      ElementIds => Unit,
+    computed:    () => Set[String],
     nowMs:       () => Double = () => js.Date.now()
 )(using owner: Owner):
 
-  /** The part of the state that a step changes. */
-  final case class Content(
-      text:       String,
-      hidden:     ElementIds,
-      collapsed:  Set[GroupId],
-      openStacks: Set[NodeId],
-      layout:     DiagramLayout,
-      renderer:   Option[String]
-  )
-
-  /** A state of the history: the content, and the selection that goes with it. */
-  final case class Snapshot(content: Content, selection: ElementIds)
-
-  // `ElementIds` is a case class: its equality compares the ids.
-  private given CanEqual[ElementIds, ElementIds] = CanEqual.derived
-  private given CanEqual[Content, Content]   = CanEqual.derived
-  private given CanEqual[Snapshot, Snapshot] = CanEqual.derived
+  import UndoOps.{Content, Saved, Snapshot, given}
 
   private val history = UndoHistory[Snapshot]()
 
@@ -90,6 +76,9 @@ final class UndoOps(
     */
   private var restoring = Option.empty[Content]
 
+  /** The history of an earlier view of this diagram, until this view takes it or drops it ([[resume]]). */
+  private var awaited = Option.empty[Saved]
+
   private val state = Var((false, false, Option.empty[String], Option.empty[String]))
 
   /** True when there is a step to undo. */
@@ -110,6 +99,26 @@ final class UndoOps(
   private def refresh(): Unit =
     state.set((history.canUndo, history.canRedo, history.undoLabel, history.redoLabel))
 
+  /** The steps of this view, for the next view of this diagram. */
+  def saved: Saved = Saved(history.steps, current.content, computed())
+
+  /** Take the steps of an earlier view of this diagram.
+    *
+    * The steps end at the content that the earlier view had. A view loads its content in more than one write, and the
+    * layout of a file comes later than its text. Thus the history takes the steps at the time when the content of this
+    * view becomes that content. When it does not become that content before the first step of the person, a different
+    * tool changed the diagram, and the steps go away: an undo would put back a text from before that change.
+    */
+  def resume(earlier: Saved): Unit =
+    awaited = Some(earlier)
+    takeAwaited()
+
+  private def takeAwaited(): Unit =
+    awaited.filter(_.endsAt(current.content, computed())).foreach: earlier =>
+      awaited = None
+      history.restore(earlier.steps)
+      refresh()
+
   /** A click or a key of the user outside of a text field: the next change is a new step. */
   def markGesture(): Unit =
     restoring = None
@@ -126,6 +135,7 @@ final class UndoOps(
   def adoptLayout(next: DiagramLayout): Unit =
     current = current.copy(content = current.content.copy(layout = next))
     layout.set(next)
+    takeAwaited()
 
   /** Take the layout of a late read of the store with no step, as [[adoptLayout]] does (ADR 0004, B4).
     *
@@ -168,6 +178,7 @@ final class UndoOps(
   /** Remove all the steps, for example when a different diagram loads into the view. */
   def clear(): Unit =
     restoring = None
+    awaited = None
     history.clear()
     current = Snapshot(contentNow(), selectionNow())
     refresh()
@@ -196,6 +207,7 @@ final class UndoOps(
       case None =>
         if next != current.content && next.copy(renderer = current.content.renderer) == current.content then adoptRenderer(next.renderer)
         else recordChange(next)
+        takeAwaited()
 
   /** A change of the selected renderer alone: not a step. Each state of the history gets the renderer, so that an undo
     * or a redo of a step that did not change the renderer keeps it.
@@ -209,6 +221,7 @@ final class UndoOps(
       val before = current.copy(selection = selectionAtGesture.getOrElse(current.selection))
       current = Snapshot(next, selectionNow())
       if interacted then
+        awaited = None
         history.record(before, current, label(before.content, next), s"gesture-$gesture", nowMs())
         refresh()
       selectionAtGesture = None
@@ -275,6 +288,37 @@ final class UndoOps(
 end UndoOps
 
 object UndoOps:
+
+  /** The part of the state that a step changes. */
+  final case class Content(
+      text:       String,
+      hidden:     ElementIds,
+      collapsed:  Set[GroupId],
+      openStacks: Set[NodeId],
+      layout:     DiagramLayout,
+      renderer:   Option[String]
+  )
+
+  /** A state of the history: the content, and the selection that goes with it. */
+  final case class Snapshot(content: Content, selection: ElementIds)
+
+  /** The history of a view that went away: its steps, and the content of the view at its end.
+    *
+    * @param computed the nodes of `content` that have a place from the render, and not from the person
+    */
+  final case class Saved(steps: UndoHistory.Steps[Snapshot], content: Content, computed: Set[String]):
+
+    /** True when `now` is the content at the end of the steps. The places that a render computed do not count, because
+      * a different drawing computes different places, and the store does not have them.
+      */
+    def endsAt(now: Content, computedNow: Set[String]): Boolean =
+      def own(c: Content): Content = c.copy(layout = c.layout.copy(nodes = c.layout.nodes -- computed -- computedNow))
+      own(content) == own(now)
+
+  // `ElementIds` is a case class: its equality compares the ids.
+  private given CanEqual[ElementIds, ElementIds] = CanEqual.derived
+  private given CanEqual[Content, Content]   = CanEqual.derived
+  private given CanEqual[Snapshot, Snapshot] = CanEqual.derived
 
   private val modifierKeys = Set("Shift", "Meta", "Control", "Alt", "CapsLock")
 

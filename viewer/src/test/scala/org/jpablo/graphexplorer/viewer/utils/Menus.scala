@@ -59,3 +59,48 @@ object CommandWindows:
     val found = rows.map(Menus.labelOf)
     field.foreach(_.dispatchEvent(keyDown("Escape")))
     found
+
+/** Use the list of the diagrams as a person does. The title of the title bar opens it. */
+object DiagramLists:
+
+  /** The title in `box`. */
+  def button(box: dom.Element): dom.html.Button =
+    box.querySelector("#diagram-switcher").asInstanceOf[dom.html.Button]
+
+  def opened: Option[dom.html.Element] =
+    Option(dom.document.querySelector(".gx-switcher")).collect { case list: dom.html.Element => list }
+
+  def field: dom.html.Input =
+    dom.document.querySelector(".gx-switcher-field input").asInstanceOf[dom.html.Input]
+
+  /** The cards of the section "My diagrams". */
+  def rows: Seq[dom.html.Element] = cards("My diagrams")
+
+  /** The cards of the section "Examples". */
+  def examples: Seq[dom.html.Element] = cards("Examples")
+
+  private def cards(section: String): Seq[dom.html.Element] =
+    dom.document
+      .querySelectorAll(s".gx-switcher-section[aria-label='$section']:not([hidden]) [role=option]")
+      .toSeq
+      .collect { case card: dom.html.Element => card }
+
+  def names: Seq[String] = rows.map(Menus.labelOf)
+
+  def row(name: String): Option[dom.html.Element] = rows.find(Menus.labelOf(_) == name)
+
+  /** The name of the card that shows the mark of the open diagram. */
+  def marked: Seq[String] = (rows ++ examples).filter(_.querySelector(".bi-check2") != null).map(Menus.labelOf)
+
+  /** Open the list, read it with `read`, and close it. */
+  def withOpen[A](box: dom.Element)(read: => A): A =
+    button(box).click()
+    try read
+    finally if opened.isDefined then button(box).click()
+
+  /** Open the list, and click the row with the name `name`. False when no row has it. */
+  def pick(box: dom.Element, name: String): Boolean =
+    button(box).click()
+    row(name) match
+      case Some(row) => row.click(); true
+      case None      => button(box).click(); false

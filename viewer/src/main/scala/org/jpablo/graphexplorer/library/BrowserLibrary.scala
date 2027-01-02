@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.library
 
 import com.raquo.laminar.api.L.*
 import io.laminext.syntax.core.storedString
-import org.jpablo.graphexplorer.gxcore.model.DiagramLayout
+import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LibraryEntry}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguages}
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, ThumbnailView, ViewerSettings}
@@ -53,6 +53,16 @@ case class DiagramCardInfo(
     diagramKind: Option[String],
     problem:     Option[String] = None
 )
+
+object DiagramCardInfo:
+
+  /** The card of a file with the text `text`, by the same rule as the viewer of the file (`ViewerState.displayTitle`):
+    * the name is the title in the source, or else the file name.
+    */
+  def ofFile(path: String, text: String, languages: DiagramLanguages): DiagramCardInfo =
+    val format    = DiagramFormat.ofFile(path, text).getOrElse(DiagramFormat.DOT)
+    val extractor = languages.extractor(format)
+    DiagramCardInfo(format, extractor.extractTitle(text).getOrElse(LibraryEntry.nameOf(path)), extractor.diagramKind(text))
 
 /** The browser library: `localStorage`, and the only option on the web.
   *

@@ -230,6 +230,10 @@ trait ManualLayoutOps:
     */
   lazy val computedPlaces: Var[Map[String, LayoutPoint]] = Var(Map.empty)
 
+  /** The nodes whose place is the computed place now: the person did not move them. */
+  def computedNow: Set[String] =
+    computedPlaces.now().collect { case (id, place) if layout.now().point(id).contains(place) => id }.toSet
+
   /** Store the places `places` of the renderer for the nodes that still have no stored place.
     *
     * After a change of the text, the drawing shows the graph of the old text until the paced parse of the new text

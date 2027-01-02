@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.viewer.backends.DiagramLanguages
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.{DiagramSnapshot, ThumbnailView}
 
-/** What the home page and the library panel show about the library (D7.3).
+/** What the home page and the list of the title bar show about the library (D7.3).
   *
   * Two libraries exist, because the platforms are different. A browser has no
   * files, so the browser library ([[BrowserLibrary]], `localStorage`) keeps the
