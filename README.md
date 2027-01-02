@@ -42,7 +42,8 @@ Graph Explorer has three parts:
   graph as DOT or JSON. Copy a link that holds the full diagram. The link opens
   in the web app.
 - **Themes.** Twelve themes, and an experimental 3D view. Press `⌘,` to open
-  Preferences.
+  Preferences. In the desktop app on a Mac, "Settings…" in the app menu opens it
+  too.
 
 ## Desktop app
 
