@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import org.jpablo.graphexplorer.SvgMods
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.ArrowPosition
-import org.jpablo.graphexplorer.viewer.components.selection.{EdgeElement, SelectableElement}
+import org.jpablo.graphexplorer.viewer.components.selection.EdgeElement
 import org.jpablo.graphexplorer.viewer.models.ClientSize
 import org.jpablo.graphexplorer.viewer.state.mouseActions.ArrowEndpoint
 
@@ -16,18 +16,19 @@ import org.jpablo.graphexplorer.viewer.state.mouseActions.ArrowEndpoint
   *   Whether this disk is for the source or target endpoint.
   * @param clientSize
   *   The client size for scaling calculations.
-  * @param endpointElement
-  *   Optional SelectableElement for the source/target node to use for positioning.
+  * @param userPerPx
+  *   The user units for one CLIENT pixel in the frame of the edge. The disk keeps a constant SCREEN size, and
+  *   ScreenConstant.refit re-derives it from the same scale when the zoom moves under it.
   * @return
   *   A reactive SVG group element containing the disk.
   */
 def ArrowEndpointControl(
-    edge:            EdgeElement,
-    endpoint:        ArrowEndpoint,
-    clientSize:      ClientSize,
-    endpointElement: Option[SelectableElement] = None,
-    edgePositions:   Map[String, ArrowPosition] = Map.empty,
-    svgMods:         SvgMods*
+    edge:          EdgeElement,
+    endpoint:      ArrowEndpoint,
+    clientSize:    ClientSize,
+    userPerPx:     Double,
+    edgePositions: Map[String, ArrowPosition] = Map.empty,
+    svgMods:       SvgMods*
 ): ReactiveSvgElement[dom.svg.G] =
   val isSource = endpoint == ArrowEndpoint.source
   // Define disk properties
@@ -38,11 +39,6 @@ def ArrowEndpointControl(
   val currentClientSize = clientSize match
     case ClientSize.Small  => 24.0
     case ClientSize.Normal => 12.0
-
-  // User units per CLIENT pixel — the disk keeps a constant SCREEN size, and
-  // ScreenConstant.refit re-derives it from this same reading when the zoom
-  // moves under it.
-  val userPerPx = ScreenConstant.userPerPx(edge.ref).getOrElse(1.0)
 
   // The anchor is the arrow's endpoint from the LAYOUT — a point on the
   // drawing, so it needs no screen-space offset of its own.

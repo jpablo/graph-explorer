@@ -1,7 +1,5 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
-import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
-import org.jpablo.graphexplorer.viewer.models.ElementIds
 import org.scalajs.dom
 
 import scala.collection.mutable
@@ -42,24 +40,19 @@ final class SelectionZOrder(mainGroup: dom.Element):
   /** element → the sibling it sat before, so deselecting can put it back. */
   private val raised = mutable.Map.empty[dom.Element, Option[dom.Node]]
 
-  def reflectSelection(strategy: SelectableElementStrategy, selected: ElementIds): Unit =
+  /** @param selectedArrows the elements of all the selected arrows of this svg */
+  def reflectSelection(selectedArrows: Seq[dom.Element]): Unit =
     // An element that is not a child of this main group is not ours to move: forget it.
     raised.filterInPlace((el, _) => el.parentNode eq mainGroup)
 
-    val wanted: Set[dom.Element] =
-      SelectableElement
-        .findAll(mainGroup, strategy)
-        .filter(se => se.elementId.isArrowId && selected.contains(se.elementId))
-        .map(_.ref)
-        // ONLY direct children. Graphviz emits everything flat, so its edges
-        // qualify. Mermaid nests the whole drawing under one `g#root`, and
-        // walking up to "the child of mainGroup" would return that root for
-        // every element — raising it would shove the badge layer BENEATH the
-        // entire diagram and make its controls unclickable. Skipping is the safe
-        // answer: Mermaid keeps today's paint order rather than getting a
-        // plausible-looking change that breaks something else.
-        .filter(_.parentNode eq mainGroup)
-        .toSet
+    // ONLY direct children. Graphviz emits everything flat, so its edges
+    // qualify. Mermaid nests the whole drawing under one `g#root`, and
+    // walking up to "the child of mainGroup" would return that root for
+    // every element — raising it would shove the badge layer BENEATH the
+    // entire diagram and make its controls unclickable. Skipping is the safe
+    // answer: Mermaid keeps today's paint order rather than getting a
+    // plausible-looking change that breaks something else.
+    val wanted: Set[dom.Element] = selectedArrows.filter(_.parentNode eq mainGroup).toSet
 
     for (el, before) <- raised.toList if !wanted.contains(el) do
       // The old sibling can be gone. Then the element goes to the end.

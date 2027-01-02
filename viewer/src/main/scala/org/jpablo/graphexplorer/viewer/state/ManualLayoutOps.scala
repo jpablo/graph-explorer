@@ -5,6 +5,7 @@ import com.raquo.airstream.state.Var
 import org.jpablo.graphexplorer.gxcore.layout.{FreeLayout, FreePlacement}
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
 import org.jpablo.graphexplorer.viewer.backends.Renderer
+import org.jpablo.graphexplorer.viewer.backends.graphviz.SvgWithPositions
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, ElementIds, GroupId, GroupMemberId, NodeId}
 import org.jpablo.graphexplorer.viewer.utils.ClientPoint
@@ -72,7 +73,7 @@ trait ManualLayoutOps:
   private lazy val drawingObs      = svgWithPositions.observe
 
   /** The drawing on the canvas now, with the place and the size of each drawn node. None before the first drawing. */
-  private[state] def drawingNow(): Option[org.jpablo.graphexplorer.viewer.backends.graphviz.SvgWithPositions] =
+  private[state] def drawingNow(): Option[SvgWithPositions] =
     drawingObs.now()
   private lazy val activeLayoutObs = activeLayout.observe
   private lazy val drawnLayoutObs  = drawnLayout.observe
@@ -110,10 +111,15 @@ trait ManualLayoutOps:
   /** The center of each drawn node of the full graph and of each drawn box of a collapsed group, in the frame of the
     * drawing (points, the y axis up).
     */
-  private def drawnCentersNow(): Map[NodeId, LayoutPoint] =
-    val ids = fullGraphNow().nodeIds ++ visibleGraphNow().standInIds
-    drawingObs.now().fold(Map.empty[NodeId, LayoutPoint]):
-      _.nodePositions.collect { case (name, p) if ids.contains(NodeId(name)) => NodeId(name) -> LayoutPoint(p.x, p.y) }
+  private[state] def drawnCentersNow(): Map[NodeId, LayoutPoint] =
+    lastDrawnCenters((fullGraphNow(), visibleGraphNow(), drawingNow()))
+
+  /** A click on an element asks for the centers several times, and they change only with their inputs. */
+  private lazy val lastDrawnCenters =
+    LastValue[(ViewerGraph, ViewerGraph, Option[SvgWithPositions]), Map[NodeId, LayoutPoint]]: (full, visible, drawing) =>
+      val ids = full.nodeIds ++ visible.standInIds
+      drawing.fold(Map.empty[NodeId, LayoutPoint]):
+        _.nodePositions.collect { case (name, p) if ids.contains(NodeId(name)) => NodeId(name) -> LayoutPoint(p.x, p.y) }
 
   /** The group of the box `id` of a collapsed group on the canvas, or None when `id` is not such a box. */
   def collapsedGroupOf(id: NodeId): Option[GroupId] = visibleGraphNow().proxyOrigin(id)
