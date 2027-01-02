@@ -78,9 +78,9 @@ trait RenderResult extends js.Object:
 
 @js.native
 trait MultipleRenderResult extends js.Object:
-  val status: String                = js.native // "success" | "failure"
-  val output: js.Dictionary[String] = js.native
-  val errors: js.Array[RenderError] = js.native
+  val status: String                            = js.native // "success" | "failure"
+  val output: js.UndefOr[js.Dictionary[String]] = js.native // undefined if status is "failure"
+  val errors: js.Array[RenderError]             = js.native
 
 //trait FailureResult extends RenderResult:
 //  val status: "failure"
