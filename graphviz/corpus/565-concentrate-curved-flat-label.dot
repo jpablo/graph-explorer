@@ -1,0 +1,11 @@
+// splines=curved with concentrate=true: only the main edge of a group gets a
+// curve. gv still writes an edge without a curve when it has a label: the
+// group, the title, the link and the label, but no `lp` in the JSON. That label
+// does not move with the drawing, and the root label shows this.
+digraph G {
+  splines=curved; concentrate=true; label=g
+  a -> b [minlen=0, label=w]
+  a -> b [minlen=0, label=x, URL="http://example.com", headlabel=h]
+  c -> b [minlen=0]; a -> c [minlen=0]
+  d -> e [minlen=0]; d -> e [minlen=0, label=y]
+}

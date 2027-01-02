@@ -1,0 +1,9 @@
+// splines=line with concentrate=true: the merge removes the chain of an edge
+// that leaves a cluster. The edge stays in the list of the other edges, and
+// makeLineEdge draws its line without the chain.
+digraph G {
+  splines=line; concentrate=true
+  subgraph cluster_1 { a }
+  a -> b [tailport=ne]; a -> b [tailport=ne]
+  a -> b [minlen=3]
+}

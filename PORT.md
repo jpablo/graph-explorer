@@ -843,8 +843,9 @@ enforce the deferral halves of it):
         nodes have other coordinates than in the port. This occurs in about 0.3 %
         of the graphs. Each graph in which only `concentrate` changes the
         coordinates has this message.
-      - `splines=line` and `splines=curved` with merged edges, also without
-        clusters. gv draws one line for EACH piece of a merged edge.
+      - ~~`splines=line` and `splines=curved` with merged edges, also without
+        clusters.~~ CLOSED (560–567): gv draws one line or curve for EACH piece
+        of a merged edge. See the §7 entry "560–567".
       - Two opposite edges with a different `dir`. `agfindedge` takes one of
         them, and the memory addresses of the node names decide which one. The
         port takes the order of the nodes for it (`InEdgeTree`). In about 0.4 %
@@ -877,6 +878,40 @@ enforce the deferral halves of it):
       n6 -> n4; n1 -> n8 [minlen=2]; n3 -> n6 }`. gv puts n6 on the rank of n8,
       and the port puts it on the rank of n1. The order of the node statements
       is necessary. The cause is not known.
+  The work on `concentrate=true` with `splines=line` and `splines=curved`
+  (2027-01-01, 560–567) found more gaps. Each of them also occurs without
+  `concentrate`:
+  41. **`splines=line` with a label.** When a labelled edge goes over more than
+      one rank, `makeLineEdge` (dotsplines.c) makes a line of 7 points around the
+      label. The port draws one straight line. Example: `digraph { splines=line;
+      a -> b [minlen=2, label=x] }`. This is one third of the random graphs with
+      `splines=line` and labels.
+  42. **`splines=curved` with common ends or labels.**
+      - `samehead` and `sametail`: `routeCurved` does not read the ports that
+        `dot_sameports` makes. Example: `digraph { splines=curved; a -> c
+        [samehead=q]; b -> c [samehead=q] }`.
+      - Two labelled flat edges of one pair with a node between the two ends: gv
+        draws the main edge two times, and the other edge has no line. Example:
+        `digraph { splines=curved; a -> c [minlen=0, label=x]; a -> c [minlen=0,
+        label=x]; b -> c [minlen=0]; c -> d; a -> d }`.
+      - An `xlabel` in the graph: `addXLabels` also gives a place to the unset
+        label of a self-loop or of an adjacent flat edge. Example: `digraph {
+        splines=curved; a -> a [label=x]; a -> b [xlabel=y] }`.
+      - A labelled flat edge in a graph with a cluster: json0 has another `lp`
+        for the unset label (`0,8` in gv and `0,0` in the port). The svg agrees.
+        Example: `digraph { splines=curved; subgraph cluster_0 { c } a -> b
+        [minlen=0, label=x] }`.
+  43. **`splines=line` with a port on a flat edge.** Example: `digraph {
+      splines=line; subgraph cluster_0 { b } subgraph cluster_1 { a; c } a -> b
+      [minlen=0, headport=se]; c -> a [minlen=0] }`. The cause is not known.
+  44. **The order of the nodes in two small graphs, with all `splines` values.**
+      `digraph { { rank=sink; c } a -> b; a -> d }`, where `c` has no edge: gv
+      gives `a` another x coordinate. And `digraph { rankdir=LR; a -> b
+      [minlen=0]; b -> a [minlen=0] }`: gv exchanges the two nodes.
+  45. **The attributes `class` and `comment` in the svg.** gv adds the value of
+      `class` to the class of the group, and it writes `comment` as an XML comment.
+      The port writes neither of them, for nodes and for edges. Example: `digraph {
+      a [class=bar, comment=hi] }`.
 
 ## 1. Goal & locked decisions
 
@@ -4926,4 +4961,35 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   Corpus 454/464. graphvizJVM 2093/2093. `testFull` passes in all modules.
   The entries 536–549 and 550–555 come from two branches. With both of them:
   corpus 468/478, graphvizJVM 2138/2138. `testFull` passes in all modules.
+- **2027-01-01 (560–567)** — **`concentrate=true` with `splines=line` and
+  `splines=curved`.** The port gave each merged edge one path. gv gives a path to
+  each group of the loop of `dot_splines_` (dotsplines.c:376), and each piece of a
+  merged edge is a group.
+  - **One set of groups.** `concGroups` is that loop, for all `splines` values.
+    A piece stops a group. Ports divide the self-loops of a node and the flat
+    edges of a pair (566, 567). Two adjacent nodes have one group for all their
+    flat edges (`ED_adjacent`).
+  - **Curved.** With `concentrate`, `makeStraightEdges` draws only the main edge
+    of a group. Thus a main edge has one curve for each of its groups (560), with
+    the arrows of its opposite edge (562). Each curve can change the bounding box,
+    so the curves of one edge can be different. `edge_normalize` turns the list of
+    the curves of a back edge (563).
+  - **An edge without a path.** The other edges of a curved group have no
+    spline. gv writes such an edge in the svg when it has a label, and it writes no
+    `lp`, `head_lp` or `tail_lp` in json0. `map_edge` does not move its label
+    (565). `splines=none` now uses the same rule.
+  - **Line.** `makeLineEdge` reads the ranks and the ends of the ORIGINAL edge.
+    A piece that starts at a merged node gets a line from the head to the tail,
+    also for a forward edge. The arrow is then at the tail (561). When the merge
+    removed the chain of an edge with an end in a cluster, the port stopped with an
+    error. It now draws the line without the chain (564).
+  - Check: 40 194 random graphs against viz-js, with the engine before and after
+    this change. 33 413 have `concentrate=true`: 18 368 were exact before, and
+    32 522 are exact now. For `curved`, 3543 of 15 178 became 14 816. For `line`
+    without labels, 9074 of 11 786 became 11 756. No graph that was exact became
+    different, and no graph without `concentrate` changed. Each difference that
+    stays also occurs without `concentrate` or with the default splines (§0, items
+    36 and 41–44).
+  - 20 mutants of the new rules: the cases 560–567 find each of them.
+  Corpus 476/486. graphvizJVM 2162/2162. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

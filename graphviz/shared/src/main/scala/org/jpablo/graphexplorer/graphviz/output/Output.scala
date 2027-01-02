@@ -622,7 +622,8 @@ object Output:
       if edgeLabels then a = a.updatedWith("label")(v => Some(v.getOrElse("")))
       val kv = scala.collection.mutable.LinkedHashMap.empty[String, String]
       attrPairs(a).foreach((k, v) => kv(k) = s""""${jesc(v)}"""")
-      lps.get(e.idx).foreach { p => val (lpx, lpy) = tf(p.x, p.y); kv("lp") = s""""${g5(lpx)},${g5(lpy)}"""" }
+      // output.c:349 writes the label positions only for an edge with a spline.
+      lps.get(e.idx).filter(_ => spl.contains(e.idx)).foreach { p => val (lpx, lpy) = tf(p.x, p.y); kv("lp") = s""""${g5(lpx)},${g5(lpy)}"""" }
       // splines=curved does not set the label of a self-loop or of an
       // adjacent flat edge. output.c:375 still writes ED_label(e)->pos, and
       // map_edge (postproc.c) moved the unset (0,0) with the drawing.
@@ -644,9 +645,7 @@ object Output:
             val (x, y)   = tf(cx, cy)
             kv(key) = s""""${g5(x)},${g5(y)}""""
           }
-        // output.c:349 writes the label positions only for an edge with a
-        // spline. With splines=none, no edge has a spline.
-        if spl.contains(e.idx) || !Spline.edgeTypeNone(g) then
+        if spl.contains(e.idx) then // output.c:349
           endLp("head_lp", true, xl.heads)
           endLp("tail_lp", false, xl.tails)
       }

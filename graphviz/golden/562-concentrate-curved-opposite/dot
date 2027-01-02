@@ -1,0 +1,19 @@
+digraph G {
+	graph [bb="0,0,54,180",
+		concentrate=true,
+		splines=curved
+	];
+	node [label="\N"];
+	a	[height=0.5,
+		pos="27,162",
+		width=0.75];
+	b	[height=0.5,
+		pos="27,90",
+		width=0.75];
+	a -> b	[pos="s,27,143.74 e,27,108.42 27,132.27 27,128.81 27,124.79 27,119.87"];
+	b -> a;
+	c	[height=0.5,
+		pos="27,18",
+		width=0.75];
+	b -> c	[pos="e,27,36.407 27,71.527 27,61.006 27,53.63 27,47.828"];
+}

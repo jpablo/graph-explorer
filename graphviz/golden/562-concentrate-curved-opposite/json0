@@ -1,0 +1,54 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,54,180",
+  "concentrate": "true",
+  "splines": "curved",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,162",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,90",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,18",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "pos": "s,27,143.74 e,27,108.42 27,132.27 27,128.81 27,124.79 27,119.87"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 0
+    },
+    {
+      "_gvid": 2,
+      "tail": 1,
+      "head": 2,
+      "pos": "e,27,36.407 27,71.527 27,61.006 27,53.63 27,47.828"
+    }
+  ]
+}

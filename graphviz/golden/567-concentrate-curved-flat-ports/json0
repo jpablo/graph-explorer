@@ -1,0 +1,101 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,342,36",
+  "concentrate": "true",
+  "splines": "curved",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "99,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "171,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "d",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "243,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "e",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "315,18",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "minlen": "0",
+      "pos": "e,71.639,18 54.38,18 56.138,18 58.041,18 60.142,18"
+    },
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 1,
+      "minlen": "0",
+      "tailport": "n"
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3,
+      "minlen": "0",
+      "pos": "e,215.69,18 198.33,18 200.52,18 202.54,18 204.42,18"
+    },
+    {
+      "_gvid": 6,
+      "tail": 3,
+      "head": 4,
+      "minlen": "0",
+      "pos": "e,287.69,18 270.33,18 272.52,18 274.54,18 276.42,18"
+    },
+    {
+      "_gvid": 3,
+      "tail": 2,
+      "head": 4,
+      "minlen": "0",
+      "pos": "e,287.51,18 198.26,18 240.58,18 259.95,18 276.07,18;e,287.51,18 198.26,18 240.58,18 259.95,18 276.07,18"
+    },
+    {
+      "_gvid": 4,
+      "tail": 2,
+      "head": 4,
+      "minlen": "0",
+      "tailport": "n"
+    },
+    {
+      "_gvid": 5,
+      "tail": 2,
+      "head": 4,
+      "minlen": "0"
+    }
+  ]
+}
