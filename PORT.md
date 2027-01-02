@@ -919,25 +919,40 @@ enforce the deferral halves of it):
         place of `""`, the graph is exact. The cause is not known.
   The work on items 41 to 43 (2027-01-01, 568–580) found more gaps. Random
   graphs show each of them, and no corpus case has them:
-  46. **`splines=curved` with a self-loop on a `point` or a `star` node.** With
-      `splines=curved`, `ND_rw` keeps the space of the self-loops. `poly_inside`
-      reads `ND_rw`, and `clipInstall` scales each point for it. `point_inside`
-      and `star_inside` (shapes.c) do not read `ND_rw`, so these two shapes must
-      have no scale. Example: `digraph { splines=curved; a [shape=point]; a -> a;
-      a -> b; a -> c }`.
-  47. **An `xlabel` with `splines=line` or `splines=polyline`.** `edgeMidpoint`
-      (splines.c:1311) uses `polylineMidpoint` for each value other than `spline`
-      and `curved`. The port uses it only for `ortho`, so the label has another
-      place. Example: `digraph { splines=line; a -> b [xlabel=x] }`.
-  48. **The `lp` of a label that has no node in the layout.** A labelled edge with
-      `minlen=0` can go over one rank. Then its label stays unset, also with the
-      default splines. json0 of gv has an `lp` for it, and the port writes none.
-      The svg agrees, if the graph has no `xlabel`. Example: `digraph { a -> b;
-      c -> b [label=x, minlen=0]; a -> c [minlen=0] }`. `XLabels.leavesLabels`
-      has the rule for `ortho` and `curved`.
+  46. ~~**`splines=curved` with a self-loop on a `point` or a `star` node.**~~
+      CLOSED (581, 586): these two shapes do not read `ND_rw`. An arrow at a `star`
+      also stopped at the wrong point with each `splines` value. See the §7 entry
+      "581–586".
+  47. ~~**An `xlabel` with `splines=line` or `splines=polyline`.**~~ CLOSED (582,
+      583): the place of the label comes from `polylineMidpoint`.
+  48. ~~**The `lp` of a label that has no node in the layout.**~~ CLOSED (584,
+      585): the rule of `ortho` and `curved` holds for each `splines` value.
   49. **The last digit of a curve.** 1 of 9571 random graphs with
       `splines=curved` has `82.562` in gv and `82.563` in the port, in json0 only.
       The cause is not known.
+  The work on items 46 to 48 (2027-01-01, 581–586) found more gaps. No corpus
+  case has them:
+  50. **A `point` node with `peripheries=0`.** `point_init` (shapes.c) makes an
+      outline out of the node only when `peripheries` is 1 or more. `clipInstall`
+      adds half of `penwidth` to the radius in each case. Thus an arrow starts or
+      stops 0.5 points too far from the node. Example: `digraph { a [shape=point,
+      peripheries=0]; a -> b }`.
+  51. **The text of the `splines` value.** `edgeType` (utils.c:1370) ignores the
+      case and keeps the spaces. The port reads `polyline` in lower case only, and
+      it removes the spaces of `polyline` and `line`. Examples:
+      `splines=POLYLINE` and `splines=" line"`. Also, `splines=compound` gives the
+      routes of `polyline` in gv, and the port makes splines.
+  52. **A shape name in another case.** `bind_shape` (shapes.c) compares the exact
+      name, and it uses `box` for an unknown name. The port reads `STAR`, `Point`
+      and `Record` as the shapes in lower case. Example: `digraph { a
+      [shape=STAR]; a -> b }`.
+  53. **A labelled edge without a path, in a graph with a cluster.** Two opposite
+      edges have `minlen=0`, and a third edge connects the same nodes. gv draws
+      each edge, and the port gives no path to one of them. Example: `digraph {
+      subgraph cluster_1 { d; b } a -> b; c -> a [minlen=0]; b -> a [minlen=0,
+      label=u]; a -> b [minlen=0, label=v] }`. Without the cluster, the graph is
+      exact. 14 of 790 random graphs with clusters and labels have an edge without
+      a path. The cause is not known.
 
 ## 1. Goal & locked decisions
 
@@ -5107,4 +5122,42 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   Corpus 482/492. graphvizJVM 2181/2181. `testFull` passes in all modules.
   The entries 568–580 and 590–595 come from two branches. With both of them:
   corpus 495/505, graphvizJVM 2220/2220. `testFull` passes in all modules.
+- **2027-01-01 (581–586)** — **Self-loops on `point` and `star`, the place of an
+  `xlabel` with `line` and `polyline`, and labels without a place.** This closes
+  items 46 to 48.
+  - **Curved with a self-loop (581).** `clipInstall` scales each point for the space
+    of the self-loops in `ND_rw`, as `poly_inside` does. `point_inside` and
+    `star_inside` do not read `ND_rw`, so `point` and `star` have no scale now.
+  - **Arrows at a star (581, 586).** The port used `poly_inside` for a `star`, but gv
+    uses `star_inside` (shapes.c:4113). There, a point is inside when it is on the
+    outer side of one long line of the star at most. Thus an arrow at a `star`
+    stopped at the wrong point with each `splines` value, also without a self-loop.
+    The arrows and the compass ports now use `Polygon.starInside`.
+  - **The place of an `xlabel` (582, 583).** `edgeMidpoint` (splines.c:1297) uses
+    `polylineMidpoint` for `line` and `polyline` also. The port used it for
+    `ortho` only.
+  - **Labels without a place (584, 585).** A labelled edge with `minlen=0` can go over
+    one rank. Then its label has no node in the layout. json0 has the point (0,0) of
+    the C frame for it. If the graph has an external label, `addXLabels` gives the
+    label a place, and the svg draws it. The port had this rule for `ortho` and
+    `curved` only.
+  - Check: 40 669 random graphs against viz-js, with the engine before and after this
+    change. 35 981 were exact before, and 40 124 are exact now. No graph that was exact
+    became different.
+
+    | random graphs | count | exact before | exact after |
+    |---|---|---|---|
+    | `star` nodes, all `splines` values | 2794 | 604 | 2690 |
+    | `line` and `polyline`, `xlabel` | 2795 | 767 | 2725 |
+    | `line` and `polyline`, no `xlabel` | 9580 | 9442 | 9472 |
+    | `curved` | 9971 | 9900 | 9930 |
+    | default splines, labels with `minlen=0` | 1984 | 1834 | 1868 |
+    | default splines, others | 13147 | 13041 | 13046 |
+    | `ortho` | 398 | 393 | 393 |
+
+    8372 of these graphs are new. Each new graph that still differs also differs
+    with the default splines. The exceptions are two graphs with item 50 and one
+    graph with `7.1054e-15` in place of `0` (item 36).
+  - 11 mutants of the new rules: the cases find each of them.
+  Corpus 501/511. graphvizJVM 2238/2238. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

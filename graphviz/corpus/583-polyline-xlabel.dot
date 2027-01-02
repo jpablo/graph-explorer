@@ -1,0 +1,13 @@
+// splines=polyline: the place of an xlabel comes from the point at half the
+// length of the polyline (polylineMidpoint, splines.c:1261).
+digraph G {
+  splines=polyline
+  rankdir=LR
+  a -> b [xlabel=x]
+  a -> c [xlabel=y]
+  b -> c
+  c -> d [xlabel=z]
+  a -> d [xlabel=w]
+  a -> e
+  e -> d [label=mid, xlabel=v]
+}

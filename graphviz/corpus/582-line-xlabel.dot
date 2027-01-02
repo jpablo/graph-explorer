@@ -1,0 +1,11 @@
+// splines=line: the place of an xlabel comes from the point at half the length
+// of the line (polylineMidpoint, splines.c:1261). The edge with a label is two
+// lines with a corner.
+digraph G {
+  splines=line
+  a -> b [xlabel=x]
+  a -> c [label=mid, xlabel="long xlabel"]
+  b -> c
+  a -> d [xlabel=y]
+  c -> d [xlabel=z]
+}

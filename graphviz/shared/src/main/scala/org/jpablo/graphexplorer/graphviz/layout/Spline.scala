@@ -105,6 +105,15 @@ object Spline:
   private[graphviz] def edgeTypeCurved(g: RGraph): Boolean =
     g.rootAttrs.get("splines").exists(_.equalsIgnoreCase("curved"))
 
+  /** `splines=polyline` (EDGETYPE_PLINE). */
+  private[graphviz] def edgeTypePolyline(g: RGraph): Boolean =
+    g.rootAttrs.get("splines").map(_.trim).contains("polyline")
+
+  /** `splines=false|line|no|"0…"` (EDGETYPE_LINE, utils.c edgeType). */
+  private[graphviz] def edgeTypeLine(g: RGraph): Boolean =
+    g.rootAttrs.get("splines").map(_.trim.toLowerCase).exists(s =>
+      s == "false" || s == "line" || s == "no" || s.headOption.contains('0'))
+
   /** The self-loop space that make_LR_constraints (position.c) adds to ND_rw
     * of each node with self-loops: the sum of selfRightSpace. */
   private def selfLoopSpace(g: RGraph): Map[String, Double] =
@@ -653,13 +662,12 @@ object Spline:
     // route is the Pshortestpath POLYLINE run through make_polyline
     // (pathplan/util.c:59 — endpoints doubled, interior corners tripled into
     // degenerate cubics); Proutespline never runs, endpoint slopes ignored.
-    val polylineMode = g.rootAttrs.get("splines").map(_.trim).contains("polyline")
-    // splines=false|line|no|"0…" ⇒ EDGETYPE_LINE (utils.c edgeType): routes
-    // use routePOLYLINES, a routed chunk longer than 4 points is STRAIGHTENED
-    // to [p0,p0,pN,pN], and a >1-rank-span edge (unless delr==2 with edge
-    // labels) skips routing entirely (makeLineEdge, dotsplines.c:1700).
-    val lineMode = g.rootAttrs.get("splines").map(_.trim.toLowerCase).exists(s =>
-      s == "false" || s == "line" || s == "no" || s.headOption.contains('0'))
+    val polylineMode = edgeTypePolyline(g)
+    // EDGETYPE_LINE: routes use routePOLYLINES, a routed chunk longer than 4
+    // points is STRAIGHTENED to [p0,p0,pN,pN], and a >1-rank-span edge (unless
+    // delr==2 with edge labels) skips routing entirely (makeLineEdge,
+    // dotsplines.c:1700).
+    val lineMode = edgeTypeLine(g)
     def makePolyline(pl: Vector[XY]): Vector[XY] =
       if pl.length < 2 then pl
       else
@@ -3283,7 +3291,9 @@ object Spline:
     def insideFn(id: String): Option[XY => Boolean] =
       byId.get(id).flatMap { n =>
         val shapeName = n.attrs.get("shape").getOrElse("")
-        val sx = selfRw.get(id).flatMap(sw => NodeSize.layoutSize(n, g).map { sz =>
+        // poly_inside reads ND_rw, which has the self-loop space here. A point has
+        // its own function, point_inside, and it does not (581).
+        val sx = selfRw.get(id).filter(_ => shapeName != "point").flatMap(sw => NodeSize.layoutSize(n, g).map { sz =>
           val w = sz.widthPt.value; w / (w / 2.0 + (w / 2.0 + sw))
         }).getOrElse(1.0)
         // Convex builtin polygon: poly_inside tests the point against the
@@ -3293,6 +3303,13 @@ object Spline:
         // A box-family shape with an `orientation` that is not a multiple
         // of 90 is not a box: it clips against its polygon, too.
         NodeSize.polyDescOf(n).filter(d => Polygon.descOf(shapeName).isDefined || !d.isBox) match
+          case Some(desc) if desc.gen.contains(Polygon.Gen.Star) =>
+            NodeSize.polygon(n, g).map { poly =>
+              val rd = Rank.rankdir(g)
+              (p: XY) =>
+                val (px, py) = PortAnchor.ccwrot(p.x, p.y, rd)
+                Polygon.starInside(poly.outline, px, py)
+            }
           case Some(_) =>
             NodeSize.polygon(n, g).map { poly =>
               val rd  = Rank.rankdir(g)
@@ -3319,18 +3336,18 @@ object Spline:
                   var i  = last % m
                   var i1 = (i + 1) % m
                   val (qx, qy) = ol(i); val (rx, ry) = ol(i1)
-                  if !sameSide(px, py, 0.0, 0.0, qx, qy, rx, ry) then false
+                  if !Polygon.sameSide(px, py, 0.0, 0.0, qx, qy, rx, ry) then false
                   else
                     // between this segment's side rays ⇒ inside immediately
-                    val s = sameSide(px, py, qx, qy, rx, ry, 0.0, 0.0)
-                    if s && sameSide(px, py, rx, ry, 0.0, 0.0, qx, qy) then true
+                    val s = Polygon.sameSide(px, py, qx, qy, rx, ry, 0.0, 0.0)
+                    if s && Polygon.sameSide(px, py, rx, ry, 0.0, 0.0, qx, qy) then true
                     else
                       var j = 1; var res = true; var done = false
                       while j < m && !done do
                         if s then { i = i1; i1 = (i + 1) % m }
                         else { i1 = i; i = (i + m - 1) % m }
                         val (ax, ay) = ol(i); val (bx, by) = ol(i1)
-                        if !sameSide(px, py, 0.0, 0.0, ax, ay, bx, by) then
+                        if !Polygon.sameSide(px, py, 0.0, 0.0, ax, ay, bx, by) then
                           last = i; res = false; done = true
                         j += 1
                       if res then last = i
@@ -3587,15 +3604,5 @@ object Spline:
   private def dist2(a: XY, b: XY): Double =
     val dx = a.x - b.x; val dy = a.y - b.y
     dx * dx + dy * dy
-
-  /** shapes.c `same_side`: are p0 and p1 on the same side of line L0→L1?
-    * Uses the `≥ 0` half-plane test (inclusive) exactly as gv, so the
-    * bezier-clip boundary matches bit-for-bit. */
-  private def sameSide(
-      p0x: Double, p0y: Double, p1x: Double, p1y: Double,
-      l0x: Double, l0y: Double, l1x: Double, l1y: Double
-  ): Boolean =
-    val a = -(l1y - l0y); val b = l1x - l0x; val c = a * l0x + b * l0y
-    ((a * p0x + b * p0y - c) >= 0) == ((a * p1x + b * p1y - c) >= 0)
 
 end Spline
