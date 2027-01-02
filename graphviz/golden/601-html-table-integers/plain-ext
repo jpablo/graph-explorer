@@ -1,0 +1,42 @@
+graph 1 66.021 17.272
+node border_forms 0.87711 10.017 1.7542 0.59444 <<TABLE BORDER="2.9" CELLBORDER="5"><TR><TD BORDER="2.9">a</TD><TD BORDER="3px">b</TD><TD BORDER=" +4">c</TD><TD BORDER="1e1">d</TD><TD BORDER="007">e</TD><TD BORDER="0.9">f</TD><TD BORDER="-0.5">g</TD></TR></TABLE>> solid plain black lightgrey
+node border_refused 3.1132 10.017 2.2264 0.51111 <<TABLE BORDER="256" CELLBORDER="5"><TR><TD BORDER="-1">a</TD><TD BORDER="abc">b</TD><TD BORDER="">c</TD><TD BORDER=".5">d</TD><TD BORDER="256">e</TD><TD BORDER="99999999999">f</TD><TD BORDER="x3">g</TD></TR></TABLE>> solid plain black lightgrey
+node border_small 4.5993 10.017 0.25297 0.4 <<TABLE BORDER="-1"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node border_largest 12.266 10.017 14.572 14.511 <<TABLE BORDER="255.9" CELLBORDER="1"><TR><TD>a</TD><TD BORDER="255">b</TD></TR></TABLE>> solid plain black lightgrey
+node padding_forms 20.683 10.017 1.7542 0.59444 <<TABLE CELLPADDING="6.9"><TR><TD CELLPADDING="2.9">a</TD><TD CELLPADDING="3px">b</TD><TD CELLPADDING=" +4">c</TD><TD CELLPADDING="1e1">d</TD><TD CELLPADDING="0.9">e</TD><TD CELLPADDING="	9">f</TD><TD>g</TD></TR></TABLE>> solid plain black lightgrey
+node padding_refused 22.002 10.017 0.375 1.4222 <<TABLE CELLPADDING="6px"><TR><TD CELLPADDING="-1">a</TD></TR><TR><TD CELLPADDING="abc">b</TD></TR><TR><TD CELLPADDING="256">c</TD></TR></TABLE>> solid plain black lightgrey
+node padding_small 22.572 10.017 0.25297 0.4 <<TABLE CELLPADDING="-1"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node padding_large 23.072 10.017 0.25297 0.4 <<TABLE CELLPADDING="256"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node padding_largest 30.71 10.017 14.517 7.4278 <<TABLE CELLPADDING="255.9"><TR><TD>a</TD><TD CELLPADDING="255">b</TD></TR></TABLE>> solid plain black lightgrey
+node cellborder_form 38.391 10.017 0.3363 0.48333 <<TABLE BORDER="3" CELLBORDER="2.9"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node cellborder_zero 38.947 10.017 0.28075 0.42778 <<TABLE BORDER="3" CELLBORDER="0.9"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node cellborder_small 39.516 10.017 0.36408 0.51111 <<TABLE BORDER="3" CELLBORDER="-1"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node cellborder_largest 41.849 10.017 3.8085 3.9556 <<TABLE BORDER="3" CELLBORDER="127.9"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node cellborder_large 44.183 10.017 0.36408 0.51111 <<TABLE BORDER="3" CELLBORDER="128"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node spacing_form 44.905 10.017 0.5863 0.86944 <<TABLE CELLSPACING="5px"><TR><TD>a</TD><TD>b</TD></TR><TR><TD>c</TD><TD>d</TD></TR></TABLE>> solid plain black lightgrey
+node spacing_zero 45.641 10.017 0.37797 0.34444 <<TABLE CELLSPACING="0.9"><TR><TD>a</TD><TD>b</TD></TR></TABLE>> solid plain black lightgrey
+node spacing_negative 46.21 10.017 0.25297 0.53611 <<TABLE CELLSPACING="-3.9"><TR><TD>a</TD><TD>b</TD></TR><TR><TD COLSPAN="2">cd</TD></TR></TABLE>> solid plain black lightgrey
+node spacing_smallest 46.585 10.017 0 0 <<TABLE CELLSPACING="-128.9"><TR><TD>a</TD><TD>b</TD></TR></TABLE>> solid plain black lightgrey
+node spacing_small 47.072 10.017 0.4613 0.4 <<TABLE CELLSPACING="-129"><TR><TD>a</TD><TD>b</TD></TR></TABLE>> solid plain black lightgrey
+node spacing_largest 49.419 10.017 3.7252 3.8722 <<TABLE CELLSPACING="127.9"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node spacing_large 51.655 10.017 0.25297 0.4 <<TABLE CELLSPACING="128"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node colspan 52.933 10.017 1.8136 1.7778 <<TABLE><TR><TD>a</TD><TD>b</TD><TD>c</TD></TR><TR><TD COLSPAN="2.9">two columns</TD><TD>d</TD></TR><TR><TD COLSPAN=" +3px">three columns of text</TD></TR><TR><TD COLSPAN="0">e</TD><TD COLSPAN="-2">f</TD><TD COLSPAN="0.9">g</TD></TR><TR><TD COLSPAN="abc">h</TD><TD COLSPAN="65536">i</TD></TR></TABLE>> solid plain black lightgrey
+node rowspan 54.53 10.017 0.87797 1.0889 <<TABLE><TR><TD ROWSPAN="2.9">a</TD><TD ROWSPAN=" +3px">b</TD><TD ROWSPAN="0">c</TD><TD ROWSPAN="-2">d</TD></TR><TR><TD ROWSPAN="abc">e</TD><TD ROWSPAN="65536">f</TD></TR><TR><TD ROWSPAN="0.9">g</TD></TR></TABLE>> solid plain black lightgrey
+node size_cell 56.044 10.017 1.6389 1.1528 <<TABLE><TR><TD WIDTH="60.9" HEIGHT="40.9">a</TD><TD WIDTH="50px">b</TD></TR><TR><TD HEIGHT=" +35pt">c</TD><TD WIDTH="1" HEIGHT="1">d</TD></TR></TABLE>> solid plain black lightgrey
+node size_cell_refused 57.252 10.017 0.26389 1.0889 <<TABLE><TR><TD WIDTH="-60" HEIGHT="abc">a</TD></TR><TR><TD WIDTH="65536" HEIGHT="65536">b</TD></TR><TR><TD WIDTH="0.9" HEIGHT="0">c</TD></TR></TABLE>> solid plain black lightgrey
+node size_smaller 57.905 10.017 0.53372 0.4 <<TABLE WIDTH="5" HEIGHT="5"><TR><TD WIDTH="4" HEIGHT="4">a b c</TD></TR></TABLE>> solid plain black lightgrey
+node size_table 59.044 10.017 1.25 0.97222 <<TABLE WIDTH="90.9" HEIGHT="70px"><TR><TD PORT="p">a</TD><TD>b</TD></TR></TABLE>> solid plain black lightgrey
+node size_table_refused 60.044 10.017 0.25297 0.4 <<TABLE WIDTH="65536" HEIGHT="-70"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node size_nested 59.016 1.6583 1.5382 1.2056 <<TABLE><TR><TD>a long line of text</TD></TR><TR><TD><TABLE WIDTH="70.9" HEIGHT="50.9"><TR><TD PORT="q">a</TD><TD WIDTH="30.9">b</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node fixed_cell 60.877 10.017 0.91667 0.63889 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="60.9" HEIGHT="40.9">a</TD></TR></TABLE>> solid plain black lightgrey
+node fixed_cell_zero_width 61.71 10.017 0.25297 0.63889 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="0.9" HEIGHT="40">a</TD></TR></TABLE>> solid plain black lightgrey
+node fixed_cell_zero_height 62.613 10.017 1.0556 0.74444 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="60" HEIGHT="0">b</TD></TR><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="abc">c</TD></TR></TABLE>> solid plain black lightgrey
+node fixed_table 58.558 0.27778 0.83333 0.55556 <<TABLE FIXEDSIZE="TRUE" WIDTH="60.9" HEIGHT="40px"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node fixed_table_small 63.46 10.017 0.13889 0.16667 <<TABLE FIXEDSIZE="TRUE" WIDTH="10.9" HEIGHT="12.9"><TR><TD>a b c</TD></TR></TABLE>> solid plain black lightgrey
+node fixed_table_smallest 63.794 10.017 0.013889 0.013889 <<TABLE FIXEDSIZE="TRUE" WIDTH="1.9" HEIGHT="1.9"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node fixed_table_zero_width 64.322 10.017 0.53372 0.4 <<TABLE FIXEDSIZE="TRUE" WIDTH="0.9" HEIGHT="10"><TR><TD>a b c</TD></TR></TABLE>> solid plain black lightgrey
+node fixed_table_zero_height 65.099 10.017 0.53372 0.4 <<TABLE FIXEDSIZE="TRUE" WIDTH="10" HEIGHT="0.9"><TR><TD>a b c</TD></TR></TABLE>> solid plain black lightgrey
+node font 65.822 10.017 0.39799 0.33333 <<TABLE><TR><TD><FONT POINT-SIZE="10">ten<FONT POINT-SIZE="-1">a</FONT></FONT></TD></TR></TABLE>> solid plain black lightgrey
+edge size_table:p size_nested:q 4 58.545 10.131 58.545 10.022 58.287 2.9374 58.337 1.7896 solid black
+edge size_nested:q fixed_table 4 58.557 1.4611 58.557 1.212 58.557 0.93294 58.557 0.70995 solid black
+stop

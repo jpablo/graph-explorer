@@ -953,14 +953,42 @@ enforce the deferral halves of it):
       label=u]; a -> b [minlen=0, label=v] }`. Without the cluster, the graph is
       exact. 14 of 790 random graphs with clusters and labels have an edge without
       a path. The cause is not known.
-  The work on the font size of an HTML label (2027-01-01, 600) found one more gap.
-  Its commit calls it item 50:
-  54. **The other integer attributes of an HTML table.** gv reads BORDER,
-      CELLBORDER, CELLPADDING, CELLSPACING, WIDTH, HEIGHT, COLSPAN and ROWSPAN with
-      the same `doInt` as POINT-SIZE (600, §7). The port uses `toIntOption` or
-      `toDoubleOption`. Thus `BORDER="2.9"` and `CELLPADDING="3px"` have no effect,
-      and `WIDTH="60.9"` is not 60. 28 of 60 small cases differ. Each attribute has
-      its own range in htmllex.c.
+  The work on the integers in an HTML label (2027-01-01, 600–602) found more gaps. Its
+  commits call them items 50 to 57:
+  54. ~~**The other integer attributes of an HTML table.**~~ CLOSED (601, 602):
+      `HtmlIntAttr` reads them all, with the range of each one. See the §7 entry
+      "601–602". The random tables of that work found the next gaps. Each of them
+      also occurs with plain integers:
+  55. **FIXEDSIZE in an HTML table.** Three differences:
+      - A FIXEDSIZE cell that is smaller than its content: gv puts the text at the
+        top of the cell, and the port puts it in the middle. Example: `WIDTH="5"
+        HEIGHT="5"` with the text `abc`.
+      - A nested table that grows to fill its cell: gv keeps the size of a FIXEDSIZE
+        table and of a FIXEDSIZE cell, and aligns it in the free space
+        (`pos_html_tbl`, `pos_html_cell`). The port makes it larger.
+      - gv accepts only the value TRUE. The port also accepts `FIXED`.
+  56. **GRADIENTANGLE in an HTML table.** The port ignores it, and draws each
+      gradient from left to right. gv reads it with `doInt`, and the range is 0 to
+      360. Example: `BGCOLOR="red:blue" GRADIENTANGLE="90"`. Only the svg differs.
+  57. **The pen width of a BGCOLOR fill.** After a border of more than 1, gv writes
+      its `stroke-width` also on the next fill. Example: `CELLBORDER="4"`, and the
+      second cell has a BGCOLOR. Only the svg differs.
+  58. **HR and VR in an HTML table.** gv writes one rule for each cell, from the box
+      of the cell, and divides CELLSPACING by 2 as an integer (`emit_html_rules`).
+      The port writes one rule for the full table. Example: a table of two rows and
+      two columns with an `<HR/>` between the rows. Only the svg differs.
+  59. **The label of an edge with the size 0.** The distance between the ranks is 1
+      point too large. Example: `digraph { a -> b [label=<<TABLE BORDER="0"
+      CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD></TD></TR></TABLE>>] }`.
+      `Coord.yInfo` also counts a plain virtual node, with the height 1, at the rank
+      of the label.
+  60. **A port in a nested table, with `rankdir=LR`.** The order of the nodes or the
+      path of the edge is different. Example: `digraph { rankdir=LR; n0 [shape=plain
+      label=<<TABLE><TR><TD><TABLE><TR><TD PORT="p0">def</TD></TR></TABLE></TD></TR>
+      </TABLE>>]; n0:p0 -> n1; n0 -> n3 [label=<<TABLE><TR><TD>def</TD></TR></TABLE>>]
+      }`. The cause is not known.
+  61. **The last digit of a place in a nested table.** In 11 of 3000 random graphs,
+      the svg has, for example, `-401.37` in place of `-401.38`. The cause is not known.
 
 ## 1. Goal & locked decisions
 
@@ -5185,4 +5213,32 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     viz-js, in json0 and svg. 23 were exact before, and all of them are exact now.
   - 7 mutants of the rule: the case 600 finds each of them.
   Corpus 496/506. graphvizJVM 2223/2223. `testFull` passes in all modules.
+- **2027-01-01 (601–602)** — **The integer attributes of an HTML table.** This
+  closes item 54 of §0. The port read BORDER, CELLBORDER, CELLPADDING, CELLSPACING,
+  COLSPAN and ROWSPAN with `toIntOption`, and WIDTH and HEIGHT with
+  `toDoubleOption`. Thus `BORDER="2.9"` had no effect, and `BORDER="-3"` had one.
+  - **One reader.** `HtmlIntAttr` has the rule of `doInt` and the range of each
+    attribute. POINT-SIZE (600) now uses it too. The parser, `HtmlTableLayout`, and
+    in the app `HtmlLabelOps` and `ProseLabel` use it, so no other code has a range.
+  - **The ranges** (htmllex.c): BORDER and CELLPADDING 0 to 255, CELLBORDER 0 to
+    127, CELLSPACING -128 to 127, WIDTH and HEIGHT 0 to 65535, COLSPAN and ROWSPAN 1
+    to 65535. gv refuses a COLSPAN of 0. A WIDTH of 0 is the same as no WIDTH.
+  - **A negative CELLSPACING** is legal, and the cells then lie over each other. The
+    port used the default 2 for it.
+  - **WIDTH and HEIGHT without FIXEDSIZE** are the smallest size of a cell or a
+    table (the end of `size_html_cell` and of `size_html_tbl`). The port ignored
+    them there, and ignored them on a table in all cases. The columns of a table do
+    not grow with its WIDTH: the free space is on the right and at the bottom.
+  - **A large COLSPAN with a large ROWSPAN** does not stop the port now. It accepted
+    `COLSPAN="65536"` and `ROWSPAN="70000"`, and filled a grid of that size.
+  - Check: 5000 random graphs with values of all these forms against viz-js, in
+    json0 and svg. 4997 are exact. The other 3 are items 60 and 61 of §0. In an
+    earlier set, 8 of 1133 were exact before. The sets do not have the cases of items
+    55 to 59. 3000 random graphs with plain integers give the same result before and
+    after the change.
+  - 61 mutants of the ranges, the reader and the layout: the cases 600 to 602 find
+    each of them.
+  Corpus 498/508. graphvizJVM 2229/2229. `testFull` passes in all modules.
+  The entries 581–586 and 600–602 come from two branches. With both of them:
+  corpus 504/514, graphvizJVM 2247/2247. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

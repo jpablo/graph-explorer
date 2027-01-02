@@ -185,6 +185,19 @@ class HtmlLabelOpsSpec extends ScalaCheckSuite:
     assertEquals(HtmlLabelOps.effectiveCellBorder(viaCellBorder, Map.empty), 2)
     assertEquals(HtmlLabelOps.effectiveCellBorder(viaCellBorder, Map("border" -> "0")), 0)
 
+  test("the sizes of a table are the integers that Graphviz reads"):
+    val table = HtmlLabelOps.parseTable(
+      """<table border="2.9" cellborder="3px" cellspacing="-4.5" cellpadding="6pt"><tr><td>a</td></tr></table>"""
+    ).get
+    assertEquals((table.border, table.cellborder, table.cellspacing, table.cellpadding), (2, Some(3), -4, 6))
+    assertEquals(HtmlLabelOps.effectiveCellBorder(table, Map("border" -> "5.9")), 5)
+    // Graphviz refuses these values: the cell and the table then have no such attribute.
+    assertEquals(HtmlLabelOps.effectiveCellBorder(table, Map("border" -> "256")), 3)
+    val refused = HtmlLabelOps.parseTable(
+      """<table border="-1" cellborder="128" cellspacing="128" cellpadding="x3"><tr><td>a</td></tr></table>"""
+    ).get
+    assertEquals((refused.border, refused.cellborder, refused.cellspacing, refused.cellpadding), (1, None, 2, 2))
+
   test("nearestPath clamps after structure changes"):
     val t = HtmlLabelOps.parseTable(simple).get
     assertEquals(HtmlLabelOps.nearestPath(t, List(5, 7)), List(1, 1))
