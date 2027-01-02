@@ -168,8 +168,9 @@ case class Arrow(
   //
   // The attribute, when it is set, holds the whole drawn port: the cell and the compass point
   // (see `ArrowPort`). An empty attribute value means "no port". A toolbar edit changes only the
-  // attribute, thus `id` does not change. A command that changes the cell of an end (a move of
-  // the end, a combine, a split, a rename) sets the structural port and removes the attribute.
+  // attribute, thus `id` does not change. Some commands change the node or the cell of an end: a
+  // move of the end, a reverse, a combine, a split, a rename. Such a command sets the structural
+  // port and removes the attribute.
 
   /** The port that the source end uses: the `tailport` attribute, or else [[sourcePort]]. */
   def drawnSourcePort: Option[String] = Arrow.drawnPort(attributes.values.get(TailPort.attrId), sourcePort)
@@ -264,9 +265,16 @@ case class ViewerGroup private (
   def modifyAttrs = this.modify(_.attributes)
 
 object ViewerGroup:
+
+  /** The values that the app gives to a new group. A label is not one of them, because these two are different:
+    *   - No `label`: no person gave a title. Mermaid shows the id. Graphviz shows the label of the parent or of the
+    *     diagram, and never the id.
+    *   - An empty label: the title is empty, and the canvas shows no title.
+    *
+    * Code that needs an empty label gives it.
+    */
   val defaultGroupAttributes: Attributes =
     Attributes.of(
-      Label           -> "",
       ClusterLabelLoc -> ClusterLabelLoc.default,
       LabelJust       -> LabelJust.default,
       Cluster         -> true
@@ -276,7 +284,9 @@ object ViewerGroup:
       groupId:    GroupId,
       attributes: Attributes = Attributes.empty
   ) =
-    ViewerGroup(groupId, defaultGroupAttributes ++ attributes)
+    // The label goes before the default values, because the DOT text has the attributes in this order.
+    val label = Attributes(Map.from(attributes.get(Label).map(Label.attrId -> _)))
+    ViewerGroup(groupId, label ++ defaultGroupAttributes ++ attributes)
 
   /** A group with only the given attributes. The DOT reader uses it: a subgraph keeps only its own values, and the
     * values that it does not set come from its parent.

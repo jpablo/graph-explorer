@@ -43,6 +43,19 @@ class StateDiagramRoundTripSpec extends FunSuite:
         |  Active --> Done : quit
         |  Done --> [*]
         |""".stripMargin,
+    // The printer took a group with the id `G` for the root graph, and did not print it.
+    "a composite state G" ->
+      """stateDiagram-v2
+        |  [*] --> G
+        |  state "The team" as G {
+        |    [*] --> Typing
+        |    Typing --> Paused : pause
+        |    state Inner {
+        |      X --> Y
+        |    }
+        |  }
+        |  G --> Done : quit
+        |""".stripMargin,
     "everything the model keeps" ->
       """---
         |title: Checkout

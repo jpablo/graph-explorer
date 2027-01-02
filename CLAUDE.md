@@ -82,7 +82,7 @@ The application uses **Laminar's reactive streams** with **QuickLens** for immut
 ## Development Notes
 
 - The project requires **Node.js** for frontend tooling and **sbt** for Scala compilation
-- **Source maps** are enabled for debugging compiled Scala.js code
+- **Source maps** are available in the dev server only. The production build makes none, to keep its heap small (see `vite.config.js`)
 - **Hot reloading** works for both Scala.js changes (via sbt) and CSS/asset changes (via Vite)
 - The application persists state to **localStorage** and integrates with browser **Clipboard API**
 - **Canvas and SVG** are used extensively for graph rendering and interactions

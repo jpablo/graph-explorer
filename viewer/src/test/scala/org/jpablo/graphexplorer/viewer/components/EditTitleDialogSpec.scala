@@ -122,6 +122,28 @@ class EditTitleDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
         def drawn = p.shown.flatMap(s => Option(s.querySelector("svg text"))).map(_.textContent)
         Waits.settle(drawn.contains(want)).map(_ => check(drawn.contains(want), s"the Title row draws $drawn, not '$want'"))
 
+  /** A diagram with a cluster that has a different font from the title. Its group has the id `G`. */
+  private val withClusterG = "digraph web { label=Plan; a; subgraph cluster_G { fontsize=40; b } }"
+
+  test("the Title row draws the title with the font of the graph, also when a cluster has the id G"):
+    withPanelOf(withClusterG): p =>
+      def drawn = p.shown.flatMap(s => Option(s.querySelector("svg text")))
+      Waits
+        .settle(drawn.isDefined)
+        .map: _ =>
+          val size = drawn.map(_.getAttribute("font-size"))
+          check(size.contains("14.00"), s"the Title row draws the title with the font size $size")
+
+  test("the preview of the dialog draws the title with the font of the graph, also when a cluster has the id G"):
+    withPanelOf(withClusterG): p =>
+      def drawn = p.find("#edit-title-dialog .gx-label-preview svg text")
+      p.state.editingTitleV.set(true)
+      Waits
+        .settle(drawn.exists(_.textContent.contains("Plan")))
+        .map: _ =>
+          val size = drawn.map(_.getAttribute("font-size"))
+          check(size.contains("14.00"), s"the preview draws the title with the font size $size")
+
   test("a click on the title in the Title row opens the dialog"):
     withPanel: p =>
       Waits

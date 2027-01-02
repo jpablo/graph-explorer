@@ -125,11 +125,12 @@ trait CollapseOps:
     val g2        = collapseGroups(collapsed).withStacks(closed)
     if outermost.isEmpty && closed.isEmpty then CollapseOps.CollapsedView(g2, hidden, Map.empty)
     else
-      val changed = rewriteArrows(proxyMapFor(outermost) ++ StackOps.stackOf(closed)).filter((o, r) => o.id != r.id)
-      // The id of the arrow that the view kept for these ends. Arrows with the same ends have different ids (`seq`).
-      val keptIds = g2.arrows.values.map(a => CollapseOps.endsOf(a) -> a.id).toMap
+      val (untouched, rewritten) = rewriteArrows(proxyMapFor(outermost) ++ StackOps.stackOf(closed))
+      // The id of the one arrow that the view draws for these ends of a box or of a stack. An untouched arrow can have the
+      // same ends. It keeps its id in the view, so its id tells that it is not the arrow of the box.
+      val keptIds = (g2.arrows -- untouched.map(_.id)).values.map(a => CollapseOps.endsOf(a) -> a.id).toMap
       val underlying: Map[ArrowId, Set[ArrowId]] =
-        changed
+        rewritten
           .groupBy((_, r) => CollapseOps.endsOf(r))
           .flatMap((ends, grp) => keptIds.get(ends).map(_ -> grp.map(_._1.id).toSet))
       val hiddenArrowIds = hidden.classify.arrows
@@ -137,7 +138,10 @@ trait CollapseOps:
         underlying.collect { case (vid, orig) if orig.subsetOf(hiddenArrowIds) => vid }.toSet
       val hiddenProxies =
         hidden.classify.groups.filter(outermost.contains).map(CollapseOps.proxyIdFor)
-      CollapseOps.CollapsedView(g2, hidden ++ hiddenViewArrows ++ hiddenProxies, underlying)
+      // A box arrow can have the id of one of its originals. Only `hiddenViewArrows` says if a box arrow is hidden. Thus
+      // the ids of the arrows that the view does not draw as they are go away.
+      val notAsTheyAre = arrowIds -- untouched.map(_.id)
+      CollapseOps.CollapsedView(g2, hidden -- notAsTheyAre ++ hiddenViewArrows ++ hiddenProxies, underlying)
 
   /** The number of members of each closed stack, by the id of its drawn node: the badge model of the stacks. */
   def stackMemberCounts: Map[NodeId, Int] = stacks.transform((_, s) => s.members.size)
@@ -162,32 +166,42 @@ trait CollapseOps:
       getAllChildren(Set(g)).collect { case n: NodeId => n -> proxy }
     }.toMap
 
-  /** Original → rewritten pairs for the arrows that survive collapsing
-    * (untouched arrows pair with themselves; wholly-internal ones drop out),
-    * in collapse emission order. Shared by [[collapseGroups]],
-    * [[StackOps.withStacks]] and [[collapsedView]] so they can never disagree
-    * about which original arrows a box arrow stands for.
+  /** The arrows that survive a collapse, in two parts. Each part has the order of the arrow ids. `proxyOf` gives the box
+    * or the stack that draws a node.
+    *
+    *   - `untouched`: the arrows with no end in `proxyOf`. A view draws each one as it is.
+    *   - `rewritten`: original → drawn pairs for the arrows with an end in `proxyOf`. The view can merge these. An arrow
+    *     with its two ends in one box drops out.
+    *
+    * Use the part, and not a comparison of the ids, to know if an arrow is rewritten. A box can have the id of one of its
+    * members, and then the id of a rewritten arrow does not change.
+    *
+    * [[collapseGroups]], [[StackOps.withStacks]] and [[collapsedView]] share this method. Thus they always agree about
+    * the original arrows of a box arrow.
     */
-  protected[graph] def rewriteArrows(proxyOf: Map[NodeId, NodeId]): Vector[(Arrow, Arrow)] =
-    arrows.toVector
-      .sortBy((id, _) => id.value)
-      .flatMap: (_, a) =>
-        val s = proxyOf.getOrElse(a.source, a.source)
-        val t = proxyOf.getOrElse(a.target, a.target)
-        // wholly inside one collapsed group ⇒ it has no border to cross
-        if s == t && (a.source in proxyOf) && (a.target in proxyOf) then None
-        else if s == a.source && t == a.target then Some(a -> a)
-        else
-          // A port names a field of the node that is no longer drawn; the
-          // proxy has no such field, so the rewritten end loses its port.
-          Some(
-            a -> a.copy(
-              source = s,
-              target = t,
-              sourcePort = if s == a.source then a.sourcePort else None,
-              targetPort = if t == a.target then a.targetPort else None
-            )
+  protected[graph] def rewriteArrows(
+      proxyOf: Map[NodeId, NodeId]
+  ): (untouched: Vector[Arrow], rewritten: Vector[(Arrow, Arrow)]) =
+    val (touching, untouched) =
+      arrows.values.toVector.sortBy(_.id.value).partition(_.endpoints.exists(_ in proxyOf))
+    val rewritten = touching.flatMap: a =>
+      val s = proxyOf.get(a.source)
+      val t = proxyOf.get(a.target)
+      // wholly inside one collapsed group ⇒ it has no border to cross
+      // (one of the two ends is in `proxyOf`, thus `s == t` is never None == None)
+      if s == t then None
+      else
+        // A port names a field of the node that is no longer drawn; the
+        // proxy has no such field, so the rewritten end loses its port.
+        Some(
+          a -> a.copy(
+            source = s.getOrElse(a.source),
+            target = t.getOrElse(a.target),
+            sourcePort = if s.isEmpty then a.sourcePort else None,
+            targetPort = if t.isEmpty then a.targetPort else None
           )
+        )
+    (untouched, rewritten)
 
   /** `collapsed` groups become single boxes. */
   def collapseGroups(collapsed: Set[GroupId]): ViewerGraph =
@@ -215,16 +229,15 @@ trait CollapseOps:
       // ── the arrows ─────────────────────────────────────────────────────────
       // Sorted (in rewriteArrows) so the winner of a merge is stable across
       // renders (Map iteration order is not); the survivor keeps its own
-      // attributes, and the arrows it stands for are untouched in the full
-      // graph. "Merge into one": one arrow per (source, target, ports) —
-      // several members pointing at the same outside node read as a single
-      // edge from the box.
-      val rewritten =
-        rewriteArrows(proxyOf)
-          .distinctBy((_, drawn) => CollapseOps.endsOf(drawn))
-          .map((original, drawn) => original.id -> drawn)
-
-      val remainingArrows = CollapseOps.withFreeIds(rewritten).map((_, a) => a.id -> a).toMap
+      // attributes, and the arrows it stands for do not change in the full
+      // graph. "Merge into one": one arrow of the box per (source, target,
+      // ports) — several members pointing at the same outside node read as a
+      // single edge from the box. Only the arrows of a box merge: two parallel
+      // arrows outside the group are two arrows of the source, and both stay.
+      val (untouched, rewritten) = rewriteArrows(proxyOf)
+      val merged                 = rewritten.distinctBy((_, drawn) => CollapseOps.endsOf(drawn))
+      val drawnArrows            = untouched.map(a => a.id -> a) ++ merged.map((original, drawn) => original.id -> drawn)
+      val remainingArrows        = CollapseOps.withFreeIds(drawnArrows).map((_, a) => a.id -> a).toMap
 
       // Memberships of surviving elements, minus everything swallowed.
       val remainingMemberships =

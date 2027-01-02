@@ -1,13 +1,13 @@
 package org.jpablo.graphexplorer.viewer.settings
 
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId}
 
 /** The facts of the graph of a view that a command reads (ADR 0005, "Commands").
   *
   * @param nodes           the canvas draws a node (a box of a collapsed group counts)
   * @param arrows          the canvas draws an arrow
-  * @param groups          the canvas draws a group, or the box of a collapsed group. The root graph does not count.
+  * @param groups          the canvas draws a group, or the box of a collapsed group
   * @param shownNodes      a node of the graph is not hidden
   * @param shownNonRoots   a node of the graph that is not a root is not hidden. A root has no arrow to it.
   * @param hidden          the view hides an element of the graph
@@ -37,14 +37,13 @@ object GraphFacts:
     * @param collapsed the collapsed groups of the view
     */
   def of(full: ViewerGraph, visible: ViewerGraph, hidden: ElementIds, collapsed: Set[GroupId]): GraphFacts =
-    val root                    = ViewerGraphElements.defaultRootId
-    val groups                  = (full.groupIds - root).filterNot(full.isLayoutOnlyAlignment)
+    val groups                  = full.groupIds.filterNot(full.isLayoutOnlyAlignment)
     val elements: Set[ElementId] = full.nodeIds ++ full.arrowIds ++ groups
     def shown(ids: Iterable[ElementId]): Boolean = ids.exists(id => !hidden.contains(id))
     GraphFacts(
       nodes = visible.nodeIds.nonEmpty,
       arrows = visible.arrowIds.nonEmpty,
-      groups = visible.groupIds.exists(g => g != root && !visible.isLayoutOnlyAlignment(g)) || visible.proxyIds.nonEmpty,
+      groups = visible.groupIds.exists(g => !visible.isLayoutOnlyAlignment(g)) || visible.proxyIds.nonEmpty,
       shownNodes = shown(full.nodeIds),
       shownNonRoots = shown(full.nodeIds -- full.roots),
       hidden = hidden.ids.exists(id => elements.contains(id)),

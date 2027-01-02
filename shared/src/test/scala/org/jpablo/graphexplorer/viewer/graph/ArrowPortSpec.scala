@@ -19,7 +19,8 @@ import scala.collection.immutable.VectorMap
   *   - a drag of an arrow end to a cell changes the cell,
   *   - the Tail Port / Head Port row of the toolbar changes the compass point,
   *   - combine, split and rename of a record change the cell and keep the
-  *     compass point.
+  *     compass point,
+  *   - a reverse of an arrow keeps the port of each node at that node.
   */
 class ArrowPortSpec extends FunSuite:
 
@@ -150,6 +151,80 @@ class ArrowPortSpec extends FunSuite:
     val graph   = graphOf(Seq(record, nodeNoDefaults(x)), Arrow(x, r, targetPort = Some("f0:n")))
     val renamed = graph.renamePort(r, "f0", None)
     assertEquals(only(renamed).drawnTargetPort, Some("n"))
+
+  // --------------------------------------------------------------- reverse
+
+  private def reversed(graph: ViewerGraph): Arrow =
+    only(graph.reverseArrows(ElementIds(graph.arrows.keySet.toSet[ElementId])))
+
+  /** The arrow `a -> b` with these ports. `source` and `target` are the ports in the text. `tail` and `head` are the
+    * values of the toolbar.
+    */
+  private def arrowWith(
+      source: Option[String] = None,
+      target: Option[String] = None,
+      tail:   Option[String] = None,
+      head:   Option[String] = None
+  ): Arrow =
+    val attrs = tail.map("tailport" -> _) ++ head.map("headport" -> _)
+    Arrow(a, b, Attributes.of(attrs.toSeq*), sourcePort = source, targetPort = target)
+
+  for
+    (name, arrow, atA, atB) <- List[(String, Arrow, Option[String], Option[String])](
+      ("a port of the tail", arrowWith(source = Some("w")), Some("w"), None),
+      ("a port of the head", arrowWith(target = Some("e")), None, Some("e")),
+      ("a port of each end", arrowWith(source = Some("w"), target = Some("e")), Some("w"), Some("e")),
+      ("a cell of the tail", arrowWith(source = Some("f0")), Some("f0"), None),
+      ("a cell of the head, with a compass point", arrowWith(target = Some("f1:s")), None, Some("f1:s")),
+      ("a cell of each end", arrowWith(source = Some("f0:n"), target = Some("f1")), Some("f0:n"), Some("f1")),
+      ("a Tail Port value", arrowWith(tail = Some("s")), Some("s"), None),
+      ("a Head Port value", arrowWith(head = Some("n")), None, Some("n")),
+      ("a Tail Port value and a Head Port value", arrowWith(tail = Some("s"), head = Some("n")), Some("s"), Some("n")),
+      ("a port in the text and a value of the toolbar", arrowWith(source = Some("w"), head = Some("f1:n")), Some("w"), Some("f1:n")),
+      ("a Tail Port value over a port in the text", arrowWith(source = Some("w"), tail = Some("s")), Some("s"), None),
+      ("an empty Head Port value over a port in the text", arrowWith(target = Some("e"), head = Some("")), None, None)
+    )
+  do
+    test(s"a reverse keeps the port of each node: $name"):
+      val graph = graphOf(Seq(nodeNoDefaults(a), nodeNoDefaults(b)), arrow)
+      val after = reversed(graph)
+      assertEquals((after.source, after.target), (b, a))
+      assertEquals(after.drawnSourcePort, atB, s"the port of b, in ${after.id} ${after.attributes}")
+      assertEquals(after.drawnTargetPort, atA, s"the port of a, in ${after.id} ${after.attributes}")
+
+  // Each pair of a port in the text and a value of the toolbar, for each end.
+  test("a reverse exchanges the two drawn ports, and a second reverse gives them back"):
+    val texts = List(None, Some("n"), Some("f1"), Some("f1:s"))
+    val rows  = List(None, Some(""), Some("w"), Some("f0:e"))
+    for source <- texts; target <- texts; tail <- rows; head <- rows do
+      val arrow = arrowWith(source, target, tail, head)
+      val once  = reversed(graphOf(Seq(nodeNoDefaults(a), nodeNoDefaults(b)), arrow))
+      val twice = reversed(graphOf(Seq(nodeNoDefaults(a), nodeNoDefaults(b)), once))
+      val drawn = (arrow.drawnSourcePort, arrow.drawnTargetPort)
+      assertEquals((once.drawnTargetPort, once.drawnSourcePort), drawn, s"${arrow.id} ${arrow.attributes} -> ${once.id}")
+      assertEquals((twice.drawnSourcePort, twice.drawnTargetPort), drawn, s"${arrow.id} ${arrow.attributes} -> ${twice.id}")
+
+  test("a reverse of a loop exchanges its two ports"):
+    val after = reversed(graphOf(Seq(nodeNoDefaults(a)), Arrow(a, a, sourcePort = Some("n"), targetPort = Some("s"))))
+    assertEquals((after.drawnSourcePort, after.drawnTargetPort), (Some("s"), Some("n")))
+
+  test("a reverse of an arrow with ports gives its new id, and the arrow keeps its group and its other attributes"):
+    val arrow = Arrow(r, x, Attributes.of("color" -> "red", "tailport" -> "f1"), sourcePort = Some("f0"), targetPort = Some("w"))
+    val group = GroupId("g")
+    val graph = graphOf(Seq(record, nodeNoDefaults(x)), arrow)
+    val owned = graph.copy(elements = graph.elements.copy(arrowMemberships = Map(arrow.id -> group)))
+    val (after, newIds) = owned.reverseArrowsWithIds(ElementIds.from(arrow.id))
+    val newArrow        = only(after)
+    assertEquals(newIds, Map(arrow.id -> newArrow.id))
+    assertEquals((newArrow.drawnSourcePort, newArrow.drawnTargetPort), (Some("w"), Some("f1")))
+    assertEquals(after.elements.arrowMemberships, Map(newArrow.id -> group))
+    assertEquals(newArrow.attributes, Attributes.of("color" -> "red"))
+
+  test("the DOT text of a reversed arrow has the port of each node"):
+    val graph = graphOf(Seq(nodeNoDefaults(a), nodeNoDefaults(b)), arrowWith(source = Some("w"), target = Some("e")))
+    val after = graph.reverseArrows(ElementIds(graph.arrows.keySet.toSet[ElementId]))
+    val text  = viewerGraphElementsToText(after.elements)
+    assert(text.contains("\"b\":\"e\" -> \"a\":\"w\""), text)
 
   // ------------------------------------------------------------ the writer
 

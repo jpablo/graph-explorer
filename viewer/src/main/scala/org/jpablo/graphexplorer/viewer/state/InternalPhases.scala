@@ -5,7 +5,7 @@ import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.gxcore.patch.{Fallback, Planned, TextPatch}
 import org.jpablo.graphexplorer.viewer.backends.{DiagramFormat, DiagramLanguages, RenderOnlyDiagram, RoundTripLoss, UnmodeledContent}
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.notation.Notation
 import org.jpablo.graphexplorer.viewer.logging.*
@@ -680,13 +680,12 @@ class InternalPhases(
     state.update(_.copy(text = text, format = language, lastOrigin = origin, graphInSync = false))
     parseTextToGraphAsync(text, language, origin)
 
-  /** No drawable content: nothing but (at most) the materialized root group. Graph-level
+  /** No drawable content: no node, no arrow and no group. Graph-level
     * attributes are deliberately NOT part of the test — they live on the graph and survive
     * a re-serialization, so they don't make a diagram "non-empty" for switching purposes.
     */
   private def hasNoElements(g: ViewerGraph): Boolean =
-    g.nodeIds.isEmpty && g.arrowIds.isEmpty &&
-      g.groupIds.forall(_ == GroupId(ViewerGraphElements.defaultRootId.value))
+    g.nodeIds.isEmpty && g.arrowIds.isEmpty && g.groupIds.isEmpty
 
   /** The language of a new text `text`: with auto-detect on, the language that
     * the text declares. Else, and for a text that declares no language,

@@ -90,8 +90,7 @@ case class VizViewerGraphElements(
 
 object VizViewerGraphElements:
 
-  val defaultRootId = GroupId("G")
-  val minimal       = VizViewerGraphElements()
+  val minimal = VizViewerGraphElements()
 
   /** Expands the "style" attribute of a node into its corresponding sub-attributes. For example, deconstructs a "style" attribute
     * string (e.g., "filled,bold") into specific sub-attributes such as fill, bold, invisible, border, and corner styles.

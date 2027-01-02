@@ -90,7 +90,9 @@ class MermaidNodeLinkSpec extends FunSuite:
       .modify(_.elements.nodes.index(NodeId("a")))
       .using(_.modifyAttrs.using(_ + (URL.attrId -> AttrValue("docs/a\"b.pdf")) + (Tooltip.attrId -> AttrValue("say \"hi\""))))
     val text = viewerGraphToMermaidText(withLink)
-    assert(text.contains("""click a href "docs/a%22b.pdf" "say 'hi'""""), text)
+    assert(text.contains("""click a href "docs/a%22b.pdf" "say #quot;hi#quot;""""), text)
+    // The reader gives the quotes back, as it does for a label.
+    assertEquals(attr(fromMermaid(text), "a", Tooltip.attrId), Some("say \"hi\""))
 
   // ------------------------------------------------------------------ the link of a subgraph
 

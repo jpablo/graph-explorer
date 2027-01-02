@@ -57,7 +57,7 @@ private def xlabelCell(state: ViewerState, row: InputAttribute): HtmlElement =
           title      := "Edit the external label",
           aria.label := "The external label; click to edit it",
           onClick --> (_ => state.editingXLabelV.set(Some(element))),
-          DiagramLabelDrawing(state, label, element, asText = true)
+          DiagramLabelDrawing(state, label, Signal.fromValue(element), asText = true)
         )
       case None =>
         InputWithValue(row).amend(

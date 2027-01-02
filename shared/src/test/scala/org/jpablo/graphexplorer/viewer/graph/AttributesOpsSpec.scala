@@ -14,9 +14,6 @@ import scala.collection.immutable.VectorMap
 class AttributesOpsSpec extends FunSuite:
 
   // Common test setup
-  val rootId    = ViewerGraphElements.defaultRootId
-  val rootGroup = group(rootId)
-
   val a                   = NodeId("a")
   val b                   = NodeId("b")
   val c                   = NodeId("c")
