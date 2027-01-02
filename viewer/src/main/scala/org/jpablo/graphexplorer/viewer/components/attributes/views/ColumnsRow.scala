@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.attributes.views
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.InputElement
 import org.jpablo.graphexplorer.viewer.state.ViewerState
+import org.jpablo.graphexplorer.viewer.widgets.RowSwitch
 
 /** The switch of the columns of a call graph, in the Diagram panel.
   *
@@ -19,15 +20,7 @@ object ColumnsRow:
         cls                 := "attr-row",
         dataAttr("gx-attr") := "columns",
         div(cls := "flex items-center justify-start text-nowrap", div(title := meaning, name)),
-        span(
-          cls := "attr-value",
-          input(
-            typ        := "checkbox",
-            cls        := "toggle toggle-xs",
-            aria.label := name,
-            controlled(checked <-- state.metadata.columns, onClick.mapToChecked --> state.metadata.columns)
-          )
-        )
+        span(cls := "attr-value", RowSwitch(state.metadata.columns, name))
       ),
       hidden = state.columnsAvailable.map(!_)
     )
