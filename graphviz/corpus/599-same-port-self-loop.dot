@@ -1,0 +1,34 @@
+// dot_sameports runs before resetRW (dotsplines.c:194), so ND_rw still has the
+// space of the self-loops. poly_inside (shapes.c:2399) divides by ND_rw, so the
+// boundary of `samehead` and `sametail` is not on the drawn outline. A record, a
+// star and a point have other inside tests, and they do not read ND_rw.
+digraph G {
+  b [shape=box]
+  c [shape=diamond]
+  d [shape=record, label="x|y"]
+  e [shape=star]
+  f [shape=point, width=0.3]
+  s -> a [samehead=x]
+  t -> a [samehead=x]
+  u -> a
+  a -> a [label="a long label"]
+  a -> b [sametail=y]
+  a -> c [sametail=y]
+  a -> d
+  s -> b [samehead=x]
+  a -> b [samehead=x]
+  b -> b [label="two\nlines"]
+  b -> b
+  u -> c [samehead=x]
+  b -> c [samehead=x]
+  c -> c [label="a long label"]
+  a -> d [samehead=x]
+  t -> d [samehead=x]
+  d -> d
+  c -> e [samehead=x]
+  a -> e [samehead=x]
+  e -> e
+  d -> f [samehead=x]
+  c -> f [samehead=x]
+  f -> f
+}

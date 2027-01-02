@@ -217,9 +217,7 @@ object Spline:
     // selfRightSpace-INFLATED rw (position parked the original in mval and
     // inflated rw; dot_splines swaps them back for routing) — so maximal_bbox
     // sees the loop+label space when the node is a neighbour.
-    val selfRwSpl: Map[String, Double] =
-      g.edges.filter(e => e.tail == e.head).groupBy(_.tail).view
-        .mapValues(_.map(Coord.selfRightSpace(_, g)).sum).toMap
+    val selfRwSpl: Map[String, Double] = selfLoopSpace(g)
     def mvalRw(id: String): Double =
       labelRw.getOrElse(id, lw0(id) + selfRwSpl.getOrElse(id, 0.0))
 
@@ -594,13 +592,15 @@ object Spline:
         // shape_clip: move (x1,y1) to the node boundary. clipInstall with
         // only the tail clip and no arrow is the same bezier_clip. shape_clip0
         // clips in the coordinates of the node: a cut can fall exactly on a
-        // vertex, and then the last bit decides.
+        // vertex, and then the last bit decides. resetRW runs later, in
+        // dot_splines, so ND_rw still has the self-loop space here (599).
         val curve = Vector(XY(x1, y1), XY((2 * x1 + x2) / 3, (2 * y1 + y2) / 3),
                            XY((2 * x2 + x1) / 3, (2 * y2 + y1) / 3), XY(x2, y2))
           .map(p => XY(p.x - x1, p.y - y1))
         val probe = org.jpablo.graphexplorer.graphviz.model.REdge(u, u,
           org.jpablo.graphexplorer.graphviz.model.Attrs(Map("dir" -> "none")))
-        val c0 = clipInstall(g, curve, probe, byId, _ => XY(0, 0), headClip = false).pts.head
+        val c0 = clipInstall(g, curve, probe, byId, _ => XY(0, 0), headClip = false,
+          selfRw = selfRwSpl).pts.head
         group -> PortAnchor.GvPort(cRound(c0.x + x1 - x1), cRound(c0.y + y1 - y1), 0.0,
           constrained = false, clip = false, side = 0, defined = true, dyna = false, bp = None, nan = r0 == 0)
       }
@@ -3236,9 +3236,11 @@ object Spline:
         *  - splines=line on a piece that starts at a merge vnode: the points
         *    run orig head → orig tail, and it can be false (561). */
       swapEnds: Option[Boolean] = None,
-      /** splines=curved: the self-loop space that each node keeps in ND_rw
-        * at clip time. resetRW and the edge collection of dot_splines_ both
-        * swap ND_rw and ND_mval, so the inflated ND_rw stays. poly_inside
+      /** The self-loop space that each node has in ND_rw at clip time. There
+        * are two such clips: dot_sameports, which runs before resetRW, and
+        * splines=curved. With curved, resetRW and the edge collection of
+        * dot_splines_ both swap ND_rw and ND_mval, so the inflated ND_rw
+        * stays. poly_inside
         * then scales the query by n_width / (ND_lw + ND_rw) on the canonical
         * x axis (shapes.c:2463). */
       selfRw: Map[String, Double] = Map.empty,

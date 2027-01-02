@@ -1,0 +1,15 @@
+// The cut line of sameport (sameport.c:127) starts at the center of the node, and
+// its length reads ND_rw with the space of the self-loops. bezier_clip stops when
+// two cuts are less than 0.5 points apart, so the length changes the cut.
+digraph G {
+  b -> b [label="a much longer label text"]
+  e -> e
+  e -> e
+  e -> a [sametail=k]
+  e -> c [sametail=k]
+  b -> c
+  d -> e
+  b -> e
+  c -> d
+  b -> c
+}

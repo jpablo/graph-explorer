@@ -1,0 +1,21 @@
+// The same as 599 with rankdir=LR. ND_lw and ND_rw are on the vertical axis
+// here, so the self-loop changes the boundary on that axis.
+digraph G {
+  rankdir=LR
+  splines=polyline
+  b [shape=box]
+  c [shape=hexagon]
+  s -> a [samehead=x]
+  t -> a [samehead=x]
+  u -> a
+  a -> a [label="a long label"]
+  a -> b [sametail=y]
+  a -> c [sametail=y]
+  a -> d
+  t -> b [samehead=x]
+  a -> b [samehead=x]
+  b -> b [label="two\nlines"]
+  u -> c [samehead=x]
+  b -> c [samehead=x]
+  c -> c [label="a long label"]
+}
