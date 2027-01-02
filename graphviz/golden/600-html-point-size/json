@@ -1,0 +1,950 @@
+{
+  "name": "%1",
+  "directed": true,
+  "strict": false,
+  "_draw_": 
+  [
+    {
+      "op": "c",
+      "grad": "none",
+      "color": "#fffffe00"
+    },
+    {
+      "op": "C",
+      "grad": "none",
+      "color": "#ffffff"
+    },
+    {
+      "op": "P",
+      "points": [[0.000,0.000],[0.000,643.200],[320.200,643.200],[320.200,0.000]]
+    }
+  ],
+  "bb": "0,0,320.2,643.2",
+  "xdotversion": "1.7",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "fractions",
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[172.280,643.200],[88.350,643.200],[88.350,607.200],[172.280,607.200]]
+        }
+      ],
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[99.350,616.200],[99.350,634.200],[120.850,634.200],[120.850,616.200]]
+        },
+        {
+          "op": "F",
+          "size": 9.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [102.350,622.500],
+          "align": "l",
+          "width": 15.500,
+          "text": "nine"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[122.850,616.200],[122.850,634.200],[141.060,634.200],[141.060,616.200]]
+        },
+        {
+          "op": "F",
+          "size": 10.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [125.850,622.200],
+          "align": "l",
+          "width": 12.220,
+          "text": "ten"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[143.060,616.200],[143.060,634.200],[161.280,634.200],[161.280,616.200]]
+        },
+        {
+          "op": "F",
+          "size": 10.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [146.060,622.200],
+          "align": "l",
+          "width": 12.220,
+          "text": "ten"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[96.350,613.200],[96.350,637.200],[164.280,637.200],[164.280,613.200]]
+        }
+      ],
+      "height": "0.5",
+      "label": "<TABLE><TR><TD><FONT POINT-SIZE=\"9.5\">nine<\/FONT><\/TD><TD><FONT POINT-SIZE=\"10.5\">ten<\/FONT><\/TD><TD><FONT POINT-SIZE=\"10.9\">ten<\/FONT><\/TD><\/TR><\/TABLE>",
+      "pos": "130.31,625.2",
+      "shape": "box",
+      "width": "1.1657"
+    },
+    {
+      "_gvid": 1,
+      "name": "prefixes",
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[205.580,561.600],[55.050,561.600],[55.050,525.600],[205.580,525.600]]
+        }
+      ],
+      "_ldraw_": 
+      [
+        {
+          "op": "F",
+          "size": 12.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [63.050,538.600],
+          "align": "l",
+          "width": 20.000,
+          "text": "sign"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [83.050,538.600],
+          "align": "l",
+          "width": 3.500,
+          "text": " "
+        },
+        {
+          "op": "F",
+          "size": 11.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [86.550,538.600],
+          "align": "l",
+          "width": 24.430,
+          "text": "space"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [110.980,538.600],
+          "align": "l",
+          "width": 3.500,
+          "text": " "
+        },
+        {
+          "op": "F",
+          "size": 13.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [114.480,538.600],
+          "align": "l",
+          "width": 20.220,
+          "text": "unit"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [134.700,538.600],
+          "align": "l",
+          "width": 3.500,
+          "text": " "
+        },
+        {
+          "op": "F",
+          "size": 1.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [138.200,538.600],
+          "align": "l",
+          "width": 1.440,
+          "text": "one"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [139.650,538.600],
+          "align": "l",
+          "width": 3.500,
+          "text": " "
+        },
+        {
+          "op": "F",
+          "size": 20.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [143.150,538.600],
+          "align": "l",
+          "width": 54.430,
+          "text": "twenty"
+        }
+      ],
+      "height": "0.5",
+      "label": "<FONT POINT-SIZE=\"+12\">sign<\/FONT> <FONT POINT-SIZE=\" 11\">space<\/FONT> <FONT POINT-SIZE=\"13pt\">unit<\/FONT> <FONT POINT-SIZE=\"1e1\">one<\/FONT> <FONT POINT-SIZE=\"020\">twenty<\/FONT>",
+      "pos": "130.31,543.6",
+      "shape": "box",
+      "width": "2.0907"
+    },
+    {
+      "_gvid": 2,
+      "name": "refused",
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[132.060,488.600],[38.570,488.600],[38.570,351.000],[132.060,351.000]]
+        }
+      ],
+      "_ldraw_": 
+      [
+        {
+          "op": "F",
+          "size": 18.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [54.830,468.400],
+          "align": "l",
+          "width": 60.970,
+          "text": "negative"
+        },
+        {
+          "op": "F",
+          "size": 18.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [46.570,446.800],
+          "align": "l",
+          "width": 77.480,
+          "text": "no number"
+        },
+        {
+          "op": "F",
+          "size": 18.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [57.560,425.200],
+          "align": "l",
+          "width": 55.500,
+          "text": "no digit"
+        },
+        {
+          "op": "F",
+          "size": 18.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [62.820,403.600],
+          "align": "l",
+          "width": 44.990,
+          "text": "empty"
+        },
+        {
+          "op": "F",
+          "size": 18.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [67.330,382.000],
+          "align": "l",
+          "width": 35.970,
+          "text": "large"
+        },
+        {
+          "op": "F",
+          "size": 18.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [49.090,360.400],
+          "align": "l",
+          "width": 72.460,
+          "text": "very large"
+        }
+      ],
+      "fontsize": "18",
+      "height": "1.9111",
+      "label": "<FONT POINT-SIZE=\"-12\">negative<\/FONT><BR\/><FONT POINT-SIZE=\"abc\">no number<\/FONT><BR\/><FONT POINT-SIZE=\".5\">no digit<\/FONT><BR\/><FONT POINT-SIZE=\"\">empty<\/FONT><BR\/><FONT POINT-SIZE=\"256\">large<\/FONT><BR\/><FONT POINT-SIZE=\"99999999999\">very large<\/FONT>",
+      "pos": "85.315,419.8",
+      "shape": "box",
+      "width": "1.2984"
+    },
+    {
+      "_gvid": 3,
+      "name": "refused_in_font",
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[242.310,437.800],[188.310,437.800],[188.310,401.800],[242.310,401.800]]
+        }
+      ],
+      "_ldraw_": 
+      [
+        {
+          "op": "F",
+          "size": 10.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [201.020,417.800],
+          "align": "l",
+          "width": 14.720,
+          "text": "ten "
+        },
+        {
+          "op": "F",
+          "size": 10.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [215.730,417.800],
+          "align": "l",
+          "width": 4.440,
+          "text": "a"
+        },
+        {
+          "op": "F",
+          "size": 10.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [220.170,417.800],
+          "align": "l",
+          "width": 5.000,
+          "text": "b"
+        },
+        {
+          "op": "F",
+          "size": 10.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [225.170,417.800],
+          "align": "l",
+          "width": 4.440,
+          "text": "c"
+        }
+      ],
+      "fontsize": "18",
+      "height": "0.5",
+      "label": "<FONT POINT-SIZE=\"10\">ten <FONT POINT-SIZE=\"-12\">a<\/FONT><FONT POINT-SIZE=\"abc\">b<\/FONT><FONT POINT-SIZE=\"256\">c<\/FONT><\/FONT>",
+      "pos": "215.31,419.8",
+      "shape": "box",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "zero",
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[130.630,175.000],[0.000,175.000],[0.000,139.000],[130.630,139.000]]
+        }
+      ],
+      "_ldraw_": 
+      [
+        {
+          "op": "F",
+          "size": 10.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [8.000,152.600],
+          "align": "l",
+          "width": 14.720,
+          "text": "ten "
+        },
+        {
+          "op": "F",
+          "size": 18.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [22.720,152.600],
+          "align": "l",
+          "width": 30.970,
+          "text": "zero"
+        },
+        {
+          "op": "F",
+          "size": 10.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [53.690,152.600],
+          "align": "l",
+          "width": 2.500,
+          "text": " "
+        },
+        {
+          "op": "F",
+          "size": 18.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "t",
+          "fontchar": 1
+        },
+        {
+          "op": "T",
+          "pt": [56.190,152.600],
+          "align": "l",
+          "width": 32.970,
+          "text": "zero"
+        },
+        {
+          "op": "F",
+          "size": 10.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "t",
+          "fontchar": 0
+        },
+        {
+          "op": "T",
+          "pt": [89.160,152.600],
+          "align": "l",
+          "width": 2.500,
+          "text": " "
+        },
+        {
+          "op": "F",
+          "size": 18.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [91.660,152.600],
+          "align": "l",
+          "width": 30.970,
+          "text": "zero"
+        }
+      ],
+      "fontsize": "18",
+      "height": "0.5",
+      "label": "<FONT POINT-SIZE=\"10\">ten <FONT POINT-SIZE=\"0\">zero<\/FONT> <FONT POINT-SIZE=\"0.9\"><B>zero<\/B><\/FONT> <FONT POINT-SIZE=\"-0.5\">zero<\/FONT><\/FONT>",
+      "pos": "65.315,157",
+      "shape": "box",
+      "width": "1.8143"
+    },
+    {
+      "_gvid": 5,
+      "name": "largest",
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[320.200,314.000],[148.430,314.000],[148.430,0.000],[320.200,0.000]]
+        }
+      ],
+      "_ldraw_": 
+      [
+        {
+          "op": "F",
+          "size": 255.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [156.430,80.500],
+          "align": "l",
+          "width": 155.760,
+          "text": "L"
+        }
+      ],
+      "height": "4.3611",
+      "label": "<FONT POINT-SIZE=\"255.9\">L<\/FONT>",
+      "pos": "234.31,157",
+      "shape": "box",
+      "width": "2.3856"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[130.310,606.930],[130.310,597.120],[130.310,584.600],[130.310,573.350]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[133.820,573.350],[130.310,563.350],[126.820,573.350]]
+        }
+      ],
+      "_ldraw_": 
+      [
+        {
+          "op": "F",
+          "size": 8.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [130.310,582.000],
+          "align": "l",
+          "width": 15.100,
+          "text": "edge"
+        }
+      ],
+      "label": "<FONT POINT-SIZE=\"8.7\">edge<\/FONT>",
+      "lp": "137.87,584.4",
+      "pos": "e,130.31,561.84 130.31,606.93 130.31,597.12 130.31,584.6 130.31,573.35"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[123.870,525.150],[121.210,517.950],[117.920,509.060],[114.410,499.540]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[117.790,498.590],[111.040,490.420],[111.220,501.010]]
+        }
+      ],
+      "label": "",
+      "pos": "e,110.51,489 123.87,525.15 121.21,517.95 117.92,509.06 114.41,499.54"
+    },
+    {
+      "_gvid": 3,
+      "tail": 2,
+      "head": 4,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[80.090,350.620],[75.990,297.260],[70.510,225.730],[67.510,186.580]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[71.010,186.510],[66.760,176.810],[64.030,187.050]]
+        }
+      ],
+      "label": "",
+      "pos": "e,66.642,175.3 80.086,350.62 75.994,297.26 70.509,225.73 67.507,186.58"
+    },
+    {
+      "_gvid": 2,
+      "tail": 1,
+      "head": 3,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[142.490,525.150],[156.630,504.890],[180.110,471.240],[196.580,447.650]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[199.440,449.660],[202.290,439.460],[193.700,445.660]]
+        }
+      ],
+      "label": "",
+      "pos": "e,203.16,438.22 142.49,525.15 156.63,504.89 180.11,471.24 196.58,447.65"
+    },
+    {
+      "_gvid": 4,
+      "tail": 3,
+      "head": 5,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[216.560,401.690],[217.800,384.660],[219.840,356.630],[222.110,325.530]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[225.570,326.150],[222.810,315.920],[218.590,325.640]]
+        }
+      ],
+      "label": "",
+      "pos": "e,222.92,314.41 216.56,401.69 217.8,384.66 219.84,356.63 222.11,325.53"
+    }
+  ]
+}

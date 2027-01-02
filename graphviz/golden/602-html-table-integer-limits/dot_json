@@ -1,0 +1,39 @@
+{
+  "name": "%1",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 131205 65538",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "width",
+      "label": "<TABLE><TR><TD WIDTH=\"65535.9\">a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 1,
+      "name": "height",
+      "label": "<TABLE HEIGHT=\"65535.9\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 2,
+      "name": "colspan",
+      "label": "<TABLE CELLSPACING=\"1\"><TR><TD COLSPAN=\"65535.9\">a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 3,
+      "name": "rowspan",
+      "label": "<TABLE CELLSPACING=\"1\"><TR><TD ROWSPAN=\"65535.9\">a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 4,
+      "name": "refused",
+      "label": "<TABLE WIDTH=\"65536\"><TR><TD COLSPAN=\"65536\" HEIGHT=\"65536\">a<\/TD><\/TR><TR><TD ROWSPAN=\"65536\" WIDTH=\"65536\">b<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+// bind_shape (shapes.c:3994) compares the exact name. An unknown name, also a
+// known name in another case, gives a box.
+digraph G {
+  a [shape=other]
+  b [shape=mrecord, label="<f0> x|y"]
+  c [shape=Star]
+  d [shape=POINT]
+  e [shape=msquare, peripheries=2]
+  f [shape=Plain]
+  g [shape=Diamond, style="filled,rounded"]
+  h [shape=""]
+  i [shape=Record, label="<f0> x|y"]
+  j [shape=Mrecord, label="<f0> x|y"]
+  a -> b [tailport=se, headport=f0]
+  a -> c
+  b -> d
+  c -> d
+  d -> e [headport=nw]
+  d -> f
+  e -> g
+  f -> g
+  g -> h
+  g -> i
+  i -> j [tailport=f0]
+  h -> j
+}

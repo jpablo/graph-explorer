@@ -210,7 +210,9 @@ object HtmlParser:
       case "sup"  => f.copy(sup = true)
       case "font" =>
         f.copy(
-          size  = a.get("point-size").flatMap(_.toDoubleOption).orElse(f.size),
+          // Size 0 gives the base size of the label (the `size > 0` tests in
+          // htmltable.c), and not the size of the font around it.
+          size  = HtmlIntAttr.PointSize.in(a).fold(f.size)(n => Option.when(n > 0)(n.toDouble)),
           name  = a.get("face").orElse(f.name),
           color = a.get("color").orElse(f.color)
         )
@@ -316,15 +318,15 @@ object HtmlParser:
       else parseText(body.toList).map(HtmlLabel.Text.apply)
     (content.map(c => HtmlCell(c, attrs)), i)
 
-  private def mkTable(rows: List[List[HtmlCell]], a: Map[String, String],
-                      hrAfter: Set[Int], vrAfter: Set[Int]): HtmlTable =
-    def int(k: String, d: Int) = a.get(k).flatMap(_.toIntOption).getOrElse(d)
+  /** The table with these rows and the attributes `a` of its `<table>` tag. */
+  def mkTable(rows: List[List[HtmlCell]], a: Map[String, String],
+              hrAfter: Set[Int], vrAfter: Set[Int]): HtmlTable =
     HtmlTable(
       rows        = rows,
-      border      = int("border", HtmlTable.DefaultBorder),
-      cellborder  = a.get("cellborder").flatMap(_.toIntOption),
-      cellspacing = int("cellspacing", HtmlTable.DefaultCellSpacing),
-      cellpadding = int("cellpadding", HtmlTable.DefaultCellPadding),
+      border      = HtmlIntAttr.Border.in(a).getOrElse(HtmlTable.DefaultBorder),
+      cellborder  = HtmlIntAttr.CellBorder.in(a),
+      cellspacing = HtmlIntAttr.CellSpacing.in(a).getOrElse(HtmlTable.DefaultCellSpacing),
+      cellpadding = HtmlIntAttr.CellPadding.in(a).getOrElse(HtmlTable.DefaultCellPadding),
       align       = alignOf(a).getOrElse(HtmlAlign.Center),
       attrs       = a,
       hrAfter     = hrAfter,

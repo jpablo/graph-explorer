@@ -83,12 +83,17 @@ final case class HtmlTable(
     attrs:       Map[String, String],
     hrAfter:     Set[Int] = Set.empty,
     vrAfter:     Set[Int] = Set.empty
-) derives CanEqual
+) derives CanEqual:
+
+  /** The border width of a cell with the attributes `cellAttrs` (size_html_cell,
+    * htmltable.c): the BORDER of the cell, else the CELLBORDER of the table, else
+    * the BORDER of the table. */
+  def cellBorderOf(cellAttrs: Map[String, String]): Int =
+    HtmlIntAttr.Border.in(cellAttrs).orElse(cellborder).getOrElse(border)
 
 object HtmlTable:
-  /** Graphviz `htmltable_t` defaults (htmltable.c) — the single source for
-    * both the parser's missing-attr substitution and the layout's
-    * negative-value clamping. */
+  /** Graphviz `htmltable_t` defaults (htmltable.c): the values of a table that has
+    * no such attribute, or an attribute that gv ignores ([[HtmlIntAttr]]). */
   val DefaultBorder      = 1
   val DefaultCellSpacing = 2
   val DefaultCellPadding = 2

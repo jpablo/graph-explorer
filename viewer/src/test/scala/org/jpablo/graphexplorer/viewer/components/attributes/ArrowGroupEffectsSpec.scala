@@ -68,22 +68,23 @@ class ArrowGroupEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
         .getOrElse(throw AssertionError(s"[$checkPrefix] no group"))
     def select(ids: ElementId*): Unit = state.selection.set(ElementIds(ids.toSet))
 
-    /** The values of the options that the menus of the row `attr` show. */
-    def offered(attr: String): List[String] =
+    /** The options that the menus of the row `attr` show. This opens the menus, because a closed one has no options. */
+    private def shownOptions(attr: String): List[dom.Element] =
       rowOf(attr).toList.flatMap: r =>
+        Menus.openCards(r)
         val all = r.querySelectorAll("li > [data-gx-option]")
-        (0 until all.length).map(all(_)).filter(_.closest(".hidden") == null).map(_.getAttribute("data-gx-option")).toList
+        (0 until all.length).map(all(_)).filter(_.closest(".hidden") == null).toList
+
+    /** The values of the options that the menus of the row `attr` show. */
+    def offered(attr: String): List[String] = shownOptions(attr).map(_.getAttribute("data-gx-option"))
 
     /** The options of the row `attr` that show, with the kind of their preview: "mermaid" for a preview of what Mermaid
       * draws, "graphviz" for another preview.
       */
     def previews(attr: String): List[(String, String)] =
-      rowOf(attr).toList.flatMap: r =>
-        val all = r.querySelectorAll("li > [data-gx-option]")
-        (0 until all.length).map(all(_)).filter(_.closest(".hidden") == null).map: o =>
-          val kind = if o.querySelector(".mermaid-arrow-preview") != null then "mermaid" else "graphviz"
-          o.getAttribute("data-gx-option") -> kind
-        .toList
+      shownOptions(attr).map: o =>
+        val kind = if o.querySelector(".mermaid-arrow-preview") != null then "mermaid" else "graphviz"
+        o.getAttribute("data-gx-option") -> kind
 
     /** The section separators and the Reset button that show. */
     def separators: Int =

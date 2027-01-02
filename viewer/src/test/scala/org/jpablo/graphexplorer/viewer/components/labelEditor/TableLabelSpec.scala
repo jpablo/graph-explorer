@@ -106,6 +106,12 @@ class TableLabelSpec extends FunSuite:
     check(cell(doc, 1, 0).childCount == 2, s"cell 1,0 does not have two lines: ${json(cell(doc, 1, 0))}")
     check(LabelSchema.numberAttr(cell(doc, 1, 0).attrs, "colspan").contains(2.0), s"no colspan: ${json(cell(doc, 1, 0))}")
 
+  test("the spans of a cell are the integers that Graphviz reads"):
+    val doc = docOf("""<TABLE><TR><TD COLSPAN=" +2.9" ROWSPAN="3px">a</TD><TD COLSPAN="0" ROWSPAN="65536">b</TD></TR></TABLE>""")
+    def spans(col: Int) = List("colspan", "rowspan").map(LabelSchema.numberAttr(cell(doc, 0, col).attrs, _))
+    check(spans(0) == List(Some(2.0), Some(3.0)), s"the spans of a: ${spans(0)}")
+    check(spans(1) == List(Some(1.0), Some(1.0)), s"the spans of b: ${spans(1)}")
+
   test("a cell with a nested table or an image is a fixed cell"):
     val doc = docOf(fixedCells)
     doc.check()

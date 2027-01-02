@@ -204,7 +204,7 @@ object SelectionCasing:
   /** Mark the svg element of each element in `levels` with its level, and remove the marks of the other elements.
     * The halo of an edge is marked too: in Mermaid it is a SIBLING of the link, and it inherits nothing from it.
     *
-    * @param query the svg elements of some ids (see `SelectableElement.query`)
+    * @param query the svg elements of some ids (see `ElementIndex.find`)
     */
   def markLevels(root: dom.Element, levels: Map[ElementId, Int], query: ElementIds => Seq[SelectableElement]): Unit =
     // The marker clones carry the mark too, but only for the CSS: they keep it.
@@ -244,7 +244,8 @@ object SelectionCasing:
     if el.classList.contains(SelectableElement.hitAreaClass) then Seq(el)
     else
       val inside = el.querySelectorAllT[dom.Element](s"path.${SelectableElement.hitAreaClass}")
-      if inside.nonEmpty then inside
+      // A node, a group and a graphviz edge are each a `g`, and the sibling before a `g` is never its halo.
+      if inside.nonEmpty || el.isInstanceOf[dom.svg.G] then inside
       else Option(el.previousElementSibling).filter(_.classList.contains(SelectableElement.hitAreaClass)).toSeq
 
   /** The screen width of the object's OWN outline — the shape the user drew,
@@ -286,7 +287,8 @@ object SelectionCasing:
 
   private def specifiedStroke(shape: dom.Element): (Double, Boolean) =
     strokes.get(shape).toOption.getOrElse:
-      // A new svg measures the stroke of each selected shape when it mounts, with its other reads (see `MountMeasure`).
+      // The canvas reads the stroke of each selected shape before its first write for a mount or for a change of the
+      // selection (see `MountMeasure`).
       val value = MountMeasure.strokeOf(shape).getOrElse(readStroke(shape))
       strokes.set(shape, value)
       value

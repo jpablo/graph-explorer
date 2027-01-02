@@ -564,7 +564,7 @@ object Output:
       // as Svg's record path (transformed centre + local box).
       // output.c:312: ONLY the shape named exactly "record" echoes rects —
       // Mrecord does NOT (psg's Mrecord+html nodes carry no rects attr).
-      if n.attrs.get("shape").map(_.toLowerCase).contains("record") then
+      if org.jpablo.graphexplorer.graphviz.layout.ShapeName.of(n) == "record" then
         NodeSize.recordLayout(n, g).foreach { root =>
           def leaves(f: org.jpablo.graphexplorer.graphviz.layout.RecordLabel.Field): Vector[org.jpablo.graphexplorer.graphviz.layout.RecordLabel.Field] =
             if f.isLeaf then Vector(f) else f.flds.flatMap(leaves)

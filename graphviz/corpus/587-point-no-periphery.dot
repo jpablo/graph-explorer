@@ -1,0 +1,17 @@
+// point_init (shapes.c) makes an outline outside the node only when
+// `peripheries` is 1 or more. So an arrow at a point with `peripheries=0` stops
+// at the drawn circle, and `penwidth` has no effect. The ports use the same test.
+digraph G {
+  node [shape=point]
+  a [peripheries=0]
+  b [peripheries=0, penwidth=6, width=0.3]
+  c [peripheries=2, penwidth=4]
+  d [penwidth=0]
+  a -> b
+  b -> a
+  a -> c [tailport=se, headport=w]
+  b -> c [tailport=e]
+  c -> d
+  b -> d [headport=n]
+  b -> b
+}

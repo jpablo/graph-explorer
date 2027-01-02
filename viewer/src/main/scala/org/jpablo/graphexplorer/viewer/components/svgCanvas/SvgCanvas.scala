@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 import com.raquo.airstream.core.Signal
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
-import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
+import org.jpablo.graphexplorer.viewer.components.selection.{ElementIndex, SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.domUtils.SvgUtils.getTranslate
 import org.jpablo.graphexplorer.gxcore.layout.BendPath
 import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
@@ -133,8 +133,9 @@ def SvgCanvas(
     lastClickTimestamp = 0.0
     lastClickedElementId = None
 
-  def queryElements(elems: ElementIds) =
-    SelectableElement.query(rawSvg.ref, elems, strategy)
+  val elements = ElementIndex(SelectableElement.findAll(rawSvg.ref, strategy))
+
+  def queryElements(elems: ElementIds): Seq[SelectableElement] = elements.find(elems)
 
   val selectionElementChanges =
     selection.selectionChanges
@@ -150,11 +151,12 @@ def SvgCanvas(
     selection.signal.map: selected =>
       if selected.size == 1 then queryElements(selected).headOption else None
 
-  val allSelectable =
-    SelectableElement.findAll(rawSvg.ref, strategy)
-
   /** The paint order of the selected arrows of this svg. Each svg has its own: see `SelectionZOrder`. */
   val zOrder = SelectionZOrder(mainGroup)
+
+  /** The screen scale of this canvas. It keeps its measures, so that a pan or
+    * a zoom reads no layout after the write of the transform. */
+  val scale = ScreenConstant.CanvasScale(rawSvg.ref, mainGroup)
 
   // --- The drag of nodes (manual layout, ADR 0004) ---
 
@@ -352,7 +354,7 @@ def SvgCanvas(
     val bends    = arrow.fold(Vector.empty)(viewerOps.bendsNow)
     val selected = viewerOps.selectedBendNow.filter(s => arrow.contains(s.arrow)).map(_.index)
     if show && selected.isEmpty && viewerOps.selectedBend.now().isDefined then viewerOps.selectedBend.set(None)
-    BendControls.refresh(mainGroup, bends.map(layoutToSvg), selected, (i, ev) => arrow.foreach(onBendHandlePress(_, i, ev)))
+    BendControls.refresh(mainGroup, scale, bends.map(layoutToSvg), selected, (i, ev) => arrow.foreach(onBendHandlePress(_, i, ev)))
 
   /** The start of the look of a drag of a bend. None when the canvas cannot draw it. */
   def beginBendDrag(a: MoveBendAction): Option[BendControls.BendDrag] =
@@ -482,12 +484,8 @@ def SvgCanvas(
 
   def refreshOverlayControls(elem: Option[SelectableElement], action: MouseAction): Unit =
     viewerOps.handleNewArrowControls(mainGroup, elem, action)
-    viewerOps.handleArrowEndpointControl(mainGroup, elem, action, edgePositions)
+    viewerOps.handleArrowEndpointControl(mainGroup, elem, action, edgePositions, scale)
     refreshBendHandles(elem, action)
-
-  /** The screen scale of this canvas. It keeps its measures, so that a pan or
-    * a zoom reads no layout after the write of the transform. */
-  val scale = ScreenConstant.CanvasScale(rawSvg.ref, mainGroup)
 
   /** Refit everything whose size is a SCREEN quantity, from new measures: the
     * controls, which hold a constant size, and the selection decorations,
@@ -577,7 +575,7 @@ def SvgCanvas(
           // controls and the selection marks (see `MountMeasure`). A read after each of these writes made the browser
           // compute the layout of the new drawing again: about 8 times for one edit of a big diagram.
           val (badges, links) =
-            MountMeasure.take(rawSvg.ref, mainGroup, scale, queryElements(selection.now()).map(_.ref)):
+            MountMeasure.take(rawSvg.ref, mainGroup, scale, queryElements(selection.now())):
               (
                 CountBadges.measure(mainGroup, strategy, concealedCounts, onToggleConcealed, collapsedCounts, onToggleCollapsed, onCollapseGroup, openStacks),
                 LinkBadges.measure(mainGroup, strategy)
@@ -740,14 +738,22 @@ def SvgCanvas(
         // The cells exist only while the element selection is their owner (see
         // CellSelection). (The fold badges used to follow the selection from
         // here; they follow the pointer now — see CountBadges.installHover.)
+        //
+        // This is the first binder of the svg that runs at a change of the selection: Airstream calls the observers of
+        // a signal before the signals and the streams that come from it. Thus the batch of reads is here, before the
+        // writes of the paint order, the marks and the controls (see `MountMeasure`). Before, each of these parts read
+        // the layout after the writes of the last one, and a click on one element made the browser compute the layout
+        // of the whole drawing two to four times.
         selection.signal --> { sel =>
+          val selected = queryElements(sel)
+          MountMeasure.takeSelected(rawSvg.ref, mainGroup, scale, selected)
           viewerOps.recordCells.pruneAgainstSelection(sel)
           // The selected bend point exists only while its arrow stays the single selected element. A click on a
           // handle before a change of the selection is not the first click of a double-click.
           if viewerOps.selectedBend.now().exists(b => !(sel.size == 1 && sel.contains(b.arrow))) then
             viewerOps.selectedBend.set(None)
           if lastBendClick.exists((id, _, _) => !(sel.size == 1 && sel.contains(id))) then lastBendClick = None
-          zOrder.reflectSelection(strategy, sel)
+          zOrder.reflectSelection(selected.filter(_.arrowId.isDefined).map(_.ref))
         },
         // UI elements reflecting the current mouse action
         viewerOps.SelectionRect(rawSvg.ref.getScreenCTM),
@@ -782,7 +788,7 @@ def SvgCanvas(
           case a: ExtendSelectionAction =>
             // This makes elements selected as the mouse is moving, which is convenient but should be optimized
             // TODO: optimize this
-            viewerOps.onExtendSelectionAction(allSelectable)(a)
+            viewerOps.onExtendSelectionAction(elements.all)(a)
           case a: AddNewArrowAction       => viewerOps.onAddNewArrowAction(a)
           case a: MoveArrowEndpointAction => viewerOps.onMoveArrowSourceAction(a)
           case _                          =>

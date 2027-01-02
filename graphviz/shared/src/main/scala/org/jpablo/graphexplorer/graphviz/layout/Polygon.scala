@@ -59,7 +59,7 @@ object Polygon:
   /** @return descriptor for a supported builtin routed through [[init]], else
     *         `None`. The generic `polygon` shape resolves here to its base
     *         `Desc(sides=0)`; [[NodeSize]] then overlays the user attributes. */
-  def descOf(name: String): Option[Desc] = name.toLowerCase match
+  def descOf(name: ShapeName): Option[Desc] = name match
     case "triangle"      => Some(Desc(3, 1, 0.0, 0.0, 0.0))
     case "invtriangle"   => Some(Desc(3, 1, 180.0, 0.0, 0.0))
     case "diamond"       => Some(Desc(4, 1, 45.0, 0.0, 0.0))
@@ -75,7 +75,7 @@ object Polygon:
     case "doubleoctagon" => Some(Desc(8, 2, 0.0, 0.0, 0.0))
     case "tripleoctagon" => Some(Desc(8, 3, 0.0, 0.0, 0.0))
     case "egg"           => Some(Desc(1, 1, 0.0, -0.3, 0.0))
-    case "mdiamond"      => Some(Desc(4, 1, 45.0, 0.0, 0.0, diagonals = true)) // diamond + diagonals
+    case "Mdiamond"      => Some(Desc(4, 1, 45.0, 0.0, 0.0, diagonals = true)) // diamond + diagonals
     case "star"          => Some(Desc(10, 1, 0.0, 0.0, 0.0, gen = Some(Gen.Star)))
     case "cylinder"      => Some(Desc(19, 1, 0.0, 0.0, 0.0, gen = Some(Gen.Cylinder)))
     case "polygon"       => Some(Desc(0, 1, 0.0, 0.0, 0.0))
@@ -85,12 +85,12 @@ object Polygon:
     * `p_plaintext`, `p_plain`, `p_underline`, `p_Msquare`, and the
     * special-corner shapes). [[descOf]] does not return them: the edge clip
     * of an axis-aligned box keeps its own box test. */
-  def boxDescOf(name: String): Option[Desc] = name.toLowerCase match
+  def boxDescOf(name: ShapeName): Option[Desc] = name match
     case "box" | "rect" | "rectangle" => Some(Desc(4, 1, 0.0, 0.0, 0.0))
     case "square"                     => Some(Desc(4, 1, 0.0, 0.0, 0.0, regular = true))
     case "plaintext" | "none" | "plain" => Some(Desc(4, 0, 0.0, 0.0, 0.0))
     case "underline"                  => Some(Desc(4, 1, 0.0, 0.0, 0.0, underline = true))
-    case "msquare"                    => Some(Desc(4, 1, 0.0, 0.0, 0.0, regular = true, diagonals = true))
+    case "Msquare"                    => Some(Desc(4, 1, 0.0, 0.0, 0.0, regular = true, diagonals = true))
     case n if RoundCorners.codeOf.contains(n) =>
       Some(Desc(4, 1, 0.0, 0.0, 0.0, shape = RoundCorners.codeOf(n)))
     case _                            => None
@@ -130,6 +130,28 @@ object Polygon:
       theta += Alpha2
       i += 2
     (v, (sx, sy))
+
+  /** shapes.c `same_side`: are p0 and p1 on the same side of line L0→L1?
+    * Uses the `≥ 0` half-plane test (inclusive) exactly as gv, so the
+    * bezier-clip boundary matches bit-for-bit. */
+  private[layout] def sameSide(
+      p0x: Double, p0y: Double, p1x: Double, p1y: Double,
+      l0x: Double, l0y: Double, l1x: Double, l1y: Double
+  ): Boolean =
+    val a = -(l1y - l0y); val b = l1x - l0x; val c = a * l0x + b * l0y
+    ((a * p0x + b * p0y - c) >= 0) == ((a * p1x + b * p1y - c) >= 0)
+
+  /** star_inside (shapes.c:4113): the five long lines of the star go from a point
+    * to the second next point. (px, py) is inside when it is on the outer side of
+    * one line at most. `ring` has the 10 vertices. gv tests no bounding box here,
+    * and it does not read ND_rw (581, 586). */
+  private[layout] def starInside(ring: Vector[(Double, Double)], px: Double, py: Double): Boolean =
+    val n = ring.length
+    (0 until n by 2).count { i =>
+      val (qx, qy) = ring(i)
+      val (rx, ry) = ring((i + 4) % n)
+      !sameSide(px, py, 0.0, 0.0, qx, qy, rx, ry)
+    } < 2
 
   /** `cylinder_size`: grow the height by 1.375 to make room for the top cap. */
   private def cylinderSize(x: Double, y: Double): (Double, Double) = (x, y * 1.375)

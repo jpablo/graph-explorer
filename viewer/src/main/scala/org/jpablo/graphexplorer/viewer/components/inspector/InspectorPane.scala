@@ -37,8 +37,13 @@ import org.jpablo.graphexplorer.viewer.widgets.{IconButtonTitled, Segment}
   * A selection of several elements of one kind shows the rows of the kind, and a write goes to each element, as in
   * the selection toolbar. A selection of elements of different kinds shows no rows: it lists the elements, and a click
   * on one selects it.
+  *
+  * The part below the path is the body. A selection makes a new body only while the pane shows ([[bodyFocus]]). The path
+  * is always in the page, because it keeps the steps of the earlier selections only while a view observes it.
+  *
+  * @param shown true while the section of the pane shows
   */
-def InspectorPane(state: ViewerState): HtmlElement =
+def InspectorPane(state: ViewerState, shown: Signal[Boolean] = Val(true)): HtmlElement =
   div(
     idAttr     := "inspector",
     cls        := "gx-inspector",
@@ -51,8 +56,23 @@ def InspectorPane(state: ViewerState): HtmlElement =
     ),
     // Keyed on the FOCUS alone, not on the graph. A row write changes the graph, and a rebuild at each write destroys
     // the control that the person uses (see `AttributesToolbar`). The rows read the live graph on their own.
-    child <-- state.inspector.focus.map(focus => focusView(state, focus))
+    child.maybe <-- state.inspector.focus
+      .combineWith(shown)
+      .scanLeft((focus, isShown) => bodyFocus(None, focus, isShown)):
+        case (body, (focus, isShown)) => bodyFocus(body, focus, isShown)
+      .distinct
+      .map(_.map(focusView(state, _)))
   )
+
+/** The focus of the next body of the pane, or None for no body.
+  *
+  * A pane that shows has the body of the current focus. A hidden pane keeps its body only while the focus of the body is
+  * the current focus. Thus a hidden body is never for an element that is gone, and it keeps its scroll.
+  *
+  * @param body the focus of the body that the pane has now
+  */
+private[inspector] def bodyFocus(body: Option[Focus], current: Focus, shown: Boolean): Option[Focus] =
+  if shown then Some(current) else body.filter(_ == current)
 
 /** The steps of the path, with a separator between two steps. */
 private def crumbViews(state: ViewerState, crumbs: Vector[FocusPath.Crumb]): Seq[HtmlElement] =

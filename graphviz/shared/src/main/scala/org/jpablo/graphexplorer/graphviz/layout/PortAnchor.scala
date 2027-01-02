@@ -340,6 +340,8 @@ object PortAnchor:
     * (p_box: box, rect, rectangle), where compassPort uses the box point.
     *   - a builtin polygon: poly_inside on the outline ring (the outer
     *     periphery inflated by penwidth/2), with the cached segment `last`;
+    *   - a star: star_inside on the same ring;
+    *   - a point: point_inside;
     *   - plaintext/plain/none (peripheries 0): the node box, no penwidth;
     *   - the other sides=4 shapes (square, Msquare, underline, the special
     *     corner shapes): the penwidth-inflated box;
@@ -347,14 +349,16 @@ object PortAnchor:
     * The bbox test rejects only points strictly outside; same_side is >= 0. */
   private def compassInside(n: RNode, g: RGraph, w2: Double, h2: Double)
       : Option[() => (Double, Double) => Boolean] =
-    val shapeName = n.attrs.getOrElse("shape", "ellipse")
-    val lower     = shapeName.toLowerCase
-    if Set("box", "rect", "rectangle").contains(lower) then None
+    val shapeName = ShapeName.of(n)
+    if Set("box", "rect", "rectangle").contains(shapeName) then None
+    else if shapeName == "point" then Some(() => NodeSize.pointInside(n))
     else
       val pw = n.attrs.get("penwidth").flatMap(_.toDoubleOption).map(math.max(0.0, _)).getOrElse(1.0) // ATTR only
       // poly_inside: "if (sides <= 2)" is the ellipse test (egg, polygon
       // with sides < 3), so those shapes take the last branch.
       NodeSize.polyDescOf(n).filter(_.sides > 2) match
+        case Some(desc) if desc.gen.contains(Polygon.Gen.Star) =>
+          NodeSize.polygon(n, g).map(poly => () => Polygon.starInside(poly.outline, _, _))
         case Some(_) =>
           NodeSize.polygon(n, g).map { poly =>
             val ol = poly.outline
@@ -369,26 +373,26 @@ object PortAnchor:
                   var i  = last % m
                   var i1 = (i + 1) % m
                   val (qx, qy) = ol(i); val (rx, ry) = ol(i1)
-                  if !sameSide(px, py, 0.0, 0.0, qx, qy, rx, ry) then false
+                  if !Polygon.sameSide(px, py, 0.0, 0.0, qx, qy, rx, ry) then false
                   else
-                    val s = sameSide(px, py, qx, qy, rx, ry, 0.0, 0.0)
-                    if s && sameSide(px, py, rx, ry, 0.0, 0.0, qx, qy) then true
+                    val s = Polygon.sameSide(px, py, qx, qy, rx, ry, 0.0, 0.0)
+                    if s && Polygon.sameSide(px, py, rx, ry, 0.0, 0.0, qx, qy) then true
                     else
                       var j = 1; var res = true; var done = false
                       while j < m && !done do
                         if s then { i = i1; i1 = (i + 1) % m }
                         else { i1 = i; i = (i + m - 1) % m }
                         val (ax, ay) = ol(i); val (bx, by) = ol(i1)
-                        if !sameSide(px, py, 0.0, 0.0, ax, ay, bx, by) then
+                        if !Polygon.sameSide(px, py, 0.0, 0.0, ax, ay, bx, by) then
                           last = i; res = false; done = true
                         j += 1
                       if res then last = i
                       res
           }
         case None =>
-          val plain   = Set("plaintext", "plain", "none").contains(lower)
+          val plain   = Set("plaintext", "plain", "none").contains(shapeName)
           val boxLike = Polygon.descOf(shapeName).isEmpty && (plain ||
-            Set("square", "msquare", "underline", "image").contains(lower) ||
+            Set("square", "Msquare", "underline").contains(shapeName) ||
             RoundCorners.codeOf.contains(shapeName))
           val p   = if plain then 0.0 else pw
           val urx = w2 + p / 2.0
@@ -396,11 +400,5 @@ object PortAnchor:
           Some(() => (px: Double, py: Double) =>
             if math.abs(px) > urx || math.abs(py) > ury then false
             else boxLike || math.hypot(px / urx, py / ury) < 1.0)
-
-  /** shapes.c `same_side`, with the inclusive `>= 0` half-plane test. */
-  private def sameSide(p0x: Double, p0y: Double, p1x: Double, p1y: Double,
-                       l0x: Double, l0y: Double, l1x: Double, l1y: Double): Boolean =
-    val a = -(l1y - l0y); val b = l1x - l0x; val c = a * l0x + b * l0y
-    ((a * p0x + b * p0y - c) >= 0) == ((a * p1x + b * p1y - c) >= 0)
 
 end PortAnchor

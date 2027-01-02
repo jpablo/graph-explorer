@@ -1,0 +1,54 @@
+{
+  "name": "%1",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,1.312e+05,65538",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "width",
+      "height": "0.4",
+      "label": "<TABLE><TR><TD WIDTH=\"65535.9\">a<\/TD><\/TR><\/TABLE>",
+      "pos": "32770,32769",
+      "shape": "plain",
+      "width": "910.29"
+    },
+    {
+      "_gvid": 1,
+      "name": "height",
+      "height": "910.21",
+      "label": "<TABLE HEIGHT=\"65535.9\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "pos": "65568,32769",
+      "shape": "plain",
+      "width": "0.25297"
+    },
+    {
+      "_gvid": 2,
+      "name": "colspan",
+      "height": "0.37222",
+      "label": "<TABLE CELLSPACING=\"1\"><TR><TD COLSPAN=\"65535.9\">a<\/TD><\/TR><\/TABLE>",
+      "pos": "98364,32769",
+      "shape": "plain",
+      "width": "910.25"
+    },
+    {
+      "_gvid": 3,
+      "name": "rowspan",
+      "height": "910.25",
+      "label": "<TABLE CELLSPACING=\"1\"><TR><TD ROWSPAN=\"65535.9\">a<\/TD><\/TR><\/TABLE>",
+      "pos": "1.3116e+05,32769",
+      "shape": "plain",
+      "width": "0.22519"
+    },
+    {
+      "_gvid": 4,
+      "name": "refused",
+      "height": "0.74444",
+      "label": "<TABLE WIDTH=\"65536\"><TR><TD COLSPAN=\"65536\" HEIGHT=\"65536\">a<\/TD><\/TR><TR><TD ROWSPAN=\"65536\" WIDTH=\"65536\">b<\/TD><\/TR><\/TABLE>",
+      "pos": "1.312e+05,32769",
+      "shape": "plain",
+      "width": "0.26389"
+    }
+  ]
+}

@@ -919,25 +919,86 @@ enforce the deferral halves of it):
         place of `""`, the graph is exact. The cause is not known.
   The work on items 41 to 43 (2027-01-01, 568–580) found more gaps. Random
   graphs show each of them, and no corpus case has them:
-  46. **`splines=curved` with a self-loop on a `point` or a `star` node.** With
-      `splines=curved`, `ND_rw` keeps the space of the self-loops. `poly_inside`
-      reads `ND_rw`, and `clipInstall` scales each point for it. `point_inside`
-      and `star_inside` (shapes.c) do not read `ND_rw`, so these two shapes must
-      have no scale. Example: `digraph { splines=curved; a [shape=point]; a -> a;
-      a -> b; a -> c }`.
-  47. **An `xlabel` with `splines=line` or `splines=polyline`.** `edgeMidpoint`
-      (splines.c:1311) uses `polylineMidpoint` for each value other than `spline`
-      and `curved`. The port uses it only for `ortho`, so the label has another
-      place. Example: `digraph { splines=line; a -> b [xlabel=x] }`.
-  48. **The `lp` of a label that has no node in the layout.** A labelled edge with
-      `minlen=0` can go over one rank. Then its label stays unset, also with the
-      default splines. json0 of gv has an `lp` for it, and the port writes none.
-      The svg agrees, if the graph has no `xlabel`. Example: `digraph { a -> b;
-      c -> b [label=x, minlen=0]; a -> c [minlen=0] }`. `XLabels.leavesLabels`
-      has the rule for `ortho` and `curved`.
+  46. ~~**`splines=curved` with a self-loop on a `point` or a `star` node.**~~
+      CLOSED (581, 586): these two shapes do not read `ND_rw`. An arrow at a `star`
+      also stopped at the wrong point with each `splines` value. See the §7 entry
+      "581–586".
+  47. ~~**An `xlabel` with `splines=line` or `splines=polyline`.**~~ CLOSED (582,
+      583): the place of the label comes from `polylineMidpoint`.
+  48. ~~**The `lp` of a label that has no node in the layout.**~~ CLOSED (584,
+      585): the rule of `ortho` and `curved` holds for each `splines` value.
   49. **The last digit of a curve.** 1 of 9571 random graphs with
       `splines=curved` has `82.562` in gv and `82.563` in the port, in json0 only.
       The cause is not known.
+  The work on items 46 to 48 (2027-01-01, 581–586) found more gaps. No corpus
+  case has them:
+  50. ~~**A `point` node with `peripheries=0`.**~~ CLOSED (587): the arrows and the
+      ports use `point_inside`. See the §7 entry "587–598".
+  51. ~~**The text of the `splines` value.**~~ CLOSED (588, 589, 596, 597). The port
+      reads the value one time, as `edgeType` does. It also knows `compound`.
+  52. ~~**A shape name in another case.**~~ CLOSED (598): an unknown name gives a
+      box. Before, the port read `STAR` as `star`, and it did not draw the node for a
+      name such as `other`.
+  53. **A labelled edge without a path, in a graph with a cluster.** Two opposite
+      edges have `minlen=0`, and a third edge connects the same nodes. gv draws
+      each edge, and the port gives no path to one of them. Example: `digraph {
+      subgraph cluster_1 { d; b } a -> b; c -> a [minlen=0]; b -> a [minlen=0,
+      label=u]; a -> b [minlen=0, label=v] }`. Without the cluster, the graph is
+      exact. 14 of 790 random graphs with clusters and labels have an edge without
+      a path. The cause is not known.
+  The work on items 50 to 52 (2027-01-01, 587–598) found three more gaps:
+  54. **`shape=epsf`.** This shape needs a file (`shapefile`). Without the file, gv
+      gives the node its default size, and it draws no outline and no label. The
+      port draws a box with the label. Example: `digraph { a [shape=epsf]; a -> b
+      }`.
+  55. **`samehead` or `sametail` at a node with a self-loop.** `dot_sameports` runs
+      before `resetRW`, so `ND_rw` still has the self-loop space, and `poly_inside`
+      reads it. The port clips without this space, and the shared port can be one
+      point too near. An experiment gave `selfLoopSpace` to this clip: three of three
+      graphs became exact. Example: `digraph { rankdir=LR; b -> a [sametail=x]; b ->
+      b; a -> b; b -> c [sametail=x] }`.
+  56. **The last digit at a `point` with `peripheries=0` and a port.** In 2 of 2799
+      random graphs, one coordinate is 0.01 different. The exact value ends in 5
+      there, so the last bit decides. The cause is not known. Example: `digraph {
+      rankdir=LR; a [shape=point, width=0.3]; b [shape=point, peripheries=0]; c
+      [shape=point, peripheries=0, width=0.4]; a -> b; b -> c; b -> c [tailport=nw];
+      a -> b [headport=w]; a -> c; a -> b }`.
+  The work on the integers in an HTML label (2027-01-01, 600–602) found more gaps. Its
+  commits call them items 50 to 57:
+  57. ~~**The other integer attributes of an HTML table.**~~ CLOSED (601, 602):
+      `HtmlIntAttr` reads them all, with the range of each one. See the §7 entry
+      "601–602". The random tables of that work found the next gaps. Each of them
+      also occurs with plain integers:
+  58. **FIXEDSIZE in an HTML table.** Three differences:
+      - A FIXEDSIZE cell that is smaller than its content: gv puts the text at the
+        top of the cell, and the port puts it in the middle. Example: `WIDTH="5"
+        HEIGHT="5"` with the text `abc`.
+      - A nested table that grows to fill its cell: gv keeps the size of a FIXEDSIZE
+        table and of a FIXEDSIZE cell, and aligns it in the free space
+        (`pos_html_tbl`, `pos_html_cell`). The port makes it larger.
+      - gv accepts only the value TRUE. The port also accepts `FIXED`.
+  59. **GRADIENTANGLE in an HTML table.** The port ignores it, and draws each
+      gradient from left to right. gv reads it with `doInt`, and the range is 0 to
+      360. Example: `BGCOLOR="red:blue" GRADIENTANGLE="90"`. Only the svg differs.
+  60. **The pen width of a BGCOLOR fill.** After a border of more than 1, gv writes
+      its `stroke-width` also on the next fill. Example: `CELLBORDER="4"`, and the
+      second cell has a BGCOLOR. Only the svg differs.
+  61. **HR and VR in an HTML table.** gv writes one rule for each cell, from the box
+      of the cell, and divides CELLSPACING by 2 as an integer (`emit_html_rules`).
+      The port writes one rule for the full table. Example: a table of two rows and
+      two columns with an `<HR/>` between the rows. Only the svg differs.
+  62. **The label of an edge with the size 0.** The distance between the ranks is 1
+      point too large. Example: `digraph { a -> b [label=<<TABLE BORDER="0"
+      CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD></TD></TR></TABLE>>] }`.
+      `Coord.yInfo` also counts a plain virtual node, with the height 1, at the rank
+      of the label.
+  63. **A port in a nested table, with `rankdir=LR`.** The order of the nodes or the
+      path of the edge is different. Example: `digraph { rankdir=LR; n0 [shape=plain
+      label=<<TABLE><TR><TD><TABLE><TR><TD PORT="p0">def</TD></TR></TABLE></TD></TR>
+      </TABLE>>]; n0:p0 -> n1; n0 -> n3 [label=<<TABLE><TR><TD>def</TD></TR></TABLE>>]
+      }`. The cause is not known.
+  64. **The last digit of a place in a nested table.** In 11 of 3000 random graphs,
+      the svg has, for example, `-401.37` in place of `-401.38`. The cause is not known.
 
 ## 1. Goal & locked decisions
 
@@ -5107,4 +5168,124 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   Corpus 482/492. graphvizJVM 2181/2181. `testFull` passes in all modules.
   The entries 568–580 and 590–595 come from two branches. With both of them:
   corpus 495/505, graphvizJVM 2220/2220. `testFull` passes in all modules.
+- **2027-01-01 (581–586)** — **Self-loops on `point` and `star`, the place of an
+  `xlabel` with `line` and `polyline`, and labels without a place.** This closes
+  items 46 to 48.
+  - **Curved with a self-loop (581).** `clipInstall` scales each point for the space
+    of the self-loops in `ND_rw`, as `poly_inside` does. `point_inside` and
+    `star_inside` do not read `ND_rw`, so `point` and `star` have no scale now.
+  - **Arrows at a star (581, 586).** The port used `poly_inside` for a `star`, but gv
+    uses `star_inside` (shapes.c:4113). There, a point is inside when it is on the
+    outer side of one long line of the star at most. Thus an arrow at a `star`
+    stopped at the wrong point with each `splines` value, also without a self-loop.
+    The arrows and the compass ports now use `Polygon.starInside`.
+  - **The place of an `xlabel` (582, 583).** `edgeMidpoint` (splines.c:1297) uses
+    `polylineMidpoint` for `line` and `polyline` also. The port used it for
+    `ortho` only.
+  - **Labels without a place (584, 585).** A labelled edge with `minlen=0` can go over
+    one rank. Then its label has no node in the layout. json0 has the point (0,0) of
+    the C frame for it. If the graph has an external label, `addXLabels` gives the
+    label a place, and the svg draws it. The port had this rule for `ortho` and
+    `curved` only.
+  - Check: 40 669 random graphs against viz-js, with the engine before and after this
+    change. 35 981 were exact before, and 40 124 are exact now. No graph that was exact
+    became different.
+
+    | random graphs | count | exact before | exact after |
+    |---|---|---|---|
+    | `star` nodes, all `splines` values | 2794 | 604 | 2690 |
+    | `line` and `polyline`, `xlabel` | 2795 | 767 | 2725 |
+    | `line` and `polyline`, no `xlabel` | 9580 | 9442 | 9472 |
+    | `curved` | 9971 | 9900 | 9930 |
+    | default splines, labels with `minlen=0` | 1984 | 1834 | 1868 |
+    | default splines, others | 13147 | 13041 | 13046 |
+    | `ortho` | 398 | 393 | 393 |
+
+    8372 of these graphs are new. Each new graph that still differs also differs
+    with the default splines. The exceptions are two graphs with item 50 and one
+    graph with `7.1054e-15` in place of `0` (item 36).
+  - 11 mutants of the new rules: the cases find each of them.
+  Corpus 501/511. graphvizJVM 2238/2238. `testFull` passes in all modules.
+- **2027-01-01 (587–589, 596–598)** — **A point with `peripheries=0`, the value of
+  `splines`, and the name of a shape.** This closes items 50 to 52.
+  - **Point (587).** `point_init` makes an outline outside the node only when
+    `peripheries` is 1 or more. The port used the test of an ellipse, which always
+    has the outline. `NodeSize.pointInside` is now the test for the arrows and for
+    the ports.
+  - **The value of `splines` (596, 597).** Five functions of the port read the text,
+    each with its own rule for the case and the spaces. `EdgeType.of` now reads it
+    one time, as `edgeType` (utils.c:1370) does. It ignores the case, and it keeps the
+    spaces. An unknown value gives splines.
+  - **`splines=compound` (588, 589).** dotsplines.c and `edgeMidpoint` test for
+    `EDGETYPE_SPLINE`, so `compound` gives polylines. But `simpleSplineRoute` makes
+    a polyline only for `EDGETYPE_PLINE`. Thus the labelled edges between two
+    adjacent nodes stay splines.
+  - **The name of a shape (598).** `bind_shape` compares the exact name, and an unknown
+    name gives a box. Examples: `mrecord`, `Star` and `other`. For a name that is in
+    no table, the port gave the node no size. The svg then had its edges, but not
+    the node.
+  - **The type of the name.** The shape tables now take a `ShapeName`. Only
+    `ShapeName.apply` makes one, so the text of the attribute cannot reach the tables.
+    The app writes 61 shape names, and gv knows each of them.
+  - Check: 47 459 random graphs against viz-js, with the engine before and after this
+    change. 41 794 were exact before, and 46 853 are exact now. No graph that was exact
+    became different. The 6790 new graphs:
+
+    | random graphs | count | exact before | exact after |
+    |---|---|---|---|
+    | `splines=compound` | 1200 | 87 | 1133 |
+    | other texts of `splines` | 797 | 425 | 764 |
+    | shape names in another case, unknown names | 1994 | 489 | 1954 |
+    | `point` with `peripheries` and `penwidth` | 2799 | 669 | 2794 |
+
+    Five graphs with points still differ: three have gap 55, and two have gap 56.
+    Each other graph that still differs also differs with the default splines, or with
+    the exact shape names.
+  - 13 mutants of the new rules: the cases find each of them.
+  Corpus 507/517. graphvizJVM 2257/2257. `testFull` passes in all modules.
+- **2027-01-01 (600)** — **The size of a font in an HTML label is an integer.**
+  The port read POINT-SIZE as a number with a fraction. Thus it drew and measured
+  `<FONT POINT-SIZE="10.5">` at 10.5, and gv does both at 10.
+  - **The rule is `doInt`** (htmllex.c:201), with the range 0 to 255. `strtol` reads
+    the integer at the start of the value, and the text after it has no effect:
+    `10.9` is 10, `+12` is 12, `13pt` is 13, and `1e1` is 1.
+  - **A value that gv refuses** keeps the size of the font around it. Such a value
+    has no integer at its start, or its integer is not in the range.
+  - **Zero** gives the size of the label, and not the size of the font around it.
+    `pushFont` (htmlparse.y) keeps the 0, and htmltable.c uses a size only when it
+    is more than 0.
+  - The label writers keep a fraction in the markup. The round-trip tests now use
+    whole sizes, because a fraction does not read back.
+  - Check: 1000 random graphs with POINT-SIZE values of all these forms against
+    viz-js, in json0 and svg. 23 were exact before, and all of them are exact now.
+  - 7 mutants of the rule: the case 600 finds each of them.
+  Corpus 496/506. graphvizJVM 2223/2223. `testFull` passes in all modules.
+- **2027-01-01 (601–602)** — **The integer attributes of an HTML table.** This
+  closes item 57 of §0. The port read BORDER, CELLBORDER, CELLPADDING, CELLSPACING,
+  COLSPAN and ROWSPAN with `toIntOption`, and WIDTH and HEIGHT with
+  `toDoubleOption`. Thus `BORDER="2.9"` had no effect, and `BORDER="-3"` had one.
+  - **One reader.** `HtmlIntAttr` has the rule of `doInt` and the range of each
+    attribute. POINT-SIZE (600) now uses it too. The parser, `HtmlTableLayout`, and
+    in the app `HtmlLabelOps` and `ProseLabel` use it, so no other code has a range.
+  - **The ranges** (htmllex.c): BORDER and CELLPADDING 0 to 255, CELLBORDER 0 to
+    127, CELLSPACING -128 to 127, WIDTH and HEIGHT 0 to 65535, COLSPAN and ROWSPAN 1
+    to 65535. gv refuses a COLSPAN of 0. A WIDTH of 0 is the same as no WIDTH.
+  - **A negative CELLSPACING** is legal, and the cells then lie over each other. The
+    port used the default 2 for it.
+  - **WIDTH and HEIGHT without FIXEDSIZE** are the smallest size of a cell or a
+    table (the end of `size_html_cell` and of `size_html_tbl`). The port ignored
+    them there, and ignored them on a table in all cases. The columns of a table do
+    not grow with its WIDTH: the free space is on the right and at the bottom.
+  - **A large COLSPAN with a large ROWSPAN** does not stop the port now. It accepted
+    `COLSPAN="65536"` and `ROWSPAN="70000"`, and filled a grid of that size.
+  - Check: 5000 random graphs with values of all these forms against viz-js, in
+    json0 and svg. 4997 are exact. The other 3 are items 63 and 64 of §0. In an
+    earlier set, 8 of 1133 were exact before. The sets do not have the cases of items
+    58 to 62. 3000 random graphs with plain integers give the same result before and
+    after the change.
+  - 61 mutants of the ranges, the reader and the layout: the cases 600 to 602 find
+    each of them.
+  Corpus 498/508. graphvizJVM 2229/2229. `testFull` passes in all modules.
+  The entries 581–598 and 600–602 come from two branches. With both of them:
+  corpus 510/520, graphvizJVM 2266/2266. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

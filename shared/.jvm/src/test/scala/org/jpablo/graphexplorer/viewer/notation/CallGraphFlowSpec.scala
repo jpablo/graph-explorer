@@ -74,6 +74,15 @@ class CallGraphFlowSpec extends ScalaCheckSuite:
   test("a truncated member has a mark after its name"):
     assertEquals(lines(draw(source(Types)), "v"), Vector("■ Settings", "path ⋯"))
 
+  // Graphviz reads POINT-SIZE as an integer. With a fraction, the drawing has a smaller text than the source says.
+  test("the type name has the size 10, and the size 11 on the focus"):
+    val g = draw(source(Types))
+    def sizes(id: String): Vector[String] =
+      "POINT-SIZE='([^']*)'".r.findAllMatchIn(labelText(g, id)).map(_.group(1)).toVector
+    assertEquals(sizes("m"), Vector("9", "10"))
+    assertEquals(sizes("f"), Vector("10", "11"))
+    assertEquals(sizes("v"), Vector("9", "10", "11"))
+
   test("the text of a name is not markup"):
     val g = draw(source(Types))
     assertEquals(lines(g, "w"), Vector("■ Io", "a<b"))

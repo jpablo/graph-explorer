@@ -241,7 +241,7 @@ object CallGraphRules extends GraphRules:
       val name  = LabelSummary.lines(plain, maxLen = Int.MaxValue, maxLines = Int.MaxValue).map(escape).mkString("<BR ALIGN='LEFT'/>")
       val more  = if is(attrs, Truncated, "true") then font(s" $MoreMark", 11, if focus then MoreOnFocus else More) else ""
       val text  = s"<B>${if name.isEmpty then escape(id.value) else name}</B>$more"
-      val size  = if focus then 10.5 else 9.5
+      val size  = if focus then 11 else 10
       val color = if focus then OwnerTextOnFocus else OwnerText
       val stack = view.stacks.get(id)
       val owner = stack.fold(owners.nameOf(id))(s => Some(s"${s.members.size} overrides")).map(o => font(escape(TextUtils.escape(o)), size, color))
@@ -252,7 +252,8 @@ object CallGraphRules extends GraphRules:
         def row(content: String) = s"<TR><TD ALIGN='LEFT'>$content</TD></TR>"
         s"<TABLE BORDER='0' CELLBORDER='0' CELLSPACING='0' CELLPADDING='0'>${row(above.mkString)}${row(text)}</TABLE>"
 
-  private def font(text: String, size: Double, color: String): String =
+  /** `text` in a font. The size is a whole number, because Graphviz reads POINT-SIZE as an integer. */
+  private def font(text: String, size: Int, color: String): String =
     s"<FONT FACE='Helvetica' POINT-SIZE='$size' COLOR='$color'>$text</FONT>"
 
   private def escape(text: String): String =

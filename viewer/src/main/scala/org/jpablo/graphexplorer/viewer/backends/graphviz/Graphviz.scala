@@ -63,7 +63,12 @@ class Graphviz(viz: Viz, makeLayouts: LayoutService => LayoutService = identity)
   /** The layout of viz-js on the page, for the engines other than `dot`. */
   private def vizLayout: VizLayout = VizInstance.layout(viz.asInstanceOf[js.Dynamic])
 
-  /** The layouts on the page, in the call (see [[LayoutService.Inline]]). */
+  /** The layouts on the page, in the call (see [[LayoutService.Inline]]).
+    *
+    * Limit: the page has one viz-js instance, because viz-js makes an instance only asynchronously. Thus `fdp` and
+    * `sfdp` can give different places for the same text here. The app uses that instance to read the structure of a text,
+    * which has no places, and it draws with it only when no worker runs.
+    */
   lazy val inlineLayouts: LayoutService = LayoutService.Inline(request => LayoutEngine.render(request, vizLayout))
 
   /** The layouts of the canvas and of the library: the worker in the app, else [[inlineLayouts]]. */

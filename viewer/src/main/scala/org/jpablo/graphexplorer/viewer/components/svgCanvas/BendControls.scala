@@ -39,11 +39,19 @@ object BendControls:
 
   /** Draw a handle at each point of `bends` (points of the SVG), in place of the old handles. The handle of the bend
     * `selected` has a different look. `onPress` gets the index of the pressed handle and the event.
+    *
+    * @param scale the screen scale of the canvas. It keeps its measures, so this function reads no layout after a write.
     */
-  def refresh(mainGroup: dom.svg.G, bends: Vector[Vec], selected: Option[Int], onPress: (Int, dom.MouseEvent) => Unit): Unit =
+  def refresh(
+      mainGroup: dom.svg.G,
+      scale:     ScreenConstant.CanvasScale,
+      bends:     Vector[Vec],
+      selected:  Option[Int],
+      onPress:   (Int, dom.MouseEvent) => Unit
+  ): Unit =
     mainGroup.querySelectorAll(s"g.$HandleClass").foreach(_.remove())
     if bends.nonEmpty then
-      ScreenConstant.userPerPx(mainGroup).foreach: upp =>
+      scale.userPerPx(mainGroup).foreach: upp =>
         bends.zipWithIndex.foreach: (p, i) =>
           val g = disk(HandleClass, p, upp)
           g.setAttribute("data-bend-index", i.toString)

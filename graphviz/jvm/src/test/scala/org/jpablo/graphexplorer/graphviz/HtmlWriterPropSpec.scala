@@ -39,7 +39,8 @@ class HtmlWriterPropSpec extends ScalaCheckSuite:
 
   private val genFont: Gen[HtmlFont] =
     for
-      size      <- Gen.option(Gen.oneOf(8.0, 10.5, 12.0, 14.25, 16.0))
+      // Whole sizes only: Graphviz reads POINT-SIZE as an integer, so a fraction does not come back.
+      size      <- Gen.option(Gen.oneOf(8.0, 10.0, 12.0, 14.0, 16.0))
       name      <- Gen.option(Gen.oneOf("Menlo", "Helvetica Neue", "", "a\"b<c>&d"))
       color     <- Gen.option(Gen.oneOf("#104A41", "red", "/blues9/3", "x>\"&<"))
       bold      <- Gen.prob(0.3)

@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.{EventBus, render}
 import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.{RightPanelSection, ViewTarget, ViewerState}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -60,6 +60,7 @@ class DefaultsViewSpec extends FunSuite with TestHelpers:
     def tab(name: String): Unit                       = clickText(".gx-part-tabs button", name)
 
     def pick(attr: String, name: String): String =
+      Menus.openCards(rowOf(attr))
       val option = rowOf(attr).querySelector(s"[data-gx-option][title='$name']").asInstanceOf[dom.html.Element]
       option.click()
       option.getAttribute("data-gx-option")

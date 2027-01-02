@@ -13,9 +13,6 @@ import scala.collection.mutable
   */
 object HtmlTableLayout:
 
-  private val CellSpacing = HtmlTable.DefaultCellSpacing
-  private val CellPadding = HtmlTable.DefaultCellPadding
-
   /** A box in table-local, y-up coordinates (origin = table centre). */
   final case class BoxLocal(llx: Double, lly: Double, urx: Double, ury: Double):
     def cx: Double = (llx + urx) / 2.0
@@ -80,6 +77,20 @@ object HtmlTableLayout:
       }.nextOption()
     rec(tbl, 0.0, 0.0, sBottom | sRight | sTop | sLeft, None)
 
+  /** The size of the box of a cell or a table, from its attributes and the size that
+    * its content needs (the end of size_html_cell and of size_html_tbl). WIDTH and
+    * HEIGHT are the smallest size. With FIXEDSIZE and both of them, they are the
+    * size, and the content has no effect. */
+  private def boxSize(attrs: Map[String, String])(content: => (Double, Double)): (Double, Double) =
+    val width  = HtmlIntAttr.Width.in(attrs)
+    val height = HtmlIntAttr.Height.in(attrs)
+    val fixed  = attrs.get("fixedsize").exists(v => v.toLowerCase == "true" || v.toLowerCase == "fixed")
+    (width, height) match
+      case (Some(w), Some(h)) if fixed => (w.toDouble, h.toDouble)
+      case _ =>
+        val (cw, ch) = content
+        (math.max(cw, width.getOrElse(0).toDouble), math.max(ch, height.getOrElse(0).toDouble))
+
   /** @param fit container (w, h) to stretch INTO (pos_html_tbl): a nested
     *   table fills its cell's content box — extra space distributes evenly
     *   across columns/rows (`del/n` each; the C `plus` only mops FP dust) and
@@ -87,20 +98,13 @@ object HtmlTableLayout:
   def layout(tbl: HtmlTable, baseSize: Double, baseName: String,
              imgs: ImageDim.Table = ImageDim.empty,
              fit: Option[(Double, Double)] = None): Laid =
-    val space      = if tbl.cellspacing >= 0 then tbl.cellspacing else CellSpacing
+    // A negative CELLSPACING is legal: the cells then lie over each other.
+    val space      = tbl.cellspacing
     val tblBorder  = tbl.border
-    val pad        = if tbl.cellpadding >= 0 then tbl.cellpadding else CellPadding
-    // Per-cell border/pad resolution (size_html_cell, htmltable.c:1096): the
-    // cell's own `border`/`cellpadding` attr wins, else the table `cellborder`,
-    // else the table `border` (the parser substitutes DEFAULT_BORDER when the
-    // attr is absent, so `tblBorder` covers both BORDER_SET and the default).
+    // Per-cell border/pad resolution (size_html_cell, htmltable.c:1096).
     // `sides` never enters sizing — border space is reserved on all four sides.
-    def borderOf(cell: HtmlCell): Int =
-      cell.attrs.get("border").flatMap(_.toIntOption).filter(b => 0 <= b && b <= 255)
-        .getOrElse(tbl.cellborder.getOrElse(tblBorder))
-    def padOf(cell: HtmlCell): Int =
-      cell.attrs.get("cellpadding").flatMap(_.toIntOption).filter(p => 0 <= p && p <= 255)
-        .getOrElse(pad)
+    def borderOf(cell: HtmlCell): Int = tbl.cellBorderOf(cell.attrs)
+    def padOf(cell: HtmlCell): Int    = HtmlIntAttr.CellPadding.in(cell.attrs).getOrElse(tbl.cellpadding)
 
     // 1. grid assignment (processTbl/findCol) + cell (bordered) size.
     //    Cells are placed row-major, each at the leftmost free column that fits
@@ -108,8 +112,6 @@ object HtmlTableLayout:
     final case class Info(row: Int, col: Int, colspan: Int, rowspan: Int,
                           cellW: Double, cellH: Double, cell: HtmlCell)
     val occupied = mutable.HashSet.empty[(Int, Int)] // (col, row)
-    def spanOf(cell: HtmlCell, key: String): Int =
-      cell.attrs.get(key).flatMap(_.toIntOption).filter(_ >= 1).getOrElse(1)
     def findCol(row: Int, colHint: Int, colspan: Int): Int =
       var col = colHint
       var searching = true
@@ -125,22 +127,14 @@ object HtmlTableLayout:
     tbl.rows.zipWithIndex.foreach { (row, r) =>
       var c = 0
       row.foreach { cell =>
-        val cs = spanOf(cell, "colspan")
-        val rs = spanOf(cell, "rowspan")
+        val cs = HtmlIntAttr.ColSpan.in(cell.attrs).getOrElse(1)
+        val rs = HtmlIntAttr.RowSpan.in(cell.attrs).getOrElse(1)
         c = findCol(r, c, cs)
         for j <- c until c + cs; i <- r until r + rs do occupied += ((j, i))
-        // FIXEDSIZE cell: the box IS width×height (points) — the content size is
-        // ignored (size_html_cell sets sz=0 for a fixed cell). Otherwise the box
-        // is content + 2*(pad + cellBorder).
-        val fixed = cell.attrs.get("fixedsize").exists(v => v.toLowerCase == "true" || v.toLowerCase == "fixed")
-        val fw    = cell.attrs.get("width").flatMap(_.toDoubleOption)
-        val fh    = cell.attrs.get("height").flatMap(_.toDoubleOption)
-        val margin = 2.0 * (padOf(cell) + borderOf(cell))
-        val (cellW, cellH) =
-          if fixed && fw.isDefined && fh.isDefined then (fw.get, fh.get)
-          else
-            val (cw, ch) = HtmlLayout.size(cell.content, baseSize, baseName, imgs)
-            (cw + margin, ch + margin)
+        val (cellW, cellH) = boxSize(cell.attrs):
+          val margin   = 2.0 * (padOf(cell) + borderOf(cell))
+          val (cw, ch) = HtmlLayout.size(cell.content, baseSize, baseName, imgs)
+          (cw + margin, ch + margin)
         infos += Info(r, c, cs, rs, cellW, cellH, cell)
         c += cs
         ncols = math.max(c, ncols)
@@ -172,8 +166,11 @@ object HtmlTableLayout:
 
     // table box (size_html_tbl). C adds each column to the space and the
     // borders. The sum of the columns first can give another last bit.
-    var wd = colW.foldLeft(((ncols + 1) * space + 2 * tblBorder).toDouble)(_ + _)
-    var ht = rowH.foldLeft(((nrows + 1) * space + 2 * tblBorder).toDouble)(_ + _)
+    // The columns and the rows do not grow with the WIDTH and the HEIGHT of the
+    // table: the rest of the box stays empty, on the right and at the bottom.
+    var (wd, ht) = boxSize(tbl.attrs):
+      (colW.foldLeft(((ncols + 1) * space + 2 * tblBorder).toDouble)(_ + _),
+       rowH.foldLeft(((nrows + 1) * space + 2 * tblBorder).toDouble)(_ + _))
     // pos_html_tbl (htmltable.c:1592): stretch into the container box.
     fit.foreach { (fw, fh) =>
       def cRound(v: Double): Int = if v >= 0 then (v + 0.5).toInt else (v - 0.5).toInt

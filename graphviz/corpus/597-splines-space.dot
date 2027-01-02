@@ -1,0 +1,9 @@
+// edgeType (utils.c:1370) compares the spaces also. " line" is an unknown value,
+// and an unknown value gives splines.
+digraph G {
+  splines=" line"
+  a -> b [xlabel=x]
+  b -> c
+  a -> c
+  a -> d [label=y]
+}

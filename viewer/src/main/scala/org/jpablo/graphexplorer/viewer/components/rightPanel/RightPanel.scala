@@ -15,8 +15,9 @@ import org.scalajs.dom
   *     left panel.
   *   - Source: the source editor ([[SourceTab]]).
   *
-  * The person drags the left edge to set the width. Each section stays mounted while the other one shows, so a section
-  * keeps its state (the path of the inspector, the scroll of the editor).
+  * The person drags the left edge to set the width. Each section stays in the page while the other one shows. Thus it
+  * keeps its state (the path of the inspector, the scroll of the editor). A hidden inspector removes its body when the
+  * focus changes.
   */
 def RightPanel(state: ViewerState): Div =
   val activeSection = state.rightPanelActiveSection.signal
@@ -32,7 +33,7 @@ def RightPanel(state: ViewerState): Div =
       idAttr := "right-panel-content",
       div(cls := "gx-panel-head", RightPanelSegment(state)),
       List(
-        inspector -> InspectorPane(state),
+        inspector -> InspectorPane(state, shown = state.isSectionActive(inspector)),
         sources   -> SourceTab(state)
       ).map: (section, child) =>
         child.amend(cls := "flex-1 min-h-0 flex flex-col", cls("hidden") <-- state.isSectionActive(section).not)

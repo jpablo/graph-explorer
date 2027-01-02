@@ -142,7 +142,7 @@ object HtmlLabelOps:
   // ── normalization ───────────────────────────────────────────────────────
 
   /** Rebuild a table with derived fields consistent with `attrs` (the printer
-    * emits only `attrs`; a reparse re-derives) — mirrors the parser's mkTable.
+    * emits only `attrs`; a reparse re-derives) with the mkTable of the parser.
     */
   def withDerived(
       rows:    List[List[HtmlCell]],
@@ -150,24 +150,8 @@ object HtmlLabelOps:
       hrAfter: Set[Int] = Set.empty,
       vrAfter: Set[Int] = Set.empty
   ): HtmlTable =
-    def int(k: String, d: Int) = attrs.get(k).flatMap(_.toIntOption).getOrElse(d)
-    val align = attrs.get("align").map(_.toLowerCase) match
-      case Some("left")  => HtmlAlign.Left
-      case Some("right") => HtmlAlign.Right
-      case Some("text")  => HtmlAlign.Text_
-      case _             => HtmlAlign.Center
     val boundedVr = if rows.isEmpty then Set.empty[Int] else vrAfter.filter(_ <= rows.head.length)
-    HtmlTable(
-      rows        = rows,
-      border      = int("border", HtmlTable.DefaultBorder),
-      cellborder  = attrs.get("cellborder").flatMap(_.toIntOption),
-      cellspacing = int("cellspacing", HtmlTable.DefaultCellSpacing),
-      cellpadding = int("cellpadding", HtmlTable.DefaultCellPadding),
-      align       = align,
-      attrs       = attrs,
-      hrAfter     = hrAfter,
-      vrAfter     = boundedVr
-    )
+    HtmlParser.mkTable(rows, attrs, hrAfter, boundedVr)
 
   def normalizeTable(tbl: HtmlTable): HtmlTable =
     withDerived(tbl.rows.map(_.map(normalizeCell)), tbl.attrs, tbl.hrAfter, tbl.vrAfter)
@@ -238,18 +222,14 @@ object HtmlLabelOps:
       case _             => None
 
   /** The border width actually drawn for a cell: its own `border`, else the
-    * table's `cellborder`, else the table's `border` (mirrors the engine's
-    * `HtmlTableLayout.borderOf`, gv `size_html_cell`).
+    * table's `cellborder`, else the table's `border` (the rule of the engine,
+    * gv `size_html_cell`).
     *
     * Zero means the cell is never stroked — so a `color` on it paints nothing,
     * which is why the editor mints a width when colouring a borderless cell.
     */
   def effectiveCellBorder(tbl: HtmlTable, cellAttrs: Map[String, String]): Int =
-    cellAttrs
-      .get("border")
-      .flatMap(_.toIntOption)
-      .filter(b => 0 <= b && b <= 255)
-      .getOrElse(tbl.cellborder.getOrElse(tbl.border))
+    tbl.cellBorderOf(cellAttrs)
 
   /** Every port name in the table, nested tables included. */
   def ports(tbl: HtmlTable): Set[String] =
