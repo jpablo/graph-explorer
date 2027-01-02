@@ -1,8 +1,7 @@
 package org.jpablo.graphexplorer.viewer.state.mouseActions
 
 import org.jpablo.graphexplorer.viewer.components.selection.{EdgeElement, SelectableElement}
-import org.jpablo.graphexplorer.viewer.models.ElementIds
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.{ArrowBetweenPointerAndEndpoint, ArrowEndpointControl, RecordCellOverlay, clientCoords}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{ArrowBetweenPointerAndEndpoint, ArrowEndpointControl, RecordCellOverlay, ScreenConstant, clientCoords}
 import org.jpablo.graphexplorer.viewer.formats.svg.SnapTarget
 import org.jpablo.graphexplorer.viewer.state.DropSpot
 import org.jpablo.graphexplorer.viewer.domUtils.elementsFromPoint
@@ -22,7 +21,13 @@ trait MoveArrowEndpointOps:
   this: ViewerState =>
 
   // 1. Create the UI control
-  def handleArrowEndpointControl(parent: dom.svg.G, elem: Option[SelectableElement], action: MouseAction, edgePositions: Map[String, ArrowPosition]): Unit =
+  def handleArrowEndpointControl(
+      parent:        dom.svg.G,
+      elem:          Option[SelectableElement],
+      action:        MouseAction,
+      edgePositions: Map[String, ArrowPosition],
+      scale:         ScreenConstant.CanvasScale
+  ): Unit =
     val showControl =
       action match
         case Inactive                   => true
@@ -32,20 +37,11 @@ trait MoveArrowEndpointOps:
       elem.toArray.flatMap:
         case edge: EdgeElement if showControl =>
           visibleArrowOf(edge) match {
-            case Some(arrow) =>
-              // Convert NodeIds to SelectableElements
-              val nodeIds = Set(arrow.source, arrow.target)
-              val elementIds = ElementIds(nodeIds)
-              val selectableElements = SelectableElement.query(parent, elementIds, selectionStrategyNow())
-              val nodeElementsMap = selectableElements.collect { 
-                case ne if ne.nodeId.isDefined => ne.nodeId.get -> ne 
-              }.toMap
-              
+            case Some(_) =>
+              val userPerPx = scale.userPerPx(edge.ref).getOrElse(1.0)
               for
                 endpoint <- ArrowEndpoint.values
-                endpointNodeId = if (endpoint == ArrowEndpoint.source) arrow.source else arrow.target
-                endpointElement = nodeElementsMap.get(endpointNodeId)
-                elem = ArrowEndpointControl(edge, endpoint, clientSize, endpointElement, edgePositions).ref
+                elem = ArrowEndpointControl(edge, endpoint, clientSize, userPerPx, edgePositions).ref
               yield
                 elem.addEventListener(
                   DomEvent.mousedown,

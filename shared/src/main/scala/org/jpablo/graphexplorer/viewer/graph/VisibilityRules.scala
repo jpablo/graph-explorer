@@ -98,18 +98,22 @@ object VisibilityRules:
         .map(a => if dir == Direction.Successors then a.target else a.source)
         .toSet
 
-  /** Per-node concealed-neighbor counts (successors, predecessors) over the
-    * visible nodes — the badge model. Nodes with (0, 0) are omitted.
+  /** The concealed-neighbor counts (successors, predecessors) of the node `n`. A hidden node, and an id that `g` does
+    * not have, give (0, 0). It examines only the arrows of `n`.
     */
+  def concealedCount(g: ViewerGraph, hidden: HiddenElements, n: NodeId): (Int, Int) =
+    if !g.nodeIds.contains(n) then (0, 0)
+    else
+      (
+        concealedDirect(g, hidden, n, Direction.Successors).size,
+        concealedDirect(g, hidden, n, Direction.Predecessors).size
+      )
+
+  /** [[concealedCount]] of each visible node: the badge model. Nodes with (0, 0) are omitted. */
   def concealedCounts(g: ViewerGraph, hidden: HiddenElements): Map[NodeId, (Int, Int)] =
     val visible = g.nodeIds -- hidden.nodeIds
     visible.iterator
-      .map { n =>
-        n -> (
-          concealedDirect(g, hidden, n, Direction.Successors).size,
-          concealedDirect(g, hidden, n, Direction.Predecessors).size
-        )
-      }
+      .map(n => n -> concealedCount(g, hidden, n))
       .filter((_, c) => c._1 > 0 || c._2 > 0)
       .toMap
 
