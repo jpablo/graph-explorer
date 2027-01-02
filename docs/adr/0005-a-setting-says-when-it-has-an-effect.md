@@ -154,7 +154,10 @@ Engines: dot = the port; the others = viz-js 3.14 (Graphviz 13.0.1); Manual = ne
 | Margin (`pad`), Background, Title | Y | Y | Y | Y | Y | Y | Y | Y | Y | Title only |
 | Routing (`splines`) | Y, except ortho, curved, none (port gaps) | Y | Y | P | Y | Y | Y | – | – | – (could map to `curve`) |
 | Merge parallel (`concentrate`) | – (port gap) | P | P | P | P | P | P | – | P | – |
+| Crossings (`crossings`) | Y | Y | Y | Y | Y | Y | Y | – | Y | – |
 | Align (`labeljust`) | – (port gap) | Y | Y | Y | Y | Y | Y | Y | Y | – |
+
+Crossings is a setting of the app. Graphviz ignores the value, and a finish step of the viewer changes the finished drawing (`CrossingStep`). The row has no effect with `splines=none`, because no arrow is drawn. The probe of such a setting has `byApp = true`: the oracle of the engines skips it, and `CrossingStepSpec` compares its rule with the drawings of the app.
 
 P for Node gap: the nodes keep their places; only parallel arrows and loops change. `splines=ortho` crashes twopi and circo on some graphs (viz-js throws, and the app keeps the old drawing).
 

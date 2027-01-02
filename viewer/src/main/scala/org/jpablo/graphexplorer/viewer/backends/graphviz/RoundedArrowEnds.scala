@@ -97,7 +97,7 @@ object RoundedArrowEnds:
   private def keyOf(edge: dom.Element, positions: Map[String, ArrowPosition]): Option[String] =
     val title = Option(edge.querySelector(":scope > title")).map(_.textContent)
     val keys  = ArrowId.fromSvg(edge.id).map(_.value).toSeq ++ Option(edge.id).filter(_.nonEmpty) ++ title ++ title.map(_.replace("--", "->"))
-    val path  = Option(edge.querySelector(SelectableElement.splineSelector)).map(p => BendPath.parsePath(p.getAttribute("d"))).filter(_.nonEmpty)
+    val path  = Option(edge.querySelector(SelectableElement.splineSelector)).map(ArrowPath.segments).filter(_.nonEmpty)
     path.flatMap: segments =>
       def same(p: Point, v: Vec) = math.abs(p.x - v.x) <= 1 && math.abs(-p.y - v.y) <= 1
       keys.find: k =>
@@ -108,7 +108,7 @@ object RoundedArrowEnds:
   /** Move the ends of the arrow `edge` to the rounded `outlines`. None when no end moves. */
   private def touch(edge: dom.Element, current: ArrowPosition, outlines: Vector[Outline]): Option[ArrowPosition] =
     BendRender.partsOf(edge, current).flatMap: parts =>
-      val old = BendPath.parsePath(parts.splines.head.getAttribute("d"))
+      val old = ArrowPath.segments(parts.splines.head)
       if old.isEmpty then None
       else
         val tips = BendRender.drawnTips(edge, current)
@@ -138,9 +138,9 @@ object RoundedArrowEnds:
           val (vTail, vHead) = (tail.getOrElse(Vec(0, 0)), head.getOrElse(Vec(0, 0)))
           // Each path of the arrow: also each path of a color list, and the hit halo.
           (parts.splines ++ parts.halos).foreach: p =>
-            val segments = BendPath.parsePath(p.getAttribute("d"))
+            val segments = ArrowPath.segments(p)
             if segments.nonEmpty then
-              p.setAttribute("d", BendPath.pathData(RoundedBorder.moveEnd(RoundedBorder.moveStart(segments, vTail), vHead)))
+              ArrowPath.draw(p, BendPath.pathData(RoundedBorder.moveEnd(RoundedBorder.moveStart(segments, vTail), vHead)))
           if head.isDefined then parts.head.foreach(BendRender.mapShape(_, _ + vHead))
           if tail.isDefined then parts.tail.foreach(BendRender.mapShape(_, _ + vTail))
           shifted(current, old.head.p0, old.head.c1, vTail, old.last.c2, old.last.p1, vHead)

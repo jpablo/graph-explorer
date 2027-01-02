@@ -7,7 +7,7 @@ import org.jpablo.graphexplorer.gxcore.command.MetadataView
 import org.jpablo.graphexplorer.gxcore.layout.FreeLayout
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, DiagramMetadata}
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat, DiagramLanguages, LocalImages}
-import org.jpablo.graphexplorer.viewer.backends.graphviz.{Graphviz, GraphvizRenderer}
+import org.jpablo.graphexplorer.viewer.backends.graphviz.{ArrowPath, Graphviz, GraphvizRenderer}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidBackend, MermaidRenderer}
 import org.jpablo.graphexplorer.viewer.backends.plantuml.PlantUmlRenderer
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
@@ -156,8 +156,9 @@ object ThumbnailRenderer:
     *
     * `thumb-v7`: a diagram with `notation="call-graph"` draws the looks of the call graph notation.
     * `thumb-v8`: a call graph draws the type of a member in its node, the color of its side, and the stacks.
+    * `thumb-v9`: a diagram with `crossings="gap"` draws a gap where two arrows cross.
     */
-  private val CacheVersion = "thumb-v8"
+  private val CacheVersion = "thumb-v9"
 
   /** The cache key of a thumbnail: each input that changes the drawing. A source has no NUL character, so each part
     * of the key stays apart.
@@ -198,8 +199,9 @@ object ThumbnailRenderer:
     else if renderer.format != format || MetadataOps.viewDiffersFromSource(view.metadata) then Drawing.MermaidGraph
     else Drawing.Source
 
-  /** Remove the hit areas of the canvas. A card does not select an element. */
+  /** Remove the hit areas and the full paths of the canvas. A card does not select or edit an element. */
   private def withoutHitAreas(svg: dom.svg.SVG): dom.svg.SVG =
+    ArrowPath.forget(svg)
     svg.querySelectorAll(s".${SelectableElement.hitAreaClass}").foreach(hit => hit.parentNode.removeChild(hit))
     svg
 

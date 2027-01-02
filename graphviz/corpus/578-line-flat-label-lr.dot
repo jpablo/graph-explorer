@@ -1,0 +1,15 @@
+// splines=line and rankdir=LR: a labelled flat edge with a node between its
+// two ends is two lines with a corner (make_flat_labeled_edge). The corner is
+// half of dimen.y from the center of the label, also when rankdir turns the
+// drawing. An end with a port is not clipped.
+digraph G {
+  splines=line
+  rankdir=LR
+  a -> b [label="two\nlines", minlen=0]
+  a -> c [minlen=0]
+  c -> b [minlen=0]
+  a -> d
+  d -> e [tailport=s, headport=n, label="two\nlines", minlen=0]
+  d -> f [minlen=0]
+  f -> e [minlen=0]
+}

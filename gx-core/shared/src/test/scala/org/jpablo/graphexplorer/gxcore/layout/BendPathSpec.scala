@@ -241,6 +241,12 @@ class BendPathSpec extends FunSuite:
     assertEquals(BendPath.parsePath(BendPath.pathData(segs)), segs)
     assertEquals(BendPath.parsePath("M1,2C3,4 5,6 7,8 9,10 11,12 13,14").size, 2)
     assertEquals(BendPath.parsePath("not a path"), Vector.empty)
+    // A path in pieces is not one curve. The numbers of the second `M` are not control points.
+    assertEquals(BendPath.parsePath("M1,2C3,4 5,6 7,8M9,10C11,12 13,14 15,16"), Vector.empty)
+    assertEquals(
+      BendPath.parsePath("M1,2C3,4 5,6 7,8M9,10C11,12 13,14 15,16M1,2C3,4 5,6 7,8M9,10C11,12 13,14 15,16"),
+      Vector.empty
+    )
 
   // ------------------------------------------------------------ a self loop
 

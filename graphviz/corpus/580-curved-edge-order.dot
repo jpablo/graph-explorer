@@ -1,0 +1,14 @@
+// splines=curved: each curve bends away from the center of the bounding box,
+// and each curve makes that box larger. So the order of the edges (edgecmp)
+// changes the curves: first the number of ranks, then the distance in x.
+digraph G {
+  splines=curved
+  c -> f
+  d -> e
+  b -> d
+  c -> d
+  e -> f
+  b -> e
+  b -> c
+  a -> b
+}

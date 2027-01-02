@@ -158,7 +158,7 @@ object GraphvizRenderer:
       images: LocalImages
   ): Future[SvgWithPositions] =
     given ExecutionContext = Graphviz.sameTask
-    drawOnce(draw, graph, layout, bends, images).flatMap: first =>
+    val complete = drawOnce(draw, graph, layout, bends, images).flatMap: first =>
       if !layout.isManual then Future.successful(first)
       else
         val places = FreePlaces.computed(graph, layout, first)
@@ -166,6 +166,8 @@ object GraphvizRenderer:
           if places.isEmpty then Future.successful(first)
           else drawOnce(draw, graph, layout.placed(places), bends, images).map(_.copy(placed = places))
         drawn.map(withTouching)
+    // The finish steps see the final paths, so they come last, and one time for each drawing.
+    complete.map(FinishStep.applyAll(_, graph))
 
   /** One render: Graphviz, and in a free layout the bends, the nested group boxes and the room of the labels. */
   private def drawOnce(

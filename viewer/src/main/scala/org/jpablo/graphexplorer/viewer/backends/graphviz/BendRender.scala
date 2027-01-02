@@ -82,8 +82,11 @@ object BendRender:
   def toSvg(p: LayoutPoint, off: (Double, Double)): Vec = Vec(p.x - off._1, -(p.y - off._2))
 
   /** The arrows of the SVG, by their ids. */
-  def edgesById(root: dom.Element): Map[ArrowId, dom.Element] =
-    root.querySelectorAll("g.edge").toSeq.collect { case e: dom.Element => e }.flatMap(e => ArrowId.fromSvg(e.id).map(_ -> e)).toMap
+  def edgesById(root: dom.Element): Map[ArrowId, dom.Element] = edgesInOrder(root).toMap
+
+  /** The arrows of the SVG with their ids, in the order of the SVG. */
+  private[graphviz] def edgesInOrder(root: dom.Element): Vector[(ArrowId, dom.Element)] =
+    root.querySelectorAll("g.edge").toVector.flatMap(e => ArrowId.fromSvg(e.id).map(_ -> e))
 
   /** The nodes of the SVG, by their ids. */
   def nodesById(root: dom.Element): Map[NodeId, dom.Element] =
@@ -267,35 +270,39 @@ object BendRender:
       val splines = part("spline")
       Option.when(splines.nonEmpty)(EdgeParts(splines, halos, part("head"), part("tail"), Vector.tabulate(count)(i => labels.getOrElse(i, Vector.empty))))
     else
-      val first = rest.find(e => e.tagName.equalsIgnoreCase("path") && BendPath.parsePath(e.getAttribute("d")).nonEmpty)
+      val first = rest.find(e => e.tagName.equalsIgnoreCase("path") && ArrowPath.segments(e).nonEmpty)
       first.map: path =>
-        val old = BendPath.parsePath(path.getAttribute("d"))
+        val old = ArrowPath.segments(path)
         val (start, end) = (old.head.p0, old.last.p1)
         val splines = rest.filter: e =>
           (e eq path) || (e.tagName.equalsIgnoreCase("path") && !Option(e.getAttribute("fill")).exists(f => f != "none") && {
-            val segs = BendPath.parsePath(e.getAttribute("d"))
+            val segs = ArrowPath.segments(e)
             segs.nonEmpty && (segs.head.p0 - start).length <= 12 && (segs.last.p1 - end).length <= 12
           })
         val headTip = Vec(current.endPoint.x, -current.endPoint.y)
         val tailTip = Vec(current.startPoint.x, -current.startPoint.y)
-        def reach(tip: Vec, base: Vec): Double =
-          val l = (tip - base).length
-          if l > 0.5 then (l max 4) * 1.6 + 3 else 0.0
-        val (headReach, tailReach) = (reach(headTip, end), reach(tailTip, start))
-        def near(e: dom.Element, tip: Vec, r: Double) =
-          r > 0 && !isText(e) && !e.tagName.equalsIgnoreCase("image") && {
-            val ps = shapePoints(e)
-            ps.nonEmpty && ps.forall(p => (p - tip).length <= r)
-          }
+        def nearHead(e: dom.Element) = isNearTip(e, headTip, end)
+        def nearTail(e: dom.Element) = isNearTip(e, tailTip, start)
         val others = rest.filterNot(e => splines.exists(_ eq e))
-        val head   = others.filter(e => near(e, headTip, headReach) && (!near(e, tailTip, tailReach) || (centerOf(e).fold(0.0)(c => (c - headTip).length) <= centerOf(e).fold(0.0)(c => (c - tailTip).length))))
-        val tail   = others.filter(e => !head.exists(_ eq e) && near(e, tailTip, tailReach))
+        val head   = others.filter(e => nearHead(e) && (!nearTail(e) || (centerOf(e).fold(0.0)(c => (c - headTip).length) <= centerOf(e).fold(0.0)(c => (c - tailTip).length))))
+        val tail   = others.filter(e => !head.exists(_ eq e) && nearTail(e))
         val labels = groupLabels(others.filterNot(e => head.exists(_ eq e) || tail.exists(_ eq e)))
         splines.foreach(_.setAttribute(PartAttr, "spline"))
         head.foreach(_.setAttribute(PartAttr, "head"))
         tail.foreach(_.setAttribute(PartAttr, "tail"))
         labels.zipWithIndex.foreach((group, i) => group.foreach(_.setAttribute(PartAttr, s"label:$i")))
         EdgeParts(splines, halos, head, tail, labels)
+
+  /** True when the shape `e` is a decoration at the tip `tip` of an arrow. The path of the arrow ends at `base`, so the
+    * length of the decoration is the distance between the two. Each point of a decoration is less than about 1.6
+    * lengths from the tip. With no distance, the arrow has no decoration there.
+    */
+  private[graphviz] def isNearTip(e: dom.Element, tip: Vec, base: Vec): Boolean =
+    val length = (tip - base).length
+    length > 0.5 && !isText(e) && !e.tagName.equalsIgnoreCase("image") && {
+      val points = shapePoints(e)
+      points.nonEmpty && points.forall(p => (p - tip).length <= (length max 4) * 1.6 + 3)
+    }
 
   /** The labels of the elements `elements`: the elements that touch each other are one label. */
   private def groupLabels(elements: Vector[dom.Element]): Vector[Vector[dom.Element]] =
@@ -352,7 +359,7 @@ object BendRender:
       headAt:  Option[Vec] = None
   ): Option[ArrowPosition] =
     partsOf(edge, current).flatMap: parts =>
-      val old = BendPath.parsePath(parts.splines.head.getAttribute("d"))
+      val old = ArrowPath.segments(parts.splines.head)
       Option.when(old.nonEmpty):
         val headTip = Vec(current.endPoint.x, -current.endPoint.y)
         val tailTip = Vec(current.startPoint.x, -current.startPoint.y)
@@ -393,7 +400,7 @@ object BendRender:
         val labelAnchors = anchors.collect { case (i, Some(a)) => i -> a } ++ firstAnchors.flatten
         val route = BendPath.route(source, target, bends, headLength, tailLength, tailAt, headAt)
         val d     = BendPath.pathData(route.segments)
-        (parts.splines ++ parts.halos).foreach(_.setAttribute("d", d))
+        (parts.splines ++ parts.halos).foreach(ArrowPath.draw(_, d))
         // The decorations turn and move with their end.
         val moveHead = BendPath.endMove(oldHead, route.head)
         val moveTail = BendPath.endMove(oldTail, route.tail)
@@ -474,7 +481,7 @@ object BendRender:
   /** Cut the arrow `edge` at the box `headBox` (its head) and at the box `tailBox` (its tail), in the frame of the SVG. */
   private def clipEnds(edge: dom.Element, current: ArrowPosition, headBox: Option[Rect], tailBox: Option[Rect]): Option[ArrowPosition] =
     partsOf(edge, current).flatMap: parts =>
-      val old = BendPath.parsePath(parts.splines.head.getAttribute("d"))
+      val old = ArrowPath.segments(parts.splines.head)
       Option.when(old.nonEmpty):
         val headTip = Vec(current.endPoint.x, -current.endPoint.y)
         val tailTip = Vec(current.startPoint.x, -current.startPoint.y)
@@ -504,21 +511,13 @@ object BendRender:
             segments = reversed(cut)
             tail = tip
         val d = BendPath.pathData(segments)
-        (parts.splines ++ parts.halos).foreach(_.setAttribute("d", d))
+        (parts.splines ++ parts.halos).foreach(ArrowPath.draw(_, d))
         def drawing(v: Vec) = Point(v.x, -v.y)
         val controls = segments.headOption.map(_.p0).toList ++ segments.flatMap(s => List(s.c1, s.c2, s.p1))
         ArrowPosition(drawing(tail), drawing(head), controls.map(drawing))
 
   private def reversed(segments: Vector[Cubic]): Vector[Cubic] =
     segments.reverse.map(c => Cubic(c.p1, c.c2, c.c1, c.p0))
-
-  /** The two parts of the segment `c` at the parameter `t` (de Casteljau). */
-  private def split(c: Cubic, t: Double): (Cubic, Cubic) =
-    def lerp(a: Vec, b: Vec) = a + (b - a) * t
-    val (p01, p12, p23) = (lerp(c.p0, c.c1), lerp(c.c1, c.c2), lerp(c.c2, c.p1))
-    val (p012, p123)    = (lerp(p01, p12), lerp(p12, p23))
-    val p               = lerp(p012, p123)
-    (Cubic(c.p0, p01, p012, p), Cubic(p, p123, p23, c.p1))
 
   /** The path `segments` up to the base of its arrowhead, when the path goes into `box`: the tip is the first point of
     * the path in the box, and the base is `headLength` before the tip, on the path. The result has the cut path, the
@@ -544,7 +543,7 @@ object BendRender:
           val tc      = bisect(i, t0, samples(j)._2, box.holds)
           val tip     = segments(i).at(tc)
           if headLength <= 0 then
-            val cut = segments.take(i) :+ split(segments(i), tc)._1
+            val cut = segments.take(i) :+ segments(i).split(tc)._1
             Some((cut, tip, (tip - segments(i).at(t0)).unit.getOrElse(Vec(1, 0))))
           else
             // The base: back from the tip on the path, at the length of the arrowhead from the tip.
@@ -554,7 +553,7 @@ object BendRender:
               val tNear       = if samples(m + 1)._1 == ib then samples(m + 1)._2 else 1.0
               val tb          = bisect(ib, tNear, tFar, p => (p - tip).length >= headLength)
               val base        = segments(ib).at(tb)
-              val cut         = segments.take(ib) :+ split(segments(ib), tb)._1
+              val cut         = segments.take(ib) :+ segments(ib).split(tb)._1
               (tip - base).unit.map(direction => (cut, tip, direction))
 
   /** The anchor of a label with its center at `c`: the part of the arrow of the nearest label center of Graphviz
@@ -589,7 +588,7 @@ object BendRender:
     */
   def drawnTips(edge: dom.Element, current: ArrowPosition): ArrowPosition =
     partsOf(edge, current).fold(current): parts =>
-      val old = BendPath.parsePath(parts.splines.head.getAttribute("d"))
+      val old = ArrowPath.segments(parts.splines.head)
       if old.isEmpty then current
       else
         val headTip = Vec(current.endPoint.x, -current.endPoint.y)

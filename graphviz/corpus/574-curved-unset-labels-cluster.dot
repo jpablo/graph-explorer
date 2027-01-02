@@ -1,0 +1,9 @@
+// splines=curved without an external label: an unset label stays at the origin of
+// the C layout. translate_drawing moves it with the drawing, and the cluster
+// shows this in the `lp` of the JSON.
+digraph G {
+  splines=curved
+  subgraph cluster_0 { label=cl; c }
+  a -> b [minlen=0, label=x]
+  a -> c; c -> c [label=z]
+}

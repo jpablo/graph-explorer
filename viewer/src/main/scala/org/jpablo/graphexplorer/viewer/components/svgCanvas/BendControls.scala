@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import org.jpablo.graphexplorer.gxcore.layout.BendPath.{NodeShape, Vec}
 import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
-import org.jpablo.graphexplorer.viewer.backends.graphviz.BendRender
+import org.jpablo.graphexplorer.viewer.backends.graphviz.{ArrowPath, BendRender}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.ArrowPosition
 import org.jpablo.graphexplorer.viewer.models.ArrowId
 import org.jpablo.graphexplorer.viewer.state.ManualLayoutOps
@@ -100,7 +100,7 @@ object BendControls:
     // The attributes that a reroute changes, so that a cancel can put them back.
     private val saved =
       (edge +: edge.querySelectorAll("*").toSeq.collect { case e: dom.Element => e }).map: e =>
-        e -> Seq("d", "points", "cx", "cy", "x", "y").flatMap(n => Option(e.getAttribute(n)).map(n -> _))
+        e -> (ArrowPath.attributes ++ Seq("points", "cx", "cy", "x", "y")).flatMap(n => Option(e.getAttribute(n)).map(n -> _))
     private var position = start
     private var moving   = Option.empty[LayoutPoint]
     private var dot      = Option.empty[dom.Element]

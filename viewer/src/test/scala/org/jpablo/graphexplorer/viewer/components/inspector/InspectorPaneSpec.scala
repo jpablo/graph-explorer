@@ -11,7 +11,7 @@ import org.jpablo.graphexplorer.viewer.inspector.Focus
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.settings.{Kind, Settings}
 import org.jpablo.graphexplorer.viewer.state.{ViewTarget, ViewerState}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -82,6 +82,7 @@ class InspectorPaneSpec extends FunSuite with TestHelpers:
 
     /** Clicks the option `name` of the row `attr`, as the person does, and gives its value. */
     def pick(attr: String, name: String): String =
+      rowOf(attr).foreach(Menus.openCards)
       val option = rowOf(attr).flatMap(r => Option(r.querySelector(s"[data-gx-option][title='$name']")))
         .getOrElse(fail(s"the row $attr has no option $name"))
       option.asInstanceOf[dom.html.Element].click()
@@ -125,6 +126,17 @@ class InspectorPaneSpec extends FunSuite with TestHelpers:
   /** The comments of the hand-written source are all in `text`. */
   private def assertComments(text: String)(using munit.Location): Unit =
     comments.foreach(c => assert(text.contains(c), s"the comment '$c' is not in the source:\n$text"))
+
+  // ------------------------------------------------------------------ the body
+
+  test("a pane that shows has the body of the focus; a hidden pane keeps its body only for the same focus"):
+    val a = Focus.Element(NodeId("a"))
+    val b = Focus.Element(NodeId("b"))
+    for body <- List(None, Some(a), Some(b)) do
+      assertEquals(bodyFocus(body, current = b, shown = true), Some(b), s"the pane shows, with the body $body")
+    assertEquals(bodyFocus(Some(b), current = b, shown = false), Some(b), "a hidden body of the same focus stays")
+    assertEquals(bodyFocus(Some(a), current = b, shown = false), None, "a hidden body of another focus goes")
+    assertEquals(bodyFocus(None, current = b, shown = false), None, "a hidden pane makes no body")
 
   // ------------------------------------------------------------------ the path
 

@@ -63,8 +63,8 @@ class DiagramDrawerRulesSpec extends FunSuite:
     assertEquals(applying(dotMermaid), Set("label", "rankdir") ++ mermaidRows)
 
   test("a DOT source that Graphviz draws keeps its Graphviz rows, and hides the Mermaid rows"):
-    assertEquals(applying(dotPort), Set("label", "labelloc", "labeljust", "layout", "rankdir", "ranksep", "nodesep", "pad", "splines", "bgcolor", "graphtype"))
-    assertEquals(applying(dotManual), Set("label", "labelloc", "labeljust", "pad", "bgcolor", "graphtype"))
+    assertEquals(applying(dotPort), Set("label", "labelloc", "labeljust", "layout", "rankdir", "ranksep", "nodesep", "pad", "splines", "crossings", "bgcolor", "graphtype"))
+    assertEquals(applying(dotManual), Set("label", "labelloc", "labeljust", "pad", "crossings", "bgcolor", "graphtype"))
 
   test("the 3D view shows the title only, in each language"):
     assertEquals(applying(dot3D), Set("label"))

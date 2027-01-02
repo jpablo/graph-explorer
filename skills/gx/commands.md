@@ -64,7 +64,7 @@ These write the file. Each one takes `--json` and `--reformat`.
 | Command | Takes |
 |---|---|
 | `gx set <file> <element>... <name>=<value>...` | each kind of element. `<name>=` (empty value) removes the attribute |
-| `gx set <file> --diagram <name>=<value>...` | no element. It writes the diagram attributes (`rankdir`, `nodesep`, `label`) |
+| `gx set <file> --diagram <name>=<value>...` | no element. It writes the diagram attributes (`rankdir`, `nodesep`, `label`). `crossings=gap` is an attribute of Graph Explorer: where two arrows cross, the lower arrow gets a gap |
 | `gx reset <file> <element>...` | each kind. It removes each attribute except the label and the `key` of an arrow. In a DOT file, the element then has the values of the `node [...]` and `edge [...]` statements |
 | `gx group <file> <element>... [--label L]` | nodes and groups. It makes a new group around them |
 | `gx ungroup <file> <group>...` | groups. The members move to the parent of the group, and the group goes |

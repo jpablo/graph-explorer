@@ -1,0 +1,148 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 245 356",
+  "splines": "line",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "cluster_0",
+      "splines": "line",
+      "_gvid": 0,
+      "nodes": [
+        2
+      ]
+    },
+    {
+      "name": "cluster_1",
+      "splines": "line",
+      "_gvid": 1,
+      "nodes": [
+        3
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "e",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "f",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "i",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 7,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "h",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "j",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 4,
+      "head": 5
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 5,
+      "minlen": "0",
+      "tailport": "sw"
+    },
+    {
+      "_gvid": 1,
+      "tail": 4,
+      "head": 7
+    },
+    {
+      "_gvid": 7,
+      "tail": 7,
+      "head": 8
+    },
+    {
+      "_gvid": 11,
+      "tail": 9,
+      "head": 10,
+      "headport": "e",
+      "minlen": "0"
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 8,
+      "minlen": "0"
+    },
+    {
+      "_gvid": 2,
+      "tail": 4,
+      "head": 7,
+      "headport": "w"
+    },
+    {
+      "_gvid": 10,
+      "tail": 9,
+      "head": 3
+    },
+    {
+      "_gvid": 12,
+      "tail": 9,
+      "head": 10,
+      "headport": "e",
+      "minlen": "0"
+    },
+    {
+      "_gvid": 8,
+      "tail": 8,
+      "head": 10
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 10
+    },
+    {
+      "_gvid": 9,
+      "tail": 8,
+      "head": 10
+    },
+    {
+      "_gvid": 6,
+      "tail": 6,
+      "head": 10,
+      "headport": "se",
+      "tailport": "e"
+    }
+  ]
+}

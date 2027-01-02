@@ -31,6 +31,12 @@ object Menus:
       try Some(read(menu))
       finally opened.foreach(_ => button.click())
 
+  /** Put the focus on the trigger of each picker in `box`, as a click or the Tab key does. The card of a picker opens
+    * while the focus is in it (`:focus-within`), and it makes its options then.
+    */
+  def openCards(box: dom.Element): Unit =
+    box.querySelectorAll(".dropdown > [role='button']").toSeq.collect { case t: dom.html.Element => t }.foreach(_.focus())
+
   /** The labels of the rows of the menu of `button`. */
   def labels(button: dom.html.Button): Seq[String] =
     withOpen(button)(rowsOf(_).map(labelOf)).getOrElse(Seq.empty)

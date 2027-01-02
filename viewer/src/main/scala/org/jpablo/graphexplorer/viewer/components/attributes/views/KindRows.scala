@@ -392,7 +392,8 @@ object KindRows:
       // graph theory made you flip it twice to find out what it did.
       graphTypeRow.copy(label = "Arrowheads"),
       row(Splines, InputType.select, label = Some("Routing")),
-      row(Concentrate, checkbox, label = Some("Merge parallel"))
+      row(Concentrate, checkbox, label = Some("Merge parallel")),
+      row(Crossings, InputType.select)
     ) ++ MermaidDiagramRows.text(builder) ++ rows(
       SectionHeader("Canvas"),
       row(BgColor, InputType.menuWithExtra(lightRows8.length, MenuDirection.end), label = Some("Background"))

@@ -2,6 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
+import org.jpablo.graphexplorer.viewer.backends.graphviz.ArrowPath
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.arrowHeadMarker
 import org.jpablo.graphexplorer.viewer.components.toSvgPoint
@@ -80,7 +81,8 @@ def ArrowBetweenPointerAndEndpoint(
   clonedPath.removeAttribute("class")
   // The `transition` class gave a Mermaid path `fill: none`. Without it, the path gets the fill of the group.
   clonedPath.setAttribute("fill", "none")
-  val pathData = clonedPath.getAttribute("d")
+  // The preview bends the full route, also when the page shows the arrow with gaps.
+  val pathData = ArrowPath.full(basePath).getOrElse("")
   val point    = action.rect.end.toSvgPoint(rootGroup.getScreenCTM())
   val minReach = ScreenConstant.userPerPx(rootGroup).getOrElse(1.0) * PreviewMinReachPx
 
@@ -101,7 +103,7 @@ def ArrowBetweenPointerAndEndpoint(
   val scale = SvgUtils.calculateSimpleScale(rootGroup, 1, clientSize = 3)
 
   clonedPath.setAttribute("id", "dragging-arrow-line")
-  clonedPath.setAttribute("d", updatedPathData)
+  ArrowPath.draw(clonedPath, updatedPathData)
   clonedPath.setAttribute("stroke-width", scale.toString)
   if snap.isDefined then clonedPath.classList.add(SnappedPreviewClass)
   if action.endpoint.isTarget then
