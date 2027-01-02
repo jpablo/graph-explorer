@@ -53,6 +53,18 @@ object AppStyles:
         setTheme(before)
         outcome
 
+  /** The selectors of all the rules of the page, also from the rules inside a layer or inside another rule. Call this in
+    * the `body` of [[withTheme]].
+    */
+  def selectors(): Seq[String] =
+    def in(rules: js.Dynamic): Seq[String] =
+      (0 until rules.length.asInstanceOf[Int]).map(n => rules.item(n)).flatMap: rule =>
+        val own    = if js.isUndefined(rule.selectorText) then Nil else Seq(rule.selectorText.toString)
+        val nested = if js.isUndefined(rule.cssRules) then Nil else in(rule.cssRules)
+        own ++ nested
+    val sheets = dom.document.styleSheets.asInstanceOf[js.Dynamic]
+    (0 until sheets.length.asInstanceOf[Int]).flatMap(n => in(sheets.item(n).cssRules))
+
   private def setTheme(theme: Option[String]): Unit =
     theme match
       case Some(name) => root.setAttribute("data-theme", name)

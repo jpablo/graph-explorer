@@ -106,14 +106,14 @@ object BendRender:
             (w, h) <- nodeSizes.get(id.value)
           yield NodeShape.box(Vec(p.x, -p.y), w, h)
 
-  /** The shape of a Graphviz node: its largest ellipse, polygon or path. A node with more than one periphery, or a
-    * record with cells, has more than one. Graphviz draws some shapes as a path, for example a rounded box or a
+  /** The shape of a Graphviz node: its largest ellipse, polygon or path, without the marks of the selection.
+    * A node with more than one periphery, or a record with cells, has more than one. Graphviz draws some shapes as a path, for example a rounded box or a
     * cylinder: the shape is then the hull of the points of the path. None for a node with no such element (the shape
     * `none` or `plain`).
     */
   def shapeOf(node: dom.Element): Option[NodeShape] =
     val shapes =
-      node.querySelectorAll("ellipse, polygon, path").toSeq.collect { case e: dom.Element => e }.flatMap: e =>
+      node.querySelectorAll("ellipse, polygon, path").toSeq.collect { case e: dom.Element if !SelectableElement.isMark(e) => e }.flatMap: e =>
         if e.tagName.equalsIgnoreCase("path") then NodeShape.ofPath(e.getAttribute("d"))
         else if e.tagName.equalsIgnoreCase("ellipse") then
           for

@@ -11,8 +11,8 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Rankdir
 import org.jpablo.graphexplorer.viewer.graph.{MatchWidth, NodeStack, TableStack, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.notation.Notation
-import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.findClosestElementId
-import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
+import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.{findClosestElementId, pressedElement}
+import org.jpablo.graphexplorer.viewer.domUtils.{elementsFromPoint, querySelectorAllT}
 import org.jpablo.graphexplorer.viewer.state.mouseActions.pointInsideBox
 import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, MouseActionRect}
 
@@ -571,18 +571,22 @@ trait DiagramSelectionOps:
         set(ElementIds.from(nodeId))
       if now().contains(nodeId) then navCursorSet(nodeId)
 
-    /** `elementsFromRectEnd` is BY-NAME: it is a document-wide hit test that
-      * forces layout, and only the click branch below reads it — this runs on
-      * every mouse-move of a rubber-band drag.
+    /** `hitsAt` is a FUNCTION: it is a document-wide hit test that forces
+      * layout, and only the click branch below calls it — this runs on every
+      * mouse-move of a rubber-band drag.
       */
     def selectExtendSelectionOverlappingElements(
-        rect:                 MouseActionRect,
-        selectableElements:   Seq[SelectableElement],
-        elementsFromRectEnd: => js.Array[dom.Element]
+        rect:               MouseActionRect,
+        selectableElements: Seq[SelectableElement],
+        hitsAt:             ClientPoint => js.Array[dom.Element]
     ) =
       if rect.isEmpty then
-        // Equivalent to an onClick event
-        findClosestElementId(elementsFromRectEnd, strategy = selectionStrategyNow()) match
+        // Equivalent to an onClick event. The press used `pressedElement` too, so the press and the click give the
+        // same element.
+        val strategy = selectionStrategyNow()
+        val hits     = hitsAt(rect.end)
+        val pressed  = hits.headOption.map(pressedElement(_, rect.end, strategy, hitsAt))
+        findClosestElementId(pressed.fold(hits)(_ +: hits), strategy) match
           case Some(end) => updateSelectionStatus(end)(rect.shift)
           case None      => clear()
       else
@@ -648,6 +652,65 @@ object DiagramSelectionOps:
       .map(SelectableElement.fromDomElement(_, strategy))
       .collectFirst:
         case Some(elem) => elem.elementId
+
+  /** A press on a halo that is this near to a node, in client px, is a press on the node. */
+  val NearMissPx = 3.0
+
+  /** The points at [[NearMissPx]] from the pointer that [[pressedElement]] examines. */
+  private val nearMissOffsets: Seq[(Double, Double)] =
+    (0 until 8).map(_ * math.Pi / 4).map(angle => (NearMissPx * math.cos(angle), NearMissPx * math.sin(angle)))
+
+  /** The element that a press at the client point `at` is on.
+    *
+    * Invariant: a halo is a near miss, and not a hit. The halo of an arrow is 14 client px wide at each zoom (see
+    * `SelectableElement.hitHaloStyle`). In a view of a whole big diagram, it covers a large part of a small node. Thus
+    * a press on a halo goes to the first of these that exists:
+    *
+    *   1. the painted part of a node or of an arrow under the point. A painted arrow on top of a node gives the arrow.
+    *   1. a node at [[NearMissPx]] from the point: the person missed a small node, and the arrow has the rest of its
+    *      length.
+    *   1. the halo.
+    *
+    * The fill of a group box does not win over a halo. Else a thin arrow in a group takes no click. An exit ghost of a
+    * layout transition never wins.
+    *
+    * @param top    the top element at `at`: the target of the mouse event
+    * @param hitsAt the elements at a client point, the top element first. Only a press on a halo calls it.
+    * @return `top`, or an svg element in the node or in the arrow that wins
+    */
+  def pressedElement(
+      top:      dom.Element,
+      at:       ClientPoint,
+      strategy: SelectableElementStrategy,
+      hitsAt:   ClientPoint => js.Array[dom.Element]
+  ): dom.Element =
+    def isPainted(e: dom.Element) = !isHalo(e) && e.closest(s".${SelectableElement.exitGhostClass}") == null
+    def paintedAt(p: ClientPoint): Option[dom.Element] =
+      hitsAt(p).iterator
+        .filter(isPainted)
+        .flatMap: e =>
+          // The label of a Mermaid node is HTML in the group of the node. The group stands for it.
+          Option(e.closest(s"${strategy.nodeSelector}, ${strategy.edgeSelector}"))
+            .map(owner => if e.namespaceURI == owner.namespaceURI then e else owner)
+        .nextOption()
+    def nearNode: Option[dom.Element] =
+      nearMissOffsets.iterator
+        .flatMap((dx, dy) => paintedAt(ClientPoint(at.x + dx, at.y + dy)))
+        .find(_.closest(strategy.nodeSelector) != null)
+    if isHalo(top) then paintedAt(at).orElse(nearNode).getOrElse(top) else top
+
+  /** The element that the press or the click `ev` is on (see [[pressedElement]]). */
+  def pressedTarget(ev: dom.MouseEvent, strategy: SelectableElementStrategy): dom.EventTarget =
+    ev.target match
+      case top: dom.Element =>
+        pressedElement(top, ClientPoint(ev.clientX, ev.clientY), strategy, p => dom.document.elementsFromPoint(p.x, p.y))
+      case other => other
+
+  /** True for the invisible band around the path of an arrow. The rect over the label of a Mermaid arrow has the same
+    * class, but it stands for the visible text: it is not a halo.
+    */
+  private def isHalo(e: dom.Element): Boolean =
+    e.classList.contains(SelectableElement.hitAreaClass) && !e.classList.contains(SelectableElement.edgeLabelHitClass)
 
   /** The node where an arrow drag at the client point `point` ends.
     *

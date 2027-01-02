@@ -8,54 +8,14 @@ import org.jpablo.graphexplorer.viewer.widgets.*
 
 /** The toolbar form of a card of rows ([[AttributeRow.Card]]): a trigger that opens the rows of the card. */
 def CardView(card: Card): HtmlElement =
-  card.trigger match
-    case CardTrigger.Preview      => VerticalCardWithPreview(card.id, card.rows)
-    case CardTrigger.Button(face) => VerticalCardWithButton(card.id, face(), card.rows)
-
-/** A card whose trigger shows the current value of each of its rows. */
-def VerticalCardWithPreview(id: String, rows: Seq[AttributeRow]) =
-  DropdownHeader(
-    div(
-      cls := "flex gap-4 bg-base-100 rounded-box px-3",
-      rows.collect { case ia: InputAttribute => child <-- ia.selectedOption }
-    ),
-    body =
-      div(
-        cls := "card card-border card-xs bg-base-100 shadow-sm attr-card",
-        div(
-          cls := "card-body",
-          VerticalAttributesView(
-            id = id,
-            rows = rows
-          )
-        )
-      )
-  )
-
-// title is a Modifier so callers can hand it an icon instead of a word — the toolbar's
-// overflow trigger says "more of these" with a glyph, not with the label "extra".
-def VerticalCardWithButton(id: String, title: Modifier.Base, iars: Seq[AttributeRow]) =
-  DropdownHeader(
-    title,
-    body =
-      div(
-        cls := "card card-border card-xs bg-base-100 shadow-sm attr-card",
-        div(
-          cls := "card-body",
-          VerticalAttributesView(
-            id = id,
-            rows = iars
-          )
-        )
-      )
-  ).amend(
-    // Opens leftwards. This is the OVERFLOW card, so it is always the last control in the
-    // bar; hanging its left edge off the trigger and growing right ran it towards the edge
-    // of the window, and the card is wider than it used to be. Anchoring the right edge
-    // instead grows it back over the bar, which has room by construction. The other cards
-    // sit mid-bar and are fine growing rightwards.
-    cls := "dropdown-end"
-  )
+  val previewed = card.trigger match
+    case CardTrigger.Preview   => card.rows.collect { case row: InputAttribute => row }
+    case _: CardTrigger.Button => Seq.empty
+  val face: Modifier.Base = card.trigger match
+    case CardTrigger.Preview      => div(cls := "gx-card-values", previewed.map(child <-- _.selectedOption))
+    case CardTrigger.Button(face) => face()
+  CardButton(card.name, Signal.combineSeq(previewed.map(_.currentName)).map(_.mkString(", ")), face): () =>
+    VerticalAttributesView(id = card.id, rows = card.rows)
 
 /** A column of rows.
   *
@@ -128,7 +88,7 @@ private def AttributesViewRow(attRow: AttributeRow, openDefault: Option[OpenDefa
             div(cls := "fieldset-input", row.customCell.fold(buildInputCell(row))(_()))
           )
 
-        case InputType.menuWithExtra(inline, _, _) if inline >= InlineOptionsNeedingFullWidth =>
+        case InputType.menuWithExtra(inline, _) if inline >= InlineOptionsNeedingFullWidth =>
           Seq(
             div(
               cls := "attr-row attr-row-stacked",
@@ -233,18 +193,17 @@ private def splitIntoSections(rows: Seq[AttributeRow]): Seq[(Option[SectionHeade
   if leading.isEmpty then grouped else (None, leading) +: grouped
 
 private def buildInputCell(row: InputAttribute): HtmlElement =
-  val cell = row.inputType match
-    case InputType.menuWithExtra(initial, dir, cardClass) => MenuWithExtraDropdown(row, initial, dir, cardClass)
-    // A row of the toolbar that the inspector shows: a color or a shape, with its current value as the trigger.
-    case InputType.currentValueWithSelector(dir, cardClass, open) => DropdownWithCurrentValue(row, dir, cardClass, open)
-    case InputType.dropdown                               => DropdownForRow(row)
-    case InputType.select                                 => SelectWithValue(row)
-    case InputType.checkbox                               => Checked(row)
-    case InputType.multiText(syntax, setFocus)            => TextAreaWithValue(row, syntax, setFocus = setFocus)
+  // The caption is a sibling div, not a wrapping `<label>` (see AttributesViewRow for why it
+  // cannot be one), so the accessible name has to travel with the control itself.
+  def named(control: HtmlElement) = control.amend(aria.label := row.label)
+  row.inputType match
+    // These two give their parts a name themselves.
+    case InputType.menuWithExtra(initial, more) => OptionTrack(row, initial, more)
+    case InputType.picker(layout)               => RowPicker(row, layout)
+    case InputType.select                       => named(SelectWithValue(row))
+    case InputType.checkbox                     => named(Checked(row))
+    case InputType.multiText(syntax, setFocus)  => named(TextAreaWithValue(row, syntax, setFocus = setFocus))
     // The fallthrough builds an <input type={the input type}>, so an input type this match
     // does not name renders as a text box with a nonsense `type` rather than failing. Add
     // the case; do not rely on the default.
-    case _ => InputWithValue(row)
-  // The caption is a sibling div, not a wrapping `<label>` (see AttributesViewRow for why it
-  // cannot be one), so the accessible name has to travel with the control itself.
-  cell.amend(aria.label := row.label)
+    case _ => named(InputWithValue(row))

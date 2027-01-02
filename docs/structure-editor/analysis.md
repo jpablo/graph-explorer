@@ -833,7 +833,7 @@ The Source panel showed the Tree and the inspector together, so the same values 
 
 ### M.20 Decision: the lists are at the left, and the inspector and the source are at the right
 
-Status: accepted on 2026-12-30, after a mockup in the app. It changes items 1, 2 and 3 of M.19, and the setting of the divider. It is step 2 of the UI revamp. M.28 changes items 1, 3 and 4: the left panel has only the Elements list, and the title opens the diagrams.
+Status: accepted on 2026-12-30, after a mockup in the app. It changes items 1, 2 and 3 of M.19, and the setting of the divider. It is step 2 of the UI revamp. M.28 changes items 1, 3 and 4: the left panel has only the Elements list, and the title opens the diagrams. M.31 makes the width of the left panel adjustable.
 
 **The problem.** The Elements list and the inspector shared the height of the right panel. In a window of a usual height, each part showed only some rows. The title bar had about 20 controls, for the document, the actions on the drawing, and the panels.
 
@@ -879,7 +879,7 @@ Status: accepted on 2026-12-30, after a mockup in the app. It is step 2b of the 
 
 **The cost.** We keep the code for the place and the keys of a menu. The `popover` needs Safari 17, Chrome 114 or Firefox 125.
 
-**Not in this step.** The pickers of the inspector and the cards of the selection bar keep the behavior of daisyUI.
+**Not in this step.** The pickers of the inspector and the cards of the selection bar keep the behavior of daisyUI. (M.32 changes this.)
 
 ### M.22 Decision: one card for each object of the library, and a next step on each empty screen
 
@@ -925,7 +925,7 @@ Status: accepted on 2026-12-31, after a mockup in the app. It is step 4 of the U
 5. **Each switch has a short text that explains it.**
 6. **"Wrap long lines in the source" is also in Preferences.** It is the same setting as the button in the Source tab.
 7. **Each change applies at once.** Thus the window has no button row. Escape, the close button and a press outside the window close it.
-8. **The library page and the editor open the same window.** There, ⌘, (Ctrl+, on Windows and Linux) opens it. In the editor, the command window finds it too. With a dialog open, the key does nothing.
+8. **Each page opens the same window.** ⌘, (Ctrl+, on Windows and Linux) opens it in the editor, in the library page, on a board and on a page for an address that shows nothing. In the desktop app on a Mac, "Settings…" in the app menu opens it too, with the same rule as the key. In the editor, the command window finds it. With a dialog open, the key and the item do nothing.
 
 **The structure.** The section is an `enum`, so exactly one section shows. The theme and the switch share one `Option[String]`: `None` follows the system. Thus the two controls cannot disagree. The stored settings did not change, because `None` was legal before. A stored theme that the app no longer has reads as "follow the system".
 
@@ -1089,6 +1089,57 @@ Status: accepted on 2027-01-01, after a before and after pair. The owner asked f
 - When the shell gives no folders, the app shows the full paths and writes a warning in the console.
 
 **Limits.** The command window and the menu "Add diagram" of a board show only the title.
+
+### M.31 Decision: the person sets the width of the left panel
+
+Status: accepted on 2027-01-01, after a before and after pair. It adds to M.20.
+
+**The problem.** The left panel had a fixed width of 272 px. Long names of elements did not fit, and only the right panel had an edge that a person can drag.
+
+**The decision.**
+
+1. **A person drags the edge between the left panel and the canvas.** The handle looks and acts like the handle of the right panel. A double-click gives the default width again.
+2. **The width goes from 200 px to 40% of the window.** The default stays 272 px.
+3. **A panel that is wider than the default gives way to the right panel and to a smaller window.** It leaves 360 px for the canvas, if it can. It does not go below 272 px for this, and it gets its width back later.
+4. **The width is a setting of the viewer.** It is the same after a new start and in each diagram. It is not a step of the undo history.
+
+**Invariants and assumptions.**
+
+- The chosen width and the shown width are two values. Only the person changes the chosen width, and only the chosen width is stored. The shown width comes from the chosen width, the width of the window and the right panel (`LeftPanelWidth.shown`, pure, with property tests).
+- The default width is not stored. Thus old settings and new settings with no drag are equal.
+- The width is directly on the panel, and not in a custom property above the rows. WebKit computes the style of each row again when such a property changes (`LeftPanelResizeSpec`).
+
+**Limits.** In a window below about 950 px with the two panels open, the canvas can get less than 360 px, as before. In WebKit a drag in a large diagram is slow, because the canvas draws again in each frame. The edge of the right panel has the same cost.
+
+### M.32 Decision: the pickers and the cards use the menu of the app
+
+Status: accepted on 2027-01-02, after a mockup in the app. It continues M.21, which left these parts out.
+
+**The problem.** The lists of colors, shapes and arrow ends, and the cards of the selection bar, were dropdowns of daisyUI. The focus alone opened them, so the Tab key opened one card after the other. The arrow keys did nothing, and Escape removed the selection too. A screen reader got no name and no value. The edge of a panel cut some lists.
+
+**The decision.**
+
+1. **A picker is a menu with one current value.** It uses the `PopupMenu` of M.21, with the same keys and the same place rules. A screen reader gets a list box, and the button says its name and its value, for example "Shape: box".
+2. **A list has one of three layouts.** A short list has a picture, a name, and a check mark on the current value. The shapes and the arrow ends are a grid of pictures. The colors are a palette: one column for each hue, and one line for each shade, with no scroll.
+3. **The last line of a grid gives the name of the value below the highlight.** A color also has its code there.
+4. **A choice closes the list,** as in the menus. Before, a list of colors or shapes stayed open.
+5. **A card is a dialog, and it stays open while a person uses its controls.** Its rows have the same look as the rows of the inspector, from the same style rules. A picker inside a card opens over the card.
+6. **The three options in a row are a radio group.** The arrow keys move the focus, and Enter or Space chooses. Thus a walk through the options makes no undo steps.
+7. **The native lists stay,** for example Engine and Routing. The browser gives them the keys, the names and the place.
+
+**Invariants and assumptions.**
+
+- A picker or a card is in the page only while it is open, and a closed palette observes none of its colors. Thus a click on an element stays fast (`SelectionCostSpec`).
+- At most one picker or card is open, with one exception: a picker inside the open card.
+- A key with no command key never goes from an open picker or card to the canvas. Escape closes only the inner one, and the selection stays.
+- A write of a control in a card does not make the control again. One pull of a slider is one undo step.
+- Assumption: the palette has 22 hues with 11 shades each, one hue after the other. A test reads `TailWindColors`.
+
+`PickersAndCardsSpec` has the tests for these rules.
+
+**The cost.** The palette opens more slowly than before, because all 253 colors are in the window. The first time takes 27 to 29 ms in Chromium (before: 12 to 16 ms), and 63 to 87 ms in WebKit (before: 48 to 62 ms).
+
+**Not in this step.** A field for a color code, and black and white in the palette.
 
 ## Questions for you
 

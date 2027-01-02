@@ -71,10 +71,10 @@ def ShapePreview(shape: Shape, w: Int = 100, h: Int = 20): Option[() => Reactive
           svg.height  := h.toString,
           svg.viewBox := "0 0 24 24",
           svg.circle(
-            svg.cls    := "node-preview",
-            svg.cx := "12",
-            svg.cy := "12",
-            svg.r  := "3" // Small radius for a point
+            svg.cls := "node-preview node-preview-fill",
+            svg.cx  := "12",
+            svg.cy  := "12",
+            svg.r   := "3" // Small radius for a point
           )
         )
       )

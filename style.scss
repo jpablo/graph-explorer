@@ -29,6 +29,11 @@
   // Still translucent, so the edge's own colour stays the thing you see — but
   // opaque enough that the band is one.
   --gx-select-casing: rgba(44, 112, 255, 0.55);
+  // The handles of the selection: the ends and the bends of an arrow, and the
+  // new-arrow controls of a node. A light disk with a ring in the color of the
+  // selection, so a handle and the selection read as one system.
+  --gx-select-handle: var(--gx-select);
+  --gx-select-handle-fill: #ffffff;
   // The casing for each level of `s` / `p` presses (SelectionLevels): blue,
   // teal, green, amber, orange, red. Same alpha as the casing. Level 0 is the
   // casing blue. Level 5 and up have the last color.
@@ -50,7 +55,7 @@
   --gx-mark: rgb(251 191 36); // hover / marked rows
   --gx-mark-soft: rgba(251, 191, 36, 0.1);
   --gx-rank-guide: #b07218;
-  --gx-control: #33ade6; // draggable handles: endpoint disks, new-arrow control
+  --gx-control: #33ade6; // the fold and count badges
   // The side (or the corner) where a dragged arrow end attaches, and the dot on
   // its compass point. Orange, so that it shows on the blue outline of a
   // selected node (--gx-select) and on the light wash in it. A light ring
@@ -635,7 +640,7 @@ label[for ^= show-ns-kind-] {
 }
 
 svg {
-  path, ellipse, polygon, polyline, rect, line {
+  path, circle, ellipse, polygon, polyline, rect, line {
 
     &.node-preview {
       fill: none;
@@ -644,7 +649,8 @@ svg {
       stroke: currentColor;
     }
 
-    // A dark area of a Mermaid figure, for example the bar of `fork` (see MermaidShapePreview).
+    // A full area: the shape "point", and a dark area of a Mermaid figure, for example the bar of `fork` (see
+    // MermaidShapePreview).
     &.node-preview-fill {
       fill: currentColor;
       vector-effect: non-scaling-stroke;
@@ -663,10 +669,6 @@ svg {
 
 .menu-with-extra-dropdown {
   @apply w-full;
-
-  .narrow-card {
-    @apply w-64;
-  }
 }
 
 .horizontal-attributes-view {
@@ -761,10 +763,6 @@ input[type="number"] {
 .horizontal-attribute-input {
   // no mt: the fieldset centers its cells now (the old top-alignment needed a nudge)
   @apply text-[.6rem] input-ghost p-0 ml-1 h-[1.25rem] w-6;
-}
-
-.popup-card {
-  @apply bg-base-100 z-1 w-86 max-h-100 overflow-y-auto shadow-md border border-base-200;
 }
 
 // ── The one icon button ──────────────────────────────────────────────────────
@@ -1051,13 +1049,20 @@ button.gx-row-origin {
     @apply flex-wrap;
   }
 
+  // The link gets its color with the pointer on the row: a color on each row competes with the dot of an own value.
+  .gx-row-given:hover button.gx-row-origin {
+    @apply text-primary;
+  }
+}
+
+:is(#inspector, .gx-popup-card) {
   // Nothing gives a value to this row, so the field shows the default of the drawer.
   .gx-row-default .attr-value :is(.select, .input, .btn, .attr-unit) {
     @apply text-base-content/60;
   }
 
   // The selection has different values. The field says "Mixed" in place of a picture, which can show only one value.
-  .gx-row-mixed .attr-value :is(.dropdown, .gx-dropdown) > .btn {
+  .gx-row-mixed .attr-value > .gx-dropdown > .btn {
     > :not(.gx-trigger-name) {
       display: none;
     }
@@ -1065,11 +1070,6 @@ button.gx-row-origin {
     > .gx-trigger-name {
       display: block;
     }
-  }
-
-  // The link gets its color with the pointer on the row: a color on each row competes with the dot of an own value.
-  .gx-row-given:hover button.gx-row-origin {
-    @apply text-primary;
   }
 }
 
@@ -1112,7 +1112,7 @@ button.gx-row-origin {
     // a grid item and gets its width from the column.
     @apply flex flex-1 items-center justify-end gap-1 min-w-0;
 
-    > .select, > .dropdown, > .gx-dropdown, > .menu-with-extra-dropdown {
+    > .select, > .gx-dropdown, > .menu-with-extra-dropdown {
       @apply w-full min-w-0;
     }
 
@@ -1141,20 +1141,12 @@ button.gx-row-origin {
     // underneath. The native selects in the diagram panel already fill the column;
     // these are the same kind of control and now have the same footprint. `ml-0`
     // drops the widget's own `ml-1` so the left edges agree too.
-    > :is(.dropdown, .gx-dropdown) > .btn {
+    > .gx-dropdown > .btn {
       @apply w-full min-w-0 max-w-full justify-start ml-0;
 
       > * {
         @apply min-w-0 truncate;
       }
-    }
-
-    // The menu is a list of names to READ, so it sizes to its longest one — it must not
-    // inherit the width of the truncated trigger it hangs off, which is the one width in
-    // the row chosen for not fitting. Unset, "Times New Roman" wrapped onto three lines
-    // inside an 85px column. It floats above the card, so it costs the card no width.
-    > .dropdown > .dropdown-content {
-      @apply w-max max-w-48;
     }
 
     // A slider and its readout share the value column, and the split has to be stated
@@ -1199,14 +1191,6 @@ button.gx-row-origin {
 // flush with every other control, not be pushed right by the readout beside it.
 .attr-row-range .attr-value {
   @apply justify-start w-full;
-}
-
-// A popup card is a form, and a form is as wide as its rows: two columns and a margin.
-// Replaces a flat w-48: 192px was narrower
-// than the two columns it had to hold, which is what forced sliders to stack and text
-// values to truncate mid-word.
-.attr-card {
-  width: calc(var(--gx-attr-label) + var(--gx-attr-value) + 1.5rem);
 }
 
 // A palette is a set to scan, not a value to read: it takes the whole row with its
@@ -1521,13 +1505,6 @@ button.gx-row-origin {
     // full base-300 read as a thick dark rule between bar and canvas.
     @apply border-b border-base-300/50 px-2 py-0.5 m-0 print:hidden min-h-auto;
 
-    .dropdown {
-      @apply m-0 p-0;
-      .dropdown-content {
-        @apply mt-1;
-      }
-    }
-
     // NOTE: a `.tooltip > button { margin-top: -3px }` nudge used to live here, correcting
     // the line box daisyUI's `btn` puts inside a tooltip wrapper. `.gx-icon-btn` has no such
     // line box, so the nudge became the bug: measured, it lifted every wrapped button 3px
@@ -1640,16 +1617,9 @@ button.gx-row-origin {
       opacity: 0;
     }
 
-    // Each picker panel gets its own compositing layer. WebKit 27 (Safari and
-    // the macOS desktop window) clips the backdrop-blur layer of the strip to
-    // the strip box in BOTH directions, because of `overflow-x-clip`. The open
-    // animation gives the panel a layer for 0.2 s, so the panel showed for
-    // 0.2 s and then disappeared. With its own layer, the panel stays on the
-    // screen, and the strip keeps its blur and its horizontal clip.
-    // scripts/webkit-dropdown-paint-check.sh shows the bug.
-    .dropdown-content {
-      will-change: transform;
-    }
+    // WebKit 27 (Safari and the macOS desktop window) clips the backdrop-blur layer of the strip to the strip box in
+    // BOTH directions, because of `overflow-x-clip`. Thus a list or a card of the strip must be in the top layer
+    // (`popover`, PopupMenu.scala). scripts/webkit-dropdown-paint-check.sh checks it.
   }
 
   // The View-only chip also anchors to that top edge. While the strip shows,
@@ -1839,14 +1809,31 @@ button.gx-row-origin {
     }
   }
 
+  // The box of the left panel and of its edge.
+  .gx-left-pane {
+    @apply relative;
+
+    // Drag target for resizing, as the one of the right panel.
+    .left-panel-resizer {
+      @apply absolute right-0 top-0 h-full z-20 print:hidden;
+      width: 7px;
+      margin-right: -3px;
+      cursor: col-resize;
+
+      &:hover, &.dragging {
+        @apply bg-primary/40;
+      }
+    }
+  }
+
   #left-panel {
     @apply z-10 h-full flex flex-col print:hidden;
     // `clip` and not `hidden`: a hidden tooltip is wider than the panel, and a click on a row
     // then scrolled the panel to the side.
     overflow: clip;
-    width: var(--left-panel-width, 17rem);
+    // `LeftPanel` sets the width that the person chose.
+    width: 17rem;
     flex-shrink: 0;
-    border-right-width: var(--left-panel-border-width, 0px);
     transition: width 200ms, opacity 200ms, visibility 200ms;
 
     // The panel is visible at the start of the open, so a control in it can take the
@@ -1855,9 +1842,9 @@ button.gx-row-origin {
       transition: width 200ms, opacity 200ms, visibility 0s;
     }
 
-    // The content keeps its width while the panel opens and closes.
-    > .header-section {
-      width: 17rem;
+    // With the transition, the edge stays behind the pointer during a drag.
+    html.resizing-h & {
+      transition: none;
     }
 
     // The filter row is the first row: the list has no title.
@@ -2272,18 +2259,17 @@ button.gx-row-origin {
 
       circle {
         stroke-width: 1.5px;
-        stroke: var(--gx-control);
-        fill: white;
+        stroke: var(--gx-select-handle);
+        fill: var(--gx-select-handle-fill);
         vector-effect: non-scaling-stroke;
-        filter: drop-shadow(0px 1px 1px var(--gx-shadow-soft));
       }
     }
 
     // A click on a handle selects its bend point: Delete or Backspace then removes it. The selected handle is filled
-    // with the control color, and its ring is white.
+    // with the color of the handles, and its ring is light.
     .gx-bend-handle.gx-bend-handle-selected circle {
-      fill: var(--gx-control);
-      stroke: white;
+      fill: var(--gx-select-handle);
+      stroke: var(--gx-select-handle-fill);
       stroke-width: 2px;
     }
 
@@ -2392,36 +2378,42 @@ button.gx-row-origin {
       -ms-user-select: none;
       user-select: none;
 
-      .edge-endpoint-disk {
-        circle {
-          stroke-width: 1px;
-          stroke: white;
-          fill: var(--gx-control);
-          filter: drop-shadow(0px 1px 1px var(--gx-shadow-soft));
-        }
-
-      }
-
+      // The stroke width of these handles is on the elements: the disk and its
+      // stroke scale together, so the handle has a constant size on the screen.
+      .edge-endpoint-disk,
       .new-arrow-control {
         circle {
-          stroke: white;
-          fill: var(--gx-control-soft);
-          filter: drop-shadow(0px 1px 1px var(--gx-shadow-deep));
+          stroke: var(--gx-select-handle);
+          fill: var(--gx-select-handle-fill);
+          transition: fill 120ms ease;
         }
 
         path {
-          fill: var(--gx-control);
+          fill: var(--gx-select-handle);
+          transition: fill 120ms ease;
         }
 
         &:hover {
           circle {
-            stroke: white;
-            fill: var(--gx-control);
-            filter: drop-shadow(0px 1px 1px var(--gx-shadow-soft));
+            fill: var(--gx-select-handle);
           }
 
           path {
-            fill: white;
+            fill: var(--gx-select-handle-fill);
+          }
+        }
+      }
+
+      // The new-arrow controls show while the pointer is on the selected node, or
+      // on the way from it to a control (ArrowControlHover.scala). A touch screen
+      // has no hover, so there they show all the time.
+      @media (hover: hover) {
+        .new-arrow-control {
+          transition: opacity 120ms ease;
+
+          &:not(.gx-control-shown) {
+            opacity: 0;
+            pointer-events: none;
           }
         }
       }
@@ -2454,35 +2446,37 @@ button.gx-row-origin {
         opacity: 0.3;
       }
 
+      // The mark of a selected node or group: a solid ring that follows the
+      // outline of the element, with a soft band outside of it. SelectionCasing
+      // writes the two paths and their widths from the size of the element on the
+      // screen. There is air between the border and the ring, and no wash and no
+      // shadow: the element keeps its own colors, and the user can edit them.
+      //
       // IMPORTANT: fill and stroke use !important to override Mermaid's embedded
       // SVG <style> rule: `.default > * { fill:...!important; stroke:...!important }`.
-      // Without !important here, Mermaid's classDef fill paints over this rect,
-      // hiding the actual node color underneath (the selection overlay becomes opaque).
-      // Do not remove !important without verifying Mermaid selection still works.
-      // The node's casing: the band the solid ring runs down the middle of.
-      // Same idea as an edge's, and for the same reason — a ring alone was a
-      // couple of px of line on a hairline-bordered node and got lost in a busy
-      // drawing. fill:none, or it would double the wash the ring already paints.
-      .selection-casing {
+      // Without !important here, Mermaid's classDef fill paints over the path,
+      // and it hides the node. Do not remove !important without verifying Mermaid
+      // selection still works.
+      .selection-casing,
+      .selected-border {
         fill: none !important;
-        stroke: var(--gx-select-casing) !important;
-        stroke-width: var(--gx-node-casing-w, 7px);
+        stroke-linejoin: round;
         vector-effect: non-scaling-stroke;
-        pointer-events: none;
+        // Decoration only: a mark must never take a click on what is below it.
+        // !important, because the rule for the shapes of the nodes at the end of
+        // this block gives the pointer to each `path` in a node.
+        pointer-events: none !important;
+      }
+
+      .selection-casing {
+        stroke: var(--gx-select-casing) !important;
+        stroke-opacity: 0.5;
+        stroke-width: var(--gx-node-casing-w, 4px);
       }
 
       .selected-border {
-        fill: var(--gx-select-fill) !important;
-        // Sized from the object it marks (SelectionCasing writes --gx-ring-w):
-        // a flat 2px ring is thicker than a default border at 1x and THINNER
-        // from 2x up, so zoom alone used to turn the marker into the quieter
-        // line. The fallback is the old constant, for anything not yet sized.
-        stroke-width: var(--gx-ring-w, 2px);
         stroke: var(--gx-select) !important;
-        vector-effect: non-scaling-stroke;
-        filter: drop-shadow(0px 2px 4px var(--gx-shadow));
-        // decoration only — must never intercept clicks aimed at covered elements
-        pointer-events: none;
+        stroke-width: var(--gx-ring-w, 2px);
       }
 
       // Record CELL selection: one level below the element selection, drawn as
@@ -2944,12 +2938,13 @@ button.gx-row-origin {
     .nt-row {
       @apply cursor-pointer;
 
+      // The color of a state is a picture, so the cell of the controls can have the color of the panel under it.
       &:hover > td {
-        background-color: var(--nt-hover, var(--color-base-200));
+        background-image: linear-gradient(var(--nt-hover, var(--color-base-200)) 0 0);
       }
 
       &.nt-selected > td {
-        background-color: var(--nt-selected, var(--gx-mark-soft));
+        background-image: linear-gradient(var(--nt-selected, var(--gx-mark-soft)) 0 0);
       }
 
       // The number and the color of the row are pale together in this cell, and only an opacity does that.
@@ -2981,8 +2976,11 @@ button.gx-row-origin {
 
     // They stay in view when the table is wider than its panel (`nt-aside`). A row at rest shows no controls and no color,
     // so its end needs no sticky box. A container query is wrong here (see `markAside` in NodeTableView.scala).
+    // The color of the panel covers the number that goes under the controls. The color of a state can be transparent, and a
+    // hidden row has none.
     .nt-aside .nt-row:is(:hover, .nt-selected, .nt-hidden) > .nt-controls {
       @apply sticky right-0;
+      background-color: var(--color-base-100);
     }
 
     .nt-go, .nt-eye {

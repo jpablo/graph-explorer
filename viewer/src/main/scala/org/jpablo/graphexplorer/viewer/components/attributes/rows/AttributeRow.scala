@@ -107,9 +107,11 @@ object AttributeRow:
     * trigger that opens the card, and a column of rows (the inspector) shows the rows of the card in their place, under
     * `title` when it is defined. The card hides with its rows (ADR 0005).
     *
-    * @param id the id of the card in the toolbar
+    * @param id   the id of the rows of the card in the toolbar
+    * @param name the name of the card in the toolbar
     */
-  case class Card(id: String, trigger: CardTrigger, rows: Seq[AttributeRow], title: Option[String] = None) extends AttributeRow:
+  case class Card(id: String, name: String, trigger: CardTrigger, rows: Seq[AttributeRow], title: Option[String] = None)
+      extends AttributeRow:
     def hidden: Signal[Boolean] = allConcealed(rows)
 
   /** What opens a card in the toolbar. */
@@ -232,6 +234,11 @@ object AttributeRow:
           .orElse(row.missingRowOption.map(_(attrValueStr)))
           .getOrElse(span(attrValueStr))
 
+    /** The name of the current value for a screen reader, also when the trigger of the row shows only a picture. */
+    def currentName: Signal[String] =
+      row.combineDefaultString.combineWithFn(row.hasMultipleValues): (value, multiple) =>
+        if multiple then mixedName else row.options.find(_.hasValue(value)).fold(value)(_.name)
+
     /** The name of the current value, when the trigger of the row shows a picture for it (a preview or a color).
       *
       * The value is `None` when [[selectedOption]] already shows text, so a trigger never shows the name two times. A
@@ -261,3 +268,9 @@ object AttributeRow:
   ):
     def hasValue(s: String) =
       value.exists(_.toString == s)
+
+    /** The tooltip, and the name for a screen reader. */
+    def fullName: Signal[String] = title.getOrElse(Signal.fromValue(name))
+
+    /** The picture of the option, or its name when it has none. */
+    def picture: ReactiveElement.Base = elem.fold(span(cls := "gx-option-word", name))(_())

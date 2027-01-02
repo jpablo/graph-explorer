@@ -40,7 +40,17 @@ uds_windows = "1.1.0"
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = "0.2"
 
+# The menu test makes the real menu with the mock runtime of Tauri, so it needs
+# no window.
+[dev-dependencies]
+tauri = { version = "2.1.1", features = ["test"] }
+
 # WebKit must start on the main thread, so this test has its own `main`.
 [[test]]
 name = "frame_rate"
+harness = false
+
+# AppKit makes a menu only on the main thread.
+[[test]]
+name = "menu"
 harness = false

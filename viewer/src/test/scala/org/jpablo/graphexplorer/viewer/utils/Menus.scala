@@ -31,11 +31,71 @@ object Menus:
       try Some(read(menu))
       finally opened.foreach(_ => button.click())
 
-  /** Put the focus on the trigger of each picker in `box`, as a click or the Tab key does. The card of a picker opens
-    * while the focus is in it (`:focus-within`), and it makes its options then.
+  // ---- The pickers and the option tracks of the rows ----
+
+  /** The options of the row `row` that stand side by side in it. */
+  private def track(row: dom.Element): Seq[dom.html.Element] =
+    row.querySelectorAll("[role=radio]").toSeq.collect { case o: dom.html.Element if o.closest(".hidden") == null => o }
+
+  /** Read the options of the row `row`: the ones in the row, and then the ones of its picker, which is open during the
+    * read. Each option has its value in `data-gx-option` and its name in `title`.
     */
-  def openCards(box: dom.Element): Unit =
-    box.querySelectorAll(".dropdown > [role='button']").toSeq.collect { case t: dom.html.Element => t }.foreach(_.focus())
+  def withOptions[A](row: dom.Element)(read: Seq[dom.html.Element] => A): A =
+    buttonsIn(row).headOption
+      .flatMap(withOpen(_)(menu => read(track(row) ++ rowsOf(menu))))
+      .getOrElse(read(track(row)))
+
+  /** Click the first option of the row `row` with `isWanted`. The result is its value, or None when no option has it. */
+  def choose(row: dom.Element)(isWanted: dom.html.Element => Boolean): Option[String] =
+    def click(option: dom.html.Element): String =
+      option.click()
+      option.getAttribute("data-gx-option")
+    track(row).find(isWanted).map(click).orElse:
+      buttonsIn(row).headOption.flatMap: button =>
+        button.click()
+        val found = opened.flatMap(rowsOf(_).find(isWanted)).map(click)
+        if found.isEmpty then opened.foreach(_ => button.click())
+        found
+
+  // ---- The cards of the selection bar ----
+
+  /** The open card, if there is one. */
+  def openedCard: Option[dom.html.Element] =
+    Option(dom.document.querySelector(".gx-popup-card")).collect { case card: dom.html.Element => card }
+
+  /** The buttons with a card in `box`. */
+  def cardButtonsIn(box: dom.Element): Seq[dom.html.Button] =
+    buttonsIn(box).filter(_.getAttribute("aria-haspopup") == "dialog")
+
+  /** Open the card with the name `name`, and keep it open. It does nothing when a card is open, or when `box` has no such
+    * card.
+    */
+  def openCard(box: dom.Element, name: String): Unit =
+    if openedCard.isEmpty then cardButtonsIn(box).find(_.title == name).foreach(_.click())
+
+  /** Read the first element with `selector` in `box`. A card has its rows only while it is open. Thus, when `box` has no
+    * such element, this opens the cards one after the other, and it closes each one again.
+    */
+  def inCards[A](box: dom.Element, selector: String)(read: dom.Element => A): Option[A] =
+    def found = Option(box.querySelector(selector))
+    if found.isDefined || openedCard.isDefined then found.map(read)
+    else
+      cardButtonsIn(box).iterator
+        .map: button =>
+          button.click()
+          try found.map(read)
+          finally if openedCard.isDefined then button.click()
+        .collectFirst { case Some(result) => result }
+
+  /** Read `box` with each card closed, and then with each card open, one after the other. A card has its rows only while
+    * it is open, so a check that a row is not there must read the open cards.
+    */
+  def withEachCard[A](box: dom.Element)(read: => A): Seq[A] =
+    read +: cardButtonsIn(box).map: button =>
+      button.click()
+      if openedCard.isEmpty then throw AssertionError(s"a click on '${button.title}' opened no card")
+      try read
+      finally if openedCard.isDefined then button.click()
 
   /** The labels of the rows of the menu of `button`. */
   def labels(button: dom.html.Button): Seq[String] =

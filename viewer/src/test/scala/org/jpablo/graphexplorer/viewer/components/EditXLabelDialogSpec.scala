@@ -13,7 +13,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSyntax, LabelText}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, XLabel}
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttributeId, ElementId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -45,18 +45,24 @@ class EditXLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
   final class Strip(val state: ViewerState, val box: dom.html.Element):
     def find(selector: String): Option[dom.html.Element] =
       Option(box.querySelector(selector)).map(_.asInstanceOf[dom.html.Element])
-    def button: Option[dom.html.Element] = find("#selection-toolbar [aria-label='Edit the external label']")
+    /** Open the "More attributes" card of the strip. The XLabel row is in it. */
+    def openMore(): Unit = Menus.openCard(box, "More attributes")
+    def button: Option[dom.html.Element] =
+      openMore()
+      find("#selection-toolbar [aria-label='Edit the external label']")
     def dialogOpen: Boolean              = find("#edit-xlabel-dialog dialog").isDefined
     def prose: Option[dom.html.Element]  = find("#edit-xlabel-dialog .ProseMirror")
     def preview: Option[dom.html.Element] = find("#edit-xlabel-dialog .gx-label-preview svg")
     /** The values of the text boxes of the "More attributes" card of the strip (`card`: nodes or arrows). */
     def boxValues(card: String): Seq[String] =
+      openMore()
       find(s"#$card").toSeq.flatMap: c =>
         c.querySelectorAll("input, textarea").toSeq.collect:
           case i: dom.html.Input    => i.value
           case t: dom.html.TextArea => t.value
     /** The texts of the drawings (svg) in the "More attributes" card of the strip. */
     def drawnTexts(card: String): Seq[String] =
+      openMore()
       find(s"#$card").toSeq.flatMap(_.querySelectorAll("svg text").toSeq.map(_.textContent.trim))
     def attr(id: ElementId, name: AttributeId): Option[String] =
       val g = state.fullGraphNow()
@@ -205,7 +211,7 @@ class EditXLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
     withHtmlStrip: s =>
       s.state.selection.set(ElementIds(Set(a)))
       Waits
-        .settle(s.find("#extra-node-attributes svg").isDefined)
+        .settle { s.openMore(); s.find("#extra-node-attributes svg").isDefined }
         .flatMap: _ =>
           val drawn = s.find("#extra-node-attributes svg").map(_.closest("button, [role='button']"))
           check(drawn.exists(_ != null), s"the drawn external label is not a button: ${s.find("#extra-node-attributes").map(_.innerHTML.take(600))}")

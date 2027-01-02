@@ -357,14 +357,16 @@ trait Persistence:
     storedName.set(restoredDiagram.name)
     layout.set(restoredDiagram.layout)
 
-    // The diagram workspace gives its own `leftPanelVisible`,
+    // The diagram workspace gives its own `leftPanelVisible`, `leftPanelWidth`,
     // `rightPanelActiveSection` and `settings3D` to the view, and these Vars
     // have the stored values already. In the route transaction, a set comes
     // only after the transaction. Thus set a Var only when its value is
     // different.
     def whenDifferent[A](v: Var[A], stored: A)(using CanEqual[A, A]): Seq[Var.VarTuple[?]] =
       if v.now() == stored then Nil else Seq(v -> stored)
-    val leftPanel = whenDifferent(leftPanelVisible, restoredViewerSettings.leftPanelVisible)
+    val leftPanel =
+      whenDifferent(leftPanelVisible, restoredViewerSettings.leftPanelVisible) ++
+        whenDifferent(leftPanelWidth, restoredViewerSettings.chosenLeftPanelWidth)
     val rightPanel = whenDifferent(
       rightPanelActiveSection,
       RightPanelSection.fromStored(restoredViewerSettings.rightPanelTabIndex)
@@ -444,6 +446,7 @@ trait Persistence:
       .combineWith(canvasPattern.signal)
       .combineWith(legendOpen.signal)
       .combineWith(nodeTable.signal)
+      .combineWith(leftPanelWidth.signal)
       .changes
       .distinct
       .foreach:
@@ -456,7 +459,8 @@ trait Persistence:
               ortho3D,
               pattern,
               isLegendOpen,
-              table
+              table,
+              leftWidth
             ) =>
           // copy, not a fresh ViewerSettings: fields this page does not own (the library's
           // view mode) must survive a detail-page sync instead of resetting to defaults.
@@ -480,6 +484,7 @@ trait Persistence:
               legendOpen = isLegendOpen,
               nodeTableOpen = table.isOpen,
               nodeTableHeight = Some(table.height),
+              leftPanelWidth = Option.when(leftWidth != LeftPanelWidth.default)(leftWidth),
               schemaVersion = ViewerSettings.currentSchemaVersion
             )
           )
@@ -811,8 +816,15 @@ case class ViewerSettings(
     // with these defaults.
     nodeTableOpen:      Boolean = false,
     nodeTableHeight:    Option[Int] = None,
+    // The width that the person chose for the left panel. None = the default
+    // width: the person did not drag the edge, or a double click gave the
+    // default again. A stored value with no such field loads with this default.
+    leftPanelWidth:     Option[Int] = None,
     schemaVersion:      Int = ViewerSettings.currentSchemaVersion // Add default for loading potentially older states
-) derives ReadWriter
+) derives ReadWriter:
+
+  /** The page applies the limits ([[LeftPanelWidth.shown]]), so a wrong stored number needs no check here. */
+  def chosenLeftPanelWidth: Int = leftPanelWidth.getOrElse(LeftPanelWidth.default)
 
 // Add a default empty state for ViewerSettings
 object ViewerSettings:

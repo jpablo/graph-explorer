@@ -15,7 +15,7 @@ trait ExtendSelectionOps:
     selection.selectExtendSelectionOverlappingElements(
       rect = action.rect,
       selectableElements = selectableElements,
-      elementsFromRectEnd = dom.document.elementsFromPoint(action.rect.end.x, action.rect.end.y)
+      hitsAt = p => dom.document.elementsFromPoint(p.x, p.y)
     )
 
   // --------------------------------------------------------

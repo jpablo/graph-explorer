@@ -60,10 +60,7 @@ class DefaultsViewSpec extends FunSuite with TestHelpers:
     def tab(name: String): Unit                       = clickText(".gx-part-tabs button", name)
 
     def pick(attr: String, name: String): String =
-      Menus.openCards(rowOf(attr))
-      val option = rowOf(attr).querySelector(s"[data-gx-option][title='$name']").asInstanceOf[dom.html.Element]
-      option.click()
-      option.getAttribute("data-gx-option")
+      Menus.choose(rowOf(attr))(_.title == name).getOrElse(fail(s"the row $attr has no option $name"))
 
     def reset(attr: String): Unit = rowOf(attr).querySelector(".attr-changed").asInstanceOf[dom.html.Element].click()
     def select(ids: ElementId*): Unit = state.selection.set(ElementIds(ids.toSet))

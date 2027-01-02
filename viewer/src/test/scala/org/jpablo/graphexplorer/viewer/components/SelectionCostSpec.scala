@@ -64,8 +64,6 @@ class SelectionCostSpec extends FunSuite with TestHelpers with LoggedChecks:
     def body: Option[dom.html.Element] = find("#inspector .gx-inspector-body")
     def crumbs: List[String]           = all("#inspector .gx-focus-path .gx-crumb").map(_.textContent)
 
-    /** The options of the palette of the row `attr` of the strip. */
-    def options(attr: String): List[dom.html.Element] = all(s"#selection-toolbar [data-gx-attr='$attr'] [data-gx-option]")
     def stripRow(attr: String): dom.html.Element =
       find(s"#selection-toolbar [data-gx-attr='$attr']").getOrElse(throw AssertionError(s"[$checkPrefix] no row $attr in the strip"))
 
@@ -148,29 +146,29 @@ class SelectionCostSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   // ------------------------------------------------------------------ the menus
 
-  test("a menu has no options while it is closed, and all of them when the focus comes in"):
+  test("a picker and a card are not in the page while they are closed"):
     withPanels("cost-menu-open"): view =>
       Future:
+        view.open(RightPanelSection.inspector)
+        for id <- List[ElementId](NodeId("a"), view.arrow("a", "b"), GroupId("back")) do
+          view.select(id)
+          val boxes = view.all("[role=listbox], [role=dialog], [role=option]")
+          check(boxes.isEmpty, s"with $id, the page has ${boxes.size} closed boxes, for example ${boxes.headOption.map(_.outerHTML.take(200))}")
         view.select(NodeId("a"))
         List("shape", "fillcolor", "color", "fontcolor").foreach: attr =>
-          check(view.options(attr).isEmpty, s"the closed menu of $attr has ${view.options(attr).size} options")
-          Menus.openCards(view.stripRow(attr))
-          check(view.options(attr).sizeIs > 10, s"the open menu of $attr has ${view.options(attr).size} options")
-        // An option is there one time, also when the focus comes in again.
-        val before = view.options("fillcolor")
-        Menus.openCards(view.stripRow("fillcolor"))
-        check(view.options("fillcolor").size == before.size, "the second open made the options again")
-        check(view.options("fillcolor").zip(before).forall(_ eq _), "the second open replaced the options")
+          val open = Menus.withOptions(view.stripRow(attr))(_.size)
+          check(open > 10, s"the open picker of $attr has $open options")
+          check(Menus.opened.isEmpty, s"the picker of $attr is still in the page")
 
-  test("a pick in a menu writes the value, and the menu marks it"):
+  test("a pick in a picker writes the value, and the picker marks it"):
     withPanels("cost-menu-pick"): view =>
       view.select(NodeId("a"))
-      Menus.openCards(view.stripRow("shape"))
-      view.options("shape").find(_.getAttribute("data-gx-option") == "hexagon").get.click()
+      Menus.choose(view.stripRow("shape"))(_.getAttribute("data-gx-option") == "hexagon")
       Waits.settle(view.state.sourceText.now().contains("hexagon"), timeoutMs = 10000).map: _ =>
         check(view.state.sourceText.now().contains("hexagon"), s"the source has no hexagon: ${view.state.sourceText.now()}")
-        val marked = view.all("#selection-toolbar [data-gx-attr='shape'] .gx-option-on").map(_.getAttribute("data-gx-option"))
-        check(marked == List("hexagon"), s"the menu marks $marked")
+        val marked = Menus.withOptions(view.stripRow("shape")):
+          _.filter(_.getAttribute("aria-selected") == "true").map(_.getAttribute("data-gx-option"))
+        check(marked == List("hexagon"), s"the picker marks $marked")
 
   // ------------------------------------------------------------------ the inspector
 

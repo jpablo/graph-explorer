@@ -9,7 +9,7 @@ import org.jpablo.graphexplorer.viewer.components.{AttributesToolbar, Commands, 
 import org.jpablo.graphexplorer.viewer.components.inspector.InspectorPane
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -39,10 +39,13 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   private final class View(val state: ViewerState, val box: dom.html.Element):
     def rowOf(attr: String): Option[dom.Element] = Option(box.querySelector(s"[data-gx-attr='$attr']"))
+    /** Reads the row `attr`. When the row is in a card of the bar, the card is open during the read. */
+    private def inRow[A](attr: String)(read: dom.Element => A): Option[A] =
+      Menus.inCards(box, s"[data-gx-attr='$attr']")(read)
     def row(attr: String): dom.Element =
       rowOf(attr).getOrElse(throw AssertionError(s"no $attr row: ${box.innerHTML.take(800)}"))
     /** True when the row is in the DOM and no ancestor has the hidden state. */
-    def shown(attr: String): Boolean = rowOf(attr).exists(_.closest(".hidden") == null)
+    def shown(attr: String): Boolean = inRow(attr)(_.closest(".hidden") == null).contains(true)
     /** Pick `value` in the Engine select, as a person does. */
     def pickEngine(value: String): Unit =
       val select = Option(box.querySelector(".gx-engine-select"))
@@ -51,7 +54,8 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
       state.history.markGesture()
       select.value = value
       select.dispatchEvent(new dom.Event("change", scala.scalajs.js.Dynamic.literal(bubbles = true).asInstanceOf[dom.EventInit]))
-    def note(attr: String): Option[String] = rowOf(attr).flatMap(r => Option(r.querySelector(".gx-row-note"))).map(_.textContent)
+    def note(attr: String): Option[String] =
+      inRow(attr)(r => Option(r.querySelector(".gx-row-note")).map(_.textContent)).flatten
 
   private def withView(name: String, source: String)(mount: ViewerState => com.raquo.laminar.nodes.ReactiveElement.Base)(
       body: View => Future[Unit]
@@ -95,6 +99,7 @@ class SettingEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
       view.state.selection.set(ElementIds.from(NodeId("a")))
       settled(view.shown("fillcolor") && !view.shown("orientation") && !view.shown("sides")).map: _ =>
         check(view.shown("fillcolor"), "Fill is hidden on an ellipse")
+        check(view.shown("peripheries"), "the card More attributes does not open on an ellipse")
         check(!view.shown("orientation"), "Orientation shows on an ellipse")
         check(!view.shown("sides"), "Sides shows on an ellipse")
         check(view.box.querySelector(".gx-inactive-mark, button.gx-remove-inactive, .gx-row-reason") == null, "the toolbar shows an old mark")

@@ -38,10 +38,8 @@ class SvgElementOps(val ref: dom.svg.SVG):
     val e = DomApi.unsafeParseSvgString(elem.ref.outerHTML)
     // The export has the original colors, also on a dark theme.
     DiagramColors.paint(e, None)
-    // Remove the selected border from the cloned element
-    val selectedBorders = e.querySelectorAll("." + elem.selectionRectClass)
-    for (node <- selectedBorders) do
-      node.parentNode.removeChild(node)
+    // Remove the marks of the selection from the cloned element
+    e.querySelectorAll(SelectableElement.markSelector).foreach(_.remove())
     val bbox = elem.ref.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]
     (e, BBox(bbox.x, bbox.y, bbox.width, bbox.height))
 

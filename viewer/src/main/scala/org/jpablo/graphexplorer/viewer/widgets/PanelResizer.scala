@@ -10,13 +10,20 @@ import org.scalajs.dom
   * @param pageClass the class of the page during a drag. It keeps the cursor, and it stops a selection of text.
   */
 enum PanelEdge(val pageClass: String) derives CanEqual:
-  case Left extends PanelEdge("resizing-h")
-  case Top  extends PanelEdge("resizing-v")
+  case Left  extends PanelEdge("resizing-h")
+  case Right extends PanelEdge("resizing-h")
+  case Top   extends PanelEdge("resizing-v")
 
   private[widgets] def at(e: dom.MouseEvent): Double =
     this match
-      case Left => e.clientX
-      case Top  => e.clientY
+      case Left | Right => e.clientX
+      case Top          => e.clientY
+
+  /** The pixels that the panel gets when the pointer goes from `start` to `end`. */
+  private[widgets] def growth(start: Double, end: Double): Double =
+    this match
+      case Left | Top => start - end
+      case Right      => end - start
 
 /** In-flight drag: where the pointer went down, and how large the panel was at that moment.
   * Anchoring to the START of the drag (rather than to the panel's current edge) keeps the
@@ -51,8 +58,7 @@ def PanelResizer(edge: PanelEdge, size: () => Int, setSize: Double => Unit, rese
     },
     onDblClick --> (_ => reset()),
     whileDragging(windowEvents(_.onMouseMove)) --> { ev =>
-      // The panel is anchored to the right or to the bottom, so a smaller coordinate makes it larger.
-      drag.now().foreach(d => setSize(d.size + (d.start - edge.at(ev))))
+      drag.now().foreach(d => setSize(d.size + edge.growth(d.start, edge.at(ev))))
     },
     whileDragging(windowEvents(_.onMouseUp)) --> { _ =>
       drag.set(None)

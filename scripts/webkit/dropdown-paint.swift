@@ -1,10 +1,13 @@
-// Checks that a toolbar dropdown panel is DRAWN ON THE SCREEN after a click, in
-// the system WebKit (the engine of Safari and of the macOS desktop window).
+// Checks that the list of a picker of the selection toolbar is DRAWN ON THE SCREEN
+// after a click, in the system WebKit (the engine of Safari and of the macOS
+// desktop window).
 //
-// The bug: in WebKit 27 the panel of a toolbar dropdown opens in the DOM. It
-// has display: flex and opacity: 1, it is the top element at its position, and
-// it takes clicks. But after the 0.2 s open animation, the screen does not show
-// it. The DOM state is correct, so only the pixels on the screen show the bug.
+// The bug that this check is for: in WebKit 27, the panel of a toolbar dropdown
+// was open in the DOM. It had display: flex and opacity: 1, it was the top
+// element at its position, and it took clicks. But after the 0.2 s open
+// animation, the screen did not show it, because the blur of the toolbar cut it.
+// The DOM state was correct, so only the pixels on the screen showed the bug. Now
+// the list is in the top layer (`popover`), and the toolbar cannot cut it.
 //
 // Two things do not see the bug:
 //   - Playwright's WebKit, which is older than WebKit 27.
@@ -14,13 +17,13 @@
 //
 // The steps:
 //   1. Open the first example of the library page, and select its first node.
-//   2. Click the first dropdown trigger of #selection-toolbar (the node shape),
+//   2. Click the first picker of #selection-toolbar (the node shape),
 //      with native mouse events.
 //   3. Capture the window, and sample the pixels inside the panel.
 //
 // The panel is drawn when at least half of the samples have the panel
 // background color, within 4 for each color channel. Without the panel, the
-// samples show the canvas grid or the white canvas.
+// samples show the canvas and its grid.
 //
 // Usage: dropdown-paint <app url> [output dir]
 //   The output dir gets screen.png, the window capture.
@@ -43,8 +46,8 @@ let outputDir = args.count > 2
 try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
 
 // A terminal program cannot make its window the active window on macOS. WebKit
-// matches :focus and :focus-within only in an active window, and the dropdown
-// opens on :focus-within. So the window reports that it is the key window.
+// matches :focus only in an active window. So the window reports that it is the
+// key window.
 final class KeyWindow: NSWindow {
   override var canBecomeKey: Bool { true }
   override var isKeyWindow: Bool { true }
@@ -74,6 +77,8 @@ window.contentView!.addSubview(web)
 // and then the capture shows an old frame. So keep the window above the others,
 // and turn off that detection where the WebKit build has the switch for it.
 window.level = .floating
+// In the light theme, a list and the canvas are white, and the samples cannot tell one from the other.
+window.appearance = NSAppearance(named: .darkAqua)
 let occlusionSwitch = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
 if web.responds(to: occlusionSwitch) {
   web.perform(occlusionSwitch, with: false)
@@ -177,26 +182,25 @@ Task { @MainActor in
   await sleep(2.5)
 
   // Select the node. A click that comes too early does not select, so try twice.
-  let triggerSelector = "#selection-toolbar .dropdown > [role=button]"
+  let triggerSelector = "#selection-toolbar .gx-dropdown > button"
   var triggerPoint: CGPoint? = nil
   for _ in 0..<2 where triggerPoint == nil {
     guard let nodePoint = point(await js(centerScript("svg g.node"))) else { fail("the example shows no node") }
     await click(nodePoint)
     triggerPoint = point(await waitFor(centerScript(triggerSelector), timeout: 4))
   }
-  guard let triggerPoint else { fail("no dropdown trigger in #selection-toolbar after the node click") }
+  guard let triggerPoint else { fail("no picker in #selection-toolbar after the node click") }
   await sleep(1)
 
   let panelScript = """
     (() => {
-      const trigger = document.querySelector('\(triggerSelector)');
-      const panel = trigger.parentElement.querySelector('.dropdown-content');
+      const panel = document.querySelector('.gx-menu');
       const cs = getComputedStyle(panel);
       const r = panel.getBoundingClientRect();
       const bg = cs.backgroundColor.match(/[\\d.]+/g).map(Number);
       const bar = document.getElementById('selection-toolbar').getBoundingClientRect();
       return { display: cs.display, opacity: cs.opacity, x: r.x, y: r.y, w: r.width, h: r.height,
-               bg: bg, focused: document.activeElement === trigger,
+               bg: bg, focused: document.activeElement === panel,
                barX: bar.x, barY: bar.y, barW: bar.width, barH: bar.height };
     })()
     """
@@ -220,10 +224,13 @@ Task { @MainActor in
   // The capture holds the whole window: the title bar, then the web view.
   let scale = Double(screen.pixelsWide) / window.frame.width
   let titleBar = window.frame.height - window.contentLayoutRect.height
-  func pixel(_ px: Double, _ py: Double) -> RGB? {
-    guard let c = screen.colorAt(x: Int(px * scale), y: Int((py + titleBar) * scale))?.usingColorSpace(.sRGB) else { return nil }
+  // The raw components. The colors of the panel, the toolbar and the canvas are near to gray, so they are almost the
+  // same in sRGB and in the color space of a display. A conversion of AppKit moved a dark gray by 13.
+  func raw(_ image: NSBitmapImageRep, _ px: Double, _ py: Double) -> RGB? {
+    guard let c = image.colorAt(x: Int(px), y: Int(py)) else { return nil }
     return (c.redComponent * 255, c.greenComponent * 255, c.blueComponent * 255)
   }
+  func pixel(_ px: Double, _ py: Double) -> RGB? { raw(screen, px * scale, (py + titleBar) * scale) }
 
   // The capture must be current. The selection toolbar row is not part of the
   // bug, so the capture and a snapshot of the page must agree there. A snapshot
@@ -239,10 +246,9 @@ Task { @MainActor in
   while by < min(barY + barH - 4, y - 2) {
     var bx = barX + 4
     while bx < barX + barW - 4 {
-      if let a = pixel(bx, by),
-         let c = snap.colorAt(x: Int(bx * snapScale), y: Int(by * snapScale))?.usingColorSpace(.sRGB) {
+      if let a = pixel(bx, by), let b = raw(snap, bx * snapScale, by * snapScale) {
         barSamples += 1
-        if distance(a, (c.redComponent * 255, c.greenComponent * 255, c.blueComponent * 255)) <= 16 { barSame += 1 }
+        if distance(a, b) <= 16 { barSame += 1 }
       }
       bx += 6
     }
@@ -263,8 +269,8 @@ Task { @MainActor in
     while sx < x + w - 8 {
       if let p = pixel(sx, sy) {
         samples += 1
-        // A small limit: the panel color (247, 248, 246) is only 9 from the
-        // white canvas, so a limit of 10 counted the canvas as the panel.
+        // A small limit: the panel color (36, 40, 47) is only 12 from the color of
+        // the canvas.
         if distance(p, background) <= 4 { drawn += 1 }
       }
       sx += 6

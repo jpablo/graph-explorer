@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Checks that a toolbar dropdown panel is drawn after a click, in the system
-# WebKit (Safari and the macOS desktop window). See scripts/webkit/dropdown-paint.swift.
+# Checks that the list of a picker of the selection toolbar is drawn after a click,
+# in the system WebKit (Safari and the macOS desktop window). See
+# scripts/webkit/dropdown-paint.swift.
 #
-# In WebKit 27 the panel opens in the DOM, but the screen does not show it after
-# the open animation, so the shape, color and font pickers seem to close at once.
-# Chromium and Playwright's WebKit draw the panel correctly, so only this check
-# shows the bug.
+# In WebKit 27, the blur of the toolbar cut a list that was not in the top layer.
+# The list was open in the DOM, but the screen did not show it after the open
+# animation. Chromium and Playwright's WebKit draw such a list correctly, so only
+# this check shows the bug.
 #
 # Local only: it needs macOS, the Swift compiler, a running vite dev server
 # (make dev-compile and make dev-serve), and the Screen Recording permission for
@@ -15,7 +16,7 @@
 #   scripts/webkit-dropdown-paint-check.sh                 # find the vite port
 #   DEV_URL=http://localhost:5174 scripts/webkit-dropdown-paint-check.sh
 #   OUTPUT_DIR=/tmp/out scripts/webkit-dropdown-paint-check.sh   # keep the window capture
-#   EXTRA_CSS='.dropdown-content{animation:none}' scripts/webkit-dropdown-paint-check.sh
+#   EXTRA_CSS='.gx-menu{transition:none}' scripts/webkit-dropdown-paint-check.sh
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
