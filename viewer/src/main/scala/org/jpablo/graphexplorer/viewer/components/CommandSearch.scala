@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
-import org.jpablo.graphexplorer.library.Library
+import org.jpablo.graphexplorer.library.{FileText, Library, ShownFile}
 import org.jpablo.graphexplorer.viewer.domUtils.{ariaActiveDescendant, ariaHasPopup}
 import org.jpablo.graphexplorer.viewer.graph.VisibilityRules
 import org.jpablo.graphexplorer.viewer.models.*
@@ -67,15 +67,15 @@ private def CommandWindow(views: Signal[DiagramView], close: () => Unit): HtmlEl
   val term      = Var("")
   val highlight = Var(0)
 
-  /** The diagrams of the library, by the names that the library shows. Each name can cost a read of the diagram, so the
-    * window reads them one time, at the first letter.
+  /** The diagrams of the library, with the names and the files that the library shows. Each name can cost a read of the
+    * diagram, so the window reads them one time, at the first letter.
     */
   var knownDiagrams = Option.empty[List[SearchableDiagram]]
   def diagramsOf(state: ViewerState): List[SearchableDiagram] =
     val all = knownDiagrams.getOrElse:
       Library.indexNow().diagrams.map: diagram =>
-        val name = Library.diagramCardInfo(diagram.id, state.languages).fold(diagram.name)(_.displayName)
-        SearchableDiagram(diagram.id, name)
+        val card = Library.diagramCardInfo(diagram.id, state.languages)
+        SearchableDiagram(diagram.id, card.fold(diagram.name)(_.displayName), card.flatMap(_.file))
     knownDiagrams = Some(all)
     all.filterNot(_.id == state.diagramId)
 
@@ -124,7 +124,10 @@ private def CommandWindow(views: Signal[DiagramView], close: () => Unit): HtmlEl
       aria.selected <-- isActive,
       title := face.description,
       i(cls := s"gx-menu-icon bi ${face.icon}", face.color.map(c => styleAttr := s"color: $c"), aria.hidden := true),
-      span(cls := "gx-menu-text", face.label),
+      face.file match
+        case None       => span(cls := "gx-menu-text", face.label)
+        case Some(file) => NameLine(face.label, file)
+      ,
       face.detail.map(text => span(cls := "gx-menu-detail", text)),
       face.shortcut.map(ShortcutKeys),
       onMouseMove --> { _ => if highlight.now() != row then highlight.set(row) },
@@ -217,14 +220,27 @@ private def rowId(result: SearchResult, row: Int): String =
     case SearchResult.OfCommand(command, _) => s"cmd-${command.shortLabel.replace(" ", "-").toLowerCase}"
     case _                                  => s"gx-search-result-$row"
 
-/** What a row shows. */
+/** The name of a diagram and its file on one line. */
+private def NameLine(name: String, file: ShownFile): HtmlElement =
+  span(
+    cls := "gx-name-line",
+    span(cls := "gx-menu-text", name),
+    FileText.afterName(file, name),
+    FileText.line(file, name)
+  )
+
+/** What a row shows.
+  *
+  * @param file the file of a diagram. It shows beside the label.
+  */
 private final case class ResultFace(
     label:       String,
     description: String,
     icon:        String,
     color:       Option[String],
     detail:      Option[String],
-    shortcut:    Option[String]
+    shortcut:    Option[String],
+    file:        Option[ShownFile] = None
 )
 
 private object ResultFace:
@@ -240,7 +256,9 @@ private object ResultFace:
           shortcut = command.shortcut.map(_.text())
         )
       case SearchResult.OfDiagram(diagram) =>
-        ResultFace(diagram.name, "Open the diagram", "bi-file-earmark", None, None, None)
+        // The full path shows under the pointer.
+        val tip = ("Open the diagram" +: diagram.file.map(_.path).toList).mkString("\n")
+        ResultFace(diagram.name, tip, "bi-file-earmark", None, None, None, diagram.file)
       case SearchResult.OfElement(element, isHidden) =>
         // The icons of the Elements list.
         val (id, icon) = element.id match

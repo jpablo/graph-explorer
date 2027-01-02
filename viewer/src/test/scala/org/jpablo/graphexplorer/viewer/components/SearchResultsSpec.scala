@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.components
 import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.components.SearchResults.{rank, words}
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
+import org.jpablo.graphexplorer.library.{KnownFolders, ShownFile}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
 import upickle.default.read
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
@@ -66,3 +67,19 @@ class SearchResultsSpec extends FunSuite:
     same(found(graph, "  ", diagrams), Nil, "no term")
     same(reads, 0, "the number of reads with no term")
     same(found(graph, "ord", diagrams).flatMap(labels), List("Orders", "Stock orders"), "the diagrams")
+
+  test("the search reads the folder and the file name of a diagram, after its name"):
+    val folders = KnownFolders(Some("/home/me/diagrams"), Some("/home/me"))
+    def diagram(name: String, path: String) =
+      SearchableDiagram(DiagramId(path), name, Some(ShownFile.of(path, folders)))
+    val diagrams = List(
+      diagram("Order flow", "/home/me/diagrams/demo/orders.dot"),
+      diagram("Order flow", "/home/me/work/orders-v2.dot"),
+      diagram("Demo of a queue", "/home/me/diagrams/queue.dot")
+    )
+    def paths(term: String) =
+      found(graphOf("digraph { a }"), term, diagrams).flatMap(_.results).collect { case SearchResult.OfDiagram(d) => d.file.map(_.text) }.flatten
+    same(paths("demo/orders"), List("demo/orders.dot"), "a folder and a part of the file name")
+    same(paths("orders-v2.dot"), List("~/work/orders-v2.dot"), "the file name")
+    same(paths("demo"), List("queue.dot", "demo/orders.dot"), "a name is a better match than a path")
+    same(paths("home"), Nil, "the full path, which the row does not show")

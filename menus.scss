@@ -313,6 +313,36 @@
   flex: none;
 }
 
+// The name of a diagram and its file on one line, in a row of the command window. The name and the extension touch.
+// The path can always have half of the row. Thus a long name leaves a place for the folder, and the folder can be the
+// only difference between two rows. A short name leaves more space for the path.
+.gx-name-line {
+  display: flex;
+  align-items: baseline;
+  flex: 1 1 0;
+  min-width: 0;
+
+  .gx-path {
+    flex: 1 0 50%;
+    max-width: max-content;
+    margin-left: 11px;
+    font-size: 12px;
+    color: var(--gx-quiet);
+  }
+}
+
+// The name of a diagram, and its file under it, in a row of a menu.
+.gx-menu-lines {
+  flex: 1 1 0;
+  min-width: 0;
+
+  .gx-path {
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--gx-quiet);
+  }
+}
+
 // ---- The grid of the diagrams ----
 // The title of the title bar opens it. The field and "New diagram" stay in view, and the cards between them scroll.
 // The width stays the same for each search.

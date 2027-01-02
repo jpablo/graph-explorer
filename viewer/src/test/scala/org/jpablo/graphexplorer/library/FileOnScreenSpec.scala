@@ -10,7 +10,7 @@ import org.jpablo.graphexplorer.viewer.components.{Commands, DiagramChoices, Pla
 import org.jpablo.graphexplorer.viewer.desktop.{DesktopClose, DesktopDocumentRegistry, DesktopViewWiring}
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerSettings, ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{AppStyles, DiagramLists, Menus, TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{AppStyles, CommandWindows, DiagramLists, KeyEvents, Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -279,6 +279,60 @@ class FileOnScreenSpec extends FunSuite with TestHelpers with LoggedChecks:
         same(files.toSet, Set("demo/orders.dot", "/srv/demo/orders.dot"))
         Future.unit
 
+  // ------------------------------------------------------------ the command window
+
+  /** Open the command window of the title bar in `box`, search `term`, and give the rows of the diagrams to `read`. */
+  private def withSearch[A](box: dom.Element, term: String)(read: Seq[dom.html.Element] => A): A =
+    box.querySelector("#command-search").asInstanceOf[dom.html.Button].click()
+    val field = CommandWindows.field.getOrElse(fail("the command window is not open"))
+    try
+      field.value = term
+      field.dispatchEvent(dom.Event("input", new dom.EventInit { bubbles = true }))
+      read(CommandWindows.rows.filter(_.querySelector(".bi-file-earmark") != null))
+    finally field.dispatchEvent(KeyEvents.keyDown("Escape"))
+
+  private def partsOf(row: dom.Element): (String, Option[String], Option[String]) =
+    def text(selector: String) = Option(row.querySelector(selector)).map(_.textContent)
+    (Menus.labelOf(row), text(".gx-path-extension"), text(".gx-path"))
+
+  test("the command window shows the file of each diagram, and its search reads the path"):
+    withDesktop: _ =>
+      withTitleBar(plain): (_, box) =>
+        withSearch(box, "order"): rows =>
+          same(
+            rows.map(partsOf).toSet,
+            Set(("Order flow", None, Some("demo/orders.dot")), ("Order flow", None, Some("~/work/demo/orders-v2.dot")))
+          )
+          same(rows.map(_.getAttribute("title")).toSet, Set(s"Open the diagram\n$flowOne", s"Open the diagram\n$flowTwo"))
+        withSearch(box, "demo/returns")(rows => same(rows.map(partsOf), Seq(("returns", Some(".dot"), Some("demo/")))))
+        Future.unit
+
+  // Two diagrams can have one title and one file name. Then only the folder separates them.
+  test("a long title in the command window leaves the space for the folder and the file name"):
+    val long = Seq(s"$docs/demo/orders-of-the-shop.dot", s"$docs/draft/orders-of-the-shop.dot")
+    withDesktop: shell =>
+      for path <- long do
+        shell.files(path) = titled("All the orders of the shop, " * 6)
+        shell.putEntry(LibraryEntry(path, DiagramMetadata(), createdAt = 9, updatedAt = 9))
+      Library.desktop.get.refresh().flatMap: _ =>
+        withTitleBar(plain): (_, box) =>
+          withSearch(box, "orders-of-the-shop"): rows =>
+            same(rows.flatMap(partsOf(_)._3).toSet, Set("demo/orders-of-the-shop.dot", "draft/orders-of-the-shop.dot"))
+            for row <- rows do
+              def isCut(selector: String) =
+                val part = row.querySelector(selector)
+                part.scrollWidth > part.clientWidth
+              check(isCut(".gx-menu-text"), s"precondition: the title is not cut: ${row.textContent}")
+              check(!isCut(".gx-path-folder"), "the folder is cut")
+              check(!isCut(".gx-path-file"), "the file name is cut")
+              check(
+                row.querySelector(".gx-path-file").getBoundingClientRect().right <= row.getBoundingClientRect().right,
+                "the file name goes out of its row"
+              )
+          Future.unit
+
+  // ------------------------------------------------------------ the page of a board
+
   test("the page of a board file shows its file"):
     withDesktop: _ =>
       Library.desktop.get.open(DiagramId(Library.desktop.get.boardsNow().head.id)).flatMap: _ =>
@@ -289,6 +343,40 @@ class FileOnScreenSpec extends FunSuite with TestHelpers with LoggedChecks:
             Waits.settle(box.querySelector("#board-name") != null).map: _ =>
               try same(box.querySelector("#board-name").textContent, "demo/Plan.gxboard")
               finally root.unmount()
+
+  test("the menu Add diagram of a board shows the file of each diagram"):
+    withDesktop: _ =>
+      Library.desktop.get.open(DiagramId(Library.desktop.get.boardsNow().head.id)).flatMap: _ =>
+        val session = DesktopDocumentRegistry.find(board).getOrElse(fail("precondition: the board is not open"))
+        withBox("board-box", 1000): box =>
+          withGraphvizAsync: graphviz =>
+            val root = render(box, BoardFileView(session.id, graphviz, Router(), com.raquo.laminar.api.L.EventBus[String]()))
+            def button = box.querySelector("#board-add > button").asInstanceOf[dom.html.Button]
+            def rows   = Menus.opened.toSeq.flatMap(Menus.rowsOf)
+            Waits
+              .settle(button != null)
+              .flatMap: _ =>
+                button.click()
+                Waits.settle(rows.size == 5)
+              .map: _ =>
+                same(
+                  rows.map(partsOf).toSet,
+                  Set(
+                    ("Order flow", None, Some("demo/orders.dot")),
+                    ("Order flow", None, Some("~/work/demo/orders-v2.dot")),
+                    ("stock", Some(".dot"), None),
+                    ("returns", Some(".dot"), Some("demo/")),
+                    ("lost", Some(".dot"), Some("demo/"))
+                  )
+                )
+                check(rows.exists(_.getAttribute("title") == s"Order flow\n$flowTwo"), "no row has the full path under the pointer")
+                // A typed letter finds a row by its name, also when the row has two lines.
+                Menus.opened.foreach(_.dispatchEvent(KeyEvents.keyDown("r")))
+                same(rows.filter(_.classList.contains("gx-menu-row-active")).map(Menus.labelOf), Seq("returns"), "the row of the letter r")
+              .transform: outcome =>
+                Menus.opened.foreach(_ => button.click())
+                root.unmount()
+                outcome
 
   // The shell of an older build sends no home folder, and a shell can refuse the command.
   test("with no folders from the shell, the app shows the full path"):

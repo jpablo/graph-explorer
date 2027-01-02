@@ -64,7 +64,7 @@ def BoardView(
   // The entries of the add menu. `None` is the note of an empty library.
   val addEntries: Signal[Seq[MenuEntry[Option[BoardCandidate]]]] = candidates.signal.map:
     case Nil => Seq(MenuOption("The library has no diagrams.", None))
-    case all => all.map(candidate => MenuOption(candidate.name, Some(candidate)))
+    case all => all.map(candidateRow)
 
   def add(selected: Option[BoardCandidate]): Unit =
     selected.foreach(candidate => state.add(candidate.location, Some(candidate.name)))
@@ -180,6 +180,22 @@ def BoardView(
       unwire()
       viewOwner.killSubscriptions()
   )
+
+/** The row of a diagram in the add menu. A diagram with a file shows the file under its name, as a card of the library
+  * does. The full path shows under the pointer.
+  */
+private def candidateRow(candidate: BoardCandidate): MenuEntry[Option[BoardCandidate]] =
+  val name = candidate.name
+  candidate.file match
+    case None => MenuOption(name, Some(candidate))
+    case Some(file) =>
+      val lines = div(
+        cls := "gx-menu-lines",
+        div(cls := "gx-card-title", span(cls := "gx-menu-text", name), FileText.afterName(file, name)),
+        FileText.line(file, name)
+      )
+      // The letters that a person types in the menu find the start of the description, so the name is first.
+      MenuOption(lines, Some(candidate), description = Some(s"$name\n${file.path}"))
 
 /** Send each later event of this pointer to `element`, also when the pointer
   * leaves it. Thus a fast drag does not lose its element.

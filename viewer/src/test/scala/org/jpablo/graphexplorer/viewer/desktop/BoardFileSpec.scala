@@ -240,7 +240,10 @@ class BoardFileSpec extends FunSuite with TestHelpers with LoggedChecks:
           // A board file is not a diagram, so it is not a candidate.
           same(
             candidates.toSet,
-            Set(BoardCandidate("Architecture", "../arch.dot"), BoardCandidate("flow", "flow.mmd"))
+            Set(
+              BoardCandidate("Architecture", "../arch.dot", Some(Library.shownFile("/w/arch.dot"))),
+              BoardCandidate("flow", "flow.mmd", Some(Library.shownFile("/w/boards/flow.mmd")))
+            )
           )
 
   test("a board file in the library is in the list of the boards, and not in the list of the diagrams"):

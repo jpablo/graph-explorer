@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.components
 
+import org.jpablo.graphexplorer.library.ShownFile
 import org.jpablo.graphexplorer.viewer.components.leftPanel.ElementText
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.models.*
@@ -27,7 +28,8 @@ final case class ResultGroup(title: String, results: List[SearchResult], total: 
   */
 final case class SearchableElement(id: ElementId, label: String, more: String, color: Option[String]) derives CanEqual
 
-final case class SearchableDiagram(id: DiagramId, name: String) derives CanEqual
+/** A diagram of the library, as the search sees it. A diagram of the web app has no file. */
+final case class SearchableDiagram(id: DiagramId, name: String, file: Option[ShownFile] = None) derives CanEqual
 
 /** The elements of one diagram. The list is made at the first search, because a large diagram has many labels. */
 final class ElementIndex(graph: ViewerGraph):
@@ -111,7 +113,8 @@ object SearchResults:
           (title, cmd) => s"$title ${cmd.description.getOrElse("")}"
         )
       val foundElements = best(searched, elements.elements)(_.label, _.more)
-      val foundDiagrams = best(searched, diagrams)(_.name, _ => "")
+      // A row shows the file of its diagram, so a word can also be a part of the path.
+      val foundDiagrams = best(searched, diagrams)(_.name, _.file.fold("")(_.text))
       List(
         ResultGroup(
           "Commands",

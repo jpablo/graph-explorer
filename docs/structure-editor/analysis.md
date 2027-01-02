@@ -1068,7 +1068,7 @@ Status: accepted on 2027-01-01, after a mockup in the app. The owner asked for a
 
 ### M.30 Decision: the app shows the file of a diagram
 
-Status: accepted on 2027-01-01, after a before and after pair. The owner asked for the three places. It adds to M.28 and M.29.
+Status: accepted on 2027-01-01, after a before and after pair. The owner asked for the three places. It adds to M.28 and M.29. On the same day, the owner asked for the two places of point 7, and accepted their look.
 
 **The problem.** On the desktop each diagram is a file, and a person knows a file by its folder and its name. The app showed only the title. Two diagrams with one title looked the same, and the search did not find a file by its name.
 
@@ -1080,6 +1080,7 @@ Status: accepted on 2027-01-01, after a before and after pair. The owner asked f
 4. **The title of the editor has the file on the same line.** The grid of M.28 and the quick switch of M.29 show it on their cards. The page of a board shows the file of the board.
 5. **The search of the library and the search of the grid read this path.** They do not read the full path, because the first folders are equal for almost all the files.
 6. **A narrow place cuts the folder first, and it cuts it at the start.** Then it cuts the title, and the name of the file is last.
+7. **The command window and the menu "Add diagram" of a board show the file too.** The command window has it on the line of the name, and its search reads the path. There the path can always have half of the row, because the folder can be the only difference between two rows. The menu has it under the name.
 
 **Invariants and assumptions.**
 
@@ -1087,8 +1088,6 @@ Status: accepted on 2027-01-01, after a before and after pair. The owner asked f
 - The web app has no files, so it has no line and no empty space.
 - Assumption: the shell gives the paths and the two folders in the canonical form. The command `diagrams_folder` gives the home folder.
 - When the shell gives no folders, the app shows the full paths and writes a warning in the console.
-
-**Limits.** The command window and the menu "Add diagram" of a board show only the title.
 
 ## Questions for you
 

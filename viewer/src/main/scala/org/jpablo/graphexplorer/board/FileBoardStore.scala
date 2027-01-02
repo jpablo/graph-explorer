@@ -135,4 +135,4 @@ final class FileBoardStore(session: DocumentSessionId, library: Option[DesktopLi
         file    <- open.toList
         diagram <- lib.indexNow().diagrams
         path    <- lib.pathOf(diagram.id)
-      yield BoardCandidate(diagram.name, BoardLocation.relativize(file.path, path))
+      yield BoardCandidate(diagram.name, BoardLocation.relativize(file.path, path), lib.fileOf(diagram.id.value))

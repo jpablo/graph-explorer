@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.board
 
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.gxcore.model.{Board, BoardItem}
-import org.jpablo.graphexplorer.library.{BrowserBoards, Library}
+import org.jpablo.graphexplorer.library.{BrowserBoards, Library, ShownFile}
 import org.jpablo.graphexplorer.router.Route
 import org.jpablo.graphexplorer.viewer.backends.DiagramLanguages
 import org.jpablo.graphexplorer.viewer.state.ViewTarget
@@ -11,8 +11,11 @@ import scala.concurrent.Future
 
 /** One diagram that a person can put on a board: its name, and the location
   * that the board stores for it.
+  *
+  * @param file the file of the diagram, as the app shows it. A diagram of the
+  *             web app has none.
   */
-final case class BoardCandidate(name: String, location: String) derives CanEqual
+final case class BoardCandidate(name: String, location: String, file: Option[ShownFile] = None) derives CanEqual
 
 /** Where a board is, and how the app gets the data source of an item
   * (ADR 0003).
