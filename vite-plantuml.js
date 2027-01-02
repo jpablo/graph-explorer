@@ -2,11 +2,12 @@
 //
 // The engine (`plantuml.js`, 3 MB) and its data scripts (`themes.js`,
 // `emoji.js`, `openiconic.js`) are compiled and minified upstream (TeaVM).
-// When Rollup bundles them, the minifier makes a source map of 9.7 MB for the
-// engine, and `npm run build` goes over its heap of 4 GB. This plugin copies
-// each file into `assets/` with a hash in its name, and the page imports the
-// copy. Thus Rollup does not parse, minify or map the files. The files stay in
-// the build: the app loads them from its own origin, never from a CDN.
+// When Rollup bundles them in a build with source maps, the minifier makes a
+// map of 9.7 MB for the engine, and the build needs much more heap. This
+// plugin copies each file into `assets/` with a hash in its name, and the page
+// imports the copy. Thus Rollup does not parse, minify or map the files. The
+// files stay in the build: the app loads them from its own origin, never from
+// a CDN.
 //
 // Only for a build. The dev server bundles the package with its dependency
 // optimizer, and the tests bundle it with esbuild.
