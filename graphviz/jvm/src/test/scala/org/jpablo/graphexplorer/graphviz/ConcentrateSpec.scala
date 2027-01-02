@@ -4,7 +4,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.layout.{Arrow, Concentrate, LayoutNode, Order}
 
 /** concentrate=true (conc.c dot_concentrate, class2.c IGNORED edges). The
-  * corpus probes 316, 397–399c and 536–549 gate the output byte for byte.
+  * corpus probes 316, 397–399c, 536–549 and 560–567 gate the output byte for byte.
   * These tests check the merged fast graph itself. */
 class ConcentrateSpec extends FunSuite:
 

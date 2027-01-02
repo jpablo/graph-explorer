@@ -1,0 +1,7 @@
+// splines=curved with concentrate=true: an edge that also stands for its
+// opposite edge has an arrow at its two ends.
+digraph G {
+  splines=curved; concentrate=true
+  a -> b; b -> a
+  b -> c
+}

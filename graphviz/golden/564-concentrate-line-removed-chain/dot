@@ -1,0 +1,20 @@
+digraph G {
+	graph [bb="0,0,86,198",
+		concentrate=true,
+		splines=line
+	];
+	node [label="\N"];
+	subgraph cluster_1 {
+		graph [bb="8,138,78,190"];
+		a	[height=0.5,
+			pos="43,164",
+			width=0.75];
+	}
+	b	[height=0.5,
+		pos="43,18",
+		width=0.75];
+	a:ne -> b;
+	a:ne -> b	[pos="e,44.693,36.158 58.017,179.02 58.017,179.02 50.099,94.119 45.762,47.616"];
+	a -> b	[minlen=3,
+		pos="e,43,36.341 43,145.51 43,120.83 43,76.826 43,47.526"];
+}

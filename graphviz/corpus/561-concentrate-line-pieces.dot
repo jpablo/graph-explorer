@@ -1,0 +1,11 @@
+// splines=line with concentrate=true: makeLineEdge draws a line between the
+// two ends of the original edge for each piece. The line of a piece that
+// starts at a merged node goes from the head to the tail, and its arrow is at
+// the tail.
+digraph G {
+  splines=line; concentrate=true
+  a -> b [minlen=2]
+  a -> c [minlen=3]
+  d -> a [minlen=2]
+  e -> a [minlen=2]
+}

@@ -1,0 +1,11 @@
+// splines=curved with concentrate=true: `c -> a` is a back edge with two
+// curves. The first curve changes the bounding box, so the second curve is not
+// equal to the first. edge_normalize turns the list of the curves, so the last
+// curve is the first one in the output.
+digraph G {
+  splines=curved; concentrate=true
+  { rank=sink; c }
+  c -> a [minlen=2]
+  d -> a
+  c -> d [headport=n]
+}
