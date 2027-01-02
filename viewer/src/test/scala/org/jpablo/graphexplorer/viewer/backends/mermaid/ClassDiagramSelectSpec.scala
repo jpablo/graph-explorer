@@ -44,7 +44,7 @@ class ClassDiagramSelectSpec extends FunSuite with TestHelpers:
   private def before(a: dom.Node, b: dom.Node): Boolean =
     (a.compareDocumentPosition(b) & dom.Node.DOCUMENT_POSITION_FOLLOWING) != 0
 
-  test("a click selects a class node: the selection rects go in, and the text paints above them"):
+  test("a click selects a class node: the marks of the selection go in, and the text paints above them"):
     val renderer = MermaidRenderer()
     renderer.textToSvg(BrowserUse).map: rendered =>
       val svg = rendered.svg.ref
@@ -56,11 +56,11 @@ class ClassDiagramSelectSpec extends FunSuite with TestHelpers:
         nodes.foreach: node =>
           val result = Try(node.select())
           check(result.isSuccess, s"select() of ${node.elementId} failed: ${result.failed.map(_.toString).getOrElse("")}")
-          val rect = node.ref.querySelector(s"rect.${SelectableElement.selectionRectClass}")
-          check(rect != null, s"${node.elementId} has no selection rect: ${node.ref.outerHTML.take(400)}")
-          // The text of a class node is in g.label groups. The wash must not
-          // cover the text, so each text group comes after the rect.
+          val ring = node.ref.querySelector(s".${SelectableElement.selectionRingClass}")
+          check(ring != null, s"${node.elementId} has no selection ring: ${node.ref.outerHTML.take(400)}")
+          // The text of a class node is in g.label groups. The marks must not
+          // cover the text, so each text group comes after the ring.
           val labels = node.ref.querySelectorAll("g.label")
           (0 until labels.length).map(labels(_)).foreach: label =>
-            check(before(rect, label), s"the selection rect of ${node.elementId} paints over its text")
+            check(before(ring, label), s"the selection ring of ${node.elementId} paints over its text")
       finally svg.remove()

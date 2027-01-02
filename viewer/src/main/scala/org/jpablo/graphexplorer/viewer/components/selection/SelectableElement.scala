@@ -40,56 +40,48 @@ sealed trait SelectableElement(val ref: dom.svg.Element, val strategy: Selectabl
   def arrowId: Option[models.ArrowId] = elementId match { case a: models.ArrowId => Some(a); case _ => None }
   def groupId: Option[models.GroupId] = elementId match { case g: models.GroupId => Some(g); case _ => None }
 
-  val selectionRectClass = SelectableElement.selectionRectClass
-
   /** The svg elements that get the class `selected` when this element is selected. `SelectionCasing` sizes the marks of
     * each one. */
   def marked: Seq[dom.Element] = Seq(ref)
 
   def unselect(): Unit =
     ref.classList.remove(selectedClass)
-    ref
-      .querySelectorAllT[dom.Element](s"rect.$selectionRectClass, rect.${SelectableElement.selectionCasingClass}")
-      .foreach(_.remove())
+    ref.querySelectorAllT[dom.Element](SelectableElement.markSelector).foreach(_.remove())
 
   /** Select this element alone. For many elements, use [[SelectableElement.selectAll]]. */
   final def select(): Unit = SelectableElement.selectAll(Seq(this))
 
-  /** True when [[writeSelected]] adds the selection rects, and thus needs the box of the element. */
+  /** True when [[writeSelected]] adds the ring, and thus needs the box of the element. */
   private[components] def needsBox: Boolean =
-    ref.querySelector(s"rect.$selectionRectClass") == null
+    ref.querySelector(s".${SelectableElement.selectionRingClass}") == null
 
   /** Write the selection marks. This function gets the box of the element, and it must not read the layout (see
     * [[SelectableElement.selectAll]]).
     *
-    * @param box the own box of the element, or None when the element gets no new selection rects
+    * @param box the own box of the element, or None when the element gets no new marks
     */
   private[selection] def writeSelected(box: Option[dom.SVGRect]): Unit =
     ref.classList.add(selectedClass)
     box.foreach: bbox =>
-      // TWO rects on one box: a translucent CASING for mass and a solid ring
-      // down its middle for definition — the same pairing an edge gets, where
-      // the band supplies the presence and the spline the crisp line. A ring
-      // alone was 2-3px of hairline on a hairline-bordered node and simply got
-      // lost in a busy drawing.
-      val newRects = Seq(SelectedRect(bbox, SelectableElement.selectionCasingClass), SelectedRect(bbox, selectionRectClass))
+      // TWO paths around the outline of the element: a solid ring, and a
+      // translucent casing at the outer side of the ring. A ring alone got
+      // lost in a busy drawing. SelectionCasing gives each path its curve.
+      val marks = Seq(mark(bbox, SelectableElement.selectionCasingClass), mark(bbox, SelectableElement.selectionRingClass))
       // Mermaid nodes render text inside foreignObject (within g.label).
-      // Appending the rect after foreignObject hides the HTML text content.
-      // Insert before the label group so text renders on top of the highlight.
+      // Insert the marks before the label group, so that the text stays on top.
       // insertBefore needs a direct child of ref. In a flowchart node, g.label
       // is a direct child. In a class diagram node, each g.label is inside a
       // child group (for example g.label-group). Thus the anchor is the direct
       // child of ref that holds the first g.label.
       val labelAnchor = Option(ref.querySelector("g.label")).flatMap: label =>
         Iterator.iterate[dom.Node](label)(_.parentNode).takeWhile(_ != null).find(_.parentNode eq ref)
-      newRects.foreach: r =>
+      marks.foreach: r =>
         labelAnchor match
           case Some(anchor) => ref.insertBefore(r.ref, anchor)
           case None         => ref.appendChild(r.ref)
-      // Decorations paint ABOVE the selection wash: with no g.label anchor
-      // (mermaid clusters name theirs cluster-label) the rect lands after the
-      // decoration, and its translucent fill + border drew OVER the control —
-      // which read as see-through. appendChild MOVES the existing nodes to the
+      // Decorations paint ABOVE the marks: with no g.label anchor (mermaid
+      // clusters name theirs cluster-label) the marks land after the
+      // decoration and draw over it. appendChild MOVES the existing nodes to the
       // end, listeners intact. (The count/fold badges have since moved to their
       // own overlay layer, above every edge; this stays for any decoration that
       // does ride an element.)
@@ -97,23 +89,16 @@ sealed trait SelectableElement(val ref: dom.svg.Element, val strategy: Selectabl
         .querySelectorAllT[dom.Element](s".${SelectableElement.decorationClass}")
         .foreach(d => ref.appendChild(d))
 
-  private def SelectedRect(bbox: dom.SVGRect, cls: String) =
-    svg.rect(
-      svg.cls := cls,
-      // Selection decorations must be invisible to hit-testing: the rect has a painted
-      // fill, so without this it becomes an elementsFromPoint target over the whole
-      // bbox (for clusters, the entire group area) and click resolution can steer back
-      // to the decorated element instead of what the user aimed at (same rationale as
-      // #dragging-arrow-group in style.scss).
+  private def mark(bbox: dom.SVGRect, cls: String) =
+    svg.path(
+      svg.cls  := cls,
+      svg.fill := "none",
+      // A mark must be invisible to the hit test: a press on it is a press on
+      // what is below it (same rationale as #dragging-arrow-group in style.scss).
       svg.pointerEvents := "none",
-      svg.x             := bbox.x.toString,
-      svg.y             := bbox.y.toString,
-      svg.width         := bbox.width.toString,
-      svg.height        := bbox.height.toString,
-      // The measured box, kept: SelectionCasing sizes the ring from the
-      // object's OWN stroke and pushes it just outside this box, both of which
-      // change with the zoom. Re-measuring per frame would mean toggling the
-      // decorations' display on every pan — this is four numbers instead.
+      // The measured box, kept: the curve of a mark changes with the zoom, and
+      // an element with no outline of its own gets a curve around this box. A
+      // new measure for each frame is not necessary.
       SelectableElement.baseBoxMods(bbox)
     )
 
@@ -125,12 +110,22 @@ object SelectableElement:
     */
   val decorationClass = "gx-decoration"
 
-  /** The solid ring drawn around a selected element (SelectionCasing sizes it). */
-  val selectionRectClass = "selected-border"
+  /** The solid ring around a selected node or group. It follows the outline of the element (see `NodeOutline`), and
+    * `SelectionCasing` gives it its curve and its width.
+    */
+  val selectionRingClass = "selected-border"
 
-  /** The translucent band the ring runs down the middle of — a node's version
-    * of an edge's casing, and the reason a selected node reads at a glance. */
+  /** The translucent band at the outer side of the ring: a node's version of an edge's casing. */
   val selectionCasingClass = "selection-casing"
+
+  /** The marks of the selection that are in a selected element. They are not shapes of the element: each reader of the
+    * geometry or of the stroke of an element must exclude them.
+    */
+  val markSelector = s".$selectionRingClass, .$selectionCasingClass"
+
+  /** True when `e` is a mark of the selection (see [[markSelector]]). */
+  def isMark(e: dom.Element): Boolean =
+    e.classList.contains(selectionRingClass) || e.classList.contains(selectionCasingClass)
 
   /** On a hit halo that is currently serving as an edge's casing. SelectionCasing
     * puts it there because only it knows where an edge's halo lives — inside the
@@ -138,8 +133,8 @@ object SelectableElement:
     * neither. The stylesheet paints what carries this and asks no questions. */
   val casingOnClass = "gx-casing-on"
 
-  /** The selection rect's measured box, written at select time and read back by
-    * SelectionCasing. Names live here, next to the rect that carries them. */
+  /** The measured box of the element, written on its marks at select time and
+    * read back by [[ownBoxFromMarks]]. */
   val baseBoxAttr = (x = "data-bx", y = "data-by", w = "data-bw", h = "data-bh")
 
   private def boxAttr(name: String) = svg.svgAttr(name, StringAsIsCodec, None)
@@ -314,14 +309,14 @@ object SelectableElement:
     val known = refs.flatMap(r => MountMeasure.ownBoxOf(r).map(r -> _)).toMap
     known ++ readOwnBoxes(refs.filterNot(known.contains))
 
-  /** The box of a selected element with its marks: the selection rects go around the element, so their box is the box of
-    * all of it. None when the element has no selection rects. The box comes from the attributes of a rect, and thus this
-    * function reads no layout.
+  /** The own box of a selected element, without its marks. The ring keeps the box from the time of the selection, and
+    * thus this function reads no layout. None when the element has no ring.
     */
-  private[components] def markedBoxOf(ref: dom.Element): Option[BBox] =
-    Option(ref.querySelector(s"rect.$selectionRectClass")).flatMap: r =>
+  private[components] def ownBoxFromMarks(ref: dom.Element): Option[BBox] =
+    Option(ref.querySelector(s".$selectionRingClass")).flatMap: r =>
       def num(name: String) = Option(r.getAttribute(name)).flatMap(_.toDoubleOption)
-      for x <- num("x"); y <- num("y"); w <- num("width"); h <- num("height") yield BBox(x, y, w, h)
+      for x <- num(baseBoxAttr.x); y <- num(baseBoxAttr.y); w <- num(baseBoxAttr.w); h <- num(baseBoxAttr.h)
+      yield BBox(x, y, w, h)
 
   /** Query specific elements by ID using the specified strategy. */
   def query(ref: dom.Element, elems: ElementIds, strategy: SelectableElementStrategy): Seq[SelectableElement] =
@@ -347,7 +342,7 @@ case class EdgeElement(ref0: dom.svg.Element, strat: SelectableElementStrategy)
 
   lazy val elementId: ArrowId = strat.extractArrowId(ref)
 
-  /** An edge has no selection rects: its halo is its casing (see `SelectionCasing`). */
+  /** An edge has no ring: its halo is its casing (see `SelectionCasing`). */
   override private[components] def needsBox: Boolean = false
 
   override private[selection] def writeSelected(box: Option[dom.SVGRect]): Unit =

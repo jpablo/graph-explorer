@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.state.mouseActions
 
 import org.jpablo.graphexplorer.viewer.components.selection.{NodeElement, SelectableElement}
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.{ArrowFromSourceToPointer, MountMeasure, NewArrowControl}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{ArrowControlHover, ArrowFromSourceToPointer, MountMeasure, NewArrowControl}
 import org.jpablo.graphexplorer.viewer.domUtils.{DomEvent, elementsFromPoint}
 import org.jpablo.graphexplorer.viewer.models.{ArrowDirection, NodeId}
 import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.findDropNodeId
@@ -93,7 +93,7 @@ trait AddNewArrowOps:
       yield c
 
     // Always clear previous controls to avoid duplicates lingering after selection changes
-    parent.querySelectorAll("g.new-arrow-control").foreach(_.remove())
+    parent.querySelectorAll(s"g.${ArrowControlHover.controlClass}").foreach(_.remove())
     controls.foreach(parent.appendChild)
 
   def buildNewArrowControl(
