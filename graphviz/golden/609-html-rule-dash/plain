@@ -1,0 +1,4 @@
+graph 1 0.97371 0.74444
+node dotted 0.23065 0.37222 0.4613 0.4 <<TABLE COLOR="red"><TR><TD>a</TD><VR/><TD STYLE="DOTTED">b</TD></TR></TABLE>> solid plain black lightgrey
+node dashed 0.84176 0.37222 0.26389 0.74444 <<TABLE><TR><TD>a</TD></TR><HR/><TR><TD STYLE="DASHED">b</TD></TR></TABLE>> solid plain black lightgrey
+stop

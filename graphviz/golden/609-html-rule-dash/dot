@@ -1,0 +1,14 @@
+digraph G {
+	graph [bb="0,0,70.107,53.6"];
+	node [label="\N"];
+	dotted	[height=0.4,
+		label=<<TABLE COLOR="red"><TR><TD>a</TD><VR/><TD STYLE="DOTTED">b</TD></TR></TABLE>>,
+		pos="16.607,26.8",
+		shape=plain,
+		width=0.4613];
+	dashed	[height=0.74444,
+		label=<<TABLE><TR><TD>a</TD></TR><HR/><TR><TD STYLE="DASHED">b</TD></TR></TABLE>>,
+		pos="60.607,26.8",
+		shape=plain,
+		width=0.26389];
+}

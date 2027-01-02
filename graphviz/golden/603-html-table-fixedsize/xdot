@@ -1,0 +1,493 @@
+digraph G {
+	graph [_draw_="c 9 -#fffffe00 C 7 -#ffffff P 4 0 0 0 578.8 5224 578.8 5224 0 ",
+		bb="0,0,5224,578.8",
+		xdotversion=1.7
+	];
+	node [label="\N"];
+	small	[_ldraw_="S 5 -solid c 7 -#000000 p 4 15.5 522.8 15.5 527.8 20.5 527.8 20.5 522.8 F 14 11 -Times-Roman c 7 -#000000 T 8.29 512.2 -1 19.43 \
+3 -abc S 5 -solid c 7 -#000000 p 4 12.5 519.8 12.5 530.8 23.5 530.8 23.5 519.8 ",
+		height=0.15278,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="5" HEIGHT="5">abc</TD></TR></TABLE>>,
+		pos="18,525.3",
+		shape=plain,
+		width=0.15278];
+	inner	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3 362.8 3 382.8 23 382.8 23 362.8 S 5 -solid c 9 -#fffffe00 C 7 -#ffc0cb P 4 6 365.8 6 379.8 20 379.8 \
+20 365.8 S 5 -solid c 7 -#000000 p 4 9 354 9 376.8 28.21 376.8 28.21 354 F 14 11 -Times-Roman c 7 -#000000 T 12 361.2 -1 13.21 2 \
+-ab S 5 -solid c 7 -#000000 p 4 30.21 354 30.21 376.8 42.43 376.8 42.43 354 F 14 11 -Times-Roman c 7 -#000000 T 33.21 361.2 -1 6.21 \
+1 -c S 5 -solid c 7 -#000000 p 4 6 365.8 6 379.8 20 379.8 20 365.8 S 5 -solid c 7 -#000000 p 4 0 359.8 0 385.8 26 385.8 26 359.8 ",
+		height=0.36111,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="20" HEIGHT="20"><TABLE BGCOLOR="pink"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="13,372.8",
+		shape=plain,
+		width=0.36111];
+	small -> inner:p	[_draw_="c 7 -#000000 B 4 18.03 520.22 18.14 504.11 18.55 443.16 18.6 389.19 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 22.1 389.32 18.61 379.31 15.1 389.31 ",
+		pos="e,18.607,377.8 18.029,520.22 18.142,504.11 18.548,443.16 18.601,389.19"];
+	lines0	[_ldraw_="S 5 -solid c 7 -#000000 p 4 45 517.3 45 533.3 75 533.3 75 517.3 F 14 11 -Times-Roman c 7 -#000000 T 53.39 517.7 -1 13.21 2 -ab F \
+14 11 -Times-Roman c 7 -#000000 T 34.15 500.9 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 42 514.3 42 536.3 78 536.3 78 514.3 ",
+		height=0.30556,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="16" ALIGN="LEFT" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="60,525.3",
+		shape=plain,
+		width=0.5];
+	tbl0	[_ldraw_="S 5 -solid c 7 -#000000 p 4 99 480.3 99 570.3 249 570.3 249 480.3 S 5 -solid c 7 -#000000 p 4 105 541.5 105 564.3 124.21 564.3 124.21 \
+541.5 F 14 11 -Times-Roman c 7 -#000000 T 108 548.7 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 126.21 541.5 126.21 564.3 138.43 \
+564.3 138.43 541.5 F 14 11 -Times-Roman c 7 -#000000 T 129.21 548.7 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 102 517.3 102 567.3 \
+152 567.3 152 517.3 S 5 -solid c 7 -#000000 p 4 96 477.3 96 573.3 252 573.3 252 477.3 ",
+		height=1.3333,
+		label=<<TABLE><TR><TD WIDTH="150" HEIGHT="90"><TABLE FIXEDSIZE="TRUE" WIDTH="60" HEIGHT="50" ALIGN="LEFT" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="174,525.3",
+		shape=plain,
+		width=2.1667];
+	tbl1	[_ldraw_="S 5 -solid c 7 -#000000 p 4 98.5 327.3 98.5 418.3 249.5 418.3 249.5 327.3 S 5 -solid c 7 -#000000 p 4 104.5 354.5 104.5 377.3 123.71 \
+377.3 123.71 354.5 F 14 11 -Times-Roman c 7 -#000000 T 107.5 361.7 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 125.71 354.5 125.71 \
+377.3 137.93 377.3 137.93 354.5 F 14 11 -Times-Roman c 7 -#000000 T 128.71 361.7 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 101.5 \
+330.3 101.5 380.3 151.5 380.3 151.5 330.3 S 5 -solid c 7 -#000000 p 4 95.5 324.3 95.5 421.3 252.5 421.3 252.5 324.3 ",
+		height=1.3472,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="91"><TABLE FIXEDSIZE="TRUE" WIDTH="61" HEIGHT="50" ALIGN="LEFT" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="174,372.8",
+		shape=plain,
+		width=2.1806];
+	tbl0:p -> tbl1:p	[_draw_="c 7 -#000000 B 4 114.61 540.5 114.61 472.35 114.16 452.52 114.11 389.66 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 117.61 389.81 114.11 379.81 110.61 389.81 ",
+		pos="e,114.11,378.3 114.61,540.5 114.61,472.35 114.16,452.52 114.11,389.66"];
+	cell0	[_ldraw_="S 5 -solid c 7 -#000000 p 4 273.5 477.8 273.5 572.8 424.5 572.8 424.5 477.8 S 5 -solid c 7 -#000000 p 4 279.5 536.8 279.5 619.8 \
+319.5 619.8 319.5 536.8 F 14 11 -Times-Roman c 7 -#000000 T 282.5 604.2 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 363.89 483.8 \
+363.89 566.8 418.5 566.8 418.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 388.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 276.5 \
+480.8 276.5 569.8 421.5 569.8 421.5 480.8 S 5 -solid c 7 -#000000 p 4 270.5 474.8 270.5 575.8 427.5 575.8 427.5 474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="349,525.3",
+		shape=plain,
+		width=2.1806];
+	lines1	[_ldraw_="S 5 -solid c 7 -#000000 p 4 449 517.3 449 533.3 519 533.3 519 517.3 F 14 11 -Times-Roman c 7 -#000000 T 471.25 517.7 -1 13.21 2 \
+-ab F 14 11 -Times-Roman c 7 -#000000 T 452 500.9 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 446 514.3 446 536.3 522 536.3 \
+522 514.3 ",
+		height=0.30556,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="16" ALIGN="LEFT" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="484,525.3",
+		shape=plain,
+		width=1.0556];
+	cell1	[_ldraw_="S 5 -solid c 7 -#000000 p 4 616.5 325.3 616.5 420.3 767.5 420.3 767.5 325.3 S 5 -solid c 7 -#000000 p 4 622.5 331.3 622.5 361.3 \
+662.5 361.3 662.5 331.3 F 14 11 -Times-Roman c 7 -#000000 T 625.5 338.5 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 706.89 331.3 \
+706.89 414.3 761.5 414.3 761.5 331.3 F 14 11 -Times-Roman c 7 -#000000 T 731.09 368.6 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 619.5 \
+328.3 619.5 417.3 764.5 417.3 764.5 328.3 S 5 -solid c 7 -#000000 p 4 613.5 322.3 613.5 423.3 770.5 423.3 770.5 322.3 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="692,372.8",
+		shape=plain,
+		width=2.1806];
+	lines2	[_ldraw_="S 5 -solid c 7 -#000000 p 4 723 495.3 723 555.3 753 555.3 753 495.3 F 14 11 -Times-Roman c 7 -#000000 T 731.39 529.5 -1 13.21 2 \
+-ab F 14 11 -Times-Roman c 7 -#000000 T 712.15 512.7 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 720 492.3 720 558.3 756 558.3 \
+756 492.3 ",
+		height=0.91667,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="60" ALIGN="LEFT" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="738,525.3",
+		shape=plain,
+		width=0.5];
+	tbl2	[_ldraw_="S 5 -solid c 7 -#000000 p 4 777 479.3 777 571.3 929 571.3 929 479.3 S 5 -solid c 7 -#000000 p 4 783 524.5 783 547.3 802.21 547.3 \
+802.21 524.5 F 14 11 -Times-Roman c 7 -#000000 T 786 531.7 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 804.21 524.5 804.21 547.3 \
+816.43 547.3 816.43 524.5 F 14 11 -Times-Roman c 7 -#000000 T 807.21 531.7 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 780 500.3 780 \
+550.3 830 550.3 830 500.3 S 5 -solid c 7 -#000000 p 4 774 476.3 774 574.3 932 574.3 932 476.3 ",
+		height=1.3611,
+		label=<<TABLE><TR><TD WIDTH="152" HEIGHT="92"><TABLE FIXEDSIZE="TRUE" WIDTH="62" HEIGHT="50" ALIGN="LEFT" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="853,525.3",
+		shape=plain,
+		width=2.1944];
+	cell2	[_ldraw_="S 5 -solid c 7 -#000000 p 4 953.5 477.8 953.5 572.8 1104.5 572.8 1104.5 477.8 S 5 -solid c 7 -#000000 p 4 959.5 510.3 959.5 540.3 \
+999.5 540.3 999.5 510.3 F 14 11 -Times-Roman c 7 -#000000 T 962.5 521.1 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 1043.89 483.8 \
+1043.89 566.8 1098.5 566.8 1098.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 1068.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 p \
+4 956.5 480.8 956.5 569.8 1101.5 569.8 1101.5 480.8 S 5 -solid c 7 -#000000 p 4 950.5 474.8 950.5 575.8 1107.5 575.8 1107.5 474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="1029,525.3",
+		shape=plain,
+		width=2.1806];
+	lines3	[_ldraw_="S 5 -solid c 7 -#000000 p 4 1129 495.3 1129 555.3 1199 555.3 1199 495.3 F 14 11 -Times-Roman c 7 -#000000 T 1163.54 539.7 -1 13.21 \
+2 -ab F 14 11 -Times-Roman c 7 -#000000 T 1144.29 522.9 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 1126 492.3 1126 558.3 \
+1202 558.3 1202 492.3 ",
+		height=0.91667,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="60" ALIGN="RIGHT" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="1164,525.3",
+		shape=plain,
+		width=1.0556];
+	tbl3	[_ldraw_="S 5 -solid c 7 -#000000 p 4 1223.5 478.8 1223.5 571.8 1376.5 571.8 1376.5 478.8 S 5 -solid c 7 -#000000 p 4 1313.5 543 1313.5 565.8 \
+1332.71 565.8 1332.71 543 F 14 11 -Times-Roman c 7 -#000000 T 1316.5 550.2 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 1334.71 543 \
+1334.71 565.8 1346.93 565.8 1346.93 543 F 14 11 -Times-Roman c 7 -#000000 T 1337.71 550.2 -1 6.21 1 -c S 5 -solid c 7 -#000000 p \
+4 1310.5 518.8 1310.5 568.8 1457.5 568.8 1457.5 518.8 S 5 -solid c 7 -#000000 p 4 1220.5 475.8 1220.5 574.8 1379.5 574.8 1379.5 \
+475.8 ",
+		height=1.375,
+		label=<<TABLE><TR><TD WIDTH="153" HEIGHT="93"><TABLE FIXEDSIZE="TRUE" WIDTH="63" HEIGHT="50" ALIGN="RIGHT" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="1300,525.3",
+		shape=plain,
+		width=2.2083];
+	cell3	[_ldraw_="S 5 -solid c 7 -#000000 p 4 1400.5 477.8 1400.5 572.8 1551.5 572.8 1551.5 477.8 S 5 -solid c 7 -#000000 p 4 1448.89 536.8 1448.89 \
+619.8 1531.29 619.8 1531.29 536.8 F 14 11 -Times-Roman c 7 -#000000 T 1515.07 604.2 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 1490.89 \
+483.8 1490.89 566.8 1545.5 566.8 1545.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 1515.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 1403.5 480.8 1403.5 569.8 1548.5 569.8 1548.5 480.8 S 5 -solid c 7 -#000000 p 4 1397.5 474.8 1397.5 575.8 1554.5 575.8 1554.5 \
+474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="RIGHT" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="1476,525.3",
+		shape=plain,
+		width=2.1806];
+	lines4	[_ldraw_="S 5 -solid c 7 -#000000 p 4 1576 517.3 1576 533.3 1606 533.3 1606 517.3 F 14 11 -Times-Roman c 7 -#000000 T 1584.39 517.7 -1 13.21 \
+2 -ab F 14 11 -Times-Roman c 7 -#000000 T 1565.15 500.9 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 1573 514.3 1573 536.3 \
+1609 536.3 1609 514.3 ",
+		height=0.30556,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="16" ALIGN="RIGHT" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="1591,525.3",
+		shape=plain,
+		width=0.5];
+	tbl4	[_ldraw_="S 5 -solid c 7 -#000000 p 4 1630 478.3 1630 572.3 1784 572.3 1784 478.3 S 5 -solid c 7 -#000000 p 4 1720 505.5 1720 528.3 1739.21 \
+528.3 1739.21 505.5 F 14 11 -Times-Roman c 7 -#000000 T 1723 512.7 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 1741.21 505.5 1741.21 \
+528.3 1753.43 528.3 1753.43 505.5 F 14 11 -Times-Roman c 7 -#000000 T 1744.21 512.7 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 1717 \
+481.3 1717 531.3 1865 531.3 1865 481.3 S 5 -solid c 7 -#000000 p 4 1627 475.3 1627 575.3 1787 575.3 1787 475.3 ",
+		height=1.3889,
+		label=<<TABLE><TR><TD WIDTH="154" HEIGHT="94"><TABLE FIXEDSIZE="TRUE" WIDTH="64" HEIGHT="50" ALIGN="RIGHT" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="1707,525.3",
+		shape=plain,
+		width=2.2222];
+	cell4	[_ldraw_="S 5 -solid c 7 -#000000 p 4 1808.5 477.8 1808.5 572.8 1959.5 572.8 1959.5 477.8 S 5 -solid c 7 -#000000 p 4 1856.89 483.8 1856.89 \
+513.8 1939.29 513.8 1939.29 483.8 F 14 11 -Times-Roman c 7 -#000000 T 1923.07 491 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 1898.89 \
+483.8 1898.89 566.8 1953.5 566.8 1953.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 1923.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 1811.5 480.8 1811.5 569.8 1956.5 569.8 1956.5 480.8 S 5 -solid c 7 -#000000 p 4 1805.5 474.8 1805.5 575.8 1962.5 575.8 1962.5 \
+474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="RIGHT" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="1884,525.3",
+		shape=plain,
+		width=2.1806];
+	deep	[_ldraw_="S 5 -solid c 7 -#000000 p 4 1825 312.8 1825 432.8 2005 432.8 2005 312.8 S 5 -solid c 7 -#000000 p 4 1885 332.8 1885 402.8 1975 402.8 \
+1975 332.8 S 5 -solid c 7 -#000000 p 4 1891 374 1891 396.8 1904 396.8 1904 374 F 14 11 -Times-Roman c 7 -#000000 T 1894 381.2 -1 \
+7 1 -d S 5 -solid c 7 -#000000 p 4 1888 374.8 1888 399.8 1913 399.8 1913 374.8 S 5 -solid c 7 -#000000 p 4 1882 315.8 1882 405.8 \
+2056 405.8 2056 315.8 S 5 -solid c 7 -#000000 p 4 1822 309.8 1822 435.8 2008 435.8 2008 309.8 ",
+		height=1.75,
+		label=<<TABLE><TR><TD WIDTH="180" HEIGHT="120"><TABLE FIXEDSIZE="TRUE" WIDTH="120" HEIGHT="90" ALIGN="RIGHT" VALIGN="BOTTOM"><TR><TD WIDTH="90" HEIGHT="70"><TABLE FIXEDSIZE="True" WIDTH="30" HEIGHT="25" ALIGN="LEFT" VALIGN="TOP"><TR><TD PORT="p">d</TD></TR></TABLE></TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="1915,372.8",
+		shape=plain,
+		width=2.5833];
+	cell4:p -> deep:p	[_draw_="c 7 -#000000 B 4 1898.09 482.8 1898.09 457.11 1897.88 427.57 1897.71 408.04 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 1901.21 408.01 1897.62 398.04 1894.21 408.08 ",
+		pos="e,1897.6,396.53 1898.1,482.8 1898.1,457.11 1897.9,427.57 1897.7,408.04"];
+	lines5	[_ldraw_="S 5 -solid c 7 -#000000 p 4 1984 517.3 1984 533.3 2054 533.3 2054 517.3 F 14 11 -Times-Roman c 7 -#000000 T 2018.54 517.7 -1 13.21 \
+2 -ab F 14 11 -Times-Roman c 7 -#000000 T 1999.29 500.9 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 1981 514.3 1981 536.3 \
+2057 536.3 2057 514.3 ",
+		height=0.30556,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="16" ALIGN="RIGHT" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="2019,525.3",
+		shape=plain,
+		width=1.0556];
+	tbl5	[_ldraw_="S 5 -solid c 7 -#000000 p 4 543.5 477.8 543.5 572.8 698.5 572.8 698.5 477.8 S 5 -solid c 7 -#000000 p 4 633.5 524.5 633.5 547.3 \
+652.71 547.3 652.71 524.5 F 14 11 -Times-Roman c 7 -#000000 T 636.5 531.7 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 654.71 524.5 \
+654.71 547.3 666.93 547.3 666.93 524.5 F 14 11 -Times-Roman c 7 -#000000 T 657.71 531.7 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 \
+630.5 500.3 630.5 550.3 779.5 550.3 779.5 500.3 S 5 -solid c 7 -#000000 p 4 540.5 474.8 540.5 575.8 701.5 575.8 701.5 474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="155" HEIGHT="95"><TABLE FIXEDSIZE="TRUE" WIDTH="65" HEIGHT="50" ALIGN="RIGHT" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="621,525.3",
+		shape=plain,
+		width=2.2361];
+	tbl5:p -> cell1:p	[_draw_="c 7 -#000000 B 4 643.11 523.5 643.11 455.77 642.56 436.06 642.51 373.59 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 646.01 373.81 642.5 363.81 639.01 373.82 ",
+		pos="e,642.5,362.3 643.11,523.5 643.11,455.77 642.56,436.06 642.51,373.59"];
+	cell5	[_ldraw_="S 5 -solid c 7 -#000000 p 4 2078.5 477.8 2078.5 572.8 2229.5 572.8 2229.5 477.8 S 5 -solid c 7 -#000000 p 4 2126.89 510.3 2126.89 \
+540.3 2209.29 540.3 2209.29 510.3 F 14 11 -Times-Roman c 7 -#000000 T 2193.07 521.1 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 2168.89 \
+483.8 2168.89 566.8 2223.5 566.8 2223.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 2193.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 2081.5 480.8 2081.5 569.8 2226.5 569.8 2226.5 480.8 S 5 -solid c 7 -#000000 p 4 2075.5 474.8 2075.5 575.8 2232.5 575.8 2232.5 \
+474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="RIGHT" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="2154,525.3",
+		shape=plain,
+		width=2.1806];
+	lines6	[_ldraw_="S 5 -solid c 7 -#000000 p 4 2254 495.3 2254 555.3 2284 555.3 2284 495.3 F 14 11 -Times-Roman c 7 -#000000 T 2262.39 539.7 -1 13.21 \
+2 -ab F 14 11 -Times-Roman c 7 -#000000 T 2243.15 522.9 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 2251 492.3 2251 558.3 \
+2287 558.3 2287 492.3 ",
+		height=0.91667,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="60" ALIGN="CENTER" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="2269,525.3",
+		shape=plain,
+		width=0.5];
+	tbl6	[_ldraw_="S 5 -solid c 7 -#000000 p 4 2308 477.3 2308 573.3 2464 573.3 2464 477.3 S 5 -solid c 7 -#000000 p 4 2356 544.5 2356 567.3 2375.21 \
+567.3 2375.21 544.5 F 14 11 -Times-Roman c 7 -#000000 T 2359 551.7 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 2377.21 544.5 2377.21 \
+567.3 2389.43 567.3 2389.43 544.5 F 14 11 -Times-Roman c 7 -#000000 T 2380.21 551.7 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 2353 \
+520.3 2353 570.3 2419 570.3 2419 520.3 S 5 -solid c 7 -#000000 p 4 2305 474.3 2305 576.3 2467 576.3 2467 474.3 ",
+		height=1.4167,
+		label=<<TABLE><TR><TD WIDTH="156" HEIGHT="96"><TABLE FIXEDSIZE="TRUE" WIDTH="66" HEIGHT="50" ALIGN="CENTER" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="2386,525.3",
+		shape=plain,
+		width=2.25];
+	cell6	[_ldraw_="S 5 -solid c 7 -#000000 p 4 2488.5 477.8 2488.5 572.8 2639.5 572.8 2639.5 477.8 S 5 -solid c 7 -#000000 p 4 2515.7 536.8 2515.7 \
+619.8 2555.7 619.8 2555.7 536.8 F 14 11 -Times-Roman c 7 -#000000 T 2529.09 604.2 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 2578.89 \
+483.8 2578.89 566.8 2633.5 566.8 2633.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 2603.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 2491.5 480.8 2491.5 569.8 2636.5 569.8 2636.5 480.8 S 5 -solid c 7 -#000000 p 4 2485.5 474.8 2485.5 575.8 2642.5 575.8 2642.5 \
+474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="CENTER" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="2564,525.3",
+		shape=plain,
+		width=2.1806];
+	lines7	[_ldraw_="S 5 -solid c 7 -#000000 p 4 2664 495.3 2664 555.3 2734 555.3 2734 495.3 F 14 11 -Times-Roman c 7 -#000000 T 2692.39 519.3 -1 13.21 \
+2 -ab F 14 11 -Times-Roman c 7 -#000000 T 2673.15 502.5 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 2661 492.3 2661 558.3 \
+2737 558.3 2737 492.3 ",
+		height=0.91667,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="60" ALIGN="CENTER" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="2699,525.3",
+		shape=plain,
+		width=1.0556];
+	tbl7	[_ldraw_="S 5 -solid c 7 -#000000 p 4 2758.5 476.8 2758.5 573.8 2915.5 573.8 2915.5 476.8 S 5 -solid c 7 -#000000 p 4 2806.5 504 2806.5 526.8 \
+2825.71 526.8 2825.71 504 F 14 11 -Times-Roman c 7 -#000000 T 2809.5 511.2 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 2827.71 504 \
+2827.71 526.8 2839.93 526.8 2839.93 504 F 14 11 -Times-Roman c 7 -#000000 T 2830.71 511.2 -1 6.21 1 -c S 5 -solid c 7 -#000000 p \
+4 2803.5 479.8 2803.5 529.8 2870.5 529.8 2870.5 479.8 S 5 -solid c 7 -#000000 p 4 2755.5 473.8 2755.5 576.8 2918.5 576.8 2918.5 \
+473.8 ",
+		height=1.4306,
+		label=<<TABLE><TR><TD WIDTH="157" HEIGHT="97"><TABLE FIXEDSIZE="TRUE" WIDTH="67" HEIGHT="50" ALIGN="CENTER" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="2837,525.3",
+		shape=plain,
+		width=2.2639];
+	cell7	[_ldraw_="S 5 -solid c 7 -#000000 p 4 2939.5 477.8 2939.5 572.8 3090.5 572.8 3090.5 477.8 S 5 -solid c 7 -#000000 p 4 2966.7 483.8 2966.7 \
+513.8 3006.7 513.8 3006.7 483.8 F 14 11 -Times-Roman c 7 -#000000 T 2980.09 491 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 3029.89 \
+483.8 3029.89 566.8 3084.5 566.8 3084.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 3054.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 2942.5 480.8 2942.5 569.8 3087.5 569.8 3087.5 480.8 S 5 -solid c 7 -#000000 p 4 2936.5 474.8 2936.5 575.8 3093.5 575.8 3093.5 \
+474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="CENTER" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="3015,525.3",
+		shape=plain,
+		width=2.1806];
+	lines8	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3115 517.3 3115 533.3 3145 533.3 3145 517.3 F 14 11 -Times-Roman c 7 -#000000 T 3123.39 517.7 -1 13.21 \
+2 -ab F 14 11 -Times-Roman c 7 -#000000 T 3104.15 500.9 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 3112 514.3 3112 536.3 \
+3148 536.3 3148 514.3 ",
+		height=0.30556,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="16" ALIGN="CENTER" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="3130,525.3",
+		shape=plain,
+		width=0.5];
+	tbl8	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3169 476.3 3169 574.3 3327 574.3 3327 476.3 S 5 -solid c 7 -#000000 p 4 3217 524.5 3217 547.3 3236.21 \
+547.3 3236.21 524.5 F 14 11 -Times-Roman c 7 -#000000 T 3220 531.7 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 3238.21 524.5 3238.21 \
+547.3 3250.43 547.3 3250.43 524.5 F 14 11 -Times-Roman c 7 -#000000 T 3241.21 531.7 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 3214 \
+500.3 3214 550.3 3282 550.3 3282 500.3 S 5 -solid c 7 -#000000 p 4 3166 473.3 3166 577.3 3330 577.3 3330 473.3 ",
+		height=1.4444,
+		label=<<TABLE><TR><TD WIDTH="158" HEIGHT="98"><TABLE FIXEDSIZE="TRUE" WIDTH="68" HEIGHT="50" ALIGN="CENTER" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="3248,525.3",
+		shape=plain,
+		width=2.2778];
+	cell8	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3351.5 477.8 3351.5 572.8 3502.5 572.8 3502.5 477.8 S 5 -solid c 7 -#000000 p 4 3378.7 510.3 3378.7 \
+540.3 3418.7 540.3 3418.7 510.3 F 14 11 -Times-Roman c 7 -#000000 T 3392.09 521.1 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 3441.89 \
+483.8 3441.89 566.8 3496.5 566.8 3496.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 3466.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 3354.5 480.8 3354.5 569.8 3499.5 569.8 3499.5 480.8 S 5 -solid c 7 -#000000 p 4 3348.5 474.8 3348.5 575.8 3505.5 575.8 3505.5 \
+474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="CENTER" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="3427,525.3",
+		shape=plain,
+		width=2.1806];
+	lines9	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3527 517.3 3527 533.3 3597 533.3 3597 517.3 F 14 11 -Times-Roman c 7 -#000000 T 3555.39 517.7 -1 13.21 \
+2 -ab F 14 11 -Times-Roman c 7 -#000000 T 3536.15 500.9 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 3524 514.3 3524 536.3 \
+3600 536.3 3600 514.3 ",
+		height=0.30556,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="16" ALIGN="TEXT" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="3562,525.3",
+		shape=plain,
+		width=1.0556];
+	tbl9	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3621.5 475.8 3621.5 574.8 3780.5 574.8 3780.5 475.8 S 5 -solid c 7 -#000000 p 4 3669.5 546 3669.5 568.8 \
+3688.71 568.8 3688.71 546 F 14 11 -Times-Roman c 7 -#000000 T 3672.5 553.2 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 3690.71 546 \
+3690.71 568.8 3702.93 568.8 3702.93 546 F 14 11 -Times-Roman c 7 -#000000 T 3693.71 553.2 -1 6.21 1 -c S 5 -solid c 7 -#000000 p \
+4 3666.5 521.8 3666.5 571.8 3735.5 571.8 3735.5 521.8 S 5 -solid c 7 -#000000 p 4 3618.5 472.8 3618.5 577.8 3783.5 577.8 3783.5 \
+472.8 ",
+		height=1.4583,
+		label=<<TABLE><TR><TD WIDTH="159" HEIGHT="99"><TABLE FIXEDSIZE="TRUE" WIDTH="69" HEIGHT="50" ALIGN="TEXT" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="3701,525.3",
+		shape=plain,
+		width=2.2917];
+	cell9	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3804.5 477.8 3804.5 572.8 3955.5 572.8 3955.5 477.8 S 5 -solid c 7 -#000000 p 4 3831.7 536.8 3831.7 \
+619.8 3871.7 619.8 3871.7 536.8 F 14 11 -Times-Roman c 7 -#000000 T 3845.09 604.2 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 3894.89 \
+483.8 3894.89 566.8 3949.5 566.8 3949.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 3919.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 3807.5 480.8 3807.5 569.8 3952.5 569.8 3952.5 480.8 S 5 -solid c 7 -#000000 p 4 3801.5 474.8 3801.5 575.8 3958.5 575.8 3958.5 \
+474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="TEXT" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="3880,525.3",
+		shape=plain,
+		width=2.1806];
+	lines10	[_ldraw_="S 5 -solid c 7 -#000000 p 4 3980 495.3 3980 555.3 4010 555.3 4010 495.3 F 14 11 -Times-Roman c 7 -#000000 T 3988.39 519.3 -1 13.21 \
+2 -ab F 14 11 -Times-Roman c 7 -#000000 T 3969.15 502.5 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 3977 492.3 3977 558.3 \
+4013 558.3 4013 492.3 ",
+		height=0.91667,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="60" ALIGN="TEXT" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="3995,525.3",
+		shape=plain,
+		width=0.5];
+	tbl10	[_ldraw_="S 5 -solid c 7 -#000000 p 4 4034 475.3 4034 575.3 4194 575.3 4194 475.3 S 5 -solid c 7 -#000000 p 4 4082 502.5 4082 525.3 4101.21 \
+525.3 4101.21 502.5 F 14 11 -Times-Roman c 7 -#000000 T 4085 509.7 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 4103.21 502.5 4103.21 \
+525.3 4115.43 525.3 4115.43 502.5 F 14 11 -Times-Roman c 7 -#000000 T 4106.21 509.7 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 4079 \
+478.3 4079 528.3 4149 528.3 4149 478.3 S 5 -solid c 7 -#000000 p 4 4031 472.3 4031 578.3 4197 578.3 4197 472.3 ",
+		height=1.4722,
+		label=<<TABLE><TR><TD WIDTH="160" HEIGHT="100"><TABLE FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="50" ALIGN="TEXT" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="4114,525.3",
+		shape=plain,
+		width=2.3056];
+	cell10	[_ldraw_="S 5 -solid c 7 -#000000 p 4 4218.5 477.8 4218.5 572.8 4369.5 572.8 4369.5 477.8 S 5 -solid c 7 -#000000 p 4 4245.7 483.8 4245.7 \
+513.8 4285.7 513.8 4285.7 483.8 F 14 11 -Times-Roman c 7 -#000000 T 4259.09 491 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 4308.89 \
+483.8 4308.89 566.8 4363.5 566.8 4363.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 4333.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 4221.5 480.8 4221.5 569.8 4366.5 569.8 4366.5 480.8 S 5 -solid c 7 -#000000 p 4 4215.5 474.8 4215.5 575.8 4372.5 575.8 4372.5 \
+474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="TEXT" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="4294,525.3",
+		shape=plain,
+		width=2.1806];
+	lines11	[_ldraw_="S 5 -solid c 7 -#000000 p 4 4394 495.3 4394 555.3 4464 555.3 4464 495.3 F 14 11 -Times-Roman c 7 -#000000 T 4422.39 529.5 -1 13.21 \
+2 -ab F 14 11 -Times-Roman c 7 -#000000 T 4403.15 512.7 -1 51.71 9 -wide line S 5 -solid c 7 -#000000 p 4 4391 492.3 4391 558.3 \
+4467 558.3 4467 492.3 ",
+		height=0.91667,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="60" ALIGN="TEXT" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>>,
+		pos="4429,525.3",
+		shape=plain,
+		width=1.0556];
+	tbl11	[_ldraw_="S 5 -solid c 7 -#000000 p 4 4488.5 474.8 4488.5 575.8 4649.5 575.8 4649.5 474.8 S 5 -solid c 7 -#000000 p 4 4536.5 524.5 4536.5 \
+547.3 4555.71 547.3 4555.71 524.5 F 14 11 -Times-Roman c 7 -#000000 T 4539.5 531.7 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 4557.71 \
+524.5 4557.71 547.3 4569.93 547.3 4569.93 524.5 F 14 11 -Times-Roman c 7 -#000000 T 4560.71 531.7 -1 6.21 1 -c S 5 -solid c 7 -#\
+000000 p 4 4533.5 500.3 4533.5 550.3 4604.5 550.3 4604.5 500.3 S 5 -solid c 7 -#000000 p 4 4485.5 471.8 4485.5 578.8 4652.5 578.8 \
+4652.5 471.8 ",
+		height=1.4861,
+		label=<<TABLE><TR><TD WIDTH="161" HEIGHT="101"><TABLE FIXEDSIZE="TRUE" WIDTH="71" HEIGHT="50" ALIGN="TEXT" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="4569,525.3",
+		shape=plain,
+		width=2.3194];
+	cell11	[_ldraw_="S 5 -solid c 7 -#000000 p 4 4673.5 477.8 4673.5 572.8 4824.5 572.8 4824.5 477.8 S 5 -solid c 7 -#000000 p 4 4700.7 510.3 4700.7 \
+540.3 4740.7 540.3 4740.7 510.3 F 14 11 -Times-Roman c 7 -#000000 T 4714.09 521.1 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 4763.89 \
+483.8 4763.89 566.8 4818.5 566.8 4818.5 483.8 F 14 11 -Times-Roman c 7 -#000000 T 4788.09 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 4676.5 480.8 4676.5 569.8 4821.5 569.8 4821.5 480.8 S 5 -solid c 7 -#000000 p 4 4670.5 474.8 4670.5 575.8 4827.5 575.8 4827.5 \
+474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="TEXT" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="4749,525.3",
+		shape=plain,
+		width=2.1806];
+	nosize1	[_ldraw_="S 5 -solid c 7 -#000000 p 4 4849 480.3 4849 570.3 4999 570.3 4999 480.3 S 5 -solid c 7 -#000000 p 4 4907.29 513.9 4907.29 536.7 \
+4926.5 536.7 4926.5 513.9 F 14 11 -Times-Roman c 7 -#000000 T 4910.29 521.1 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 4928.5 513.9 \
+4928.5 536.7 4940.71 536.7 4940.71 513.9 F 14 11 -Times-Roman c 7 -#000000 T 4931.5 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 p \
+4 4904.29 510.9 4904.29 539.7 4943.71 539.7 4943.71 510.9 S 5 -solid c 7 -#000000 p 4 4846 477.3 4846 573.3 5002 573.3 5002 477.3 ",
+		height=1.3333,
+		label=<<TABLE><TR><TD WIDTH="150" HEIGHT="90"><TABLE FIXEDSIZE="TRUE"><TR><TD>ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="4924,525.3",
+		shape=plain,
+		width=2.1667];
+	nosize2	[_ldraw_="S 5 -solid c 7 -#000000 p 4 4849 327.8 4849 417.8 4999 417.8 4999 327.8 S 5 -solid c 7 -#000000 p 4 4881.14 361.4 4881.14 384.2 \
+4900.36 384.2 4900.36 361.4 F 14 11 -Times-Roman c 7 -#000000 T 4884.14 368.6 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 4928.5 \
+333.8 4928.5 411.8 4993 411.8 4993 333.8 F 14 11 -Times-Roman c 7 -#000000 T 4957.64 368.6 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 4852 330.8 4852 414.8 4996 414.8 4996 330.8 S 5 -solid c 7 -#000000 p 4 4846 324.8 4846 420.8 5002 420.8 5002 324.8 ",
+		height=1.3333,
+		label=<<TABLE><TR><TD WIDTH="150" HEIGHT="90"><TABLE><TR><TD FIXEDSIZE="TRUE">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="4924,372.8",
+		shape=plain,
+		width=2.1667];
+	nosize1 -> nosize2	[_draw_="c 7 -#000000 B 4 4924 477.51 4924 463.07 4924 446.99 4924 431.88 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 4927.5 432.08 4924 422.08 4920.5 432.08 ",
+		pos="e,4924,420.57 4924,477.51 4924,463.07 4924,446.99 4924,431.88"];
+	narrow	[_ldraw_="S 5 -solid c 7 -#000000 p 4 4914 178.3 4914 268.3 4934 268.3 4934 178.3 S 5 -solid c 9 -#fffffe00 C 7 -#ffc0cb P 4 4917 181.3 4917 \
+265.3 4931 265.3 4931 181.3 S 5 -solid c 7 -#000000 p 4 4920 184.3 4920 262.3 4939.21 262.3 4939.21 184.3 F 14 11 -Times-Roman c \
+7 -#000000 T 4923 219.1 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 4941.21 184.3 4941.21 262.3 4953.43 262.3 4953.43 184.3 F 14 \
+11 -Times-Roman c 7 -#000000 T 4944.21 219.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 p 4 4917 181.3 4917 265.3 4931 265.3 4931 181.3 \
+S 5 -solid c 7 -#000000 p 4 4911 175.3 4911 271.3 4937 271.3 4937 175.3 ",
+		height=1.3333,
+		label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="20" HEIGHT="90"><TABLE BGCOLOR="pink"><TR><TD>ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="4924,223.3",
+		shape=plain,
+		width=0.36111];
+	nosize2 -> narrow	[_draw_="c 7 -#000000 B 4 4924 325.13 4924 311.54 4924 296.53 4924 282.34 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 4927.5 282.69 4924 272.69 4920.5 282.69 ",
+		pos="e,4924,271.17 4924,325.13 4924,311.54 4924,296.53 4924,282.34"];
+	wide	[_ldraw_="S 5 -solid c 7 -#000000 p 4 4868.71 111 4868.71 133.8 4979.29 133.8 4979.29 111 F 14 11 -Times-Roman c 7 -#000000 T 4871.71 118.2 \
+-1 104.58 18 -a much longer text S 5 -solid c 7 -#000000 p 4 4868.71 79 4868.71 109 4979.29 109 4979.29 79 F 14 11 -Times-Roman \
+c 7 -#000000 T 4871.71 89.8 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 4865.71 76 4865.71 136.8 4982.29 136.8 4982.29 76 ",
+		height=0.84444,
+		label=<<TABLE><TR><TD>a much longer text</TD></TR><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT">ab</TD></TR></TABLE>>,
+		pos="4924,106.4",
+		shape=plain,
+		width=1.6191];
+	row0	[_ldraw_="S 5 -solid c 7 -#000000 p 4 5023 477.8 5023 572.8 5133 572.8 5133 477.8 S 5 -solid c 7 -#000000 p 4 5042.45 525.8 5042.45 608.8 \
+5072.45 608.8 5072.45 525.8 F 14 11 -Times-Roman c 7 -#000000 T 5050.84 593.2 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 5087.89 \
+483.8 5087.89 566.8 5127 566.8 5127 483.8 F 14 11 -Times-Roman c 7 -#000000 T 5104.34 521.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 5026 480.8 5026 569.8 5130 569.8 5130 480.8 S 5 -solid c 7 -#000000 p 4 5020 474.8 5020 575.8 5136 575.8 5136 474.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="110" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="14" VALIGN="TOP">ab</TD><TD HEIGHT="41">c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="5078,525.3",
+		shape=plain,
+		width=1.6111];
+	row1	[_ldraw_="S 5 -solid c 7 -#000000 p 4 5023 325.3 5023 420.3 5133 420.3 5133 325.3 S 5 -solid c 7 -#000000 p 4 5042.45 331.3 5042.45 372.3 \
+5072.45 372.3 5072.45 331.3 F 14 11 -Times-Roman c 7 -#000000 T 5050.84 338.5 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 5087.89 \
+331.3 5087.89 414.3 5127 414.3 5127 331.3 F 14 11 -Times-Roman c 7 -#000000 T 5104.34 368.6 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 5026 328.3 5026 417.3 5130 417.3 5130 328.3 S 5 -solid c 7 -#000000 p 4 5020 322.3 5020 423.3 5136 423.3 5136 322.3 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="110" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="14" VALIGN="BOTTOM">ab</TD><TD HEIGHT="41">c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="5078,372.8",
+		shape=plain,
+		width=1.6111];
+	row0 -> row1	[_draw_="c 7 -#000000 B 4 5078 475.02 5078 462.03 5078 447.86 5078 434.35 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 5081.5 434.7 5078 424.7 5074.5 434.7 ",
+		pos="e,5078,423.19 5078,475.02 5078,462.03 5078,447.86 5078,434.35"];
+	row2	[_ldraw_="S 5 -solid c 7 -#000000 p 4 5023 175.8 5023 270.8 5133 270.8 5133 175.8 S 5 -solid c 7 -#000000 p 4 5042.45 202.8 5042.45 243.8 \
+5072.45 243.8 5072.45 202.8 F 14 11 -Times-Roman c 7 -#000000 T 5050.84 219.1 -1 13.21 2 -ab S 5 -solid c 7 -#000000 p 4 5087.89 \
+181.8 5087.89 264.8 5127 264.8 5127 181.8 F 14 11 -Times-Roman c 7 -#000000 T 5104.34 219.1 -1 6.21 1 -c S 5 -solid c 7 -#000000 \
+p 4 5026 178.8 5026 267.8 5130 267.8 5130 178.8 S 5 -solid c 7 -#000000 p 4 5020 172.8 5020 273.8 5136 273.8 5136 172.8 ",
+		height=1.4028,
+		label=<<TABLE><TR><TD WIDTH="110" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="14" VALIGN="MIDDLE">ab</TD><TD HEIGHT="41">c</TD></TR></TABLE></TD></TR></TABLE>>,
+		pos="5078,223.3",
+		shape=plain,
+		width=1.6111];
+	row1 -> row2	[_draw_="c 7 -#000000 B 4 5078 322.68 5078 310.62 5078 297.57 5078 285.03 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 5081.5 285.22 5078 275.22 5074.5 285.22 ",
+		pos="e,5078,273.7 5078,322.68 5078,310.62 5078,297.57 5078,285.03"];
+	narrow -> wide	[_draw_="c 7 -#000000 B 4 4924 175.57 4924 166.41 4924 156.87 4924 147.94 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 4927.5 148.13 4924 138.13 4920.5 148.13 ",
+		pos="e,4924,136.62 4924,175.57 4924,166.41 4924,156.87 4924,147.94"];
+	value0	[_ldraw_="S 5 -solid c 7 -#000000 p 4 5157 519.5 5157 542.3 5182.43 542.3 5182.43 519.5 F 14 11 -Times-Roman c 7 -#000000 T 5160 526.7 -1 \
+19.43 3 -abc S 5 -solid c 7 -#000000 p 4 5154 505.3 5154 545.3 5224 545.3 5224 505.3 ",
+		height=0.55556,
+		label=<<TABLE FIXEDSIZE="FIXED" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="FIXED" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>>,
+		pos="5189,525.3",
+		shape=plain,
+		width=0.97222];
+	value1	[_ldraw_="S 5 -solid c 7 -#000000 p 4 5157 377.8 5157 389.8 5165 389.8 5165 377.8 F 14 11 -Times-Roman c 7 -#000000 T 5151.29 374.2 -1 19.43 \
+3 -abc S 5 -solid c 7 -#000000 p 4 5154 352.8 5154 392.8 5224 392.8 5224 352.8 ",
+		height=0.55556,
+		label=<<TABLE FIXEDSIZE="True" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="True" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>>,
+		pos="5189,372.8",
+		shape=plain,
+		width=0.97222];
+	value0 -> value1	[_draw_="c 7 -#000000 B 4 5189 505.54 5189 480.08 5189 434.29 5189 403.97 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 5192.5 404.31 5189 394.31 5185.5 404.31 ",
+		pos="e,5189,392.79 5189,505.54 5189,480.08 5189,434.29 5189,403.97"];
+	value2	[_ldraw_="S 5 -solid c 7 -#000000 p 4 5157 217.5 5157 240.3 5182.43 240.3 5182.43 217.5 F 14 11 -Times-Roman c 7 -#000000 T 5160 224.7 -1 \
+19.43 3 -abc S 5 -solid c 7 -#000000 p 4 5154 203.3 5154 243.3 5224 243.3 5224 203.3 ",
+		height=0.55556,
+		label=<<TABLE FIXEDSIZE="false" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="false" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>>,
+		pos="5189,223.3",
+		shape=plain,
+		width=0.97222];
+	value1 -> value2	[_draw_="c 7 -#000000 B 4 5189 352.82 5189 327.93 5189 283.96 5189 254.48 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 5192.5 254.72 5189 244.72 5185.5 254.72 ",
+		pos="e,5189,243.21 5189,352.82 5189,327.93 5189,283.96 5189,254.48"];
+	value3	[_ldraw_="S 5 -solid c 7 -#000000 p 4 5157 100.6 5157 123.4 5182.43 123.4 5182.43 100.6 F 14 11 -Times-Roman c 7 -#000000 T 5160 107.8 -1 \
+19.43 3 -abc S 5 -solid c 7 -#000000 p 4 5154 86.4 5154 126.4 5224 126.4 5224 86.4 ",
+		height=0.55556,
+		label=<<TABLE FIXEDSIZE="1" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="1" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>>,
+		pos="5189,106.4",
+		shape=plain,
+		width=0.97222];
+	value2 -> value3	[_draw_="c 7 -#000000 B 4 5189 203.33 5189 185.42 5189 158.29 5189 137.45 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 5192.5 137.53 5189 127.53 5185.5 137.53 ",
+		pos="e,5189,126.02 5189,203.33 5189,185.42 5189,158.29 5189,137.45"];
+	value4	[_ldraw_="S 5 -solid c 7 -#000000 p 4 5157 14.2 5157 37 5182.43 37 5182.43 14.2 F 14 11 -Times-Roman c 7 -#000000 T 5160 21.4 -1 19.43 3 -abc \
+S 5 -solid c 7 -#000000 p 4 5154 0 5154 40 5224 40 5224 0 ",
+		height=0.55556,
+		label=<<TABLE FIXEDSIZE="" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>>,
+		pos="5189,20",
+		shape=plain,
+		width=0.97222];
+	value3 -> value4	[_draw_="c 7 -#000000 B 4 5189 86.67 5189 76.25 5189 63.04 5189 51.2 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 5192.5 51.48 5189 41.48 5185.5 51.48 ",
+		pos="e,5189,39.971 5189,86.669 5189,76.252 5189,63.037 5189,51.198"];
+}

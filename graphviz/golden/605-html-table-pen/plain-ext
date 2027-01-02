@@ -1,0 +1,17 @@
+graph 1 3.6989 7.0073
+node width 0.64334 5.8934 1.2867 0.48333 <<TABLE CELLBORDER="4"><TR><TD>a</TD><TD BGCOLOR="pink">b</TD><TD BORDER="0" BGCOLOR="gray">c</TD><TD BORDER="1">d</TD><TD BGCOLOR="pink">e</TD></TR></TABLE>> solid plain black lightgrey
+node dash 0.64334 4.062 1.2126 0.4 <<TABLE CELLBORDER="1"><TR><TD STYLE="DASHED">a</TD><TD BGCOLOR="pink" BORDER="0">b</TD><TD BGCOLOR="gray" STYLE="DOTTED">c</TD><TD BGCOLOR="pink" STYLE="DASHED">d</TD><TD BGCOLOR="gray" STYLE="SOLID">e</TD><TD BGCOLOR="pink">f</TD></TR></TABLE>> solid plain black lightgrey
+node round 1.8378 5.8934 0.57241 0.85556 <<TABLE CELLBORDER="3"><TR><TD STYLE="ROUNDED,DOTTED">a</TD><TD BGCOLOR="pink" STYLE="ROUNDED">b</TD></TR><TR><TD SIDES="LT">a</TD><TD BGCOLOR="pink:gray">b</TD></TR></TABLE>> solid plain black lightgrey
+node nested 0.64334 2.4222 1.0476 1.4111 <<TABLE CELLBORDER="4" BGCOLOR="yellow"><TR><TD BGCOLOR="white"><TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE></TD><TD BGCOLOR="green">c</TD></TR><TR><TD STYLE="DASHED"><TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE></TD><TD BGCOLOR="green">c</TD></TR></TABLE>> solid plain black lightgrey
+node noborder 1.8378 4.062 0.67261 0.51111 <<TABLE BORDER="0" CELLBORDER="5"><TR><TD BORDER="0"><TABLE BORDER="0" CELLBORDER="2"><TR><TD STYLE="DOTTED">a</TD></TR></TABLE></TD><TD BGCOLOR="green">c</TD></TR></TABLE>> solid plain black lightgrey
+node ruled 1.8378 2.4222 0.67261 0.65 <<TABLE CELLBORDER="0"><TR><TD><TABLE BORDER="0" CELLBORDER="6"><TR><TD STYLE="DASHED">a</TD></TR></TABLE></TD><TD BGCOLOR="green">c</TD></TR></TABLE>> solid plain black lightgrey
+node outer 2.9489 5.8934 0.75 0.59444 <<TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE>> dashed box black lightgrey
+node bold 2.9489 4.062 1.0452 0.84067 <<TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE>> bold ellipse black lightgrey
+node rec 1.8378 0.89861 0.75 0.60833 <<TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE>> solid record black lightgrey
+edge width dash 4 0.64334 5.6548 0.64334 5.3434 0.64334 4.7781 0.64334 4.4152 solid black
+edge dash nested 4 0.64334 3.8632 0.64334 3.7175 0.64334 3.503 0.64334 3.2843 solid black
+edge round noborder 4 1.8378 5.4658 1.8378 5.1684 1.8378 4.7698 1.8378 4.4757 solid black
+edge noborder ruled 4 1.8378 3.8068 1.8378 3.5693 1.8378 3.2003 1.8378 2.9049 solid black
+edge ruled rec 4 1.8378 2.0984 1.8378 1.887 1.8378 1.6036 1.8378 1.3668 solid black
+edge outer bold 4 2.9489 5.5654 2.9489 5.3238 2.9489 4.9826 2.9489 4.6877 "<TABLE>" 3.2073 4.974 dashed black
+stop

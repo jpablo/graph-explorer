@@ -1,0 +1,62 @@
+// FIXEDSIZE: the place of a small text, of a table and of a cell with free space.
+// A cell with FIXEDSIZE has free space only when its table grows to fill another cell.
+digraph G {
+  small [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="5" HEIGHT="5">abc</TD></TR></TABLE>>]
+  lines0 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="16" ALIGN="LEFT" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl0 [shape=plain label=<<TABLE><TR><TD WIDTH="150" HEIGHT="90"><TABLE FIXEDSIZE="TRUE" WIDTH="60" HEIGHT="50" ALIGN="LEFT" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell0 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines1 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="16" ALIGN="LEFT" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl1 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="91"><TABLE FIXEDSIZE="TRUE" WIDTH="61" HEIGHT="50" ALIGN="LEFT" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell1 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines2 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="60" ALIGN="LEFT" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl2 [shape=plain label=<<TABLE><TR><TD WIDTH="152" HEIGHT="92"><TABLE FIXEDSIZE="TRUE" WIDTH="62" HEIGHT="50" ALIGN="LEFT" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell2 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines3 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="60" ALIGN="RIGHT" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl3 [shape=plain label=<<TABLE><TR><TD WIDTH="153" HEIGHT="93"><TABLE FIXEDSIZE="TRUE" WIDTH="63" HEIGHT="50" ALIGN="RIGHT" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell3 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="RIGHT" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines4 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="16" ALIGN="RIGHT" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl4 [shape=plain label=<<TABLE><TR><TD WIDTH="154" HEIGHT="94"><TABLE FIXEDSIZE="TRUE" WIDTH="64" HEIGHT="50" ALIGN="RIGHT" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell4 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="RIGHT" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines5 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="16" ALIGN="RIGHT" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl5 [shape=plain label=<<TABLE><TR><TD WIDTH="155" HEIGHT="95"><TABLE FIXEDSIZE="TRUE" WIDTH="65" HEIGHT="50" ALIGN="RIGHT" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell5 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="RIGHT" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines6 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="60" ALIGN="CENTER" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl6 [shape=plain label=<<TABLE><TR><TD WIDTH="156" HEIGHT="96"><TABLE FIXEDSIZE="TRUE" WIDTH="66" HEIGHT="50" ALIGN="CENTER" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell6 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="CENTER" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines7 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="60" ALIGN="CENTER" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl7 [shape=plain label=<<TABLE><TR><TD WIDTH="157" HEIGHT="97"><TABLE FIXEDSIZE="TRUE" WIDTH="67" HEIGHT="50" ALIGN="CENTER" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell7 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="CENTER" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines8 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="16" ALIGN="CENTER" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl8 [shape=plain label=<<TABLE><TR><TD WIDTH="158" HEIGHT="98"><TABLE FIXEDSIZE="TRUE" WIDTH="68" HEIGHT="50" ALIGN="CENTER" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell8 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="CENTER" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines9 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="16" ALIGN="TEXT" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl9 [shape=plain label=<<TABLE><TR><TD WIDTH="159" HEIGHT="99"><TABLE FIXEDSIZE="TRUE" WIDTH="69" HEIGHT="50" ALIGN="TEXT" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell9 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="TEXT" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines10 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="60" ALIGN="TEXT" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl10 [shape=plain label=<<TABLE><TR><TD WIDTH="160" HEIGHT="100"><TABLE FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="50" ALIGN="TEXT" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell10 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="TEXT" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  lines11 [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="60" ALIGN="TEXT" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>>]
+  tbl11 [shape=plain label=<<TABLE><TR><TD WIDTH="161" HEIGHT="101"><TABLE FIXEDSIZE="TRUE" WIDTH="71" HEIGHT="50" ALIGN="TEXT" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  cell11 [shape=plain label=<<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="TEXT" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  nosize1 [shape=plain label=<<TABLE><TR><TD WIDTH="150" HEIGHT="90"><TABLE FIXEDSIZE="TRUE"><TR><TD>ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  nosize2 [shape=plain label=<<TABLE><TR><TD WIDTH="150" HEIGHT="90"><TABLE><TR><TD FIXEDSIZE="TRUE">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  wide [shape=plain label=<<TABLE><TR><TD>a much longer text</TD></TR><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT">ab</TD></TR></TABLE>>]
+  row0 [shape=plain label=<<TABLE><TR><TD WIDTH="110" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="14" VALIGN="TOP">ab</TD><TD HEIGHT="41">c</TD></TR></TABLE></TD></TR></TABLE>>]
+  row1 [shape=plain label=<<TABLE><TR><TD WIDTH="110" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="14" VALIGN="BOTTOM">ab</TD><TD HEIGHT="41">c</TD></TR></TABLE></TD></TR></TABLE>>]
+  row2 [shape=plain label=<<TABLE><TR><TD WIDTH="110" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="14" VALIGN="MIDDLE">ab</TD><TD HEIGHT="41">c</TD></TR></TABLE></TD></TR></TABLE>>]
+  inner [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="20" HEIGHT="20"><TABLE BGCOLOR="pink"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  narrow [shape=plain label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="20" HEIGHT="90"><TABLE BGCOLOR="pink"><TR><TD>ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>>]
+  deep [shape=plain label=<<TABLE><TR><TD WIDTH="180" HEIGHT="120"><TABLE FIXEDSIZE="TRUE" WIDTH="120" HEIGHT="90" ALIGN="RIGHT" VALIGN="BOTTOM"><TR><TD WIDTH="90" HEIGHT="70"><TABLE FIXEDSIZE="True" WIDTH="30" HEIGHT="25" ALIGN="LEFT" VALIGN="TOP"><TR><TD PORT="p">d</TD></TR></TABLE></TD></TR></TABLE></TD></TR></TABLE>>]
+  value0 [shape=plain label=<<TABLE FIXEDSIZE="FIXED" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="FIXED" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>>]
+  value1 [shape=plain label=<<TABLE FIXEDSIZE="True" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="True" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>>]
+  value2 [shape=plain label=<<TABLE FIXEDSIZE="false" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="false" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>>]
+  value3 [shape=plain label=<<TABLE FIXEDSIZE="1" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="1" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>>]
+  value4 [shape=plain label=<<TABLE FIXEDSIZE="" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>>]
+  tbl0:p -> tbl1:p
+  tbl5:p -> cell1:p
+  cell4:p -> deep:p
+  small -> inner:p
+  nosize1 -> nosize2 -> narrow -> wide
+  row0 -> row1 -> row2
+  value0 -> value1 -> value2 -> value3 -> value4
+}

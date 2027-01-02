@@ -1,0 +1,40 @@
+graph 1 24.753 2.3456
+node a0_0 0.21825 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="0"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="0">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a1_0 0.8988 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="45"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="45">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a1_1 1.5794 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="45" STYLE="RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="45" STYLE="RADIAL">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a1_2 2.2599 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="45" STYLE="ROUNDED"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="45" STYLE="ROUNDED">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a1_3 2.9405 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="45" STYLE="ROUNDED,RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="45" STYLE="ROUNDED,RADIAL">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a2_0 3.621 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="90"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a2_1 4.3016 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="90" STYLE="RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="90" STYLE="RADIAL">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a2_2 4.9821 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="90" STYLE="ROUNDED"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="90" STYLE="ROUNDED">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a2_3 5.6627 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="90" STYLE="ROUNDED,RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="90" STYLE="ROUNDED,RADIAL">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a3_0 6.3432 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="135"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="135">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a4_0 7.0238 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="180"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="180">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a5_0 7.7044 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="270"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="270">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a5_1 8.3849 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="270" STYLE="RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="270" STYLE="RADIAL">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a5_2 9.0655 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="270" STYLE="ROUNDED"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="270" STYLE="ROUNDED">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a5_3 9.746 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="270" STYLE="ROUNDED,RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="270" STYLE="ROUNDED,RADIAL">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a6_0 10.427 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="360"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="360">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a7_0 11.107 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="361"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="361">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a8_0 11.788 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="30.7"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="30.7">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a8_1 12.468 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="30.7" STYLE="RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="30.7" STYLE="RADIAL">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a8_2 13.149 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="30.7" STYLE="ROUNDED"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="30.7" STYLE="ROUNDED">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a8_3 13.829 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="30.7" STYLE="ROUNDED,RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="30.7" STYLE="ROUNDED,RADIAL">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a9_0 14.51 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="-1"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="-1">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a10_0 15.19 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE=" 60deg"><TR><TD BGCOLOR="green:white" GRADIENTANGLE=" 60deg">abc</TD></TR></TABLE>> solid plain black lightgrey
+node a11_0 15.871 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue" GRADIENTANGLE="x"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="x">abc</TD></TR></TABLE>> solid plain black lightgrey
+node c0 16.552 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red;0.3:blue"><TR><TD BGCOLOR="red;0.3:blue" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node c1 17.232 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue;0.3"><TR><TD BGCOLOR="red:blue;0.3" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node c2 17.913 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:"><TR><TD BGCOLOR="red:" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node c3 18.593 1.9842 0.4365 0.4 <<TABLE BGCOLOR="#ff000080:blue"><TR><TD BGCOLOR="#ff000080:blue" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node c4 19.274 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:blue:green"><TR><TD BGCOLOR="red:blue:green" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node c5 19.954 1.9842 0.4365 0.4 <<TABLE BGCOLOR="RED:Blue"><TR><TD BGCOLOR="RED:Blue" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node c6 20.635 1.9842 0.4365 0.4 <<TABLE BGCOLOR="transparent:red"><TR><TD BGCOLOR="transparent:red" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node c7 21.315 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red:transparent"><TR><TD BGCOLOR="red:transparent" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node c8 21.996 1.9842 0.4365 0.4 <<TABLE BGCOLOR="red;0.25:blue;0.75"><TR><TD BGCOLOR="red;0.25:blue;0.75" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node c9 22.677 1.9842 0.4365 0.4 <<TABLE BGCOLOR="0.5 1 1:blue"><TR><TD BGCOLOR="0.5 1 1:blue" GRADIENTANGLE="90">abc</TD></TR></TABLE>> solid plain black lightgrey
+node inherit 23.357 1.9842 0.4365 0.4 <<TABLE GRADIENTANGLE="90"><TR><TD BGCOLOR="red:blue">abc</TD></TR></TABLE>> solid plain black lightgrey
+node node1 24.288 1.9842 0.93157 0.72282 <<TABLE BGCOLOR="yellow:green"><TR><TD STYLE="RADIAL" BGCOLOR="white:gray">abc</TD></TR></TABLE>> filled ellipse black red:blue
+node node2 24.288 0.36141 0.93157 0.72282 <<TABLE STYLE="RADIAL" BGCOLOR="yellow:green"><TR><TD BGCOLOR="white:gray">abc</TD></TR></TABLE>> radial ellipse black red:blue
+edge node1 node2 4 24.288 1.6163 24.288 1.4016 24.288 1.1239 24.288 0.88567 "<TABLE>" 24.414 1.1728 solid black
+stop

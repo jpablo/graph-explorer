@@ -1,0 +1,101 @@
+digraph G {
+	graph [bb="0,0,136.11,244"];
+	node [label="\N"];
+	w0	[height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED" ></TD></TR></TABLE>>,
+		pos="4,227",
+		shape=plain,
+		width=0.11111];
+	w1	[height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>,
+		pos="4,157",
+		shape=plain,
+		width=0.11111];
+	w0 -> w1	[pos="e,4,173.69 4,210.23 4,202.76 4,193.63 4,185.1"];
+	w2	[height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>,
+		pos="4,87",
+		shape=plain,
+		width=0.11111];
+	w1 -> w2	[pos="e,4,103.69 4,140.23 4,132.76 4,123.63 4,115.1"];
+	w3	[height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>,
+		pos="4,17",
+		shape=plain,
+		width=0.11111];
+	w2 -> w3	[pos="e,4,33.686 4,70.229 4,62.762 4,53.63 4,45.102"];
+	h0	[height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED" ></TD></TR></TABLE>>,
+		pos="43,227",
+		shape=plain,
+		width=0.47222];
+	h1	[height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>,
+		pos="43,157",
+		shape=plain,
+		width=0.47222];
+	h0 -> h1	[pos="e,43,160.84 43,223.08 43,214.43 43,188.53 43,172.13"];
+	h2	[height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>,
+		pos="43,87",
+		shape=plain,
+		width=0.47222];
+	h1 -> h2	[pos="e,43,90.835 43,153.08 43,144.43 43,118.53 43,102.13"];
+	h3	[height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>,
+		pos="43,17",
+		shape=plain,
+		width=0.47222];
+	h2 -> h3	[pos="e,43,20.835 43,83.078 43,74.427 43,48.525 43,32.127"];
+	b0	[height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED" ></TD></TR></TABLE>>,
+		pos="82,227",
+		shape=plain,
+		width=0.11111];
+	b1	[height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>,
+		pos="82,157",
+		shape=plain,
+		width=0.11111];
+	b0 -> b1	[pos="e,82,160.84 82,223.08 82,214.43 82,188.53 82,172.13"];
+	b2	[height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>,
+		pos="82,87",
+		shape=plain,
+		width=0.11111];
+	b1 -> b2	[pos="e,82,90.835 82,153.08 82,144.43 82,118.53 82,102.13"];
+	b3	[height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>,
+		pos="82,17",
+		shape=plain,
+		width=0.11111];
+	b2 -> b3	[pos="e,82,20.835 82,83.078 82,74.427 82,48.525 82,32.127"];
+	n0	[height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED" ></TD></TR></TABLE>>,
+		pos="108,227",
+		shape=plain,
+		width=0.097222];
+	n1	[height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>,
+		pos="108,157",
+		shape=plain,
+		width=0.097222];
+	n0 -> n1	[pos="e,108,173.69 108,210.23 108,202.76 108,193.63 108,185.1"];
+	n2	[height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>,
+		pos="108,87",
+		shape=plain,
+		width=0.097222];
+	n1 -> n2	[pos="e,108,103.69 108,140.23 108,132.76 108,123.63 108,115.1"];
+	n3	[height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>,
+		pos="108,17",
+		shape=plain,
+		width=0.097222];
+	n2 -> n3	[pos="e,108,33.686 108,70.229 108,62.762 108,53.63 108,45.102"];
+	t	[height=0.23333,
+		label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD STYLE="ROUNDED" BGCOLOR="red:blue"></TD><TD>a</TD></TR></TABLE>>,
+		pos="133,227",
+		shape=plain,
+		width=0.086304];
+}

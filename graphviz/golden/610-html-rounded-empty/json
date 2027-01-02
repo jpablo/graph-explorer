@@ -1,0 +1,1242 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "_draw_": 
+  [
+    {
+      "op": "c",
+      "grad": "none",
+      "color": "#fffffe00"
+    },
+    {
+      "op": "C",
+      "grad": "none",
+      "color": "#ffffff"
+    },
+    {
+      "op": "P",
+      "points": [[0.000,0.000],[0.000,244.000],[136.110,244.000],[136.110,0.000]]
+    }
+  ],
+  "bb": "0,0,136.11,244",
+  "xdotversion": "1.7",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "w0",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,214.000],[4.000,214.000],[4.000,214.000],[4.000,240.000],[4.000,240.000],[4.000,240.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,240.000],[4.000,240.000],[4.000,240.000],[4.000,214.000],[4.000,214.000],[4.000,214.000],[nan,nan],[nan,nan]]
+        }
+      ],
+      "height": "0.47222",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"30\" STYLE=\"ROUNDED\" ><\/TD><\/TR><\/TABLE>",
+      "pos": "4,227",
+      "shape": "plain",
+      "width": "0.11111"
+    },
+    {
+      "_gvid": 1,
+      "name": "w1",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#ff0000"
+        },
+        {
+          "op": "B",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,144.000],[4.000,144.000],[4.000,144.000],[4.000,170.000],[4.000,170.000],[4.000,170.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,170.000],[4.000,170.000],[4.000,170.000],[4.000,144.000],[4.000,144.000],[4.000,144.000],[nan,nan],[nan,nan]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,144.000],[4.000,144.000],[4.000,144.000],[4.000,170.000],[4.000,170.000],[4.000,170.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,170.000],[4.000,170.000],[4.000,170.000],[4.000,144.000],[4.000,144.000],[4.000,144.000],[nan,nan],[nan,nan]]
+        }
+      ],
+      "height": "0.47222",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"30\" STYLE=\"ROUNDED\" BGCOLOR=\"red\"><\/TD><\/TR><\/TABLE>",
+      "pos": "4,157",
+      "shape": "plain",
+      "width": "0.11111"
+    },
+    {
+      "_gvid": 2,
+      "name": "w2",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "linear",
+                    "p0": [nan,nan],
+          "p1": [nan,nan],
+          "stops": [{"frac": 0.000, "color": "#ff0000"},{"frac": 1.000, "color": "#0000ff"}]
+        },
+        {
+          "op": "B",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,74.000],[4.000,74.000],[4.000,74.000],[4.000,100.000],[4.000,100.000],[4.000,100.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,100.000],[4.000,100.000],[4.000,100.000],[4.000,74.000],[4.000,74.000],[4.000,74.000],[nan,nan],[nan,nan]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,74.000],[4.000,74.000],[4.000,74.000],[4.000,100.000],[4.000,100.000],[4.000,100.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,100.000],[4.000,100.000],[4.000,100.000],[4.000,74.000],[4.000,74.000],[4.000,74.000],[nan,nan],[nan,nan]]
+        }
+      ],
+      "height": "0.47222",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"30\" STYLE=\"ROUNDED\" BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\"><\/TD><\/TR><\/TABLE>",
+      "pos": "4,87",
+      "shape": "plain",
+      "width": "0.11111"
+    },
+    {
+      "_gvid": 3,
+      "name": "w3",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "radial",
+                    "p0": [nan,nan,nan],
+          "p1": [nan,nan,nan],
+          "stops": [{"frac": 0.000, "color": "#ff0000"},{"frac": 1.000, "color": "#0000ff"}]
+        },
+        {
+          "op": "B",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,4.000],[4.000,4.000],[4.000,4.000],[4.000,30.000],[4.000,30.000],[4.000,30.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,30.000],[4.000,30.000],[4.000,30.000],[4.000,4.000],[4.000,4.000],[4.000,4.000],[nan,nan],[nan,nan]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,4.000],[4.000,4.000],[4.000,4.000],[4.000,30.000],[4.000,30.000],[4.000,30.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[4.000,30.000],[4.000,30.000],[4.000,30.000],[4.000,4.000],[4.000,4.000],[4.000,4.000],[nan,nan],[nan,nan]]
+        }
+      ],
+      "height": "0.47222",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"30\" STYLE=\"ROUNDED,RADIAL\" BGCOLOR=\"red:blue\"><\/TD><\/TR><\/TABLE>",
+      "pos": "4,17",
+      "shape": "plain",
+      "width": "0.11111"
+    },
+    {
+      "_gvid": 4,
+      "name": "h0",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[30.000,227.000],[30.000,227.000],[56.000,227.000],[56.000,227.000],[56.000,227.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[56.000,227.000],[56.000,227.000],[56.000,227.000],[30.000,227.000],[30.000,227.000],[30.000,227.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[30.000,227.000],[30.000,227.000]]
+        }
+      ],
+      "height": "0.11111",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"30\" HEIGHT=\"4\" STYLE=\"ROUNDED\" ><\/TD><\/TR><\/TABLE>",
+      "pos": "43,227",
+      "shape": "plain",
+      "width": "0.47222"
+    },
+    {
+      "_gvid": 5,
+      "name": "h1",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#ff0000"
+        },
+        {
+          "op": "B",
+          "points": [[30.000,157.000],[30.000,157.000],[56.000,157.000],[56.000,157.000],[56.000,157.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[56.000,157.000],[56.000,157.000],[56.000,157.000],[30.000,157.000],[30.000,157.000],[30.000,157.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[30.000,157.000],[30.000,157.000]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[30.000,157.000],[30.000,157.000],[56.000,157.000],[56.000,157.000],[56.000,157.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[56.000,157.000],[56.000,157.000],[56.000,157.000],[30.000,157.000],[30.000,157.000],[30.000,157.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[30.000,157.000],[30.000,157.000]]
+        }
+      ],
+      "height": "0.11111",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"30\" HEIGHT=\"4\" STYLE=\"ROUNDED\" BGCOLOR=\"red\"><\/TD><\/TR><\/TABLE>",
+      "pos": "43,157",
+      "shape": "plain",
+      "width": "0.47222"
+    },
+    {
+      "_gvid": 6,
+      "name": "h2",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "linear",
+                    "p0": [33.810,87.000],
+          "p1": [52.190,87.000],
+          "stops": [{"frac": 0.000, "color": "#ff0000"},{"frac": 1.000, "color": "#0000ff"}]
+        },
+        {
+          "op": "B",
+          "points": [[30.000,87.000],[30.000,87.000],[56.000,87.000],[56.000,87.000],[56.000,87.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[56.000,87.000],[56.000,87.000],[56.000,87.000],[30.000,87.000],[30.000,87.000],[30.000,87.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[30.000,87.000],[30.000,87.000]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[30.000,87.000],[30.000,87.000],[56.000,87.000],[56.000,87.000],[56.000,87.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[56.000,87.000],[56.000,87.000],[56.000,87.000],[30.000,87.000],[30.000,87.000],[30.000,87.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[30.000,87.000],[30.000,87.000]]
+        }
+      ],
+      "height": "0.11111",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"30\" HEIGHT=\"4\" STYLE=\"ROUNDED\" BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\"><\/TD><\/TR><\/TABLE>",
+      "pos": "43,87",
+      "shape": "plain",
+      "width": "0.47222"
+    },
+    {
+      "_gvid": 7,
+      "name": "h3",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "radial",
+                    "p0": [43.000,17.000,3.250],
+          "p1": [43.000,17.000,13.000],
+          "stops": [{"frac": 0.000, "color": "#ff0000"},{"frac": 1.000, "color": "#0000ff"}]
+        },
+        {
+          "op": "B",
+          "points": [[30.000,17.000],[30.000,17.000],[56.000,17.000],[56.000,17.000],[56.000,17.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[56.000,17.000],[56.000,17.000],[56.000,17.000],[30.000,17.000],[30.000,17.000],[30.000,17.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[30.000,17.000],[30.000,17.000]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[30.000,17.000],[30.000,17.000],[56.000,17.000],[56.000,17.000],[56.000,17.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[56.000,17.000],[56.000,17.000],[56.000,17.000],[30.000,17.000],[30.000,17.000],[30.000,17.000],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[30.000,17.000],[30.000,17.000]]
+        }
+      ],
+      "height": "0.11111",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"30\" HEIGHT=\"4\" STYLE=\"ROUNDED,RADIAL\" BGCOLOR=\"red:blue\"><\/TD><\/TR><\/TABLE>",
+      "pos": "43,17",
+      "shape": "plain",
+      "width": "0.47222"
+    },
+    {
+      "_gvid": 8,
+      "name": "b0",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan]]
+        }
+      ],
+      "height": "0.11111",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"4\" STYLE=\"ROUNDED\" ><\/TD><\/TR><\/TABLE>",
+      "pos": "82,227",
+      "shape": "plain",
+      "width": "0.11111"
+    },
+    {
+      "_gvid": 9,
+      "name": "b1",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#ff0000"
+        },
+        {
+          "op": "B",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan]]
+        }
+      ],
+      "height": "0.11111",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"4\" STYLE=\"ROUNDED\" BGCOLOR=\"red\"><\/TD><\/TR><\/TABLE>",
+      "pos": "82,157",
+      "shape": "plain",
+      "width": "0.11111"
+    },
+    {
+      "_gvid": 10,
+      "name": "b2",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "linear",
+                    "p0": [nan,nan],
+          "p1": [nan,nan],
+          "stops": [{"frac": 0.000, "color": "#ff0000"},{"frac": 1.000, "color": "#0000ff"}]
+        },
+        {
+          "op": "B",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan]]
+        }
+      ],
+      "height": "0.11111",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"4\" STYLE=\"ROUNDED\" BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\"><\/TD><\/TR><\/TABLE>",
+      "pos": "82,87",
+      "shape": "plain",
+      "width": "0.11111"
+    },
+    {
+      "_gvid": 11,
+      "name": "b3",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "radial",
+                    "p0": [nan,nan,nan],
+          "p1": [nan,nan,nan],
+          "stops": [{"frac": 0.000, "color": "#ff0000"},{"frac": 1.000, "color": "#0000ff"}]
+        },
+        {
+          "op": "B",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan]]
+        }
+      ],
+      "height": "0.11111",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"4\" STYLE=\"ROUNDED,RADIAL\" BGCOLOR=\"red:blue\"><\/TD><\/TR><\/TABLE>",
+      "pos": "82,17",
+      "shape": "plain",
+      "width": "0.11111"
+    },
+    {
+      "_gvid": 12,
+      "name": "n0",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[108.170,214.000],[108.170,214.000],[107.830,214.000],[107.830,214.000],[107.670,214.000],[107.500,214.170],[107.500,214.330],[107.500,214.330],[107.500,239.670],[107.500,239.670],[107.500,239.830],[107.670,240.000],[107.830,240.000],[107.830,240.000],[108.170,240.000],[108.170,240.000],[108.330,240.000],[108.500,239.830],[108.500,239.670],[108.500,239.670],[108.500,214.330],[108.500,214.330],[108.500,214.170],[108.330,214.000],[108.170,214.000]]
+        }
+      ],
+      "height": "0.47222",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"3\" HEIGHT=\"30\" STYLE=\"ROUNDED\" ><\/TD><\/TR><\/TABLE>",
+      "pos": "108,227",
+      "shape": "plain",
+      "width": "0.097222"
+    },
+    {
+      "_gvid": 13,
+      "name": "n1",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#ff0000"
+        },
+        {
+          "op": "B",
+          "points": [[108.170,144.000],[108.170,144.000],[107.830,144.000],[107.830,144.000],[107.670,144.000],[107.500,144.170],[107.500,144.330],[107.500,144.330],[107.500,169.670],[107.500,169.670],[107.500,169.830],[107.670,170.000],[107.830,170.000],[107.830,170.000],[108.170,170.000],[108.170,170.000],[108.330,170.000],[108.500,169.830],[108.500,169.670],[108.500,169.670],[108.500,144.330],[108.500,144.330],[108.500,144.170],[108.330,144.000],[108.170,144.000]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[108.170,144.000],[108.170,144.000],[107.830,144.000],[107.830,144.000],[107.670,144.000],[107.500,144.170],[107.500,144.330],[107.500,144.330],[107.500,169.670],[107.500,169.670],[107.500,169.830],[107.670,170.000],[107.830,170.000],[107.830,170.000],[108.170,170.000],[108.170,170.000],[108.330,170.000],[108.500,169.830],[108.500,169.670],[108.500,169.670],[108.500,144.330],[108.500,144.330],[108.500,144.170],[108.330,144.000],[108.170,144.000]]
+        }
+      ],
+      "height": "0.47222",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"3\" HEIGHT=\"30\" STYLE=\"ROUNDED\" BGCOLOR=\"red\"><\/TD><\/TR><\/TABLE>",
+      "pos": "108,157",
+      "shape": "plain",
+      "width": "0.097222"
+    },
+    {
+      "_gvid": 14,
+      "name": "n2",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "linear",
+                    "p0": [107.650,77.810],
+          "p1": [108.350,96.190],
+          "stops": [{"frac": 0.000, "color": "#ff0000"},{"frac": 1.000, "color": "#0000ff"}]
+        },
+        {
+          "op": "B",
+          "points": [[108.170,74.000],[108.170,74.000],[107.830,74.000],[107.830,74.000],[107.670,74.000],[107.500,74.170],[107.500,74.330],[107.500,74.330],[107.500,99.670],[107.500,99.670],[107.500,99.830],[107.670,100.000],[107.830,100.000],[107.830,100.000],[108.170,100.000],[108.170,100.000],[108.330,100.000],[108.500,99.830],[108.500,99.670],[108.500,99.670],[108.500,74.330],[108.500,74.330],[108.500,74.170],[108.330,74.000],[108.170,74.000]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[108.170,74.000],[108.170,74.000],[107.830,74.000],[107.830,74.000],[107.670,74.000],[107.500,74.170],[107.500,74.330],[107.500,74.330],[107.500,99.670],[107.500,99.670],[107.500,99.830],[107.670,100.000],[107.830,100.000],[107.830,100.000],[108.170,100.000],[108.170,100.000],[108.330,100.000],[108.500,99.830],[108.500,99.670],[108.500,99.670],[108.500,74.330],[108.500,74.330],[108.500,74.170],[108.330,74.000],[108.170,74.000]]
+        }
+      ],
+      "height": "0.47222",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"3\" HEIGHT=\"30\" STYLE=\"ROUNDED\" BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\"><\/TD><\/TR><\/TABLE>",
+      "pos": "108,87",
+      "shape": "plain",
+      "width": "0.097222"
+    },
+    {
+      "_gvid": 15,
+      "name": "n3",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "radial",
+                    "p0": [108.000,17.000,3.250],
+          "p1": [108.000,17.000,13.010],
+          "stops": [{"frac": 0.000, "color": "#ff0000"},{"frac": 1.000, "color": "#0000ff"}]
+        },
+        {
+          "op": "B",
+          "points": [[108.170,4.000],[108.170,4.000],[107.830,4.000],[107.830,4.000],[107.670,4.000],[107.500,4.170],[107.500,4.330],[107.500,4.330],[107.500,29.670],[107.500,29.670],[107.500,29.830],[107.670,30.000],[107.830,30.000],[107.830,30.000],[108.170,30.000],[108.170,30.000],[108.330,30.000],[108.500,29.830],[108.500,29.670],[108.500,29.670],[108.500,4.330],[108.500,4.330],[108.500,4.170],[108.330,4.000],[108.170,4.000]]
+        },
+        {
+          "op": "S",
+          "style": "setlinewidth(4)"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[108.170,4.000],[108.170,4.000],[107.830,4.000],[107.830,4.000],[107.670,4.000],[107.500,4.170],[107.500,4.330],[107.500,4.330],[107.500,29.670],[107.500,29.670],[107.500,29.830],[107.670,30.000],[107.830,30.000],[107.830,30.000],[108.170,30.000],[108.170,30.000],[108.330,30.000],[108.500,29.830],[108.500,29.670],[108.500,29.670],[108.500,4.330],[108.500,4.330],[108.500,4.170],[108.330,4.000],[108.170,4.000]]
+        }
+      ],
+      "height": "0.47222",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"3\" HEIGHT=\"30\" STYLE=\"ROUNDED,RADIAL\" BGCOLOR=\"red:blue\"><\/TD><\/TR><\/TABLE>",
+      "pos": "108,17",
+      "shape": "plain",
+      "width": "0.097222"
+    },
+    {
+      "_gvid": 16,
+      "name": "t",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#fffffe00"
+        },
+        {
+          "op": "C",
+          "grad": "linear",
+                    "p0": [nan,nan],
+          "p1": [nan,nan],
+          "stops": [{"frac": 0.000, "color": "#ff0000"},{"frac": 1.000, "color": "#0000ff"}]
+        },
+        {
+          "op": "B",
+          "points": [[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[129.890,218.600],[129.890,218.600],[129.890,218.600],[129.890,235.400],[129.890,235.400],[129.890,235.400],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[nan,nan],[129.890,235.400],[129.890,235.400],[129.890,235.400],[129.890,218.600],[129.890,218.600],[129.890,218.600],[nan,nan],[nan,nan]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [129.890,222.800],
+          "align": "l",
+          "width": 6.210,
+          "text": "a"
+        }
+      ],
+      "height": "0.23333",
+      "label": "<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLPADDING=\"0\" CELLSPACING=\"0\"><TR><TD STYLE=\"ROUNDED\" BGCOLOR=\"red:blue\"><\/TD><TD>a<\/TD><\/TR><\/TABLE>",
+      "pos": "133,227",
+      "shape": "plain",
+      "width": "0.086304"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[4.000,210.230],[4.000,202.760],[4.000,193.630],[4.000,185.100]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[7.500,185.200],[4.000,175.200],[0.500,185.200]]
+        }
+      ],
+      "pos": "e,4,173.69 4,210.23 4,202.76 4,193.63 4,185.1"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[4.000,140.230],[4.000,132.760],[4.000,123.630],[4.000,115.100]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[7.500,115.200],[4.000,105.200],[0.500,115.200]]
+        }
+      ],
+      "pos": "e,4,103.69 4,140.23 4,132.76 4,123.63 4,115.1"
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[4.000,70.230],[4.000,62.760],[4.000,53.630],[4.000,45.100]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[7.500,45.200],[4.000,35.200],[0.500,45.200]]
+        }
+      ],
+      "pos": "e,4,33.686 4,70.229 4,62.762 4,53.63 4,45.102"
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 5,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[43.000,223.080],[43.000,214.430],[43.000,188.530],[43.000,172.130]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[46.500,172.350],[43.000,162.350],[39.500,172.350]]
+        }
+      ],
+      "pos": "e,43,160.84 43,223.08 43,214.43 43,188.53 43,172.13"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[43.000,153.080],[43.000,144.430],[43.000,118.530],[43.000,102.130]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[46.500,102.350],[43.000,92.350],[39.500,102.350]]
+        }
+      ],
+      "pos": "e,43,90.835 43,153.08 43,144.43 43,118.53 43,102.13"
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 7,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[43.000,83.080],[43.000,74.430],[43.000,48.530],[43.000,32.130]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[46.500,32.350],[43.000,22.350],[39.500,32.350]]
+        }
+      ],
+      "pos": "e,43,20.835 43,83.078 43,74.427 43,48.525 43,32.127"
+    },
+    {
+      "_gvid": 6,
+      "tail": 8,
+      "head": 9,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[82.000,223.080],[82.000,214.430],[82.000,188.530],[82.000,172.130]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[85.500,172.350],[82.000,162.350],[78.500,172.350]]
+        }
+      ],
+      "pos": "e,82,160.84 82,223.08 82,214.43 82,188.53 82,172.13"
+    },
+    {
+      "_gvid": 7,
+      "tail": 9,
+      "head": 10,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[82.000,153.080],[82.000,144.430],[82.000,118.530],[82.000,102.130]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[85.500,102.350],[82.000,92.350],[78.500,102.350]]
+        }
+      ],
+      "pos": "e,82,90.835 82,153.08 82,144.43 82,118.53 82,102.13"
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 11,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[82.000,83.080],[82.000,74.430],[82.000,48.530],[82.000,32.130]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[85.500,32.350],[82.000,22.350],[78.500,32.350]]
+        }
+      ],
+      "pos": "e,82,20.835 82,83.078 82,74.427 82,48.525 82,32.127"
+    },
+    {
+      "_gvid": 9,
+      "tail": 12,
+      "head": 13,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[108.000,210.230],[108.000,202.760],[108.000,193.630],[108.000,185.100]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[111.500,185.200],[108.000,175.200],[104.500,185.200]]
+        }
+      ],
+      "pos": "e,108,173.69 108,210.23 108,202.76 108,193.63 108,185.1"
+    },
+    {
+      "_gvid": 10,
+      "tail": 13,
+      "head": 14,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[108.000,140.230],[108.000,132.760],[108.000,123.630],[108.000,115.100]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[111.500,115.200],[108.000,105.200],[104.500,115.200]]
+        }
+      ],
+      "pos": "e,108,103.69 108,140.23 108,132.76 108,123.63 108,115.1"
+    },
+    {
+      "_gvid": 11,
+      "tail": 14,
+      "head": 15,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[108.000,70.230],[108.000,62.760],[108.000,53.630],[108.000,45.100]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[111.500,45.200],[108.000,35.200],[104.500,45.200]]
+        }
+      ],
+      "pos": "e,108,33.686 108,70.229 108,62.762 108,53.63 108,45.102"
+    }
+  ]
+}

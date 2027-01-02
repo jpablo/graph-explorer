@@ -1,0 +1,242 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 1782 169",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a0_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"0\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"0\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 1,
+      "name": "a1_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"45\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 2,
+      "name": "a1_1",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\" STYLE=\"RADIAL\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"45\" STYLE=\"RADIAL\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 3,
+      "name": "a1_2",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\" STYLE=\"ROUNDED\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"45\" STYLE=\"ROUNDED\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 4,
+      "name": "a1_3",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\" STYLE=\"ROUNDED,RADIAL\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"45\" STYLE=\"ROUNDED,RADIAL\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 5,
+      "name": "a2_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"90\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 6,
+      "name": "a2_1",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"90\" STYLE=\"RADIAL\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"90\" STYLE=\"RADIAL\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 7,
+      "name": "a2_2",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"90\" STYLE=\"ROUNDED\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"90\" STYLE=\"ROUNDED\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 8,
+      "name": "a2_3",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"90\" STYLE=\"ROUNDED,RADIAL\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"90\" STYLE=\"ROUNDED,RADIAL\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 9,
+      "name": "a3_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"135\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"135\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 10,
+      "name": "a4_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"180\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"180\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 11,
+      "name": "a5_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"270\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"270\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 12,
+      "name": "a5_1",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"270\" STYLE=\"RADIAL\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"270\" STYLE=\"RADIAL\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 13,
+      "name": "a5_2",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"270\" STYLE=\"ROUNDED\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"270\" STYLE=\"ROUNDED\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 14,
+      "name": "a5_3",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"270\" STYLE=\"ROUNDED,RADIAL\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"270\" STYLE=\"ROUNDED,RADIAL\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 15,
+      "name": "a6_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"360\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"360\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 16,
+      "name": "a7_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"361\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"361\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 17,
+      "name": "a8_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"30.7\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"30.7\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 18,
+      "name": "a8_1",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"30.7\" STYLE=\"RADIAL\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"30.7\" STYLE=\"RADIAL\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 19,
+      "name": "a8_2",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"30.7\" STYLE=\"ROUNDED\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"30.7\" STYLE=\"ROUNDED\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 20,
+      "name": "a8_3",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"30.7\" STYLE=\"ROUNDED,RADIAL\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"30.7\" STYLE=\"ROUNDED,RADIAL\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 21,
+      "name": "a9_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"-1\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"-1\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 22,
+      "name": "a10_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\" 60deg\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\" 60deg\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 23,
+      "name": "a11_0",
+      "label": "<TABLE BGCOLOR=\"red:blue\" GRADIENTANGLE=\"x\"><TR><TD BGCOLOR=\"green:white\" GRADIENTANGLE=\"x\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 24,
+      "name": "c0",
+      "label": "<TABLE BGCOLOR=\"red;0.3:blue\"><TR><TD BGCOLOR=\"red;0.3:blue\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 25,
+      "name": "c1",
+      "label": "<TABLE BGCOLOR=\"red:blue;0.3\"><TR><TD BGCOLOR=\"red:blue;0.3\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 26,
+      "name": "c2",
+      "label": "<TABLE BGCOLOR=\"red:\"><TR><TD BGCOLOR=\"red:\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 27,
+      "name": "c3",
+      "label": "<TABLE BGCOLOR=\"#ff000080:blue\"><TR><TD BGCOLOR=\"#ff000080:blue\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 28,
+      "name": "c4",
+      "label": "<TABLE BGCOLOR=\"red:blue:green\"><TR><TD BGCOLOR=\"red:blue:green\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 29,
+      "name": "c5",
+      "label": "<TABLE BGCOLOR=\"RED:Blue\"><TR><TD BGCOLOR=\"RED:Blue\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 30,
+      "name": "c6",
+      "label": "<TABLE BGCOLOR=\"transparent:red\"><TR><TD BGCOLOR=\"transparent:red\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 31,
+      "name": "c7",
+      "label": "<TABLE BGCOLOR=\"red:transparent\"><TR><TD BGCOLOR=\"red:transparent\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 32,
+      "name": "c8",
+      "label": "<TABLE BGCOLOR=\"red;0.25:blue;0.75\"><TR><TD BGCOLOR=\"red;0.25:blue;0.75\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 33,
+      "name": "c9",
+      "label": "<TABLE BGCOLOR=\"0.5 1 1:blue\"><TR><TD BGCOLOR=\"0.5 1 1:blue\" GRADIENTANGLE=\"90\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 34,
+      "name": "inherit",
+      "label": "<TABLE GRADIENTANGLE=\"90\"><TR><TD BGCOLOR=\"red:blue\">abc<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 35,
+      "name": "node1",
+      "fillcolor": "red:blue",
+      "gradientangle": "45",
+      "label": "<TABLE BGCOLOR=\"yellow:green\"><TR><TD STYLE=\"RADIAL\" BGCOLOR=\"white:gray\">abc<\/TD><\/TR><\/TABLE>",
+      "style": "filled"
+    },
+    {
+      "_gvid": 36,
+      "name": "node2",
+      "fillcolor": "red:blue",
+      "label": "<TABLE STYLE=\"RADIAL\" BGCOLOR=\"yellow:green\"><TR><TD BGCOLOR=\"white:gray\">abc<\/TD><\/TR><\/TABLE>",
+      "style": "radial"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 35,
+      "head": 36,
+      "label": "<TABLE BGCOLOR=\"yellow:green\" GRADIENTANGLE=\"270\"><TR><TD>e<\/TD><\/TR><\/TABLE>"
+    }
+  ]
+}

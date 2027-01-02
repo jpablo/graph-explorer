@@ -1,0 +1,36 @@
+graph 1 12.732 6.1833
+node g0 0.27926 5.2236 0.41964 0.83889 <<TABLE CELLSPACING="-3" BORDER="2" CELLBORDER="1"><TR><TD>a</TD><VR/><TD>b</TD><VR/><TD>c</TD></TR><HR/><TR><TD>d</TD><VR/><TD>e</TD><VR/><TD>f</TD></TR><HR/><TR><TD>g</TD><VR/><TD>h</TD><VR/><TD>i</TD></TR></TABLE>> solid plain black lightgrey
+node g1 0.27926 2.3917 0.47519 0.89444 <<TABLE CELLSPACING="-1" BORDER="0" CELLBORDER="1"><TR><TD>a</TD><VR/><TD>b</TD><VR/><TD>c</TD></TR><HR/><TR><TD>d</TD><VR/><TD>e</TD><VR/><TD>f</TD></TR><HR/><TR><TD>g</TD><VR/><TD>h</TD><VR/><TD>i</TD></TR></TABLE>> solid plain black lightgrey
+node g2 0.27926 0.625 0.55853 0.97778 <<TABLE CELLSPACING="0" BORDER="1" CELLBORDER="1"><TR><TD>a</TD><VR/><TD>b</TD><VR/><TD>c</TD></TR><HR/><TR><TD>d</TD><VR/><TD>e</TD><VR/><TD>f</TD></TR><HR/><TR><TD>g</TD><VR/><TD>h</TD><VR/><TD>i</TD></TR></TABLE>> solid plain black lightgrey
+node g3 1.1682 5.2236 0.5863 1.0056 <<TABLE CELLSPACING="1" BORDER="0" CELLBORDER="1"><TR><TD>a</TD><VR/><TD>b</TD><VR/><TD>c</TD></TR><HR/><TR><TD>d</TD><VR/><TD>e</TD><VR/><TD>f</TD></TR><HR/><TR><TD>g</TD><VR/><TD>h</TD><VR/><TD>i</TD></TR></TABLE>> solid plain black lightgrey
+node g4 1.1682 2.3917 0.72519 1.1444 <<TABLE CELLSPACING="2" BORDER="3" CELLBORDER="1"><TR><TD>a</TD><VR/><TD>b</TD><VR/><TD>c</TD></TR><HR/><TR><TD>d</TD><VR/><TD>e</TD><VR/><TD>f</TD></TR><HR/><TR><TD>g</TD><VR/><TD>h</TD><VR/><TD>i</TD></TR></TABLE>> solid plain black lightgrey
+node g5 1.1682 0.625 0.72519 1.1444 <<TABLE CELLSPACING="3" BORDER="1" CELLBORDER="1"><TR><TD>a</TD><VR/><TD>b</TD><VR/><TD>c</TD></TR><HR/><TR><TD>d</TD><VR/><TD>e</TD><VR/><TD>f</TD></TR><HR/><TR><TD>g</TD><VR/><TD>h</TD><VR/><TD>i</TD></TR></TABLE>> solid plain black lightgrey
+node g6 2.0848 5.2236 0.75297 1.1722 <<TABLE CELLSPACING="4" BORDER="0" CELLBORDER="1"><TR><TD>a</TD><VR/><TD>b</TD><VR/><TD>c</TD></TR><HR/><TR><TD>d</TD><VR/><TD>e</TD><VR/><TD>f</TD></TR><HR/><TR><TD>g</TD><VR/><TD>h</TD><VR/><TD>i</TD></TR></TABLE>> solid plain black lightgrey
+node g7 3.1682 5.2236 0.91964 1.3389 <<TABLE CELLSPACING="5" BORDER="4" CELLBORDER="1"><TR><TD>a</TD><VR/><TD>b</TD><VR/><TD>c</TD></TR><HR/><TR><TD>d</TD><VR/><TD>e</TD><VR/><TD>f</TD></TR><HR/><TR><TD>g</TD><VR/><TD>h</TD><VR/><TD>i</TD></TR></TABLE>> solid plain black lightgrey
+node g8 4.3765 5.2236 1.003 1.4222 <<TABLE CELLSPACING="8" BORDER="1" CELLBORDER="1"><TR><TD>a</TD><VR/><TD>b</TD><VR/><TD>c</TD></TR><HR/><TR><TD>d</TD><VR/><TD>e</TD><VR/><TD>f</TD></TR><HR/><TR><TD>g</TD><VR/><TD>h</TD><VR/><TD>i</TD></TR></TABLE>> solid plain black lightgrey
+node one 5.307 5.2236 0.34722 1.2556 <<TABLE CELLSPACING="5"><TR><TD>a</TD></TR><HR/><TR><TD>b</TD></TR><HR/><TR><TD>c</TD></TR></TABLE>> solid plain black lightgrey
+node line 5.307 2.3917 0.82539 0.48333 <<TABLE CELLSPACING="5"><TR><TD>a</TD><VR/><TD>b</TD><VR/><TD>c</TD></TR></TABLE>> solid plain black lightgrey
+node first 6.1959 5.2236 0.4613 0.74444 <<TABLE><TR><TD>a</TD><VR/><TD>b</TD></TR><TR><TD>c</TD><TD>d</TD></TR></TABLE>> solid plain black lightgrey
+node second 6.1959 2.3917 0.4613 0.74444 <<TABLE><TR><TD>a</TD><TD>b</TD></TR><TR><TD>c</TD><VR/><TD>d</TD></TR></TABLE>> solid plain black lightgrey
+node short 7.2098 5.2236 1.0585 1.9194 <<TABLE CELLSPACING="5" BORDER="3"><TR><TD>a</TD><TD>b</TD><TD>c</TD></TR><HR/><TR><TD>d</TD></TR><HR/><TR><TD>e</TD><TD>f</TD></TR><HR/><TR><TD>g</TD><TD>h</TD><TD>i</TD></TR></TABLE>> solid plain black lightgrey
+node span 7.2098 2.3917 0.82539 1.2556 <<TABLE CELLSPACING="5"><TR><TD ROWSPAN="2">a</TD><VR/><TD COLSPAN="2">b</TD></TR><HR/><TR><TD>c</TD><VR/><TD>d</TD></TR><HR/><TR><TD COLSPAN="3">e</TD></TR></TABLE>> solid plain black lightgrey
+node tall 8.4043 5.2236 0.8363 1.2556 <<TABLE CELLSPACING="5"><TR><TD>a</TD><VR/><TD ROWSPAN="3">b</TD><VR/><TD>c</TD></TR><HR/><TR><TD ROWSPAN="2">d</TD><VR/><TD>e</TD></TR><TR><TD>f</TD></TR></TABLE>> solid plain black lightgrey
+node inside 9.3765 5.2236 0.59722 1.2556 <<TABLE CELLSPACING="5"><TR><TD ROWSPAN="2">a</TD><TD>b</TD></TR><HR/><TR><TD>c</TD></TR><TR><TD>d</TD><TD>e</TD></TR></TABLE>> solid plain black lightgrey
+node below 9.3765 2.3917 0.59722 1.2556 <<TABLE CELLSPACING="5"><TR><TD ROWSPAN="2">a</TD><TD>b</TD></TR><TR><TD>c</TD></TR><HR/><TR><TD>d</TD><TD>e</TD></TR></TABLE>> solid plain black lightgrey
+node color 10.182 5.2236 0.51686 0.8 <<TABLE COLOR="red" CELLBORDER="2"><TR><TD>a</TD><VR/><TD COLOR="blue">b</TD></TR><HR/><TR><TD>c</TD><TD>d</TD></TR></TABLE>> solid plain black lightgrey
+node alpha 10.182 2.3917 0.4613 0.74444 <<TABLE COLOR="#ff000080"><TR><TD>a</TD><VR/><TD>b</TD></TR><HR/><TR><TD>c</TD><VR/><TD>d</TD></TR></TABLE>> solid plain black lightgrey
+node wide 10.182 0.625 1.6667 1.25 <<TABLE WIDTH="120" HEIGHT="90" BORDER="2"><TR><TD>a</TD><VR/><TD>b</TD></TR><HR/><TR><TD>c</TD><VR/><TD>d</TD></TR></TABLE>> solid plain black lightgrey
+node nested 11.71 5.2236 2.0446 1.4722 <<TABLE COLOR="green"><TR><TD WIDTH="100" HEIGHT="100"><TABLE CELLSPACING="3"><TR><TD>a</TD><VR/><TD>b</TD></TR><HR/><TR><TD>c</TD><VR/><TD>d</TD></TR></TABLE></TD><VR/><TD COLOR="blue"><TABLE><TR><TD>a</TD><VR/><TD>b</TD></TR><HR/><TR><TD>c</TD><VR/><TD>d</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node pen 11.71 2.3917 0.75 0.85556 <<TABLE><TR><TD>a</TD><VR/><TD>b</TD></TR><HR/><TR><TD>c</TD><VR/><TD>d</TD></TR></TABLE>> dashed box orange orange
+edge g0 g1 4 0.27926 4.808 0.27926 4.3334 0.27926 3.54 0.27926 2.9957 solid black
+edge g1 g2 4 0.27926 1.9479 0.27926 1.744 0.27926 1.4963 0.27926 1.2714 solid black
+edge g3 g4 4 1.1682 4.7213 1.1682 4.2781 1.1682 3.6192 1.1682 3.1174 solid black
+edge g4 g5 4 1.1682 1.8228 1.1682 1.6738 1.1682 1.5105 1.1682 1.3541 solid black
+edge one line 4 5.307 4.6013 5.307 4.0504 5.307 3.2557 5.307 2.7888 solid black
+edge first second 4 6.1959 4.8546 6.1959 4.366 6.1959 3.4835 6.1959 2.9219 "<TABLE>" 6.4266 3.6417 solid purple
+edge short span 4 7.2098 4.2643 7.2098 3.9104 7.2098 3.5129 7.2098 3.1766 solid black
+edge inside below 4 9.3765 4.6013 9.3765 4.182 9.3765 3.6215 9.3765 3.1717 solid black
+edge color alpha 4 10.182 4.8257 10.182 4.3312 10.182 3.4701 10.182 2.9195 solid black
+edge alpha wide 4 10.182 2.0217 10.182 1.8426 10.182 1.6182 10.182 1.4026 solid black
+edge nested pen 4 11.71 4.4876 11.71 4.0242 11.71 3.4302 11.71 2.9953 solid black
+stop
