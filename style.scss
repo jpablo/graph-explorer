@@ -1912,10 +1912,16 @@ button.gx-row-origin {
       }
 
       // One form for each row: [lines of the levels] [chevron] [mark] name, dim text ......... count or controls.
+      //
+      // A row at rest has no box that needs a layer: no `position`, no `opacity`, no `transform` and no mask. WebKit
+      // examines all the layers of the list after each change and after each scroll, so some layers in each row make a
+      // click slow in a large diagram. Thus a dim part has a transparent color in place of an opacity. Only these rows
+      // can have a layer: the row with the ring of the keys, and each row of a hidden element. The ends of the rows
+      // have one while a name is wider than the list (see `.el-end`). ElementsListCostSpec counts the layers.
       .el-row {
         // The space at the left and the right of the row.
         --el-inset: 0.375rem;
-        @apply flex items-center gap-1.5 rounded-sm cursor-pointer select-none relative;
+        @apply flex items-center gap-1.5 rounded-sm cursor-pointer select-none;
         padding: 0 var(--el-inset);
         min-height: 1.6rem;
         font-size: 0.8rem;
@@ -1934,13 +1940,13 @@ button.gx-row-origin {
         }
 
         .el-id {
-          @apply font-mono opacity-50 whitespace-nowrap;
+          @apply font-mono text-current/50 whitespace-nowrap;
           font-size: 10px;
         }
 
         // The sign of a cell, or the direction of an arrow.
         .el-kind {
-          @apply opacity-50 shrink-0 flex justify-center;
+          @apply text-current/50 shrink-0 flex justify-center;
           width: 12px;
           font-size: 11px;
         }
@@ -1948,6 +1954,11 @@ button.gx-row-origin {
         &.el-hidden {
           .el-mark, .el-label, .el-id, .el-kind {
             @apply opacity-40;
+          }
+
+          // The opacity takes the place of the transparent color.
+          .el-id, .el-kind {
+            color: inherit;
           }
         }
 
@@ -1957,12 +1968,17 @@ button.gx-row-origin {
       }
 
       // The row of the keys. The ring shows only while the focus comes from the keyboard.
-      // It is above the end of the row, which has a background of its own.
-      .el-rows:focus-visible .el-cursor::after {
-        content: "";
-        @apply absolute inset-0 pointer-events-none;
-        border-radius: inherit;
-        box-shadow: inset 0 0 0 1.5px var(--gx-select);
+      // It is above the end of the row, which has a background of its own. Only the row with the ring is a positioned
+      // box.
+      .el-rows:focus-visible .el-cursor {
+        position: relative;
+
+        &::after {
+          content: "";
+          @apply absolute inset-0 pointer-events-none;
+          border-radius: inherit;
+          box-shadow: inset 0 0 0 1.5px var(--gx-select);
+        }
       }
 
       // One thin line for each level, below the chevron of the group. The rows have no space between them, so the lines
@@ -1977,29 +1993,17 @@ button.gx-row-origin {
         );
       }
 
+      // The picture has a place of 12px. The place for the pointer is larger: 24px, and the height of the row. The
+      // margins take the padding out of the layout, and the box ends where the mark starts.
       .el-chevron {
-        @apply shrink-0 flex items-center justify-center opacity-50;
-        width: 12px;
+        @apply shrink-0 flex items-center justify-center self-stretch text-current/50;
+        width: 24px;
+        padding: 0 6px;
+        margin: 0 -6px;
         font-size: 10px;
 
         &:hover {
-          @apply opacity-100;
-        }
-
-        // A larger place for the pointer, with no change of the layout.
-        &::before {
-          content: "";
-          position: absolute;
-          width: 24px;
-          height: 100%;
-        }
-
-        i {
-          @apply relative;
-        }
-
-        &.el-closed i {
-          transform: rotate(-90deg);
+          color: inherit;
         }
       }
 
@@ -2014,16 +2018,27 @@ button.gx-row-origin {
       // The count and the controls are at the visible end of the row, also when a long name goes under them.
       .el-end {
         @apply ml-auto flex items-center gap-1.5 shrink-0 self-stretch;
-        position: sticky;
-        right: 0;
         // This box goes to the edge of the row and has the space of the row in it. Thus the space stays also when the
         // list scrolls to the side.
         margin-right: calc(-1 * var(--el-inset));
         padding: 0 var(--el-inset) 0 14px;
-        // A name that goes under this box fades out.
-        mask-image: linear-gradient(to right, transparent, black 12px);
         border-top-right-radius: inherit;
         border-bottom-right-radius: inherit;
+      }
+      // `el-wide` is on the rows while a name is wider than the list. In each other list, the end is a usual part of its
+      // row, with no layer.
+      .el-rows.el-wide .el-end {
+        // A name that goes under this box fades out.
+        mask-image: linear-gradient(to right, transparent, black 12px);
+        // At rest, each end has an inline `right` that puts it at the edge (`RowEnds` in ElementsList.scala). WebKit gives
+        // a sticky box in a scroll list a layer in the compositor, and it does not do so for a relative box.
+        position: relative;
+      }
+      // WebKit scrolls the list apart from the page, so only a sticky box stays at the edge during a move to the side.
+      // Only the rows near the view have this mark. The inline `right` is for the rest, so this one must win.
+      .el-rows.el-wide .el-row[data-sticks] .el-end {
+        position: sticky;
+        right: 0 !important;
       }
       // It covers a long name only when it shows something.
       .el-row:is(:hover, .el-selected, .el-hidden) > .el-end, .el-end:has(.el-count, .el-is-collapsed) {
@@ -2031,17 +2046,17 @@ button.gx-row-origin {
       }
 
       .el-count {
-        @apply opacity-50 tabular-nums;
+        @apply text-current/50 tabular-nums;
         font-size: 11px;
       }
 
       // A control shows on the row under the pointer, on a selected row, and while it says something: a hidden element
       // and a folded group. On the row under the pointer, it takes the place of the count. A selected row has both.
       .el-eye, .el-collapse, .el-go {
-        @apply hidden opacity-60;
+        @apply hidden text-current/60;
 
         &:hover {
-          @apply opacity-100 text-primary;
+          @apply text-primary;
         }
       }
       .el-row:hover, .el-row.el-selected {
@@ -2056,7 +2071,7 @@ button.gx-row-origin {
         @apply block;
       }
       .el-collapse.el-is-collapsed {
-        @apply block opacity-100 text-primary;
+        @apply block text-primary;
       }
 
       .el-footer {
