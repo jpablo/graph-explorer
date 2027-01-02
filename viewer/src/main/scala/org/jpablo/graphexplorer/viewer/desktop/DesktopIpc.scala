@@ -92,9 +92,10 @@ object DesktopIpc:
 
   /** The folder for new diagrams (`$GX_DIAGRAMS_DIR`, or else
     * `~/Documents/Graph Explorer`), and the names of the files in it and in
-    * its `Recovered/` subfolder.
+    * its `Recovered/` subfolder. `home` is the home folder of the person. An
+    * older shell does not send it, and a system can have none.
     */
-  final case class DiagramsFolder(path: String, existing: Vector[String]) derives CanEqual
+  final case class DiagramsFolder(path: String, existing: Vector[String], home: Option[String] = None) derives CanEqual
 
   /** A file of the library directory. `content` is the JSON, or the reason
     * that the shell could not read the file.
@@ -170,7 +171,8 @@ object DesktopIpc:
     call(DiagramsFolderCommand, js.Dynamic.literal()).map: value =>
       DiagramsFolder(
         path = asString(value, "path").getOrElse(""),
-        existing = stringsIn(value, "existing")
+        existing = stringsIn(value, "existing"),
+        home = asString(value, "home")
       )
 
   /** The entries of the metadata store (`library_list`). */

@@ -3985,16 +3985,21 @@ fn diagrams_dir_from(
 /// give a new file the name of a file that exists. The JVM gives the same
 /// names (`MetadataMigrationExecutor.namesIn`): each entry, a file or a
 /// directory.
+///
+/// `home` is the canonical path of the home folder of the person, or nothing
+/// when the system does not give it. The page shows a path in it with `~`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DiagramsFolder {
     path: String,
     existing: Vec<String>,
+    home: Option<String>,
 }
 
 fn diagrams_folder_listing(
     access_policy: &AccessPolicy,
     folder: &Path,
+    home_dir: Option<&Path>,
 ) -> std::result::Result<DiagramsFolder, IpcError> {
     let canonical = normalize_path(&folder.to_string_lossy())
         .map_err(|err| IpcError::new("DIAGRAMS_FOLDER_INVALID", err))?;
@@ -4018,6 +4023,8 @@ fn diagrams_folder_listing(
     Ok(DiagramsFolder {
         path: canonical,
         existing,
+        // The paths of the files are canonical, so the home folder must be canonical too.
+        home: home_dir.and_then(|home| normalize_path(&home.to_string_lossy()).ok()),
     })
 }
 
@@ -4025,9 +4032,10 @@ fn diagrams_folder_listing(
 fn diagrams_folder(
     state: tauri::State<'_, IpcState>,
 ) -> std::result::Result<DiagramsFolder, IpcError> {
-    let folder = diagrams_dir_from(env::var_os("GX_DIAGRAMS_DIR"), dirs::home_dir())
+    let home_dir = dirs::home_dir();
+    let folder = diagrams_dir_from(env::var_os("GX_DIAGRAMS_DIR"), home_dir.clone())
         .map_err(|err| IpcError::new("DIAGRAMS_FOLDER_INVALID", err))?;
-    let listing = diagrams_folder_listing(&state.access_policy, &folder)?;
+    let listing = diagrams_folder_listing(&state.access_policy, &folder, home_dir.as_deref())?;
     state.audit_logger.log_event(
         "diagrams.folder",
         Some(&listing.path),
@@ -6243,7 +6251,7 @@ mod tests {
         let folder = root.join("Graph Explorer");
 
         // A folder that does not exist yet: the canonical path, and no names.
-        let empty = diagrams_folder_listing(&no_policy(), &folder).expect("listing");
+        let empty = diagrams_folder_listing(&no_policy(), &folder, None).expect("listing");
         assert_eq!(empty.path, folder.to_string_lossy());
         assert!(empty.existing.is_empty());
         assert!(!folder.exists(), "the listing made the folder");
@@ -6251,15 +6259,22 @@ mod tests {
         fs::create_dir_all(folder.join("Recovered")).expect("recovered");
         fs::write(folder.join("Notes.dot"), "digraph { n }").expect("notes");
         fs::write(folder.join("Recovered").join("Arch.dot"), "digraph { a }").expect("arch");
-        let listing = diagrams_folder_listing(&no_policy(), &folder).expect("listing");
+        let listing = diagrams_folder_listing(&no_policy(), &folder, None).expect("listing");
         assert_eq!(listing.existing, vec!["Notes.dot", "Recovered", "Recovered/Arch.dot"]);
 
         // A spelling with a `..` gives the same canonical path.
-        let other = diagrams_folder_listing(&no_policy(), &folder.join("Recovered").join(".."))
+        let other = diagrams_folder_listing(&no_policy(), &folder.join("Recovered").join(".."), None)
             .expect("listing");
         assert_eq!(other.path, folder.to_string_lossy());
 
-        let err = diagrams_folder_listing(&denying(&root), &folder).expect_err("denied");
+        // The home folder is canonical too, and a system can have none.
+        assert_eq!(other.home, None);
+        let home = diagrams_folder_listing(&no_policy(), &folder, Some(&folder.join("..")))
+            .expect("listing")
+            .home;
+        assert_eq!(home, Some(root.to_string_lossy().into_owned()));
+
+        let err = diagrams_folder_listing(&denying(&root), &folder, None).expect_err("denied");
         assert_eq!(err.code, "DOCUMENT_DENIED");
 
         let _ = fs::remove_dir_all(&root);

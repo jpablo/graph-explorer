@@ -46,23 +46,27 @@ case class LibraryIndex(@upickle.implicits.key("projects") diagrams: List[Diagra
   *
   * `problem` is for the desktop, where a diagram is a file: a file that is
   * missing or that cannot be read has a card that says so.
+  *
+  * `file` is the file of the diagram. A diagram of the web app has none.
   */
 case class DiagramCardInfo(
     format:      DiagramFormat,
     displayName: String,
     diagramKind: Option[String],
-    problem:     Option[String] = None
+    problem:     Option[String] = None,
+    file:        Option[ShownFile] = None
 )
 
 object DiagramCardInfo:
 
-  /** The card of a file with the text `text`, by the same rule as the viewer of the file (`ViewerState.displayTitle`):
+  /** The card of `file` with the text `text`, by the same rule as the viewer of the file (`ViewerState.displayTitle`):
     * the name is the title in the source, or else the file name.
     */
-  def ofFile(path: String, text: String, languages: DiagramLanguages): DiagramCardInfo =
-    val format    = DiagramFormat.ofFile(path, text).getOrElse(DiagramFormat.DOT)
+  def ofFile(file: ShownFile, text: String, languages: DiagramLanguages): DiagramCardInfo =
+    val format    = DiagramFormat.ofFile(file.path, text).getOrElse(DiagramFormat.DOT)
     val extractor = languages.extractor(format)
-    DiagramCardInfo(format, extractor.extractTitle(text).getOrElse(LibraryEntry.nameOf(path)), extractor.diagramKind(text))
+    val name      = extractor.extractTitle(text).getOrElse(LibraryEntry.nameOf(file.path))
+    DiagramCardInfo(format, name, extractor.diagramKind(text), file = Some(file))
 
 /** The browser library: `localStorage`, and the only option on the web.
   *

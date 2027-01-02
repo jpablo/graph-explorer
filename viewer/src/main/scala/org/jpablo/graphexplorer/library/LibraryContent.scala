@@ -65,28 +65,37 @@ private[library] object LibraryContent:
   /** The diagrams and the boards that `query` keeps, in the order of its sort.
     *
     * The search and the Title sort use the name that the card shows. For a diagram that a person did not rename, that is
-    * the title of the diagram. The stored name also still matches. A board has no kind, so a kind chip leaves the
-    * boards out.
+    * the title of the diagram. The stored name also still matches. The search also reads the path of the file as the
+    * card shows it, for example `demo/orders.dot`. It does not read the full path, because each diagram has the same
+    * first folders. A board has no kind, so a kind chip leaves the boards out.
+    *
+    * @param boardFiles the file of each board that has one
     */
   def of(
-      diagrams: List[DiagramSummary],
-      boards:   List[BoardSummary],
-      infos:    Map[DiagramId, DiagramCardInfo],
-      query:    LibraryQuery
+      diagrams:   List[DiagramSummary],
+      boards:     List[BoardSummary],
+      infos:      Map[DiagramId, DiagramCardInfo],
+      query:      LibraryQuery,
+      boardFiles: Map[String, ShownFile] = Map.empty
   ): LibraryContent =
     val words                        = query.words.toLowerCase
     def shownName(d: DiagramSummary) = infos.get(d.id).map(_.displayName).getOrElse(d.name)
+    def finds(names: String, file: Option[ShownFile]): Boolean =
+      names.toLowerCase.contains(words) || file.exists(f => slashes(f.text.toLowerCase).contains(slashes(words)))
     val kept = diagrams
-      .filter(d => s"${d.name} ${shownName(d)}".toLowerCase.contains(words))
+      .filter(d => finds(s"${d.name} ${shownName(d)}", infos.get(d.id).flatMap(_.file)))
       .filter(d => query.kind.forall(k => infos.get(d.id).exists(_.format == k)))
     val sorted = query.sort match
       case SortOption.LastModified => kept.sortBy(-_.lastModified)
       case SortOption.Title        => kept.sortBy(shownName(_).toLowerCase)
       case SortOption.CreationDate => kept.sortBy(-_.creationTime)
-    val keptBoards = if query.kind.isDefined then Nil else boards.filter(_.name.toLowerCase.contains(words))
+    val keptBoards = if query.kind.isDefined then Nil else boards.filter(b => finds(b.name, boardFiles.get(b.id)))
     if isFirstStart(diagrams, boards) then Empty(EmptyLibrary.FirstStart)
     else if sorted.isEmpty && keptBoards.isEmpty then Empty(EmptyLibrary.NothingFound(query.words, query.kind))
     else Shown(sorted, keptBoards, query.filters)
+
+  /** A path of Windows has a different separator, and a person can write each of the two. */
+  private def slashes(text: String): String = text.replace('\\', '/')
 
 /** The content of the tab, with the facts and the order that its cards show. */
 private[library] final case class ShownLibrary(

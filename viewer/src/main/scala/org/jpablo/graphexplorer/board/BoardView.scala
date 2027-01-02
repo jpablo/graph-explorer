@@ -4,6 +4,7 @@ import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.{title as titleAttr, *}
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import org.jpablo.graphexplorer.gxcore.model.BoardItem
+import org.jpablo.graphexplorer.library.{FileText, Library, ShownFile}
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.backends.RenderState
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
@@ -126,6 +127,11 @@ def BoardView(
         case _ => None
   )
 
+  // A board of the desktop app shows its file, as the title of a diagram does. The name of a board is the name of its
+  // file, so the file adds only the folder and the extension.
+  def besideName(part: (ShownFile, String) => Option[HtmlElement]) =
+    child.maybe <-- store.path.combineWithFn(store.name)((path, name) => path.map(Library.shownFile).flatMap(part(_, name)))
+
   div(
     idAttr := "board-view",
     div(
@@ -136,7 +142,14 @@ def BoardView(
         "Library",
         onClick --> (_ => router.navigateTo(Route.Home))
       ).ghost.small,
-      span(cls := "board-name", idAttr := "board-name", i(cls := "bi bi-easel mr-2"), child.text <-- store.name),
+      span(
+        cls    := "board-name",
+        idAttr := "board-name",
+        i(cls := "bi bi-easel mr-2"),
+        besideName(FileText.beforeTitle),
+        child.text <-- store.name,
+        besideName(FileText.afterName)
+      ),
       div(cls := "flex-1"),
       IconButton("bi-dash", "Zoom out", TooltipPos.bottom)(state.zoomBy(1 / 1.25)),
       Button(

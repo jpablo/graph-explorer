@@ -62,6 +62,10 @@ object Library:
   def diagramCardInfo(id: DiagramId, languages: DiagramLanguages): Option[DiagramCardInfo] =
     listing.diagramCardInfo(id, languages)
 
+  /** The file at `path`, as the app shows it. Each part of the app uses this function, so a file has one text. */
+  def shownFile(path: String): ShownFile =
+    ShownFile.of(path, desktopLibrary.fold(KnownFolders.none)(_.folders))
+
   // ------------------------------------------- the browser library (web app)
 
   def createDiagramPersistence(id: DiagramId, initialSource: Option[String])(using syncOwner: Owner): Var[DiagramSnapshot] =
@@ -107,6 +111,9 @@ object Library:
     desktopLibrary match
       case Some(desktop) => desktop.diagramOfBoard(boardId, item)
       case None          => BrowserBoards.diagramOf(item.location).filter(BrowserLibrary.diagramExists)
+
+  /** The file of a board of the list. A board of the web app has none. */
+  def fileOfBoard(id: String): Option[ShownFile] = desktopLibrary.flatMap(_.fileOf(id))
 
   /** Make a board, and give the route that shows it, or the message of a failure. */
   def newBoard()(using ExecutionContext): Future[Either[String, Route]] =

@@ -259,6 +259,60 @@
   }
 }
 
+// The name and its extension touch.
+.gx-card-title {
+  display: flex;
+  min-width: 0;
+}
+
+.gx-card-file {
+  padding: 0 2px 1px;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+// ---- The file of a diagram ----
+// The library, the cards, the title of the editor and the bar of a board show it with these parts (FileText.scala).
+// The folder gives its space first, and the cut is at its start. Thus the file name and the folder next to it stay.
+.gx-path {
+  display: flex;
+  min-width: 0;
+}
+
+.gx-path-folder, .gx-path-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The factor is large, so that a title on the same line loses less than the smallest unit of the layout. With 9999,
+// WebKit put an ellipsis in a title that had a sufficient width.
+.gx-path-folder {
+  flex: 0 999999 auto;
+  direction: rtl;
+
+  // The marks keep the slashes in their places. An inner element with `direction: ltr` does that too, but then WebKit
+  // puts a space between the ellipsis and the text.
+  &::before, &::after {
+    content: "\200e";
+  }
+}
+
+.gx-path-file {
+  flex: none;
+  max-width: 100%;
+}
+
+.gx-path, .gx-path-extension {
+  font-weight: 400;
+  color: var(--gx-muted, color-mix(in oklab, var(--color-base-content) 62%, transparent));
+}
+
+.gx-path-extension {
+  flex: none;
+}
+
 // ---- The grid of the diagrams ----
 // The title of the title bar opens it. The field and "New diagram" stay in view, and the cards between them scroll.
 // The width stays the same for each search.
