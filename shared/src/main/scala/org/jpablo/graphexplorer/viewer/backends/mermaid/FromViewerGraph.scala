@@ -103,13 +103,13 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
   def emitSubgraph(groupId: GroupId, group: ViewerGroup, depth: Int): Unit =
     if emittedGroups.add(groupId) then
       val indent = "  " * depth
-      // A group with a new id shows its old id, as Mermaid shows the id of a subgraph that has no title
-      val storedTitle = Some(group.label.toString)
-        .filter(_.nonEmpty)
+      // With no label, Mermaid shows the id of the subgraph. Thus a group with a new id gets its old id as its title.
+      // An empty label is a label: Mermaid shows no title for it.
+      val storedTitle = group.attributes
+        .get(Label)
+        .map(_.toString)
         .orElse(Option.when(ids.renamed(groupId))(storedFormOf(groupId.value)))
-      val title = storedTitle.map(MermaidLabelText.fromStored).filter(_.nonEmpty) match
-        case Some(s) => s" [${escapeMermaidLabel(s)}]"
-        case None    => ""
+      val title = storedTitle.fold("")(s => s" [${bracketText(shownLabelText(s))}]")
       anchor(MermaidComments.Item.Subgraph(groupId.value), indent)
       lines.append(s"${indent}subgraph ${ids.group(groupId)}$title\n")
       subgraphDirection(group).foreach(dir => lines.append(s"$indent  direction $dir\n"))
@@ -368,12 +368,18 @@ private def serializeImageNode(safeId: String, image: ImageNode.Spec): String =
 private def shapeDataString(text: String): String =
   "\"" + MermaidSourceScan.encodeQuotes(text.replace("\n", " ")) + "\""
 
-/** The Mermaid text of the stored label `label` of a node. An empty label is a space: Mermaid refuses `A[""]`, and it
-  * shows the id for the shape data `label: ""`. For a space in quotes, it shows no text.
+/** The Mermaid text of the stored label `label` of a node or a group. An empty label is a space: Mermaid refuses
+  * `A[""]`, and it shows the id for the shape data `label: ""`. For a space in quotes, it shows no text.
   */
-private def nodeLabelText(label: String): String =
+private def shownLabelText(label: String): String =
   val text = MermaidLabelText.fromStored(label)
   if text.isEmpty then " " else text
+
+/** The label text `text` as the printer writes it in the brackets of a node or a subgraph. The quotes make a label of
+  * blanks visible in the text.
+  */
+private def bracketText(text: String): String =
+  if text.isBlank then s"\"$text\"" else escapeMermaidLabel(text)
 
 private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidIds): String =
   val labelOpt = node.attributes.values.get(Label.attrId).map(_.toString)
@@ -384,7 +390,7 @@ private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidId
   // With no label, the canvas shows the id. Thus a node with a new id gets its old id as its label.
   // An empty label is a label: the canvas shows no text for it.
   val label = labelOpt.getOrElse(storedFormOf(nodeId.value))
-  val text  = nodeLabelText(label)
+  val text  = shownLabelText(label)
   val name  = printedShapeName(node)
   val (openBracket, closeBracket) = shapeOpt match
     // Unmapped DOT shape: rectangle here, the real shape rides a gx-shape class
@@ -405,9 +411,8 @@ private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidId
       s"$safeId$classSuffix"
     case None =>
       // Escape label for Mermaid (quotes need special handling); stored line breaks
-      // become <br/> (which also triggers quoting below). The quotes make a label of blanks visible in the text.
-      val escapedLabel = if text.isBlank then s"\"$text\"" else escapeMermaidLabel(text)
-      s"$safeId$openBracket$escapedLabel$closeBracket$classSuffix"
+      // become <br/> (which also triggers quoting)
+      s"$safeId$openBracket${bracketText(text)}$closeBracket$classSuffix"
 
 /** The Mermaid name of the shape that the printer writes for `node`, if Mermaid has a shape for it (see
   * [[MermaidShapes.printedName]]). The kept Mermaid name wins while the DOT form of the node is still its DOT form.

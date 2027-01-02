@@ -43,8 +43,9 @@ object Lowering:
       Map(Notation.NotationAttribute.value -> n.id) ++ dotAttrs(n.diagramAttrs, m.attrs) ++ m.look
     val groups = m.groups.values.toVector.map: g =>
       val k     = n.groups.kind(g.kind)
-      val label = Option.when(k.forall(Schema.makesLabel))("label" -> g.id)
-      val attrs = Map(KindKey -> g.kind) ++ label ++ k.fold(Map.empty[String, String])(kk => dotAttrs(kk.attrs, g.attrs)) ++ g.look
+      // The empty label stops the label of the parent or of the diagram.
+      val label = "label" -> (if k.forall(Schema.makesLabel) then g.id else "")
+      val attrs = Map(KindKey -> g.kind, label) ++ k.fold(Map.empty[String, String])(kk => dotAttrs(kk.attrs, g.attrs)) ++ g.look
       GroupId(g.id) -> ViewerGroup.group(GroupId(g.id), attributes(attrs))
     val nodes = m.things.values.toVector.map: t =>
       val k     = n.nodes.kind(t.kind)

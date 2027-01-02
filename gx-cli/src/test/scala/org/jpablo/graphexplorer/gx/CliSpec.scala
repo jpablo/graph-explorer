@@ -603,6 +603,64 @@ class CliSpec extends FunSuite:
       assert(text.linesIterator.exists(_.trim == node), text)
     }
 
+  // Mermaid draws no title for `subgraph A[" "]`, and it draws the title "A" for `subgraph A`. A change of `C` must not
+  // change one into the other.
+  for (head, printed) <- Seq(
+      "subgraph A[\" \"]"  -> "subgraph A [\" \"]",
+      "subgraph A [ ]"     -> "subgraph A [\" \"]",
+      "subgraph A"         -> "subgraph A",
+      "subgraph A[\"T\"]"  -> "subgraph A [T]"
+    )
+  do
+    tmp.test(s"set keeps the title of the Mermaid subgraph $head") { dir =>
+      val f = write(dir, "flow.mmd", s"flowchart LR\n  $head\n    x\n  end\n  C --> x\n")
+      val r = Run(dir)
+      for color <- Seq("blue", "red") do
+        assertEquals(r("set", "flow.mmd", "C", s"color=$color"), ExitCode.Ok, r.stderr)
+        val text = Files.readString(f)
+        assertEquals(text.linesIterator.map(_.trim).filter(_.startsWith("subgraph")).toVector, Vector(printed), text)
+    }
+
+  tmp.test("set keeps the titles of nested Mermaid subgraphs") { dir =>
+    val source =
+      """flowchart LR
+        |  subgraph A["T"]
+        |    subgraph B[" "]
+        |      x
+        |    end
+        |    subgraph C
+        |      y
+        |    end
+        |  end
+        |""".stripMargin
+    val f = write(dir, "flow.mmd", source)
+    val r = Run(dir)
+    assertEquals(r("set", "flow.mmd", "x", "color=blue"), ExitCode.Ok, r.stderr)
+    val text = Files.readString(f)
+    assertEquals(
+      text.linesIterator.map(_.trim).filter(_.startsWith("subgraph")).toVector,
+      Vector("subgraph A [T]", "subgraph B [\" \"]", "subgraph C"),
+      text
+    )
+  }
+
+  // The owner decided on 2027-01-01: a new Mermaid group with no typed title shows its id. In DOT, the group keeps
+  // `label=""`: a cluster with no label shows the title of the diagram.
+  tmp.test("group with no --label shows the id in Mermaid, and no title in DOT") { dir =>
+    val r   = Run(dir)
+    val mmd = write(dir, "flow.mmd", "flowchart LR\n  x --> y\n")
+    assertEquals(r("group", "flow.mmd", "x", "--json"), ExitCode.Ok, r.stderr)
+    val name = r.json("group").str
+    // The second edit reads the text of the first one.
+    assertEquals(r("set", "flow.mmd", "y", "color=blue"), ExitCode.Ok, r.stderr)
+    val text = Files.readString(mmd)
+    assert(text.linesIterator.exists(_.trim == s"subgraph $name"), text)
+
+    val dot = write(dir, "titled.dot", "digraph { label=\"Title\"; x -> y }\n")
+    assertEquals(r("group", "titled.dot", "x"), ExitCode.Ok, r.stderr)
+    assert(Files.readString(dot).contains("label=\"\""), Files.readString(dot))
+  }
+
   tmp.test("set keeps each `style` line of a Mermaid node and of a subgraph") { dir =>
     val source =
       """flowchart LR

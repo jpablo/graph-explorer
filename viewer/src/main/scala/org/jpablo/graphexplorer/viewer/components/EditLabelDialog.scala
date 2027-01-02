@@ -2,26 +2,30 @@ package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
+import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.toRawText
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
-import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSyntax, LabelText}
+import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelSyntax, LabelText}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, XLabel}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
-import org.jpablo.graphexplorer.viewer.models.{AttrStatus, ElementId, ElementIds, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{AttrStatus, ElementId, ElementIds, GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.components.labelEditor.{DiagramLabelEditor, labelSyntaxNow}
 import org.jpablo.graphexplorer.viewer.notation.Notation
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{Dialog, PrimaryAction, QuietAction}
 
 def EditLabelDialog(state: ViewerState) =
-  // The label of a node as the canvas draws it. A node with no `label` shows its name. None for an arrow or a group,
-  // also for the box of a collapsed group.
-  def nodeLabel(elementIds: ElementIds): Option[AttrValue] =
+  // The label that the canvas draws, when it can differ from the `label` attribute. A node with no `label` shows its
+  // name, and a Mermaid group with no `label` shows its id. None for an arrow, for a group with a label and for a DOT
+  // group: a DOT group never shows its id. The box of a collapsed group counts as the group.
+  def drawnLabel(elementIds: ElementIds): Option[AttrValue] =
     val graph = state.fullGraphNow()
-    state.editTargets(elementIds).ids.collectFirst { case id: NodeId => id }
-      .flatMap(graph.getNode)
-      .map(_.drawnLabel(graph.elements.defaultNodeAttributes))
+    state.editTargets(elementIds).ids.headOption.flatMap:
+      case id: NodeId => graph.getNode(id).map(_.drawnLabel(graph.elements.defaultNodeAttributes))
+      case id: GroupId if state.currentFormatNow() == DiagramFormat.Mermaid =>
+        Option.unless(graph.getAttributesById(id).contains(Label.attrId))(HtmlLabels.labelValue(id.value, html = false))
+      case _ => None
 
   // The read gives the drawn label, and a write goes to the `label` attribute as it is.
   def elementLabelVar(elementId: ElementId): Var[LabelText] =
@@ -29,7 +33,7 @@ def EditLabelDialog(state: ViewerState) =
     val labelVar   = RowBuilder.simpleInputVar(Label.attrId, state.elementAttributesUpdates(elementIds))
     // The shape as the canvas draws it, as for the preview: a notation can give it (ADR 0006).
     val syntax = labelSyntaxNow(state, Notation.drawn(state.fullGraphNow()), elementId)
-    toRawText(labelVar.bimap(own => nodeLabel(elementIds).fold(own)(AttrStatus.Single(_)))(identity), "", syntax)
+    toRawText(labelVar.bimap(own => drawnLabel(elementIds).fold(own)(AttrStatus.Single(_)))(identity), "", syntax)
 
   // The dialog shows only while an element is in `editingElementV`. The
   // empty node id is for the closed dialog, which shows no preview.

@@ -150,15 +150,17 @@ object MermaidFlowchartParser:
               subgraphClasses(id) = Nil
             else failure = Some(s"could not parse the Mermaid flowchart: unmatched 'end' at line $lineNumber")
           case SubgraphLine(id, rawTitle) =>
-            Option(rawTitle).fold(Some(""))(MermaidFlowStatement.subgraphTitle) match
+            // With no brackets, the subgraph has no title, and Mermaid shows its id. An empty title is a title.
+            val title = Option(rawTitle).map(MermaidFlowStatement.subgraphTitle)
+            title match
               case _ if subgraphTitles.contains(id) =>
                 failure = Some(s"could not parse the Mermaid flowchart: duplicate subgraph '$id' at line $lineNumber")
-              case None => failure = Some(unsupported(lineNumber, line))
-              case Some(title) =>
+              case Some(None) => failure = Some(unsupported(lineNumber, line))
+              case _ =>
                 addMember(id)
                 stack.push(id)
                 subgraphsInOrder += id
-                subgraphTitles(id) = Some(title).filter(_.nonEmpty)
+                subgraphTitles(id) = title.flatten
                 subgraphMembers.getOrElseUpdate(id, mutable.LinkedHashSet())
           case ClassDefLine(rawNames, body) =>
             // As `FlowDB.addClass`, a style has a plain comma in place of the escape `\,`.
