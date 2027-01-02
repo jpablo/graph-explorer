@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.components
 
 import com.raquo.laminar.api.L.*
+import org.jpablo.graphexplorer.library.{FileText, Library, ShownFile}
 import org.jpablo.graphexplorer.viewer.backends.DefaultDiagramLanguages
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.domUtils.ariaActiveDescendant
@@ -16,17 +17,26 @@ import scala.scalajs.js
   * The title bar has the path "Library › this diagram". Thus the list of the other diagrams belongs to the title. The
   * left panel has only the contents of this diagram.
   *
+  * A diagram with a file shows the file beside its title, so that the person always knows which file is open.
+  *
   * The title bar mounts this part one time, and gives it the views one after the other in `views`.
   *
   * @param diagramName the title to show
   */
 def DiagramSwitcher(views: Signal[DiagramView], diagramName: Signal[String]): Div =
+  val file: Signal[Option[ShownFile]] =
+    views.flatMapSwitch(_.state.documentSession).map(_.map(open => Library.shownFile(open.path))).distinct
+  def beside(part: (ShownFile, String) => Option[HtmlElement]) =
+    child.maybe <-- file.combineWithFn(diagramName)((file, name) => file.flatMap(part(_, name)))
   PopupButton("dialog")(
     idAttr := "diagram-switcher",
     cls    := "gx-title-button",
-    title  := "Open a different diagram",
+    title <-- file.map(file => ("Open a different diagram" +: file.map(_.path).toList).mkString("\n")),
+    beside(FileText.beforeTitle),
     span(cls := "gx-title-text", text <-- diagramName),
+    beside(FileText.afterName),
     UnsavedMark(views.flatMapSwitch(_.state.documentDirty)),
+    beside(FileText.afterTitle),
     i(cls := "bi bi-chevron-down", aria.hidden := true)
   )(
     onOpen = () => (),
@@ -102,7 +112,8 @@ object SwitcherCards:
     def found(section: SwitcherFilter, all: Vector[DiagramChoice]): Vector[DiagramChoice] =
       if filter != SwitcherFilter.All && filter != section then Vector.empty
       else if words.isEmpty then all
-      else SearchResults.best(words, all.toList)(_.name, _ => "").toVector
+      // A card shows its file, so a word can also be a part of the path.
+      else SearchResults.best(words, all.toList)(_.name, _.file.fold("")(_.text)).toVector
     SwitcherCards(
       found(SwitcherFilter.Diagrams, DiagramChoices.recentFirst(choices.diagrams, visited)),
       found(SwitcherFilter.Examples, choices.examples),

@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import org.jpablo.graphexplorer.Mods
 import org.jpablo.graphexplorer.gxcore.model.{Board, DiagramLayout, DiagramMetadata}
-import org.jpablo.graphexplorer.library.{DiagramCardInfo, Library, LibraryIndex, diagramDrawing, exampleDrawing, lazyPicture, previewDrawing}
+import org.jpablo.graphexplorer.library.{DiagramCardInfo, FileText, Library, LibraryIndex, ShownFile, diagramDrawing, exampleDrawing, lazyPicture, previewDrawing}
 import org.jpablo.graphexplorer.router.Route
 import org.jpablo.graphexplorer.viewer.backends.DiagramLanguages
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExamples, Graphviz}
@@ -58,13 +58,15 @@ object Place:
   * @param isOpen  true for the diagram that the view shows
   * @param problem the reason that the diagram does not open, for example a file that is missing
   * @param unsaved true for a file with changes that are not on disk
+  * @param file    the file of the diagram. An example and a diagram of the web app have none.
   */
 final case class DiagramChoice(
     place:   Place,
     name:    String,
     isOpen:  Boolean,
     problem: Option[String] = None,
-    unsaved: Boolean = false
+    unsaved: Boolean = false,
+    file:    Option[ShownFile] = None
 ) derives CanEqual
 
 /** All the diagrams that a person can go to.
@@ -78,14 +80,14 @@ object DiagramChoices:
 
   /** The facts that the choices need. The function [[of]] is pure, so [[Known.signal]] reads them.
     *
-    * @param cards     the names of the diagrams, as the library page shows them
-    * @param openFiles the open files that the library does not have, with their names
+    * @param cards     the names and the files of the diagrams, as the library page shows them
+    * @param openFiles the open files that the library does not have, with their names and their files
     * @param unsaved   the files with changes that are not on disk
     */
   final case class Known(
       index:     LibraryIndex,
       cards:     Map[DiagramId, DiagramCardInfo],
-      openFiles: Vector[(DocumentSessionId, String)] = Vector.empty,
+      openFiles: Vector[(DocumentSessionId, DiagramCardInfo)] = Vector.empty,
       unsaved:   Set[Place] = Set.empty
   )
 
@@ -107,16 +109,19 @@ object DiagramChoices:
         .distinct
         .map(_.flatMap(id => Library.diagramCardInfo(id, languages).map(id -> _)).toMap)
 
-    private def openFiles(languages: DiagramLanguages, index: Signal[LibraryIndex]): Signal[Vector[(DocumentSessionId, String)]] =
+    private def openFiles(languages: DiagramLanguages, index: Signal[LibraryIndex]): Signal[Vector[(DocumentSessionId, DiagramCardInfo)]] =
       DesktopDocumentRegistry.allSignal
         .combineWithFn(index)((sessions, _) => openFilesOf(sessions.toVector, languages))
         .distinct
 
-    /** The files of `sessions` that the library does not have, with their names. */
-    def openFilesOf(sessions: Vector[DesktopDocumentRegistry.Session], languages: DiagramLanguages): Vector[(DocumentSessionId, String)] =
+    /** The files of `sessions` that the library does not have, with their cards. */
+    def openFilesOf(
+        sessions:  Vector[DesktopDocumentRegistry.Session],
+        languages: DiagramLanguages
+    ): Vector[(DocumentSessionId, DiagramCardInfo)] =
       sessions.flatMap: open =>
         Place.ofFile(open).collect:
-          case Place.OpenFile(id) => id -> DiagramCardInfo.ofFile(open.path, open.sourceText, languages).displayName
+          case Place.OpenFile(id) => id -> DiagramCardInfo.ofFile(Library.shownFile(open.path), open.sourceText, languages)
 
     private def unsavedFiles(index: Signal[LibraryIndex]): Signal[Set[Place]] =
       DesktopDocumentRegistry.allSignal
@@ -127,16 +132,17 @@ object DiagramChoices:
     * @param openTitle the title of the view. It is newer than the name of the open diagram in the library.
     */
   def of(known: Known, open: Option[Place], openTitle: Option[String]): DiagramChoices =
-    def choice(place: Place, name: String, problem: Option[String] = None): DiagramChoice =
+    def choice(place: Place, name: String, card: Option[DiagramCardInfo] = None): DiagramChoice =
       val isOpen = open.contains(place)
-      DiagramChoice(place, if isOpen then openTitle.getOrElse(name) else name, isOpen, problem, known.unsaved(place))
+      val shown  = if isOpen then openTitle.getOrElse(name) else name
+      DiagramChoice(place, shown, isOpen, card.flatMap(_.problem), known.unsaved(place), card.flatMap(_.file))
     val stored = known.index.diagrams
       .sortBy(-_.lastModified)
       .map: diagram =>
         val card = known.cards.get(diagram.id)
-        choice(Place.InLibrary(diagram.id), card.fold(diagram.name)(_.displayName), card.flatMap(_.problem))
+        choice(Place.InLibrary(diagram.id), card.fold(diagram.name)(_.displayName), card)
     DiagramChoices(
-      known.openFiles.map((session, name) => choice(Place.OpenFile(session), name)) ++ stored,
+      known.openFiles.map((session, card) => choice(Place.OpenFile(session), card.displayName, Some(card))) ++ stored,
       DotExamples.shownExamples.keys.toVector.map(name => choice(Place.Example(DotExamples.slugFor(name)), name))
     )
 
@@ -203,14 +209,15 @@ private[components] def UnsavedMark(unsaved: Signal[Boolean]): Modifier[HtmlElem
   child.maybe <-- unsaved.distinct.map:
     Option.when(_)(span(cls := "gx-unsaved-mark", role := "img", aria.label := "Not saved to disk", title := "Not saved to disk"))
 
-/** A card of a selector: the preview, and under it the name. The caller gives the role, the highlight and the events.
+/** A card of a selector: the preview, and under it the name and the file. The caller gives the role, the highlight and the events.
   *
   * @param choice the value of the card now. Its place does not change.
   */
 private[components] def DiagramCard(first: DiagramChoice, choice: Signal[DiagramChoice], pictures: DiagramPictures)(mods: Mods*): Div =
+  val fileParts = choice.map(c => (c.name, c.file)).distinct
   div(
     cls := "gx-card",
-    title <-- choice.map(c => c.problem.getOrElse(c.name)),
+    title <-- choice.map(c => c.problem.getOrElse((c.name +: c.file.map(_.path).toList).mkString("\n"))),
     aria.current <-- choice.map(c => if c.isOpen then "true" else "false"),
     div(
       cls := "gx-card-picture",
@@ -224,8 +231,13 @@ private[components] def DiagramCard(first: DiagramChoice, choice: Signal[Diagram
     div(
       cls := "gx-card-name",
       child.maybe <-- choice.map(_.isOpen).distinct.map(Option.when(_)(i(cls := "bi bi-check2", aria.hidden := true))),
-      span(cls := "gx-menu-text", text <-- choice.map(_.name)),
+      span(
+        cls := "gx-card-title",
+        span(cls := "gx-menu-text", text <-- choice.map(_.name)),
+        child.maybe <-- fileParts.map((name, file) => file.flatMap(FileText.afterName(_, name)))
+      ),
       UnsavedMark(choice.map(_.unsaved))
     ),
+    child.maybe <-- fileParts.map((name, file) => file.flatMap(FileText.line(_, name)).map(_.amend(cls := "gx-card-file"))),
     mods
   )

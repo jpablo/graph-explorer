@@ -26,6 +26,9 @@ trait BoardStore:
   /** The name of the board, for the title of the page. */
   def name: Signal[String]
 
+  /** The path of the file of the board. A board of the web app has none. */
+  def path: Signal[Option[String]]
+
   /** The board, or the cause when the store cannot read it. */
   def load(): Future[Either[String, Board]]
 
@@ -65,6 +68,8 @@ object BoardStore:
 final class BrowserBoardStore(id: String, languages: DiagramLanguages) extends BoardStore:
 
   val name: Signal[String] = BrowserBoards.index.map(_.boards.find(_.id == id).fold("")(_.name))
+
+  val path: Signal[Option[String]] = Signal.fromValue(None)
 
   // The stored text that this page saw last. `None` before the load, and
   // when the storage has no board.

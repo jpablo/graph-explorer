@@ -73,7 +73,7 @@ class DesktopDiagramSwitcherSpec extends FunSuite with TestHelpers with LoggedCh
     withTitleBar: (_, box) =>
       DiagramLists.button(box).click()
       same(DiagramLists.names.size, 2, "the files of the list")
-      same(DiagramLists.marked, Seq(DiagramLists.button(box).textContent.trim), "the mark is not on the open file")
+      same(DiagramLists.marked, Seq(DiagramLists.button(box).querySelector(".gx-title-text").textContent), "the mark is not on the open file")
       val other = DiagramLists.names.diff(DiagramLists.marked).head
       check(other.contains("bravo"), s"the other row is $other")
       DiagramLists.row(other).foreach(_.click())

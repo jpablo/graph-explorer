@@ -1066,6 +1066,30 @@ Status: accepted on 2027-01-01, after a mockup in the app. The owner asked for a
 
 **The cost.** The memory goes away with the page. Thus a reload or a crash of the app loses the unsaved work of each file that waits. The card of a file with unsaved changes shows the version on disk.
 
+### M.30 Decision: the app shows the file of a diagram
+
+Status: built on 2027-01-01. The owner asked for the three places. The look is not accepted yet.
+
+**The problem.** On the desktop each diagram is a file, and a person knows a file by its folder and its name. The app showed only the title. Two diagrams with one title looked the same, and the search did not find a file by its name.
+
+**The decision.**
+
+1. **A card and a row of the library have a quiet line under the name,** for example `demo/orders.dot`. The full path shows under the pointer.
+2. **The path is relative to the diagrams folder.** In the other folders it starts with `~` for the home folder, or it is the full path.
+3. **No text shows two times.** A diagram with no title has the name of its file as its name. Then only the extension is quiet text after the name, and the line has only the folder. A file in the diagrams folder has no line.
+4. **The title of the editor has the file on the same line.** The grid of M.28 and the quick switch of M.29 show it on their cards. The page of a board shows the file of the board.
+5. **The search of the library and the search of the grid read this path.** They do not read the full path, because the first folders are equal for almost all the files.
+6. **A narrow place cuts the folder first, and it cuts it at the start.** Then it cuts the title, and the name of the file is last.
+
+**Invariants and assumptions.**
+
+- A file has one text in all the places (`ShownFile.of`, pure, with tests). Two different files have two different texts. The name and the text beside it give the full text again (`FileNote`, with a property test).
+- The web app has no files, so it has no line and no empty space.
+- Assumption: the shell gives the paths and the two folders in the canonical form. The command `diagrams_folder` gives the home folder.
+- When the shell gives no folders, the app shows the full paths and writes a warning in the console.
+
+**Limits.** The command window and the menu "Add diagram" of a board show only the title.
+
 ## Questions for you
 
 These decisions are yours. My recommendation is first in each item. Questions 10 to 16 come from part M. M.11 answers question 1: one primary file for each diagram (T4), with the hub H2. It also answers question 11: an overlay file. M.12 answers question 10: H2, with H3 only for a notation that does not fit. M.13 answers question 16: the home language of the notation, and DOT for a general diagram. M.14 answers question 13: the class diagram first, then ER, state, component and sequence. M.15 answers questions 2 to 9. M.16 answers question 12: three actions, with a change of the language in place. M.17 answers question 14: a PlantUML renderer in the app with `@plantuml/core`, and an export to `.puml`. M.18 answers question 15: sequence edits are in scope, last, with their own model. M.19 and M.20 change the answer to question 5.
