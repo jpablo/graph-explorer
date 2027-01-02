@@ -29,6 +29,9 @@ private final case class NodeFilter(id: Int, condition: NodeCondition) derives C
   *     the person selects here.
   *   - A click selects one row, with Shift all the rows from the last one, and with the command key one row more.
   *   - A double click, Enter and the control at the end of a row go to the node on the canvas.
+  *
+  * All the rows are in the page, and each click on the canvas is a selection. Thus a selection writes only in the rows that
+  * change ([[NodeFlags]]), and the style gives a row at rest no box that needs a layer.
   */
 def NodeTablePane(state: ViewerState): Div =
   val filtersV = Var(Vector.empty[NodeFilter])
@@ -40,6 +43,28 @@ def NodeTablePane(state: ViewerState): Div =
     // The canvas has a different height, so the drawing gets a new fit.
     CanvasBarsPlacement.onHeightChange(() => state.fitSpaceChanged()),
     child.maybe <-- isOpen.map(Option.when(_)(OpenNodeTable(state, filtersV, sortV)))
+  )
+
+/** Keeps the class `nt-aside` on the scroll box of the table while the table is wider than it. Only then the style makes the
+  * end of a row sticky.
+  *
+  * This is not a container query: WebKit does the layout of a query container before the rows that moved have boxes again.
+  * Then the table has no length for a moment, and a sort moves its scroll to the top.
+  *
+  * The browser calls the observer after the layout and before the picture, so the widths cost nothing. The observer sees
+  * each change of the box, also when a scrollbar takes a part of it. The columns cannot change the answer: the table has a
+  * fixed smallest width, and the columns with a width need less than that.
+  */
+private val markAside: Modifier[HtmlElement] =
+  onMountUnmountCallbackWithState(
+    mount = ctx =>
+      val box = ctx.thisNode.ref
+      val observer = dom.ResizeObserver: (_, _) =>
+        if box.scrollWidth > box.clientWidth then box.classList.add("nt-aside") else box.classList.remove("nt-aside")
+      observer.observe(box)
+      observer
+    ,
+    unmount = (_, observer) => observer.foreach(_.disconnect())
   )
 
 private def OpenNodeTable(state: ViewerState, filtersV: Var[Vector[NodeFilter]], sortV: Var[Option[NodeSort]]): Div =
@@ -64,6 +89,10 @@ private def OpenNodeTable(state: ViewerState, filtersV: Var[Vector[NodeFilter]],
 
   val selectedIds: Signal[Set[NodeId]] =
     state.selection.signal.map(_.ids.collect { case id: NodeId => id }.toSet).distinct
+
+  // The state of each row, for its look.
+  val isSelected = NodeFlags()
+  val isCursor   = NodeFlags()
 
   def rowIds(): Vector[NodeId] = rowsV.now().map(_.id)
 
@@ -101,7 +130,8 @@ private def OpenNodeTable(state: ViewerState, filtersV: Var[Vector[NodeFilter]],
       styleAttr <-- page.map(page => ElementMark.colors(mark, page)._1.fold("display: none")(color => s"background-color: $color"))
     )
 
-  def orBlank(text: String): HtmlElement = if text.isEmpty then span(cls := "nt-blank", "—") else span(title := text, text)
+  def orBlank(text: String): HtmlElement =
+    if text.isEmpty then span(cls := "nt-blank", "—") else span(cls := "nt-text", title := text, text)
 
   // The group of the node and the groups around it are two parts, because a narrow column cuts the outer part first.
   def groupCell(node: NodeFacts): HtmlElement =
@@ -138,9 +168,9 @@ private def OpenNodeTable(state: ViewerState, filtersV: Var[Vector[NodeFilter]],
     tr(
       cls    := "nt-row",
       idAttr := rowId(node.id),
-      cls("nt-selected") <-- selectedIds.map(_.contains(node.id)).distinct,
-      aria.selected <-- selectedIds.map(_.contains(node.id)).distinct,
-      cls("nt-cursor") <-- cursorV.signal.map(_.contains(node.id)).distinct,
+      cls("nt-selected") <-- isSelected.of(node.id),
+      aria.selected <-- isSelected.of(node.id),
+      cls("nt-cursor") <-- isCursor.of(node.id),
       cls("nt-hidden") <-- visible.map(!_),
       columns.map(cell(node, _)),
       td(
@@ -338,7 +368,7 @@ private def OpenNodeTable(state: ViewerState, filtersV: Var[Vector[NodeFilter]],
     onKeyDown --> handleKey
   )
 
-  lazy val scrollBox: Div = div(cls := "nt-scroll", tableView)
+  lazy val scrollBox: Div = div(cls := "nt-scroll", markAside, tableView)
 
   /** Scroll the table to the row of `id`. The titles cover the top of the table, so a row below them does not show. The page
     * gets the new rows first.
@@ -378,6 +408,8 @@ private def OpenNodeTable(state: ViewerState, filtersV: Var[Vector[NodeFilter]],
     aria.label := "Table of the nodes",
     height.px <-- state.nodeTable.signal.map(_.height).distinct,
     nodes.combineWithFn(filtersV.signal, sortV.signal)((nodes, filters, sort) => NodeTable.rows(nodes, filters.map(_.condition), sort)) --> rowsV,
+    selectedIds --> (isSelected.set(_)),
+    cursorV.signal --> (cursor => isCursor.set(cursor.toSet)),
     // The table follows the canvas: one selected node always has its row in the view.
     selectedIds --> (ids => if ids.sizeIs == 1 then ids.foreach(follow)),
     PanelResizer(

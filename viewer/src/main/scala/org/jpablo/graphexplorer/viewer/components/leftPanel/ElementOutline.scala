@@ -510,6 +510,37 @@ object ElementOutline:
       val next = if (edge - scroll).abs <= 2 * height then edge else top - (view - height) / 2
       Some(next.max(0)).filter(_ != scroll)
 
+  /** The indexes of the rows near the view: the rows that show, and the rows of one view above them and of one view below
+    * them. All the rows have the same height. All values are pixels, but not `count`.
+    *
+    * @param scroll the scroll of now
+    * @param view   the height of the list
+    * @param height the height of all the rows
+    * @param count  the number of the rows
+    */
+  def nearRows(scroll: Double, view: Double, height: Double, count: Int): Range =
+    if view <= 0 || height <= 0 || count <= 0 then 0 until 0
+    else
+      val row = height / count
+      ((scroll - view) / row).floor.toInt.max(0) until ((scroll + 2 * view) / row).ceil.toInt.min(count)
+
+/** The widths of the list and its scroll to the side, in pixels.
+  *
+  * @param rows the width of the rows. All the rows have the width of the widest one.
+  * @param view the visible width of the list, with no scrollbar
+  * @param left the scroll to the side (`scrollLeft`)
+  */
+final case class SideScroll(rows: Double, view: Double, left: Double) derives CanEqual:
+
+  /** The distance from the end of each row to the visible edge of the list. None when no row is wider than the list. */
+  def shift: Option[Double] =
+    val room = rows - view
+    // The browser can round one of the two widths, so a small difference is no room.
+    Option.when(room > 0.5):
+      // WebKit can scroll past an edge for a moment. With no limit, the shift then puts the end out of its row, and the
+      // list becomes wider.
+      (room - left).max(0).min(room)
+
 /** The elements that match a query. */
 final case class ElementMatches(nodes: Vector[NodeId], arrows: Vector[Arrow], groups: Vector[GroupId]) derives CanEqual:
   def ids: Set[ElementId] = (nodes ++ arrows.map(_.id) ++ groups).toSet
