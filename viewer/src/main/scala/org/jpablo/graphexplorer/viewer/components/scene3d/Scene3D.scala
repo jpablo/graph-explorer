@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.api.features.unitArrows
 import org.jpablo.graphexplorer.viewer.backends.threejs as three
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.layout3d.{DotPlanar3D, ForceLayout3D, Layout3D, LayoutGraph, LayoutState3D, PlanarHints, Vec3}
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId, ViewerNode}
 import org.jpablo.graphexplorer.viewer.state.{FitMode, ViewerState}
@@ -108,6 +108,25 @@ private def vrButton(scene: GraphScene3D) =
       onClick --> scene.toggleVR()
     ).tiny.ghost
   )
+
+object GraphScene3D:
+
+  /** Each visible group's NODE members, ≥ 2 of them, sorted for stable colors
+    * and determinism. A folded group has no visible members (its proxy is a
+    * plain node) and drops out naturally. Nested groups hull their IMMEDIATE
+    * members only — the outer hull does not yet absorb inner groups' nodes.
+    */
+  private[scene3d] def visibleClusters(g: ViewerGraph, nodeIds: Vector[NodeId]): Vector[Vector[NodeId]] =
+    val visible     = nodeIds.toSet
+    val memberOrder = nodeIds.zipWithIndex.toMap
+    g.elements.memberships.toVector
+      .collect:
+        case (n: NodeId, gid) if visible.contains(n) => (gid, n)
+      .groupBy(_._1)
+      .toVector
+      .sortBy(_._1.value)
+      .map((_, pairs) => pairs.map(_._2).sortBy(memberOrder))
+      .filter(_.size >= 2)
 
 final class GraphScene3D(state: ViewerState):
 
@@ -456,7 +475,7 @@ final class GraphScene3D(state: ViewerState):
     lastViewerGraph = Some(g)
     val nodeIds = g.nodes.keys.toVector
     edges = g.arrows.values.map(a => (a.source, a.target)).toVector
-    clusterSets = visibleClusters(g, nodeIds)
+    clusterSets = GraphScene3D.visibleClusters(g, nodeIds)
     layout = algo.sync(layout, LayoutGraph(nodeIds, edges, clusterSets, hints = hintsFor(g)))
 
     val labels: Map[NodeId, Vector[String]] =
@@ -476,23 +495,6 @@ final class GraphScene3D(state: ViewerState):
       lastNodeCount = nodeIds.size
       fitCamera(1.0) // snap: a fresh graph frames correctly from its very first paint
       convergenceFollow = true // and stays framed while the simulation settles
-
-  /** Each visible group's NODE members, ≥ 2 of them, sorted for stable colors
-    * and determinism. A folded group has no visible members (its proxy is a
-    * plain node) and drops out naturally. Nested groups hull their IMMEDIATE
-    * members only — the outer hull does not yet absorb inner groups' nodes.
-    */
-  private def visibleClusters(g: ViewerGraph, nodeIds: Vector[NodeId]): Vector[Vector[NodeId]] =
-    val visible     = nodeIds.toSet
-    val memberOrder = nodeIds.zipWithIndex.toMap
-    g.elements.memberships.toVector
-      .collect:
-        case (n: NodeId, gid) if gid != ViewerGraphElements.defaultRootId && visible.contains(n) => (gid, n)
-      .groupBy(_._1)
-      .toVector
-      .sortBy(_._1.value)
-      .map((_, pairs) => pairs.map(_._2).sortBy(memberOrder))
-      .filter(_.size >= 2)
 
   def setSelection(sel: ElementIds): Unit =
     selectedNodes = sel.ids.collect { case n: NodeId => n }.toSet

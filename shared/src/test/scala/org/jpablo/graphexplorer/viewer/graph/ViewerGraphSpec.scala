@@ -10,9 +10,6 @@ import scala.collection.immutable.VectorMap
 
 class ViewerGraphSpec extends ScalaCheckSuite:
 
-  val rootId    = ViewerGraphElements.defaultRootId
-  val rootGroup = group(rootId)
-
   val a = NodeId("a")
   val b = NodeId("b")
   val c = NodeId("c")
@@ -250,7 +247,6 @@ class ViewerGraphSpec extends ScalaCheckSuite:
         )
       ),
       groups = Map(
-        rootId -> rootGroup,
         groupId -> group(
           groupId,
           Attributes.of(
@@ -364,7 +360,6 @@ class ViewerGraphSpec extends ScalaCheckSuite:
         nodeWithId(aNode, "label" -> "a")
       ),
       groups = Map(
-        rootId  -> rootGroup,
         groupId -> group(groupId, groupAttrs)
       ),
       memberships = Map(
@@ -408,7 +403,7 @@ class ViewerGraphSpec extends ScalaCheckSuite:
     val initialGraph = ViewerGraph(ViewerGraphElements(
       nodes = VectorMap(nodeWithId(a, "id" -> "nid"), nodeWithId(b, "label" -> "b")),
       arrows = Map(arrow.id -> arrow),
-      groups = Map(rootId -> rootGroup, g -> group(g, Attributes.of("id" -> "gid"))),
+      groups = Map(g -> group(g, Attributes.of("id" -> "gid"))),
       memberships = Map(b -> g)
     ))
     val idKey = AttributeId("id")

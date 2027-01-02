@@ -4,7 +4,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import upickle.default.read
 
 /** When a setting of the group toolbar has an effect (ADR 0005, "Groups").
@@ -25,10 +25,10 @@ class GroupRulesSpec extends FunSuite:
     val json = ScalaGraphviz.structureJson(dot).fold(e => fail(s"setup: could not read $dot: $e"), identity)
     toViewerGraph(read[SimpleGraph](json))
 
-  /** The context of the group of `dot` (the only group other than the root), as the app makes it. */
+  /** The context of the group of `dot` (the only group), as the app makes it. */
   private def group(dot: String, drawing: Drawing = port, language: Language = Language.Dot): Context =
     val g  = graph(dot)
-    val id = g.groups.keys.find(_ != ViewerGraphElements.defaultRootId).getOrElse(fail(s"setup: no group in $dot"))
+    val id = g.groups.keys.headOption.getOrElse(fail(s"setup: no group in $dot"))
     Contexts.element(drawing, language, g, id).getOrElse(fail(s"setup: no context for $id"))
 
   private val port   = Drawing(Drawer.GraphvizPort, Mode.Auto)

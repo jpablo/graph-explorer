@@ -4,7 +4,6 @@ import com.raquo.airstream.ownership.{ManualOwner, Owner}
 import munit.FunSuite
 import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.components.selection.{ClusterElement, EdgeElement, NodeElement, SelectableElement}
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
 
@@ -170,7 +169,7 @@ class RendererChoiceSpec extends FunSuite with TestHelpers:
       yield
         assertEquals(f.graphNodes, Set(NodeId("com.foo.Bar"), NodeId("my node"), NodeId("end")))
         assertEquals(f.graphArrows.size, 3)
-        val groups = f.state.fullGraphNow().groupIds.toSet - GroupId(ViewerGraphElements.defaultRootId.value)
+        val groups = f.state.fullGraphNow().groupIds
         assert(groups.size == 1 && f.drawnGroups == groups, s"drawn groups ${f.drawnGroups}, graph groups $groups")
 
   test("a canvas edit with a different renderer writes the language of the source"):

@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.leftPanel
 
 import org.jpablo.graphexplorer.viewer.extensions.*
 import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSummary, RecordTree}
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements, VisibilityRules}
+import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.inspector.FocusPath
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.{HiddenElements, SelectedCell, ViewerState}
@@ -147,7 +147,7 @@ final class ElementOutline(graph: ViewerGraph, drawn: ViewerGraph, isDrawnByMerm
   private val members = graph.membersInOrder
 
   private def isListedGroup(id: GroupId): Boolean =
-    id != ViewerGraphElements.defaultRootId && !graph.isLayoutOnlyAlignment(id)
+    !graph.isLayoutOnlyAlignment(id)
 
   /** The groups of the tree, each one before its members. */
   private lazy val groups: Vector[GroupId] =

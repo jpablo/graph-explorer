@@ -58,7 +58,7 @@ trait GroupsOps:
       val graphWithNewGroup = modifyElements.using(
         _.copy(
           groups = groups + (groupId -> newGroup),
-          // Add the new group to the common parent if it's not the root
+          // Add the new group to the common parent, if there is one
           memberships = commonParentId.fold(updated)(pId => updated + (groupId -> pId))
         )
       )

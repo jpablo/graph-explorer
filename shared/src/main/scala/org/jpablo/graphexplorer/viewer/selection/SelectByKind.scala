@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.selection
 
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, IdsByKind}
 
 enum ElementKind derives CanEqual:
@@ -32,7 +32,7 @@ object SelectByKind:
   def optionsForGraph(graph: ViewerGraph): List[MenuOption] =
     val nodeCount  = graph.nodeIds.size
     val arrowCount = graph.arrowIds.size
-    val groupCount = (graph.groupIds - ViewerGraphElements.defaultRootId).size
+    val groupCount = graph.groupIds.size
     List(
       menuOption(ElementKind.Nodes, nodeCount),
       menuOption(ElementKind.Edges, arrowCount),
@@ -43,7 +43,7 @@ object SelectByKind:
     kind match
       case ElementKind.Nodes  => ElementIds(graph.nodeIds)
       case ElementKind.Edges  => ElementIds(graph.arrowIds)
-      case ElementKind.Groups => ElementIds(graph.groupIds - ViewerGraphElements.defaultRootId)
+      case ElementKind.Groups => ElementIds(graph.groupIds)
 
   def optionsForSelection(ids: IdsByKind): List[MenuOption] =
     List(
