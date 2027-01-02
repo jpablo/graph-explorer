@@ -32,16 +32,15 @@ trait StackOps:
     Notation.stacksOf(this).filterNot(_.base in open)
 
   /** This graph with one node for each stack of `closed`. An arrow between two members of one stack goes away. The
-    * arrows with the same ends become one arrow. That arrow has no tooltip, because the tooltip of one arrow is not
-    * correct for all of them.
+    * arrows of a stack with the same ends become one arrow. That arrow has no tooltip, because the tooltip of one arrow
+    * is not correct for all of them.
     */
   def withStacks(closed: Seq[NodeStack]): ViewerGraph =
     if closed.isEmpty then this
     else
       val stackOf = StackOps.stackOf(closed)
       val makers  = closed.flatMap(_.arrows).toSet
-      val touched = rewriteArrows(stackOf).filter((original, drawn) => original.id != drawn.id)
-      val merged  = touched.groupBy((_, drawn) => CollapseOps.endsOf(drawn)).values.map: same =>
+      val merged  = rewriteArrows(stackOf).rewritten.groupBy((_, drawn) => CollapseOps.endsOf(drawn)).values.map: same =>
         val (original, kept) = same.find((original, _) => original.id in makers).getOrElse(same.head)
         original.id -> (if same.sizeIs == 1 then kept else kept.modifyAttrs.using(_ - Tooltip))
       val nodesOfStacks = closed.map(s => s.id -> ViewerNode.nodeNoDefaults(s.id, s.attributes))

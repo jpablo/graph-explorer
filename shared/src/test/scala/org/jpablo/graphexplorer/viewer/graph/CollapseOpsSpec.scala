@@ -1,16 +1,18 @@
 package org.jpablo.graphexplorer.viewer.graph
 
-import munit.FunSuite
+import munit.ScalaCheckSuite
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.{AttrEq, AttrValue}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.*
+import org.scalacheck.Gen
+import org.scalacheck.Prop.forAll
 
 /** Collapsing a group: one box, arrows re-pointed at it, nothing lost.
   *
   * The invariant behind every case here is that collapse is a VIEW: the graph
   * it runs on is never modified, so expanding is just "don't apply it".
   */
-class CollapseOpsSpec extends FunSuite:
+class CollapseOpsSpec extends ScalaCheckSuite:
 
   /** a → b → c, with b and c inside group `g`, plus an outside arrow c → d. */
   private def sample: ViewerGraph =
@@ -56,6 +58,32 @@ class CollapseOpsSpec extends FunSuite:
       e.copy(arrows = e.arrows + (extra.id -> extra))
     val out = withTwo.collapseGroups(Set(g))
     assertEquals(out.arrows.values.count(a => a.source == proxy && a.target == NodeId("d")), 1)
+
+  /** A graph with the nodes of `arrows`, where the group `group` holds `members`. */
+  private def graphOf(group: GroupId, members: Set[NodeId], arrows: Arrow*): ViewerGraph =
+    ViewerGraph(
+      ViewerGraphElements(
+        nodes = scala.collection.immutable.VectorMap.from(
+          (arrows.flatMap(_.endpoints) ++ members).distinct.map(id => id -> ViewerNode.nodeNoDefaults(id))
+        ),
+        arrows = arrows.map(a => a.id -> a).toMap,
+        groups = Map(group -> ViewerGroup.group(group)),
+        memberships = members.map(_ -> group).toMap
+      )
+    )
+
+  private def arrow(source: String, target: String, seq: Int, label: String = ""): Arrow =
+    Arrow(NodeId(source), NodeId(target), Attributes.of(Label -> label), seq = seq)
+
+  test("parallel arrows that do not touch the group stay as they are"):
+    val (first, second) = (arrow("b", "c", seq = 0, label = "1"), arrow("b", "c", seq = 1, label = "2"))
+    val out             = graphOf(g, Set(NodeId("a")), first, second).collapseGroups(Set(g))
+    assertEquals(out.arrows, Map(first.id -> first, second.id -> second))
+
+  test("the arrows of a group merge also when a member has the id of the group"):
+    // The box has the id of the member `g`, thus the collapse does not change the id of x→g.
+    val graph = graphOf(g, Set(NodeId("g"), NodeId("b")), arrow("x", "g", seq = 0), arrow("x", "b", seq = 1))
+    assertEquals(graph.collapseGroups(Set(g)).arrows.values.map(_.endpoints).toSeq, Seq(Seq(NodeId("x"), proxy)))
 
   test("the box wears the group's label, and folder marks it collapsed"):
     val out  = sample.collapseGroups(Set(g))
@@ -175,6 +203,67 @@ class CollapseOpsSpec extends FunSuite:
     val full = withTwo.collapsedView(Set(g), ElementIds(Set[ElementId](extra.id, cToD.id)))
     assert(full.hidden.classify.arrows.contains(boxArrowId))
     assertEquals(full.originalArrows(Set(boxArrowId)), Set(extra.id, cToD.id))
+
+  test("collapsedView: one hidden arrow of two parallel arrows outside the group hides only itself"):
+    val (first, second) = (arrow("b", "c", seq = 0), arrow("b", "c", seq = 1))
+    val view            = graphOf(g, Set(NodeId("a")), first, second).collapsedView(Set(g), ElementIds.from(first.id))
+    assertEquals(view.graph.arrowIds -- view.hidden.classify.arrows, Set(second.id))
+    for a <- Seq(first, second) do assertEquals(view.originalArrows(Set(a.id)), Set(a.id))
+
+  test("collapsedView: an arrow outside the group with the ends of a box arrow is not one of its originals"):
+    // The node `g` is not in the group `g`. Thus the box gets the id of a node that the group does not hold.
+    val (outside, crossing) = (arrow("g", "c", seq = 0), arrow("a", "c", seq = 1))
+    val view                = graphOf(g, Set(NodeId("a")), outside, crossing).collapsedView(Set(g), ElementIds.from(crossing.id))
+    assertEquals(view.originalArrows(Set(outside.id)), Set(outside.id))
+    val boxArrows = view.graph.arrowIds - outside.id
+    assertEquals(view.originalArrows(boxArrows), Set(crossing.id))
+    assertEquals(view.graph.arrowIds -- view.hidden.classify.arrows, Set(outside.id))
+
+  test("collapsedView: a box arrow stands for the arrow of a member with the id of the group"):
+    val (toMember, toH) = (arrow("x", "g", seq = 0), arrow("x", "h", seq = 1))
+    val graph           = graphOf(g, Set(NodeId("g"), NodeId("h")), toMember, toH)
+    assertEquals(graph.collapseGroups(Set(g)).arrowIds, Set(toMember.id), "precondition: the box arrow has the id of x→g")
+    // The box arrow is hidden only when its two originals are hidden.
+    for (hidden, isHidden) <- Seq(Set(toH.id) -> false, Set(toMember.id) -> false, Set(toH.id, toMember.id) -> true) do
+      val view = graph.collapsedView(Set(g), ElementIds(hidden.toSet[ElementId]))
+      assertEquals(view.originalArrows(view.graph.arrowIds), Set(toMember.id, toH.id))
+      assertEquals(view.graph.arrowIds.subsetOf(view.hidden.classify.arrows), isHidden, hidden)
+
+  /** Some arrows between the nodes of a small set, where `g` is also the id of the group. Two arrows can have the same
+    * ends. The `seq` is unique in the graph, as in a DOT load, or for each pair of ends, as in a Mermaid load.
+    */
+  private def genGrouped: Gen[ViewerGraph] =
+    val names = Vector("a", "b", "c", "g")
+    for
+      members <- Gen.someOf(names)
+      ends    <- Gen.choose(0, 8).flatMap(Gen.listOfN(_, Gen.zip(Gen.oneOf(names), Gen.oneOf(names))))
+      byPair  <- Gen.oneOf(true, false)
+    yield
+      val arrows = ends.zipWithIndex.map { case ((s, t), i) =>
+        arrow(s, t, seq = if byPair then ends.take(i).count(_ == (s, t)) + 1 else i, label = i.toString)
+      }
+      graphOf(g, members.map(NodeId(_)).toSet, arrows*)
+
+  property("a collapse merges the arrows of the box, and it changes no other arrow"):
+    forAll(genGrouped, Gen.listOfN(8, Gen.oneOf(true, false))): (graph, flags) =>
+      val hidden             = graph.arrowIds.zip(flags).collect { case (id, true) => id }.toSet
+      val members            = graph.memberships.keySet.flatMap(_.asNodeId).toSet
+      val (touching, others) = graph.arrows.values.toSet.partition(_.endpoints.exists(members.contains))
+      // The arrows of the box, each group of them by its ends in the view
+      def drawn(id: NodeId) = if members.contains(id) then proxy else id
+      val expected = touching.filterNot(_.endpoints.forall(members.contains))
+        .groupBy(a => (drawn(a.source), drawn(a.target))).view.mapValues(_.map(_.id)).toMap
+
+      val view      = graph.collapsedView(Set(g), ElementIds(hidden.toSet[ElementId]))
+      val boxArrows = view.graph.arrows.values.filterNot(others.contains).toVector
+      assertEquals(others -- view.graph.arrows.values, Set.empty[Arrow], "a changed arrow")
+      assertEquals(boxArrows.map(a => (a.source, a.target) -> view.originalArrows(Set(a.id))).toMap, expected)
+      assertEquals(boxArrows.size, expected.size)
+      for a <- others do assertEquals(view.originalArrows(Set(a.id)), Set(a.id))
+      // An arrow of the view is hidden only when all its originals are hidden
+      for id <- view.graph.arrowIds do
+        assertEquals(view.hidden.classify.arrows.contains(id), view.originalArrows(Set(id)).subsetOf(hidden), id)
+      true
 
   test("collapsedView: a group hidden as a GroupId re-spells as its proxy"):
     val view = sample.collapsedView(Set(g), ElementIds.from(g))
