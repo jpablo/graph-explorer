@@ -2834,8 +2834,12 @@ button.gx-row-origin {
       }
     }
 
+    // All the rows are in the page, and a selection of one node must not cost more in a large table. Thus a row at rest has
+    // no box that needs a layer: no position, no opacity, and a clip only on a text. The browser examines all these boxes
+    // for each picture. WebKit is the slowest one: it gives each sticky box in a scroll container a compositor layer, and
+    // it examines all of them after each change and after each scroll (see NodeTableCostSpec).
     td {
-      @apply truncate;
+      @apply whitespace-nowrap;
       height: 26px;
       padding: 0 8px;
     }
@@ -2845,23 +2849,20 @@ button.gx-row-origin {
     }
 
     .nt-zero, .nt-blank {
-      @apply opacity-40;
+      color: color-mix(in oklab, currentcolor 40%, transparent);
     }
 
     .nt-name, .nt-fill {
       @apply flex items-center gap-2 min-w-0;
-
-      > span:not(.el-mark, .nt-swatch) {
-        @apply truncate min-w-0;
-      }
     }
 
     .nt-group {
       @apply flex items-center gap-1 min-w-0;
+    }
 
-      > span {
-        @apply truncate min-w-0;
-      }
+    // The texts that can be too long.
+    .nt-label, .nt-tag, .nt-outer, .nt-inner, .nt-text {
+      @apply block truncate;
     }
 
     // In a narrow column, the tag and the outer groups get smaller first, because the label and the inner group say more.
@@ -2878,14 +2879,16 @@ button.gx-row-origin {
     }
 
     .nt-group > .nt-between {
-      @apply flex-none opacity-60;
+      @apply flex-none;
+      color: color-mix(in oklab, currentcolor 60%, transparent);
     }
 
     @include element-mark;
 
     .nt-tag {
-      @apply font-mono opacity-50;
+      @apply font-mono;
       font-size: 10px;
+      color: color-mix(in oklab, currentcolor 50%, transparent);
     }
 
     .nt-swatch {
@@ -2899,10 +2902,6 @@ button.gx-row-origin {
     .nt-row {
       @apply cursor-pointer;
 
-      > td:first-child {
-        @apply relative;
-      }
-
       &:hover > td {
         background-color: var(--nt-hover, var(--color-base-200));
       }
@@ -2911,9 +2910,20 @@ button.gx-row-origin {
         background-color: var(--nt-selected, var(--gx-mark-soft));
       }
 
+      // The number and the color of the row are pale together in this cell, and only an opacity does that.
+      &:is(:hover, .nt-selected) > .nt-zero {
+        @apply opacity-40;
+        color: inherit;
+      }
+
       // The text and the marks get pale, and not the cells, so the color of the row stays the same under the controls.
-      &.nt-hidden > td:not(.nt-controls) {
+      // The cells inherit the color, so a zero or a dash in this row gets more pale.
+      &.nt-hidden {
         color: color-mix(in oklab, var(--color-base-content) 42%, transparent);
+
+        > .nt-controls {
+          color: var(--color-base-content);
+        }
 
         .el-mark, .nt-swatch {
           @apply opacity-40;
@@ -2923,20 +2933,22 @@ button.gx-row-origin {
 
     // The controls of a row show as in the Elements list: on the row under the pointer, on a selected row, and while the
     // eye says that the node is hidden.
-    // They stay in view when the table is wider than its panel.
-    .nt-controls {
-      @apply sticky right-0 text-clip;
+    .nt-controls > div {
+      @apply flex items-center justify-end gap-2;
+    }
 
-      > div {
-        @apply flex items-center justify-end gap-2;
-      }
+    // They stay in view when the table is wider than its panel (`nt-aside`). A row at rest shows no controls and no color,
+    // so its end needs no sticky box. A container query is wrong here (see `markAside` in NodeTableView.scala).
+    .nt-aside .nt-row:is(:hover, .nt-selected, .nt-hidden) > .nt-controls {
+      @apply sticky right-0;
     }
 
     .nt-go, .nt-eye {
-      @apply invisible opacity-60;
+      @apply invisible;
+      color: color-mix(in oklab, currentcolor 60%, transparent);
 
       &:hover {
-        @apply opacity-100 text-primary;
+        @apply text-primary;
       }
     }
 
@@ -2944,12 +2956,16 @@ button.gx-row-origin {
       @apply visible;
     }
 
-    // The row of the keys, only while the focus comes from the keyboard.
-    .nt-table:focus-visible .nt-cursor > td:first-child::before {
-      content: "";
-      @apply absolute left-0 inset-y-0;
-      width: 2.5px;
-      background-color: var(--gx-select);
+    // The row of the keys, only while the focus comes from the keyboard. A row with round ends cuts the mark.
+    .nt-table:focus-visible .nt-cursor > td:first-child {
+      @apply relative overflow-hidden;
+
+      &::before {
+        content: "";
+        @apply absolute left-0 inset-y-0;
+        width: 2.5px;
+        background-color: var(--gx-select);
+      }
     }
   }
 
