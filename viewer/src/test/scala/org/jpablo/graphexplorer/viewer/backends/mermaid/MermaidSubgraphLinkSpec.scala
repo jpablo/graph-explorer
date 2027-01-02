@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.EventBus
 import munit.FunSuite
 import org.jpablo.graphexplorer.gxcore.command.SourceCommand
 import org.jpablo.graphexplorer.library.LoggedChecks
-import org.jpablo.graphexplorer.viewer.backends.mermaid.RealMermaid.literal
+import org.jpablo.graphexplorer.viewer.backends.mermaid.RealMermaid.{literal, withWarnings}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.URL
 import org.jpablo.graphexplorer.viewer.models.{ElementId, GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewTarget, ViewerState}
@@ -84,6 +84,14 @@ class MermaidSubgraphLinkSpec extends FunSuite with TestHelpers with TimerHelper
     "click A href \"https://x.y/#part;1\" \"C #amp; D\"", "click S href \"https://x.y/#part;2\" \"E #amp; F\""
   )
 
+  // ------------------------------------------------------------------ a tooltip that Mermaid cleans
+
+  // `FlowDB` cleans the tooltip: `List<T>` becomes `List`, and `a < b` becomes `a &lt; b`. The tooltip `<T>` becomes empty.
+  for (kind, tooltip) <- List("a tag" -> "Open List<T>", "a less-than sign" -> "a < b", "only a tag" -> "<T>") do
+    val line = s"click S href \"https://x.y\" \"$tooltip\""
+    keepsLink(s"no vertex, and the tooltip has $kind", source(subgraph, line), line)
+    keepsLink(s"an arrow, and the tooltip has $kind", source("B --> S", line, subgraph), line)
+
   // A label with `<` starts the parse of `MermaidSecondRead`, and the link starts the parse of `MermaidSubgraphLinks`.
   test("a canvas edit keeps the link of a subgraph and a label that Mermaid cleans"):
     afterTwoEdits("a-label-that-mermaid-cleans", source("B[\"List<T>\"]", subgraph, link)).map: texts =>
@@ -137,21 +145,10 @@ class MermaidSubgraphLinkSpec extends FunSuite with TestHelpers with TimerHelper
         def urls(text: String): List[Option[String]] =
           val copy = js.Dynamic.literal(text = text, parser = diagram.parser).asInstanceOf[Diagram]
           MermaidSubgraphLinks
-            .withLinks(copy, db, Map.empty, List(MermaidSubgraph("S", classes = List("clickable"))))
+            .withLinks(copy, db, Map.empty, List(MermaidSubgraph("S", classes = List("clickable"))), Map.empty)
             .map(_.link.map(_.url))
         same(urls(diagram.text), List(Some("https://x.y")), "setup: the link of a correct text")
         val (afterFailure, warnings) = withWarnings(urls("flowchart LR\nA["))
         same(afterFailure, List(None), "the link after the failure")
         check(warnings.exists(_.contains("the link of these subgraphs: S.")), s"the warnings: $warnings")
         check(diagram.parser.get.parser.get.yy eq db, "the parser does not have its database")
-
-  /** The result of `body`, and the warnings that `body` writes to the console. */
-  private def withWarnings[A](body: => A): (A, Vector[String]) =
-    val console  = js.Dynamic.global.console
-    val original = console.warn
-    var warnings = Vector.empty[String]
-    console.warn = ((message: js.Any) => warnings = warnings :+ message.toString): js.Function1[js.Any, Unit]
-    try
-      val result = body
-      (result, warnings)
-    finally console.warn = original

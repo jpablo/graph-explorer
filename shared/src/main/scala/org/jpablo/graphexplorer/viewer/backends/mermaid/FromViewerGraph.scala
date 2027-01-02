@@ -717,13 +717,13 @@ private def emitLinkLines(
 
 /** The link of the element `safeId`, if `attrs` has a `URL`: `click id href "url" "tooltip" _target`.
   *
-  * Mermaid ends a string at the next quote, with no escape. Thus a quote in the link is the URL escape `%22`, and a
-  * quote in the tooltip is an apostrophe. Mermaid reads only the four standard targets.
+  * Mermaid ends a string at the next quote. Thus a quote in the link is the URL escape `%22`, and a quote in the
+  * tooltip is the code `#quot;`, as in a label. Mermaid reads only the four standard targets.
   */
 private def appendLinkLine(lines: StringBuilder, safeId: String, attrs: Attributes): Unit =
   def value(attr: AttributeId) = attrs.get(attr).map(_.toString.replace('\n', ' ').trim).filter(_.nonEmpty)
   value(URL.attrId).foreach: url =>
-    val tooltip = value(Tooltip.attrId).map(t => s""" "${t.replace('"', '\'')}"""").getOrElse("")
+    val tooltip = value(Tooltip.attrId).map(t => s""" "${MermaidSourceScan.encodeQuotes(t)}"""").getOrElse("")
     val target  = value(Target.attrId).filter(LinkTargets.contains).map(t => s" $t").getOrElse("")
     lines.append(s"""  click $safeId href "${url.replace("\"", "%22")}"$tooltip$target\n""")
 

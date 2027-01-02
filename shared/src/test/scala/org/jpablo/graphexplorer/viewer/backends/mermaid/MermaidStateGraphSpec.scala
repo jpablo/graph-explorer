@@ -1,10 +1,12 @@
 package org.jpablo.graphexplorer.viewer.backends.mermaid
 
-import munit.FunSuite
+import munit.ScalaCheckSuite
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidStateGraph.{LayoutEdge, LayoutNode}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.models.*
+import org.scalacheck.Gen
+import org.scalacheck.Prop.forAll
 
 import scala.collection.immutable.VectorMap
 
@@ -13,7 +15,9 @@ import scala.collection.immutable.VectorMap
   * The layout data below is what Mermaid 11.12 gives for each source (read in a browser from `db.getData()`). The real parser and renderer
   * are in the viewer tests (StateDiagramEditingSpec, StateDiagramRoundTripSpec).
   */
-class MermaidStateGraphSpec extends FunSuite:
+class MermaidStateGraphSpec extends ScalaCheckSuite:
+
+  override def scalaCheckTestParameters = super.scalaCheckTestParameters.withMinSuccessfulTests(500)
 
   /** stateDiagram-v2 [*] --> Active state Active { [*] --> Typing Typing --> Paused : pause Paused --> Typing : resume } Active --> Done :
     * quit Done --> [*]
@@ -137,6 +141,39 @@ class MermaidStateGraphSpec extends FunSuite:
     assert(text.contains("""state "say #quot;hi#quot;: now" as Idle"""), text)
     assert(text.contains("Idle : x#58; y"), text)
     assert(text.contains("Idle --> B : a#58; b#59; c"), text)
+
+  /** What Mermaid does with the codes of a text before it parses (`encodeEntities`). */
+  private def encodedByMermaid(text: String): String =
+    "#(\\w+);".r.replaceAllIn(text, m => if m.group(1).forall(_.isDigit) then s"ﬂ°°${m.group(1)}¶ß" else s"ﬂ°${m.group(1)}¶ß")
+
+  /** The text after the `:` of the transition `A --> B` that the printer writes for a transition with the label `label`. */
+  private def printedTransitionLabel(label: String): String =
+    val diagram = MermaidStateGraph(
+      states = List(MermaidState("A"), MermaidState("B")),
+      transitions = List(MermaidTransition("A", "B", Some(label), Some("edge0")))
+    )
+    val text = viewerGraphToMermaidText(stateDiagramToViewerGraph(diagram))
+    text.linesIterator.collectFirst { case s"  A --> B : $printed" => printed }.getOrElse(fail(s"no label in\n$text"))
+
+  // `;` ends a text after a `:`. But the `;` of a code such as `#lt;` is not a `;` for the parser of Mermaid.
+  test("the printer keeps the named codes in a text after a colon"):
+    assertEquals(printedTransitionLabel("#lt;T#gt;"), "#lt;T#gt;")
+    assertEquals(printedTransitionLabel("#lt;T#gt;: a; b"), "#lt;T#gt;#58; a#59; b")
+    val diagram = MermaidStateGraph.fromLayout(
+      nodes = Seq(LayoutNode("Idle", "first", descriptions = List("ﬂ°lt¶ßT: x"))),
+      edges = Nil
+    )
+    val text = viewerGraphToMermaidText(stateDiagramToViewerGraph(diagram))
+    assert(text.contains("Idle : #lt;T#58; x"), text)
+
+  property("law: Mermaid reads the same text from a printed transition"):
+    // Each piece of a text that the printer or Mermaid can change, and pieces that make a code together.
+    val pieces =
+      List(":", ";", "#", "#lt;", "#amp;", "#x1;", "#1a;", "#58;", "#59;", "#quot;", "quot", "lt", "59", "a", "&", "&lt;", "<T>", "a b", "\"")
+    forAll(Gen.nonEmptyListOf(Gen.oneOf(pieces)).map(_.mkString)): text =>
+      val read = encodedByMermaid(printedTransitionLabel(text))
+      assert(!read.exists(c => c == ':' || c == ';'), s"Mermaid ends the text too early: $read")
+      assertEquals(MermaidStateGraph.decodeEntities(read), text)
 
   test("fork, join and choice states, the direction, the title and the styling are written back"):
     val diagram = MermaidStateGraph.fromLayout(
