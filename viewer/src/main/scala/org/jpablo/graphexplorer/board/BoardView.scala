@@ -11,7 +11,7 @@ import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.ErrorAlert
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
-import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerSettings, ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.MenuOption
 import org.jpablo.graphexplorer.viewer.widgets.{Button, Dropdown, EmptyState, IconButton, MenuEntry, MenuPlace, PrimaryDropdown, TooltipPos, ghost, small}
 import org.scalajs.dom
@@ -43,12 +43,15 @@ private enum ItemContent derives CanEqual:
   * diagram, with the metadata of the diagram: the hidden elements, the
   * collapsed groups, and the renderer. A double click opens the diagram in
   * its own view, where the person changes it.
+  *
+  * @param settings the settings of the window. Preferences can change them while the board shows.
   */
 def BoardView(
     store:    BoardStore,
     graphviz: Graphviz,
     router:   Router,
     errors:   EventBus[String],
+    settings: Signal[ViewerSettings],
     // The desktop connects the board to the open handshake here. The result
     // takes the connection away, and the unmount calls it.
     wire: BoardState => () => Unit = _ => () => ()
@@ -79,7 +82,7 @@ def BoardView(
       .map(_.items)
       // A different location is a different data source, so it gets a new frame.
       .split(item => s"${item.id}\n${item.location}"): (_, initial, item) =>
-        itemFrame(initial, item, state, graphviz, router, errors)
+        itemFrame(initial, item, state, graphviz, router, errors, settings)
   )
 
   lazy val canvas: Div = div(
@@ -221,7 +224,8 @@ private def itemFrame(
     state:    BoardState,
     graphviz: Graphviz,
     router:   Router,
-    errors:   EventBus[String]
+    errors:   EventBus[String],
+    settings: Signal[ViewerSettings]
 ): Div =
   val id      = initial.id
   val owner   = new ManualOwner
@@ -374,12 +378,13 @@ private def itemFrame(
     div(
       cls := "board-item-body",
       // The item follows two settings, as the canvas does: the sheet behind a
-      // Mermaid drawing, and the diagram colors on a dark theme. The embedded
-      // viewer reads the settings when the board opens.
-      cls(MermaidBackend.noSheetClass) <-- ofViewer(_.mermaidSheet.signal.map(!_), otherwise = false),
+      // Mermaid drawing, and the diagram colors on a dark theme. They come from
+      // the window and not from the embedded viewer. That viewer reads the
+      // settings one time, so it does not see a change in Preferences.
+      cls(MermaidBackend.noSheetClass) <-- settings.map(!_.mermaidSheet),
       DiagramColors.followDrawing(
         ofViewer(_.drawing.map(_.map(_.ref)), otherwise = None),
-        ofViewer(_.diagramDarkColors.signal, otherwise = true)
+        settings.map(_.diagramDarkColors).distinct
       ),
       child <-- content.signal.flatMapSwitch(bodyOf),
       onDblClick --> (_ => open())

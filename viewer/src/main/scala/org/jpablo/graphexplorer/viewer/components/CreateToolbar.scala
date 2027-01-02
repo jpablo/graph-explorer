@@ -91,7 +91,7 @@ def CreateToolbar(views: Signal[DiagramView]): Div =
         icon = i().threeDotsVertical,
         join = true,
         place = MenuPlace.aboveCenter,
-        columns = 5
+        layout = MenuLayout.Pictures(5)
       ).amend(cls := "ml-[-1px]")
     ),
     Dropdown(

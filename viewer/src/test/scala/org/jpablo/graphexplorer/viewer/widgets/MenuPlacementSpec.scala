@@ -44,6 +44,16 @@ class MenuPlacementSpec extends ScalaCheckSuite:
       Placed(692, Anchor.FromTop(46), 480)
     )
 
+  test("a list that starts at its button goes to the right edge of the button when it does not fit"):
+    same(
+      MenuPlacement(Rect(100, 10, 180, 40), Size(300, 100), window, MenuPlace.belowFit),
+      Placed(100, Anchor.FromTop(46), 480)
+    )
+    same(
+      MenuPlacement(Rect(800, 10, 940, 40), Size(300, 100), window, MenuPlace.belowFit),
+      Placed(640, Anchor.FromTop(46), 480)
+    )
+
   private val cases =
     for
       width  <- Gen.choose(320.0, 2000.0)

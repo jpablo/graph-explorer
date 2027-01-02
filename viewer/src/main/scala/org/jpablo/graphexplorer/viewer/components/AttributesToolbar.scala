@@ -51,8 +51,8 @@ def AttributesToolbar(diagramName: Signal[String], commands: Commands, state: Vi
     // every attribute write — and the write comes from a control inside the subtree, so the
     // bar destroyed the control being used. A slider could not be dragged at all: the first
     // mousedown wrote a value, the value rebuilt the bar, and the drag continued against an
-    // element no longer in the document. Dropdowns close for the same reason, daisyUI's being
-    // `:focus-within` and a fresh subtree holding no focus.
+    // element no longer in the document. An open picker or card closes for the same reason: its
+    // button leaves the page.
     //
     // Nothing here needs the rebuild to stay current: the rows read `elementAttributesUpdates`,
     // a Var over the live graph (`commandForm`), so they track edits on their own.

@@ -153,7 +153,7 @@ class PreviewColorsSpec extends FunSuite with TestHelpers with TimerHelpers with
     assertEquals(BrowserBoards.write(id, Board(items)), None)
     withGraphvizAsync: graphviz =>
       val store = BrowserBoardStore(id, DefaultDiagramLanguages(graphviz))
-      mounted(BoardView(store, graphviz, Router(), EventBus[String]()))(body)
+      mounted(BoardView(store, graphviz, Router(), EventBus[String](), Library.loadViewerSettings().signal))(body)
 
   test("the items of a board follow a dark theme"):
     darkTheme()
@@ -168,7 +168,6 @@ class PreviewColorsSpec extends FunSuite with TestHelpers with TimerHelpers with
 
   test("the items of a board keep the colors of the source when the setting is off"):
     darkTheme()
-    // A board reads the settings from the storage when it opens.
     Library.loadViewerSettings().update(_.copy(diagramDarkColors = false))
     board: page =>
       waitForPaper(page, ".board-item-body", 2, "#ffffff", "the setting is off")

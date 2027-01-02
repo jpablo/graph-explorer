@@ -31,6 +31,17 @@ class MenuKeysSpec extends FunSuite:
     same(MenuKeys.move("ArrowRight", Some(4), 8, columns = 5), Some(5), "right at the end of a line")
     same(MenuKeys.move("ArrowLeft", Some(0), 8, columns = 5), Some(7), "left on the first row")
 
+  // A palette: one line with 3 suggested colors, and lines with 6 hues.
+  private val palette = MenuKeys.lines(3, 3) ++ MenuKeys.lines(12, 6)
+
+  test("between two lines with different columns, up and down go to the row at the same place of the line"):
+    same((0 to 2).map(i => MenuKeys.move("ArrowDown", Some(i), palette)).flatten, IndexedSeq(4, 6, 8), "down from the short line")
+    same((3 to 8).map(i => MenuKeys.move("ArrowUp", Some(i), palette)).flatten, IndexedSeq(0, 0, 1, 1, 2, 2), "up from the long line")
+    same(MenuKeys.move("ArrowDown", Some(4), palette), Some(10), "down in the long lines")
+    same(MenuKeys.move("ArrowDown", Some(14), palette), Some(14), "down on the last line")
+    same(MenuKeys.move("ArrowRight", Some(2), palette), Some(3), "right at the end of the short line")
+    same(MenuKeys.move("End", Some(2), palette), Some(14), "End")
+
   private val texts = Vector(Some("Hide selection"), Some("Hide all"), None, Some("Show all"), Some("Select all"))
 
   test("the first letters go to the next row that starts with them"):

@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.components.daisyThemes
-import org.jpablo.graphexplorer.viewer.utils.{AppStyles, Menus}
+import org.jpablo.graphexplorer.viewer.utils.{AppStyles, Menus, MouseEvents}
 import org.jpablo.graphexplorer.viewer.utils.KeyEvents.keyDown
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.{Heading, MenuOption, Sep}
 import org.scalajs.dom
@@ -86,17 +86,6 @@ class PopupMenuSpec extends FunSuite with LoggedChecks:
       field.remove()
       dom.document.removeEventListener("keydown", listener)
 
-  private def pressMouseAt(target: dom.Element): Unit =
-    target.dispatchEvent(
-      dom.PointerEvent("pointerdown", new dom.PointerEventInit { bubbles = true; cancelable = true })
-    )
-
-  /** A click of the mouse. `click()` makes a click with `detail` 0, as the keys and a screen reader do. */
-  private def clickMouseAt(target: dom.Element): Unit =
-    target.dispatchEvent(
-      dom.MouseEvent("click", new dom.MouseEventInit { bubbles = true; cancelable = true; detail = 1 })
-    )
-
   test("a click opens the menu, and a second click closes it"):
     withMenu(): page =>
       check(Menus.opened.isEmpty, "a closed menu is in the page")
@@ -133,7 +122,7 @@ class PopupMenuSpec extends FunSuite with LoggedChecks:
   test("with no focus before a mouse click, the button does not get the focus at the close"):
     withMenu(): page =>
       check(dom.document.activeElement eq dom.document.body, "precondition: a part of the page has the focus")
-      clickMouseAt(page.button)
+      MouseEvents.clickAt(page.button)
       check(Menus.opened.exists(_ eq dom.document.activeElement), "the open menu has no focus")
       page.press("Escape")
       check(Menus.opened.isEmpty, "Escape did not close the menu")
@@ -203,9 +192,9 @@ class PopupMenuSpec extends FunSuite with LoggedChecks:
   test("a press outside closes the menu, and a press on its row does not"):
     withMenu(): page =>
       page.button.click()
-      Menus.opened.foreach(menu => pressMouseAt(Menus.rowsOf(menu).head))
+      Menus.opened.foreach(menu => MouseEvents.pressAt(Menus.rowsOf(menu).head))
       check(Menus.opened.isDefined, "a press on a row closed the menu before the click")
-      pressMouseAt(page.field)
+      MouseEvents.pressAt(page.field)
       check(Menus.opened.isEmpty, "a press outside did not close the menu")
 
   test("the menu closes when a different part gets the focus, and that part keeps it"):

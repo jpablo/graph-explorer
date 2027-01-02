@@ -7,33 +7,53 @@ import org.scalajs.dom.KeyValue
   */
 object MenuKeys:
 
+  /** One line of a menu.
+    *
+    * @param count   the number of rows on it
+    * @param columns the number of rows that have a place on it. It is larger than `count` when the line is not full.
+    */
+  final case class Line(count: Int, columns: Int) derives CanEqual
+
+  /** The lines of a menu with `count` rows, when each line has `columns` places. */
+  def lines(count: Int, columns: Int): Vector[Line] =
+    if count <= 0 then Vector.empty
+    else Vector.fill(count / columns)(Line(columns, columns)) ++ Option.when(count % columns > 0)(Line(count % columns, columns))
+
+  /** [[move]] in a menu whose lines all have `columns` places. */
+  def move(key: String, active: Option[Int], count: Int, columns: Int = 1): Option[Int] =
+    move(key, active, lines(count, columns))
+
   /** The row after a key that moves the highlight, or None for a different key or for no rows.
     *
     * In a menu with one column, the highlight goes from the last row to the first row, and back. In a grid, the arrow
-    * keys up and down stay in their column.
+    * keys up and down go to the place above or below, also when the two lines have a different number of places.
     *
-    * @param active  the row with the highlight
-    * @param count   the number of rows that a person can select
-    * @param columns the number of columns of the menu
+    * @param active the row with the highlight
     */
-  def move(key: String, active: Option[Int], count: Int, columns: Int = 1): Option[Int] =
-    def wrap(row: Int): Int = ((row % count) + count) % count
+  def move(key: String, active: Option[Int], lines: Vector[Line]): Option[Int] =
+    val count  = lines.map(_.count).sum
+    val isGrid = lines.exists(_.columns > 1)
     // With no highlight, a step forward gives the first row, and a step back gives the last row.
-    def step(by: Int): Int =
-      active match
-        case Some(row) if by.abs == 1 => wrap(row + by)
-        case Some(row)                => if row + by >= 0 && row + by < count then row + by else row
-        case None                     => if by > 0 then 0 else count - 1
+    def start(by: Int): Int = if by > 0 then 0 else count - 1
+    def step(by: Int): Int  = active.fold(start(by))(row => (row + by + count) % count)
+    def stepLine(by: Int): Int =
+      active.fold(start(by)): row =>
+        val starts = lines.scanLeft(0)(_ + _.count)
+        val at     = starts.lastIndexWhere(_ <= row).min(lines.size - 1)
+        lines.lift(at + by).fold(row): next =>
+          // The place whose center is nearest to the center of this one.
+          val place = (2 * (row - starts(at)) + 1) * next.columns / (2 * lines(at).columns)
+          if place < next.count then starts(at + by) + place else row
     if count <= 0 then None
     else
       key match
-        case KeyValue.ArrowDown                 => Some(step(columns))
-        case KeyValue.ArrowUp                   => Some(step(-columns))
-        case KeyValue.ArrowRight if columns > 1 => Some(step(1))
-        case KeyValue.ArrowLeft if columns > 1  => Some(step(-1))
-        case KeyValue.Home                      => Some(0)
-        case KeyValue.End                       => Some(count - 1)
-        case _                                  => None
+        case KeyValue.ArrowDown            => Some(if isGrid then stepLine(1) else step(1))
+        case KeyValue.ArrowUp              => Some(if isGrid then stepLine(-1) else step(-1))
+        case KeyValue.ArrowRight if isGrid => Some(step(1))
+        case KeyValue.ArrowLeft if isGrid  => Some(step(-1))
+        case KeyValue.Home                 => Some(0)
+        case KeyValue.End                  => Some(count - 1)
+        case _                             => None
 
   /** The letters that a person typed in an open menu, and the time of the last one. */
   final case class Typed(text: String, at: Double) derives CanEqual:

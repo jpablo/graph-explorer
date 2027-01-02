@@ -31,7 +31,8 @@ object PreferencesSection:
       case KeyValue.End                             => at(values.length - 1)
       case _                                        => None
 
-/** The ways to open Preferences: the command, the row of the settings menu, and the key.
+/** The ways to open Preferences: the command, the row of the settings menu, the key, and "Settings…" in the app menu of
+  * macOS.
   *
   * The library page has no [[Commands]], so the two pages share these values and not the command. Thus each way shows
   * the same name and the same keys.
@@ -46,21 +47,34 @@ object PreferencesEntry:
   def menuOption[A](action: A, isMac: Boolean = Platform.isMac): MenuEntry[A] =
     MenuEntry.MenuOption(s"$name…", action, Some(description), Some(shortcut.text(isMac)), Some(icon))
 
-  /** The command key of the platform + the comma opens Preferences: ⌘, on a Mac, and Ctrl+, on Windows and Linux.
-    *
-    * The listener is on the document, so the key also works when the source editor has the focus. A page mounts it one
-    * time. With a dialog open, the key does nothing. The page takes the key from the browser in that case too, because
-    * the browser opens its own settings with it.
-    *
-    * @param page what `open` needs. The function reads it at the time of the key.
+  /** The event of "Settings…" in the app menu of macOS. The desktop shell sends it to the window of the page
+    * (`menu_event_script` in `desktop/src-tauri/src/menu.rs`).
     */
-  def onKey[A](page: Signal[A], isMac: Boolean)(open: A => Unit): Modifier[HtmlElement] =
-    documentEvents(_.onKeyDown)
-      .filter(e => e.key == shortcut.key && !e.shiftKey && !e.altKey && Platform.commandKey(e.metaKey, e.ctrlKey, isMac))
-      .withCurrentValueOf(page) --> { (e, page) =>
-      e.preventDefault()
+  private val onMenuItem = eventProp[dom.Event]("ge:menu.settings")
+
+  /** Opens Preferences for the key and for the item of the app menu. A page mounts it one time.
+    *
+    * The key is the command key of the platform + the comma: ⌘, on a Mac, and Ctrl+, on Windows and Linux. The listener
+    * is on the document, so the key also works when the source editor has the focus.
+    *
+    * With a dialog open, the key and the item do nothing. The page takes the key in that case too, for two reasons. A
+    * browser opens its own settings with the key. In the desktop app, the menu has the same key, and WebKit gives the key
+    * to the menu when the page does not take it. Thus one press of the key has one effect.
+    *
+    * @param page what `open` needs. The function reads it at the time of the key or of the event.
+    */
+  def onRequest[A](page: Signal[A], isMac: Boolean)(open: A => Unit): Modifier[HtmlElement] =
+    def openOver(page: A): Unit =
       if dom.document.querySelector("dialog[open]") == null then open(page)
-    }
+    Seq[Modifier[HtmlElement]](
+      documentEvents(_.onKeyDown)
+        .filter(e => e.key == shortcut.key && !e.shiftKey && !e.altKey && Platform.commandKey(e.metaKey, e.ctrlKey, isMac))
+        .withCurrentValueOf(page) --> { (e, page) =>
+        e.preventDefault()
+        openOver(page)
+      },
+      windowEvents(_ => onMenuItem).withCurrentValueOf(page) --> { (_, page) => openOver(page) }
+    )
 
 /** The preferences of the app: a list of sections at the left, and the page of the selected section at the right.
   *

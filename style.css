@@ -5,9 +5,19 @@
  * must agree — a name here that is missing there is dead CSS, a name there that
  * is missing here selects but does not paint. The app-native themes
  * (workbench / drafting / signal / islands / islands-dark) are declared below via `daisyui/theme` and
- * are not affected by this list. */
+ * are not affected by this list.
+ *
+ * `exclude` has the components with `:has()` rules that the app does not use.
+ * Tailwind reads each text file of the repository, so one word in a comment
+ * ("validator") is sufficient to put the rules of a component into the page.
+ * A change of an element can start a search for such a rule: the rules of
+ * `validator` alone made each click 5 to 10 ms longer in WebKit, with 600
+ * nodes (StyleCostSpec). To use a component of this list, remove its name here, and
+ * run that test. vite-daisyui.js removes the slow rules of the components that
+ * the app uses. */
 @plugin "daisyui" {
     themes: light, dark, cupcake, nord, retro, night, synthwave;
+    exclude: aura, calendar, collapse, diff, fab, fileinput, hover3d, hovergallery, list, megamenu, otp, rating, steps, textrotate, timeline, validator;
 }
 
 /* ── App-native themes ─────────────────────────────────────────────────────

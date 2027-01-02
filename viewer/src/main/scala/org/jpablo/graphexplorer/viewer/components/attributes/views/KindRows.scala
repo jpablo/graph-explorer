@@ -74,11 +74,11 @@ object KindRows:
     // that is set but not offered stays in the source, and the trigger shows it.
     // A DOT source that Mermaid draws shows each offered shape as the Mermaid figure, and the value stays the DOT shape.
     val drawnByMermaid = builder.drawnBy(Drawer.Mermaid)
-    val shapeRow = row(Shape, InputType.currentValueWithSelector(cardClass = Some("narrow-card")))
+    val shapeRow = row(Shape, InputType.picker(MenuLayout.Pictures(shapeColumns)))
       .copy(options = builder.offered(Shape, shapesOptionsDrawnBy(drawnByMermaid)))
 
     val mermaidShapeRow =
-      builder.mermaidShapeRow(InputType.currentValueWithSelector(cardClass = Some("narrow-card")), mermaidShapesOptions)
+      builder.mermaidShapeRow(InputType.picker(MenuLayout.Pictures(shapeColumns)), mermaidShapesOptions)
 
     val sidesRow = row(Sides, number(start = Some(3), end = Some(10), step = Some(1)))
 
@@ -88,10 +88,7 @@ object KindRows:
     )
 
     val fontRows = List(
-      // A menu, not a native <select>. A select opens a picker the browser owns, and
-      // that picker takes focus out of this card -- which daisyUI keeps open only while
-      // focus is inside it, so reaching for a font shut the card you were reaching from.
-      row(FontName, InputType.dropdown),
+      row(FontName, InputType.picker()),
       row(FontSize, range(start = Some(1), end = Some(100), step = Some(1)))
     )
 
@@ -116,29 +113,29 @@ object KindRows:
       shapeRow,
       mermaidShapeRow,
       // The Corner options have rules of their own: an ellipse draws the diagonals, but not the rounded corners.
-      row(CornerStyle, InputType.dropdown).copy(options = builder.offered(CornerStyle, cornerStyleOptions)),
+      row(CornerStyle, InputType.picker()).copy(options = builder.offered(CornerStyle, cornerStyleOptions)),
       SectionHeader("Paint"),
-      row(FillColor, InputType.currentValueWithSelector())
+      row(FillColor, InputType.picker(colorsWithSuggestions))
         .copy(
           options = lightRows11 ++ colorOptions,
           missingRowOption = Some(missingColorHandler),
           triggerGlyph = Some(() => i(cls := "bi bi-paint-bucket"))
         ),
-      row(Color, InputType.currentValueWithSelector()).copy(
+      row(Color, InputType.picker(colorsWithSuggestions)).copy(
         options = mediumRows11 ++ colorOptions,
         missingRowOption = Some(missingColorHandler),
         triggerGlyph = Some(() => i(cls := "bi bi-square"))
       ),
-      Card("nodes-border-attributes", CardTrigger.Preview, borderRows),
+      Card("nodes-border-attributes", "Border", CardTrigger.Preview, borderRows),
       SectionHeader("Text"),
-      row(NodeLabelLoc, InputType.dropdown).copy(options = nodeLabelVerticalAlignOptions),
-      row(FontColor, InputType.currentValueWithSelector(MenuDirection.end)).copy(
+      row(NodeLabelLoc, InputType.picker()).copy(options = nodeLabelVerticalAlignOptions),
+      row(FontColor, InputType.picker(colorsWithSuggestions)).copy(
         options = mediumRows11 ++ colorOptions,
         missingRowOption = Some(missingColorHandler),
         triggerGlyph = Some(() => span(cls := "gx-glyph-a", "A"))
       ),
       // The CARD hides with its rows (ADR 0005), as in the arrow bar.
-      Card("nodes-font-attributes", CardTrigger.Preview, fontRows),
+      Card("nodes-font-attributes", "Font", CardTrigger.Preview, fontRows),
       // --- Advanced or extra attributes ---
       // "extra" named the mechanism rather than its contents, and was the only control in
       // the bar whose label told you nothing. An overflow glyph says the same thing in the
@@ -165,9 +162,8 @@ object KindRows:
       row(PenWidth, range(start = Some(0.0), end = Some(10.0), step = Some(0.1)))
     )
 
-    // A menu rather than a native <select>; see the node rows.
     val fontRows = List(
-      row(FontName, InputType.dropdown),
+      row(FontName, InputType.picker()),
       row(FontSize, range(start = Some(1), end = Some(100), step = Some(1)))
     )
 
@@ -189,41 +185,40 @@ object KindRows:
     )
 
     // Where each end attaches: the cell of a record or of an HTML table, and the side (the compass point). A cell row
-    // has the effect of the side row of its end (ADR 0005). Menus, not native selects: these live in a card, and a
-    // select's picker takes focus out of it.
+    // has the effect of the side row of its end (ADR 0005).
     val endRows = Seq(
       arrowEndCellRow(state, arrowIds, ArrowEndpoint.source, builder.effectOf(TailPort)),
-      row(TailPort, InputType.dropdown, label = Some("Tail side")),
+      row(TailPort, InputType.picker(), label = Some("Tail side")),
       arrowEndCellRow(state, arrowIds, ArrowEndpoint.target, builder.effectOf(HeadPort)),
-      row(HeadPort, InputType.dropdown, label = Some("Head side"))
+      row(HeadPort, InputType.picker(), label = Some("Head side"))
     )
 
     // Same clustering as the node bar: paint, then the ends, then text.
     rows(
       SectionHeader("Paint"),
-      row(Color, InputType.currentValueWithSelector())
+      row(Color, InputType.picker(colorsWithSuggestions))
         .copy(
           options = mediumRows11 ++ colorOptions,
           missingRowOption = Some(missingColorHandler),
           // The edge's stroke: a line glyph, where nodes use the outlined square.
           triggerGlyph = Some(() => i(cls := "bi bi-dash-lg"))
         ),
-      Card("arrow-border-attributes", CardTrigger.Preview, borderRows),
+      Card("arrow-border-attributes", "Line", CardTrigger.Preview, borderRows),
       SectionHeader("Ends"),
       // Which ends are arrows at all, before which arrowheads they use.
-      row(Dir, InputType.dropdown).copy(options = edgeDirOptions),
+      row(Dir, InputType.picker()).copy(options = edgeDirOptions),
       // The options of the Style, Tail and Head rows have rules of their own (ADR 0005): Mermaid draws one end for each
       // mark of a link (`MermaidLinks`), and one stroke for each of its strokes.
-      row(ArrowTail, InputType.currentValueWithSelector(cardClass = Some("narrow-card")))
+      row(ArrowTail, InputType.picker(MenuLayout.Pictures(arrowTypeColumns)))
         .copy(options = builder.offered(ArrowTail, arrowTypeOptionsDrawnBy(drawnByMermaid, atStart = true))),
-      row(ArrowHead, InputType.currentValueWithSelector(cardClass = Some("narrow-card")))
+      row(ArrowHead, InputType.picker(MenuLayout.Pictures(arrowTypeColumns)))
         .copy(options = builder.offered(ArrowHead, arrowTypeOptionsDrawnBy(drawnByMermaid, atStart = false))),
-      Card(arrowEndsCard, CardTrigger.Button(() => i(cls := "bi-bounding-box-circles", title := "Arrow ends")), endRows),
+      Card(arrowEndsCard, "Arrow ends", CardTrigger.Button(() => i(cls := "bi-bounding-box-circles")), endRows),
       // ---------- label stuff ------------
       // The Label row is not in the bar: labels are edited where they live (double-click, Edit label). The font rows
       // apply when the arrow has text (ADR 0005).
       SectionHeader("Text"),
-      row(FontColor, InputType.currentValueWithSelector(MenuDirection.end)).copy(
+      row(FontColor, InputType.picker(colorsWithSuggestions)).copy(
         options = mediumRows11 ++ colorOptions,
         missingRowOption = Some(missingColorHandler),
         triggerGlyph = Some(() => span(cls := "gx-glyph-a", "A"))
@@ -231,7 +226,7 @@ object KindRows:
       // The CARD hides with its contents. Hiding only the rows left an edge with no label
       // showing a font trigger that opened onto an empty card — it read as a control that
       // had broken rather than one that did not apply.
-      Card("arrow-font-attributes", CardTrigger.Preview, fontRows),
+      Card("arrow-font-attributes", "Font", CardTrigger.Preview, fontRows),
       // --- Advanced or extra attributes ---
       moreCard("extra-arrow-attributes", extraRows)
     )
@@ -252,9 +247,8 @@ object KindRows:
       row(PenWidth, InputType.range(start = Some(0.0), end = Some(10.0), step = Some(0.1)))
     )
 
-    // A menu rather than a native <select>; see the node rows.
     val fontRows = List(
-      row(FontName, InputType.dropdown),
+      row(FontName, InputType.picker()),
       row(FontSize, InputType.range(start = Some(1), end = Some(100), step = Some(1)))
     )
 
@@ -266,9 +260,7 @@ object KindRows:
     val extraRows = rows(
       InvisibleStyle -> checkbox,
       row(Cluster, checkbox),
-      // A menu, not a native <select>: inside a card a select's picker takes focus
-      // out of the card and closes it.
-      Rank -> InputType.dropdown,
+      Rank -> InputType.picker(),
       row(URL, InputType.text)
     )
 
@@ -276,32 +268,32 @@ object KindRows:
     // own structural switches.
     rows(
       SectionHeader("Shape"),
-      row(CornerStyle, InputType.dropdown).copy(options = graphCornerStyleOptions),
+      row(CornerStyle, InputType.picker()).copy(options = graphCornerStyleOptions),
       SectionHeader("Paint"),
-      row(FillColor, InputType.currentValueWithSelector())
+      row(FillColor, InputType.picker(colorsWithSuggestions))
         .copy(
           options = lightRows11 ++ colorOptions,
           missingRowOption = Some(missingColorHandler),
           triggerGlyph = Some(() => i(cls := "bi bi-paint-bucket"))
         ),
-      row(PenColor, InputType.currentValueWithSelector())
+      row(PenColor, InputType.picker(colorsWithSuggestions))
         .copy(
           options = mediumRows11 ++ colorOptions,
           missingRowOption = Some(missingColorHandler),
           triggerGlyph = Some(() => i(cls := "bi bi-square"))
         ),
-      Card("group-border-attributes", CardTrigger.Preview, borderRows),
+      Card("group-border-attributes", "Border", CardTrigger.Preview, borderRows),
       // ---------- label stuff ------------
       // The title rows apply when the group box has a title (ADR 0005).
       SectionHeader("Text"),
-      row(ClusterLabelLoc, InputType.dropdown).copy(options = clusterVerticalAlignmentOptions),
-      row(LabelJust, InputType.dropdown).copy(options = horizontalAlignmentOptions),
-      row(FontColor, InputType.currentValueWithSelector(MenuDirection.end)).copy(
+      row(ClusterLabelLoc, InputType.picker()).copy(options = clusterVerticalAlignmentOptions),
+      row(LabelJust, InputType.picker()).copy(options = horizontalAlignmentOptions),
+      row(FontColor, InputType.picker(colorsWithSuggestions)).copy(
         options = mediumRows11 ++ colorOptions,
         missingRowOption = Some(missingColorHandler),
         triggerGlyph = Some(() => span(cls := "gx-glyph-a", "A"))
       ),
-      Card("group-font-attributes", CardTrigger.Preview, fontRows),
+      Card("group-font-attributes", "Font", CardTrigger.Preview, fontRows),
       // --- Advanced or extra attributes ---
       moreCard("extra-group-attributes", extraRows)
     )
@@ -402,11 +394,11 @@ object KindRows:
       row(GapGroups, checkbox, label = Some("Gap at groups"))
     ) ++ MermaidDiagramRows.text(builder) ++ rows(
       SectionHeader("Canvas"),
-      row(BgColor, InputType.menuWithExtra(lightRows8.length, MenuDirection.end), label = Some("Background"))
+      row(BgColor, InputType.menuWithExtra(lightRows8.length, MenuLayout.Colors(suggested = 0)), label = Some("Background"))
         .copy(options = lightRows8 ++ colorOptions),
       MermaidDiagramRows.background(builder)
     )
 
   /** The card "More attributes": an overflow glyph in the toolbar, and the section "More" in a column. */
   private def moreCard(id: String, rows: Seq[AttributeRow]): Card =
-    Card(id, CardTrigger.Button(() => i(cls := "bi-three-dots", title := "More attributes")), rows, title = Some("More"))
+    Card(id, "More attributes", CardTrigger.Button(() => i(cls := "bi-three-dots")), rows, title = Some("More"))

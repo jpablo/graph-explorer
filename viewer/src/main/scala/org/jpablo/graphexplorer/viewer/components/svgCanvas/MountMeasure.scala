@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
-import org.jpablo.graphexplorer.viewer.components.selection.{NodeElement, SelectableElement}
+import org.jpablo.graphexplorer.viewer.components.selection.{NodeElement, NodeOutline, SelectableElement}
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
 import org.jpablo.graphexplorer.viewer.state.FitMargins
 import org.jpablo.graphexplorer.viewer.utils.BBox
@@ -56,12 +56,11 @@ object MountMeasure:
       val scale: ScreenConstant.CanvasScale,
       val mount: Option[MountMeasure]
   ):
-    /** The own box of an element: with no decorations, and thus with no selection rects. */
+    /** The own box of an element: with no decorations and no marks of the selection. */
     val boxes = new ElementWeakMap[dom.SVGRect]()
 
-    /** The matrix from the frame of an element to the frame of the drawing group. `withMarks` is true when the
-      * controls of the element stand outside its selection rects, and not outside its own box (see [[boxInGroup]]). */
-    val frames = new ElementWeakMap[(toGroup: dom.SVGMatrix, withMarks: Boolean)]()
+    /** The matrix from the frame of an element to the frame of the drawing group (see [[boxInGroup]]). */
+    val frames = new ElementWeakMap[dom.SVGMatrix]()
 
     /** The computed stroke of the shape of a selected element (see `SelectionCasing`). */
     val strokes = new ElementWeakMap[(Double, Boolean)]()
@@ -84,21 +83,17 @@ object MountMeasure:
   def ownBoxOf(el: dom.Element): Option[dom.SVGRect] =
     holding(el).flatMap(_.boxes.get(el).toOption)
 
-  /** The box of the element `el` in the frame of `parent`, and the user units per client pixel of `parent` at the
+  /** The own box of the element `el` in the frame of `parent`, and the user units per client pixel of `parent` at the
     * zoom of now, from the batch. Only the drawing group can be the parent.
-    *
-    * After a change of the selection, the box includes the selection rects that `el` has now, as its `getBBox` does. At
-    * a mount, the canvas builds the controls before the rects, and the box is the own box.
     */
   def boxInGroup(el: dom.Element, parent: dom.Element): Option[(BBox, Double)] =
     for
-      b     <- holding(el).filter(_.group eq parent)
-      frame <- b.frames.get(el).toOption
-      own    = b.boxes.get(el).toOption.map(r => BBox(r.x, r.y, r.width, r.height))
-      bb    <- if frame.withMarks then SelectableElement.markedBoxOf(el).orElse(own) else own
-      upp   <- b.scale.userPerPx(parent)
+      b   <- holding(el).filter(_.group eq parent)
+      mat <- b.frames.get(el).toOption
+      // An element that was selected before this change has marks, and the batch did not measure it.
+      bb  <- b.boxes.get(el).toOption.map(r => BBox(r.x, r.y, r.width, r.height)).orElse(SelectableElement.ownBoxFromMarks(el))
+      upp <- b.scale.userPerPx(parent)
     yield
-      val mat = frame.toGroup
       val xs  = Seq(bb.x, bb.x + bb.width)
       val ys  = Seq(bb.y, bb.y + bb.height)
       val corners =
@@ -149,11 +144,12 @@ object MountMeasure:
         val inv = g.inverse()
         val upps = (layer +: marked).flatMap: el =>
           screenCtm(el).map: m =>
-            batch.frames.set(el, (toGroup = inv.multiply(m), withMarks = false))
+            batch.frames.set(el, inv.multiply(m))
             el -> 1.0 / math.abs(m.a)
         scale.measuredWithoutTransform(1.0 / math.abs(g.a), upps)
       selected.foreach(e => batch.boxes.set(e.ref, e.ref.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]))
       marked.foreach(batch.readStroke)
+      selected.filter(_.needsBox).foreach(e => NodeOutline.of(e.ref))
       val result = extra
       keep(batch)
       result
@@ -181,10 +177,11 @@ object MountMeasure:
       selected.headOption match
         case Some(node: NodeElement) if batch.frames.get(node.ref).isEmpty =>
           for g <- usableCtm(group); m <- screenCtm(node.ref) do
-            batch.frames.set(node.ref, (toGroup = g.inverse().multiply(m), withMarks = true))
+            batch.frames.set(node.ref, g.inverse().multiply(m))
         case _ => ()
       // The boxes come last: this step writes when an element has decorations, and a read after it costs a layout.
       val unmeasured = selected.filter(e => e.needsBox && batch.boxes.get(e.ref).isEmpty).map(_.ref)
+      unmeasured.foreach(NodeOutline.of)
       SelectableElement.readOwnBoxes(unmeasured).foreach((el, box) => batch.boxes.set(el, box))
 
   private def screenCtm(el: dom.Element): Option[dom.SVGMatrix] =

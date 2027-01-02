@@ -422,10 +422,11 @@ class MoveArrowEndpointSpec extends FunSuite with TestHelpers with LoggedChecks 
               val toC = canvas.state.fullGraphNow().arrows.values.toVector.filter(x => x.source == a && x.target == target)
               same(toC.map(_.drawnTargetPort), Vector(Some("w")), s"the new arrow dropped near the left of $target gives ${toC.map(_.id)}")
 
-  // A new-arrow control sits a few pixels from a side of its node. A person
-  // presses the button on the control, at the side near the node, and moves
-  // the pointer a few pixels onto the node. That is not a drop: the release
-  // must not add a self-loop (and must not add a compass point).
+  // A person starts a new arrow near a side of the node, and moves the pointer
+  // a few pixels onto the node. That is not a drop: the release must not add a
+  // self-loop (and must not add a compass point). The control now stands about
+  // 12 px from the node, outside of the ring of the selection, and the limit
+  // is 8 px. Thus the press of this test is between the node and the control.
   test("a short drag of a new-arrow control onto its own node adds no arrow"):
     val a = NodeId("a")
     withCanvas("""digraph { node [shape=box]; a -> b; c }""", a): canvas =>
@@ -439,8 +440,7 @@ class MoveArrowEndpointSpec extends FunSuite with TestHelpers with LoggedChecks 
           // The control below the node: the forward control of a layout from top to bottom.
           val control = canvas.box.querySelectorAll("g.new-arrow-control").toVector.find(e => center(e)._2 > node.bottom)
           check(control.isDefined, s"precondition: the selected node $a has no new-arrow control below it")
-          val r        = control.get.getBoundingClientRect()
-          val (px, py) = (r.left + r.width / 2, r.top + 1)
+          val (px, py) = (center(control.get)._1, node.bottom + 4)
           val (qx, qy) = (px, node.bottom - 2)
           check(
             math.hypot(qx - px, qy - py) < 8 && near((qx, qy), group.get, margin = 0),

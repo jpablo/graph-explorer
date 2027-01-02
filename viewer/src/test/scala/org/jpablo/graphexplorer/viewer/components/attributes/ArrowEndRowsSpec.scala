@@ -39,24 +39,29 @@ class ArrowEndRowsSpec extends FunSuite with TestHelpers with LoggedChecks:
   override def munitFixtures = List(mockStorageFixture())
 
   private final class View(val state: ViewerState, val box: dom.html.Element):
-    def rowOf(attr: String): Option[dom.Element] = Option(box.querySelector(s"[data-gx-attr='$attr']"))
+    /** Reads the row `attr`. Its card is open during the read. */
+    private def inRow[A](attr: String)(read: dom.Element => A): Option[A] =
+      Menus.inCards(box, s"[data-gx-attr='$attr']")(read)
+
+    def text(attr: String): String = inRow(attr)(_.textContent).getOrElse("")
 
     /** True when the row is in the DOM and no ancestor has the hidden state. */
-    def shown(attr: String): Boolean = rowOf(attr).exists(_.closest(".hidden") == null)
+    def shown(attr: String): Boolean = inRow(attr)(_.closest(".hidden") == null).contains(true)
 
-    def cardShown(id: String): Boolean = Option(box.querySelector(s"#$id")).exists(_.closest(".hidden") == null)
+    def cardShown(id: String): Boolean = Menus.inCards(box, s"#$id")(_ => true).isDefined
+
+    /** True when the card `id` has the row `attr`. */
+    def cardHas(id: String, attr: String): Boolean =
+      Menus.inCards(box, s"#$id")(_.querySelector(s"[data-gx-attr='$attr']") != null).contains(true)
 
     /** The values of the options that the menu of the row `attr` shows. */
     def offered(attr: String): List[String] =
-      rowOf(attr).toList.flatMap: r =>
-        Menus.buttonsIn(r).toList.flatMap(Menus.withOpen(_)(Menus.rowsOf(_).map(_.getAttribute("data-gx-option")))).flatten
+      inRow(attr)(Menus.withOptions(_)(_.map(_.getAttribute("data-gx-option")))).toList.flatten
 
     /** A click on the option `value` of the row `attr`. */
     def choose(attr: String, value: String): Unit =
-      rowOf(attr).toList.flatMap(Menus.buttonsIn).foreach(_.click())
-      val option = Menus.opened.flatMap(menu => Option(menu.querySelector(s"[data-gx-option='$value']")))
-      check(option.isDefined, s"the row $attr has no option $value: ${offered(attr)}")
-      option.get.asInstanceOf[dom.html.Element].click()
+      val chosen = inRow(attr)(Menus.choose(_)(_.getAttribute("data-gx-option") == value)).flatten
+      check(chosen.isDefined, s"the row $attr has no option $value: ${offered(attr)}")
 
     def arrow(source: String, target: String): Arrow =
       state.fullGraphNow().arrows.values.find(a => a.source == NodeId(source) && a.target == NodeId(target))
@@ -99,18 +104,16 @@ class ArrowEndRowsSpec extends FunSuite with TestHelpers with LoggedChecks:
         check(view.offered("tailcell") == List("node", "0", "1", "2"), s"the tail cells are ${view.offered("tailcell")}")
         check(!view.shown("headcell"), "the head node x has no cells, but the Head cell row shows")
         check(view.shown("tailport") && view.shown("headport"), "the side rows do not show")
-        check(view.rowOf("tailcell").exists(_.textContent.contains("A")), s"the Tail cell row does not show the cell A")
+        check(view.text("tailcell").contains("A"), s"the Tail cell row does not show the cell A")
 
   test("the Tail Port and Head Port rows are in the Arrow ends card, not in the More attributes card"):
     withToolbar("ends-card-place", record): view =>
       view.select(view.arrow("a", "b").id)
       settled(view.shown("tailport")).map: _ =>
-        val card = Option(view.box.querySelector("#arrow-port-attributes"))
-        check(card.isDefined, "the toolbar has no Arrow ends card")
-        check(card.exists(_.querySelector("[data-gx-attr='tailport']") != null), "the Tail side row is not in the Arrow ends card")
-        check(card.exists(_.querySelector("[data-gx-attr='headport']") != null), "the Head side row is not in the Arrow ends card")
-        val extra = Option(view.box.querySelector("#extra-arrow-attributes"))
-        check(extra.forall(_.querySelector("[data-gx-attr='tailport']") == null), "the Tail side row is still in More attributes")
+        check(view.cardShown("arrow-port-attributes"), "the toolbar has no Arrow ends card")
+        List("tailport", "headport").foreach: attr =>
+          check(view.cardHas("arrow-port-attributes", attr), s"the row $attr is not in the Arrow ends card")
+          check(!view.cardHas("extra-arrow-attributes", attr), s"the row $attr is still in More attributes")
 
   test("an arrow between plain nodes shows the side rows, and no cell row"):
     withToolbar("ends-plain", record): view =>

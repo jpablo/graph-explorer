@@ -6,15 +6,17 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.library.{Library, LibraryView, LoggedChecks}
 import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{CommandWindows, KeyEvents, Menus, Platform, TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{AppMenu, CommandWindows, KeyEvents, Menus, Platform, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
-/** The ways to open Preferences: the key ⌘, (Ctrl+, on Windows and Linux), the command window and the settings menu.
+/** The ways to open Preferences: the key ⌘, (Ctrl+, on Windows and Linux), "Settings…" in the app menu of macOS, the
+  * command window and the settings menu.
   *
   *   - The key works from each place of the page, on the page of a diagram and on the library page.
+  *   - The item of the app menu has the same rule as the key. `AppPreferencesSpec` tests the other pages.
   *   - It opens Preferences of the diagram that shows now.
   *   - With a dialog open, it does nothing. The browser does not get it, because the browser opens its own settings.
   *   - The comma alone stays the key of a different command.
@@ -101,6 +103,33 @@ class PreferencesKeySpec extends FunSuite, TestHelpers, LoggedChecks:
       page.press(meta = true)
       check(page.press(meta = true), "the browser got the key with Preferences open")
       same(page.open, Seq(true, false), "Preferences after a second press")
+
+  test("\"Settings…\" of the app menu opens Preferences of the diagram that shows now"):
+    withPage(isMac = true): page =>
+      AppMenu.settings()
+      same(page.open, Seq(true, false), "Preferences after the item, with the focus in a text field")
+      page.closeAll()
+      page.shown.set(page.views(1))
+      AppMenu.settings()
+      same(page.open, Seq(false, true), "Preferences after a change of the diagram")
+
+  test("with a dialog open, the item of the app menu does nothing"):
+    withPage(isMac = true): page =>
+      val other = dom.document.createElement("dialog")
+      other.setAttribute("open", "")
+      dom.document.body.appendChild(other)
+      try
+        AppMenu.settings()
+        same(page.open, Seq(false, false), "Preferences behind an open dialog")
+      finally other.remove()
+      AppMenu.settings()
+      AppMenu.settings()
+      same(page.open, Seq(true, false), "Preferences after a second click on the item")
+
+  test("an item of the app menu before the page is ready has no effect, also not later"):
+    AppMenu.settings()
+    withPage(isMac = true): page =>
+      same(page.open, Seq(false, false), "Preferences when the page is ready")
 
   test("the canvas leaves the key to the title bar, and the comma alone is a different command"):
     withPage(isMac = true): page =>

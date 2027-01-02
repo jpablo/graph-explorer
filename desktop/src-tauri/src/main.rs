@@ -28,6 +28,11 @@ use uds_windows::{UnixListener, UnixStream};
 #[cfg(target_os = "macos")]
 mod frame_rate;
 mod local_files;
+mod menu;
+#[cfg(target_os = "macos")]
+mod title_bar;
+
+use menu::{menu_event_script, MENU_QUIT, MENU_SETTINGS};
 
 /// The app icon, embedded in the binary (this build is unbundled, so there is
 /// no .app/.icns for macOS to read).
@@ -446,7 +451,12 @@ fn main() {
         closing: closing.clone(),
     };
 
-    tauri::Builder::default()
+    let context = tauri::generate_context!();
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = title_bar::install(builder, context.config());
+
+    builder
         .setup({
             let recent_write_hashes = recent_write_hashes.clone();
             let app_handle = app_handle.clone();
@@ -467,11 +477,12 @@ fn main() {
                 //
                 // So Quit becomes an item we own. Undo and Redo are items we
                 // own too, because the page owns the history of the diagram.
+                // Settings is the fourth, because macOS has no predefined one.
                 // Everything else in the menu stays predefined: an app that
                 // edits text and lost ⌘C/⌘V would be a far worse trade than
                 // the bug this fixes.
                 #[cfg(target_os = "macos")]
-                install_menu_with_asking_quit(app)?;
+                app.set_menu(menu::macos_menu(app.handle())?)?;
 
                 // The metadata store on disk is the live state, so an entry
                 // that `gx` writes must reach the page. Nothing sends a
@@ -527,15 +538,22 @@ fn main() {
             diagrams_folder,
             read_document,
             create_document,
-            rename_document
+            rename_document,
+            #[cfg(target_os = "macos")]
+            title_bar::title_bar
         ])
         .on_menu_event({
             let unsaved = unsaved.clone();
             let closing = closing.clone();
             move |app, event| {
                 if let Some(script) = menu_event_script(event.id().as_ref()) {
+                    // Nobody sees Preferences in a minimized window.
+                    if event.id() == MENU_SETTINGS {
+                        focus_main_window(app);
+                    }
                     // Undo and Redo go to the page, which owns the history of
-                    // the diagram.
+                    // the diagram. Settings goes to the page too, which has
+                    // Preferences.
                     for webview in app.webview_windows().values() {
                         let _ = webview.eval(script);
                     }
@@ -578,7 +596,7 @@ fn main() {
                 }
             }
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while running graph explorer desktop")
         .run({
             let unsaved = unsaved.clone();
@@ -601,92 +619,6 @@ fn main() {
                 }
             }
         });
-}
-
-/// The macOS menu, with a Quit that asks before it goes (§7.4).
-///
-/// Built by hand because Tauri offers no way to swap one item of the default
-/// menu. The app owns three items: Quit, Undo and Redo. Every other item is the
-/// predefined one, so Cut, Copy, Paste and Select All keep working as before.
-///
-/// The predefined Undo and Redo send the native `undo:` to WebKit. That undo
-/// does not know the history of the diagram, so the menu did nothing to the
-/// diagram. The items of the app send `ge:menu.undo` and `ge:menu.redo` to the
-/// page, and the page decides: the diagram history, or the undo of a text field.
-#[cfg(target_os = "macos")]
-fn install_menu_with_asking_quit(app: &tauri::App) -> Result<()> {
-    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
-
-    let handle = app.handle();
-    let name = "Graph Explorer Desktop";
-
-    let quit = MenuItem::with_id(handle, MENU_QUIT, "Quit Graph Explorer Desktop", true, Some("Cmd+Q"))?;
-    let undo = MenuItem::with_id(handle, MENU_UNDO, "Undo", true, Some("Cmd+Z"))?;
-    let redo = MenuItem::with_id(handle, MENU_REDO, "Redo", true, Some("Shift+Cmd+Z"))?;
-
-    let app_menu = Submenu::with_items(
-        handle,
-        name,
-        true,
-        &[
-            &PredefinedMenuItem::about(handle, Some(name), None)?,
-            &PredefinedMenuItem::separator(handle)?,
-            &PredefinedMenuItem::hide(handle, None)?,
-            &PredefinedMenuItem::hide_others(handle, None)?,
-            &PredefinedMenuItem::show_all(handle, None)?,
-            &PredefinedMenuItem::separator(handle)?,
-            &quit,
-        ],
-    )?;
-
-    // The one submenu a text editor cannot lose.
-    let edit_menu = Submenu::with_items(
-        handle,
-        "Edit",
-        true,
-        &[
-            &undo,
-            &redo,
-            &PredefinedMenuItem::separator(handle)?,
-            &PredefinedMenuItem::cut(handle, None)?,
-            &PredefinedMenuItem::copy(handle, None)?,
-            &PredefinedMenuItem::paste(handle, None)?,
-            &PredefinedMenuItem::select_all(handle, None)?,
-        ],
-    )?;
-
-    let window_menu = Submenu::with_items(
-        handle,
-        "Window",
-        true,
-        &[
-            &PredefinedMenuItem::minimize(handle, None)?,
-            &PredefinedMenuItem::close_window(handle, None)?,
-        ],
-    )?;
-
-    app.set_menu(Menu::with_items(handle, &[&app_menu, &edit_menu, &window_menu])?)?;
-    Ok(())
-}
-
-/// The id of the Quit item this app owns, rather than the predefined one.
-const MENU_QUIT: &str = "gx-quit";
-
-/// The ids of the Undo and Redo items this app owns.
-const MENU_UNDO: &str = "gx-undo";
-const MENU_REDO: &str = "gx-redo";
-
-/// The script that sends a menu item to the page, or `None` for an item that
-/// the shell handles itself.
-///
-/// The page listens for these window events, as it does for
-/// `ge:close.requested`.
-fn menu_event_script(id: &str) -> Option<&'static str> {
-    match id {
-        MENU_UNDO => Some("window.dispatchEvent(new CustomEvent('ge:menu.undo'));"),
-        MENU_REDO => Some("window.dispatchEvent(new CustomEvent('ge:menu.redo'));"),
-        _ => None,
-    }
 }
 
 /// Raise §7.4's question in the page: Save, Discard or Cancel.
@@ -4676,6 +4608,7 @@ fn spawn_library_watcher(app_handle: tauri::AppHandle, recent_write_hashes: Rece
 #[cfg(test)]
 mod tests {
     use super::*;
+    use menu::{MENU_REDO, MENU_UNDO};
 
     /// Edit → Undo and Edit → Redo send a window event to the page. The page
     /// owns the history of the diagram. Other items send nothing.
@@ -4691,6 +4624,16 @@ mod tests {
         );
         assert_eq!(menu_event_script(MENU_QUIT), None);
         assert_eq!(menu_event_script("other"), None);
+    }
+
+    /// "Settings…" sends a window event to the page, which opens Preferences.
+    /// The page listens for the same name (`PreferencesEntry.scala`).
+    #[test]
+    fn menu_settings_sends_a_window_event_to_the_page() {
+        assert_eq!(
+            menu_event_script(MENU_SETTINGS),
+            Some("window.dispatchEvent(new CustomEvent('ge:menu.settings'));")
+        );
     }
 
     /// `open_external` opens only an absolute http or https link. A diagram

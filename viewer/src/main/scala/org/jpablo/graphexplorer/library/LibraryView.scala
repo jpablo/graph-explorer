@@ -9,11 +9,10 @@ import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExamples, Graphviz}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.backends.{DefaultDiagramLanguages, DiagramFormat}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
-import org.jpablo.graphexplorer.viewer.components.{AboutDialog, CanvasPattern, Command, PreferencesDialog, PreferencesEntry, RouterCommands, SystemScheme, resolveTheme}
+import org.jpablo.graphexplorer.viewer.components.{AboutDialog, Command, PreferencesEntry, RouterCommands, StoredPreferences}
 import org.jpablo.graphexplorer.viewer.models.DiagramId
 import org.jpablo.graphexplorer.viewer.state.ViewerSettings
 import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
-import org.jpablo.graphexplorer.viewer.utils.Platform
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
 import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.{MenuOption, Sep}
 import org.jpablo.graphexplorer.viewer.widgets.{AlertBox, AlertTone, Button, ConfirmDialog, Dropdown, EmptyState, MenuEntry, MenuPlace, SplitButton, ghost, primary, small}
@@ -134,24 +133,6 @@ def LibraryView(
 ) =
   val aboutDialogOpen       = Var(false)
   val preferencesDialogOpen = Var(false)
-  // Preferences has the same settings on this page and on the page of a
-  // diagram, also the settings that have an effect only on a diagram. Each Var
-  // is a view of one field, as the view mode of `libraryBody`.
-  val promptLabelVar: Var[Boolean] =
-    viewerSettings.zoomLazy(_.promptLabelBeforeNewNode)((s, b) => s.copy(promptLabelBeforeNewNode = b))
-  val wrapSourceLinesVar: Var[Boolean] =
-    viewerSettings.zoomLazy(_.wrapSourceLines)((s, b) => s.copy(wrapSourceLines = b))
-  val enable3DVar: Var[Boolean] =
-    viewerSettings.zoomLazy(_.enable3D)((s, b) => s.copy(enable3D = b))
-  val mermaidSheetVar: Var[Boolean] =
-    viewerSettings.zoomLazy(_.mermaidSheet)((s, b) => s.copy(mermaidSheet = b))
-  val diagramDarkColorsVar: Var[Boolean] =
-    viewerSettings.zoomLazy(_.diagramDarkColors)((s, b) => s.copy(diagramDarkColors = b))
-  // The thumbnails use the canvas pattern of the document element, as the canvas does.
-  val canvasPatternVar: Var[CanvasPattern] =
-    viewerSettings.zoomLazy(s => CanvasPattern.fromStored(s.canvasPattern))((s, p) =>
-      s.copy(canvasPattern = Option.when(p != CanvasPattern.Theme)(p.toString))
-    )
 
   // The detail toolbar's gear menu minus the entries that need a diagram open
   // (keyboard shortcuts). Same labels and order as Toolbar.gearMenu.
@@ -172,15 +153,8 @@ def LibraryView(
   div(
     idAttr := "projects-view",
     // The thumbnails follow the setting for the sheet behind a Mermaid drawing.
-    cls(MermaidBackend.noSheetClass) <-- mermaidSheetVar.signal.map(!_),
-    // The thumbnails show the canvas pattern of the setting.
-    canvasPatternVar.signal --> (pattern => CanvasPattern.applyTo(dom.document.documentElement, pattern)),
+    cls(MermaidBackend.noSheetClass) <-- viewerSettings.signal.map(!_.mermaidSheet),
     onMountCallback: _ =>
-      // The detail page persists settings through its own Var, so the one we
-      // were handed can be stale by now (e.g. a theme picked while viewing a
-      // diagram). Refresh from storage so the selector shows the truth and a
-      // write from here cannot clobber other settings with stale values.
-      viewerSettings.set(Library.readViewerSettings())
       // On the desktop, a different tool can change a file at any time. Read
       // the files again, for the titles and the thumbnails.
       Library.desktop.foreach(_.readFiles())
@@ -194,25 +168,12 @@ def LibraryView(
     ,
     onUnmountCallback: _ =>
       Telemetry.log("home.unmount"),
-    PreferencesEntry.onKey(Val(()), Platform.isMac)(_ => preferencesDialogOpen.set(true)),
     libraryNavbar(gearMenu),
     AboutDialog(aboutDialogOpen),
     // The question before a removal of a diagram or a board.
     ConfirmDialog(),
-    PreferencesDialog(
-      open = preferencesDialogOpen,
-      currentTheme = viewerSettings.signal.map(_.currentTheme),
-      onSelectTheme = theme =>
-        viewerSettings.update(_.copy(currentTheme = theme))
-        setTheme(resolveTheme(theme, SystemScheme.isDark.now()))
-      ,
-      promptLabelBeforeNewNode = promptLabelVar,
-      wrapSourceLines = wrapSourceLinesVar,
-      enable3D = enable3DVar,
-      mermaidSheet = mermaidSheetVar,
-      diagramDarkColors = diagramDarkColorsVar,
-      canvasPattern = canvasPatternVar
-    ),
+    // It also applies the canvas pattern to the document element. The thumbnails use that pattern, as the canvas does.
+    StoredPreferences(viewerSettings, setTheme, preferencesDialogOpen),
     libraryBody(graphviz, router, routerCmds, viewerSettings)
   )
 

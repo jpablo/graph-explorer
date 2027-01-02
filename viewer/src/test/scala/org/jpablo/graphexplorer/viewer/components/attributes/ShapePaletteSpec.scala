@@ -45,28 +45,21 @@ class ShapePaletteSpec extends FunSuite with TestHelpers with LoggedChecks:
     /** True when the row is in the DOM and no ancestor has the hidden state. */
     def shown(attr: String): Boolean = rowOf(attr).exists(_.closest(".hidden") == null)
 
-    /** The option buttons of the palette of the row `attr`. This opens the palette, because a closed one has no options. */
-    private def options(attr: String): List[dom.html.Element] =
-      rowOf(attr).toList.flatMap: r =>
-        Menus.openCards(r)
-        val all = r.querySelectorAll("li > [data-gx-option]")
-        (0 until all.length).map(all(_).asInstanceOf[dom.html.Element]).toList
-
-    /** The options that the palette of `attr` shows. */
-    def shownOptions(attr: String): List[dom.html.Element] = options(attr).filter(_.closest(".hidden") == null)
+    /** The options that the palette of `attr` shows. An element stays as it was when the palette closes again. */
+    def shownOptions(attr: String): List[dom.html.Element] =
+      rowOf(attr).toList.flatMap(Menus.withOptions(_)(identity))
 
     /** The values of the options that the palette of `attr` shows. */
     def offered(attr: String): List[String] = shownOptions(attr).map(_.getAttribute("data-gx-option"))
 
     /** Pick the option `name` of the palette of `attr`, as a person does. */
     def pick(attr: String, name: String): Unit =
-      val option = options(attr).find(_.getAttribute("data-gx-option") == name)
-        .getOrElse(throw AssertionError(s"[$checkPrefix] no option $name in $attr: ${offered(attr)}"))
       state.history.markGesture()
-      option.click()
+      val picked = rowOf(attr).flatMap(Menus.choose(_)(_.getAttribute("data-gx-option") == name))
+      check(picked.isDefined, s"no option $name in $attr: ${offered(attr)}")
 
     /** The text of the trigger of the row `attr`: the current value. */
-    def trigger(attr: String): Option[dom.Element] = rowOf(attr).flatMap(r => Option(r.querySelector("[role='button']")))
+    def trigger(attr: String): Option[dom.Element] = rowOf(attr).flatMap(Menus.buttonsIn(_).headOption)
 
     def select(id: String): Unit = state.selection.set(ElementIds.from(NodeId(id)))
     def source: String           = state.sourceText.now()

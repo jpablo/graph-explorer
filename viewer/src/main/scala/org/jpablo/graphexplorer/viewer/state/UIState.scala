@@ -32,6 +32,40 @@ object NodeTablePanel:
   def fromStored(settings: ViewerSettings, windowHeight: Double): NodeTablePanel =
     NodeTablePanel(settings.nodeTableOpen, clampHeight(settings.nodeTableHeight.getOrElse(defaultHeight), windowHeight))
 
+/** The widths of the left panel, in pixels. The person drags its right edge.
+  *
+  * The settings keep the width that the person chose. The page shows [[shown]], which also follows the window and the
+  * right panel. Thus a small window does not change the choice.
+  */
+object LeftPanelWidth:
+  /** The width with no drag. */
+  val default = 272
+
+  /** The title, the filter and short names show. */
+  val min = 200
+
+  /** The right panel can take the rest of the window (`ViewerSettings.maxRightPanelWidthFraction`). */
+  private val maxFraction = 0.4
+
+  /** The bar of the actions needs 20rem, and the islands themes have gaps of 32px around the canvas. */
+  val canvasRoom = 360
+
+  /** The width on the page.
+    *
+    * A panel that is wider than the default gives way: it leaves [[canvasRoom]] for the canvas. It does not become
+    * smaller than the default for that, so a panel with no drag has the same width in each window. A window with no
+    * width, for example a tab in the background, sets no limit (see `ViewerSettings.clampRightPanelWidth`).
+    *
+    * @param chosen     the width that the person chose
+    * @param rightPanel the width that the right panel takes now. It is 0 while that panel is closed.
+    */
+  def shown(chosen: Double, windowWidth: Double, rightPanel: Double): Int =
+    val most =
+      if windowWidth > 0 then (windowWidth * maxFraction).min(windowWidth - rightPanel - canvasRoom).max(default)
+      else Double.MaxValue
+    // Down, and not to the nearest pixel: a half pixel more takes it from the canvas.
+    chosen.max(min).min(most).floor.toInt
+
 /** The section that the right panel shows: the inspector of the focus, or the source.
   *
   * The settings store `stored`, not the `ordinal`. Each section keeps the number that it had when the order of the
@@ -101,6 +135,11 @@ trait UIState:
     */
   val leftPanelVisible: Var[Boolean]
 
+  /** The width that the person chose for the left panel ([[LeftPanelWidth]]). A workspace of diagrams can give one
+    * Var to each view that it makes, as for the visibility.
+    */
+  val leftPanelWidth: Var[Int]
+
   val canvasContainerFocus    = EventBus[Boolean]()
 
   /** The URL of the linked element under the pointer, if any. The URL strip of the canvas shows it. */
@@ -119,6 +158,10 @@ trait UIState:
 
   /** Width of the right panel in px, set by dragging its left edge. Persisted in ViewerSettings. */
   val rightPanelWidth = Var(ViewerSettings.defaultRightPanelWidth)
+
+  /** The width that the right panel takes from the canvas: 0 while it is closed. */
+  def rightPanelRoom: Signal[Int] =
+    rightPanelWidth.signal.combineWithFn(rightPanelActiveSection.signal)((width, section) => if section.isVisible then width else 0)
 
   /** An event here puts the keyboard focus in the filter of the Elements list (the command "Find elements"). Only this
     * command does it: a click on the word Elements does not take the keys from the canvas.

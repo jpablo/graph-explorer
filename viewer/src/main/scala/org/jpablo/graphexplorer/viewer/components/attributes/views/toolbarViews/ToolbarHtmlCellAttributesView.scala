@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews
 
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputElement, RowOption}
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{Card, CardTrigger, RowOption}
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
 import org.jpablo.graphexplorer.viewer.components.attributes.views.*
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
@@ -48,32 +48,31 @@ def ToolbarHtmlCellAttributesView(state: ViewerState, updates: Var[AttributeUpda
 
   HorizontalAttributesView(
     rows = rows(
-      row(CellBgColor, InputType.currentValueWithSelector()).copy(
+      row(CellBgColor, InputType.picker(colorsWithSuggestions)).copy(
         options = lightRows11 ++ colorOptions,
         missingRowOption = Some(missingColorHandler),
         triggerGlyph = Some(() => i(cls := "bi bi-paint-bucket"))
       ),
-      row(CellColor, InputType.currentValueWithSelector()).copy(
+      row(CellColor, InputType.picker(colorsWithSuggestions)).copy(
         options = mediumRows11 ++ colorOptions,
         missingRowOption = Some(missingColorHandler),
         triggerGlyph = Some(() => i(cls := "bi bi-square"))
       ),
-      row(CellAlign, InputType.dropdown).copy(options = cellAlignOptions),
-      row(CellVAlign, InputType.dropdown).copy(options = cellVAlignOptions),
+      row(CellAlign, InputType.picker()).copy(options = cellAlignOptions),
+      row(CellVAlign, InputType.picker()).copy(options = cellVAlignOptions),
       // The rest are typed rather than picked, and rarely — they live behind the
       // overflow glyph, like the node bar's advanced attributes.
-      InputElement(
-        VerticalCardWithButton(
-          id = "html-cell-extra-attributes",
-          i(cls := "bi-three-dots", title := "More cell attributes"),
-          rows(
-            row(CellColSpan, number(start = Some(1), end = Some(20), step = Some(1))),
-            row(CellRowSpan, number(start = Some(1), end = Some(20), step = Some(1))),
-            row(CellBorder, number(start = Some(0), end = Some(10), step = Some(1))),
-            // The port name has its own field in the cell strip (see `cellPortNameField`). The field writes
-            // only on a commit. A row here wrote on each key stroke, and an empty name for a moment removed the port.
-            row(CellPadding, number(start = Some(0), end = Some(20), step = Some(1)))
-          )
+      Card(
+        "html-cell-extra-attributes",
+        "More cell attributes",
+        CardTrigger.Button(() => i(cls := "bi-three-dots")),
+        rows(
+          row(CellColSpan, number(start = Some(1), end = Some(20), step = Some(1))),
+          row(CellRowSpan, number(start = Some(1), end = Some(20), step = Some(1))),
+          row(CellBorder, number(start = Some(0), end = Some(10), step = Some(1))),
+          // The port name has its own field in the cell strip (see `cellPortNameField`). The field writes
+          // only on a commit. A row here wrote on each key stroke, and an empty name for a moment removed the port.
+          row(CellPadding, number(start = Some(0), end = Some(20), step = Some(1)))
         )
       )
     )

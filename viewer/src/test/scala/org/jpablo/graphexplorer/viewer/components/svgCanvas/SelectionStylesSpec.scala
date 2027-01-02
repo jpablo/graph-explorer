@@ -11,7 +11,6 @@ import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
-import scala.scalajs.js
 
 /** The styles that follow the selection: the fade of the elements that are not selected, and the place of the two
   * notices below the selection strip.
@@ -50,20 +49,12 @@ class SelectionStylesSpec extends FunSuite with TestHelpers with LoggedChecks wi
 
   // --- The cost ---
 
-  /** The selectors of all the rules of the page, also from the rules inside a layer. */
-  private def selectors(rules: js.Dynamic): Seq[String] =
-    (0 until rules.length.asInstanceOf[Int]).map(n => rules.item(n)).flatMap: rule =>
-      val own    = if js.isUndefined(rule.selectorText) then Nil else Seq(rule.selectorText.toString)
-      val nested = if js.isUndefined(rule.cssRules) then Nil else selectors(rule.cssRules)
-      own ++ nested
-
   /** `:has()` on the page of a diagram or on its drawing. */
   private val asksPageOrDrawing = """(#top-level|svg\.graphviz)(\.[\w-]+)*:has\(""".r
 
   test("no style asks the page or the drawing with :has()"):
     AppStyles.withTheme(Some("islands")):
-      val sheets = dom.document.styleSheets.asInstanceOf[js.Dynamic]
-      val all    = (0 until sheets.length.asInstanceOf[Int]).flatMap(n => selectors(sheets.item(n).cssRules))
+      val all = AppStyles.selectors()
       check(all.exists(_.contains("svg.graphviz")), "precondition: the page has no rule for the drawing")
       val slow = all.filter(asksPageOrDrawing.findFirstIn(_).isDefined)
       check(slow.isEmpty, s"${slow.size} rules make each change of a class slow in WebKit:\n${slow.mkString("\n")}")
@@ -196,6 +187,16 @@ class SelectionStylesSpec extends FunSuite with TestHelpers with LoggedChecks wi
         check(before == faded, s"precondition: the node a is selected: $before")
         check((last, after) == (first, faded), s"the attributes are\n$last\nand before the copy\n$first\nThe opacities are $after")
         check(copy.contains("<title>a</title>") && !copy.contains("<title>b</title>"), s"the text is not the node a: $copy")
+        // Before 2027-01-02, the copy kept one of the two marks of the selection. With no styles, that mark was a black
+        // box behind the text.
+        check(
+          drawing(canvas).querySelectorAll(SelectableElement.markSelector).length == 2,
+          "precondition: the node a in the drawing has no marks of the selection"
+        )
+        check(
+          Seq(SelectableElement.selectionRingClass, SelectableElement.selectionCasingClass).forall(c => !copy.contains(c)),
+          s"the copy has a mark of the selection: $copy"
+        )
         // The text comes from the elements. The class and the style of the svg do not change it.
         drawing(canvas).setAttribute("class", "graphviz")
         drawing(canvas).removeAttribute("style")

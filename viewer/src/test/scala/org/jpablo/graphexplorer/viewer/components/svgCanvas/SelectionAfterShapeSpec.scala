@@ -51,8 +51,10 @@ class SelectionAfterShapeSpec extends FunSuite with TestHelpers with LoggedCheck
     Seq(b.x, b.y, b.width, b.height)
 
   private def markBox(node: dom.Element): Option[Seq[Double]] =
-    Option(node.querySelector("rect.selected-border")).map: r =>
-      Seq("x", "y", "width", "height").map(a => r.getAttribute(a).toDouble)
+    // The box of the center line of the ring. `getBBox` does not include the stroke.
+    Option(node.querySelector(".selected-border")).map: r =>
+      val b = r.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]
+      Seq(b.x, b.y, b.width, b.height)
 
   /** The planned overhang of the marks past the node box is a few screen px (see `SelectionCasing.size`). This is the
     * maximum that the test accepts, in screen px per side.

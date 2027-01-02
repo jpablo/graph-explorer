@@ -12,7 +12,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{URL, XLabel}
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, AttrStatus, AttributeId, ElementId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -123,6 +123,7 @@ class AttributeTextBoxSpec extends FunSuite with TestHelpers with LoggedChecks:
       val root     = render(page, div(AttributesToolbar(Signal.fromValue("x"), commands, state)))
       // The card has two text boxes: the XLabel row has its own cell, and the other one is the URL row.
       def boxes =
+        Menus.openCard(page, "More attributes")
         page.querySelectorAll(s"#${row.card} input").toSeq.collect:
           case i: dom.html.Input if i.`type` == "text" && (i.closest(".gx-xlabel-cell") == null) == (row == Row.NodeUrl) => i
       state.selection.set(ElementIds(Set(row.element(state))))

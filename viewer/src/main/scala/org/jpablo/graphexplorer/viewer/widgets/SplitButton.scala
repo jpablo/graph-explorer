@@ -29,7 +29,7 @@ def SplitButton[A](
       menuCls = "",
       optionKey = None,
       place = MenuPlace.belowEnd,
-      columns = 1,
+      layout = MenuLayout.Rows,
       closeOnPick = true,
       onOpen = () => ()
     )(
@@ -59,7 +59,7 @@ def PrimaryDropdown[A](
     menuCls = "",
     optionKey = None,
     place = MenuPlace.below,
-    columns = 1,
+    layout = MenuLayout.Rows,
     closeOnPick = true,
     onOpen = onOpen
   )(cls := "btn btn-primary btn-sm", label, i(cls := "bi bi-chevron-down"))
@@ -76,7 +76,7 @@ def IconMenu[A](icon: String, tip: String, options: Signal[Seq[MenuEntry[A]]], o
     menuCls = "",
     optionKey = None,
     place = MenuPlace.belowEnd,
-    columns = 1,
+    layout = MenuLayout.Rows,
     closeOnPick = true,
     onOpen = () => ()
   )(

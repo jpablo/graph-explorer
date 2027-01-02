@@ -17,7 +17,7 @@ import org.jpablo.graphexplorer.viewer.utils.{BBox, ClientPoint, MouseActionRect
 
 import scala.scalajs.js
 import org.jpablo.graphexplorer.viewer.domUtils.elementsFromPoint
-import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.{findClosestElementId, findDropNodeId}
+import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.{findClosestElementId, findDropNodeId, pressedTarget}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{ArrowPosition, Point}
 
 // A SvgCanvas is an SVG element with interactive elements handled by Laminar.
@@ -308,10 +308,10 @@ def SvgCanvas(
     * the box of a collapsed group, which the full graph does not have) cannot store a bend, so a press on it is not a
     * press of a bend.
     */
-  def pressedBendPath(ev: dom.MouseEvent): Option[ArrowId] =
-    if ev.shiftKey || !viewerOps.drawsFreeLayoutNow then None
+  def pressedBendPath(target: dom.EventTarget, shift: Boolean): Option[ArrowId] =
+    if shift || !viewerOps.drawsFreeLayoutNow then None
     else
-      ev.target match
+      target match
         case el: dom.Element if el.tagName.equalsIgnoreCase("path") =>
           Option(el.closest(strategy.edgeSelector))
             .flatMap(SelectableElement.fromDomElement(_, strategy))
@@ -481,9 +481,11 @@ def SvgCanvas(
   rawSvg.ref.addEventListener(LayoutTransition.transitionEndEvent, (_: dom.Event) => layoutSettled.emit(()))
   CountBadges.installHover(mainGroup, strategy)
   LinkBadges.installHover(mainGroup, strategy, viewerOps.hoveredLink.set)
+  val arrowControlHover = ArrowControlHover(rawSvg.ref, mainGroup)
 
   def refreshOverlayControls(elem: Option[SelectableElement], action: MouseAction): Unit =
     viewerOps.handleNewArrowControls(mainGroup, elem, action)
+    arrowControlHover.controlsBuilt(elem)
     viewerOps.handleArrowEndpointControl(mainGroup, elem, action, edgePositions, scale)
     refreshBendHandles(elem, action)
 
@@ -602,13 +604,14 @@ def SvgCanvas(
           // A press that is not on a bend handle clears the selected bend point. A press on a handle stops at the
           // handle (see `onBendHandlePress`).
           if viewerOps.selectedBend.now().isDefined then viewerOps.selectedBend.set(None)
+          val target = pressedTarget(ev, strategy)
           val result = handleElementClick(
             ev,
             js.Date.now(),
-            findClosestElementId(js.Array(ev.target.asInstanceOf[dom.Element]), strategy = strategy)
+            findClosestElementId(js.Array(target.asInstanceOf[dom.Element]), strategy = strategy)
           )
           val rect = MouseActionRect(pos, pos, shift)
-          (result, pressedNode(ev.target).orElse(pressedGroup(ev.target, pos))) match
+          (result, pressedNode(target).orElse(pressedGroup(target, pos))) match
             case (ClickResult.Edited, _) => ()
             case (ClickResult.CellSelected, Some(node)) =>
               mouseAction.start(MoveNodesAction(rect, node, ev.altKey, clickOnRelease = false, NodePress.Pending))
@@ -619,7 +622,7 @@ def SvgCanvas(
             case (ClickResult.NotHandled, None) =>
               // A press on the path of the selected arrow of a free layout can add a bend (part 4). A click there
               // keeps the selection, as before.
-              pressedBendPath(ev) match
+              pressedBendPath(target, shift) match
                 case Some(arrow) => mouseAction.start(MoveBendAction(rect, arrow, -1, insert = true, NodePress.Pending))
                 case None        => mouseAction.start(ExtendSelectionAction(rect))
             case _ => ()

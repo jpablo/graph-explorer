@@ -134,6 +134,16 @@ class PersistenceSpec extends FunSuite with TestHelpers:
     val settings = read[ViewerSettings](write(ViewerSettings(rightPanelWidth = Some(512))))
     assertEquals(settings.rightPanelWidth, Some(512))
 
+  /** The page applies the limits, so the settings keep each number as it is. */
+  test("the width of the left panel round-trips, and settings with no width give the default width"):
+    val settings = read[ViewerSettings](write(ViewerSettings(leftPanelWidth = Some(431))))
+    assertEquals(settings.chosenLeftPanelWidth, 431)
+    // An older build wrote these settings.
+    val old = read[ViewerSettings]("""{"leftPanelVisible":true,"rightPanelWidth":512,"currentTheme":"drafting","schemaVersion":2}""")
+    assertEquals(old.leftPanelWidth, None)
+    assertEquals(old.chosenLeftPanelWidth, 272)
+    assertEquals(old.currentTheme, Some("drafting"), "the other settings stay")
+
   test("the library's sort and kind filter round-trip"):
     val stored = ViewerSettings(
       librarySort = Some(SortOption.Title.toString),

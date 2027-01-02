@@ -79,19 +79,18 @@ class ScreenChromeZoomSpec extends FunSuite with TestHelpers with LoggedChecks w
   private def scaleOf(el: dom.Element): Double =
     math.abs(el.asInstanceOf[dom.svg.G].getScreenCTM().a)
 
-  /** The casing ring of the node `a`: the distance on the screen from the measured box of the node to the center line of
-    * the ring, and the value that the casing rule gives at the current zoom.
+  /** The ring of the node `a`: the distance on the screen from the outline of the node to the center line of the ring,
+    * and the value that the rule of the widths gives at the current zoom.
     */
-  private def casingOffsets(canvas: TestCanvas): (measured: Double, expected: Double) =
+  private def ringOffsets(canvas: TestCanvas): (measured: Double, expected: Double) =
     val node  = canvas.nodeGroup(NodeId("a")).get
-    val ring  = node.querySelector(s"rect.${SelectableElement.selectionRectClass}")
+    val ring  = node.querySelector(s".${SelectableElement.selectionRingClass}")
     val s     = scaleOf(node)
-    val bw    = ring.getAttribute(SelectableElement.baseBoxAttr.w).toDouble
-    val ringW = ring.getBoundingClientRect().width
     val shape = node.querySelector("ellipse, polygon")
-    val own   = dom.window.getComputedStyle(shape).strokeWidth.stripSuffix("px").toDouble * s
-    val band  = math.max(7.0, own + math.max(5.0, own * 1.6))
-    (measured = (ringW - bw * s) / 2, expected = own / 2 + band / 2)
+    def box(e: dom.Element) = e.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect]
+    val own    = dom.window.getComputedStyle(shape).strokeWidth.stripSuffix("px").toDouble * s
+    val widths = SelectionCasing.RingWidths.of(own, math.min(box(shape).width, box(shape).height) * s)
+    (measured = (box(ring).width - box(shape).width) * s / 2, expected = own / 2 + widths.gapPx + widths.ringPx / 2)
 
   private def checkChrome(canvas: TestCanvas, controlBefore: Double, when: String): Unit =
     val w = controlWidth(canvas)
@@ -99,10 +98,10 @@ class ScreenChromeZoomSpec extends FunSuite with TestHelpers with LoggedChecks w
       math.abs(w - controlBefore) <= Tolerance,
       f"$when: the new-arrow control is $w%.2f px wide, not $controlBefore%.2f px"
     )
-    val c = casingOffsets(canvas)
+    val c = ringOffsets(canvas)
     check(
       math.abs(c.measured - c.expected) <= Tolerance,
-      f"$when: the casing ring is ${c.measured}%.2f px from the node, not ${c.expected}%.2f px"
+      f"$when: the ring is ${c.measured}%.2f px from the node, not ${c.expected}%.2f px"
     )
 
   test("a zoom in and a zoom out keep the screen size of the chrome"):

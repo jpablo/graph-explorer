@@ -82,11 +82,7 @@ class InspectorPaneSpec extends FunSuite with TestHelpers:
 
     /** Clicks the option `name` of the row `attr`, as the person does, and gives its value. */
     def pick(attr: String, name: String): String =
-      rowOf(attr).foreach(Menus.openCards)
-      val option = rowOf(attr).flatMap(r => Option(r.querySelector(s"[data-gx-option][title='$name']")))
-        .getOrElse(fail(s"the row $attr has no option $name"))
-      option.asInstanceOf[dom.html.Element].click()
-      option.getAttribute("data-gx-option")
+      rowOf(attr).flatMap(Menus.choose(_)(_.title == name)).getOrElse(fail(s"the row $attr has no option $name"))
 
     def click(selector: String): Unit =
       Option(box.querySelector(selector)).getOrElse(fail(s"no $selector in the pane")).asInstanceOf[dom.html.Element].click()
