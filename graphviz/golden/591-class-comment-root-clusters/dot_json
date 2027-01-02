@@ -1,0 +1,143 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 244 237",
+  "class": "root2 x",
+  "comment": "root -- <c>",
+  "label": "",
+  "_subgraph_cnt": 7,
+  "objects": [
+    {
+      "name": "cluster_early",
+      "label": "",
+      "_gvid": 0,
+      "nodes": [
+        7
+      ]
+    },
+    {
+      "name": "cluster_first",
+      "class": "root1",
+      "comment": "root -- <c>",
+      "label": "",
+      "_gvid": 1,
+      "subgraphs": [
+        2
+      ],
+      "nodes": [
+        8,9
+      ]
+    },
+    {
+      "name": "cluster_inner",
+      "class": "root1",
+      "comment": "root -- <c>",
+      "label": "",
+      "_gvid": 2,
+      "nodes": [
+        9
+      ]
+    },
+    {
+      "name": "cluster_own",
+      "class": "mine",
+      "comment": "cc",
+      "label": "",
+      "_gvid": 3,
+      "subgraphs": [
+        4
+      ],
+      "nodes": [
+        10,11
+      ]
+    },
+    {
+      "name": "cluster_child",
+      "class": "mine",
+      "comment": "cc",
+      "label": "",
+      "_gvid": 4,
+      "nodes": [
+        11
+      ]
+    },
+    {
+      "name": "cluster_empty",
+      "comment": "root -- <c>",
+      "label": "",
+      "_gvid": 5,
+      "nodes": [
+        12
+      ]
+    },
+    {
+      "name": "cluster_last",
+      "class": "root2 x",
+      "comment": "root -- <c>",
+      "href": "http:\/\/x",
+      "label": "L",
+      "_gvid": 6,
+      "nodes": [
+        13
+      ]
+    },
+    {
+      "_gvid": 7,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 8,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 9,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "e",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "f",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 13,
+      "name": "g",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 7,
+      "head": 8
+    },
+    {
+      "_gvid": 1,
+      "tail": 8,
+      "head": 10
+    },
+    {
+      "_gvid": 2,
+      "tail": 9,
+      "head": 11
+    },
+    {
+      "_gvid": 3,
+      "tail": 12,
+      "head": 13
+    }
+  ]
+}

@@ -199,6 +199,62 @@ class MermaidSourceLabelSpec extends FunSuite with LoggedChecks:
         check(found.get(id).contains(title), s"the title of $id is not $title: $found")
       check(before == after, s"Mermaid draws $before before the edit, and $after after the edit. The text:\n$edited")
 
+  // ---- the tooltip of a `click` line ---------------------------------------------------------------------------------
+
+  /** Mermaid removes all the text of these tooltips, and then it draws no tooltip. */
+  private val tooltipsWithNoDrawing = List("<T>", "<script>x</script>")
+
+  private val tooltips = tooltipsWithNoDrawing ++ List(
+    "List<T>",
+    "a < b",
+    "x<br/>y",
+    "x<br>y",
+    "it's <T>",
+    "<i class='fa fa-x'></i> y",
+    // Mermaid changes `#lt;` into an internal code before it parses.
+    "#lt;T#gt;",
+    "#lt;T#gt; <U>",
+    "#quot;x#quot; <T>",
+    "a #58; b",
+    // These tooltips have no text that Mermaid removes. They must not change.
+    "<b>x</b>",
+    "a &lt; b",
+    "a > b",
+    "R&D"
+  )
+
+  /** The tooltip of each drawn node. Mermaid writes a tooltip in the `title` of the node. */
+  private def drawnTooltips(text: String): Future[Vector[String]] =
+    drawWithMermaid(text).map: drawing =>
+      val nodes = drawing.get.querySelectorAll("[title]")
+      (0 until nodes.length).map(i => nodes(i).getAttribute("title")).toVector
+
+  test("a canvas edit keeps the text and the drawing of a tooltip"):
+    oneByOne(tooltips): tooltip =>
+      val line = s"click A href \"https://e.org\" \"$tooltip\""
+      val text = source("A --> B", line)
+      for
+        graph  <- read(text)
+        edited  = textAfterEdit(graph)
+        before <- drawnTooltips(text)
+        after  <- drawnTooltips(edited)
+      yield
+        List(
+          Option.when(!edited.contains(line))(s"${literal(tooltip)}: the text after an edit is ${literal(edited)}"),
+          Option.when(before != after)(s"${literal(tooltip)}: Mermaid draws $before before the edit, and $after after the edit"),
+          Option.when(before.isEmpty != tooltipsWithNoDrawing.contains(tooltip))(s"${literal(tooltip)}: Mermaid draws $before")
+        ).flatten
+    .map: results =>
+      val all = results.flatten
+      check(all.isEmpty, s"${all.size} faults in ${tooltips.size} tooltips:\n${all.mkString("\n")}")
+
+  test("each node keeps its own tooltip"):
+    val text = source("A[\"a<T>\"] --> B --> C", "click A href \"https://a.org\" \"x<T>\"", "click B href \"https://b.org\"", "click C href \"https://c.org\" \"y<U>\" _blank")
+    read(text).map: graph =>
+      val edited = textAfterEdit(graph)
+      for line <- List("click A href \"https://a.org\" \"x<T>\"\n", "click B href \"https://b.org\"\n", "click C href \"https://c.org\" \"y<U>\" _blank\n") do
+        check(edited.contains(line), s"the text after an edit does not have ${literal(line)}:\n$edited")
+
   // ---- the other facts of the diagram stay --------------------------------------------------------------------------
 
   // The source labels need a second parse. Mermaid keeps some facts, such as the title, in one global place.

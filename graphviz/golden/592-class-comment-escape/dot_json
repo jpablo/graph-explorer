@@ -1,0 +1,71 @@
+{
+  "name": "G-1",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 86 268",
+  "class": "g  <r> & \\G",
+  "comment": "\\G --> \"g\"",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_x",
+      "class": "k's  <k> &copy;",
+      "comment": "\\G --> \"g\"",
+      "_gvid": 0,
+      "nodes": [
+        1
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "a",
+      "class": "x  y   <z> & \"q\" 'p' a-b &amp; \\N",
+      "comment": "p -- q  r <s> & &lt; \"t\" '\\N' \\n end",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 2,
+      "name": "b",
+      "class": " ",
+      "comment": " ",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "c",
+      "class": "l1\nl2\tt",
+      "comment": "l1\nl2\tt",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "d",
+      "class": "b",
+      "comment": "<i>y<\/i> &amp;",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 2,
+      "class": "é -- <&>",
+      "comment": "\\E --> ñ"
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 3,
+      "class": "1.5",
+      "comment": "-2"
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 4,
+      "class": " x ",
+      "comment": "]]> -"
+    }
+  ]
+}

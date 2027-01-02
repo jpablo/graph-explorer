@@ -240,4 +240,13 @@ class ClusterSpec extends FunSuite:
     val clE = ujson.read(Output.json0(g))("objects").arr.find(_("name").str == "cluster_e")
     assert(clE.exists(o => !o.obj.contains("bb") && !o.obj.contains("lp")))
 
+  // The expected lines come from viz-js 13.0.1.
+  test("svg: two clusters with the same name and different parents have their own attributes"):
+    val svg = Svg.svg(parse("""digraph { subgraph cluster_a { subgraph cluster_b { class=one; bgcolor=red; x } }
+                    |  subgraph cluster_c { subgraph cluster_b { class=two; bgcolor=blue; y } } }""".stripMargin))
+    val inner = """<g id="(clust\d)" class="([^"]*)">\n<title>cluster_b</title>\n<polygon fill="(\w+)"""".r
+    assertEquals(
+      inner.findAllMatchIn(svg).map(m => (m.group(1), m.group(2), m.group(3))).toVector,
+      Vector(("clust2", "cluster one", "red"), ("clust4", "cluster two", "blue")))
+
 end ClusterSpec

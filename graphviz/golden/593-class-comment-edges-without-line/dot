@@ -1,0 +1,25 @@
+graph {
+	graph [bb="0,0,79,197.8",
+		class=k,
+		comment=rc,
+		splines=none
+	];
+	node [label="\N"];
+	a	[height=0.5,
+		pos="27,179.8",
+		width=1.0972];
+	a -- a	[class=e3,
+		comment=c3,
+		label=y];
+	b	[height=0.5,
+		pos="27,91",
+		width=0.75];
+	a -- b	[class=e1,
+		comment=c1,
+		label=x];
+	c	[height=0.5,
+		pos="27,18",
+		width=0.75];
+	b -- c	[class=e2,
+		comment=c2];
+}

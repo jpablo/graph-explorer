@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.graph
 
 import org.jpablo.graphexplorer.viewer.extensions.in
 import org.jpablo.graphexplorer.viewer.formats.dot.HtmlLabels
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, GraphType, GvId, HeadPort, Id, Name, TailPort}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, GraphType, GvId, HeadPort, Id, Label, Name, TailPort}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.numberToLetterId
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.models.ViewerNode.nodeNoDefaults
@@ -14,7 +14,7 @@ import scala.annotation.tailrec
   */
 case class ViewerGraph(
     elements:     ViewerGraphElements = ViewerGraphElements.minimal,
-    id:           String = ViewerGraphElements.defaultRootId.value,
+    id:           String = ViewerGraph.defaultName,
     tpe:          GraphType = GraphType.default,
     nodeCounter:  Int = 0,
     groupCounter: Int = 0,
@@ -60,8 +60,6 @@ case class ViewerGraph(
     nextAvailable()
   // --- end mutable stuff ----
 
-//  val rootId    = elements.rootId
-
   val nodes       = elements.nodes
   val arrows      = elements.arrows
   val groups      = elements.groups
@@ -99,13 +97,6 @@ case class ViewerGraph(
 
   def membership(id: GroupMemberId): Option[GroupId] =
     memberships.get(id)
-
-  def summary =
-    ViewerGraph.Summary(
-      nodes = nodes.size,
-      arrows = arrows.size,
-      groups = groups.size - 1 // skip root group
-    )
 
   /** allNodeIds that are not in the target of any arrow
     */
@@ -635,6 +626,9 @@ end ViewerGraph
 
 object ViewerGraph:
 
+  /** The name of a graph that gets no other name: `digraph "G"`. It is not the id of a group. */
+  final val defaultName = "G"
+
   // The attributes that `duplicateSelection` does not give to a copy.
   //
   // The layout engine writes `_gvid`, `width`, `pos` and `height`, and for a
@@ -662,7 +656,17 @@ object ViewerGraph:
     *   the DOT text representation of the graph
     */
   def viewerGraphToText(graph: ViewerGraph, omitInternal: Boolean): String =
-    viewerGraphElementsToText(graph.elements.combineStyleAttributes, graph.id, graph.tpe, omitInternal)
+    viewerGraphElementsToText(withMermaidTitles(graph).combineStyleAttributes, graph.id, graph.tpe, omitInternal)
+
+  /** The elements of `graph` for a DOT text. Mermaid shows the id of a group with no label, and Graphviz shows the label of
+    * the parent or of the diagram. Thus such a group of a Mermaid graph gets its id as its label.
+    */
+  private def withMermaidTitles(graph: ViewerGraph): ViewerGraphElements =
+    if !graph.isMermaidGraph then graph.elements
+    else
+      graph.elements.copy(groups = graph.elements.groups.transform: (id, group) =>
+        if group.attributes.contains(Label.attrId) then group
+        else group.modifyAttrs.using(_ + (Label.attrId -> HtmlLabels.labelValue(id.value, html = false))))
 
   /** The whole DOT text of `graph` for a file, and `graph` with the default statements of that text (ADR 0007). In the new
     * text, a statement can reach other elements than in the old text. Thus the graph must get the new reach before the next
@@ -702,11 +706,5 @@ object ViewerGraph:
 
   val minimalWithDirected =
     ViewerGraph(ViewerGraphElements(graphAttributes = Attributes.of("directed" -> "true")))
-
-  case class Summary(
-      nodes:  Int,
-      arrows: Int,
-      groups: Int
-  )
 
 end ViewerGraph

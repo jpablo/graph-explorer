@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.views.{DiagramAbout
 import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSummary, LabelSyntax}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
-import org.jpablo.graphexplorer.viewer.graph.{DefaultTarget, ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{DefaultTarget, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.inspector.{Focus, FocusPath}
 import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId}
 import org.jpablo.graphexplorer.viewer.settings.Kind
@@ -205,7 +205,7 @@ private def elementIdentity(graph: ViewerGraph, id: ElementId): HtmlElement =
   */
 private def diagramIdentity(graph: ViewerGraph, format: DiagramFormat): HtmlElement =
   val name = Some(graph.id).filter: id =>
-    format == DiagramFormat.DOT && id.nonEmpty && id != ViewerGraphElements.defaultRootId.value
+    format == DiagramFormat.DOT && id.nonEmpty && id != ViewerGraph.defaultName
   val stored = graph.elements.graphAttributes.get(Label).getOrElse(AttrValue.empty)
   val heading = LabelSyntax.title(format) match
     case LabelSyntax.MermaidTitle =>

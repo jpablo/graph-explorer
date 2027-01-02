@@ -7,9 +7,10 @@ import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.components.codeMirror.{ChangeSpec, EditorView, TransactionSpec}
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
-import org.jpablo.graphexplorer.viewer.models.{ElementId, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
 import org.scalajs.dom
@@ -71,8 +72,12 @@ class EditLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
   private def texts(svg: dom.Element | Null): Seq[String] =
     Option(svg.asInstanceOf[dom.Element]).toSeq.flatMap(_.querySelectorAll("text").toSeq.map(_.textContent.trim))
 
-  /** Open the dialog for the element `pick` of `source`, and show the tab "Source". */
-  private def withDialog(source: String, format: DiagramFormat = DiagramFormat.DOT)(pick: ViewerGraph => ElementId)(
+  /** Open the dialog for the element `pick` of `source`, and show the tab "Source". `prepare` edits the diagram before
+    * the dialog opens.
+    */
+  private def withDialog(source: String, format: DiagramFormat = DiagramFormat.DOT, prepare: ViewerState => Unit = _ => ())(
+      pick: ViewerGraph => ElementId
+  )(
       body: Dialog => Future[Unit]
   ): Future[Unit] =
     val owner = ManualOwner()
@@ -88,6 +93,7 @@ class EditLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
             check(state.currentFormatNow() == format, s"precondition: the format is ${state.currentFormatNow()}")
             val root   = render(box, EditLabelDialog(state))
             val dialog = Dialog(state, source, box)
+            prepare(state)
             state.editingElementV.set(Some(pick(state.fullGraphNow())))
             Waits
               .settle(dialog.find("[data-gx-tab=source]").isDefined)
@@ -229,6 +235,42 @@ class EditLabelDialogSpec extends FunSuite with TestHelpers with LoggedChecks:
         .map: _ =>
           check(d.label(NodeId("B")).contains(""), s"the label is ${d.label(NodeId("B"))}")
           check(d.state.sourceText.now().contains("B[\" \"]"), s"the source has no empty label:\n${d.state.sourceText.now()}")
+
+  // ---- Mermaid: the title of a subgraph ----
+
+  /** The dialog of the one group of the diagram shows `text`, and an OK with no text removes the title from the canvas. */
+  private def clearsTheTitle(source: String, text: String, prepare: ViewerState => Unit = _ => ()): Future[Unit] =
+    withDialog(source, DiagramFormat.Mermaid, prepare)(_.groups.keys.head): d =>
+      val id = d.state.fullGraphNow().groups.keys.head.value
+      check(d.text == text, s"the editor shows '${d.text}'. The source:\n${d.state.sourceText.now()}")
+      d.replace("")
+      d.ok()
+      def source = d.state.sourceText.now()
+      Waits
+        .settle(source.contains(s"subgraph $id [\" \"]"))
+        .map(_ => check(source.contains(s"subgraph $id [\" \"]"), s"the source has no empty title:\n$source"))
+
+  test("an empty text writes an empty title for a Mermaid subgraph with a title"):
+    clearsTheTitle("flowchart TD\n  subgraph S[\"Title\"]\n    A\n  end\n", "Title")
+
+  test("an empty text writes an empty title for a Mermaid subgraph that shows its id"):
+    clearsTheTitle("flowchart TD\n  subgraph S\n    A\n  end\n", "S")
+
+  // The graph of an edit stays in memory, thus the new group has no label. The canvas shows its id.
+  test("an empty text writes an empty title for a new Mermaid group that shows its id"):
+    clearsTheTitle(
+      "flowchart TD\n  A --> B\n",
+      "g1",
+      state => state.createGroupWithLabel(ElementIds(Set(NodeId("A"))), AttrValue.empty)
+    )
+
+  test("the dialog of a Mermaid subgraph with an empty title stays empty, and OK changes nothing"):
+    withDialog("flowchart TD\n  subgraph S[\" \"]\n    A\n  end\n", DiagramFormat.Mermaid)(_.groups.keys.head): d =>
+      val before = d.state.sourceText.now()
+      check(d.text == "", s"the editor shows '${d.text}'")
+      d.ok()
+      Waits.after(100).map: _ =>
+        check(d.state.sourceText.now() == before, s"Ok with no change wrote the source:\n${d.state.sourceText.now()}")
 
   // ---- Mermaid: the canvas shows the id of a node with no text, and no text on a start state ----
 

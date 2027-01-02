@@ -5,7 +5,7 @@ import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidShapes
 import org.jpablo.graphexplorer.viewer.components.labelEditor.LabelPreview
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{BgColor, Color, CornerStyle, FillColor, PenColor, Shape}
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
 
 /** The text and the color that a list shows for an element of a diagram. The Elements list and the command window use
@@ -90,7 +90,7 @@ object ElementText:
     graph.elements.drawnGroupValue(groupId, attribute).map(_.toString.trim).filter(_.nonEmpty)
 
   def realGroupIds(graph: ViewerGraph): Set[GroupId] =
-    (graph.groupIds - ViewerGraphElements.defaultRootId).filterNot(graph.isLayoutOnlyAlignment)
+    graph.groupIds.filterNot(graph.isLayoutOnlyAlignment)
 
   /** The one line of an arrow: the names of its two ends. In an undirected graph, the canvas draws a line with no head. */
   def arrowLabel(graph: ViewerGraph, arrow: Arrow): String =

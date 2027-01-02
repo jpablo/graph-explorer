@@ -1,0 +1,13 @@
+// The svg: the `comment` of the root graph comes before the `Title` comment. A
+// cluster gets the `class` that the root graph has when the cluster starts, or
+// its own value. gv does not write the `comment` of a cluster.
+digraph G {
+  subgraph cluster_early { a }
+  class=root1; comment="root -- <c>"
+  subgraph cluster_first { b; subgraph cluster_inner { c } }
+  graph [class="root2 x"]
+  subgraph cluster_own { class=mine; comment=cc; d; subgraph cluster_child { e } }
+  subgraph cluster_empty { class=""; f }
+  subgraph cluster_last { label=L; href="http://x"; g }
+  a -> b -> d; c -> e; f -> g
+}

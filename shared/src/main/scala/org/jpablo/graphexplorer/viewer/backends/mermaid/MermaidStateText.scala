@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Rankdir}
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
 
 import scala.annotation.tailrec
@@ -40,9 +40,8 @@ def viewerGraphToMermaidStateText(graph: ViewerGraph): String =
     lines.append(s"  classDef $className $body\n")
   }
 
-  val rootGroupId = GroupId(ViewerGraphElements.defaultRootId.value)
-  val groups      = graph.groups.filter((groupId, _) => groupId != rootGroupId)
-  val nodeOrder   = graph.nodes.keysIterator.zipWithIndex.toMap
+  val groups    = graph.groups
+  val nodeOrder = graph.nodes.keysIterator.zipWithIndex.toMap
 
   def parentOf(member: GroupMemberId): Option[GroupId] = graph.memberships.get(member).filter(groups.contains)
 
@@ -203,12 +202,26 @@ private def stateId(id: String): String =
 /** The text of `state "..." as Id`: it ends at the next `"`. */
 private def quotedText(text: String): String = text.replace("\"", "#quot;")
 
+/** An entity code (`#lt;`, `#58;`), or a character that ends the text after a `:`. */
+private val CodeOrTextEnd = "#(\\w+);|[:;]".r
+
 /** The text after `:` in a transition or a description: it ends at the next `:` or `;`. Mermaid shows the entity codes as the characters.
+  *
+  * The `;` of a named code such as `#lt;` stays, because Mermaid reads the code before it looks for the end of the text. A numeric code or
+  * `#quot;` in `text` is not a code. `MermaidStateGraph.decodeEntities` gives the character of such a code, so here it is text that looks
+  * like a code. Its `;` is thus a character of the text.
+  *
+  * Law: `decodeEntities` gives `text` back from the text that Mermaid reads.
   */
 private def descriptionText(text: String): String =
-  // One pass: the `;` of `#58;` is not a character of the text.
-  text.flatMap {
-    case ':'   => "#58;"
-    case ';'   => "#59;"
-    case other => other.toString
-  }
+  def isPlainText(name: String) = name == "quot" || name.forall(_.isDigit)
+  // One pass: the `;` of `#58;` is not a character of the text. A replacement has no `$` and no `\`.
+  CodeOrTextEnd.replaceAllIn(
+    text,
+    found =>
+      found.matched match
+        case ":"                                 => "#58;"
+        case ";"                                 => "#59;"
+        case code if isPlainText(found.group(1)) => s"${code.stripSuffix(";")}#59;"
+        case code                                => code
+  )

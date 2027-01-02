@@ -28,7 +28,8 @@ trait GroupsOps:
     * @param ids
     *   Set of node IDs to add to the new group
     * @param label
-    *   Optional label for the new group, with its form (see HtmlLabels). It defaults to an empty string
+    *   Optional label for the new group, with its form (see HtmlLabels). It defaults to an empty string (see
+    *   [[newGroupLabel]])
     * @return
     *   Updated ViewerGraph with the new group containing the specified nodes
     */
@@ -43,7 +44,7 @@ trait GroupsOps:
     if memberIds.isEmpty then this
     else
       val groupId  = nextGroupId()
-      val newGroup = group(groupId, Attributes.empty + (Label.attrId -> label))
+      val newGroup = group(groupId, newGroupLabel(label))
 
       // Find the common parent group if one exists
       // Get all parent group IDs for the elements being moved
@@ -58,7 +59,7 @@ trait GroupsOps:
       val graphWithNewGroup = modifyElements.using(
         _.copy(
           groups = groups + (groupId -> newGroup),
-          // Add the new group to the common parent if it's not the root
+          // Add the new group to the common parent, if there is one
           memberships = commonParentId.fold(updated)(pId => updated + (groupId -> pId))
         )
       )
@@ -66,6 +67,14 @@ trait GroupsOps:
       // Only a former parent of a moved element can become empty because of this move.
       // `removeEmptyGroups()` also removes empty groups that the move did not touch, for example an empty legend.
       graphWithNewGroup.removeEmptyGroupsFrom(parents)
+
+  /** The `label` attribute of a new group with the title `title`. With an empty title, a group of a Mermaid graph has no
+    * label, and the canvas shows its id. In another graph, the group has an empty label: a DOT cluster with no label shows
+    * the label of its parent or of the diagram.
+    */
+  private[graph] def newGroupLabel(title: AttrValue): Attributes =
+    if title.toString.isEmpty && isMermaidGraph then Attributes.empty
+    else Attributes.empty + (Label.attrId -> title)
 
   /** The elements of `members` that have no ancestor in `members`. A cycle in
     * the memberships stops the walk (see [[ancestorsOf]]). Thus a group on a
