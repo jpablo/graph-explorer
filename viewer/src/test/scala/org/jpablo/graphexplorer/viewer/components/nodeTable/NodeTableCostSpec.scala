@@ -12,6 +12,7 @@ import org.scalajs.dom
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.{Future, Promise}
 import scala.concurrent.duration.*
+import scala.scalajs.js
 
 /** The work that a selection of one element makes in the table of the nodes must not grow with the number of its rows.
   *
@@ -279,3 +280,75 @@ class NodeTableCostSpec extends FunSuite, TestHelpers, LoggedChecks:
           // The other rows show no controls, so they need no sticky box.
           sticky = view.all(".nt-controls").filter(styleOf(_).getPropertyValue("position") == "sticky").map(e => view.name(e.parentNode.asInstanceOf[dom.Element]))
         yield check(sticky == List("n120", "n121"), s"the rows with a sticky box are $sticky")
+
+  /** A test has no pointer. This gives each rule for the row under the pointer a second form, for the class `gx-pointer`.
+    * The styles of a test go away at its end, and the new rules with them.
+    */
+  private def addPointerClass(): Unit =
+    def walk(group: js.Dynamic): Unit =
+      for i <- (0 until group.cssRules.length.asInstanceOf[Int]).reverse do
+        val rule = group.cssRules.item(i)
+        val text = rule.selectorText.asInstanceOf[js.UndefOr[String]].getOrElse("")
+        val next = text.replace("nt-row:hover", "nt-row.gx-pointer").replace("nt-row:is(:hover", "nt-row:is(.gx-pointer")
+        if next != text then group.insertRule(rule.cssText.asInstanceOf[String].replace(text, next), i + 1)
+        else if !js.isUndefined(rule.cssRules) then walk(rule)
+    val sheets = dom.document.styleSheets
+    for i <- 0 until sheets.length do walk(sheets(i).asInstanceOf[js.Dynamic])
+
+  /** The colors that a box paints behind its text, from the lowest one to the highest one. */
+  private def paintsOf(element: dom.Element): List[String] =
+    val style = styleOf(element)
+    val image = style.getPropertyValue("background-image")
+    val picture =
+      if image == "none" then None
+      else
+        check(image.startsWith("linear-gradient("), s"an unknown background: $image")
+        // The first color of the picture, with the spaces inside its parentheses.
+        val inside = image.stripPrefix("linear-gradient(")
+        val depths = inside.scanLeft(0)((depth, c) => if c == '(' then depth + 1 else if c == ')' then depth - 1 else depth)
+        Some(inside.zip(depths).takeWhile((c, depth) => depth > 0 || (c != ' ' && c != ',')).map(_._1).mkString)
+    style.getPropertyValue("background-color") :: picture.toList
+
+  /** The red, green, blue and opaque parts (0 to 255) of these colors, each one painted over the one before. */
+  private def painted(colors: List[String]): List[Int] =
+    val canvas = dom.document.createElement("canvas").asInstanceOf[dom.HTMLCanvasElement]
+    canvas.width = 1
+    canvas.height = 1
+    val context = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+    for color <- colors do
+      context.fillStyle = "#010203"
+      context.fillStyle = color
+      check(context.fillStyle.toString != "#010203", s"the canvas cannot read the color '$color'")
+      context.fillRect(0, 0, 1, 1)
+    context.getImageData(0, 0, 1, 1).data.toList.map(_.toInt)
+
+  for theme <- Seq("islands", "islands-dark", "light", "dark", "drafting") do
+    test(s"$theme: in a narrow panel, the number under the controls of a row does not show"):
+      withTable(theme, large, narrow): view =>
+        def row(id: String)      = view.all(".nt-row").find(view.name(_) == id).get
+        def controls(id: String) = row(id).querySelector(".nt-controls")
+        addPointerClass()
+        view.state.hideNodes(Set(NodeId("n121"), NodeId("n123")))
+        for
+          _ <- selectAndFollow(view, "n120")
+          _ <- Waits.settle(view.all(".nt-row.nt-hidden").size == 2)
+          _  = List("n122", "n123").foreach(row(_).classList.add("gx-pointer"))
+          _ <- frames(2)
+        yield
+          val panel = paintsOf(view.one(".nt-box"))
+          check(painted(panel)(3) == 255, s"the panel is transparent: $panel")
+          // The rule of the pointer applies, or the test shows nothing.
+          check(painted(panel ++ paintsOf(row("n122").querySelector("td"))) != painted(panel), "no color for the row under the pointer")
+          val cases = List("n120" -> "selected", "n121" -> "hidden", "n122" -> "under the pointer", "n123" -> "hidden and under the pointer")
+          val wrong = cases.flatMap: (id, name) =>
+            val end    = controls(id)
+            val number = row(id).querySelector("td.nt-number:nth-last-child(2)")
+            check(styleOf(end).getPropertyValue("position") == "sticky", s"$name: the controls do not stick")
+            check(number.getBoundingClientRect().right > end.getBoundingClientRect().left + 8, s"$name: no number is under the controls")
+            val own  = painted(paintsOf(end))
+            val seen = painted(panel ++ paintsOf(row(id)) ++ paintsOf(row(id).querySelector("td")))
+            List(
+              Option.when(own(3) != 255)(s"$name: the controls are ${own(3) * 100 / 255} % opaque"),
+              Option.when(painted(panel ++ paintsOf(end)).zip(seen).exists((a, b) => (a - b).abs > 2))(s"$name: the color of the controls is not the color of the row")
+            ).flatten
+          check(wrong.isEmpty, s"$theme:${wrong.mkString("\n  ", "\n  ", "")}")
