@@ -302,6 +302,29 @@ class ElementOutlineSpec extends FunSuite, TestHelpers, LoggedChecks:
     same(scrollTo(scroll = 0, view = 0, top = 400, height = 20), None, "a closed panel")
     same(scrollTo(scroll = 0, view = 200, top = 0, height = 20), None, "the first row")
 
+  test("the ends of the rows have a shift only when a row is wider than the list, and they stay in their rows"):
+    def shift(rows: Double, left: Double) = SideScroll(rows, view = 250.5, left).shift
+    same(shift(rows = 250.5, left = 0), None)
+    same(shift(rows = 251, left = 0), None, "a fraction of a pixel")
+    same(shift(rows = 350.5, left = 0), Some(100.0))
+    same(shift(rows = 350.5, left = 40), Some(60.0))
+    same(shift(rows = 350.5, left = 100), Some(0.0), "the far side")
+    same(shift(rows = 350.5, left = -20), Some(100.0), "past the first edge")
+    same(shift(rows = 350.5, left = 120), Some(0.0), "past the last edge")
+
+  test("the rows near the view are the rows that show, and one view above and below them"):
+    // 100 rows of 20 px, in a list of 200 px.
+    def near(scroll: Double) = nearRows(scroll, view = 200, height = 2000, count = 100)
+    same(near(0), 0 until 20, "the start")
+    same(near(1000), 40 until 70, "the middle")
+    same(near(1010), 40 until 71, "a row that shows in part")
+    same(near(1800), 80 until 100, "the end")
+    same(near(-30), 0 until 19, "past the start")
+    same(nearRows(scroll = 0, view = 200, height = 60, count = 3), 0 until 3, "a short list")
+    check(nearRows(scroll = 0, view = 200, height = 0, count = 0).isEmpty, "an empty list has rows near the view")
+    check(nearRows(scroll = 400, view = 0, height = 2000, count = 100).isEmpty, "a list with no height has rows near the view")
+    check(nearRows(scroll = 0, view = 200, height = 0, count = 100).isEmpty, "rows that do not show are near the view")
+
   test("the mark of a node has the shape of the node"):
     withGraph(
       """digraph { rankdir=LR

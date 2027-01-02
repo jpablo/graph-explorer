@@ -609,12 +609,10 @@
 
     .el-count {
       color: var(--gx-muted);
-      opacity: 1;
     }
 
     .el-chevron {
       color: var(--gx-muted);
-      opacity: 1;
     }
 
     .el-footer {
@@ -677,9 +675,13 @@
       font-size: 13px;
     }
 
-    .nt-count, .nt-blank, .nt-tag, .nt-filter .nt-test, .nt-filter .nt-unset {
+    .nt-count, .nt-filter .nt-test, .nt-filter .nt-unset {
       color: var(--gx-muted);
       opacity: 1;
+    }
+
+    .nt-blank, .nt-tag {
+      color: var(--gx-muted);
     }
 
     .nt-filter {
