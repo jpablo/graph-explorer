@@ -1,0 +1,253 @@
+{
+  "name": "%1",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 4753 1244",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "border_forms",
+      "label": "<TABLE BORDER=\"2.9\" CELLBORDER=\"5\"><TR><TD BORDER=\"2.9\">a<\/TD><TD BORDER=\"3px\">b<\/TD><TD BORDER=\" +4\">c<\/TD><TD BORDER=\"1e1\">d<\/TD><TD BORDER=\"007\">e<\/TD><TD BORDER=\"0.9\">f<\/TD><TD BORDER=\"-0.5\">g<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 1,
+      "name": "border_refused",
+      "label": "<TABLE BORDER=\"256\" CELLBORDER=\"5\"><TR><TD BORDER=\"-1\">a<\/TD><TD BORDER=\"abc\">b<\/TD><TD BORDER=\"\">c<\/TD><TD BORDER=\".5\">d<\/TD><TD BORDER=\"256\">e<\/TD><TD BORDER=\"99999999999\">f<\/TD><TD BORDER=\"x3\">g<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 2,
+      "name": "border_small",
+      "label": "<TABLE BORDER=\"-1\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 3,
+      "name": "border_largest",
+      "label": "<TABLE BORDER=\"255.9\" CELLBORDER=\"1\"><TR><TD>a<\/TD><TD BORDER=\"255\">b<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 4,
+      "name": "padding_forms",
+      "label": "<TABLE CELLPADDING=\"6.9\"><TR><TD CELLPADDING=\"2.9\">a<\/TD><TD CELLPADDING=\"3px\">b<\/TD><TD CELLPADDING=\" +4\">c<\/TD><TD CELLPADDING=\"1e1\">d<\/TD><TD CELLPADDING=\"0.9\">e<\/TD><TD CELLPADDING=\"\t9\">f<\/TD><TD>g<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 5,
+      "name": "padding_refused",
+      "label": "<TABLE CELLPADDING=\"6px\"><TR><TD CELLPADDING=\"-1\">a<\/TD><\/TR><TR><TD CELLPADDING=\"abc\">b<\/TD><\/TR><TR><TD CELLPADDING=\"256\">c<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 6,
+      "name": "padding_small",
+      "label": "<TABLE CELLPADDING=\"-1\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 7,
+      "name": "padding_large",
+      "label": "<TABLE CELLPADDING=\"256\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 8,
+      "name": "padding_largest",
+      "label": "<TABLE CELLPADDING=\"255.9\"><TR><TD>a<\/TD><TD CELLPADDING=\"255\">b<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 9,
+      "name": "cellborder_form",
+      "label": "<TABLE BORDER=\"3\" CELLBORDER=\"2.9\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 10,
+      "name": "cellborder_zero",
+      "label": "<TABLE BORDER=\"3\" CELLBORDER=\"0.9\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 11,
+      "name": "cellborder_small",
+      "label": "<TABLE BORDER=\"3\" CELLBORDER=\"-1\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 12,
+      "name": "cellborder_largest",
+      "label": "<TABLE BORDER=\"3\" CELLBORDER=\"127.9\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 13,
+      "name": "cellborder_large",
+      "label": "<TABLE BORDER=\"3\" CELLBORDER=\"128\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 14,
+      "name": "spacing_form",
+      "label": "<TABLE CELLSPACING=\"5px\"><TR><TD>a<\/TD><TD>b<\/TD><\/TR><TR><TD>c<\/TD><TD>d<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 15,
+      "name": "spacing_zero",
+      "label": "<TABLE CELLSPACING=\"0.9\"><TR><TD>a<\/TD><TD>b<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 16,
+      "name": "spacing_negative",
+      "label": "<TABLE CELLSPACING=\"-3.9\"><TR><TD>a<\/TD><TD>b<\/TD><\/TR><TR><TD COLSPAN=\"2\">cd<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 17,
+      "name": "spacing_smallest",
+      "label": "<TABLE CELLSPACING=\"-128.9\"><TR><TD>a<\/TD><TD>b<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 18,
+      "name": "spacing_small",
+      "label": "<TABLE CELLSPACING=\"-129\"><TR><TD>a<\/TD><TD>b<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 19,
+      "name": "spacing_largest",
+      "label": "<TABLE CELLSPACING=\"127.9\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 20,
+      "name": "spacing_large",
+      "label": "<TABLE CELLSPACING=\"128\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 21,
+      "name": "colspan",
+      "label": "<TABLE><TR><TD>a<\/TD><TD>b<\/TD><TD>c<\/TD><\/TR><TR><TD COLSPAN=\"2.9\">two columns<\/TD><TD>d<\/TD><\/TR><TR><TD COLSPAN=\" +3px\">three columns of text<\/TD><\/TR><TR><TD COLSPAN=\"0\">e<\/TD><TD COLSPAN=\"-2\">f<\/TD><TD COLSPAN=\"0.9\">g<\/TD><\/TR><TR><TD COLSPAN=\"abc\">h<\/TD><TD COLSPAN=\"65536\">i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 22,
+      "name": "rowspan",
+      "label": "<TABLE><TR><TD ROWSPAN=\"2.9\">a<\/TD><TD ROWSPAN=\" +3px\">b<\/TD><TD ROWSPAN=\"0\">c<\/TD><TD ROWSPAN=\"-2\">d<\/TD><\/TR><TR><TD ROWSPAN=\"abc\">e<\/TD><TD ROWSPAN=\"65536\">f<\/TD><\/TR><TR><TD ROWSPAN=\"0.9\">g<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 23,
+      "name": "size_cell",
+      "label": "<TABLE><TR><TD WIDTH=\"60.9\" HEIGHT=\"40.9\">a<\/TD><TD WIDTH=\"50px\">b<\/TD><\/TR><TR><TD HEIGHT=\" +35pt\">c<\/TD><TD WIDTH=\"1\" HEIGHT=\"1\">d<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 24,
+      "name": "size_cell_refused",
+      "label": "<TABLE><TR><TD WIDTH=\"-60\" HEIGHT=\"abc\">a<\/TD><\/TR><TR><TD WIDTH=\"65536\" HEIGHT=\"65536\">b<\/TD><\/TR><TR><TD WIDTH=\"0.9\" HEIGHT=\"0\">c<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 25,
+      "name": "size_smaller",
+      "label": "<TABLE WIDTH=\"5\" HEIGHT=\"5\"><TR><TD WIDTH=\"4\" HEIGHT=\"4\">a b c<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 26,
+      "name": "size_table",
+      "label": "<TABLE WIDTH=\"90.9\" HEIGHT=\"70px\"><TR><TD PORT=\"p\">a<\/TD><TD>b<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 27,
+      "name": "size_table_refused",
+      "label": "<TABLE WIDTH=\"65536\" HEIGHT=\"-70\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 28,
+      "name": "size_nested",
+      "label": "<TABLE><TR><TD>a long line of text<\/TD><\/TR><TR><TD><TABLE WIDTH=\"70.9\" HEIGHT=\"50.9\"><TR><TD PORT=\"q\">a<\/TD><TD WIDTH=\"30.9\">b<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 29,
+      "name": "fixed_cell",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"60.9\" HEIGHT=\"40.9\">a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 30,
+      "name": "fixed_cell_zero_width",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"0.9\" HEIGHT=\"40\">a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 31,
+      "name": "fixed_cell_zero_height",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"60\" HEIGHT=\"0\">b<\/TD><\/TR><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"70\" HEIGHT=\"abc\">c<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 32,
+      "name": "fixed_table",
+      "label": "<TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"60.9\" HEIGHT=\"40px\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 33,
+      "name": "fixed_table_small",
+      "label": "<TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"10.9\" HEIGHT=\"12.9\"><TR><TD>a b c<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 34,
+      "name": "fixed_table_smallest",
+      "label": "<TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"1.9\" HEIGHT=\"1.9\"><TR><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 35,
+      "name": "fixed_table_zero_width",
+      "label": "<TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"0.9\" HEIGHT=\"10\"><TR><TD>a b c<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 36,
+      "name": "fixed_table_zero_height",
+      "label": "<TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"10\" HEIGHT=\"0.9\"><TR><TD>a b c<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 37,
+      "name": "font",
+      "fontsize": "18",
+      "label": "<TABLE><TR><TD><FONT POINT-SIZE=\"10\">ten<FONT POINT-SIZE=\"-1\">a<\/FONT><\/FONT><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 26,
+      "head": 28,
+      "headport": "q",
+      "tailport": "p"
+    },
+    {
+      "_gvid": 1,
+      "tail": 28,
+      "head": 32,
+      "tailport": "q"
+    }
+  ]
+}

@@ -199,16 +199,6 @@ object HtmlParser:
       HtmlLabel.Image(a.getOrElse("src", ""), a.get("scale"))
     }
 
-  /** The integer at the start of a value, as C `strtol` with base 10 finds it. */
-  private val LeadingInteger = """\s*([+-]?[0-9]+)""".r
-
-  /** The POINT-SIZE value `v`, as gv reads it: `doInt(v, "POINT-SIZE", 0, UCHAR_MAX)`
-    * (htmllex.c). The text after the integer has no effect: "10.9" is 10.
-    * `None` means that gv ignores the attribute. Then `v` has no integer at its
-    * start, or the integer is not in 0..255. */
-  private def pointSize(v: String): Option[Double] =
-    LeadingInteger.findPrefixMatchOf(v).flatMap(_.group(1).toDoubleOption).filter(n => 0 <= n && n <= 255)
-
   private def applyFont(f: HtmlFont, name: String, a: Map[String, String]): HtmlFont =
     name match
       case "b"    => f.copy(bold = true)
@@ -222,7 +212,7 @@ object HtmlParser:
         f.copy(
           // Size 0 gives the base size of the label (the `size > 0` tests in
           // htmltable.c), and not the size of the font around it.
-          size  = a.get("point-size").flatMap(pointSize).fold(f.size)(n => Option.when(n > 0)(n)),
+          size  = HtmlIntAttr.PointSize.in(a).fold(f.size)(n => Option.when(n > 0)(n.toDouble)),
           name  = a.get("face").orElse(f.name),
           color = a.get("color").orElse(f.color)
         )
@@ -328,15 +318,15 @@ object HtmlParser:
       else parseText(body.toList).map(HtmlLabel.Text.apply)
     (content.map(c => HtmlCell(c, attrs)), i)
 
-  private def mkTable(rows: List[List[HtmlCell]], a: Map[String, String],
-                      hrAfter: Set[Int], vrAfter: Set[Int]): HtmlTable =
-    def int(k: String, d: Int) = a.get(k).flatMap(_.toIntOption).getOrElse(d)
+  /** The table with these rows and the attributes `a` of its `<table>` tag. */
+  def mkTable(rows: List[List[HtmlCell]], a: Map[String, String],
+              hrAfter: Set[Int], vrAfter: Set[Int]): HtmlTable =
     HtmlTable(
       rows        = rows,
-      border      = int("border", HtmlTable.DefaultBorder),
-      cellborder  = a.get("cellborder").flatMap(_.toIntOption),
-      cellspacing = int("cellspacing", HtmlTable.DefaultCellSpacing),
-      cellpadding = int("cellpadding", HtmlTable.DefaultCellPadding),
+      border      = HtmlIntAttr.Border.in(a).getOrElse(HtmlTable.DefaultBorder),
+      cellborder  = HtmlIntAttr.CellBorder.in(a),
+      cellspacing = HtmlIntAttr.CellSpacing.in(a).getOrElse(HtmlTable.DefaultCellSpacing),
+      cellpadding = HtmlIntAttr.CellPadding.in(a).getOrElse(HtmlTable.DefaultCellPadding),
       align       = alignOf(a).getOrElse(HtmlAlign.Center),
       attrs       = a,
       hrAfter     = hrAfter,
