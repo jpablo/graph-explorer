@@ -149,6 +149,8 @@ def ElementsList(state: ViewerState): Div =
 
   // ── the scroll ─────────────────────────────────────────────────────────────
 
+  lazy val rowEnds = RowEnds(scrollBox.ref, rowsBox.ref)
+
   lazy val rowsBox: Div = div(
     // As wide as the widest row, so the color of each row has the full width also after a scroll to the side.
     cls        := "el-rows",
@@ -156,6 +158,7 @@ def ElementsList(state: ViewerState): Div =
     aria.label := "Elements of the diagram",
     tabIndex   := 0,
     cls("hidden") <-- gap.map(_.isDefined),
+    cls("el-wide") <-- rowEnds.isWide,
     ariaActiveDescendant <-- cursorV.signal.map(_.fold("")(rowId)),
     // The rows are values. An equal row keeps its element in the page.
     children <-- rowsV.signal.split(identity)((row, _, _) => rowView(row)),
@@ -170,7 +173,8 @@ def ElementsList(state: ViewerState): Div =
     cls := "el-contents grow overflow-y-auto overflow-x-auto",
     cls("hidden") <-- isLayout,
     child.maybe <-- gap.map(_.map(gapView)),
-    rowsBox
+    rowsBox,
+    rowEnds.followList
   )
 
   /** Scroll the list to the row `key`. Only the list scrolls: `scrollIntoView` also moves the containers of the panel. The
@@ -185,11 +189,14 @@ def ElementsList(state: ViewerState): Div =
         val top  = box.top - list.getBoundingClientRect().top + list.scrollTop
         ElementOutline.scrollTo(list.scrollTop, list.clientHeight, top, box.height).foreach(list.scrollTop = _)
 
-  /** Show the row `key`: open the rows above it in the tree, and scroll to it. */
+  /** Show the row `key`: open the rows above it in the tree, and scroll to it. When the row shows now, the rows above it
+    * are open. Then nothing opens, because each change of the open rows calculates and compares all the rows again.
+    */
   def reveal(key: RowKey): Unit =
     cursorV.set(Some(key))
-    outlineV.now().foreach: outline =>
-      chosenNow.update(_ ++ outline.parentsOf(key).map(_ -> true))
+    if !rowsV.now().exists(_.key == key) then
+      outlineV.now().foreach: outline =>
+        chosenNow.update(_ ++ outline.parentsOf(key).map(_ -> true))
     scrollTo(key)
 
   /** Go to the node at the other end of an arrow: select it, and show it in the list and on the canvas. When the filter
@@ -292,7 +299,7 @@ def ElementsList(state: ViewerState): Div =
     span(
       cls := "el-chevron",
       cls("el-closed") := !isOpen,
-      i(cls := "bi bi-chevron-down"),
+      i(cls := (if isOpen then "bi bi-chevron-down" else "bi bi-chevron-right")),
       onClick.stopPropagation --> { _ =>
         cursorV.set(Some(key))
         setOpen(key, !isOpen)
@@ -328,6 +335,9 @@ def ElementsList(state: ViewerState): Div =
       row.tag.map(span(cls := "el-id", _)),
       span(
         cls := "el-end",
+        // Each end has the value. WebKit gives an inherited variable of the list to each element of each row, and for 660
+        // rows this took five times as long.
+        right <-- rowEnds.right,
         row.note.map(span(cls := "el-count", _)),
         element.collect { case group: GroupId => fold(group) },
         row.leadsTo.map(goTo(row, _)),
@@ -454,3 +464,98 @@ private final case class Picked(ids: ElementIds, cells: Set[RowKey]) derives Can
 
 /** The width of one level of the tree, in pixels. The style of the guide lines has the same value. */
 private val guideStep = 16
+
+/** Keeps the ends of the rows (the counts and the controls) at the visible edge of the list, when a row is wider than the
+  * list. It owns the state of the scroll to the side.
+  *
+  * A sticky box does this with no code, but it has a cost. WebKit makes a layer for each sticky box, and it examines all
+  * of them after each change of the list and after each scroll. Thus the ends have two states:
+  *
+  *   - At rest, each end has a relative position, and [[right]] puts it at the edge. No end is sticky.
+  *   - While the list moves to the side, the rows near the view stick. WebKit scrolls the list apart from the page, so only
+  *     a sticky box stays at the edge. The other rows do not show, so they keep the value from before the move.
+  *
+  * @param listBox the box that scrolls
+  * @param rowsBox the box of the rows, in `listBox`
+  */
+private final class RowEnds(listBox: => dom.html.Element, rowsBox: => dom.html.Element):
+
+  /** The last widths and the last scroll. A scroll changes only this value, and it writes no shift. */
+  private var sideScroll = SideScroll(rows = 0, view = 0, left = 0)
+
+  /** The rows that stick now. They are elements and not indexes, because the rows can change during a move. */
+  private var stuck = Vector.empty[dom.Element]
+
+  private val shiftV = Var(Option.empty[Double])
+  private val moves  = EventBus[Unit]()
+
+  /** True when a row is wider than the list. */
+  val isWide: Signal[Boolean] = shiftV.signal.map(_.isDefined).distinct
+
+  /** The `right` of each end at rest. It is empty when no row is wider than the list. */
+  val right: Signal[String] = shiftV.signal.distinct.map(_.fold("")(shift => s"${shift}px"))
+
+  /** The modifiers of `listBox`. */
+  val followList: Seq[Modifier[HtmlElement]] = Seq(
+    onMountUnmountCallbackWithState(
+      mount = _ =>
+        // The browser calls the observer before it paints, so no picture shows an end at the wrong place. A new shift
+        // changes no width, so it does not call the observer again.
+        val observer = dom.ResizeObserver((entries, _) => readWidths(entries))
+        observer.observe(listBox)
+        observer.observe(rowsBox)
+        observer
+      ,
+      unmount = (_, observer) =>
+        observer.foreach(_.disconnect())
+        unstick()
+    ),
+    onScroll --> (_ => readScroll()),
+    moves.events.debounce(RowEnds.pauseMs) --> (_ => rest())
+  )
+
+  private def readWidths(entries: js.Array[dom.ResizeObserverEntry]): Unit =
+    sideScroll = entries.foldLeft(sideScroll.copy(left = listBox.scrollLeft)): (scroll, entry) =>
+      // `contentRect` has the fractions of a pixel, and it leaves the scrollbar out.
+      val width = entry.contentRect.width
+      if entry.target eq listBox then scroll.copy(view = width) else scroll.copy(rows = width)
+    shiftV.set(sideScroll.shift)
+
+  /** A scroll up or down at rest only reads `scrollLeft`. During a move, it brings other rows near the view, and they must
+    * also stick.
+    */
+  private def readScroll(): Unit =
+    val left     = listBox.scrollLeft
+    val isToSide = left != sideScroll.left
+    if isToSide then
+      sideScroll = sideScroll.copy(left = left)
+      moves.emit(())
+    if isToSide || stuck.nonEmpty then stickNearRows()
+
+  /** The marks of a move only grow, so each row gets one write. The write goes directly to the element, because a signal
+    * for each row costs more.
+    */
+  private def stickNearRows(): Unit =
+    val rows = rowsBox.children
+    val near = ElementOutline.nearRows(listBox.scrollTop, listBox.clientHeight, rowsBox.offsetHeight, rows.length)
+    val next = near.map(rows(_)).filterNot(_.hasAttribute(RowEnds.sticks))
+    next.foreach(_.setAttribute(RowEnds.sticks, ""))
+    stuck = stuck ++ next
+
+  private def unstick(): Unit =
+    stuck.foreach(_.removeAttribute(RowEnds.sticks))
+    stuck = Vector.empty
+
+  /** The end of a move. The browser paints nothing between the two steps. */
+  private def rest(): Unit =
+    unstick()
+    sideScroll = sideScroll.copy(left = listBox.scrollLeft)
+    shiftV.set(sideScroll.shift)
+
+private object RowEnds:
+
+  /** The mark of a row that sticks. */
+  val sticks = "data-sticks"
+
+  /** The time from the last move to the side until the list is at rest, in milliseconds. */
+  val pauseMs = 150
