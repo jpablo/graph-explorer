@@ -168,8 +168,9 @@ case class Arrow(
   //
   // The attribute, when it is set, holds the whole drawn port: the cell and the compass point
   // (see `ArrowPort`). An empty attribute value means "no port". A toolbar edit changes only the
-  // attribute, thus `id` does not change. A command that changes the cell of an end (a move of
-  // the end, a combine, a split, a rename) sets the structural port and removes the attribute.
+  // attribute, thus `id` does not change. Some commands change the node or the cell of an end: a
+  // move of the end, a reverse, a combine, a split, a rename. Such a command sets the structural
+  // port and removes the attribute.
 
   /** The port that the source end uses: the `tailport` attribute, or else [[sourcePort]]. */
   def drawnSourcePort: Option[String] = Arrow.drawnPort(attributes.values.get(TailPort.attrId), sourcePort)

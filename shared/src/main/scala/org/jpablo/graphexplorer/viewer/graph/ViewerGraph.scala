@@ -404,7 +404,8 @@ case class ViewerGraph(
             updatedAttributes += (ArrowTail -> effectiveHead)
           currentGraph.modifyArrows.using(_ + (arrowId -> ogArrow.copy(attributes = updatedAttributes)))
 
-  /** Reverses the direction of the specified arrows.
+  /** Reverses the direction of the specified arrows. Each node keeps its drawn port. Example: `a:w -> b:e` becomes
+    * `b:e -> a:w`.
     *
     * @param elementIds
     *   The IDs of the elements to process. Only ArrowIds within this set will be reversed.
@@ -430,8 +431,11 @@ case class ViewerGraph(
           val newSource = originalArrow.target
           val newTarget = originalArrow.source
           val newSeq    = graphWithoutOriginal.maxArrowSequence(newSource, newTarget) + 1
-          // 3. Create the reversed arrow
+          // 3. Create the reversed arrow. Each node keeps its drawn port (see `Arrow.drawnSourcePort`).
+          // The id contains the ports, thus `withFreeId` comes after them.
           val reversedArrow = Arrow(newSource, newTarget, attributes = originalArrow.attributes, seq = newSeq)
+            .withSourcePort(originalArrow.drawnTargetArrowPort)
+            .withTargetPort(originalArrow.drawnSourceArrowPort)
             .withFreeId(graphWithoutOriginal.arrows.keySet)
           // 4. Add the reversed arrow, carrying its cluster ownership across the id change
           val next = graphWithoutOriginal.modifyArrows.using(_ + (reversedArrow.id -> reversedArrow))

@@ -104,6 +104,24 @@ class ManualReviewESpec extends FunSuite with TestHelpers with LoggedChecks:
       same(view.layout, before, "one undo did not give back the layout of before the reverse")
       Future.unit
 
+  // The id of an arrow has its ports, and the key of its bends has them too (`FreeLayout.arrowKeys`).
+  test("E6: a reverse of an arrow with ports keeps the bends and the port of each node"):
+    withView("e6-reverse-ports", "digraph G {\n  a:w -> b:e\n  b -> c\n}"): view =>
+      placeAll(view)
+      val Vector(arrow) = view.arrows(a, b): @unchecked
+      same((arrow.drawnSourcePort, arrow.drawnTargetPort), (Some("w"), Some("e")), "precondition: the ports of the text")
+      view.gesture()
+      view.state.setArrowBends(arrow.id, bends)
+      view.gesture()
+      view.state.selection.set(ElementIds.from(arrow.id))
+      view.state.selection.reverseArrows()
+      val Vector(reversed) = view.arrows(b, a): @unchecked
+      same((reversed.drawnSourcePort, reversed.drawnTargetPort), (Some("e"), Some("w")), s"the ports of ${reversed.id}")
+      same(view.state.bendsNow(reversed.id), bends.reverse, s"the reversed arrow lost its bends: ${view.layout.arrows}")
+      same(view.layout.arrows.keySet, Set("b:e->a:w#1"), "the keys of the bends")
+      same(view.state.selection.now().classify.arrows, Set(reversed.id), "the selection does not follow the arrow")
+      Future.unit
+
   // ------------------------------------------------------------ E4: the offset of a drawing
 
   test("E4: while the drawing of a move is not there yet, the offset comes from the layout of the drawing"):

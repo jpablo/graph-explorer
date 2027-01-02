@@ -265,6 +265,18 @@ class DefaultPrintSpec extends ScalaCheckSuite:
     val text = flat(checkEdited(g.reverseArrows(ElementIds(Set[ElementId](arrow(g, "c", "d"))))))
     assert(text.contains(""""d" -> "c";"""), text)
 
+  // An `edge` statement gives the port to the tail. After the reverse, the port is at the head, and the tail has no port.
+  test("a reversed arrow keeps the port that an edge statement gives to its node"):
+    val g     = parse("digraph { edge [tailport=n]; a -> b; c -> d }")
+    val after = g.reverseArrows(ElementIds(Set[ElementId](arrow(g, "a", "b"))))
+    val text  = checkEdited(after)
+    val again = parse(text)
+    assertEquals(
+      again.arrows.values.map(x => (x.source.value, x.drawnSourcePort, x.target.value, x.drawnTargetPort)).toSet,
+      Set[(String, Option[String], String, Option[String])](("b", None, "a", Some("n")), ("c", Some("n"), "d", None)),
+      text
+    )
+
   // ------------------------------------------------- generated texts and edits
 
   property("a print keeps the values of each element, and a second print gives the same text (I4 and I5)"):
