@@ -13,6 +13,7 @@ import {dirname, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import {build} from "vite";
+import daisyUiWithoutSlowRules from "../vite-daisyui.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = process.argv[2];
@@ -24,7 +25,7 @@ const result = await build({
     publicDir: false,
     logLevel: "error",
     // No second pass over the CSS: it changes no rule, and it writes warnings into the log of the tests.
-    plugins: [tailwindcss({optimize: false})],
+    plugins: [tailwindcss({optimize: false}), daisyUiWithoutSlowRules()],
     build: {
         write: false,
         minify: false,
