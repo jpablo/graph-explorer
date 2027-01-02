@@ -1,0 +1,62 @@
+{
+  "name": "%1",
+  "directed": false,
+  "strict": false,
+  "bb": "0,0,79,197.8",
+  "class": "k",
+  "comment": "rc",
+  "splines": "none",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,179.8",
+      "width": "1.0972"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,91",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,18",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 1,
+      "tail": 0,
+      "head": 1,
+      "class": "e1",
+      "comment": "c1",
+      "label": "x"
+    },
+    {
+      "_gvid": 2,
+      "tail": 1,
+      "head": 2,
+      "class": "e2",
+      "comment": "c2",
+      "label": ""
+    },
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 0,
+      "class": "e3",
+      "comment": "c3",
+      "label": "y"
+    }
+  ]
+}

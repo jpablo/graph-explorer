@@ -1,0 +1,16 @@
+// The svg: `class` and `comment` get the escape of gvputs_xml. An entity stays,
+// a `-` and the next space of a pair become entities, and `\N`, `\E`, `\G` and
+// `\n` stay as they are. An HTML-like value is its text.
+digraph "G-1" {
+  class="g  <r> & \G"; comment="\G --> \"g\""
+  subgraph cluster_x { class="k's  <k> &copy;"; a }
+  a [class="x  y   <z> & \"q\" 'p' a-b &amp; \N", comment="p -- q  r <s> & &lt; \"t\" '\N' \n end"]
+  b [class=" ", comment=" "]
+  c [class="l1
+l2	t", comment="l1
+l2	t"]
+  d [class=<b>, comment=<<i>y</i> &amp;>]
+  a -> b [class="é -- <&>", comment="\E --> ñ"]
+  b -> c [class=1.5, comment=-2]
+  c -> d [class=" x ", comment="]]> -"]
+}
