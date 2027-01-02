@@ -341,6 +341,7 @@ object PortAnchor:
     *   - a builtin polygon: poly_inside on the outline ring (the outer
     *     periphery inflated by penwidth/2), with the cached segment `last`;
     *   - a star: star_inside on the same ring;
+    *   - a point: point_inside;
     *   - plaintext/plain/none (peripheries 0): the node box, no penwidth;
     *   - the other sides=4 shapes (square, Msquare, underline, the special
     *     corner shapes): the penwidth-inflated box;
@@ -348,9 +349,9 @@ object PortAnchor:
     * The bbox test rejects only points strictly outside; same_side is >= 0. */
   private def compassInside(n: RNode, g: RGraph, w2: Double, h2: Double)
       : Option[() => (Double, Double) => Boolean] =
-    val shapeName = n.attrs.getOrElse("shape", "ellipse")
-    val lower     = shapeName.toLowerCase
-    if Set("box", "rect", "rectangle").contains(lower) then None
+    val shapeName = ShapeName.of(n)
+    if Set("box", "rect", "rectangle").contains(shapeName) then None
+    else if shapeName == "point" then Some(() => NodeSize.pointInside(n))
     else
       val pw = n.attrs.get("penwidth").flatMap(_.toDoubleOption).map(math.max(0.0, _)).getOrElse(1.0) // ATTR only
       // poly_inside: "if (sides <= 2)" is the ellipse test (egg, polygon
@@ -389,9 +390,9 @@ object PortAnchor:
                       res
           }
         case None =>
-          val plain   = Set("plaintext", "plain", "none").contains(lower)
+          val plain   = Set("plaintext", "plain", "none").contains(shapeName)
           val boxLike = Polygon.descOf(shapeName).isEmpty && (plain ||
-            Set("square", "msquare", "underline", "image").contains(lower) ||
+            Set("square", "Msquare", "underline").contains(shapeName) ||
             RoundCorners.codeOf.contains(shapeName))
           val p   = if plain then 0.0 else pw
           val urx = w2 + p / 2.0

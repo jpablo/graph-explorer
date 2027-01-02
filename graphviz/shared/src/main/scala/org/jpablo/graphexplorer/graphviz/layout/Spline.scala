@@ -96,24 +96,6 @@ object Spline:
     * that it copies from the auxiliary graph (dotsplines.c:1332). */
   private[graphviz] def bbFlatLabels(g: RGraph): Set[Int] = splinesMemo(g)(splinesExImpl(g))._3
 
-  /** setEdgeType (utils.c): `splines=""` or `splines=none` (no case) give
-    * EDGETYPE_NONE. */
-  private[graphviz] def edgeTypeNone(g: RGraph): Boolean =
-    g.rootAttrs.get("splines").exists(s => s.isEmpty || s.equalsIgnoreCase("none"))
-
-  /** setEdgeType (utils.c): `splines=curved` (no case) gives EDGETYPE_CURVED. */
-  private[graphviz] def edgeTypeCurved(g: RGraph): Boolean =
-    g.rootAttrs.get("splines").exists(_.equalsIgnoreCase("curved"))
-
-  /** `splines=polyline` (EDGETYPE_PLINE). */
-  private[graphviz] def edgeTypePolyline(g: RGraph): Boolean =
-    g.rootAttrs.get("splines").map(_.trim).contains("polyline")
-
-  /** `splines=false|line|no|"0…"` (EDGETYPE_LINE, utils.c edgeType). */
-  private[graphviz] def edgeTypeLine(g: RGraph): Boolean =
-    g.rootAttrs.get("splines").map(_.trim.toLowerCase).exists(s =>
-      s == "false" || s == "line" || s == "no" || s.headOption.contains('0'))
-
   /** The self-loop space that make_LR_constraints (position.c) adds to ND_rw
     * of each node with self-loops: the sum of selfRightSpace. */
   private def selfLoopSpace(g: RGraph): Map[String, Double] =
@@ -128,7 +110,7 @@ object Spline:
     * TB. The json0 `width` (PS2INCH(ND_lw + ND_rw), output.c) and the
     * poly_gencode xsize (shapes.c:2948) read it. */
   private[graphviz] def keptSelfRw(g: RGraph): Map[String, Double] =
-    if Rank.rankdir(g) != RankDir.TB || !(edgeTypeNone(g) || edgeTypeCurved(g)) then Map.empty
+    if Rank.rankdir(g) != RankDir.TB || !Set(EdgeType.None, EdgeType.Curved)(EdgeType.of(g)) then Map.empty
     else selfLoopSpace(g)
 
   /** The json0 `width` and the poly_gencode `xsize` of a node with the
@@ -140,7 +122,7 @@ object Spline:
   private def splinesExImpl(g: RGraph): (Map[Int, ESpline], Map[Int, XY], Set[Int]) =
     // dot_splines_ (dotsplines.c:249): EDGETYPE_NONE returns at once. No edge
     // gets a spline, and no edge label gets a position.
-    if edgeTypeNone(g) then (Map.empty, Map.empty, Set.empty) else splinesExRoute(g)
+    if EdgeType.of(g) == EdgeType.None then (Map.empty, Map.empty, Set.empty) else splinesExRoute(g)
 
   /** The "reposition" step of make_flat_adj_edges (dotsplines.c:1265). After
     * dot_position of the auxiliary graph, gv moves its two real nodes and
@@ -662,12 +644,16 @@ object Spline:
     // route is the Pshortestpath POLYLINE run through make_polyline
     // (pathplan/util.c:59 — endpoints doubled, interior corners tripled into
     // degenerate cubics); Proutespline never runs, endpoint slopes ignored.
-    val polylineMode = edgeTypePolyline(g)
+    val edgeType     = EdgeType.of(g)
+    val polylineMode = edgeType == EdgeType.Polyline
     // EDGETYPE_LINE: routes use routePOLYLINES, a routed chunk longer than 4
     // points is STRAIGHTENED to [p0,p0,pN,pN], and a >1-rank-span edge (unless
     // delr==2 with edge labels) skips routing entirely (makeLineEdge,
     // dotsplines.c:1700).
-    val lineMode = edgeTypeLine(g)
+    val lineMode = edgeType == EdgeType.Line
+    // dotsplines.c tests `et == EDGETYPE_SPLINE` for routesplines. Each other
+    // type uses routepolylines, EDGETYPE_COMPOUND too.
+    val routesPolylines = edgeType != EdgeType.Spline
     def makePolyline(pl: Vector[XY]): Vector[XY] =
       if pl.length < 2 then pl
       else
@@ -687,7 +673,7 @@ object Spline:
       * When checkpath fails, the route is a straight line. gv draws no line
       * there. */
     def routeBoxes(boxes: mutable.ArrayBuffer[Box], st: Array[Double], en: Array[Double], ev0: XY, ev1: XY,
-                   polyline: Boolean = polylineMode || lineMode): Option[Vector[XY]] =
+                   polyline: Boolean = routesPolylines): Option[Vector[XY]] =
       if checkpath(boxes, st, en) then Some(Vector(XY(st(0), st(1)), XY(en(0), en(1))))
       else
         val poly = buildPolygon(boxes)
@@ -738,7 +724,7 @@ object Spline:
     // labels: a regular label vnode gives lp = (x + width/2, y) (place_vnlabel)
     // and a flat label vnode gives lp = its own position. No recover_slack
     // runs, so the vnode positions are the ones that position.c gave.
-    if isOrtho(g) then
+    if edgeType == EdgeType.Ortho then
       val origOf = g.edges.zipWithIndex.collect { case (e, oi) if e.tail != e.head => oi }
       labelW.foreach { (vn, w) =>
         LayoutNode.fromName(vn) match
@@ -1090,7 +1076,7 @@ object Spline:
       pair.slice(a, b + 1)
     def isRecordShape(id: String): Boolean =
       byId.get(id).exists(n =>
-        Set("record", "mrecord").contains(n.attrs.get("shape").getOrElse("").toLowerCase))
+        ShapeName.isRecord(n))
     /** The edges `ks` in the order of `cmp`; equal edges keep their order. It
       * uses the sort of gv, because portcmp is not a total order when a port
       * is `nan`, and a sort of the JDK can then throw. */
@@ -1162,7 +1148,7 @@ object Spline:
         val ax = (2 * tp.x + hp.x) / 3
         val bx = (2 * hp.x + tp.x) / 3
         val ctrl =
-          if polylineMode then
+          if polylineMode || edgeType == EdgeType.Compound then
             Vector(tp, tp, XY(ax, dy), XY(ax, dy), XY(ax, dy),
                    XY(bx, dy), XY(bx, dy), XY(bx, dy), hp, hp)
           else Vector(tp, XY(ax, dy), XY(bx, dy), hp)
@@ -1690,7 +1676,7 @@ object Spline:
     // ── splines=curved (dot_splines_, dotsplines.c:397) ─────────────────────
     // Each group of equivalent edges goes to makeStraightEdges (routespl.c:945)
     // before the self-loop, flat and regular branches. No channel is routed.
-    if edgeTypeCurved(g) then
+    if edgeType == EdgeType.Curved then
       val orderOf: Map[String, Int] =
         orderByRank.valuesIterator.flatMap(_.zipWithIndex).toMap
       // dotsplines.c:399: C puts the main edge (getmainedge) in the place of
@@ -2258,7 +2244,7 @@ object Spline:
             // carries the same constrained tangent a regular one does.
             val fev0 = if tGp.constrained then XY(math.cos(tGp.theta), math.sin(tGp.theta)) else XY(0, 0)
             val fev1 = if hGp.constrained then XY(-math.cos(hGp.theta), -math.sin(hGp.theta)) else XY(0, 0)
-            routeBoxes(boxes, st, en, fev0, fev1, polyline = polylineMode).foreach { ctrl =>
+            routeBoxes(boxes, st, en, fev0, fev1).foreach { ctrl =>
               // beginpath/endpath's FLATEDGE side branch clears the ORIGINAL
               // port's clip flag ("if (n == aghead(orig)) ED_head_port(orig).clip
               // = false") — a ported flat end stops at the port point instead of
@@ -2346,10 +2332,6 @@ object Spline:
     else
       val maxR = yi.ranks.values.max
       yi.rawYOf.getOrElse(maxR, 0.0) - yi.yOf(maxR).value
-
-  /** `EDGETYPE_ORTHO` (utils.c edgeType): `splines` is "ortho", in any case. */
-  def isOrtho(g: RGraph): Boolean =
-    g.rootAttrs.get("splines").exists(_.equalsIgnoreCase("ortho"))
 
   /** orthoEdges (ortho.c:1236) and its clip_and_install calls. The nodes go
     * in agfstnode order and the edges in agfstnode/agfstout order. The
@@ -3290,10 +3272,9 @@ object Spline:
     // As in gv, the query point is relative to the node center (`atNode`).
     def insideFn(id: String): Option[XY => Boolean] =
       byId.get(id).flatMap { n =>
-        val shapeName = n.attrs.get("shape").getOrElse("")
-        // poly_inside reads ND_rw, which has the self-loop space here. A point has
-        // its own function, point_inside, and it does not (581).
-        val sx = selfRw.get(id).filter(_ => shapeName != "point").flatMap(sw => NodeSize.layoutSize(n, g).map { sz =>
+        val shapeName = ShapeName.of(n)
+        // poly_inside reads ND_rw, which has the self-loop space here.
+        val sx = selfRw.get(id).flatMap(sw => NodeSize.layoutSize(n, g).map { sz =>
           val w = sz.widthPt.value; w / (w / 2.0 + (w / 2.0 + sw))
         }).getOrElse(1.0)
         // Convex builtin polygon: poly_inside tests the point against the
@@ -3353,7 +3334,11 @@ object Spline:
                       if res then last = i
                       res
             }
-          case None if Set("record", "mrecord").contains(shapeName.toLowerCase) =>
+          case None if shapeName == "point" =>
+            // No rotation: the test is the same in each direction.
+            val inside = NodeSize.pointInside(n)
+            Some((p: XY) => inside(p.x, p.y))
+          case None if ShapeName.isRecord(n) =>
             // record_inside with bp==NULL (shapes.c:3786): the clip box is the
             // FIELD-TREE ROOT box (ND_shape_info fld0->b) ± penwidth/2 in the
             // TRUE frame — NOT the node box, which is 1pt taller (the
@@ -3374,7 +3359,7 @@ object Spline:
               // peripheries=0 clips at its bb. An ellipse with
               // peripheries=0 still gets the outline (`outp > peripheries`).
               val ellipse = !(plain ||
-                Set("box", "rect", "rectangle", "square", "Msquare", "underline", "image")
+                Set("box", "rect", "rectangle", "square", "Msquare", "underline")
                   .contains(shapeName) || RoundCorners.codeOf.contains(shapeName))
               val pw =
                 if !ellipse && NodeSize.peripheriesOf(n) == 0 then 0.0
@@ -3432,8 +3417,7 @@ object Spline:
     // shape) tests the plain box: no penwidth extension.
     def bpInsideFn(id: String, bp: (Double, Double, Double, Double)): XY => Boolean =
       val rd  = Rank.rankdir(g)
-      val isRecord = byId.get(id).exists(n =>
-        Set("record", "mrecord").contains(n.attrs.get("shape").getOrElse("").toLowerCase))
+      val isRecord = byId.get(id).exists(ShapeName.isRecord)
       val pw  =
         if !isRecord then 0.0
         else byId.get(id).flatMap(_.attrs.get("penwidth")).flatMap(_.toDoubleOption) // ATTR only

@@ -603,7 +603,7 @@ object XLabels:
     val p = tailPoint(spl)
     val q = headPoint(spl)
     if dist2(p, q) < 0.001 * 0.001 then p // APPROXEQPT MILLIPOINT: degenerate
-    else if polyline then polylineMidpoint(spl) // PLINE, ORTHO or LINE (splines.c:1311)
+    else if polyline then polylineMidpoint(spl)
     else dotneatoClosest(spl, Spline.XY((q.x + p.x) / 2.0, (p.y + q.y) / 2.0))
 
   /** polylineMidpoint (splines.c:1261): the point at half the length of the
@@ -673,7 +673,8 @@ object XLabels:
     if !anyNode && !anyEdge && !anyEnd then return empty
 
     val flip    = Rank.flip(g)
-    val polyline = Spline.isOrtho(g) || Spline.edgeTypePolyline(g) || Spline.edgeTypeLine(g)
+    // edgeMidpoint (splines.c:1306) uses dotneato_closest only for these two.
+    val polyline = !Set(EdgeType.Spline, EdgeType.Curved)(EdgeType.of(g))
     val xs      = XCoord.xCoords(g)
     val (ranks, yOf) = Coord.rankY(g)
     val spls    = Spline.splinesEx(g)

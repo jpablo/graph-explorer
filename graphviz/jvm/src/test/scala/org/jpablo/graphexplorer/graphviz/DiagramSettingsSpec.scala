@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.graphviz
 
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.dotlang.DotParser
-import org.jpablo.graphexplorer.graphviz.layout.Spline
+import org.jpablo.graphexplorer.graphviz.layout.{EdgeType, ShapeName}
 import org.jpablo.graphexplorer.graphviz.model.{AttrResolver, RGraph}
 import org.jpablo.graphexplorer.graphviz.output.{Output, Svg}
 
@@ -20,13 +20,25 @@ class DiagramSettingsSpec extends FunSuite:
       val js = Output.json0(graph(dot))
       lines.foreach(l => assert(js.contains(l), s"$name: no line $l in\n$js"))
 
-  test("setEdgeType: none, empty and curved, without case"):
-    def g(v: String) = graph(s"digraph { splines=\"$v\"; a -> b }")
-    assert(Spline.edgeTypeNone(g("")))
-    assert(Spline.edgeTypeNone(g("NONE")))
-    assert(!Spline.edgeTypeNone(g("no")))
-    assert(Spline.edgeTypeCurved(g("Curved")))
-    assert(!Spline.edgeTypeCurved(g("true")))
+  test("setEdgeType: each value, without case and with its spaces"):
+    def of(v: String) = EdgeType.of(graph(s"digraph { splines=\"$v\"; a -> b }"))
+    assertEquals(EdgeType.of(graph("digraph { a -> b }")), EdgeType.Spline)
+    for (v, et) <- Seq(
+        "" -> EdgeType.None, "NONE" -> EdgeType.None,
+        "no" -> EdgeType.Line, "False" -> EdgeType.Line, "LINE" -> EdgeType.Line, "0x" -> EdgeType.Line,
+        "Curved" -> EdgeType.Curved, "ORTHO" -> EdgeType.Ortho,
+        "PolyLine" -> EdgeType.Polyline, "Compound" -> EdgeType.Compound,
+        "true" -> EdgeType.Spline, "7" -> EdgeType.Spline, "other" -> EdgeType.Spline,
+        " line" -> EdgeType.Spline, "polyline " -> EdgeType.Spline
+      )
+    do assertEquals(of(v), et, s"splines=\"$v\"")
+
+  test("bind_shape: the name is exact, and an unknown name is a box"):
+    for (v, name) <- Seq(
+        "" -> "ellipse", "Mrecord" -> "Mrecord", "star" -> "star",
+        "mrecord" -> "box", "Star" -> "box", "POINT" -> "box", "other" -> "box", "star " -> "box"
+      )
+    do assertEquals(ShapeName(v): String, name, s"shape=\"$v\"")
 
   test("splines=none: no pos, and a labelled edge keeps an empty group"):
     val g   = graph("digraph G { splines=none; a -> b; b -> c [label=x]; c -> d [label=y style=invis] }")

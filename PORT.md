@@ -932,20 +932,13 @@ enforce the deferral halves of it):
       The cause is not known.
   The work on items 46 to 48 (2027-01-01, 581–586) found more gaps. No corpus
   case has them:
-  50. **A `point` node with `peripheries=0`.** `point_init` (shapes.c) makes an
-      outline out of the node only when `peripheries` is 1 or more. `clipInstall`
-      adds half of `penwidth` to the radius in each case. Thus an arrow starts or
-      stops 0.5 points too far from the node. Example: `digraph { a [shape=point,
-      peripheries=0]; a -> b }`.
-  51. **The text of the `splines` value.** `edgeType` (utils.c:1370) ignores the
-      case and keeps the spaces. The port reads `polyline` in lower case only, and
-      it removes the spaces of `polyline` and `line`. Examples:
-      `splines=POLYLINE` and `splines=" line"`. Also, `splines=compound` gives the
-      routes of `polyline` in gv, and the port makes splines.
-  52. **A shape name in another case.** `bind_shape` (shapes.c) compares the exact
-      name, and it uses `box` for an unknown name. The port reads `STAR`, `Point`
-      and `Record` as the shapes in lower case. Example: `digraph { a
-      [shape=STAR]; a -> b }`.
+  50. ~~**A `point` node with `peripheries=0`.**~~ CLOSED (587): the arrows and the
+      ports use `point_inside`. See the §7 entry "587–598".
+  51. ~~**The text of the `splines` value.**~~ CLOSED (588, 589, 596, 597). The port
+      reads the value one time, as `edgeType` does. It also knows `compound`.
+  52. ~~**A shape name in another case.**~~ CLOSED (598): an unknown name gives a
+      box. Before, the port read `STAR` as `star`, and it did not draw the node for a
+      name such as `other`.
   53. **A labelled edge without a path, in a graph with a cluster.** Two opposite
       edges have `minlen=0`, and a third edge connects the same nodes. gv draws
       each edge, and the port gives no path to one of them. Example: `digraph {
@@ -953,6 +946,23 @@ enforce the deferral halves of it):
       label=u]; a -> b [minlen=0, label=v] }`. Without the cluster, the graph is
       exact. 14 of 790 random graphs with clusters and labels have an edge without
       a path. The cause is not known.
+  The work on items 50 to 52 (2027-01-01, 587–598) found three more gaps:
+  54. **`shape=epsf`.** This shape needs a file (`shapefile`). Without the file, gv
+      gives the node its default size, and it draws no outline and no label. The
+      port draws a box with the label. Example: `digraph { a [shape=epsf]; a -> b
+      }`.
+  55. **`samehead` or `sametail` at a node with a self-loop.** `dot_sameports` runs
+      before `resetRW`, so `ND_rw` still has the self-loop space, and `poly_inside`
+      reads it. The port clips without this space, and the shared port can be one
+      point too near. An experiment gave `selfLoopSpace` to this clip: three of three
+      graphs became exact. Example: `digraph { rankdir=LR; b -> a [sametail=x]; b ->
+      b; a -> b; b -> c [sametail=x] }`.
+  56. **The last digit at a `point` with `peripheries=0` and a port.** In 2 of 2799
+      random graphs, one coordinate is 0.01 different. The exact value ends in 5
+      there, so the last bit decides. The cause is not known. Example: `digraph {
+      rankdir=LR; a [shape=point, width=0.3]; b [shape=point, peripheries=0]; c
+      [shape=point, peripheries=0, width=0.4]; a -> b; b -> c; b -> c [tailport=nw];
+      a -> b [headport=w]; a -> c; a -> b }`.
 
 ## 1. Goal & locked decisions
 
@@ -5160,4 +5170,41 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     graph with `7.1054e-15` in place of `0` (item 36).
   - 11 mutants of the new rules: the cases find each of them.
   Corpus 501/511. graphvizJVM 2238/2238. `testFull` passes in all modules.
+- **2027-01-01 (587–589, 596–598)** — **A point with `peripheries=0`, the value of
+  `splines`, and the name of a shape.** This closes items 50 to 52.
+  - **Point (587).** `point_init` makes an outline outside the node only when
+    `peripheries` is 1 or more. The port used the test of an ellipse, which always
+    has the outline. `NodeSize.pointInside` is now the test for the arrows and for
+    the ports.
+  - **The value of `splines` (596, 597).** Five functions of the port read the text,
+    each with its own rule for the case and the spaces. `EdgeType.of` now reads it
+    one time, as `edgeType` (utils.c:1370) does. It ignores the case, and it keeps the
+    spaces. An unknown value gives splines.
+  - **`splines=compound` (588, 589).** dotsplines.c and `edgeMidpoint` test for
+    `EDGETYPE_SPLINE`, so `compound` gives polylines. But `simpleSplineRoute` makes
+    a polyline only for `EDGETYPE_PLINE`. Thus the labelled edges between two
+    adjacent nodes stay splines.
+  - **The name of a shape (598).** `bind_shape` compares the exact name, and an unknown
+    name gives a box. Examples: `mrecord`, `Star` and `other`. For a name that is in
+    no table, the port gave the node no size. The svg then had its edges, but not
+    the node.
+  - **The type of the name.** The shape tables now take a `ShapeName`. Only
+    `ShapeName.apply` makes one, so the text of the attribute cannot reach the tables.
+    The app writes 61 shape names, and gv knows each of them.
+  - Check: 47 459 random graphs against viz-js, with the engine before and after this
+    change. 41 794 were exact before, and 46 853 are exact now. No graph that was exact
+    became different. The 6790 new graphs:
+
+    | random graphs | count | exact before | exact after |
+    |---|---|---|---|
+    | `splines=compound` | 1200 | 87 | 1133 |
+    | other texts of `splines` | 797 | 425 | 764 |
+    | shape names in another case, unknown names | 1994 | 489 | 1954 |
+    | `point` with `peripheries` and `penwidth` | 2799 | 669 | 2794 |
+
+    Five graphs with points still differ: three have gap 55, and two have gap 56.
+    Each other graph that still differs also differs with the default splines, or with
+    the exact shape names.
+  - 13 mutants of the new rules: the cases find each of them.
+  Corpus 507/517. graphvizJVM 2257/2257. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_
