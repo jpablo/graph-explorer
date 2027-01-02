@@ -33,7 +33,8 @@ class SettingsSpec extends FunSuite:
 
   test("each row of the Diagram panel is in the registry"):
     val ids = Settings.diagram.map(_.id.value).toSet
-    List("label", "labelloc", "labeljust", "layout", "rankdir", "ranksep", "nodesep", "overlap", "pad", "splines", "concentrate", "crossings", "bgcolor")
+    List("label", "labelloc", "labeljust", "layout", "rankdir", "ranksep", "nodesep", "overlap", "pad", "splines", "concentrate", "fan",
+      "crossings", "gapwidth", "gapopacity", "gapgroups", "bgcolor")
       .foreach(id => assert(ids.contains(id), s"no Diagram setting $id"))
 
   test("each row of the node toolbar is in the registry, and the options of the Corner row"):
@@ -90,6 +91,45 @@ class SettingsSpec extends FunSuite:
     assertEquals(of("gap"), Crossings.gap)
     assertEquals(of("none"), Crossings.none)
     assertEquals(of("bridge-of-sighs"), Crossings.none)
+
+  private def gapOptions = List[DotAttribute[?]](GapWidth, GapOpacity, GapGroups)
+
+  test("the options of the gaps apply when the crossings have gaps, and where the Crossings row applies"):
+    def withGap(c: Context) = c.copy(values = c.values + (Crossings.attrId -> "gap"))
+    for a <- gapOptions do
+      List(diagram(GraphvizPort), diagram(GraphvizViz(Layout.fdp)), manual).foreach: c =>
+        assertApplies(Kind.Diagram, a, withGap(c))
+        assertInactive(Kind.Diagram, a, c, Fix.RemoveValue)
+      assertInactive(Kind.Diagram, a, withGap(diagram(ThreeD)), Fix.Leave3D)
+      effect(Kind.Diagram, a, withGap(diagram(GraphvizViz(Layout.patchwork)))) match
+        case Effect.Inactive(_, Fix.ChangeEngine(_)) => ()
+        case other                                   => fail(s"${a.attrId} with patchwork: $other")
+
+  test("the look of the gaps: the defaults, the limits, and a text that is not a value"):
+    def of(values: (String, String)*) = GapLook.of(Attributes.of(values*))
+    val default = GapLook(width = 3, opacity = 0, groups = false)
+    assertEquals(of(), default)
+    assertEquals(of("gapwidth" -> "5.5", "gapopacity" -> "0.3", "gapgroups" -> "true"), GapLook(5.5, 0.3, true))
+    assertEquals(of("gapwidth" -> "0", "gapopacity" -> "-1"), default.copy(width = 1))
+    assertEquals(of("gapwidth" -> "1000", "gapopacity" -> "7"), default.copy(width = 10, opacity = 1))
+    assertEquals(of("gapwidth" -> "wide", "gapopacity" -> "NaN", "gapgroups" -> "no"), default)
+
+  test("Fan applies with the Hierarchical engine, a spline routing, and two arrows with a common end"):
+    val shared = diagram(GraphvizPort).copy(structure = Structure(loops = false, parallelArrows = false, sharedEnds = true))
+    def routed(splines: String) = shared.copy(values = Map(Splines.attrId -> splines))
+    assertApplies(Kind.Diagram, Fan, shared)
+    List("true", "spline", "compound").foreach(s => assertApplies(Kind.Diagram, Fan, routed(s)))
+    List("ortho", "line", "polyline", "curved", "none").foreach(s => assertInactive(Kind.Diagram, Fan, routed(s), Fix.RemoveValue))
+    assertInactive(Kind.Diagram, Fan, diagram(GraphvizPort), Fix.RemoveValue)
+    assertInactive(Kind.Diagram, Fan, shared.copy(drawer = GraphvizViz(Layout.fdp)), Fix.ChangeEngine(List(GraphvizPort)))
+    assertInactive(Kind.Diagram, Fan, manual, Fix.Arrange)
+
+  test("the value of Fan: only true with the dot engine and a spline routing gives the fans"):
+    def of(values: (String, String)*) = Fan.of(Attributes.of(values*))
+    assert(!of(), "no value")
+    assert(of("fan" -> "true") && of("fan" -> "true", "layout" -> "dot", "splines" -> "true"), "true")
+    List("fan" -> "false", "fan" -> "wide").foreach(v => assert(!of(v), s"$v"))
+    List("layout" -> "fdp", "splines" -> "ortho", "splines" -> "false").foreach(v => assert(!of("fan" -> "true", v), s"$v"))
 
   test("the position and the alignment of the title need a title"):
     assertInactive(Kind.Diagram, LabelJust, diagram(GraphvizPort, title = ""), Fix.RemoveValue)

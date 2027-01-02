@@ -37,7 +37,8 @@ class DiagramPanelDrawerSpec extends FunSuite with TestHelpers with LoggedChecks
   private val dot       = "digraph G {\n  a -> b\n  a -> c\n}"
 
   private val mermaidRows  = List("mermaid_theme", "mermaid_fontFamily", "mermaid_fontSize", "mermaid_background")
-  private val graphvizRows = List("labelloc", "labeljust", "ranksep", "nodesep", "pad", "splines", "crossings", "bgcolor", "graphtype")
+  private val graphvizRows = List("labelloc", "labeljust", "ranksep", "nodesep", "pad", "splines", "fan", "crossings", "bgcolor", "graphtype")
+  private val gapRows      = List("gapwidth", "gapopacity", "gapgroups")
 
   private final class Panel(val state: ViewerState, val box: dom.html.Element):
     private def rowOf(attr: String): Option[dom.Element] = Option(box.querySelector(s"[data-gx-attr='$attr']"))
@@ -115,6 +116,11 @@ class DiagramPanelDrawerSpec extends FunSuite with TestHelpers with LoggedChecks
           check(p.shownOf(graphvizRows).isEmpty, s"these Graphviz rows show with Mermaid: ${p.shownOf(graphvizRows)}")
           check(p.engines == List("manual", "auto"), s"the Engine select offers ${p.engines}")
 
+  test("(c') the options of the gaps show when the crossings have gaps"):
+    withPanel("drawer-dot-gaps", dot.replace("{", "{\n  crossings=gap")): p =>
+      settled(p.shown("gapwidth")).map: _ =>
+        check(p.shownOf(gapRows) == gapRows, s"the options of the gaps that show: ${p.shownOf(gapRows)}")
+
   test("(d) a DOT source that Graphviz draws shows the Graphviz rows and hides the Mermaid rows"):
     withPanel("drawer-dot-graphviz", dot): p =>
       settled(p.shown("ranksep")).map: _ =>
@@ -122,4 +128,5 @@ class DiagramPanelDrawerSpec extends FunSuite with TestHelpers with LoggedChecks
         val expected = graphvizRows.filterNot(Set("labelloc", "labeljust"))
         check(p.shownOf(expected) == expected, s"the Graphviz rows that show: ${p.shownOf(expected)}")
         check(p.shownOf(mermaidRows).isEmpty, s"these Mermaid rows show with Graphviz: ${p.shownOf(mermaidRows)}")
+        check(p.shownOf(gapRows).isEmpty, s"these options of the gaps show with no gap: ${p.shownOf(gapRows)}")
         check(p.engines.take(2) == List("manual", "dot") && p.engines.contains("neato"), s"the Engine select offers ${p.engines}")

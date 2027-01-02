@@ -394,7 +394,12 @@ object KindRows:
       graphTypeRow.copy(label = "Arrowheads"),
       row(Splines, InputType.select, label = Some("Routing")),
       row(Concentrate, checkbox, label = Some("Merge parallel")),
-      row(Crossings, InputType.select)
+      row(Fan, checkbox, label = Some("Fan out")),
+      row(Crossings, InputType.select),
+      // The options of the gaps show only when the crossings have gaps (ADR 0005).
+      row(GapWidth, range(start = Some(GapWidth.min), end = Some(GapWidth.max), step = Some(0.5)), label = Some("Gap width"), unit = Some("pt")),
+      row(GapOpacity, range(start = Some(0.0), end = Some(1.0), step = Some(0.05)), label = Some("Gap opacity")),
+      row(GapGroups, checkbox, label = Some("Gap at groups"))
     ) ++ MermaidDiagramRows.text(builder) ++ rows(
       SectionHeader("Canvas"),
       row(BgColor, InputType.menuWithExtra(lightRows8.length, MenuDirection.end), label = Some("Background"))

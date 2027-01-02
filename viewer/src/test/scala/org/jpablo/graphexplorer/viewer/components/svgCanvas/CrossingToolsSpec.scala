@@ -62,8 +62,10 @@ class CrossingToolsSpec extends FunSuite with TestHelpers with LoggedChecks with
       .map(_ => check(!(canvas.svg eq before), "the canvas did not draw the diagram again"))
 
   /** A canvas of a free layout with the nodes at [[places]], with no layout animation. */
-  private def withFreeCanvas(body: TestCanvas => Future[Unit]): Future[Unit] =
-    withCanvas(cross(), a): canvas =>
+  private def withFreeCanvas(body: TestCanvas => Future[Unit]): Future[Unit] = withFreeCanvasOf(cross())(body)
+
+  private def withFreeCanvasOf(source: String)(body: TestCanvas => Future[Unit]): Future[Unit] =
+    withCanvas(source, a): canvas =>
       sizeLikeApp(canvas)
       canvas.state.animateLayoutChanges.set(false)
       val before = canvas.svg
@@ -82,6 +84,10 @@ class CrossingToolsSpec extends FunSuite with TestHelpers with LoggedChecks with
     edge.querySelector(SelectableElement.splineSelector).asInstanceOf[dom.svg.Path]
 
   private def shown(path: dom.Element): String = path.getAttribute("d")
+
+  /** The pale parts of the arrows and of the group borders (`gapopacity`). */
+  private def pale(root: dom.Element): Seq[String] =
+    root.querySelectorAll(s".${SelectableElement.gapPartClass}").toSeq.map(_.outerHTML)
 
   private def pieces(path: dom.Element): Int = shown(path).count(_ == 'M')
 
@@ -175,6 +181,24 @@ class CrossingToolsSpec extends FunSuite with TestHelpers with LoggedChecks with
         check(lower.querySelectorAll("path").toSeq.map(shown) == paths0, "Escape did not put back the paths of the arrow")
         check(ArrowPath.full(spline(lower)) == ArrowPath.full(parseLook(look)), "Escape did not put back the full path")
 
+  test("with a pale gap, the drag of a bend shows no pale part, and Escape puts it back at its place"):
+    withFreeCanvasOf(cross("crossings=gap gapopacity=0.4")): canvas =>
+      val lower = edge(canvas, a, d)
+      val before = pale(canvas.svg)
+      check(before.size == 1 && pale(lower) == before, s"precondition: the pale parts are $before")
+      select(canvas, arrowId(canvas, a, d)).map: _ =>
+        val paths0   = lower.querySelectorAll("path").toSeq.map(shown)
+        val (x, y)   = middle(lower)
+        val box      = spline(lower).getBoundingClientRect()
+        val (px, py) = (x + 0.2 * box.width, y + 0.2 * box.height)
+        press(dom.document.elementFromPoint(px, py), px, py)
+        for i <- 1 to 4 do move(canvas, px + 10 * i, py)
+        check(isWhole(spline(lower)), s"during the drag, the arrow is not whole: ${spline(lower).outerHTML}")
+        check(pale(canvas.svg).isEmpty, s"during the drag, a pale part stays: ${pale(canvas.svg)}")
+        escape()
+        check(pale(canvas.svg) == before, s"after Escape, the pale parts are ${pale(canvas.svg)}")
+        check(lower.querySelectorAll("path").toSeq.map(shown) == paths0, "Escape did not put back the paths of the arrow")
+
   /** The spline of an arrow from its text. */
   private def parseLook(outer: String): dom.Element =
     val svg = dom.document.createElementNS("http://www.w3.org/2000/svg", "svg")
@@ -201,8 +225,8 @@ class CrossingToolsSpec extends FunSuite with TestHelpers with LoggedChecks with
 
   // ------------------------------------------------------------ the node drag
 
-  test("during the drag of a node, its arrow is whole"):
-    withFreeCanvas: canvas =>
+  for options <- Seq("", " gapopacity=0.4") do test(s"during the drag of a node, its arrow is whole$options"):
+    withFreeCanvasOf(cross(s"crossings=gap$options")): canvas =>
       val node   = canvas.nodeGroup(d).get.querySelector("ellipse, polygon, path")
       val r      = node.getBoundingClientRect()
       val (x, y) = (r.left + r.width / 2, r.top + r.height / 2)
@@ -212,6 +236,7 @@ class CrossingToolsSpec extends FunSuite with TestHelpers with LoggedChecks with
       val paths = links.flatMap(l => Option.when(l.matches("path"))(l).toSeq ++ l.querySelectorAll(SelectableElement.splineSelector).toSeq)
       check(links.nonEmpty && paths.nonEmpty, s"precondition: the drag shows no arrow: ${links.map(_.outerHTML)}")
       check(paths.forall(isWhole), s"the arrow of the drag is not whole: ${paths.map(_.outerHTML)}")
+      check(links.flatMap(pale).isEmpty, s"the arrow of the drag has a pale part: ${links.map(_.outerHTML)}")
       release(canvas, x, y)
       Future.unit
 
@@ -233,8 +258,8 @@ class CrossingToolsSpec extends FunSuite with TestHelpers with LoggedChecks with
 
   // ------------------------------------------------------------ the animation
 
-  test("after the animation between two layouts, the arrows have the look of a new drawing"):
-    val (small, large) = (complete(5), complete(6))
+  for options <- Seq("", "gapopacity=0.4 fan=true") do test(s"after the animation between two layouts, the arrows have the look of a new drawing $options"):
+    val (small, large) = (complete(5, options), complete(6, options))
     withCanvas(small, NodeId("n1")): canvas =>
       sizeLikeApp(canvas)
       check(canvas.state.animateLayoutChanges.now(), "precondition: the layout animation is off")
@@ -249,16 +274,18 @@ class CrossingToolsSpec extends FunSuite with TestHelpers with LoggedChecks with
         _  = check(canvas.svg.classList.contains(LayoutTransition.transitioningClass), "precondition: no animation started")
         _ <- Waits.settle(!canvas.svg.classList.contains(LayoutTransition.transitioningClass), timeoutMs = 10000)
         _ <- Waits.after(50)
-        found = looksOf(canvas.svg)
+        found     = looksOf(canvas.svg)
+        foundPale = pale(canvas.svg)
         expected <- looks(large)
       yield
+        check(foundPale.nonEmpty == options.nonEmpty, s"after the animation, the pale parts are $foundPale")
         check(expected.exists((d, full) => full.exists(_ != d)), "precondition: the new drawing has no gap")
         check(found == expected, s"the looks after the animation are different:\n$found\n$expected")
 
   /** Each node has an arrow to each later node. */
-  private def complete(n: Int): String =
+  private def complete(n: Int, options: String = ""): String =
     val arrows = for i <- 1 to n; j <- i + 1 to n yield s"  n$i -> n$j"
-    s"digraph G {\n  crossings=\"gap\"\n${arrows.mkString("\n")}\n}"
+    s"digraph G {\n  crossings=\"gap\" $options\n${arrows.mkString("\n")}\n}"
 
   /** The path that the page shows, and the full path, of each arrow. */
   private def looksOf(root: dom.Element): Seq[(String, Option[String])] =
@@ -274,8 +301,8 @@ class CrossingToolsSpec extends FunSuite with TestHelpers with LoggedChecks with
 
   // ------------------------------------------------------------ the copies
 
-  test("the thumbnail of the library has the gaps of the canvas, and no mark"):
-    val source = complete(6)
+  for options <- Seq("", "gapopacity=0.4") do test(s"the thumbnail of the library has the gaps of the canvas, and no mark $options"):
+    val source = complete(6, options)
     val owner  = ManualOwner()
     (for
       expected <- looks(source)
@@ -288,6 +315,7 @@ class CrossingToolsSpec extends FunSuite with TestHelpers with LoggedChecks with
       check(expected.exists(_._1.count(_ == 'M') > 1), "precondition: the drawing has no gap")
       check(found == expected.map(_._1), s"the thumbnail has other paths: $found")
       check(!svg.outerHTML.contains("data-gx-full-path"), "the thumbnail has a mark")
+      check(pale(svg).nonEmpty == options.nonEmpty, s"the pale parts of the thumbnail are ${pale(svg)}")
     ).transform: outcome =>
       owner.killSubscriptions()
       outcome

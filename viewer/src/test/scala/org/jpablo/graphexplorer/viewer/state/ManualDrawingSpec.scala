@@ -385,7 +385,7 @@ class ManualDrawingSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   test("C9: the cache key of a thumbnail has the version of this drawing rule"):
     val key = ThumbnailRenderer.cacheKeyOf("digraph { a }")
-    check(key.startsWith("thumb-v9\u0000"), s"the key has an old version: ${key.takeWhile(_ != '\u0000')}")
+    check(key.startsWith("thumb-v10\u0000"), s"the key has an old version: ${key.takeWhile(_ != '\u0000')}")
     Future.unit
 
   test("a card draws again when the person opens a stack"):
