@@ -105,8 +105,8 @@ class LabelDialogsSpec extends FunSuite with TestHelpers with LoggedChecks:
     saveLabel("label-dialogs-node", label, tab, source)(NewNodeLabelDialog(_)): state =>
       state.pendingNewNodeV.set(Some(state.PendingNewNode(attributes, ArrowDirection.forward)))
 
-  private def newGroup(label: String, tab: Tab = Tab.Source) =
-    saveLabel("label-dialogs-group", label, tab)(NewGroupLabelDialog(_)): state =>
+  private def newGroup(label: String, tab: Tab = Tab.Source, source: String = dot) =
+    saveLabel("label-dialogs-group", label, tab, source)(NewGroupLabelDialog(_)): state =>
       state.pendingNewGroupV.set(Some(state.PendingNewGroup(ElementIds(Set(NodeId("a"))))))
 
   test("the new-node dialog keeps HTML-like markup, with its line breaks"):
@@ -153,6 +153,24 @@ class LabelDialogsSpec extends FunSuite with TestHelpers with LoggedChecks:
   // A space is a text that the person typed.
   test("a new node with a space as its text keeps the space"):
     writes(newNode(" "), """"c" [label=" "]""")
+
+  // ---- a new group with no typed title ----
+
+  // A DOT cluster with no label shows the title of the diagram. Thus the new group has an empty label.
+  test("a new group with no text has an empty label in DOT, and the canvas shows no title"):
+    newGroup("", source = "digraph G { label=\"Title\"; a; b }").flatMap: state =>
+      Waits.settle(state.fullGraphNow().groupIds.nonEmpty).map: _ =>
+        check(newGroupLabel(state).contains(""), s"the label of the new group is ${newGroupLabel(state)}")
+        check(state.sourceText.now().contains("label=\"\""), s"the source has no empty label:\n${state.sourceText.now()}")
+
+  // The owner decided on 2027-01-01: the new group shows its id, as a new node does.
+  test("a new Mermaid group with no text has no label, and the canvas shows its id"):
+    newGroup("", source = "flowchart LR\n  a --> b\n").flatMap: state =>
+      Waits.settle(state.fullGraphNow().groupIds.nonEmpty).map: _ =>
+        val source = state.sourceText.now()
+        val lines  = source.linesIterator.map(_.trim).filter(_.startsWith("subgraph")).toList
+        check(newGroupLabel(state).isEmpty, s"the label of the new group is ${newGroupLabel(state).map(pprint.apply(_))}")
+        check(lines == state.fullGraphNow().groupIds.toList.map(id => s"subgraph ${id.value}"), s"the source is:\n$source")
 
   // ---- the form of the label: a string or an HTML-like label ----
 

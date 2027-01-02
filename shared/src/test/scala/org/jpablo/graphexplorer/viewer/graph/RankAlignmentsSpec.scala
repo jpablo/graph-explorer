@@ -3,6 +3,8 @@ package org.jpablo.graphexplorer.viewer.graph
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidFlowchartParser, toViewerGraph as toMermaidViewerGraph}
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, GroupId, NodeId}
 import upickle.default.read
 
@@ -53,6 +55,16 @@ class RankAlignmentsSpec extends FunSuite:
 
     val added = roundTrip(removed.addRankAlignment(nodes("a", "d")))
     assertEquals(added.rankAlignments.values.toSet, Set(sameRank("a", "d")))
+
+  // The empty label stops the title of the diagram. No person gave it, thus the removal of the alignment removes the group.
+  test("a new alignment has an empty label in DOT, no label in Mermaid, and its removal removes its group"):
+    val dot     = parse("digraph { label=Title; a; b }")
+    val mermaid = MermaidFlowchartParser.parse("flowchart LR\n  a --> b\n").fold(fail(_), toMermaidViewerGraph)
+    for (graph, label) <- List(dot -> Some(""), mermaid -> None) do
+      val added = graph.addRankAlignment(nodes("a", "b"))
+      val id    = added.rankAlignments.keys.head
+      assertEquals(added.groups(id).attributes.get(Label).map(_.toString), label)
+      assertEquals(added.removeRankAlignment(id).groups, graph.groups)
 
   test("changing the members of a cluster rank keeps the cluster and its arrows"):
     val graph   = parse("digraph { subgraph cluster_Tools { rank=same; color=red; a -> b; c; d } }")

@@ -264,9 +264,16 @@ case class ViewerGroup private (
   def modifyAttrs = this.modify(_.attributes)
 
 object ViewerGroup:
+
+  /** The values that the app gives to a new group. A label is not one of them, because these two are different:
+    *   - No `label`: no person gave a title. Mermaid shows the id. Graphviz shows the label of the parent or of the
+    *     diagram, and never the id.
+    *   - An empty label: the title is empty, and the canvas shows no title.
+    *
+    * Code that needs an empty label gives it.
+    */
   val defaultGroupAttributes: Attributes =
     Attributes.of(
-      Label           -> "",
       ClusterLabelLoc -> ClusterLabelLoc.default,
       LabelJust       -> LabelJust.default,
       Cluster         -> true
@@ -276,7 +283,9 @@ object ViewerGroup:
       groupId:    GroupId,
       attributes: Attributes = Attributes.empty
   ) =
-    ViewerGroup(groupId, defaultGroupAttributes ++ attributes)
+    // The label goes before the default values, because the DOT text has the attributes in this order.
+    val label = Attributes(Map.from(attributes.get(Label).map(Label.attrId -> _)))
+    ViewerGroup(groupId, label ++ defaultGroupAttributes ++ attributes)
 
   /** A group with only the given attributes. The DOT reader uses it: a subgraph keeps only its own values, and the
     * values that it does not set come from its parent.

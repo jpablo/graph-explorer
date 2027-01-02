@@ -229,6 +229,18 @@ class ViewerGraphSpec extends ScalaCheckSuite:
     assertEquals(labelOfCopy(Attributes.of("label" -> "")), Some(Some("")))
   }
 
+  // In DOT, a group with no label shows the label of its parent, and an empty label stops that label.
+  test("duplicateSelection gives the copy of a group the label state of the original") {
+    def labelOfCopy(attributes: Attributes) =
+      val g           = GroupId("g")
+      val graph       = ViewerGraph(ViewerGraphElements(groups = Map(g -> ViewerGroup.groupNoDefaults(g, attributes))))
+      val (copy, ids) = graph.duplicateSelection(IdsByKind(groups = Set(g)))
+      ids.collectFirst { case id: GroupId => copy.groups(id).attributes.get(AttributeId("label")).map(_.toString) }
+    assertEquals(labelOfCopy(Attributes.empty), Some(None))
+    assertEquals(labelOfCopy(Attributes.of("label" -> "")), Some(Some("")))
+    assertEquals(labelOfCopy(Attributes.of("label" -> "T")), Some(Some("T")))
+  }
+
   test("duplicateSelection should duplicate a node within a group and keep it in the same group") {
     // Initial graph:
     // digraph "G" {

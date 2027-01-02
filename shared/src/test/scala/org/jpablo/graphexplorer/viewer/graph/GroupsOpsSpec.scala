@@ -1,6 +1,8 @@
 package org.jpablo.graphexplorer.viewer.graph
 
 import munit.FunSuite
+import org.jpablo.graphexplorer.viewer.backends.mermaid.{MermaidFlowchartParser, toViewerGraph as toMermaidViewerGraph}
+import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.MermaidGraphId
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
 import org.jpablo.graphexplorer.viewer.models.*
@@ -64,6 +66,48 @@ class GroupsOpsSpec extends FunSuite:
         )
       )
     assertEquals(updatedGraph, expected, "The graph should be updated with the new group and memberships")
+  }
+
+  // The owner decided on 2027-01-01: a new Mermaid group with no typed title shows its id. A DOT group with no label
+  // shows the label of its parent or of the diagram, thus a new DOT group has an empty label.
+  test("moveToNewGroup with no title gives no label in a Mermaid graph, and an empty label in a DOT graph") {
+    def labelOfNew(graph: ViewerGraph, label: String) =
+      val after = graph.moveToNewGroup(label, a)
+      (after.groupIds -- graph.groupIds).headOption.map(id => after.groups(id).attributes.get(Label).map(_.toString))
+    def nodesWith(attributes: (String, String)*) =
+      ViewerGraphElements(nodes = VectorMap(nodeWithId(a, attributes*), nodeWithId(b, attributes*)))
+    val mermaid = ViewerGraph(nodesWith(), id = MermaidGraphId)
+    val dot     = ViewerGraph(nodesWith("_gvid" -> "1"), id = "G")
+    // A DOT graph can have the name `mermaid`. The load of a DOT text gives a `_gvid` to each node.
+    val dotWithTheName = ViewerGraph(nodesWith("_gvid" -> "1"), id = MermaidGraphId)
+
+    assertEquals(labelOfNew(mermaid, ""), Some(None))
+    assertEquals(labelOfNew(dot, ""), Some(Some("")))
+    assertEquals(labelOfNew(dotWithTheName, ""), Some(Some("")))
+    for graph <- List(mermaid, dot, dotWithTheName) do assertEquals(labelOfNew(graph, "T"), Some(Some("T")))
+  }
+
+  // "Copy as DOT", a change of the format and the Graphviz drawing write the DOT text of a Mermaid graph. A DOT cluster
+  // with no label shows the label of the diagram, and Mermaid shows the id.
+  test("the DOT text of a Mermaid graph gives a group with no label its id as the label") {
+    def dotLabels(graph: ViewerGraph) =
+      val text = ViewerGraph.viewerGraphToText(graph, omitInternal = true)
+      text.linesIterator.map(_.trim.stripSuffix(",")).filter(l => l.startsWith("subgraph") || l.startsWith("label=")).toList
+    def mermaid(head: String) =
+      MermaidFlowchartParser
+        .parse(s"---\ntitle: Title\n---\nflowchart LR\n  $head\n    a\n  end\n  b\n")
+        .fold(fail(_), toMermaidViewerGraph)
+
+    val title = "label=\"Title\""
+    assertEquals(dotLabels(mermaid("subgraph A")), List(title, "subgraph \"cluster_A\" {", "label=\"A\""))
+    assertEquals(dotLabels(mermaid("subgraph A[\" \"]")), List(title, "subgraph \"cluster_A\" {", "label=\"\""))
+    assertEquals(
+      dotLabels(mermaid("subgraph A[T]").moveToNewGroup("", b)),
+      List(title, "subgraph \"cluster_A\" {", "label=\"T\"", "subgraph \"cluster_g1\" {", "label=\"g1\"")
+    )
+    // In a DOT graph, the group has no label in the text either.
+    val dot = mermaid("subgraph A").copy(id = "G")
+    assertEquals(dotLabels(dot), List(title, "subgraph \"cluster_A\" {"))
   }
 
   test("moveToNewGroup should create a new group and add elements to it") {

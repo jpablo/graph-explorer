@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.viewer.graph
 
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, GvId, Name, Rank, RankType}
+import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Cluster, GvId, Label, Name, Rank, RankType}
 import org.jpablo.graphexplorer.viewer.models.*
 
 enum RankPlacement(val rank: RankType, val minimumMembers: Int) derives CanEqual:
@@ -51,7 +52,7 @@ trait RankAlignments:
       val parents = members.map(membership)
       val parent  = if parents.size == 1 then parents.headOption.flatten else None
       val id      = nextGroupId()
-      val group   = ViewerGroup.group(id, Attributes.of(Cluster -> false, Rank -> placement.rank))
+      val group   = ViewerGroup.group(id, newGroupLabel(AttrValue.empty) ++ Attributes.of(Cluster -> false, Rank -> placement.rank))
       modifyElements.using(_.copy(
         groups = groups.updated(id, group),
         memberships = parent.fold(memberships)(p => memberships.updated(id, p)),
@@ -87,10 +88,12 @@ trait RankAlignments:
       val group     = groups(id)
       val rankless  = group.attributes - Rank.attrId
       val metadata  = Set(Cluster.attrId, GvId.attrId, Name.attrId)
+      // The values that `addRankAlignment` gives. They are not values of the person.
+      val defaults  = ViewerGroup.defaultGroupAttributes + (Label.attrId -> AttrValue.empty)
       val inherited = membership(id).flatMap(groups.get).fold(elements.graphAttributes)(_.attributes)
       val hasOwnAttributes = rankless.values.exists: (key, value) =>
         !metadata.contains(key) &&
-          !ViewerGroup.defaultGroupAttributes.get(key).contains(value) &&
+          !defaults.get(key).contains(value) &&
           !inherited.get(key).contains(value)
       val dropGroup = isLayoutOnlyAlignment(id) && !hasOwnAttributes
       modifyElements.using(_.copy(
