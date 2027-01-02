@@ -7,7 +7,7 @@ import org.jpablo.graphexplorer.viewer.models.{Arrow, ArrowId, ArrowPort, NodeId
 import org.jpablo.graphexplorer.viewer.settings.SelectionEffect
 import org.jpablo.graphexplorer.viewer.state.mouseActions.ArrowEndpoint
 import org.jpablo.graphexplorer.viewer.state.{CellChoice, ViewerState}
-import org.jpablo.graphexplorer.viewer.widgets.{Dropdown, MenuEntry, MenuPlace}
+import org.jpablo.graphexplorer.viewer.widgets.{Dropdown, MenuChoice, MenuEntry, MenuPlace}
 
 /** The cells that one end of the selected arrows can attach to, and the cell where the end is now.
   *
@@ -92,13 +92,20 @@ def arrowEndCellRow(
       span(
         cls := "attr-value",
         Dropdown[String](
-          title = aria.label := name,
+          title = emptyMod,
           options = cells.map: c =>
-            c.fold(Vector.empty)(_.options).map((value, text) => MenuEntry.MenuOption(span(text), value, Some(text))),
+            c.fold(Vector.empty)(_.options).map((value, text) => MenuEntry.MenuOption(text, value, Some(text))),
           onPick = _ --> (value => state.setArrowEndCell(arrowIds, end, ArrowEndCells.pathOf(value))),
           icon = child <-- cells.map(c => span(c.fold("")(_.currentText))),
           optionKey = Some(identity),
-          place = MenuPlace.belowCenter
+          place = MenuPlace.belowFit,
+          choice = Some(
+            MenuChoice(
+              name = name,
+              valueName = cells.map(_.fold("")(_.currentText)),
+              isCurrent = cells.map(c => (value: String) => c.exists(_.current.contains(value)))
+            )
+          )
         )
       )
     ),

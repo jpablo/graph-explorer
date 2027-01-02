@@ -635,7 +635,7 @@ label[for ^= show-ns-kind-] {
 }
 
 svg {
-  path, ellipse, polygon, polyline, rect, line {
+  path, circle, ellipse, polygon, polyline, rect, line {
 
     &.node-preview {
       fill: none;
@@ -644,7 +644,8 @@ svg {
       stroke: currentColor;
     }
 
-    // A dark area of a Mermaid figure, for example the bar of `fork` (see MermaidShapePreview).
+    // A full area: the shape "point", and a dark area of a Mermaid figure, for example the bar of `fork` (see
+    // MermaidShapePreview).
     &.node-preview-fill {
       fill: currentColor;
       vector-effect: non-scaling-stroke;
@@ -663,10 +664,6 @@ svg {
 
 .menu-with-extra-dropdown {
   @apply w-full;
-
-  .narrow-card {
-    @apply w-64;
-  }
 }
 
 .horizontal-attributes-view {
@@ -761,10 +758,6 @@ input[type="number"] {
 .horizontal-attribute-input {
   // no mt: the fieldset centers its cells now (the old top-alignment needed a nudge)
   @apply text-[.6rem] input-ghost p-0 ml-1 h-[1.25rem] w-6;
-}
-
-.popup-card {
-  @apply bg-base-100 z-1 w-86 max-h-100 overflow-y-auto shadow-md border border-base-200;
 }
 
 // ── The one icon button ──────────────────────────────────────────────────────
@@ -1051,13 +1044,20 @@ button.gx-row-origin {
     @apply flex-wrap;
   }
 
+  // The link gets its color with the pointer on the row: a color on each row competes with the dot of an own value.
+  .gx-row-given:hover button.gx-row-origin {
+    @apply text-primary;
+  }
+}
+
+:is(#inspector, .gx-popup-card) {
   // Nothing gives a value to this row, so the field shows the default of the drawer.
   .gx-row-default .attr-value :is(.select, .input, .btn, .attr-unit) {
     @apply text-base-content/60;
   }
 
   // The selection has different values. The field says "Mixed" in place of a picture, which can show only one value.
-  .gx-row-mixed .attr-value :is(.dropdown, .gx-dropdown) > .btn {
+  .gx-row-mixed .attr-value > .gx-dropdown > .btn {
     > :not(.gx-trigger-name) {
       display: none;
     }
@@ -1065,11 +1065,6 @@ button.gx-row-origin {
     > .gx-trigger-name {
       display: block;
     }
-  }
-
-  // The link gets its color with the pointer on the row: a color on each row competes with the dot of an own value.
-  .gx-row-given:hover button.gx-row-origin {
-    @apply text-primary;
   }
 }
 
@@ -1112,7 +1107,7 @@ button.gx-row-origin {
     // a grid item and gets its width from the column.
     @apply flex flex-1 items-center justify-end gap-1 min-w-0;
 
-    > .select, > .dropdown, > .gx-dropdown, > .menu-with-extra-dropdown {
+    > .select, > .gx-dropdown, > .menu-with-extra-dropdown {
       @apply w-full min-w-0;
     }
 
@@ -1141,20 +1136,12 @@ button.gx-row-origin {
     // underneath. The native selects in the diagram panel already fill the column;
     // these are the same kind of control and now have the same footprint. `ml-0`
     // drops the widget's own `ml-1` so the left edges agree too.
-    > :is(.dropdown, .gx-dropdown) > .btn {
+    > .gx-dropdown > .btn {
       @apply w-full min-w-0 max-w-full justify-start ml-0;
 
       > * {
         @apply min-w-0 truncate;
       }
-    }
-
-    // The menu is a list of names to READ, so it sizes to its longest one — it must not
-    // inherit the width of the truncated trigger it hangs off, which is the one width in
-    // the row chosen for not fitting. Unset, "Times New Roman" wrapped onto three lines
-    // inside an 85px column. It floats above the card, so it costs the card no width.
-    > .dropdown > .dropdown-content {
-      @apply w-max max-w-48;
     }
 
     // A slider and its readout share the value column, and the split has to be stated
@@ -1199,14 +1186,6 @@ button.gx-row-origin {
 // flush with every other control, not be pushed right by the readout beside it.
 .attr-row-range .attr-value {
   @apply justify-start w-full;
-}
-
-// A popup card is a form, and a form is as wide as its rows: two columns and a margin.
-// Replaces a flat w-48: 192px was narrower
-// than the two columns it had to hold, which is what forced sliders to stack and text
-// values to truncate mid-word.
-.attr-card {
-  width: calc(var(--gx-attr-label) + var(--gx-attr-value) + 1.5rem);
 }
 
 // A palette is a set to scan, not a value to read: it takes the whole row with its
@@ -1521,13 +1500,6 @@ button.gx-row-origin {
     // full base-300 read as a thick dark rule between bar and canvas.
     @apply border-b border-base-300/50 px-2 py-0.5 m-0 print:hidden min-h-auto;
 
-    .dropdown {
-      @apply m-0 p-0;
-      .dropdown-content {
-        @apply mt-1;
-      }
-    }
-
     // NOTE: a `.tooltip > button { margin-top: -3px }` nudge used to live here, correcting
     // the line box daisyUI's `btn` puts inside a tooltip wrapper. `.gx-icon-btn` has no such
     // line box, so the nudge became the bug: measured, it lifted every wrapped button 3px
@@ -1640,16 +1612,9 @@ button.gx-row-origin {
       opacity: 0;
     }
 
-    // Each picker panel gets its own compositing layer. WebKit 27 (Safari and
-    // the macOS desktop window) clips the backdrop-blur layer of the strip to
-    // the strip box in BOTH directions, because of `overflow-x-clip`. The open
-    // animation gives the panel a layer for 0.2 s, so the panel showed for
-    // 0.2 s and then disappeared. With its own layer, the panel stays on the
-    // screen, and the strip keeps its blur and its horizontal clip.
-    // scripts/webkit-dropdown-paint-check.sh shows the bug.
-    .dropdown-content {
-      will-change: transform;
-    }
+    // WebKit 27 (Safari and the macOS desktop window) clips the backdrop-blur layer of the strip to the strip box in
+    // BOTH directions, because of `overflow-x-clip`. Thus a list or a card of the strip must be in the top layer
+    // (`popover`, PopupMenu.scala). scripts/webkit-dropdown-paint-check.sh checks it.
   }
 
   // The View-only chip also anchors to that top edge. While the strip shows,

@@ -11,6 +11,33 @@
   border-radius: var(--radius-box);
 }
 
+// A box in the top layer, at its button.
+// `position`, `z-index` and `inset` are for a browser with no `popover`. A browser with `popover` puts the box in the
+// top layer. PopupMenu.scala sets the place and the maximum height.
+@mixin gx-popup {
+  @include gx-surface;
+
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  margin: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  outline: none;
+  box-shadow: var(
+    --gx-float-shadow,
+    0 0 0 1px color-mix(in oklab, var(--color-base-content) 14%, transparent),
+    0 2px 5px rgb(0 0 0 / 0.1),
+    0 12px 28px -10px rgb(0 0 0 / 0.3)
+  );
+  transition: opacity 90ms ease-out;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
 .gx-menu, .gx-search-box, .gx-quick-switch {
   --gx-row-active: var(--gx-field-hover, color-mix(in oklab, var(--color-base-content) 10%, transparent));
   --gx-quiet: var(--gx-muted, color-mix(in oklab, var(--color-base-content) 62%, transparent));
@@ -51,34 +78,13 @@
 }
 
 // ---- The menu ----
-// `position`, `z-index` and `inset` are for a browser with no `popover`. A browser with `popover` puts the menu in the
-// top layer. PopupMenu.scala sets the place and the maximum height.
 .gx-menu {
-  @include gx-surface;
+  @include gx-popup;
 
-  position: fixed;
-  inset: auto;
-  z-index: 1000;
   width: max-content;
   min-width: 11rem;
   max-width: min(22rem, calc(100vw - 16px));
-  margin: 0;
   padding: 5px;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  border: 0;
-  outline: none;
-  box-shadow: var(
-    --gx-float-shadow,
-    0 0 0 1px color-mix(in oklab, var(--color-base-content) 14%, transparent),
-    0 2px 5px rgb(0 0 0 / 0.1),
-    0 12px 28px -10px rgb(0 0 0 / 0.3)
-  );
-  transition: opacity 90ms ease-out;
-
-  @starting-style {
-    opacity: 0;
-  }
 }
 
 .gx-menu-row {
@@ -169,6 +175,200 @@
     justify-content: center;
     height: 34px;
     padding: 0;
+  }
+}
+
+// ---- The pickers ----
+// A menu with a current value (widgets/Pickers.scala). Its value has a mark, and the highlight stays gray as in a menu.
+.gx-picker {
+  // The names of a list below a wide field.
+  &:not(.gx-menu-grid, .gx-menu-colors) {
+    min-width: max(9.5rem, var(--gx-button-width, 0px));
+  }
+
+  // The line with the name covers the last rows of a grid that scrolls.
+  &:is(.gx-menu-grid, .gx-menu-colors) {
+    scroll-padding: 5px 0 34px;
+  }
+}
+
+// The picture of a value before its name.
+.gx-menu-picture {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 18px;
+
+  svg {
+    max-width: 100%;
+  }
+
+  .none-color-icon::before {
+    font-size: 16px;
+  }
+}
+
+.gx-menu-check {
+  flex: none;
+  margin-left: auto;
+  padding-left: 14px;
+  font-size: 14px;
+  color: var(--color-primary);
+
+  .gx-menu-row:not(.gx-option-on) > & {
+    visibility: hidden;
+  }
+}
+
+.gx-menu-grid .gx-option-on {
+  background-color: var(--gx-row-selected, color-mix(in oklab, var(--color-primary) 14%, transparent));
+  box-shadow: inset 0 0 0 1.5px var(--color-primary);
+}
+
+// A value with no picture in a grid, for example the shape "record".
+.gx-option-word {
+  .gx-menu-grid & {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 9.5px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+}
+
+// The name of the value with the highlight. It stays in view while the grid scrolls.
+// A browser measures the sticky place from the inside of the padding of the grid, so `bottom` is the padding.
+.gx-menu-name {
+  position: sticky;
+  bottom: -5px;
+  z-index: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  height: 29px;
+  margin: 5px -5px -5px;
+  padding: 5px 11px 0;
+  border-top: 1px solid var(--gx-line);
+  background-color: var(--gx-float, var(--color-base-100));
+  font-size: 12px;
+  color: var(--gx-quiet);
+
+  > span {
+    display: block;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:first-child:not(.gx-menu-code)::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  > .gx-menu-code {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// The colors: one column for each hue, and one line for each shade. A suggested color is two columns wide.
+.gx-menu-colors {
+  display: grid;
+  grid-template-columns: repeat(var(--gx-menu-columns), minmax(0, 17px));
+  min-width: 0;
+  max-width: calc(100vw - 16px);
+  padding: 8px;
+
+  .gx-menu-row {
+    display: block;
+    height: 17px;
+    min-height: 0;
+    padding: 1px;
+    background: none;
+
+    > * {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 3px;
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-base-content) 12%, transparent);
+    }
+
+    &.gx-option-on > *, &.gx-menu-row-active > * {
+      z-index: 1;
+      outline: 2px solid var(--color-base-content);
+      outline-offset: 1px;
+    }
+
+    // A gap between the color and its frame, also for a color that is the same as the frame.
+    &.gx-option-on > * {
+      outline-color: var(--color-primary);
+      box-shadow: 0 0 0 1px var(--gx-float, var(--color-base-100));
+    }
+  }
+
+  .gx-color-suggested {
+    grid-column: span 2;
+    height: 26px;
+    margin-bottom: 7px;
+    padding: 2px;
+
+    > * {
+      border-radius: 5px;
+    }
+  }
+
+  .none-color-icon {
+    display: grid;
+    place-items: center;
+
+    &::before {
+      font-size: 14px;
+    }
+  }
+
+  .gx-menu-name {
+    bottom: -8px;
+    margin: 7px -8px -8px;
+  }
+}
+
+// ---- The button "more" of a track ----
+.gx-track-more {
+  display: flex;
+  justify-content: center;
+
+  > .btn {
+    min-width: 0;
+    margin: 0;
+    padding: 0 4px;
+  }
+}
+
+// ---- The cards of controls ----
+// A card of the selection bar (widgets/PopupCard.scala). Its rows are the rows of the Inspector, and it has the width of
+// their two columns.
+.gx-popup-card {
+  @include gx-popup;
+
+  width: calc(var(--gx-attr-label) + var(--gx-attr-value) + 1.75rem);
+  max-width: calc(100vw - 16px);
+  padding: 6px 0;
+  cursor: default;
+}
+
+// The values in the button of a card, for example "Helvetica 14".
+.gx-card-values {
+  display: flex;
+  gap: 1rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-box);
+
+  .btn:not(:hover, [aria-expanded="true"]) > & {
+    background-color: var(--color-base-100);
   }
 }
 

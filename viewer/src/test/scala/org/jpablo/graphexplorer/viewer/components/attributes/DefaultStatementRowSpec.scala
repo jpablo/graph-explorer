@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews.
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.settings.Kind
 import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -48,9 +48,9 @@ class DefaultStatementRowSpec extends FunSuite with TestHelpers with LoggedCheck
       root.unmount()
       box.remove()
 
+  /** The titles of the elements with `selector`, also in the cards of the toolbar. */
   private def titles(box: dom.html.Element, selector: String): Vector[String] =
-    val found = box.querySelectorAll(selector)
-    (0 until found.length).map(i => found(i).asInstanceOf[dom.html.Element].title).toVector
+    Menus.withEachCard(box)(box.querySelectorAll(selector).toSeq.map(_.getAttribute("title"))).flatten.toVector
 
   /** The names of the rows with a reset button, and the notes of the rows with a ring. */
   private def markers(box: dom.html.Element): (Set[String], Set[String]) =

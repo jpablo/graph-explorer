@@ -49,14 +49,16 @@ class ArrowGroupEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
   private val boxRows = List("cornerstyle", "fillcolor", "pencolor", "borderstyle", "penwidth", "invisiblestyle", "URL")
 
   private final class View(val state: ViewerState, val box: dom.html.Element):
-    def rowOf(attr: String): Option[dom.Element] = Option(box.querySelector(s"[data-gx-attr='$attr']"))
+    /** Reads the row `attr`. When the row is in a card, the card is open during the read. */
+    private def inRow[A](attr: String)(read: dom.Element => A): Option[A] =
+      Menus.inCards(box, s"[data-gx-attr='$attr']")(read)
 
     /** True when the row is in the DOM and no ancestor has the hidden state. */
-    def shown(attr: String): Boolean = rowOf(attr).exists(_.closest(".hidden") == null)
+    def shown(attr: String): Boolean = inRow(attr)(_.closest(".hidden") == null).contains(true)
 
-    def cardShown(id: String): Boolean = Option(box.querySelector(s"#$id")).exists(_.closest(".hidden") == null)
+    def cardShown(id: String): Boolean = Menus.inCards(box, s"#$id")(_ => true).isDefined
     def note(attr: String): Option[String] =
-      rowOf(attr).flatMap(r => Option(r.querySelector(".gx-row-note"))).map(_.textContent)
+      inRow(attr)(r => Option(r.querySelector(".gx-row-note")).map(_.textContent)).flatten
     def shownRows(attrs: List[String]): List[String] = attrs.filter(shown)
 
     /** The arrow from `source` to `target`. */
@@ -68,21 +70,18 @@ class ArrowGroupEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
         .getOrElse(throw AssertionError(s"[$checkPrefix] no group"))
     def select(ids: ElementId*): Unit = state.selection.set(ElementIds(ids.toSet))
 
-    /** The options that the menus of the row `attr` show. This opens the menus, because a closed one has no options. */
-    private def shownOptions(attr: String): List[dom.Element] =
-      rowOf(attr).toList.flatMap: r =>
-        Menus.openCards(r)
-        val all = r.querySelectorAll("li > [data-gx-option]")
-        (0 until all.length).map(all(_)).filter(_.closest(".hidden") == null).toList
+    /** Reads the options that the row `attr` shows. */
+    private def readOptions[A](attr: String)(read: dom.html.Element => A): List[A] =
+      inRow(attr)(Menus.withOptions(_)(_.map(read))).toList.flatten
 
-    /** The values of the options that the menus of the row `attr` show. */
-    def offered(attr: String): List[String] = shownOptions(attr).map(_.getAttribute("data-gx-option"))
+    /** The values of the options that the row `attr` shows. */
+    def offered(attr: String): List[String] = readOptions(attr)(_.getAttribute("data-gx-option"))
 
-    /** The options of the row `attr` that show, with the kind of their preview: "mermaid" for a preview of what Mermaid
+    /** The options that the row `attr` shows, with the kind of their preview: "mermaid" for a preview of what Mermaid
       * draws, "graphviz" for another preview.
       */
     def previews(attr: String): List[(String, String)] =
-      shownOptions(attr).map: o =>
+      readOptions(attr): o =>
         val kind = if o.querySelector(".mermaid-arrow-preview") != null then "mermaid" else "graphviz"
         o.getAttribute("data-gx-option") -> kind
 
@@ -95,9 +94,7 @@ class ArrowGroupEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
     def ready: Boolean = box.querySelector(".horizontal-attributes-view") != null
 
     /** The names of the options of the menu of the Corner row. */
-    def cornerOptions: List[String] =
-      rowOf("cornerstyle").toList.flatMap: r =>
-        Menus.buttonsIn(r).toList.flatMap(Menus.withOpen(_)(Menus.rowsOf(_).map(_.title))).flatten
+    def cornerOptions: List[String] = readOptions("cornerstyle")(_.title)
 
   private def withToolbar(name: String, source: String)(body: View => Future[Unit]): Future[Unit] =
     val owner = ManualOwner()

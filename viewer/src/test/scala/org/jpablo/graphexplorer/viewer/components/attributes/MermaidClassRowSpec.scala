@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews.
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.settings.Kind
 import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -58,10 +58,12 @@ class MermaidClassRowSpec extends FunSuite with TestHelpers with LoggedChecks:
   private def resetButton(box: dom.html.Element, label: String): Option[dom.html.Element] =
     Option(box.querySelector(s"button.attr-changed[title='Reset $label']")).map(_.asInstanceOf[dom.html.Element])
 
-  /** The names of the rows with a reset button. */
+  /** The names of the rows with a reset button, also the rows in the cards of the toolbar. */
   private def resettable(box: dom.html.Element): Set[String] =
-    val buttons = box.querySelectorAll("button.attr-changed")
-    (0 until buttons.length).map(i => buttons(i).asInstanceOf[dom.html.Element].title.stripPrefix("Reset ")).toSet
+    Menus
+      .withEachCard(box)(box.querySelectorAll("button.attr-changed").toSeq.map(_.getAttribute("title").stripPrefix("Reset ")))
+      .flatten
+      .toSet
 
   private def withState(body: ViewerState => Unit)(using Location): Future[Unit] =
     withGraphvizAsync: graphviz =>

@@ -4,9 +4,9 @@ package org.jpablo.graphexplorer.viewer.widgets
 enum MenuSide derives CanEqual:
   case Below, Above
 
-/** The edge of its button that a menu follows. */
+/** The edge of its button that a menu follows. `Fit` is the start, or the end when the menu does not fit at the start. */
 enum MenuAlign derives CanEqual:
-  case Start, Center, End
+  case Start, Center, End, Fit
 
 /** The place that a menu wants. The menu goes to the other side when it does not fit there. */
 final case class MenuPlace(side: MenuSide, align: MenuAlign) derives CanEqual
@@ -14,9 +14,9 @@ final case class MenuPlace(side: MenuSide, align: MenuAlign) derives CanEqual
 object MenuPlace:
   val below       = MenuPlace(MenuSide.Below, MenuAlign.Start)
   val belowEnd    = MenuPlace(MenuSide.Below, MenuAlign.End)
-  val belowCenter = MenuPlace(MenuSide.Below, MenuAlign.Center)
   val above       = MenuPlace(MenuSide.Above, MenuAlign.Start)
   val aboveCenter = MenuPlace(MenuSide.Above, MenuAlign.Center)
+  val belowFit    = MenuPlace(MenuSide.Below, MenuAlign.Fit)
 
 /** Where a menu goes in the window. The browser gives the sizes, and this object decides. All values are CSS pixels. */
 object MenuPlacement:
@@ -68,10 +68,12 @@ object MenuPlacement:
     val wanted = menu.height.min(tallest)
     val side   = if spaceAt(place.side) >= wanted || spaceAt(place.side) >= spaceAt(other) then place.side else other
 
+    val atEnd = button.right - menu.width
     val left = place.align match
       case MenuAlign.Start  => button.left
       case MenuAlign.Center => (button.left + button.right - menu.width) / 2
-      case MenuAlign.End    => button.right - menu.width
+      case MenuAlign.End    => atEnd
+      case MenuAlign.Fit    => if button.left + menu.width <= window.width - margin then button.left else atEnd
 
     Placed(
       left = left.min(window.width - margin - menu.width).max(margin),

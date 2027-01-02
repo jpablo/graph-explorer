@@ -13,6 +13,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.*
 import org.jpablo.graphexplorer.viewer.models.AttrStatus
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.Single
+import org.jpablo.graphexplorer.viewer.widgets.MenuLayout
 
 import scala.collection.immutable.VectorMap
 
@@ -60,7 +61,19 @@ package object views:
   val mediumRows8  = colorNoneRow :: basic7.map(c => s"$c-500").map(twColorOptions)
   val mediumRows11 = colorNoneRow :: basic10.map(c => s"$c-500").map(twColorOptions)
 
-  val colorOptions = twColorOptions.values.toSeq
+  /** The palette: one line for each shade, with one color of each hue ([[MenuLayout.Colors]]). Thus the shades of a hue are
+    * one below the other. `TailWindColors` has the colors of a hue one after the other.
+    */
+  val colorOptions = twColorOptions.values.toSeq.grouped(twColorOptions.size / MenuLayout.hues).toSeq.transpose.flatten
+
+  /** The list of a color row: a line with the 11 colors of `lightRows11` or `mediumRows11`, and the palette. */
+  val colorsWithSuggestions = MenuLayout.Colors(suggested = 11)
+
+  /** The number of shapes on one line of the list of a Shape row. */
+  val shapeColumns = 8
+
+  /** The number of arrow ends on one line of the list of a Tail row or a Head row. */
+  val arrowTypeColumns = 5
 
   // The options of the Graphviz Shape row. The rules of the registry say which ones show (`RowBuilder.offered`).
   val shapesOptions = shapesOptionsDrawnBy(Signal.fromValue(false))

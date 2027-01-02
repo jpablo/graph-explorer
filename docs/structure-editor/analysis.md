@@ -879,7 +879,7 @@ Status: accepted on 2026-12-30, after a mockup in the app. It is step 2b of the 
 
 **The cost.** We keep the code for the place and the keys of a menu. The `popover` needs Safari 17, Chrome 114 or Firefox 125.
 
-**Not in this step.** The pickers of the inspector and the cards of the selection bar keep the behavior of daisyUI.
+**Not in this step.** The pickers of the inspector and the cards of the selection bar keep the behavior of daisyUI. (M.31 changes this.)
 
 ### M.22 Decision: one card for each object of the library, and a next step on each empty screen
 
@@ -1089,6 +1089,36 @@ Status: accepted on 2027-01-01, after a before and after pair. The owner asked f
 - When the shell gives no folders, the app shows the full paths and writes a warning in the console.
 
 **Limits.** The command window and the menu "Add diagram" of a board show only the title.
+
+### M.31 Decision: the pickers and the cards use the menu of the app
+
+Status: accepted on 2027-01-02, after a mockup in the app. It continues M.21, which left these parts out.
+
+**The problem.** The lists of colors, shapes and arrow ends, and the cards of the selection bar, were dropdowns of daisyUI. The focus alone opened them, so the Tab key opened one card after the other. The arrow keys did nothing, and Escape removed the selection too. A screen reader got no name and no value. The edge of a panel cut some lists.
+
+**The decision.**
+
+1. **A picker is a menu with one current value.** It uses the `PopupMenu` of M.21, with the same keys and the same place rules. A screen reader gets a list box, and the button says its name and its value, for example "Shape: box".
+2. **A list has one of three layouts.** A short list has a picture, a name, and a check mark on the current value. The shapes and the arrow ends are a grid of pictures. The colors are a palette: one column for each hue, and one line for each shade, with no scroll.
+3. **The last line of a grid gives the name of the value below the highlight.** A color also has its code there.
+4. **A choice closes the list,** as in the menus. Before, a list of colors or shapes stayed open.
+5. **A card is a dialog, and it stays open while a person uses its controls.** Its rows have the same look as the rows of the inspector, from the same style rules. A picker inside a card opens over the card.
+6. **The three options in a row are a radio group.** The arrow keys move the focus, and Enter or Space chooses. Thus a walk through the options makes no undo steps.
+7. **The native lists stay,** for example Engine and Routing. The browser gives them the keys, the names and the place.
+
+**Invariants and assumptions.**
+
+- A picker or a card is in the page only while it is open, and a closed palette observes none of its colors. Thus a click on an element stays fast (`SelectionCostSpec`).
+- At most one picker or card is open, with one exception: a picker inside the open card.
+- A key with no command key never goes from an open picker or card to the canvas. Escape closes only the inner one, and the selection stays.
+- A write of a control in a card does not make the control again. One pull of a slider is one undo step.
+- Assumption: the palette has 22 hues with 11 shades each, one hue after the other. A test reads `TailWindColors`.
+
+`PickersAndCardsSpec` has the tests for these rules.
+
+**The cost.** The palette opens more slowly than before, because all 253 colors are in the window. The first time takes 27 to 29 ms in Chromium (before: 12 to 16 ms), and 63 to 87 ms in WebKit (before: 48 to 62 ms).
+
+**Not in this step.** A field for a color code, and black and white in the palette.
 
 ## Questions for you
 

@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.components.{AttributesToolbar, Commands, RouterCommands}
 import org.jpablo.graphexplorer.viewer.models.*
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -262,5 +262,7 @@ class CellPortNameSpec extends FunSuite with TestHelpers with LoggedChecks:
     withToolbar("port-name-html-one-row", html): view =>
       view.selectCell(t, List(0, 0))
       settled(view.field.isDefined).map: _ =>
-        val rows = view.box.querySelectorAll("[data-gx-attr='port']").length
-        check(rows == 0, s"the toolbar has $rows Port name rows besides the field")
+        def count(attr: String) = view.box.querySelectorAll(s"[data-gx-attr='$attr']").length
+        val (rows, paddings)    = Menus.withEachCard(view.box)((count("port"), count("cellpadding"))).unzip
+        check(paddings.sum == 1, s"the card of the cell did not open: $paddings")
+        check(rows.sum == 0, s"the toolbar has ${rows.sum} Port name rows besides the field")

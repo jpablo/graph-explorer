@@ -4,17 +4,14 @@ import org.jpablo.graphexplorer.Mods
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelSyntax, LabelText, TextUtils}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{InputAttribute, RowOption}
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.InputAttribute
 import org.jpablo.graphexplorer.viewer.domUtils.autocomplete
 import org.jpablo.graphexplorer.viewer.color.ColorFormat
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
 import org.jpablo.graphexplorer.viewer.graph.ValueSource
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.*
 import org.jpablo.graphexplorer.viewer.models.AttributeId
-import org.jpablo.graphexplorer.viewer.widgets
-import org.jpablo.graphexplorer.viewer.widgets.Icons.*
 import org.scalajs.dom
-import org.jpablo.graphexplorer.viewer.widgets.MenuEntry.*
 
 def Select(
     placeholderText: Option[String],
@@ -157,193 +154,6 @@ def IconRadioGroup[A](
         i(cls := icon),
         onClick --> (_ => selected.set(value))
       )
-  )
-
-def popupCardMenuButton(row: InputAttribute, rowOption: RowOption) =
-  div(
-    cls := "p-1",
-    cls("gx-option-on bg-base-200") <-- row.isSelected(rowOption),
-    rowOption.title.fold(title := rowOption.name)(t => title <-- t),
-    dataAttr("gx-option") := rowOption.value.toString,
-    rowOption.elem.fold(span(rowOption.name))(elem => elem()),
-    onClick.mapTo(rowOption.value) --> row.inputVar
-  )
-
-/** The card of the options of a row. Put it in the `.dropdown` wrapper, after the trigger.
-  *
-  * Each selection makes the rows again, and one palette has hundreds of elements. Thus the card makes its options when it
-  * opens for the first time, and keeps them. CSS opens the card while the focus is in the wrapper, so the arrival of the
-  * focus is the open. The focus event makes the options at once, and the first frame of the card has them.
-  *
-  * @param open true when the wrapper has the class `dropdown-open`: the card then shows with no focus
-  */
-def PopupCard(
-    row:       InputAttribute,
-    options:   Seq[AttributeRow.RowOption],
-    cardClass: Option[String] = None,
-    open:      Boolean = false
-): Modifier[HtmlElement] =
-  val opened = Var(open)
-  Seq(
-    // The capture phase, because a focus event does not bubble.
-    onFocus.useCapture.mapTo(true) --> opened,
-    div(
-      tabIndex := 0,
-      cls      := "dropdown-content card card-xs popup-card",
-      // extra style
-      cardClass.map(cc => cls := cc),
-      div(
-        cls := "card-body p-0",
-        ul(
-          tabIndex := 0,
-          cls      := "p-0 m-0 menu menu-horizontal [&:before]:hidden",
-          children <-- opened.signal.distinct.map(isOpen => if isOpen then options.map(optionItem(row, _)) else Seq.empty)
-        )
-      )
-    )
-  )
-
-/** One option of a menu of a row. An option with no effect on the selection hides (ADR 0005). */
-private def optionItem(row: InputAttribute, option: RowOption) =
-  li(cls("hidden") <-- option.shown.map(!_), popupCardMenuButton(row, option))
-
-/** True when the context hides each option of `options` (ADR 0005). */
-private def allHidden(options: Seq[RowOption]): Signal[Boolean] =
-  if options.isEmpty then Signal.fromValue(false)
-  else Signal.combineSeq(options.map(_.shown)).map(!_.exists(identity)).distinct
-
-/** A menu with a horizontal layout, with the last item being a dropdown menu.
-  */
-def MenuWithExtraDropdown(row: InputAttribute, initial: Int, dir: MenuDirection, cardClass: Option[String] = None) =
-  val initialOptions = row.options.take(initial)
-  val extraOptions   = row.options.drop(initial)
-  ul(
-    tabIndex               := 0,
-    cls                    := s"menu-with-extra-dropdown menu menu-horizontal bg-base-100 rounded-box p-0",
-    cls("justify-between") := extraOptions.nonEmpty,
-    for option <- initialOptions yield optionItem(row, option),
-    li(
-      cls := "justify-center",
-      // The "more" button hides when the context hides each option behind it (ADR 0005).
-      cls("hidden") <-- allHidden(extraOptions),
-      // ----- dropdown -----
-      div(
-        cls := s"dropdown dropdown-bottom p-0 m-0",
-        // TailwindCSS classes seem to have issues with dynamic strings, so we add the cases we need here.
-        cls("dropdown-start") := dir == MenuDirection.start,
-        cls("dropdown-end")   := dir == MenuDirection.end,
-        if extraOptions.isEmpty then emptyMod
-        else
-          Seq(
-            // "more" button
-            div(tabIndex := 0, role := "button", cls := "btn btn-ghost btn-xs px-1", i().threeDotsVertical),
-            PopupCard(row, extraOptions, cardClass)
-          )
-      )
-    )
-  )
-
-def DropdownWithCurrentValue(row: InputAttribute, dir: MenuDirection, cardClass: Option[String] = None, open: Boolean = false) =
-  div(
-    cls := s"menu dropdown dropdown-bottom p-0 m-0",
-    cls("dropdown-open") := open,
-    // TailwindCSS classes seem to have issues with dynamic strings, so we add the cases we need here.
-    cls("dropdown-start") := dir == MenuDirection.start,
-    cls("dropdown-end")   := dir == MenuDirection.end,
-    if row.options.isEmpty then emptyMod
-    else
-      Seq(
-        // current value button
-        div(
-          tabIndex := 0,
-          role     := "button",
-          cls      := "btn btn-ghost btn-xs p-1 ml-1",
-          row.triggerGlyph match
-            // Identity trigger (the Docs/Canva idiom): a glyph naming WHAT the row
-            // colors, over a bar showing the CURRENT color — legible without hover.
-            // The menu keeps its plain swatch grid; only the trigger needs identity.
-            case Some(glyph) =>
-              div(
-                cls := "gx-color-trigger",
-                glyph(),
-                div(
-                  cls := "gx-color-bar",
-                  cls("gx-color-bar-none") <-- row.combineDefaultString.map(v => v == "none" || v.isEmpty),
-                  styleAttr <-- row.combineDefaultString.map { v =>
-                    if v == "none" || v.isEmpty then ""
-                    else
-                      scala.util
-                        .Try(s"background-color: ${ColorFormat.toHex(ColorFormat.fromString(v)).value}")
-                        .getOrElse("")
-                  }
-                )
-              )
-            case None => child <-- row.selectedOption,
-          TriggerName(row)
-        ),
-        PopupCard(row, row.options, cardClass, open)
-      )
-  )
-
-/** The name of the current value in the trigger of a row, beside its picture.
-  *
-  * Only a theme whose fields are wide enough shows it (`islands`). The other themes hide it (`.gx-trigger-name` in
-  * style.scss), and the trigger stays an icon.
-  */
-private def TriggerName(row: InputAttribute): Modifier.Base =
-  child.maybe <-- row.selectedName.distinct.map(_.map(name => span(cls := "gx-trigger-name", title := name, name)))
-
-def DropdownForRow(row: InputAttribute) =
-  Dropdown(
-    // Names the TRIGGER. The row's caption beside it is a sibling div rather than a
-    // `<label>` (see AttributesViewRow), and the element this returns is a role-less
-    // wrapper, so a name left out there reaches nothing — the button announces as
-    // "button", with the attribute it edits nowhere in its name.
-    title = aria.label := row.label,
-    // The menu offers only the options with an effect on the selection (ADR 0005).
-    options = Signal
-      .combineSeq(row.options.map(o => o.shown.map(o -> _)))
-      .map(_.collect { case (o, true) => o })
-      .distinct
-      .map(_.map(o =>
-        MenuOption(
-          elem = o.elem.getOrElse(() => span(o.name))(),
-          value = o.value,
-          description = Some(o.name),
-          shortcut = None
-        )
-      )),
-    onPick = _ --> (attrValue => row.inputVar.set(attrValue)),
-    icon = Seq[Modifier.Base](child <-- row.selectedOption, TriggerName(row)),
-    optionKey = Some(_.toString),
-    place = MenuPlace.belowCenter
-  )
-
-/** A button with a card of controls. The card is open while the focus is in it, so a person can work in it. A list of
-  * commands is a [[Dropdown]].
-  */
-def DropdownHeader(
-    title: Modifier.Base,
-    icon:  Modifier.Base = i(cls := "bi bi-chevron-down"),
-    join:  Boolean = false,
-    body:  HtmlElement
-) =
-  div(
-    cls := "dropdown",
-    div(
-      tabIndex         := 0,
-      role             := "button",
-      cls              := "btn whitespace-nowrap btn-ghost p-1 ml-1",
-      cls("join-item") := join,
-      title,
-      icon
-    ).tiny,
-    // The panel has to be focusable, or it closes the moment you touch anything in it that
-    // is not itself focusable -- a row label, a card's padding, the gap between controls.
-    // daisyUI opens on `:focus-within`, so "open" means focus is somewhere in this subtree;
-    // a click on an inert child hands focus to <body> and the panel disappears mid-gesture.
-    // PopupCard already did this; DropdownHeader was the one that did not.
-    body.amend(cls := "dropdown-content", tabIndex := 0)
   )
 
 def SelectWithValue(
@@ -543,18 +353,10 @@ def ResetMarker(row: InputAttribute): Button =
     // stopPropagation: in the toolbar this sits INSIDE the control it resets, and a click
     // that reached the control behind it would open the dropdown it belongs to.
     onClick.stopPropagation --> { (ev: dom.MouseEvent) =>
-      // The marker exists only while the row is changed, so resetting deletes the very
-      // element the click just focused and focus lands on <body>. Inside a dropdown that
-      // shuts the card mid-edit: daisyUI keeps a panel open on `:focus-within`, so undoing
-      // one attribute took the panel with it.
-      //
-      // The panel is focusable for exactly this reason (see DropdownHeader) — but it has to
-      // be focused BEFORE the write, not after. A closed panel is `display: none`, and a
-      // display:none element cannot take focus; wait until the marker is gone and the panel
-      // is already closed, and there is nothing left to focus. Move first, then write.
-      // Outside a dropdown `closest` finds nothing and this is a no-op.
-      Option(ev.currentTarget.asInstanceOf[dom.Element].closest(".dropdown-content"))
-        .foreach(_.asInstanceOf[dom.HTMLElement].focus())
+      // The write removes this button, and the page then has no focus. In a card, the focus
+      // goes to the card first, so the keys stay in it ([[CardPanel]]).
+      Option(ev.currentTarget.asInstanceOf[dom.Element].closest(s".$cardClass"))
+        .foreach(card => MenuOpening.focus(card.asInstanceOf[dom.HTMLElement]))
       row.inputVar.set(Missing)
     }
   )
@@ -596,9 +398,8 @@ private def RowOriginLine(row: InputAttribute, open: OpenDefault): Modifier[Html
   */
 def InputLabelWithResetButton(row: InputAttribute, openDefault: Option[OpenDefault] = None): Div =
   // A notation can also give different values to the selection, where the source has none (ADR 0006).
-  // In the inspector, the field itself says it when it can, so the row does not say it two times.
-  val multipleValues =
-    if openDefault.isDefined && row.inputType.saysMixed then Signal.fromValue(false) else row.hasMultipleValues
+  // The field itself says it when it can, so the row does not say it two times.
+  val multipleValues = if row.inputType.saysMixed then Signal.fromValue(false) else row.hasMultipleValues
   val resettable = row.isChanged
   val inherited  = if openDefault.isDefined then Signal.fromValue(false) else row.sourceNote.map(_.isDefined)
   div(
