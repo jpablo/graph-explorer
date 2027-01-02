@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidLinks.{End, Link,
 import org.jpablo.graphexplorer.viewer.formats.dot.TextUtils
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, BoldStyle, BorderStyle, Color, CornerStyle, Dir, FillColor, FontColor, FontName, FontSize, InvisibleStyle, Label, PenColor, PenWidth, Rankdir, Shape, Style, Target, Tooltip, URL}
-import org.jpablo.graphexplorer.viewer.graph.{ImageNode, ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{ImageNode, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.*
 
 import scala.collection.immutable.VectorMap
@@ -60,9 +60,6 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
   emitClassDefLines(lines, graph.elements.graphAttributes)
   emitDefaultLinkStyleLine(lines, graph.elements.graphAttributes)
 
-  // Get the root group ID to filter it out
-  val rootGroupId = flowchartRootGroupId
-
   val connectedNodeIds = flowchartConnectedNodeIds(graph)
 
   // One Mermaid id for each node and each group, before the first id is written
@@ -85,13 +82,13 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
       .collect { case (nodeId: NodeId, gId) => (gId, nodeId) }
       .groupMap(_._1)(_._2)
 
-  // Serialize subgraphs (groups, excluding root). Child groups are emitted INSIDE
+  // Serialize subgraphs (groups). Child groups are emitted INSIDE
   // their parent's block — Mermaid supports nested subgraphs, and emitting them flat
   // would silently drop the group-in-group memberships on the next parse.
   val childGroupsByParent: Map[GroupId, Vector[GroupId]] =
     graph.memberships.toVector
       .collect {
-        case (childId: GroupId, parentId) if parentId != rootGroupId && graph.groups.contains(parentId) =>
+        case (childId: GroupId, parentId) if graph.groups.contains(parentId) =>
           (parentId, childId)
       }
       .groupMap(_._1)(_._2)
@@ -130,13 +127,13 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
       lines.append(s"${indent}end\n")
 
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId && !nestedGroupIds.contains(groupId) then
+    if !nestedGroupIds.contains(groupId) then
       emitSubgraph(groupId, group, depth = 1)
   }
   // A membership cycle (malformed input) leaves its groups unreachable from any
   // top-level emission — emit them at top level rather than dropping them.
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId && !emittedGroups.contains(groupId) then
+    if !emittedGroups.contains(groupId) then
       emitSubgraph(groupId, group, depth = 1)
   }
 
@@ -184,13 +181,12 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
   }
   emitNodeClassLines(lines, graph, ids)
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId then
-      groupStyleDirectiveCss(group, graph.elements.ownFillColor(groupId)).foreach { css =>
-        lines.append(s"  style ${ids.group(groupId)} $css\n")
-      }
+    groupStyleDirectiveCss(group, graph.elements.ownFillColor(groupId)).foreach { css =>
+      lines.append(s"  style ${ids.group(groupId)} $css\n")
+    }
   }
-  emitGroupClassLines(lines, sortedGroups, rootGroupId, ids)
-  emitLinkLines(lines, graph, sortedGroups, rootGroupId, ids)
+  emitGroupClassLines(lines, sortedGroups, ids)
+  emitLinkLines(lines, graph, sortedGroups, ids)
 
   // The end of the text: the place of the comments with no statement after them.
   anchors += CommentAnchor(lines.length, None, "  ")
@@ -229,8 +225,6 @@ private def subgraphDirection(group: ViewerGroup): Option[String] =
 
 private val SubgraphDirections = Set("TB", "TD", "BT", "LR", "RL")
 
-private def flowchartRootGroupId: GroupId = GroupId(ViewerGraphElements.defaultRootId.value)
-
 private def flowchartConnectedNodeIds(graph: ViewerGraph): Set[NodeId] =
   graph.arrows.values.flatMap(_.endpoints).toSet
 
@@ -238,7 +232,7 @@ private def flowchartConnectedNodeIds(graph: ViewerGraph): Set[NodeId] =
   * that they agree.
   */
 private def flowchartIds(graph: ViewerGraph): MermaidIds =
-  MermaidIds(graph, flowchartRootGroupId, flowchartConnectedNodeIds(graph))
+  MermaidIds(graph, flowchartConnectedNodeIds(graph))
 
 /** The names that the Mermaid text of a graph gives to the elements of the graph, as Mermaid writes them in its SVG.
   *
@@ -527,8 +521,8 @@ private object MermaidIds:
   private val HyphenRun    = "-{2,}".r
 
   /** `connectedNodeIds` holds the end nodes of each arrow. An end that is not in `graph.nodes` gets an id too. */
-  def apply(graph: ViewerGraph, rootGroupId: GroupId, connectedNodeIds: Set[NodeId]): MermaidIds =
-    val groups       = graph.groups.keys.filter(_ != rootGroupId).toVector.sortBy(_.value)
+  def apply(graph: ViewerGraph, connectedNodeIds: Set[NodeId]): MermaidIds =
+    val groups       = graph.groups.keys.toVector.sortBy(_.value)
     val danglingEnds = connectedNodeIds.filterNot(graph.nodes.contains).toVector.sortBy(_.value)
     val nodes        = graph.nodes.keys.toVector ++ danglingEnds
 
@@ -714,12 +708,11 @@ private def emitLinkLines(
     lines:        StringBuilder,
     graph:        ViewerGraph,
     sortedGroups: Vector[(GroupId, ViewerGroup)],
-    rootGroupId:  GroupId,
     ids:          MermaidIds
 ): Unit =
   graph.nodes.foreach { case (nodeId, node) => appendLinkLine(lines, ids.node(nodeId), node.attributes) }
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId then appendLinkLine(lines, ids.group(groupId), group.attributes)
+    appendLinkLine(lines, ids.group(groupId), group.attributes)
   }
 
 /** The link of the element `safeId`, if `attrs` has a `URL`: `click id href "url" "tooltip" _target`.
@@ -740,11 +733,10 @@ private val LinkTargets = Set("_self", "_blank", "_parent", "_top")
 private def emitGroupClassLines(
     lines:        StringBuilder,
     sortedGroups: Vector[(GroupId, ViewerGroup)],
-    rootGroupId:  GroupId,
     ids:          MermaidIds
 ): Unit =
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId then appendClassLines(lines, ids.group(groupId), group.attributes)
+    appendClassLines(lines, ids.group(groupId), group.attributes)
   }
 
 private def mergeMermaidCssBodies(styleBodyOpt: Option[String], extraBodyOpt: Option[String]): Option[String] =

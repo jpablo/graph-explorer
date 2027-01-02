@@ -5,7 +5,7 @@ import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotToViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{CornerStyle, Label, Shape}
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
 import upickle.default.read
 
@@ -60,12 +60,11 @@ class MermaidWriterRoundTripSpec extends FunSuite:
   final case class Shown(nodes: Vector[String], arrows: Vector[String], members: Vector[String]) derives CanEqual
 
   private def shown(g: ViewerGraph): Shown =
-    val root = ViewerGraphElements.defaultRootId
     Shown(
       nodes = g.nodes.keys.map(shownName(g, _)).toVector.sorted,
       arrows = g.arrows.values.map(a => s"${shownName(g, a.source)} -> ${shownName(g, a.target)}").toVector.sorted,
       members = g.memberships.toVector
-        .collect { case (member, parent) if parent != root => s"${shownMemberName(g, member)} in ${shownGroupName(g, parent)}" }
+        .map((member, parent) => s"${shownMemberName(g, member)} in ${shownGroupName(g, parent)}")
         .sorted
     )
 
@@ -371,6 +370,6 @@ class MermaidWriterRoundTripSpec extends FunSuite:
     Vector(
       s"node ${shownName(g, NodeId("a"))}",
       s"shape ${a.get(Shape.attrId)} ${a.get(CornerStyle.attrId)}",
-      s"group ${g.groups.keys.filter(_ != ViewerGraphElements.defaultRootId).map(shownGroupName(g, _)).mkString}",
+      s"group ${g.groups.keys.map(shownGroupName(g, _)).mkString}",
       s"arrow ${g.arrows.values.flatMap(x => labelOf(x.attributes)).mkString}"
     )

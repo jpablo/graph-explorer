@@ -4,7 +4,7 @@ import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph as dotToViewerGraph}
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelText
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
 import upickle.default.read
 
@@ -183,7 +183,8 @@ class LabelPreviewSpec extends FunSuite:
       val g      = graphOf(dot(label))
       val canvas = ScalaGraphviz.renderFormats(ViewerGraph.viewerGraphToText(g, omitInternal = false), Seq("svg"))
       check(canvas.status == "success", s"setup: the canvas does not draw the diagram: ${canvas.errors}")
-      val elements = g.groups.keys.toList ++ g.arrows.keys ++ List(ViewerGraphElements.defaultRootId)
+      // A group that is not in the graph is for the title, as in the Edit Title dialog.
+      val elements = g.groups.keys.toList ++ g.arrows.keys ++ List(NewLabelIds.group(g))
       val preview  = elements.flatMap(id => drawn(svg(id, shown, in = g)))
       val expected = drawn(canvas.output("svg"))
       check(expected.length == 4 && preview.sorted == expected.sorted, s"the preview draws $preview, not $expected")

@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.viewer.backends.mermaid
 
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidAttrKeys.*
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, Rankdir}
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.*
 
 import scala.annotation.tailrec
@@ -40,9 +40,8 @@ def viewerGraphToMermaidStateText(graph: ViewerGraph): String =
     lines.append(s"  classDef $className $body\n")
   }
 
-  val rootGroupId = GroupId(ViewerGraphElements.defaultRootId.value)
-  val groups      = graph.groups.filter((groupId, _) => groupId != rootGroupId)
-  val nodeOrder   = graph.nodes.keysIterator.zipWithIndex.toMap
+  val groups    = graph.groups
+  val nodeOrder = graph.nodes.keysIterator.zipWithIndex.toMap
 
   def parentOf(member: GroupMemberId): Option[GroupId] = graph.memberships.get(member).filter(groups.contains)
 

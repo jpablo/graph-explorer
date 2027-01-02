@@ -14,7 +14,7 @@ import scala.annotation.tailrec
   */
 case class ViewerGraph(
     elements:     ViewerGraphElements = ViewerGraphElements.minimal,
-    id:           String = ViewerGraphElements.defaultRootId.value,
+    id:           String = ViewerGraph.defaultName,
     tpe:          GraphType = GraphType.default,
     nodeCounter:  Int = 0,
     groupCounter: Int = 0,
@@ -60,8 +60,6 @@ case class ViewerGraph(
     nextAvailable()
   // --- end mutable stuff ----
 
-//  val rootId    = elements.rootId
-
   val nodes       = elements.nodes
   val arrows      = elements.arrows
   val groups      = elements.groups
@@ -99,13 +97,6 @@ case class ViewerGraph(
 
   def membership(id: GroupMemberId): Option[GroupId] =
     memberships.get(id)
-
-  def summary =
-    ViewerGraph.Summary(
-      nodes = nodes.size,
-      arrows = arrows.size,
-      groups = groups.size - 1 // skip root group
-    )
 
   /** allNodeIds that are not in the target of any arrow
     */
@@ -635,6 +626,9 @@ end ViewerGraph
 
 object ViewerGraph:
 
+  /** The name of a graph that gets no other name: `digraph "G"`. It is not the id of a group. */
+  final val defaultName = "G"
+
   // The attributes that `duplicateSelection` does not give to a copy.
   //
   // The layout engine writes `_gvid`, `width`, `pos` and `height`, and for a
@@ -712,11 +706,5 @@ object ViewerGraph:
 
   val minimalWithDirected =
     ViewerGraph(ViewerGraphElements(graphAttributes = Attributes.of("directed" -> "true")))
-
-  case class Summary(
-      nodes:  Int,
-      arrows: Int,
-      groups: Int
-  )
 
 end ViewerGraph

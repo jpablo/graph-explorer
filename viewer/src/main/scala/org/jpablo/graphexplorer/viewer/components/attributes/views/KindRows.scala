@@ -4,11 +4,11 @@ import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{Card, CardTrigger, InputAttribute, InputElement, SectionHeader}
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow, RowBuilder}
 import org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews.{arrowEndCellRow, xlabelRow}
-import org.jpablo.graphexplorer.viewer.components.labelEditor.DiagramLabelDrawing
+import org.jpablo.graphexplorer.viewer.components.labelEditor.{DiagramLabelDrawing, NewLabelIds}
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
-import org.jpablo.graphexplorer.viewer.graph.{DefaultTarget, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.DefaultTarget
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementIds}
 import org.jpablo.graphexplorer.viewer.settings.{Drawer, EngineRow, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
@@ -343,7 +343,8 @@ object KindRows:
         onClick --> (_ => state.editingTitleV.set(true)),
         child <-- titleLabel.map(_.toString.trim.isEmpty).distinct.map: empty =>
           if empty then span(cls := "gx-title-empty", "Add a title")
-          else DiagramLabelDrawing(state, titleLabel, ViewerGraphElements.defaultRootId)
+          // A group that is not in the graph gets the font of the graph (`LabelPreview.elementFont`).
+          else DiagramLabelDrawing(state, titleLabel, state.drawnFullGraph.map(NewLabelIds.group))
       )
 
     val titleInput = multiText(state.currentFormat.map(LabelSyntax.title))

@@ -70,7 +70,7 @@ def DiagramLabelEditor(
 def DiagramLabelDrawing(
     state:   ViewerState,
     label:   Signal[AttrValue],
-    element: ElementId,
+    element: Signal[ElementId],
     asText:  Boolean = false
 ): HtmlElement =
   LabelEditorParts.preview(
@@ -78,7 +78,7 @@ def DiagramLabelDrawing(
     label.map(LabelSyntax.Plain.toText),
     // As the canvas: with the look of the notation (ADR 0006).
     state.drawnFullGraph,
-    Signal.fromValue(element),
+    element,
     dot => state.graphviz.textToSvgOnly(DotText(dot)),
     state.diagramDarkColors.signal,
     asText

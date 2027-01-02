@@ -54,7 +54,7 @@ class NodeInsertionSpec extends FunSuite:
     assertEquals(id1, NodeId("hello_world_2"))
     val (_, id2) = NodeInsertion.insert(g1, InsertItem.Text("hello world"))
     assertEquals(id2, NodeId("hello_world_3"))
-    val groupId  = withGroup.groupIds.find(_ != GroupId(ViewerGraphElements.defaultRootId.value)).get
+    val groupId  = withGroup.groupIds.head
     val (_, id3) = NodeInsertion.insert(withGroup, InsertItem.Text(groupId.value))
     assert(id3.value != groupId.value, s"the new node took the id of the group: $id3")
 

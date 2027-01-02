@@ -12,7 +12,7 @@ import org.jpablo.graphexplorer.viewer.components.svgCanvas.{RankGuides, SvgCanv
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, TextUtils}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
-import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, RowSources, ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{AttributesOps, RowSources, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.logging.{Level, withLog}
 import org.jpablo.graphexplorer.viewer.notation.{Legend, LookValues, Notation}
 import org.jpablo.graphexplorer.viewer.models.*
@@ -1046,7 +1046,7 @@ case class ViewerState(
     */
   def collapseAllGroups(): Unit =
     val graph = fullGraphNow()
-    metadata.collapsedGroups.set((graph.groupIds - ViewerGraphElements.defaultRootId).filterNot(graph.isLayoutOnlyAlignment))
+    metadata.collapsedGroups.set(graph.groupIds.filterNot(graph.isLayoutOnlyAlignment))
 
   def expandAllGroups(): Unit =
     metadata.collapsedGroups.set(Set.empty)

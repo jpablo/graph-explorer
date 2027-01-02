@@ -692,6 +692,19 @@ class CliSpec extends FunSuite:
     assertEquals(lines.filter(_.contains("-->")), Vector("A --> B"), text)
   }
 
+  // The printer took a group with the id `G` for the root graph, and did not print it.
+  tmp.test("set keeps a Mermaid subgraph with the id G, and can change it") { dir =>
+    val f = write(dir, "flow.mmd", "flowchart LR\n  subgraph G [\"R&D\"]\n    C\n  end\n  A --> C\n")
+    val r = Run(dir)
+    assertEquals(r("set", "flow.mmd", "A", "color=blue"), ExitCode.Ok, r.stderr)
+    val first = Files.readString(f)
+    assert(first.linesIterator.map(_.trim).toVector.containsSlice(Vector("subgraph G [R&D]", "C", "end")), first)
+    val again = Run(dir)
+    assertEquals(again("set", "flow.mmd", "group:G", "label=Research"), ExitCode.Ok, again.stderr)
+    val second = Files.readString(f)
+    assert(second.linesIterator.map(_.trim).toVector.containsSlice(Vector("subgraph G [Research]", "C", "end")), second)
+  }
+
   tmp.test("set refuses a Mermaid label that Mermaid does not accept, and does not change the file") { dir =>
     val source = "flowchart LR\n  A[x(y)]\n  C --> D\n"
     val f      = write(dir, "flow.mmd", source)

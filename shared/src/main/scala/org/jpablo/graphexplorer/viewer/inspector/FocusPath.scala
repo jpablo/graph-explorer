@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.viewer.inspector
 
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSummary
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementId, GroupId, GroupMemberId, NodeId}
 import org.jpablo.graphexplorer.viewer.settings.Kind
 
@@ -109,27 +109,21 @@ object FocusPath:
         Focus.Diagram +: groupsAbove(graph, id).map(Focus.Element(_)) :+ focus
       case Focus.Element(_: ArrowId) | Focus.Several(_) => Vector(Focus.Diagram, focus)
 
-  /** The groups that hold `id`, the outer group first. The root graph is the diagram, so it is not in the list. */
+  /** The groups that hold `id`, the outer group first. The root graph is not a group: it is the diagram. */
   def groupsAbove(graph: ViewerGraph, id: GroupMemberId): Vector[GroupId] =
     @tailrec
     def loop(current: GroupMemberId, above: List[GroupId], seen: Set[GroupId]): Vector[GroupId] =
       graph.membership(current) match
-        case Some(group) if !isRoot(graph, group) && !seen.contains(group) => loop(group, group :: above, seen + group)
-        case _                                                             => above.toVector
+        case Some(group) if !seen.contains(group) => loop(group, group :: above, seen + group)
+        case _                                    => above.toVector
     loop(id, Nil, Set.empty)
 
-  /** True when `id` is the root graph of `graph`. */
-  def isRoot(graph: ViewerGraph, id: ElementId): Boolean =
-    id match
-      case group: GroupId => group == ViewerGraphElements.defaultRootId || group.value == graph.id
-      case _              => false
-
-  /** True when the element `id` is in `graph`. The root graph is not an element: it is the diagram. */
+  /** True when the element `id` is in `graph`. */
   def exists(graph: ViewerGraph, id: ElementId): Boolean =
-    !isRoot(graph, id) && (id match
+    id match
       case node: NodeId   => graph.nodes.contains(node)
       case arrow: ArrowId => graph.arrows.contains(arrow)
-      case group: GroupId => graph.groups.contains(group))
+      case group: GroupId => graph.groups.contains(group)
 
   /** True when each element of `focus` is in `graph`. */
   def exists(graph: ViewerGraph, focus: Focus): Boolean = focus.elementIds.forall(exists(graph, _))

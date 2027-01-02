@@ -41,7 +41,7 @@ object NestedGroupBoxes:
   ): Future[SvgWithPositions] =
     given ExecutionContext = Graphviz.sameTask
     val parent = graph.memberships
-    // The groups of the source: the root group of the graph is not a member and holds no member in the map.
+    // A top group with no member is not here: it holds no nested group, and it draws no box.
     val subgraphs = graph.groupIds.filter(g => parent.contains(g) || parent.valuesIterator.contains(g))
     def depth(g: GroupId): Int =
       Iterator.iterate(parent.get(g))(_.flatMap(parent.get)).take(64).takeWhile(_.isDefined).size

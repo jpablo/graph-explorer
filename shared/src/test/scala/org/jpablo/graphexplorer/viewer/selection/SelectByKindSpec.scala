@@ -8,20 +8,16 @@ import scala.collection.immutable.VectorMap
 
 class SelectByKindSpec extends FunSuite:
 
-  test("optionsForGraph reports counts for nodes, arrows, and non-root groups") {
+  test("optionsForGraph reports counts for nodes, arrows, and groups") {
     val a = NodeId("a")
     val b = NodeId("b")
     val arrow = Arrow(a, b)
 
-    val rootId   = ViewerGraphElements.defaultRootId
     val groupId  = GroupId("g1")
     val elements = ViewerGraphElements(
       nodes = VectorMap(ViewerNode.nodeWithId(a), ViewerNode.nodeWithId(b)),
       arrows = Map(arrow.id -> arrow),
-      groups = Map(
-        rootId  -> ViewerGroup.group(rootId),
-        groupId -> ViewerGroup.group(groupId)
-      )
+      groups = Map(groupId -> ViewerGroup.group(groupId))
     )
     val graph = ViewerGraph(elements)
 
@@ -30,21 +26,22 @@ class SelectByKindSpec extends FunSuite:
     assertEquals(labels, List("Nodes (2)", "Arrows (1)", "Groups (1)"))
   }
 
-  test("idsForGraph excludes the root group") {
-    val rootId  = ViewerGraphElements.defaultRootId
-    val groupId = GroupId("g1")
+  test("idsForGraph gives all the groups of the graph") {
+    val outer = GroupId("g1")
+    val inner = GroupId("g2")
     val graph = ViewerGraph(
       ViewerGraphElements(
         groups = Map(
-          rootId  -> ViewerGroup.group(rootId),
-          groupId -> ViewerGroup.group(groupId)
-        )
+          outer -> ViewerGroup.group(outer),
+          inner -> ViewerGroup.group(inner)
+        ),
+        memberships = Map(inner -> outer)
       )
     )
 
     val ids = SelectByKind.idsForGraph(graph, ElementKind.Groups)
 
-    assertEquals(ids, ElementIds(Set(groupId)))
+    assertEquals(ids, ElementIds(Set(outer, inner)))
   }
 
   test("optionsForSelection reports counts by selected kinds") {

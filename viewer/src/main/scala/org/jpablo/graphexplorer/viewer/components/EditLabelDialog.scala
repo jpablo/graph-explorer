@@ -8,9 +8,8 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.RowBuilder
 import org.jpablo.graphexplorer.viewer.formats.dot.{HtmlLabels, LabelSyntax, LabelText}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, XLabel}
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, ElementId, ElementIds, GroupId, NodeId}
-import org.jpablo.graphexplorer.viewer.components.labelEditor.{DiagramLabelEditor, labelSyntaxNow}
+import org.jpablo.graphexplorer.viewer.components.labelEditor.{DiagramLabelEditor, NewLabelIds, labelSyntaxNow}
 import org.jpablo.graphexplorer.viewer.notation.Notation
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{Dialog, PrimaryAction, QuietAction}
@@ -69,7 +68,7 @@ def EditTitleDialog(state: ViewerState) =
       val syntax = LabelSyntax.title(state.currentFormatNow())
       Some(toRawText(RowBuilder.simpleInputVar(Label.attrId, state.diagramAttributesUpdates), "", syntax)),
     // A group that is not in the graph gets the font of the graph (`LabelPreview.elementFont`).
-    element  = Signal.fromValue(ViewerGraphElements.defaultRootId),
+    element  = state.drawnFullGraph.map(NewLabelIds.group),
     hint     = "Enter the title...",
     syntax   = Some(state.currentFormat.map(LabelSyntax.title))
   )

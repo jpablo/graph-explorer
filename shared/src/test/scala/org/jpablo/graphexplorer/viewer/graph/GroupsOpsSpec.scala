@@ -13,12 +13,6 @@ import scala.collection.immutable.VectorMap
 
 class GroupsOpsSpec extends FunSuite:
 
-  val rootId    = ViewerGraphElements.defaultRootId
-  val rootGroup = group(rootId)
-
-  val g            = rootId
-  val initialGroup = groupWithId(g)
-
   val a = NodeId("a")
   val b = NodeId("b")
   val c = NodeId("c")
@@ -217,17 +211,17 @@ class GroupsOpsSpec extends FunSuite:
     )
   }
 
-  test("getDirectChildren should include elements without explicit membership when root group is specified") {
+  test("getRootChildren should give the elements without a membership") {
     // Create a graph with some nodes in groups and some not
     val graph        = ViewerGraph(ViewerGraphElements(nodes = VectorMap(nodeWithId(a), nodeWithId(b), nodeWithId(c))))
     val updatedGraph = graph.moveToNewGroup("Group 1", a, b)
 
-    // Get direct children of root group
+    // Get the elements at the top level
     val rootChildren = updatedGraph.getRootChildren
 
-    // Verify direct children of root
+    // Verify the elements at the top level
     val group1 = updatedGraph.membership(a).get
-    assertEquals(rootChildren, Set(c, group1), "Direct children of root group should include c and group containing a")
+    assertEquals(rootChildren, Set(c, group1), "The top level should have c and the group containing a")
     assertEquals(updatedGraph.membership(c), None, "Node b should not be included as it is in a group")
     assertEquals(updatedGraph.membership(group1), None, "Node b should not be included as it is in a group")
   }

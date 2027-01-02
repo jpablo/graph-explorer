@@ -70,7 +70,7 @@ class ViewTransformFuzzSpec extends FunSuite:
     test(s"$name: baseline + $CombosPerFile seeded hide/collapse combos render"):
       val graph  = load(corpus(name))
       val nodes  = graph.nodeIds.toVector.sortBy(_.value)
-      val groups = (graph.groupIds - ViewerGraphElements.defaultRootId).toVector.sortBy(_.value)
+      val groups = graph.groupIds.toVector.sortBy(_.value)
 
       def render(hidden: Set[NodeId], collapsed: Set[GroupId], what: String): Unit =
         val visible = graph.toVisibleGraph(ElementIds(hidden.toSet[ElementId]), collapsed)
