@@ -42,6 +42,10 @@ sealed trait SelectableElement(val ref: dom.svg.Element, val strategy: Selectabl
 
   val selectionRectClass = SelectableElement.selectionRectClass
 
+  /** The svg elements that get the class `selected` when this element is selected. `SelectionCasing` sizes the marks of
+    * each one. */
+  def marked: Seq[dom.Element] = Seq(ref)
+
   def unselect(): Unit =
     ref.classList.remove(selectedClass)
     ref
@@ -52,7 +56,7 @@ sealed trait SelectableElement(val ref: dom.svg.Element, val strategy: Selectabl
   final def select(): Unit = SelectableElement.selectAll(Seq(this))
 
   /** True when [[writeSelected]] adds the selection rects, and thus needs the box of the element. */
-  private[selection] def needsBox: Boolean =
+  private[components] def needsBox: Boolean =
     ref.querySelector(s"rect.$selectionRectClass") == null
 
   /** Write the selection marks. This function gets the box of the element, and it must not read the layout (see
@@ -291,14 +295,28 @@ object SelectableElement:
     *
     * The decorations of all the elements go away before the first read, and they come back after the last one.
     */
-  private def ownBoxesOf(refs: Vector[dom.Element]): Map[dom.Element, dom.SVGRect] =
-    // A new svg measured the selected elements when it mounted, with its other reads (see `MountMeasure`).
-    val known       = refs.flatMap(r => MountMeasure.ownBoxOf(r).map(r -> _)).toMap
-    val missing     = refs.filterNot(known.contains)
-    val decorations = missing.flatMap(_.querySelectorAllT[dom.Element](s".$decorationClass"))
+  private[components] def readOwnBoxes(refs: Seq[dom.Element]): Seq[(dom.Element, dom.SVGRect)] =
+    val decorations = refs.flatMap(_.querySelectorAllT[dom.Element](s".$decorationClass"))
     decorations.foreach(_.setAttribute("display", "none"))
-    try known ++ missing.map(r => r -> r.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect])
+    try refs.map(r => r -> r.asInstanceOf[js.Dynamic].getBBox().asInstanceOf[dom.SVGRect])
     finally decorations.foreach(_.removeAttribute("display"))
+
+  /** The own box of each element of `refs`. The canvas measured the selected elements before its first write for a mount
+    * or for a change of the selection (see `MountMeasure`). This function reads only the boxes that the canvas did not
+    * measure.
+    */
+  private def ownBoxesOf(refs: Vector[dom.Element]): Map[dom.Element, dom.SVGRect] =
+    val known = refs.flatMap(r => MountMeasure.ownBoxOf(r).map(r -> _)).toMap
+    known ++ readOwnBoxes(refs.filterNot(known.contains))
+
+  /** The box of a selected element with its marks: the selection rects go around the element, so their box is the box of
+    * all of it. None when the element has no selection rects. The box comes from the attributes of a rect, and thus this
+    * function reads no layout.
+    */
+  private[components] def markedBoxOf(ref: dom.Element): Option[BBox] =
+    Option(ref.querySelector(s"rect.$selectionRectClass")).flatMap: r =>
+      def num(name: String) = Option(r.getAttribute(name)).flatMap(_.toDoubleOption)
+      for x <- num("x"); y <- num("y"); w <- num("width"); h <- num("height") yield BBox(x, y, w, h)
 
   /** Query specific elements by ID using the specified strategy. */
   def query(ref: dom.Element, elems: ElementIds, strategy: SelectableElementStrategy): Seq[SelectableElement] =
@@ -325,7 +343,7 @@ case class EdgeElement(ref0: dom.svg.Element, strat: SelectableElementStrategy)
   lazy val elementId: ArrowId = strat.extractArrowId(ref)
 
   /** An edge has no selection rects: its halo is its casing (see `SelectionCasing`). */
-  override private[selection] def needsBox: Boolean = false
+  override private[components] def needsBox: Boolean = false
 
   override private[selection] def writeSelected(box: Option[dom.SVGRect]): Unit =
     ref.classList.add(selectedClass)
@@ -348,16 +366,19 @@ case class EdgeElement(ref0: dom.svg.Element, strat: SelectableElementStrategy)
     * selected `g.edge` group, so the lookup finds nothing and this is a no-op.
     */
   private def toggleEdgeLabelSelection(add: Boolean): Unit =
+    labelGroup.foreach: group =>
+      if add then group.classList.add(selectedClass) else group.classList.remove(selectedClass)
+
+  /** The LABEL group of a Mermaid edge, if it has one. */
+  private def labelGroup: Option[dom.Element] =
     val domId = ref.id
-    if domId.nonEmpty then
-      Option(ref.asInstanceOf[js.Dynamic].ownerSVGElement.asInstanceOf[dom.Element]).foreach { svgRoot =>
-        val inner = svgRoot.querySelector(s"""g.label[data-id="${CSSGlobal.escape(domId)}"]""")
-        if inner != null then
-          val labelGroup = inner.closest(".edgeLabel")
-          if labelGroup != null then
-            if add then labelGroup.classList.add(selectedClass)
-            else labelGroup.classList.remove(selectedClass)
-      }
+    for
+      svgRoot <- Option(ref.asInstanceOf[js.Dynamic].ownerSVGElement.asInstanceOf[dom.Element]).filter(_ => domId.nonEmpty)
+      inner   <- Option(svgRoot.querySelector(s"""g.label[data-id="${CSSGlobal.escape(domId)}"]"""))
+      group   <- Option(inner.closest(".edgeLabel"))
+    yield group
+
+  override def marked: Seq[dom.Element] = ref +: labelGroup.toSeq
 
 end EdgeElement
 

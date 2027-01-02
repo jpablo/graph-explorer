@@ -1,8 +1,10 @@
 package org.jpablo.graphexplorer.viewer.graph
 
-import munit.FunSuite
+import munit.ScalaCheckSuite
 import org.jpablo.graphexplorer.viewer.graph.VisibilityRules.Direction
 import org.jpablo.graphexplorer.viewer.models.*
+import org.scalacheck.Gen
+import org.scalacheck.Prop.forAll
 
 import scala.collection.immutable.VectorMap
 
@@ -10,7 +12,7 @@ import scala.collection.immutable.VectorMap
   * a diamond (shared node must survive one-sided contraction) and a chain
   * (recursive vs single-layer).
   */
-class VisibilityRulesSpec extends FunSuite:
+class VisibilityRulesSpec extends ScalaCheckSuite:
 
   private def graph(edges: (String, String)*): ViewerGraph =
     val nodeIds = edges.flatMap((s, t) => Seq(s, t)).distinct
@@ -85,6 +87,26 @@ class VisibilityRulesSpec extends FunSuite:
     assertEquals(nodes, ids("b"))
     val counts = VisibilityRules.concealedCounts(g, ElementIds(ids("b").toSet[ElementId]))
     assertEquals(counts.get(NodeId("a")), Some((1, 0)))
+
+  /** A graph of at most six nodes, with self-loops and parallel arrows, and a set of hidden elements. */
+  private def genHiddenInGraph: Gen[(ViewerGraph, ElementIds)] =
+    val name = Gen.oneOf("a", "b", "c", "d", "e", "f")
+    for
+      ends   <- Gen.nonEmptyListOf(Gen.zip(name, name))
+      g       = ends.foldLeft(graph(ends*))((g, e) => g.addArrow(NodeId(e._1), NodeId(e._2))._1)
+      hidden <- Gen.someOf(g.nodeIds.toSeq ++ g.arrowIds.toSeq)
+    yield (g, ElementIds(hidden.toSet[ElementId]))
+
+  property("the count of one node is the entry of the count of all nodes, or (0, 0)"):
+    forAll(genHiddenInGraph): (g, hidden) =>
+      val all = VisibilityRules.concealedCounts(g, hidden)
+      (g.nodeIds + NodeId("not in the graph")).forall: n =>
+        VisibilityRules.concealedCount(g, hidden, n) == all.getOrElse(n, (0, 0))
+
+  test("an id that the graph does not have has no count, also when an arrow names it"):
+    val g = graph("a" -> "b")
+    val noB = g.copy(elements = g.elements.copy(nodes = g.elements.nodes - NodeId("b")))
+    assertEquals(VisibilityRules.concealedCount(noB, ElementIds.from(NodeId("a")), NodeId("b")), (0, 0))
 
   // ── groups ────────────────────────────────────────────────────────────────
   // A group is as visible as its members: the Elements panel kept listing

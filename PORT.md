@@ -5286,6 +5286,6 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   - 61 mutants of the ranges, the reader and the layout: the cases 600 to 602 find
     each of them.
   Corpus 498/508. graphvizJVM 2229/2229. `testFull` passes in all modules.
-  The entries 581–586 and 600–602 come from two branches. With both of them:
-  corpus 504/514, graphvizJVM 2247/2247. `testFull` passes in all modules.
+  The entries 581–598 and 600–602 come from two branches. With both of them:
+  corpus 510/520, graphvizJVM 2266/2266. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_
