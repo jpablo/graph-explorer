@@ -1068,7 +1068,7 @@ Status: accepted on 2027-01-01, after a mockup in the app. The owner asked for a
 
 ### M.30 Decision: the app shows the file of a diagram
 
-Status: built on 2027-01-01. The owner asked for the three places. The look is not accepted yet.
+Status: accepted on 2027-01-01, after a before and after pair. The owner asked for the three places. It adds to M.28 and M.29.
 
 **The problem.** On the desktop each diagram is a file, and a person knows a file by its folder and its name. The app showed only the title. Two diagrams with one title looked the same, and the search did not find a file by its name.
 
