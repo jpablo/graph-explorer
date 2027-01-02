@@ -386,9 +386,13 @@ object MultiFill:
     else
       minX = a(0)._1; maxX = a(0)._1
       minY = a(0)._2; maxY = a(0)._2
+      // The MIN and MAX macros of C skip a NaN after the first point, but
+      // `math.min` does not. A rounded box with a side of length 0 has a NaN.
       a.foreach { (x, y) =>
-        minX = math.min(x, minX); minY = math.min(y, minY)
-        maxX = math.max(x, maxX); maxY = math.max(y, maxY)
+        if x < minX then minX = x
+        if y < minY then minY = y
+        if x > maxX then maxX = x
+        if y > maxY then maxY = y
       }
     val centerX = minX + (maxX - minX) / 2
     val centerY = minY + (maxY - minY) / 2

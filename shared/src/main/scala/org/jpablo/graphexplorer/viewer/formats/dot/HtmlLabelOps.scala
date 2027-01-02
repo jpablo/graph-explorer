@@ -15,8 +15,8 @@ import org.jpablo.graphexplorer.graphviz.html.HtmlParser
   *     splits — e.g. `a<b></b>c` — that would re-merge on reparse);
   *   - derived table fields (border/cellspacing/…) consistent with the raw
   *     `attrs` map, which is what gets printed;
-  *   - `vrAfter` bounded by the first row's declared width (that is where the
-  *     printer emits `<vr/>` markers).
+  *   - no `<vr/>` after the last cell of a row, because Graphviz refuses such a
+  *     label ([[HtmlCell.vruled]]).
   *
   * Cell addresses are DECLARED positions `List(rowIdx, cellIdxInRow)` — the
   * same traversal order as `HtmlTableLayout.layout(...).cells`, so a hit-test
@@ -59,9 +59,9 @@ object HtmlLabelOps:
       if r < tbl.rows.length then
         sb ++= s"$ind1<tr>\n"
         val cells = tbl.rows(r)
-        for c <- 0 to cells.length do
-          if r == 0 && tbl.vrAfter(c) then sb ++= s"$ind2<vr/>\n"
-          if c < cells.length then sb ++= printCell(cells(c), level + 2)
+        cells.foreach: cell =>
+          sb ++= printCell(cell, level + 2)
+          if cell.vruled then sb ++= s"$ind2<vr/>\n"
         sb ++= s"$ind1</tr>\n"
     sb ++= s"$ind</table>"
     sb.toString
@@ -143,18 +143,18 @@ object HtmlLabelOps:
 
   /** Rebuild a table with derived fields consistent with `attrs` (the printer
     * emits only `attrs`; a reparse re-derives) with the mkTable of the parser.
+    * The last cell of a row loses its `<vr/>`.
     */
   def withDerived(
       rows:    List[List[HtmlCell]],
       attrs:   Map[String, String],
-      hrAfter: Set[Int] = Set.empty,
-      vrAfter: Set[Int] = Set.empty
+      hrAfter: Set[Int] = Set.empty
   ): HtmlTable =
-    val boundedVr = if rows.isEmpty then Set.empty[Int] else vrAfter.filter(_ <= rows.head.length)
-    HtmlParser.mkTable(rows, attrs, hrAfter, boundedVr)
+    val validRows = rows.map(row => row.dropRight(1) ++ row.lastOption.map(_.copy(vruled = false)))
+    HtmlParser.mkTable(validRows, attrs, hrAfter)
 
   def normalizeTable(tbl: HtmlTable): HtmlTable =
-    withDerived(tbl.rows.map(_.map(normalizeCell)), tbl.attrs, tbl.hrAfter, tbl.vrAfter)
+    withDerived(tbl.rows.map(_.map(normalizeCell)), tbl.attrs, tbl.hrAfter)
 
   private def normalizeCell(cell: HtmlCell): HtmlCell =
     cell.copy(content = normalizeLabel(cell.content))
@@ -256,7 +256,7 @@ object HtmlLabelOps:
     path match
       case r :: c :: Nil if tbl.rows.lift(r).exists(_.indices.contains(c)) =>
         val rows = tbl.rows.updated(r, tbl.rows(r).updated(c, f(tbl.rows(r)(c))))
-        withDerived(rows, tbl.attrs, tbl.hrAfter, tbl.vrAfter)
+        withDerived(rows, tbl.attrs, tbl.hrAfter)
       case _ => tbl
 
   /** Set a cell's content from dialog text: markup when it parses as markup,
@@ -293,35 +293,47 @@ object HtmlLabelOps:
   /** Insert a row of empty cells at `at` (0..rows.length). Row width follows
     * the widest declared row. An `<hr/>` sitting exactly at the insertion
     * boundary shifts BELOW the new row — the row lands adjacent to the row it
-    * was inserted from, not on the far side of a divider.
+    * was inserted from, not on the far side of a divider. The new row copies the
+    * `<vr/>` of the row above it (or below it, for the first row), so a vertical
+    * rule through the table has no gap.
     */
   def insertRow(tbl: HtmlTable, at: Int): HtmlTable =
     if at < 0 || at > tbl.rows.length then tbl
     else
       val width  = tbl.rows.map(_.length).maxOption.getOrElse(1).max(1)
-      val newRow = List.fill(width)(emptyCell)
+      val ruled  = tbl.rows.lift(if at == 0 then 0 else at - 1).fold(Nil)(_.map(_.vruled))
+      val newRow = List.tabulate(width)(c => emptyCell.copy(vruled = ruled.lift(c).contains(true)))
       val rows   = tbl.rows.patch(at, List(newRow), 0)
-      withDerived(rows, tbl.attrs, tbl.hrAfter.map(b => if b >= at then b + 1 else b), tbl.vrAfter)
+      withDerived(rows, tbl.attrs, tbl.hrAfter.map(b => if b >= at then b + 1 else b))
 
   def deleteRow(tbl: HtmlTable, at: Int): HtmlTable =
     if !tbl.rows.indices.contains(at) then tbl
     else
       val rows0 = tbl.rows.patch(at, Nil, 1)
       val rows  = if rows0.isEmpty then List(List(emptyCell)) else rows0
-      withDerived(rows, tbl.attrs, tbl.hrAfter.map(b => if b > at then b - 1 else b), tbl.vrAfter)
+      withDerived(rows, tbl.attrs, tbl.hrAfter.map(b => if b > at then b - 1 else b))
 
-  /** Insert a column of empty cells at declared position `at` in every row. */
+  /** Insert a column of empty cells at declared position `at` in every row. A
+    * `<vr/>` at that place stays on the left of the new column.
+    */
   def insertCol(tbl: HtmlTable, at: Int): HtmlTable =
     if at < 0 then tbl
     else
       val rows = tbl.rows.map(row => row.patch(at.min(row.length), List(emptyCell), 0))
-      withDerived(rows, tbl.attrs, tbl.hrAfter, tbl.vrAfter.map(b => if b > at then b + 1 else b))
+      withDerived(rows, tbl.attrs, tbl.hrAfter)
 
+  /** Delete the column at declared position `at`. A `<vr/>` on one of its sides
+    * stays, between the two columns that are now adjacent.
+    */
   def deleteCol(tbl: HtmlTable, at: Int): HtmlTable =
     if at < 0 || !tbl.rows.exists(_.indices.contains(at)) then tbl
     else
-      val rows0 = tbl.rows.map(row => if row.indices.contains(at) then row.patch(at, Nil, 1) else row)
+      val rows0 = tbl.rows.map: row =>
+        row.lift(at).fold(row): deleted =>
+          row.zipWithIndex.collect:
+            case (cell, c) if c == at - 1 => cell.copy(vruled = cell.vruled || deleted.vruled)
+            case (cell, c) if c != at     => cell
       val rows  = if rows0.forall(_.isEmpty) then List(List(emptyCell)) else rows0
-      withDerived(rows, tbl.attrs, tbl.hrAfter, tbl.vrAfter.map(b => if b > at then b - 1 else b))
+      withDerived(rows, tbl.attrs, tbl.hrAfter)
 
 end HtmlLabelOps

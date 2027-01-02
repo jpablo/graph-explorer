@@ -964,41 +964,57 @@ enforce the deferral halves of it):
       [shape=point, peripheries=0, width=0.4]; a -> b; b -> c; b -> c [tailport=nw];
       a -> b [headport=w]; a -> c; a -> b }`.
   The work on the integers in an HTML label (2027-01-01, 600–602) found more gaps. Its
-  commits call them items 50 to 57:
+  commits call them items 50 to 67:
   57. ~~**The other integer attributes of an HTML table.**~~ CLOSED (601, 602):
       `HtmlIntAttr` reads them all, with the range of each one. See the §7 entry
       "601–602". The random tables of that work found the next gaps. Each of them
       also occurs with plain integers:
-  58. **FIXEDSIZE in an HTML table.** Three differences:
-      - A FIXEDSIZE cell that is smaller than its content: gv puts the text at the
-        top of the cell, and the port puts it in the middle. Example: `WIDTH="5"
-        HEIGHT="5"` with the text `abc`.
-      - A nested table that grows to fill its cell: gv keeps the size of a FIXEDSIZE
-        table and of a FIXEDSIZE cell, and aligns it in the free space
-        (`pos_html_tbl`, `pos_html_cell`). The port makes it larger.
-      - gv accepts only the value TRUE. The port also accepts `FIXED`.
-  59. **GRADIENTANGLE in an HTML table.** The port ignores it, and draws each
-      gradient from left to right. gv reads it with `doInt`, and the range is 0 to
-      360. Example: `BGCOLOR="red:blue" GRADIENTANGLE="90"`. Only the svg differs.
-  60. **The pen width of a BGCOLOR fill.** After a border of more than 1, gv writes
-      its `stroke-width` also on the next fill. Example: `CELLBORDER="4"`, and the
-      second cell has a BGCOLOR. Only the svg differs.
-  61. **HR and VR in an HTML table.** gv writes one rule for each cell, from the box
-      of the cell, and divides CELLSPACING by 2 as an integer (`emit_html_rules`).
-      The port writes one rule for the full table. Example: a table of two rows and
-      two columns with an `<HR/>` between the rows. Only the svg differs.
-  62. **The label of an edge with the size 0.** The distance between the ranks is 1
-      point too large. Example: `digraph { a -> b [label=<<TABLE BORDER="0"
-      CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD></TD></TR></TABLE>>] }`.
-      `Coord.yInfo` also counts a plain virtual node, with the height 1, at the rank
-      of the label.
-  63. **A port in a nested table, with `rankdir=LR`.** The order of the nodes or the
-      path of the edge is different. Example: `digraph { rankdir=LR; n0 [shape=plain
-      label=<<TABLE><TR><TD><TABLE><TR><TD PORT="p0">def</TD></TR></TABLE></TD></TR>
-      </TABLE>>]; n0:p0 -> n1; n0 -> n3 [label=<<TABLE><TR><TD>def</TD></TR></TABLE>>]
-      }`. The cause is not known.
-  64. **The last digit of a place in a nested table.** In 11 of 3000 random graphs,
-      the svg has, for example, `-401.37` in place of `-401.38`. The cause is not known.
+  58. ~~**FIXEDSIZE in an HTML table.**~~ CLOSED (603, 608). See the §7 entry
+      "603–610" for this item and for the items 59 to 63. `set_cell_widths` first makes
+      a cell with FIXEDSIZE as large as its columns. Thus such a cell has free space
+      only when its table grows.
+  59. ~~**GRADIENTANGLE in an HTML table.**~~ CLOSED (604).
+  60. ~~**The pen width of a BGCOLOR fill.**~~ CLOSED (605).
+  61. ~~**HR and VR in an HTML table.**~~ CLOSED (606, 609).
+  62. ~~**The label of an edge with the size 0.**~~ CLOSED (607).
+  63. ~~**A port in a nested table, with `rankdir=LR`.**~~ CLOSED with item 58. The
+      example is exact. The port now puts all the boxes in the frame of the outer
+      table. No test isolates that cause.
+  64. **The last digit of a place, with `rankdir=LR`.** 3 of 14000 random graphs with
+      HTML tables have it. In one of them, the box of a cluster starts at
+      `-5.6843e-14` in json0, and gv writes `0`. The old port has the same value.
+      3000 random graphs with plain text labels do not have it. The cause is not
+      known.
+  The work on items 58 to 62 (2027-01-01, 603–610) found more gaps. The port had each
+  of them before that work, and no corpus case has them:
+  65. **A node with no width and no height.** The port gives the error `Infinite or
+      NaN`, and the viewer shows no graph. Example: `digraph { n [shape=box width=0
+      height=0 label=""] }`. `shape=cylinder` with `style=diagonals` gives the same
+      error.
+  66. **A port name in an HTML table.** gv compares the names without the case
+      (`strcasecmp`), and the port with it. Example: `PORT="Ab"` and the edge
+      `n:ab -> m`. Also, the port does not look for a PORT on a nested `<TABLE>`.
+  67. **Unknown, empty and transparent colors.** gv writes `#000000`
+      for an unknown name and for `COLOR=""`. It writes `none` for `transparent`, in
+      `BGCOLOR`, in `COLOR` and in the `pencolor` of a cluster. The port writes the
+      text of the attribute. Only the svg differs.
+  68. **`STYLE="INVIS"` on a cell or a table.** gv does not draw the element and its
+      content. The port draws them. For a cluster with `style=invis` and a table as its
+      label, gv draws the table, and the port does not. Only the svg differs.
+  69. **An HTML label on `shape=point`.** gv draws no label. The port draws it.
+  70. **A font size below 1.** gv uses the size 1 (`MIN_FONTSIZE`). Examples:
+      `fontsize=0` on an edge with a label, and `fontsize=0.5` on a node.
+  71. **A radial gradient of the graph.** With `bgcolor="red:blue" style=radial`, the
+      port writes `fill="red:blue"`, which is not a color.
+  72. **`style=diagonals` on `box3d` and `component`.** gv draws no diagonals. The port
+      draws four.
+  73. **`constraint=false` in a small graph.** The order of the nodes in a rank can be
+      different. 184 of 1142 random graphs with three or four nodes have this gap, and
+      no graph without `constraint=false` has it. Example: `digraph { n3 -> n2
+      [constraint=false]; n0 -> n3 }`. gv puts n2 on the left of n0. Item 38 has the
+      same subject for clusters.
+  74. **json0 of a self-loop with `minlen=0`.** The svg is exact. Example: `digraph {
+      rankdir=BT; subgraph cluster_1 { label=c; n1 }; n0 -> n1; n0 -> n0 [minlen=0] }`.
 
 ## 1. Goal & locked decisions
 
@@ -5288,4 +5304,48 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
   Corpus 498/508. graphvizJVM 2229/2229. `testFull` passes in all modules.
   The entries 581–598 and 600–602 come from two branches. With both of them:
   corpus 510/520, graphvizJVM 2266/2266. `testFull` passes in all modules.
+- **2027-01-01 (603–610)** — **The layout and the drawing of an HTML table.** This
+  closes items 58 to 63 of §0.
+  - **The layout has two steps, as in gv.** The first step gives each cell and each
+    table its size (`size_html_tbl`, `set_cell_widths`). The second step gives each of
+    them its place (`pos_html_tbl`, `pos_html_cell`). Before, each nested table had its
+    own layout and its own center. Now all the boxes are in the frame of the outer
+    table.
+  - **FIXEDSIZE** (603). Only the value TRUE has an effect. A table or a cell with
+    FIXEDSIZE keeps its size, and ALIGN and VALIGN place it in the free space.
+  - **Three errors of gv that the port copies** (603). RIGHT moves both sides of the
+    box. TOP moves both sides of a cell, but not of a table. LEFT gives a table a box
+    whose width is the HEIGHT of the table.
+  - **The lines of a text in a cell** (608). ALIGN and VALIGN place the block of the
+    text. BALIGN places each line that has no alignment of its own. The port used ALIGN
+    for the lines. A block that is higher than its cell starts at the top.
+  - **Gradients** (604). GRADIENTANGLE has the range 0 to 360. STYLE="RADIAL", the
+    fraction of a color (`red;0.3:blue`) and a list with one color (`red:`) now have
+    their effect.
+  - **The pen** (605). gv has one pen for a full label. Each border sets its width and
+    its dashes, and the next fill uses them. A label starts with a solid pen of 1.
+  - **HR and VR** (606, 609). gv draws one rule for each cell. A VR belongs to the cell
+    before it, and not to the column. Thus `HtmlCell.vruled` replaces
+    `HtmlTable.vrAfter`. In an incomplete row, the last HR goes to the end of the table.
+    A rule has the COLOR of the table and the dashes of the last border.
+  - **The table editor of the app** uses the same model. A new row copies the VR of the
+    row next to it. The editor removes a VR after the last cell of a row, because gv
+    refuses such a label.
+  - **The height of the rank of an edge label** (607). `make_chain` puts the label node
+    in the place of the plain node. Thus a label with the size 0 gives no height. An
+    edge with `minlen=0` and no rank between its ends gives no height for its label.
+  - **A rounded box with no width or no height** (610). The corners are 0/0, and gv
+    writes `nan`. The port gave the error `Infinite or NaN` for the full graph. It now
+    writes `nan` too, and the browser does not draw that path.
+  - Check: 14000 random graphs with tables of all these forms, against viz-js. 13997
+    are exact in json0 and svg, and the other 3 are item 64. Before the change, 33 of the
+    first 2000 were exact. 11000 random graphs of the earlier work are all exact.
+  - 66 mutants of the new rules. The corpus finds 62 of them. The other 4 give the
+    output of gv for each label that gv accepts. An angle of 360 is the same as 0. gv
+    refuses an HR after the last row and a VR after the last cell.
+  - viz-js can stop with a memory error in `json` and `xdot`. This occurs when a cell
+    with a dashed border comes before a rule. `doBorder` keeps a pointer to a local
+    array. Thus 609 is a small case of its own.
+  Corpus 506/516. graphvizJVM 2253/2253. `testFull` passes in all modules.
+  With the entries 581–598 of the other branch: corpus 518/528, graphvizJVM 2290/2290.
 - _(append dated entries as milestones land)_

@@ -1,0 +1,4053 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "_draw_": 
+  [
+    {
+      "op": "c",
+      "grad": "none",
+      "color": "#fffffe00"
+    },
+    {
+      "op": "C",
+      "grad": "none",
+      "color": "#ffffff"
+    },
+    {
+      "op": "P",
+      "points": [[0.000,0.000],[0.000,664.000],[1440.170,664.000],[1440.170,0.000]]
+    }
+  ],
+  "bb": "0,0,1440.2,664",
+  "xdotversion": "1.7",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "t00",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[3.000,638.200],[3.000,661.000],[141.170,661.000],[141.170,638.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [6.000,645.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[3.000,563.000],[3.000,636.200],[141.170,636.200],[141.170,563.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [65.480,620.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,603.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,587.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [68.580,570.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[0.000,560.000],[0.000,664.000],[144.170,664.000],[144.170,560.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD>ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "72.083,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 1,
+      "name": "t01",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[3.000,498.200],[3.000,521.000],[141.170,521.000],[141.170,498.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [6.000,505.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[3.000,423.000],[3.000,496.200],[141.170,496.200],[141.170,423.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,480.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,463.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,447.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,430.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[0.000,420.000],[0.000,524.000],[144.170,524.000],[144.170,420.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD BALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "72.083,472",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 2,
+      "name": "t02",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[3.000,358.200],[3.000,381.000],[141.170,381.000],[141.170,358.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [6.000,365.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[3.000,283.000],[3.000,356.200],[141.170,356.200],[141.170,283.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [89.580,340.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,323.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,307.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [95.790,290.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[0.000,280.000],[0.000,384.000],[144.170,384.000],[144.170,280.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD BALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "72.083,332",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 3,
+      "name": "t03",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[3.000,218.200],[3.000,241.000],[141.170,241.000],[141.170,218.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [6.000,225.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[3.000,143.000],[3.000,216.200],[141.170,216.200],[141.170,143.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [65.480,200.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,183.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,167.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [68.580,150.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[0.000,140.000],[0.000,244.000],[144.170,244.000],[144.170,140.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD BALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "72.083,192",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 4,
+      "name": "t04",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[3.000,78.200],[3.000,101.000],[141.170,101.000],[141.170,78.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [6.000,85.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[3.000,3.000],[3.000,76.200],[141.170,76.200],[141.170,3.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,60.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,43.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,27.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [41.370,10.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[0.000,0.000],[0.000,104.000],[144.170,104.000],[144.170,0.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD BALIGN=\"left\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "72.083,52",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 5,
+      "name": "t10",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[165.000,638.200],[165.000,661.000],[303.170,661.000],[303.170,638.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,645.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[165.000,563.000],[165.000,636.200],[303.170,636.200],[303.170,563.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [192.100,620.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,603.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,587.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [195.210,570.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[162.000,560.000],[162.000,664.000],[306.170,664.000],[306.170,560.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "234.08,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 6,
+      "name": "t11",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[165.000,498.200],[165.000,521.000],[303.170,521.000],[303.170,498.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,505.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[165.000,423.000],[165.000,496.200],[303.170,496.200],[303.170,423.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,480.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,463.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,447.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,430.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[162.000,420.000],[162.000,524.000],[306.170,524.000],[306.170,420.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"LEFT\" BALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "234.08,472",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 7,
+      "name": "t12",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[165.000,358.200],[165.000,381.000],[303.170,381.000],[303.170,358.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,365.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[165.000,283.000],[165.000,356.200],[303.170,356.200],[303.170,283.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [216.210,340.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,323.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,307.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [222.420,290.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[162.000,280.000],[162.000,384.000],[306.170,384.000],[306.170,280.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"LEFT\" BALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "234.08,332",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 8,
+      "name": "t13",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[165.000,218.200],[165.000,241.000],[303.170,241.000],[303.170,218.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,225.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[165.000,143.000],[165.000,216.200],[303.170,216.200],[303.170,143.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [192.100,200.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,183.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,167.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [195.210,150.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[162.000,140.000],[162.000,244.000],[306.170,244.000],[306.170,140.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"LEFT\" BALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "234.08,192",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 9,
+      "name": "t14",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[165.000,78.200],[165.000,101.000],[303.170,101.000],[303.170,78.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,85.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[165.000,3.000],[165.000,76.200],[303.170,76.200],[303.170,3.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,60.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,43.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,27.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [168.000,10.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[162.000,0.000],[162.000,104.000],[306.170,104.000],[306.170,0.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"LEFT\" BALIGN=\"left\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "234.08,52",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 10,
+      "name": "t20",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[327.000,638.200],[327.000,661.000],[465.170,661.000],[465.170,638.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [330.000,645.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[327.000,563.000],[327.000,636.200],[465.170,636.200],[465.170,563.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [424.850,620.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,603.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,587.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [427.960,570.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[324.000,560.000],[324.000,664.000],[468.170,664.000],[468.170,560.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "396.08,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 11,
+      "name": "t21",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[327.000,498.200],[327.000,521.000],[465.170,521.000],[465.170,498.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [330.000,505.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[327.000,423.000],[327.000,496.200],[465.170,496.200],[465.170,423.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,480.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,463.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,447.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,430.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[324.000,420.000],[324.000,524.000],[468.170,524.000],[468.170,420.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"RIGHT\" BALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "396.08,472",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 12,
+      "name": "t22",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[327.000,358.200],[327.000,381.000],[465.170,381.000],[465.170,358.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [330.000,365.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[327.000,283.000],[327.000,356.200],[465.170,356.200],[465.170,283.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [448.950,340.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,323.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,307.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [455.170,290.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[324.000,280.000],[324.000,384.000],[468.170,384.000],[468.170,280.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"RIGHT\" BALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "396.08,332",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 13,
+      "name": "t23",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[327.000,218.200],[327.000,241.000],[465.170,241.000],[465.170,218.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [330.000,225.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[327.000,143.000],[327.000,216.200],[465.170,216.200],[465.170,143.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [424.850,200.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,183.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,167.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [427.960,150.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[324.000,140.000],[324.000,244.000],[468.170,244.000],[468.170,140.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"RIGHT\" BALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "396.08,192",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 14,
+      "name": "t24",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[327.000,78.200],[327.000,101.000],[465.170,101.000],[465.170,78.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [330.000,85.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[327.000,3.000],[327.000,76.200],[465.170,76.200],[465.170,3.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,60.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,43.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,27.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [400.750,10.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[324.000,0.000],[324.000,104.000],[468.170,104.000],[468.170,0.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"RIGHT\" BALIGN=\"left\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "396.08,52",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 15,
+      "name": "t30",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[489.000,638.200],[489.000,661.000],[627.170,661.000],[627.170,638.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [492.000,645.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[489.000,563.000],[489.000,636.200],[627.170,636.200],[627.170,563.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [551.480,620.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,603.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,587.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [554.580,570.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[486.000,560.000],[486.000,664.000],[630.170,664.000],[630.170,560.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "558.08,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 16,
+      "name": "t31",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[489.000,498.200],[489.000,521.000],[627.170,521.000],[627.170,498.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [492.000,505.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[489.000,423.000],[489.000,496.200],[627.170,496.200],[627.170,423.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,480.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,463.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,447.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,430.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[486.000,420.000],[486.000,524.000],[630.170,524.000],[630.170,420.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"CENTER\" BALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "558.08,472",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 17,
+      "name": "t32",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[489.000,358.200],[489.000,381.000],[627.170,381.000],[627.170,358.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [492.000,365.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[489.000,283.000],[489.000,356.200],[627.170,356.200],[627.170,283.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [575.580,340.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,323.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,307.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [581.790,290.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[486.000,280.000],[486.000,384.000],[630.170,384.000],[630.170,280.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"CENTER\" BALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "558.08,332",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 18,
+      "name": "t33",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[489.000,218.200],[489.000,241.000],[627.170,241.000],[627.170,218.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [492.000,225.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[489.000,143.000],[489.000,216.200],[627.170,216.200],[627.170,143.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [551.480,200.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,183.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,167.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [554.580,150.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[486.000,140.000],[486.000,244.000],[630.170,244.000],[630.170,140.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"CENTER\" BALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "558.08,192",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 19,
+      "name": "t34",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[489.000,78.200],[489.000,101.000],[627.170,101.000],[627.170,78.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [492.000,85.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[489.000,3.000],[489.000,76.200],[627.170,76.200],[627.170,3.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,60.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,43.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,27.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [527.370,10.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[486.000,0.000],[486.000,104.000],[630.170,104.000],[630.170,0.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"CENTER\" BALIGN=\"left\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "558.08,52",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 20,
+      "name": "t40",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[651.000,638.200],[651.000,661.000],[789.170,661.000],[789.170,638.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [654.000,645.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[651.000,563.000],[651.000,636.200],[789.170,636.200],[789.170,563.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [713.480,620.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [724.750,603.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [654.000,587.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [716.580,570.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[648.000,560.000],[648.000,664.000],[792.170,664.000],[792.170,560.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"TEXT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "720.08,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 21,
+      "name": "t41",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[813.000,638.200],[813.000,661.000],[951.170,661.000],[951.170,638.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [816.000,645.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[813.000,563.000],[813.000,636.200],[951.170,636.200],[951.170,563.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [816.000,620.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [886.750,603.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [816.000,587.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [816.000,570.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[810.000,560.000],[810.000,664.000],[954.170,664.000],[954.170,560.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"TEXT\" BALIGN=\"LEFT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "882.08,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 22,
+      "name": "t42",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[975.000,638.200],[975.000,661.000],[1113.170,661.000],[1113.170,638.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [978.000,645.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[975.000,563.000],[975.000,636.200],[1113.170,636.200],[1113.170,563.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1096.950,620.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1048.750,603.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [978.000,587.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1103.170,570.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[972.000,560.000],[972.000,664.000],[1116.170,664.000],[1116.170,560.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"TEXT\" BALIGN=\"RIGHT\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "1044.1,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 23,
+      "name": "t43",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[1137.000,638.200],[1137.000,661.000],[1275.170,661.000],[1275.170,638.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1140.000,645.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[1137.000,563.000],[1137.000,636.200],[1275.170,636.200],[1275.170,563.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1199.480,620.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1210.750,603.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1140.000,587.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1202.580,570.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[1134.000,560.000],[1134.000,664.000],[1278.170,664.000],[1278.170,560.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"TEXT\" BALIGN=\"CENTER\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "1206.1,612",
+      "shape": "plain",
+      "width": "2.0023"
+    },
+    {
+      "_gvid": 24,
+      "name": "t44",
+      "_ldraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[1299.000,638.200],[1299.000,661.000],[1437.170,661.000],[1437.170,638.200]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1302.000,645.400],
+          "align": "l",
+          "width": 132.170,
+          "text": "a much longer text here"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[1299.000,563.000],[1299.000,636.200],[1437.170,636.200],[1437.170,563.000]]
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1302.000,620.600],
+          "align": "l",
+          "width": 13.210,
+          "text": "ab"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1372.750,603.800],
+          "align": "l",
+          "width": 61.420,
+          "text": "a wide line"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1302.000,587.000],
+          "align": "l",
+          "width": 26.430,
+          "text": "abcd"
+        },
+        {
+          "op": "F",
+          "size": 14.000,
+          "face": "Times-Roman"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "T",
+          "pt": [1302.000,570.200],
+          "align": "l",
+          "width": 7.000,
+          "text": "x"
+        },
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "p",
+          "points": [[1296.000,560.000],[1296.000,664.000],[1440.170,664.000],[1440.170,560.000]]
+        }
+      ],
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD>a much longer text here<\/TD><\/TR><TR><TD ALIGN=\"TEXT\" BALIGN=\"left\">ab<BR\/>a wide line<BR ALIGN=\"RIGHT\"\/>abcd<BR ALIGN=\"LEFT\"\/>x<\/TD><\/TR><\/TABLE>",
+      "pos": "1368.1,612",
+      "shape": "plain",
+      "width": "2.0023"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[72.080,560.010],[72.080,551.880],[72.080,543.390],[72.080,535.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[75.580,535.300],[72.080,525.300],[68.580,535.300]]
+        }
+      ],
+      "pos": "e,72.083,523.78 72.083,560.01 72.083,551.88 72.083,543.39 72.083,535.04"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[72.080,420.010],[72.080,411.880],[72.080,403.390],[72.080,395.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[75.580,395.300],[72.080,385.300],[68.580,395.300]]
+        }
+      ],
+      "pos": "e,72.083,383.78 72.083,420.01 72.083,411.88 72.083,403.39 72.083,395.04"
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[72.080,280.010],[72.080,271.880],[72.080,263.390],[72.080,255.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[75.580,255.300],[72.080,245.300],[68.580,255.300]]
+        }
+      ],
+      "pos": "e,72.083,243.78 72.083,280.01 72.083,271.88 72.083,263.39 72.083,255.04"
+    },
+    {
+      "_gvid": 3,
+      "tail": 3,
+      "head": 4,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[72.080,140.010],[72.080,131.880],[72.080,123.390],[72.080,115.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[75.580,115.300],[72.080,105.300],[68.580,115.300]]
+        }
+      ],
+      "pos": "e,72.083,103.78 72.083,140.01 72.083,131.88 72.083,123.39 72.083,115.04"
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[234.080,560.010],[234.080,551.880],[234.080,543.390],[234.080,535.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[237.580,535.300],[234.080,525.300],[230.580,535.300]]
+        }
+      ],
+      "pos": "e,234.08,523.78 234.08,560.01 234.08,551.88 234.08,543.39 234.08,535.04"
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 7,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[234.080,420.010],[234.080,411.880],[234.080,403.390],[234.080,395.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[237.580,395.300],[234.080,385.300],[230.580,395.300]]
+        }
+      ],
+      "pos": "e,234.08,383.78 234.08,420.01 234.08,411.88 234.08,403.39 234.08,395.04"
+    },
+    {
+      "_gvid": 6,
+      "tail": 7,
+      "head": 8,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[234.080,280.010],[234.080,271.880],[234.080,263.390],[234.080,255.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[237.580,255.300],[234.080,245.300],[230.580,255.300]]
+        }
+      ],
+      "pos": "e,234.08,243.78 234.08,280.01 234.08,271.88 234.08,263.39 234.08,255.04"
+    },
+    {
+      "_gvid": 7,
+      "tail": 8,
+      "head": 9,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[234.080,140.010],[234.080,131.880],[234.080,123.390],[234.080,115.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[237.580,115.300],[234.080,105.300],[230.580,115.300]]
+        }
+      ],
+      "pos": "e,234.08,103.78 234.08,140.01 234.08,131.88 234.08,123.39 234.08,115.04"
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 11,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[396.080,560.010],[396.080,551.880],[396.080,543.390],[396.080,535.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[399.580,535.300],[396.080,525.300],[392.580,535.300]]
+        }
+      ],
+      "pos": "e,396.08,523.78 396.08,560.01 396.08,551.88 396.08,543.39 396.08,535.04"
+    },
+    {
+      "_gvid": 9,
+      "tail": 11,
+      "head": 12,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[396.080,420.010],[396.080,411.880],[396.080,403.390],[396.080,395.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[399.580,395.300],[396.080,385.300],[392.580,395.300]]
+        }
+      ],
+      "pos": "e,396.08,383.78 396.08,420.01 396.08,411.88 396.08,403.39 396.08,395.04"
+    },
+    {
+      "_gvid": 10,
+      "tail": 12,
+      "head": 13,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[396.080,280.010],[396.080,271.880],[396.080,263.390],[396.080,255.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[399.580,255.300],[396.080,245.300],[392.580,255.300]]
+        }
+      ],
+      "pos": "e,396.08,243.78 396.08,280.01 396.08,271.88 396.08,263.39 396.08,255.04"
+    },
+    {
+      "_gvid": 11,
+      "tail": 13,
+      "head": 14,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[396.080,140.010],[396.080,131.880],[396.080,123.390],[396.080,115.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[399.580,115.300],[396.080,105.300],[392.580,115.300]]
+        }
+      ],
+      "pos": "e,396.08,103.78 396.08,140.01 396.08,131.88 396.08,123.39 396.08,115.04"
+    },
+    {
+      "_gvid": 12,
+      "tail": 15,
+      "head": 16,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[558.080,560.010],[558.080,551.880],[558.080,543.390],[558.080,535.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[561.580,535.300],[558.080,525.300],[554.580,535.300]]
+        }
+      ],
+      "pos": "e,558.08,523.78 558.08,560.01 558.08,551.88 558.08,543.39 558.08,535.04"
+    },
+    {
+      "_gvid": 13,
+      "tail": 16,
+      "head": 17,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[558.080,420.010],[558.080,411.880],[558.080,403.390],[558.080,395.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[561.580,395.300],[558.080,385.300],[554.580,395.300]]
+        }
+      ],
+      "pos": "e,558.08,383.78 558.08,420.01 558.08,411.88 558.08,403.39 558.08,395.04"
+    },
+    {
+      "_gvid": 14,
+      "tail": 17,
+      "head": 18,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[558.080,280.010],[558.080,271.880],[558.080,263.390],[558.080,255.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[561.580,255.300],[558.080,245.300],[554.580,255.300]]
+        }
+      ],
+      "pos": "e,558.08,243.78 558.08,280.01 558.08,271.88 558.08,263.39 558.08,255.04"
+    },
+    {
+      "_gvid": 15,
+      "tail": 18,
+      "head": 19,
+      "_draw_": 
+      [
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "b",
+          "points": [[558.080,140.010],[558.080,131.880],[558.080,123.390],[558.080,115.040]]
+        }
+      ],
+      "_hdraw_": 
+      [
+        {
+          "op": "S",
+          "style": "solid"
+        },
+        {
+          "op": "c",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "C",
+          "grad": "none",
+          "color": "#000000"
+        },
+        {
+          "op": "P",
+          "points": [[561.580,115.300],[558.080,105.300],[554.580,115.300]]
+        }
+      ],
+      "pos": "e,558.08,103.78 558.08,140.01 558.08,131.88 558.08,123.39 558.08,115.04"
+    }
+  ]
+}

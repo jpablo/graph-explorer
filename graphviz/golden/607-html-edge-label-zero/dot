@@ -1,0 +1,41 @@
+digraph G {
+	graph [bb="0,0,185,327"];
+	node [label="\N"];
+	subgraph cluster_x {
+		graph [bb="107,138,177,263"];
+		x	[height=0.5,
+			pos="142,237",
+			width=0.75];
+		y	[height=0.5,
+			pos="142,164",
+			width=0.75];
+		x -> y	[label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD></TD></TR></TABLE>>,
+			lp="142,200.5",
+			pos="e,142,182.03 142,218.81 142,211.23 142,202.1 142,193.54"];
+	}
+	a	[height=0.5,
+		pos="30,309",
+		width=0.75];
+	b	[height=0.5,
+		pos="30,237",
+		width=0.75];
+	a -> b	[label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD></TD></TR></TABLE>>,
+		lp="30,273",
+		pos="e,30,255.1 30,290.7 30,283.41 30,274.73 30,266.54"];
+	c	[height=0.5,
+		pos="70,164",
+		width=0.75];
+	b -> c	[pos="e,60.959,181.05 39.077,219.89 43.884,211.36 49.906,200.67 55.355,190.99"];
+	e	[height=0.5,
+		pos="27,18",
+		width=0.75];
+	b -> e	[label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD></TD></TR></TABLE>>,
+		lp="28.5,127.5",
+		pos="e,27.242,36.474 29.76,218.61 29.245,181.39 28.033,93.692 27.4,47.932"];
+	d	[height=0.5,
+		pos="70,91",
+		width=0.75];
+	c -> d	[pos="e,70,109.03 70,145.81 70,138.23 70,129.1 70,120.54"];
+	d -> e	[pos="e,36.719,35.047 60.243,73.889 55.02,65.265 48.463,54.439 42.556,44.686"];
+	x -> c	[pos="e,84.796,179.59 127.43,221.63 117.54,211.88 104.26,198.78 92.961,187.64"];
+}

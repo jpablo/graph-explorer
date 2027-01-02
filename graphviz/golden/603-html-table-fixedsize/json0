@@ -1,0 +1,555 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,5224,578.8",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "small",
+      "height": "0.15278",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"5\" HEIGHT=\"5\">abc<\/TD><\/TR><\/TABLE>",
+      "pos": "18,525.3",
+      "shape": "plain",
+      "width": "0.15278"
+    },
+    {
+      "_gvid": 1,
+      "name": "lines0",
+      "height": "0.30556",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"30\" HEIGHT=\"16\" ALIGN=\"LEFT\" VALIGN=\"TOP\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "60,525.3",
+      "shape": "plain",
+      "width": "0.5"
+    },
+    {
+      "_gvid": 2,
+      "name": "tbl0",
+      "height": "1.3333",
+      "label": "<TABLE><TR><TD WIDTH=\"150\" HEIGHT=\"90\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"60\" HEIGHT=\"50\" ALIGN=\"LEFT\" VALIGN=\"TOP\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "174,525.3",
+      "shape": "plain",
+      "width": "2.1667"
+    },
+    {
+      "_gvid": 3,
+      "name": "cell0",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"LEFT\" VALIGN=\"TOP\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "349,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 4,
+      "name": "lines1",
+      "height": "0.30556",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"70\" HEIGHT=\"16\" ALIGN=\"LEFT\" VALIGN=\"BOTTOM\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "484,525.3",
+      "shape": "plain",
+      "width": "1.0556"
+    },
+    {
+      "_gvid": 5,
+      "name": "tbl1",
+      "height": "1.3472",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"91\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"61\" HEIGHT=\"50\" ALIGN=\"LEFT\" VALIGN=\"BOTTOM\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "174,372.8",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 6,
+      "name": "cell1",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"LEFT\" VALIGN=\"BOTTOM\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "692,372.8",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 7,
+      "name": "lines2",
+      "height": "0.91667",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"30\" HEIGHT=\"60\" ALIGN=\"LEFT\" VALIGN=\"MIDDLE\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "738,525.3",
+      "shape": "plain",
+      "width": "0.5"
+    },
+    {
+      "_gvid": 8,
+      "name": "tbl2",
+      "height": "1.3611",
+      "label": "<TABLE><TR><TD WIDTH=\"152\" HEIGHT=\"92\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"62\" HEIGHT=\"50\" ALIGN=\"LEFT\" VALIGN=\"MIDDLE\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "853,525.3",
+      "shape": "plain",
+      "width": "2.1944"
+    },
+    {
+      "_gvid": 9,
+      "name": "cell2",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"LEFT\" VALIGN=\"MIDDLE\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "1029,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 10,
+      "name": "lines3",
+      "height": "0.91667",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"70\" HEIGHT=\"60\" ALIGN=\"RIGHT\" VALIGN=\"TOP\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "1164,525.3",
+      "shape": "plain",
+      "width": "1.0556"
+    },
+    {
+      "_gvid": 11,
+      "name": "tbl3",
+      "height": "1.375",
+      "label": "<TABLE><TR><TD WIDTH=\"153\" HEIGHT=\"93\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"63\" HEIGHT=\"50\" ALIGN=\"RIGHT\" VALIGN=\"TOP\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "1300,525.3",
+      "shape": "plain",
+      "width": "2.2083"
+    },
+    {
+      "_gvid": 12,
+      "name": "cell3",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"RIGHT\" VALIGN=\"TOP\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "1476,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 13,
+      "name": "lines4",
+      "height": "0.30556",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"30\" HEIGHT=\"16\" ALIGN=\"RIGHT\" VALIGN=\"BOTTOM\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "1591,525.3",
+      "shape": "plain",
+      "width": "0.5"
+    },
+    {
+      "_gvid": 14,
+      "name": "tbl4",
+      "height": "1.3889",
+      "label": "<TABLE><TR><TD WIDTH=\"154\" HEIGHT=\"94\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"64\" HEIGHT=\"50\" ALIGN=\"RIGHT\" VALIGN=\"BOTTOM\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "1707,525.3",
+      "shape": "plain",
+      "width": "2.2222"
+    },
+    {
+      "_gvid": 15,
+      "name": "cell4",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"RIGHT\" VALIGN=\"BOTTOM\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "1884,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 16,
+      "name": "lines5",
+      "height": "0.30556",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"70\" HEIGHT=\"16\" ALIGN=\"RIGHT\" VALIGN=\"MIDDLE\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "2019,525.3",
+      "shape": "plain",
+      "width": "1.0556"
+    },
+    {
+      "_gvid": 17,
+      "name": "tbl5",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"155\" HEIGHT=\"95\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"65\" HEIGHT=\"50\" ALIGN=\"RIGHT\" VALIGN=\"MIDDLE\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "621,525.3",
+      "shape": "plain",
+      "width": "2.2361"
+    },
+    {
+      "_gvid": 18,
+      "name": "cell5",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"RIGHT\" VALIGN=\"MIDDLE\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "2154,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 19,
+      "name": "lines6",
+      "height": "0.91667",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"30\" HEIGHT=\"60\" ALIGN=\"CENTER\" VALIGN=\"TOP\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "2269,525.3",
+      "shape": "plain",
+      "width": "0.5"
+    },
+    {
+      "_gvid": 20,
+      "name": "tbl6",
+      "height": "1.4167",
+      "label": "<TABLE><TR><TD WIDTH=\"156\" HEIGHT=\"96\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"66\" HEIGHT=\"50\" ALIGN=\"CENTER\" VALIGN=\"TOP\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "2386,525.3",
+      "shape": "plain",
+      "width": "2.25"
+    },
+    {
+      "_gvid": 21,
+      "name": "cell6",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"CENTER\" VALIGN=\"TOP\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "2564,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 22,
+      "name": "lines7",
+      "height": "0.91667",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"70\" HEIGHT=\"60\" ALIGN=\"CENTER\" VALIGN=\"BOTTOM\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "2699,525.3",
+      "shape": "plain",
+      "width": "1.0556"
+    },
+    {
+      "_gvid": 23,
+      "name": "tbl7",
+      "height": "1.4306",
+      "label": "<TABLE><TR><TD WIDTH=\"157\" HEIGHT=\"97\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"67\" HEIGHT=\"50\" ALIGN=\"CENTER\" VALIGN=\"BOTTOM\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "2837,525.3",
+      "shape": "plain",
+      "width": "2.2639"
+    },
+    {
+      "_gvid": 24,
+      "name": "cell7",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"CENTER\" VALIGN=\"BOTTOM\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "3015,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 25,
+      "name": "lines8",
+      "height": "0.30556",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"30\" HEIGHT=\"16\" ALIGN=\"CENTER\" VALIGN=\"MIDDLE\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "3130,525.3",
+      "shape": "plain",
+      "width": "0.5"
+    },
+    {
+      "_gvid": 26,
+      "name": "tbl8",
+      "height": "1.4444",
+      "label": "<TABLE><TR><TD WIDTH=\"158\" HEIGHT=\"98\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"68\" HEIGHT=\"50\" ALIGN=\"CENTER\" VALIGN=\"MIDDLE\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "3248,525.3",
+      "shape": "plain",
+      "width": "2.2778"
+    },
+    {
+      "_gvid": 27,
+      "name": "cell8",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"CENTER\" VALIGN=\"MIDDLE\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "3427,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 28,
+      "name": "lines9",
+      "height": "0.30556",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"70\" HEIGHT=\"16\" ALIGN=\"TEXT\" VALIGN=\"TOP\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "3562,525.3",
+      "shape": "plain",
+      "width": "1.0556"
+    },
+    {
+      "_gvid": 29,
+      "name": "tbl9",
+      "height": "1.4583",
+      "label": "<TABLE><TR><TD WIDTH=\"159\" HEIGHT=\"99\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"69\" HEIGHT=\"50\" ALIGN=\"TEXT\" VALIGN=\"TOP\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "3701,525.3",
+      "shape": "plain",
+      "width": "2.2917"
+    },
+    {
+      "_gvid": 30,
+      "name": "cell9",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"TEXT\" VALIGN=\"TOP\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "3880,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 31,
+      "name": "lines10",
+      "height": "0.91667",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"30\" HEIGHT=\"60\" ALIGN=\"TEXT\" VALIGN=\"BOTTOM\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "3995,525.3",
+      "shape": "plain",
+      "width": "0.5"
+    },
+    {
+      "_gvid": 32,
+      "name": "tbl10",
+      "height": "1.4722",
+      "label": "<TABLE><TR><TD WIDTH=\"160\" HEIGHT=\"100\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"70\" HEIGHT=\"50\" ALIGN=\"TEXT\" VALIGN=\"BOTTOM\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "4114,525.3",
+      "shape": "plain",
+      "width": "2.3056"
+    },
+    {
+      "_gvid": 33,
+      "name": "cell10",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"TEXT\" VALIGN=\"BOTTOM\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "4294,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 34,
+      "name": "lines11",
+      "height": "0.91667",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"70\" HEIGHT=\"60\" ALIGN=\"TEXT\" VALIGN=\"MIDDLE\">ab<BR\/>wide line<\/TD><\/TR><\/TABLE>",
+      "pos": "4429,525.3",
+      "shape": "plain",
+      "width": "1.0556"
+    },
+    {
+      "_gvid": 35,
+      "name": "tbl11",
+      "height": "1.4861",
+      "label": "<TABLE><TR><TD WIDTH=\"161\" HEIGHT=\"101\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"71\" HEIGHT=\"50\" ALIGN=\"TEXT\" VALIGN=\"MIDDLE\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "4569,525.3",
+      "shape": "plain",
+      "width": "2.3194"
+    },
+    {
+      "_gvid": 36,
+      "name": "cell11",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"151\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"TEXT\" VALIGN=\"MIDDLE\" PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "4749,525.3",
+      "shape": "plain",
+      "width": "2.1806"
+    },
+    {
+      "_gvid": 37,
+      "name": "nosize1",
+      "height": "1.3333",
+      "label": "<TABLE><TR><TD WIDTH=\"150\" HEIGHT=\"90\"><TABLE FIXEDSIZE=\"TRUE\"><TR><TD>ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "4924,525.3",
+      "shape": "plain",
+      "width": "2.1667"
+    },
+    {
+      "_gvid": 38,
+      "name": "nosize2",
+      "height": "1.3333",
+      "label": "<TABLE><TR><TD WIDTH=\"150\" HEIGHT=\"90\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "4924,372.8",
+      "shape": "plain",
+      "width": "2.1667"
+    },
+    {
+      "_gvid": 39,
+      "name": "wide",
+      "height": "0.84444",
+      "label": "<TABLE><TR><TD>a much longer text<\/TD><\/TR><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"40\" HEIGHT=\"30\" ALIGN=\"LEFT\">ab<\/TD><\/TR><\/TABLE>",
+      "pos": "4924,106.4",
+      "shape": "plain",
+      "width": "1.6191"
+    },
+    {
+      "_gvid": 40,
+      "name": "row0",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"110\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"30\" HEIGHT=\"14\" VALIGN=\"TOP\">ab<\/TD><TD HEIGHT=\"41\">c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "5078,525.3",
+      "shape": "plain",
+      "width": "1.6111"
+    },
+    {
+      "_gvid": 41,
+      "name": "row1",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"110\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"30\" HEIGHT=\"14\" VALIGN=\"BOTTOM\">ab<\/TD><TD HEIGHT=\"41\">c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "5078,372.8",
+      "shape": "plain",
+      "width": "1.6111"
+    },
+    {
+      "_gvid": 42,
+      "name": "row2",
+      "height": "1.4028",
+      "label": "<TABLE><TR><TD WIDTH=\"110\" HEIGHT=\"95\"><TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"30\" HEIGHT=\"14\" VALIGN=\"MIDDLE\">ab<\/TD><TD HEIGHT=\"41\">c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "5078,223.3",
+      "shape": "plain",
+      "width": "1.6111"
+    },
+    {
+      "_gvid": 43,
+      "name": "inner",
+      "height": "0.36111",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"20\" HEIGHT=\"20\"><TABLE BGCOLOR=\"pink\"><TR><TD PORT=\"p\">ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "13,372.8",
+      "shape": "plain",
+      "width": "0.36111"
+    },
+    {
+      "_gvid": 44,
+      "name": "narrow",
+      "height": "1.3333",
+      "label": "<TABLE><TR><TD FIXEDSIZE=\"TRUE\" WIDTH=\"20\" HEIGHT=\"90\"><TABLE BGCOLOR=\"pink\"><TR><TD>ab<\/TD><TD>c<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "4924,223.3",
+      "shape": "plain",
+      "width": "0.36111"
+    },
+    {
+      "_gvid": 45,
+      "name": "deep",
+      "height": "1.75",
+      "label": "<TABLE><TR><TD WIDTH=\"180\" HEIGHT=\"120\"><TABLE FIXEDSIZE=\"TRUE\" WIDTH=\"120\" HEIGHT=\"90\" ALIGN=\"RIGHT\" VALIGN=\"BOTTOM\"><TR><TD WIDTH=\"90\" HEIGHT=\"70\"><TABLE FIXEDSIZE=\"True\" WIDTH=\"30\" HEIGHT=\"25\" ALIGN=\"LEFT\" VALIGN=\"TOP\"><TR><TD PORT=\"p\">d<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "pos": "1915,372.8",
+      "shape": "plain",
+      "width": "2.5833"
+    },
+    {
+      "_gvid": 46,
+      "name": "value0",
+      "height": "0.55556",
+      "label": "<TABLE FIXEDSIZE=\"FIXED\" WIDTH=\"70\" HEIGHT=\"40\"><TR><TD FIXEDSIZE=\"FIXED\" WIDTH=\"8\" HEIGHT=\"12\">abc<\/TD><\/TR><\/TABLE>",
+      "pos": "5189,525.3",
+      "shape": "plain",
+      "width": "0.97222"
+    },
+    {
+      "_gvid": 47,
+      "name": "value1",
+      "height": "0.55556",
+      "label": "<TABLE FIXEDSIZE=\"True\" WIDTH=\"70\" HEIGHT=\"40\"><TR><TD FIXEDSIZE=\"True\" WIDTH=\"8\" HEIGHT=\"12\">abc<\/TD><\/TR><\/TABLE>",
+      "pos": "5189,372.8",
+      "shape": "plain",
+      "width": "0.97222"
+    },
+    {
+      "_gvid": 48,
+      "name": "value2",
+      "height": "0.55556",
+      "label": "<TABLE FIXEDSIZE=\"false\" WIDTH=\"70\" HEIGHT=\"40\"><TR><TD FIXEDSIZE=\"false\" WIDTH=\"8\" HEIGHT=\"12\">abc<\/TD><\/TR><\/TABLE>",
+      "pos": "5189,223.3",
+      "shape": "plain",
+      "width": "0.97222"
+    },
+    {
+      "_gvid": 49,
+      "name": "value3",
+      "height": "0.55556",
+      "label": "<TABLE FIXEDSIZE=\"1\" WIDTH=\"70\" HEIGHT=\"40\"><TR><TD FIXEDSIZE=\"1\" WIDTH=\"8\" HEIGHT=\"12\">abc<\/TD><\/TR><\/TABLE>",
+      "pos": "5189,106.4",
+      "shape": "plain",
+      "width": "0.97222"
+    },
+    {
+      "_gvid": 50,
+      "name": "value4",
+      "height": "0.55556",
+      "label": "<TABLE FIXEDSIZE=\"\" WIDTH=\"70\" HEIGHT=\"40\"><TR><TD FIXEDSIZE=\"\" WIDTH=\"8\" HEIGHT=\"12\">abc<\/TD><\/TR><\/TABLE>",
+      "pos": "5189,20",
+      "shape": "plain",
+      "width": "0.97222"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 5,
+      "headport": "p",
+      "pos": "e,114.11,378.3 114.61,540.5 114.61,472.35 114.16,452.52 114.11,389.66",
+      "tailport": "p"
+    },
+    {
+      "_gvid": 3,
+      "tail": 17,
+      "head": 6,
+      "headport": "p",
+      "pos": "e,642.5,362.3 643.11,523.5 643.11,455.77 642.56,436.06 642.51,373.59",
+      "tailport": "p"
+    },
+    {
+      "_gvid": 2,
+      "tail": 15,
+      "head": 45,
+      "headport": "p",
+      "pos": "e,1897.6,396.53 1898.1,482.8 1898.1,457.11 1897.9,427.57 1897.7,408.04",
+      "tailport": "p"
+    },
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 43,
+      "headport": "p",
+      "pos": "e,18.607,377.8 18.029,520.22 18.142,504.11 18.548,443.16 18.601,389.19"
+    },
+    {
+      "_gvid": 4,
+      "tail": 37,
+      "head": 38,
+      "pos": "e,4924,420.57 4924,477.51 4924,463.07 4924,446.99 4924,431.88"
+    },
+    {
+      "_gvid": 5,
+      "tail": 38,
+      "head": 44,
+      "pos": "e,4924,271.17 4924,325.13 4924,311.54 4924,296.53 4924,282.34"
+    },
+    {
+      "_gvid": 8,
+      "tail": 44,
+      "head": 39,
+      "pos": "e,4924,136.62 4924,175.57 4924,166.41 4924,156.87 4924,147.94"
+    },
+    {
+      "_gvid": 6,
+      "tail": 40,
+      "head": 41,
+      "pos": "e,5078,423.19 5078,475.02 5078,462.03 5078,447.86 5078,434.35"
+    },
+    {
+      "_gvid": 7,
+      "tail": 41,
+      "head": 42,
+      "pos": "e,5078,273.7 5078,322.68 5078,310.62 5078,297.57 5078,285.03"
+    },
+    {
+      "_gvid": 9,
+      "tail": 46,
+      "head": 47,
+      "pos": "e,5189,392.79 5189,505.54 5189,480.08 5189,434.29 5189,403.97"
+    },
+    {
+      "_gvid": 10,
+      "tail": 47,
+      "head": 48,
+      "pos": "e,5189,243.21 5189,352.82 5189,327.93 5189,283.96 5189,254.48"
+    },
+    {
+      "_gvid": 11,
+      "tail": 48,
+      "head": 49,
+      "pos": "e,5189,126.02 5189,203.33 5189,185.42 5189,158.29 5189,137.45"
+    },
+    {
+      "_gvid": 12,
+      "tail": 49,
+      "head": 50,
+      "pos": "e,5189,39.971 5189,86.669 5189,76.252 5189,63.037 5189,51.198"
+    }
+  ]
+}

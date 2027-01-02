@@ -1,0 +1,24 @@
+// STYLE=ROUNDED on a box with a side of length 0: the corners are 0/0, and gv writes them as nan.
+digraph G {
+  w0 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED" ></TD></TR></TABLE>>]
+  w1 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>]
+  w2 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>]
+  w3 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>]
+  h0 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED" ></TD></TR></TABLE>>]
+  h1 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>]
+  h2 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>]
+  h3 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>]
+  b0 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED" ></TD></TR></TABLE>>]
+  b1 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>]
+  b2 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>]
+  b3 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>]
+  n0 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED" ></TD></TR></TABLE>>]
+  n1 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>]
+  n2 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>]
+  n3 [shape=plain label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>]
+  t [shape=plain label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD STYLE="ROUNDED" BGCOLOR="red:blue"></TD><TD>a</TD></TR></TABLE>>]
+  w0 -> w1 -> w2 -> w3
+  h0 -> h1 -> h2 -> h3
+  b0 -> b1 -> b2 -> b3
+  n0 -> n1 -> n2 -> n3
+}

@@ -25,6 +25,7 @@ enum HtmlIntAttr(val key: String, min: Int, max: Int) derives CanEqual:
   // colspanfn and rowspanfn refuse 0. UINT16_MAX is the largest value.
   case ColSpan extends HtmlIntAttr("colspan", 1, 65535)
   case RowSpan extends HtmlIntAttr("rowspan", 1, 65535)
+  case GradientAngle extends HtmlIntAttr("gradientangle", 0, 360)
   // ptsizefn: UCHAR_MAX. A 0 has a meaning: the size of the label (HtmlParser).
   case PointSize extends HtmlIntAttr("point-size", 0, 255)
 

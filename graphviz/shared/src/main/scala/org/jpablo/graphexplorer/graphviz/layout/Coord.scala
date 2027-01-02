@@ -257,26 +257,27 @@ object Coord:
         (ranks(n.id), math.max(sz.halfHeightPt.value, loopLabelHalfH.getOrElse(n.id, 0.0)),
           clustOf.getOrElse(n.id, -1)))
     }
-    // Edge vnodes (make_chain): plain chain vnodes have ND_ht = 1 (half 0.5).
-    // A labelled edge seats a label-sized vnode at the mid rank
-    // `(rank(tail)+rank(head))/2`. Its rank-axis extent (ND_ht) is dimen.y
-    // (label height) for TB, but dimen.x (label width) for a flipped graph
-    // (class2.c label_vnode). A FLAT labelled edge (rt == rh) has no chain
-    // vnode: its label vnode comes from `flat_node` (see `flatHts`).
+    // Edge vnodes (make_chain): one vnode for each rank between the two ends.
+    // A plain vnode has ND_ht = 1 (half 0.5). A labelled edge has the label
+    // vnode, and no plain vnode, at the mid rank `(rank(tail)+rank(head))/2`.
+    // Thus a label with the size 0 gives no height to that rank. The ND_ht of
+    // the label vnode is dimen.y (label height) for TB, but dimen.x (label
+    // width) for a flipped graph (class2.c label_vnode). An edge with no rank
+    // between its ends has no label vnode: with `minlen=0`, the mid rank can be
+    // the rank of an end. A FLAT labelled edge (rt == rh) has no chain: its
+    // label vnode comes from `flat_node` (see `flatHts`).
     val vnodeHts = mutable.ArrayBuffer.empty[(Int, Double)]
     g.edges.iterator.filter(e => e.tail != e.head).foreach { e =>
       for rt <- ranks.get(e.tail); rh <- ranks.get(e.head) do
-        var r = math.min(rt, rh) + 1
-        while r < math.max(rt, rh) do
-          vnodeHts += ((r, 0.5))
-          r += 1
-        if rt != rh then
-          e.attrs.get("label").filter(_.nonEmpty).foreach { _ =>
-            val (w, h) = edgeLabelDim(e, g)
+        val labelRank = Option.when(e.attrs.get("label").exists(_.nonEmpty))((rt + rh) / 2)
+        for r <- math.min(rt, rh) + 1 until math.max(rt, rh) do
+          val ht =
             // label_vnode: a floating label (ED_label_ontop) keeps ND_ht = 1.
-            val ht = if labelOntop(e) then 1.0 else if flip then w else h
-            vnodeHts += (((rt + rh) / 2, ht / 2.0))
-          }
+            if !labelRank.contains(r) || labelOntop(e) then 1.0
+            else
+              val (w, h) = edgeLabelDim(e, g)
+              if flip then w else h
+          vnodeHts += ((r, ht / 2.0))
     }
     // Flat-edge LABEL vnodes (`flat_node`): each sits in the rank ABOVE its
     // edge with ND_ht = the label height. Which flat edges get a label vnode

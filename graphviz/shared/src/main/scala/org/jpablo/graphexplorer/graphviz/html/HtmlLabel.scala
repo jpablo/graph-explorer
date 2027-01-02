@@ -71,8 +71,8 @@ enum HtmlAlign derives CanEqual:
   case Left, Center, Right, Text_
 
 /** A `<table>` with its attributes + rows of cells.
-  * @param hrAfter boundary indices (row-below) with an `<hr/>` full-width rule
-  * @param vrAfter column boundaries (col-to-the-right) with a `<vr/>` full-height rule */
+  * @param hrAfter the rows that end at an `<hr/>`: `n` is the boundary below the
+  *   first `n` rows. A `<vr/>` belongs to one cell ([[HtmlCell.vruled]]). */
 final case class HtmlTable(
     rows:        List[List[HtmlCell]],
     border:      Int,
@@ -81,8 +81,7 @@ final case class HtmlTable(
     cellpadding: Int,
     align:       HtmlAlign,
     attrs:       Map[String, String],
-    hrAfter:     Set[Int] = Set.empty,
-    vrAfter:     Set[Int] = Set.empty
+    hrAfter:     Set[Int] = Set.empty
 ) derives CanEqual:
 
   /** The border width of a cell with the attributes `cellAttrs` (size_html_cell,
@@ -98,8 +97,10 @@ object HtmlTable:
   val DefaultCellSpacing = 2
   val DefaultCellPadding = 2
 
-/** A `<td>` cell: contents (text or nested table) + attributes. */
+/** A `<td>` cell: contents (text or nested table) + attributes.
+  * @param vruled a `<vr/>` comes after this cell, in the same row */
 final case class HtmlCell(
     content: HtmlLabel,
-    attrs:   Map[String, String]
+    attrs:   Map[String, String],
+    vruled:  Boolean = false
 ) derives CanEqual
