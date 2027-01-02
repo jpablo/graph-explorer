@@ -1,0 +1,12 @@
+// splines=compound between adjacent nodes. makeSimpleFlat (dotsplines.c:1138)
+// gives the 10 points of a polyline to each type that is not spline or line.
+// makeSimpleFlatLabels makes polylines only for EDGETYPE_PLINE, so the edges
+// with labels stay splines.
+digraph G {
+  splines=Compound
+  subgraph { rank=same; a -> b; a -> b; b -> a }
+  subgraph { rank=same; c -> d [label=one]; c -> d [label="two\nlines"]; d -> c }
+  subgraph { rank=same; e -> f [headport=n]; e -> f }
+  a -> c
+  c -> e
+}

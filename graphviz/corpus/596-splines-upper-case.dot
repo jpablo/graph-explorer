@@ -1,0 +1,9 @@
+// edgeType (utils.c:1370) ignores the case of the value.
+digraph G {
+  splines=POLYLINE
+  a -> b [xlabel=x]
+  b -> c
+  a -> c
+  a -> d [label=y]
+  subgraph { rank=same; c -> e -> f; c -> f }
+}

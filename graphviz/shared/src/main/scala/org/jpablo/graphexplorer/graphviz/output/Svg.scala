@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.graphviz.output
 
 import org.jpablo.graphexplorer.graphviz.model.RGraph
-import org.jpablo.graphexplorer.graphviz.layout.{Arrow, Coord, GraphBB, NodeSize, Polygon, Rank, RoundCorners, SamePort, Spline, XCoord}
+import org.jpablo.graphexplorer.graphviz.layout.{Arrow, Coord, GraphBB, NodeSize, Polygon, Rank, RoundCorners, SamePort, ShapeName, Spline, XCoord}
 import org.jpablo.graphexplorer.graphviz.metrics.FontMetrics
 
 /** Phase 5 of the `dot` pipeline: the `svg` output writer (M7 increment 2).
@@ -1294,8 +1294,7 @@ object Svg:
         // entities are decoded. For an HTML label or a record, make_label
         // keeps the raw text, thus the default label of a record stays `\N`.
         val nLbl =
-          val shape = n.attrs.getOrElse("shape", "").toLowerCase
-          if n.attrs.isHtml("label") || shape == "record" || shape == "mrecord" then
+          if n.attrs.isHtml("label") || ShapeName.isRecord(n) then
             n.attrs.getOrElse("label", "\\N")
           else NodeSize.plainLabelText(n.attrs.getOrElse("label", "\\N"), NodeSize.LabelCtx.of(g, Some(n.id)))
         val nEsc    = ObjEsc.node(NodeSize.LabelCtx.of(g, Some(n.id)), nLbl)
@@ -1344,7 +1343,7 @@ object Svg:
             val rSw = strokeWidth(rPw) + rDash + strokeOp
             val (llx, lly) = (x + root.llx, cy + root.lly)
             val (urx, ury) = (x + root.urx, cy + root.ury)
-            val mrecord = n.attrs.get("shape").map(_.toLowerCase).contains("mrecord")
+            val mrecord = ShapeName.of(n) == "Mrecord"
             // record_gencode: a colour list of 2 gives a gradient
             // (findStopColor) over the points of the drawn element.
             val recGrad =
@@ -1396,7 +1395,7 @@ object Svg:
             val styles = n.attrs.get("style").map(_.split(",").iterator.map(_.trim).toSet).getOrElse(Set.empty)
             // shape=point (point_init): implicitly style=filled with the pen
             // colour, and an empty label — a small filled circle.
-            val isPoint = n.attrs.get("shape").contains("point")
+            val isPoint = ShapeName.of(n) == "point"
             // point_gencode: fill = findFillDflt(n, "black").
             val pointFill = findFillDflt("black")
             val fill = fillPaint(
@@ -1418,7 +1417,7 @@ object Svg:
             // checkStyle: `wedged` needs isEllipse and `striped` needs isBox,
             // both of the shape descriptor (not of the node attributes).
             val baseDesc = {
-              val sn = n.attrs.getOrElse("shape", "ellipse")
+              val sn = ShapeName.of(n)
               Polygon.descOf(sn).orElse(Polygon.boxDescOf(sn))
             }
             val wedgedStyle  = !isPoint && styles.contains("wedged") && baseDesc.forall(_.sides <= 2)
@@ -1452,11 +1451,9 @@ object Svg:
             val thinPw = if nodePw > 0.5 then 0.5 else nodePw
             val thinSw =
               strokeWidth(thinPw) + nodeDash + strokeOp
-            // `image` (a usershape) still draws as a rectangle <polygon>
-            // (corners UR,UL,LL,LR,UR in flipped-y). Every builtin polygon
-            // shape (the box family included) goes through [[polyGencode]].
-            val boxLike   = Set("image")
-            val shapeName = n.attrs.get("shape").getOrElse("")
+            // Every builtin polygon shape (the box family included) goes
+            // through [[polyGencode]].
+            val shapeName = ShapeName.of(n)
             val noShape   = Set("plaintext", "none", "plain").contains(shapeName)
             // node-local, y-up box corners (poly_init isBox vertex order:
             // TR,TL,BL,BR).
@@ -1485,38 +1482,6 @@ object Svg:
                     s"""<polygon fill="${fillPaint(c)}" stroke="$pn"$sw points="${svgPts(sp :+ sp.head)}"/>\n"""
                   }.mkString)
                 })
-            else if boxLike.contains(shapeName) then
-              val (l, rr)  = (x - rx, x + rx)
-              val (t, b)   = (-(cy + ry), -(cy - ry))
-              // poly_gencode tests STRIPED before the special corners.
-              val striped = styles.contains("striped")
-              if styles.contains("rounded") && !striped then
-                // round_corners' ROUNDED branch over poly_init's box AF
-                // (TR, TL, BL, BR) ⇒ the path starts on the top edge and runs
-                // counter-clockwise. Same generator as the rounded cluster box.
-                val rpts = RoundCorners.rounded(af)
-                val pts = rpts.map(afSvg)
-                val rf = fillAt(rpts.map((px, py) => (x + px, cy + py)))
-                sb ++= s"""<path fill="$rf" stroke="$stroke"$swAttr d="M${pts.head}C${pts.tail.mkString(" ")}"/>\n"""
-              else
-                // one rectangle per periphery (poly p_box, sides=4): innermost
-                // first and filled, each outer ring GAP larger, outlines only.
-                val peris = math.max(NodeSize.peripheriesOf(n), 1)
-                var k = 0
-                while k < peris do
-                  val off = 4.0 * (peris - 1 - k) // GAP; inner ring is smallest
-                  val (l2, rr2, t2, b2) = (l + off, rr - off, t + off, b - off)
-                  // the ring in graph coordinates (poly_init AF: TR, TL, BL, BR)
-                  val ring = Vector((rr2, -t2), (l2, -t2), (l2, -b2), (rr2, -b2))
-                  // stripedBox (rotate = 1) on the innermost ring; then the
-                  // outline has no fill.
-                  if striped && k == 0 then
-                    MultiFill.stripes(ring, fillSpec, rotate = true).foreach(_.foreach { (c, sp) =>
-                      sb ++= s"""<polygon fill="${fillPaint(c)}" stroke="$stroke"$thinSw points="${svgPts(sp :+ sp.head)}"/>\n"""
-                    })
-                  val rf = if k == 0 && !striped then fillAt(ring) else "none"
-                  sb ++= s"""<polygon fill="$rf" stroke="$stroke"$swAttr points="${d2(rr2)},${d2(t2)} ${d2(l2)},${d2(t2)} ${d2(l2)},${d2(b2)} ${d2(rr2)},${d2(b2)} ${d2(rr2)},${d2(t2)}"/>\n"""
-                  k += 1
             else
                   // ellipse family: draw `peripheries` concentric rings from the
                   // inner (label-fit) outward; each ring is GAP larger (poly_gencode

@@ -59,7 +59,7 @@ object Polygon:
   /** @return descriptor for a supported builtin routed through [[init]], else
     *         `None`. The generic `polygon` shape resolves here to its base
     *         `Desc(sides=0)`; [[NodeSize]] then overlays the user attributes. */
-  def descOf(name: String): Option[Desc] = name.toLowerCase match
+  def descOf(name: ShapeName): Option[Desc] = name match
     case "triangle"      => Some(Desc(3, 1, 0.0, 0.0, 0.0))
     case "invtriangle"   => Some(Desc(3, 1, 180.0, 0.0, 0.0))
     case "diamond"       => Some(Desc(4, 1, 45.0, 0.0, 0.0))
@@ -75,7 +75,7 @@ object Polygon:
     case "doubleoctagon" => Some(Desc(8, 2, 0.0, 0.0, 0.0))
     case "tripleoctagon" => Some(Desc(8, 3, 0.0, 0.0, 0.0))
     case "egg"           => Some(Desc(1, 1, 0.0, -0.3, 0.0))
-    case "mdiamond"      => Some(Desc(4, 1, 45.0, 0.0, 0.0, diagonals = true)) // diamond + diagonals
+    case "Mdiamond"      => Some(Desc(4, 1, 45.0, 0.0, 0.0, diagonals = true)) // diamond + diagonals
     case "star"          => Some(Desc(10, 1, 0.0, 0.0, 0.0, gen = Some(Gen.Star)))
     case "cylinder"      => Some(Desc(19, 1, 0.0, 0.0, 0.0, gen = Some(Gen.Cylinder)))
     case "polygon"       => Some(Desc(0, 1, 0.0, 0.0, 0.0))
@@ -85,12 +85,12 @@ object Polygon:
     * `p_plaintext`, `p_plain`, `p_underline`, `p_Msquare`, and the
     * special-corner shapes). [[descOf]] does not return them: the edge clip
     * of an axis-aligned box keeps its own box test. */
-  def boxDescOf(name: String): Option[Desc] = name.toLowerCase match
+  def boxDescOf(name: ShapeName): Option[Desc] = name match
     case "box" | "rect" | "rectangle" => Some(Desc(4, 1, 0.0, 0.0, 0.0))
     case "square"                     => Some(Desc(4, 1, 0.0, 0.0, 0.0, regular = true))
     case "plaintext" | "none" | "plain" => Some(Desc(4, 0, 0.0, 0.0, 0.0))
     case "underline"                  => Some(Desc(4, 1, 0.0, 0.0, 0.0, underline = true))
-    case "msquare"                    => Some(Desc(4, 1, 0.0, 0.0, 0.0, regular = true, diagonals = true))
+    case "Msquare"                    => Some(Desc(4, 1, 0.0, 0.0, 0.0, regular = true, diagonals = true))
     case n if RoundCorners.codeOf.contains(n) =>
       Some(Desc(4, 1, 0.0, 0.0, 0.0, shape = RoundCorners.codeOf(n)))
     case _                            => None

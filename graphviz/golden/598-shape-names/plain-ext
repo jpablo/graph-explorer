@@ -1,0 +1,24 @@
+graph 1 2.1094 6.625
+node a 0.72222 6.375 0.75 0.5 a solid other black lightgrey
+node b 1.4444 5.375 0.8855 0.5 "<f0> x|y" solid mrecord black lightgrey
+node c 0.375 5.375 0.75 0.5 c solid Star black lightgrey
+node d 0.90278 4.375 0.75 0.5 d solid POINT black lightgrey
+node e 0.59722 3.3194 0.86111 0.61111 e solid msquare black lightgrey
+node f 1.6528 3.3194 0.75 0.5 f solid Plain black lightgrey
+node g 1.125 2.2639 0.75 0.5 g filled,rounded Diamond black lightgrey
+node h 0.59722 1.2639 0.75 0.5 h solid ellipse black lightgrey
+node i 1.6667 1.2639 0.8855 0.5 "<f0> x|y" solid Record black lightgrey
+node j 1.125 0.25694 0.75 0.51389 "<f0> x|y" solid Mrecord black lightgrey
+edge a:se b:f0 4 1.0972 6.125 1.1952 6.027 1.2691 5.896 1.323 5.7717 solid black
+edge a c 4 0.63639 6.1208 0.59897 6.016 0.55416 5.8905 0.5123 5.7733 solid black
+edge b d 4 1.3105 5.1208 1.2509 5.0136 1.1791 4.8849 1.1126 4.7655 solid black
+edge c d 4 0.50546 5.1208 0.56362 5.0136 0.63352 4.8849 0.69836 4.7655 solid black
+edge d e:nw 4 0.52469 4.1826 0.32381 4.0708 0.11575 3.9202 0.10461 3.7715 solid black
+edge d f 4 1.0767 4.1227 1.1679 3.9978 1.2816 3.842 1.3838 3.702 solid black
+edge e g 4 0.74988 3.0083 0.80639 2.8982 0.87123 2.772 0.93093 2.6557 solid black
+edge f g 4 1.5304 3.0672 1.4682 2.9461 1.3912 2.7961 1.321 2.6594 solid black
+edge g h 4 0.99454 2.0097 0.93398 1.8981 0.86071 1.7631 0.79366 1.6396 solid black
+edge g i 4 1.2589 2.0097 1.3186 1.9025 1.3903 1.7738 1.4569 1.6543 solid black
+edge h j 4 0.71963 1.0229 0.77873 0.91326 0.85126 0.77869 0.91856 0.65384 solid black
+edge i:f0 j 4 1.5328 1.008 1.4724 0.89887 1.3998 0.76753 1.3326 0.64612 solid black
+stop
