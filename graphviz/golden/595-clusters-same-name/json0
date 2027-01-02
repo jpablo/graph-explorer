@@ -1,0 +1,216 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,180,408",
+  "label": "",
+  "_subgraph_cnt": 9,
+  "objects": [
+    {
+      "name": "cluster_a",
+      "bb": "8,210.4,94,400",
+      "label": "A",
+      "lheight": "0.23",
+      "lp": "51,387.6",
+      "lwidth": "0.14",
+      "_gvid": 0,
+      "subgraphs": [
+        1
+      ],
+      "nodes": [
+        9,10
+      ],
+      "edges": [
+        0
+      ]
+    },
+    {
+      "name": "cluster_in",
+      "bb": "16,218.4,86,367.2",
+      "bgcolor": "red",
+      "class": "c1",
+      "label": "one",
+      "lheight": "0.23",
+      "lp": "51,354.8",
+      "lwidth": "0.28",
+      "_gvid": 1,
+      "nodes": [
+        9,10
+      ],
+      "edges": [
+        0
+      ]
+    },
+    {
+      "name": "cluster_b",
+      "bb": "8,92.8,94,202.4",
+      "label": "",
+      "_gvid": 2,
+      "subgraphs": [
+        3
+      ],
+      "nodes": [
+        11
+      ]
+    },
+    {
+      "name": "cluster_in",
+      "bb": "16,100.8,86,194.4",
+      "bgcolor": "blue",
+      "class": "c2",
+      "label": "two\\nlines",
+      "lheight": "0.47",
+      "lp": "51,173.6",
+      "lwidth": "0.37",
+      "_gvid": 3,
+      "nodes": [
+        11
+      ]
+    },
+    {
+      "name": "cluster_in",
+      "bb": "102,290.4,172,342.4",
+      "color": "green",
+      "label": "",
+      "_gvid": 4,
+      "nodes": [
+        12
+      ]
+    },
+    {
+      "name": "s",
+      "label": "",
+      "_gvid": 5,
+      "subgraphs": [
+        6
+      ],
+      "nodes": [
+        13
+      ]
+    },
+    {
+      "name": "p",
+      "bb": "16,8,86,84.8",
+      "cluster": "true",
+      "label": "P",
+      "lheight": "0.23",
+      "lp": "51,72.4",
+      "lwidth": "0.11",
+      "_gvid": 6,
+      "nodes": [
+        13
+      ]
+    },
+    {
+      "name": "cluster_c",
+      "bb": "102,100.8,172,270.4",
+      "label": "",
+      "_gvid": 7,
+      "subgraphs": [
+        8
+      ],
+      "nodes": [
+        14,15
+      ],
+      "edges": [
+        4
+      ]
+    },
+    {
+      "name": "p",
+      "label": "",
+      "_gvid": 8,
+      "nodes": [
+        14
+      ]
+    },
+    {
+      "_gvid": 9,
+      "name": "a1",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "51,316.4",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 10,
+      "name": "a2",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "51,244.4",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 11,
+      "name": "b1",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "51,126.8",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 12,
+      "name": "c1",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "137,316.4",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 13,
+      "name": "d1",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "51,34",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 14,
+      "name": "e1",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "137,244.4",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 15,
+      "name": "e2",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "137,126.8",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 9,
+      "head": 10,
+      "pos": "e,51,262.5 51,298.1 51,290.81 51,282.13 51,273.94"
+    },
+    {
+      "_gvid": 1,
+      "tail": 10,
+      "head": 11,
+      "pos": "e,51,144.93 51,226.34 51,207.9 51,178.2 51,156.22"
+    },
+    {
+      "_gvid": 2,
+      "tail": 11,
+      "head": 13,
+      "pos": "e,51,52.311 51,108.72 51,95.993 51,78.32 51,63.468"
+    },
+    {
+      "_gvid": 3,
+      "tail": 12,
+      "head": 14,
+      "pos": "e,137,262.5 137,298.1 137,290.81 137,282.13 137,273.94"
+    },
+    {
+      "_gvid": 4,
+      "tail": 14,
+      "head": 15,
+      "pos": "e,137,144.93 137,226.34 137,207.9 137,178.2 137,156.22"
+    }
+  ]
+}
