@@ -951,18 +951,33 @@ enforce the deferral halves of it):
       gives the node its default size, and it draws no outline and no label. The
       port draws a box with the label. Example: `digraph { a [shape=epsf]; a -> b
       }`.
-  55. **`samehead` or `sametail` at a node with a self-loop.** `dot_sameports` runs
-      before `resetRW`, so `ND_rw` still has the self-loop space, and `poly_inside`
-      reads it. The port clips without this space, and the shared port can be one
-      point too near. An experiment gave `selfLoopSpace` to this clip: three of three
-      graphs became exact. Example: `digraph { rankdir=LR; b -> a [sametail=x]; b ->
-      b; a -> b; b -> c [sametail=x] }`.
+  55. ~~**`samehead` or `sametail` at a node with a self-loop.**~~ CLOSED (599, 603,
+      604): the clip of the shared port reads `ND_rw` with the self-loop space. See
+      the §7 entry "599, 603–604".
   56. **The last digit at a `point` with `peripheries=0` and a port.** In 2 of 2799
       random graphs, one coordinate is 0.01 different. The exact value ends in 5
       there, so the last bit decides. The cause is not known. Example: `digraph {
       rankdir=LR; a [shape=point, width=0.3]; b [shape=point, peripheries=0]; c
       [shape=point, peripheries=0, width=0.4]; a -> b; b -> c; b -> c [tailport=nw];
       a -> b [headport=w]; a -> c; a -> b }`.
+  The work on item 55 (2027-01-01, 599, 603–604) found three more gaps. Other work
+  uses the numbers 57 to 64:
+  65. **`fixedsize=shape`.** The port reads it as `fixedsize=true`. gv gives the node
+      the larger of the shape and the label (`poly_init`, shapes.c:2368). The clip
+      uses the shape without `penwidth` (`poly_inside`, shapes.c:2433). Example:
+      `digraph { a [fixedsize=shape, width=0.5, height=0.3, label="a long label"] }`.
+  66. **`penwidth` in the auxiliary graph of adjacent nodes.** `setState`
+      (dotsplines.c) does not set `N_penwidth` for that graph. Thus gv reads the
+      attribute at the index of the main graph. The order of the attributes in the
+      auxiliary graph can be different. The arrow then clips with another `penwidth`.
+      Example:
+      `digraph { {rank=same; a -> b [headport=w]}; a [shape=ellipse, penwidth=6] }`.
+      The graph is exact with `penwidth` before `shape`.
+  67. **A record with a shared port at its side.** The port is on the outline, out of
+      each field. Thus `record_path` (shapes.c) sets no box. gv seems to use the box
+      of the edge before. No experiment confirms this. Example: `digraph { b -> b; d ->
+      e; e [shape=record]; e -> a [sametail=k]; e -> b [sametail=k]; b -> e; a -> d
+      }`.
 
 ## 1. Goal & locked decisions
 
@@ -5207,4 +5222,28 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     the exact shape names.
   - 13 mutants of the new rules: the cases find each of them.
   Corpus 507/517. graphvizJVM 2257/2257. `testFull` passes in all modules.
+- **2027-01-01 (599, 603–604)** — **`samehead` and `sametail` at a node with a
+  self-loop.** This closes item 55.
+  - **The rule.** make_LR_constraints (position.c:256) adds the space of the
+    self-loops to `ND_rw`. `dot_sameports` runs before `resetRW`, so `sameport` clips
+    with this space. `poly_inside` divides by it, and the boundary is not on the drawn
+    outline. A record, a star and a point do not read `ND_rw`.
+  - **The change.** `clipInstall` has this rule for `splines=curved`. Now the clip of
+    the shared port gives it the same map, `selfLoopSpace`.
+  - **The length of the cut line (604).** It also reads `ND_rw` with this space. The
+    port had this rule, but no case tested it.
+  - Check: 53 774 random graphs against viz-js, with the engine before and after this
+    change. 52 374 were exact before, and 53 059 are exact now. No graph that was exact
+    became different. The new graphs:
+
+    | random graphs | count | exact before | exact after |
+    |---|---|---|---|
+    | shared ports, and some self-loops | 3993 | 3984 | 3993 |
+    | shared ports at nodes with wide self-loops | 2322 | 1537 | 2210 |
+
+    112 of the last graphs still differ. 100 of them also differ without the shared
+    ports or without the self-loops. Of the other 12, 9 have the noise of item 34,
+    2 have gap 67, and 1 has gap 66.
+  - 4 mutants of the rule: the cases find each of them.
+  Corpus 510/520. graphvizJVM 2266/2266. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_
