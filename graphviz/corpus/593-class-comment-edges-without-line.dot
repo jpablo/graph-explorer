@@ -1,0 +1,9 @@
+// The svg: an undirected graph with no name, where the edges have no line. An
+// edge with a label has the two comments and the group. An edge without a label
+// has nothing.
+graph {
+  splines=none; class=k; comment=rc
+  a -- b [label=x, class=e1, comment=c1]
+  b -- c [class=e2, comment=c2]
+  a -- a [label=y, class=e3, comment=c3]
+}

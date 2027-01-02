@@ -1,0 +1,43 @@
+digraph "G-1" {
+	graph [bb="0,0,86,268",
+		class="g  <r> & \G",
+		comment="\G --> \"g\""
+	];
+	node [label="\N"];
+	subgraph cluster_x {
+		graph [bb="8,208,78,260",
+			class="k's  <k> &copy;"
+		];
+		a	[class="x  y   <z> & \"q\" 'p' a-b &amp; \N",
+			comment="p -- q  r <s> & &lt; \"t\" '\N' \n end",
+			height=0.5,
+			pos="43,234",
+			width=0.75];
+	}
+	b	[class=" ",
+		comment=" ",
+		height=0.5,
+		pos="43,162",
+		width=0.75];
+	a -> b	[class="é -- <&>",
+		comment="\E --> ñ",
+		pos="e,43,180.1 43,215.7 43,208.41 43,199.73 43,191.54"];
+	c	[class="l1
+l2	t",
+		comment="l1
+l2	t",
+		height=0.5,
+		pos="43,90",
+		width=0.75];
+	b -> c	[class=1.5,
+		comment=-2,
+		pos="e,43,108.1 43,143.7 43,136.41 43,127.73 43,119.54"];
+	d	[class=<b>,
+		comment=<<i>y</i> &amp;>,
+		height=0.5,
+		pos="43,18",
+		width=0.75];
+	c -> d	[class=" x ",
+		comment="]]> -",
+		pos="e,43,36.104 43,71.697 43,64.407 43,55.726 43,47.536"];
+}

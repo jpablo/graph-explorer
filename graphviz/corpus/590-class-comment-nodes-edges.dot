@@ -1,0 +1,18 @@
+// The svg: `class` comes after the kind in the class of the group, and `comment`
+// is an XML comment after the name comment. The values can come from a default
+// statement, and an empty value removes them. An object with `style=invis` has
+// its two comments, and it has no group.
+digraph G {
+  plain -> first
+  node [class=nd, comment="node default"]
+  edge [class=ed, comment="edge default"]
+  a [class=bar, comment=hi]
+  b [class="", comment=""]
+  c; d [style=invis]
+  first -> a [class="e1 e2", comment=own]
+  a -> b
+  a -> c [class="", comment=""]
+  c -> d [style=invis]
+  r [shape=record, label="<f>x|y", href="http://x"]
+  b -> r:f [href="http://y", label=l]
+}
