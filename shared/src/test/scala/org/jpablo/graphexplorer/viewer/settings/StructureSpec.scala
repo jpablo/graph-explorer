@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.settings
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, toViewerGraph}
-import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Layout
+import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Layout, Splines}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.jpablo.graphexplorer.viewer.models.AttributeId
 import upickle.default.read
@@ -120,9 +120,18 @@ class StructureSpec extends FunSuite:
       Some("foo")      -> Routing.Default
     )
     cases.foreach((v, r) => assertEquals(Routing.of(v), r, s"splines=$v"))
+    // The Routing row shows the value with the same routing. It has no value for `compound` and for an unknown name.
+    val noValue = Set(Routing.Compound, Routing.Default)
+    cases.collect { case (Some(v), r) => (v, r) }.foreach: (v, r) =>
+      assertEquals(Splines.fromString(v).map(s => Routing.of(Some(s.toString))), Option.when(!noValue(r))(r), s"splines=$v")
+
+  test("each value of the Routing row has its own routing, so the row shows the value that a person picks"):
+    Splines.values.foreach(v => assertEquals(Splines.fromString(v.toString).map(_.toString), Some(v.toString)))
 
   test("the booleans of Graphviz"):
     List(Some("true"), Some("TRUE"), Some("yes"), Some("1"), Some("12")).foreach(v => assert(graphvizBool(v), v))
     List(None, Some(""), Some("false"), Some("no"), Some("0"), Some("foo")).foreach(v => assert(!graphvizBool(v), v))
+    List("false", "FALSE", "no", "0").foreach(v => assertEquals(graphvizBoolOf(v), Some(false), v))
+    List("", "foo").foreach(v => assertEquals(graphvizBoolOf(v), None, v))
 
 end StructureSpec
