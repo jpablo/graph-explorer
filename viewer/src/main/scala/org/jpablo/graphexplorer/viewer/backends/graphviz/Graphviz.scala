@@ -3,14 +3,14 @@ package org.jpablo.graphexplorer.viewer.backends.graphviz
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.{SimpleGraph, ArrowPosition, LabelForms, Point}
-import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.{ImageSize, RenderOptions, Viz, VizJS}
+import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.{Viz, VizJS}
 import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.domUtils.{parseSVG, querySelectorAllT}
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.graphviz.html.ImageDim
 import org.jpablo.graphexplorer.gxcore.model.{DiagramLayout, LayoutPoint}
-import org.jpablo.graphexplorer.layoutworker.{LayoutEngine, LayoutOutputs, LayoutRequest, VizLayout}
+import org.jpablo.graphexplorer.layoutworker.{LayoutEngine, LayoutOutputs, LayoutRequest, VizInstance, VizLayout}
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -61,12 +61,7 @@ case class SvgWithPositions(
 class Graphviz(viz: Viz, makeLayouts: LayoutService => LayoutService = identity):
 
   /** The layout of viz-js on the page, for the engines other than `dot`. */
-  private def vizLayout: VizLayout = (dot: String, formats: Seq[String], images: ImageDim.Table) =>
-    // viz-js reads a size with a unit. The table has points.
-    val sizes = images.toSeq.map((name, dim) => ImageSize(name, s"${dim.w}pt", s"${dim.h}pt"))
-    val options = if sizes.isEmpty then js.undefined else RenderOptions(images = js.Array(sizes*))
-    val r = viz.renderFormats(dot, js.Array(formats*), options)
-    LayoutOutputs(r.status, r.output.toMap, r.errors.toSeq.map(_.message).mkString("; "))
+  private def vizLayout: VizLayout = VizInstance.layout(viz.asInstanceOf[js.Dynamic])
 
   /** The layouts on the page, in the call (see [[LayoutService.Inline]]). */
   lazy val inlineLayouts: LayoutService = LayoutService.Inline(request => LayoutEngine.render(request, vizLayout))
