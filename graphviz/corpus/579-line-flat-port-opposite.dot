@@ -1,0 +1,12 @@
+// splines=line: `c -> a` has the wrong way, and flat_rev turns it. The pair
+// has an opposite edge `a -> c`, so flat_rev makes no new virtual edge, and
+// `c -> a` keeps its own direction and its port.
+digraph G {
+  splines=line
+  subgraph cluster_0 { a }
+  subgraph cluster_1 { b; c }
+  a -> c
+  c -> a [tailport=ne, minlen=0]
+  b -> c [minlen=0]
+  b -> a
+}

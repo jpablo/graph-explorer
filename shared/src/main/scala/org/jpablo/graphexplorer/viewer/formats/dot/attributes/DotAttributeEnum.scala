@@ -33,7 +33,10 @@ sealed trait DotAttribute[A]:
     * option.
     */
   def optionAppliesWhenOn(kind: Kind, option: String): Rule = optionAppliesWhen(option) && appliesWhenOn(kind)
-  // poor's man valueOf
+
+  /** The value that the source text `s` means. None when `values` has no value with this meaning. An attribute with more
+    * than one spelling for a value overrides it: the default compares only the text.
+    */
   def fromString(s: String): Option[A] = values.find(_.toString == s)
 
 trait DotAttributeEnum[A] extends DotAttribute[A]

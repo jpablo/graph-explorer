@@ -4,6 +4,7 @@ import com.raquo.laminar.DomApi
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import org.jpablo.graphexplorer.SvgMods
+import org.jpablo.graphexplorer.viewer.backends.graphviz.ArrowPath
 import org.jpablo.graphexplorer.viewer.components.SvgElementOps.emptySvg
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
@@ -56,6 +57,7 @@ class SvgElementOps(val ref: dom.svg.SVG):
         BBox(x, y, width, height)
       )
       val s = emptySvg(bbox, svgs.map(foreignSvgElement))
+      ArrowPath.forget(s.ref)
       s.ref.outerHTML
 
 object SvgElementOps:

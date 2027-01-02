@@ -866,8 +866,8 @@ enforce the deferral halves of it):
       subgraph cluster_1 { n3 } n0 -> n2; n1 -> n3; n2 -> n3; {rank=same; n0;
       n2} {rank=same; n0; n3; n1} }`.
   38. **Clusters with flat labels or `constraint=false` in dot1.** 43 of 400
-      random graphs differ. The cause is not known. `splines=curved` with a
-      2-cycle into a cluster differs also.
+      random graphs differ. The cause is not known. ~~`splines=curved` with a
+      2-cycle into a cluster differs also.~~ CLOSED (571–580).
   39. **Attribute values that gv reads in a different way.** A negative
       `minlen`, a `constraint` value that is not a boolean, and `compact=true`.
       This is from a comparison of the two sources. No probe checks it.
@@ -881,29 +881,15 @@ enforce the deferral halves of it):
   The work on `concentrate=true` with `splines=line` and `splines=curved`
   (2027-01-01, 560–567) found more gaps. Each of them also occurs without
   `concentrate`:
-  41. **`splines=line` with a label.** When a labelled edge goes over more than
-      one rank, `makeLineEdge` (dotsplines.c) makes a line of 7 points around the
-      label. The port draws one straight line. Example: `digraph { splines=line;
-      a -> b [minlen=2, label=x] }`. This is one third of the random graphs with
-      `splines=line` and labels.
-  42. **`splines=curved` with common ends or labels.**
-      - `samehead` and `sametail`: `routeCurved` does not read the ports that
-        `dot_sameports` makes. Example: `digraph { splines=curved; a -> c
-        [samehead=q]; b -> c [samehead=q] }`.
-      - Two labelled flat edges of one pair with a node between the two ends: gv
-        draws the main edge two times, and the other edge has no line. Example:
-        `digraph { splines=curved; a -> c [minlen=0, label=x]; a -> c [minlen=0,
-        label=x]; b -> c [minlen=0]; c -> d; a -> d }`.
-      - An `xlabel` in the graph: `addXLabels` also gives a place to the unset
-        label of a self-loop or of an adjacent flat edge. Example: `digraph {
-        splines=curved; a -> a [label=x]; a -> b [xlabel=y] }`.
-      - A labelled flat edge in a graph with a cluster: json0 has another `lp`
-        for the unset label (`0,8` in gv and `0,0` in the port). The svg agrees.
-        Example: `digraph { splines=curved; subgraph cluster_0 { c } a -> b
-        [minlen=0, label=x] }`.
-  43. **`splines=line` with a port on a flat edge.** Example: `digraph {
-      splines=line; subgraph cluster_0 { b } subgraph cluster_1 { a; c } a -> b
-      [minlen=0, headport=se]; c -> a [minlen=0] }`. The cause is not known.
+  41. ~~**`splines=line` with a label.**~~ CLOSED (568–570, 578): a labelled
+      edge over more than one rank is two lines with a corner at the label. A
+      labelled flat edge with a node between its ends is also two lines. See the
+      §7 entry "568–580".
+  42. ~~**`splines=curved` with common ends or labels.**~~ CLOSED (571–574, 577,
+      580): the curves use the groups and the ports of the other `splines`
+      values, and `addXLabels` gives a place to an unset label.
+  43. ~~**`splines=line` with a port on a flat edge.**~~ CLOSED (575, 576, 579):
+      the port had a wrong rule for the flat edges that `flat_rev` turns.
   44. **The order of the nodes in two small graphs, with all `splines` values.**
       `digraph { { rank=sink; c } a -> b; a -> d }`, where `c` has no edge: gv
       gives `a` another x coordinate. And `digraph { rankdir=LR; a -> b
@@ -911,11 +897,19 @@ enforce the deferral halves of it):
   45. ~~**The attributes `class` and `comment` in the svg.**~~ CLOSED (590–594) for
       the root graph, the clusters, the nodes and the edges. See the §7 entry
       "590–594". That work found these gaps:
-      - Two clusters with the same name and different parents: json0 gives the two
-        clusters the `bb` of the last one, because `cluLayoutAttrs` (Output.scala)
-        finds them by name. Example: `digraph { subgraph cluster_a { subgraph
-        cluster_b { x } } subgraph cluster_c { subgraph cluster_b { y } } }`. The
-        svg is exact.
+      - ~~Two clusters with the same name and different parents: json0 gives the
+        two clusters the `bb` of the last one.~~ CLOSED (595). See the §7 entry
+        "595". The random graphs of that work found the next two gaps.
+      - A new subgraph in a subgraph that opens again. Example: `digraph {
+        subgraph cluster_2 { subgraph q { subgraph { label=L } } } subgraph
+        cluster_2 { label=h; subgraph q { subgraph q { } } } }`. gv gives the inner
+        `q` the label `h`, and the port gives it an empty label. This is in
+        `AttrResolver`. The cause is not known.
+      - The path of one edge, in a graph with clusters, self-loops and two opposite
+        edges. Example: `digraph { subgraph cluster_2 { label=L;
+        subgraph { b -> b; subgraph { cluster=true; a } a -> b } a } a -> a
+        [style=invis, label=l]; a -> b; a -> a; b -> a }`. One edge between `a`
+        and `b` is about 1 point away from its path in gv. The cause is not known.
       - The root attributes `layers` and `stylesheet`: gv writes a group
         `class="layer"` for each layer, and the line `<?xml-stylesheet …?>`. The
         port reads neither of them.
@@ -923,6 +917,27 @@ enforce the deferral halves of it):
         with clusters. Example: `digraph { subgraph cluster_0 { "" -> b } d -> b;
         subgraph cluster_z { d -> b; "" -> a [label=l] } }`. With the name `c` in
         place of `""`, the graph is exact. The cause is not known.
+  The work on items 41 to 43 (2027-01-01, 568–580) found more gaps. Random
+  graphs show each of them, and no corpus case has them:
+  46. **`splines=curved` with a self-loop on a `point` or a `star` node.** With
+      `splines=curved`, `ND_rw` keeps the space of the self-loops. `poly_inside`
+      reads `ND_rw`, and `clipInstall` scales each point for it. `point_inside`
+      and `star_inside` (shapes.c) do not read `ND_rw`, so these two shapes must
+      have no scale. Example: `digraph { splines=curved; a [shape=point]; a -> a;
+      a -> b; a -> c }`.
+  47. **An `xlabel` with `splines=line` or `splines=polyline`.** `edgeMidpoint`
+      (splines.c:1311) uses `polylineMidpoint` for each value other than `spline`
+      and `curved`. The port uses it only for `ortho`, so the label has another
+      place. Example: `digraph { splines=line; a -> b [xlabel=x] }`.
+  48. **The `lp` of a label that has no node in the layout.** A labelled edge with
+      `minlen=0` can go over one rank. Then its label stays unset, also with the
+      default splines. json0 of gv has an `lp` for it, and the port writes none.
+      The svg agrees, if the graph has no `xlabel`. Example: `digraph { a -> b;
+      c -> b [label=x, minlen=0]; a -> c [minlen=0] }`. `XLabels.leavesLabels`
+      has the rule for `ortho` and `curved`.
+  49. **The last digit of a curve.** 1 of 9571 random graphs with
+      `splines=curved` has `82.562` in gv and `82.563` in the port, in json0 only.
+      The cause is not known.
 
 ## 1. Goal & locked decisions
 
@@ -5003,6 +5018,52 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     36 and 41–44).
   - 20 mutants of the new rules: the cases 560–567 find each of them.
   Corpus 476/486. graphvizJVM 2162/2162. `testFull` passes in all modules.
+- **2027-01-01 (568–580)** — **`splines=line` with labels and flat ports, and
+  `splines=curved` with common ends and labels.** This closes items 41 to 43.
+  - **Line with a label (568, 569).** `makeLineEdge` (dotsplines.c:1700) draws
+    two lines with a corner. The corner is at a corner of the label box, and the
+    side of the label (`leftOf`) selects it. `place_vnlabel` runs before the loop
+    for this value.
+  - **Line with a labelled flat edge (570, 578).** `make_flat_labeled_edge` also
+    draws two lines. The corner is half of `dimen.y` from the center of the label,
+    also when `rankdir` turns the drawing. `beginpath` and `endpath` do not run, so
+    a port keeps its point and its clip flag.
+  - **The turned flat edges (575, 576, 579).** The port compared the clusters of
+    the two ends to know if `flat_rev` turned an edge. That rule is wrong:
+    `flat_reorder` of one cluster also turns an edge to a node out of the cluster,
+    and gv can restore an older order after the last `flat_reorder`. `flatTurned`
+    now reads `ND_flat_out` after the mincross (`Order.Result.flatOut`). The ports
+    of the group follow from it. The same rule corrected 2 `ortho` graphs.
+  - **One set of groups for curved (571, 572, 580).** The curved branch had its own
+    copy of the group rules, and it read the ports of the source text. It now
+    uses the groups of the other values and the ports after `dot_sameports`. gv puts
+    the main edge in the place of the first edge of each group (dotsplines.c:399).
+    Thus an edge can have two curves, and another edge has none.
+  - **Unset labels in curved (573, 574).** The label of a self-loop or of an adjacent
+    flat edge stays unset. `addXLabels` gives it a place if the graph has an
+    external label. Else json0 has the point (0,0) of the C frame.
+  - **An edge with more than one curve (577).** The place of its `xlabel` comes from
+    all its curves, and its head label is on the last one. This also corrects
+    `concentrate=true` with the default splines.
+  - Check: 32 297 random graphs against viz-js, with the engine before and after
+    this change. 27 286 were exact before, and 31 694 are exact now. No graph that
+    was exact became different. The 9986 graphs with the default splines and
+    without `concentrate` have the same output before and after.
+
+    | random graphs | count | exact before | exact after |
+    |---|---|---|---|
+    | `line`, labels | 5985 | 3316 | 5907 |
+    | `line`, no labels | 2800 | 2755 | 2760 |
+    | `line`, `xlabel` | 400 | 78 | 98 |
+    | `curved` | 9571 | 7772 | 9506 |
+    | `concentrate`, default splines | 2362 | 2277 | 2333 |
+    | `ortho`, `polyline` | 1193 | 1166 | 1168 |
+    | default splines | 9986 | 9922 | 9922 |
+
+    Each `line` or `curved` graph that still differs is one of items 46, 47 and
+    49, or it differs also with the default splines.
+  - 16 mutants of the new rules: the cases 568–580 find each of them.
+  Corpus 489/499. graphvizJVM 2201/2201. `testFull` passes in all modules.
 - **2027-01-01 (590–594)** — **`class` and `comment` in the svg.** The port wrote
   neither of them.
   - **One function for each C function.** `groupStart` is `svg_print_id_class`
@@ -5034,4 +5095,16 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     name 1914 are exact, and with the lookup by `seq` all of them.
   - 17 mutants of the new rules: the cases 590–594 find each of them.
   Corpus 481/491. graphvizJVM 2178/2178. `testFull` passes in all modules.
+- **2027-01-01 (595)** — **json0 of subgraphs with the same name.** json0 found
+  the `bb`, `lp`, `lheight` and `lwidth` of a cluster by its name. Thus two clusters
+  with the same name and different parents got the values of the last one. A plain
+  subgraph with the name of a cluster got a box that gv does not write.
+  `cluLayoutAttrs` now uses `RSubgraph.seq`, as the svg does (590–594).
+  - Check: 2000 random graphs with many subgraphs of the same name against viz-js.
+    806 were exact in json0 before, and 1994 are exact now. No graph that was exact
+    became different. Of the 6 that stay, 5 have another layout, and 1 has another
+    inherited label (§0, item 45).
+  Corpus 482/492. graphvizJVM 2181/2181. `testFull` passes in all modules.
+  The entries 568–580 and 590–595 come from two branches. With both of them:
+  corpus 495/505, graphvizJVM 2220/2220. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

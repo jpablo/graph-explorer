@@ -1,0 +1,11 @@
+// Subgraphs with the same name and different parents are different subgraphs.
+// Each cluster `cluster_in` has its own box, label position, class and colors.
+// The plain subgraph `p` in `cluster_c` has no box, but the cluster `p` has one.
+digraph G {
+  subgraph cluster_a { label=A; subgraph cluster_in { label=one; class=c1; bgcolor=red; a1 -> a2 } }
+  subgraph cluster_b { subgraph cluster_in { label="two\nlines"; class=c2; bgcolor=blue; b1 } }
+  subgraph cluster_in { label=""; color=green; c1 }
+  subgraph s { subgraph p { cluster=true; label=P; d1 } }
+  subgraph cluster_c { subgraph p { e1 } e2 }
+  a2 -> b1 -> d1; c1 -> e1 -> e2
+}

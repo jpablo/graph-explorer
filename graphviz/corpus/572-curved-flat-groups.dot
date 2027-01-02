@@ -1,0 +1,11 @@
+// splines=curved: each group of flat edges draws the main edge of the pair in the
+// place of its first edge. Two labelled edges between nodes that are not adjacent
+// are two groups, so the main edge has two curves and the other edge has none.
+// The edges from `c` to `f` are one group for each port.
+digraph G {
+  splines=curved
+  a -> c [minlen=0, label=x]; a -> c [minlen=0, label=y]
+  a -> b -> c [minlen=0]
+  c -> f [minlen=0]; c -> f [minlen=0, tailport=n]; c -> f [minlen=0]
+  c -> e -> f [minlen=0]
+}

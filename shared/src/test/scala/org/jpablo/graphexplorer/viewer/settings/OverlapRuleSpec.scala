@@ -79,6 +79,15 @@ class OverlapRuleSpec extends FunSuite:
     List("compress", "prism", "prism0", "ipsep", "voronoi").foreach: v =>
       assert(Overlap.fromString(v).isEmpty, s"the row offers $v")
 
+  test("the row reads each spelling of a value: Graphviz ignores the case, and it also reads a boolean"):
+    // viz-js 3.14, in neato: each spelling gives the drawing of its value.
+    working.foreach: v =>
+      assertEquals(Overlap.fromString(v).map(_.toString), Some(v))
+      assertEquals(Overlap.fromString(v.toUpperCase).map(_.toString), Some(v))
+    List("yes", "Yes", "1").foreach(v => assertEquals(Overlap.fromString(v), Some(Overlap.`true`), v))
+    List("no", "0").foreach(v => assertEquals(Overlap.fromString(v), Some(Overlap.`false`), v))
+    List("", "foo").foreach(v => assertEquals(Overlap.fromString(v), None, v))
+
   test("each value has a label that a person understands, and no value label says default"):
     // The default is not the same in each engine (see the next test), so the label of a value does not say it.
     val labels = Overlap.valuesWithLabel.map(_._1).toList

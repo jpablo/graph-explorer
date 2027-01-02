@@ -1,0 +1,8 @@
+// splines=curved with samehead and sametail: makeStraightEdges reads the ports
+// that dot_sameports made, for the two ends of the curve and for the clip.
+digraph G {
+  splines=curved
+  a -> c [samehead=q]; b -> c [samehead=q]
+  c -> d [sametail=r]; c -> e [sametail=r]; c -> f
+  e -> f [minlen=0, samehead=s]; d -> f [samehead=s]
+}

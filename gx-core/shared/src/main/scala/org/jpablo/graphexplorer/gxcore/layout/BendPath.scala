@@ -39,6 +39,24 @@ object BendPath:
       val u = 1 - t
       p0 * (u * u * u) + c1 * (3 * u * u * t) + c2 * (3 * u * t * t) + p1 * (t * t * t)
 
+    /** The derivative of the segment at `t`: its direction there. It is zero at an end with an equal control point. */
+    def derivative(t: Double): Vec =
+      val u = 1 - t
+      (c1 - p0) * (3 * u * u) + (c2 - c1) * (6 * u * t) + (p1 - c2) * (3 * t * t)
+
+    /** The two parts of the segment before and after `t`. Together they are the same curve (de Casteljau). */
+    def split(t: Double): (Cubic, Cubic) =
+      def mix(a: Vec, b: Vec): Vec = a + (b - a) * t
+      val (a, b, c) = (mix(p0, c1), mix(c1, c2), mix(c2, p1))
+      val (d, e)    = (mix(a, b), mix(b, c))
+      val m         = mix(d, e)
+      (Cubic(p0, a, d, m), Cubic(m, e, c, p1))
+
+    /** The part of the segment from the parameter `a` to the parameter `b`, for `0 <= a < b <= 1`. */
+    def between(a: Double, b: Double): Cubic =
+      val start = if b >= 1 then this else split(b)._1
+      if a <= 0 then start else start.split(a / b)._2
+
   /** The shape of a node, for the end of an arrow. */
   enum NodeShape derives CanEqual:
     case Ellipse(c: Vec, rx: Double, ry: Double)
@@ -251,12 +269,13 @@ object BendPath:
     values.grouped(2).collect { case Vector(x, y) => Vec(x, y) }.toVector
 
   /** The cubic segments of the path data `d` of a Graphviz arrow: one `M` point, and then one `C` command with
-    * groups of three points. Other path data gives no segment.
+    * groups of three points. Other path data gives no segment: also a path with more than one `M`, which is not one
+    * curve.
     */
   def parsePath(d: String): Vector[Cubic] =
     val trimmed = d.trim
     val cIndex  = trimmed.indexOf('C')
-    if !trimmed.startsWith("M") || cIndex < 0 || trimmed.exists(ch => "LlHhVvSsQqTtAaZzmc".contains(ch)) then Vector.empty
+    if !trimmed.startsWith("M") || cIndex < 0 || trimmed.indexOf('M', 1) >= 0 || trimmed.exists(ch => "LlHhVvSsQqTtAaZzmc".contains(ch)) then Vector.empty
     else
       val start = Number.findAllIn(trimmed.substring(1, cIndex)).map(_.toDouble).toVector
       val rest  = Number.findAllIn(trimmed.substring(cIndex + 1)).map(_.toDouble).toVector

@@ -583,7 +583,9 @@ object Output:
     // place_graph_label, which runs in CANONICAL coordinates (before the
     // rankdir rotation) — so it is computed there and pushed through the same
     // transform as the box, not derived from the already-rotated bb.
-    val cluLayoutAttrs: Map[String, Vector[(String, String)]] =
+    // The key is the `seq` of the subgraph. A name is not sufficient: two
+    // subgraphs with different parents can have the same name (595).
+    val cluLayoutAttrs: Map[Int, Vector[(String, String)]] =
       val cls = org.jpablo.graphexplorer.graphviz.layout.Cluster.clusters(g)
       if cls.isEmpty then Map.empty
       else
@@ -602,10 +604,10 @@ object Output:
                 "lp"      -> s"${g5(lpx)},${g5(lpy)}",
                 "lwidth"  -> f2(c.lwidthPt / 72.0))
             else Vector.empty
-          c.name -> (base ++ lbl)
+          c.seq -> (base ++ lbl)
         }.toMap
     val objBlocks = d.subgraphs.map { sg =>
-      val attrs = (sgAttrs(g, sg) ++ cluLayoutAttrs.getOrElse(sg.name, Vector.empty)).sortBy(_._1)
+      val attrs = (sgAttrs(g, sg) ++ cluLayoutAttrs.getOrElse(sg.seq, Vector.empty)).sortBy(_._1)
       sgBlockJson(sg, attrs, latin1)
     } ++ d.nodes.map((id, gv) => nodeBlock(id, gv))
     // gv omits the "objects" array entirely for an empty graph (see dotJson);
@@ -624,12 +626,6 @@ object Output:
       attrPairs(a).foreach((k, v) => kv(k) = s""""${jesc(v)}"""")
       // output.c:349 writes the label positions only for an edge with a spline.
       lps.get(e.idx).filter(_ => spl.contains(e.idx)).foreach { p => val (lpx, lpy) = tf(p.x, p.y); kv("lp") = s""""${g5(lpx)},${g5(lpy)}"""" }
-      // splines=curved does not set the label of a self-loop or of an
-      // adjacent flat edge. output.c:375 still writes ED_label(e)->pos, and
-      // map_edge (postproc.c) moved the unset (0,0) with the drawing.
-      if !lps.contains(e.idx) && spl.contains(e.idx) && Spline.edgeTypeCurved(g) &&
-         g.edges(e.idx).attrs.get("label").exists(_.nonEmpty) then
-        val (lpx, lpy) = tf(0.0, 0.0); kv("lp") = s""""${g5(lpx)},${g5(lpy)}""""
       org.jpablo.graphexplorer.graphviz.layout.XLabels.place(g).edges.get(e.idx).foreach { p =>
         val (x, y) = tf(p.cx, p.cy); kv("xlp") = s""""${g5(x)},${g5(y)}""""
       }

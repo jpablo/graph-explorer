@@ -105,21 +105,26 @@ object XLabels:
   private val placeMemo = GraphMemo[Result]()
   def place(g: RGraph): Result = placeMemo(g)(placeImpl(g))
 
+  /** True when the spline phase of dot can leave an edge label unset. orthoEdges
+    * does not place edge labels. splines=curved places only the labels that have
+    * a node in the layout, so not the label of a self-loop or of an adjacent flat
+    * edge (573). */
+  private def leavesLabels(g: RGraph): Boolean = Spline.isOrtho(g) || Spline.edgeTypeCurved(g)
+
   /** The `lp` of each edge label: the one that the spline phase set, else
-    * the one that addXLabels placed. Only splines=ortho leaves an edge label
-    * unset in dot: orthoEdges does not place edge labels. */
+    * the one that addXLabels placed ([[leavesLabels]]). */
   def labelPositions(g: RGraph): Map[Int, Spline.XY] =
     val lps = Spline.labelPositions(g)
-    if !Spline.isOrtho(g) then lps
+    if !leavesLabels(g) then lps
     else lps ++ place(g).labels.view.mapValues(p => Spline.XY(p.cx, p.cy))
 
   /** The `lp` that the json and dot writers print (output.c:375). They print
-    * the pos of an edge label also when nothing set it: a label that
-    * orthoEdges did not place keeps the pos (0,0) of the C frame. The svg
-    * writer does not draw such a label, so it reads [[labelPositions]]. */
+    * the pos of an edge label also when nothing set it: such a label keeps the
+    * pos (0,0) of the C frame (574). The svg writer does not draw it, so it reads
+    * [[labelPositions]]. */
   def outputLabelPositions(g: RGraph): Map[Int, Spline.XY] =
     val lps = labelPositions(g)
-    if !Spline.isOrtho(g) then lps
+    if !leavesLabels(g) then lps
     else
       val origin = Spline.XY(0.0, -Spline.orthoFrameDy(g))
       lps ++ g.edges.indices.iterator
@@ -558,15 +563,16 @@ object XLabels:
     Spline.XY(vx(0), vy(0))
 
   /** dotneato_closest (utils.c:342): closest spline point to `pt` — nearest
-    * control point picks the cubic, then a bisection refines t. */
-  private def dotneatoClosest(pts: Vector[Spline.XY], pt: Spline.XY): Spline.XY =
-    var besti = -1; var bestdist2 = 1e38
-    var j = 0
-    while j < pts.length do
-      val d2 = dist2(pts(j), pt)
-      if besti < 0 || d2 < bestdist2 then { besti = j; bestdist2 = d2 }
-      j += 1
-    var bestj = besti
+    * control point of all the beziers picks the cubic, then a bisection
+    * refines t. */
+  private def dotneatoClosest(spl: Spline.ESpline, pt: Spline.XY): Spline.XY =
+    var pts = spl.pts; var bestj = -1; var bestdist2 = 1e38
+    spl.beziers.foreach { bz =>
+      bz.pts.indices.foreach { j =>
+        val d2 = dist2(bz.pts(j), pt)
+        if bestj < 0 || d2 < bestdist2 then { pts = bz.pts; bestj = j; bestdist2 = d2 }
+      }
+    }
     if bestj == pts.length - 1 then bestj -= 1
     val j0 = 3 * (bestj / 3)
     val c  = Array(pts(j0), pts(j0 + 1), pts(j0 + 2), pts(j0 + 3))
@@ -584,33 +590,35 @@ object XLabels:
       else { low = t; dlow2 = dist2(pt2, pt) }
     pt2
 
+  /** The start of the first bezier, as edgeTailpoint (postproc.c:240). */
+  private def tailPoint(spl: Spline.ESpline): Spline.XY = spl.sp.getOrElse(spl.pts.head)
+  /** The end of the LAST bezier, as edgeHeadpoint (postproc.c:259). An edge can
+    * have more than one bezier (577). */
+  private def headPoint(spl: Spline.ESpline): Spline.XY =
+    val bz = spl.beziers.last
+    bz.ep.getOrElse(bz.pts.last)
+
   private def edgeMidpoint(spl: Spline.ESpline, polyline: Boolean = false): Spline.XY =
-    val p = spl.sp.getOrElse(spl.pts.head)
-    val q = spl.ep.getOrElse(spl.pts.last)
+    val p = tailPoint(spl)
+    val q = headPoint(spl)
     if dist2(p, q) < 0.001 * 0.001 then p // APPROXEQPT MILLIPOINT: degenerate
-    else if polyline then polylineMidpoint(spl.pts) // EDGETYPE_ORTHO (splines.c:1311)
-    else dotneatoClosest(spl.pts, Spline.XY((q.x + p.x) / 2.0, (p.y + q.y) / 2.0))
+    else if polyline then polylineMidpoint(spl) // EDGETYPE_ORTHO (splines.c:1311)
+    else dotneatoClosest(spl, Spline.XY((q.x + p.x) / 2.0, (p.y + q.y) / 2.0))
 
   /** polylineMidpoint (splines.c:1261): the point at half the length of the
-    * polyline through the end points of the beziers. */
-  private def polylineMidpoint(pts: Vector[Spline.XY]): Spline.XY =
+    * polyline through the end points of the cubics of all the beziers. */
+  private def polylineMidpoint(spl: Spline.ESpline): Spline.XY =
     def dist(a: Spline.XY, b: Spline.XY): Double = math.sqrt(dist2(a, b))
-    var total = 0.0
-    var k = 3
-    while k < pts.length do
-      total += dist(pts(k - 3), pts(k))
-      k += 3
-    var d0 = total / 2
-    var res: Spline.XY = null
-    k = 3
-    while (res eq null) && k < pts.length do
-      val pf = pts(k - 3)
-      val qf = pts(k)
-      val d  = dist(pf, qf)
-      if d >= d0 then res = Spline.XY((qf.x * d0 + pf.x * (d - d0)) / d, (qf.y * d0 + pf.y * (d - d0)) / d)
+    val lines = spl.beziers.flatMap(bz => (3 until bz.pts.length by 3).map(k => (bz.pts(k - 3), bz.pts(k))))
+    var d0 = lines.map(dist).sum / 2
+    var res: Option[Spline.XY] = None
+    val it = lines.iterator
+    while res.isEmpty && it.hasNext do
+      val (pf, qf) = it.next()
+      val d = dist(pf, qf)
+      if d >= d0 then res = Some(Spline.XY((qf.x * d0 + pf.x * (d - d0)) / d, (qf.y * d0 + pf.y * (d - d0)) / d))
       else d0 -= d
-      k += 3
-    if res eq null then pts.head else res
+    res.getOrElse(spl.pts.head)
 
   // ── addXLabels driver ──────────────────────────────────────────────────────
   /** Label (w, h) in pt, final frame — HTML-aware like `Coord.edgeLabelDim`. */
@@ -634,15 +642,16 @@ object XLabels:
     val la = e.attrs.get("labelangle").filter(_.nonEmpty)
     val ld = e.attrs.get("labeldistance").filter(_.nonEmpty)
     if la.isEmpty && ld.isEmpty then return None
-    val pts = spl.pts
+    val bz  = if head then spl.beziers.last else spl
+    val pts = bz.pts
     if pts.length < 4 then return None
     val (pe, pf) =
       if !head then
-        spl.sp match
+        bz.sp match
           case Some(sp) => (sp, pts.head)
           case None     => (pts.head, bezierAt(Array(pts(0), pts(1), pts(2), pts(3)), 0.1))
       else
-        spl.ep match
+        bz.ep match
           case Some(ep) => (ep, pts.last)
           case None =>
             val n = pts.length
@@ -728,18 +737,18 @@ object XLabels:
       if objs.length == objBefore then () // unplaced node: no obstacle
       outEdges(n.id).foreach { (e, idx) =>
         // SET dot edge label ⇒ obstacle at lp (addLabelObj). An UNSET one
-        // (splines=ortho) ⇒ a size-0 anchor at the edge midpoint (addXLabel).
+        // (leavesLabels) ⇒ a size-0 anchor at the edge midpoint (addXLabel).
         lps.get(idx) match
           case Some(p) =>
             val (w, h)   = Coord.edgeLabelDim(e, g)
             val (cw, ch) = swapped(w, h)
             objs += new Obj(p.x - cw / 2.0, p.y - ch / 2.0, cw, ch, null)
-          case None if ortho && e.attrs.get("label").exists(_.nonEmpty) =>
+          case None if leavesLabels(g) && e.attrs.get("label").exists(_.nonEmpty) =>
             spls.get(idx).foreach { spl =>
               val (w, h)   = Coord.edgeLabelDim(e, g)
               val (cw, ch) = swapped(w, h)
               val xl  = new XL(cw, ch, Owner.EdgeL(idx))
-              val mid = edgeMidpoint(spl, polyline = true)
+              val mid = edgeMidpoint(spl, polyline = ortho)
               lbls += xl
               objs += new Obj(mid.x, mid.y, 0.0, 0.0, xl, anchor = true)
             }
@@ -756,8 +765,7 @@ object XLabels:
                   val (cw, ch) = swapped(w, h)
                   val xl = new XL(cw, ch, if head then Owner.Head(idx) else Owner.Tail(idx))
                   val at =
-                    if head then spl.ep.getOrElse(spl.pts.last) // edgeHeadpoint
-                    else spl.sp.getOrElse(spl.pts.head)         // edgeTailpoint
+                    if head then headPoint(spl) else tailPoint(spl)
                   lbls += xl
                   objs += new Obj(at.x, at.y, 0.0, 0.0, xl, anchor = true)
                 }

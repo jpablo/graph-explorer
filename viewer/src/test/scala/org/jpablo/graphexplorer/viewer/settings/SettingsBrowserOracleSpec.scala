@@ -91,6 +91,11 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
       val base = attrs ++ s.probe.base
       mismatch(graphviz, s, diagramContext(d, base, arrows), where, extra => drawnText(d, base ++ extra, arrows))
 
+  /** The Diagram settings that the drawing of an engine shows. `CrossingStepSpec` has the oracle of the look of the
+    * crossings, which the app draws.
+    */
+  private val drawnByGraphviz = Settings.diagram.filterNot(_.probe.byApp)
+
   private val nodeSep = Settings.diagram.filter(_.id.value == NodeSep.attrId.value)
 
   /** The routing cases of the node gap: each routing that changes the rule, Merge parallel, and the overlaps of sfdp. */
@@ -126,7 +131,7 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
         if !stable(graphviz, Probe.diagramText(layout)) then
           println(s"[SettingsBrowserOracleSpec] $engine gives a new drawing for each render: the oracle skips it")
         else
-          val ms = diagramMismatches(graphviz, d, Settings.diagram, layout, Probe.arrows, engine.toString)
+          val ms = diagramMismatches(graphviz, d, drawnByGraphviz, layout, Probe.arrows, engine.toString)
           check(ms.isEmpty, ms.mkString("\n", "\n", ""))
 
     test(s"the node gap rule agrees with the drawings of viz-js $engine, with and without loops and parallel arrows"):
@@ -198,7 +203,7 @@ class SettingsBrowserOracleSpec extends FunSuite with TestHelpers:
 
   test("the Diagram rules agree with the drawings of the Manual mode"):
     withGraphviz: graphviz =>
-      val ms = diagramMismatches(graphviz, manual, Settings.diagram, Nil, Probe.arrows, "the Manual mode")
+      val ms = diagramMismatches(graphviz, manual, drawnByGraphviz, Nil, Probe.arrows, "the Manual mode")
       check(ms.isEmpty, ms.mkString("\n", "\n", ""))
 
   test("the node gap rule agrees with the drawings of the Manual mode, with and without loops and parallel arrows"):

@@ -13,8 +13,12 @@ import scala.collection.immutable.VectorMap
   * "Verification").
   *
   * An empty `values` means that a drawing cannot show the setting alone (the Engine row changes the drawer).
+  *
+  * @param byApp true when the app draws the setting and Graphviz ignores the value: a finish step of the viewer changes
+  *              the drawing of Graphviz. The drawing of an engine alone does not show such a setting, so its oracle test
+  *              draws with the app.
   */
-final case class Probe(base: List[(String, String)], values: List[List[(String, String)]])
+final case class Probe(base: List[(String, String)], values: List[List[(String, String)]], byApp: Boolean = false)
 
 object Probe:
   def apply(value: (String, String)*): Probe = Probe(Nil, value.toList.map(List(_)))
@@ -227,6 +231,7 @@ object Settings:
       d(Pad, Probe("pad" -> "0.5")),
       d(Splines, Probe("splines" -> "curved", "splines" -> "line", "splines" -> "polyline", "splines" -> "ortho")),
       d(Concentrate, Probe("concentrate" -> "true")),
+      d(Crossings, Probe("crossings" -> "gap").copy(byApp = true)),
       d(BgColor, Probe("bgcolor" -> "#ffff00")),
       // The Arrowheads row changes the type of the graph, not an attribute (see `Probe.graphType`).
       d(GraphType, Probe(Probe.graphType -> GraphType.graph.toString)),

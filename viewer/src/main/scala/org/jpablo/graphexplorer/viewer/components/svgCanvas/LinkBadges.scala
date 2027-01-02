@@ -1,5 +1,6 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
+import org.jpablo.graphexplorer.viewer.backends.graphviz.ArrowPath
 import org.jpablo.graphexplorer.viewer.components.selection.{SelectableElement, SelectableElementStrategy}
 import org.jpablo.graphexplorer.viewer.desktop.ExternalLink
 import org.jpablo.graphexplorer.viewer.domUtils.querySelectorAllT
@@ -83,7 +84,7 @@ object LinkBadges:
         Option(el.querySelector("path")) match
           case Some(path) =>
             // The middle of the line, from its `d` text. A path that the text does not give asks the browser.
-            Option(path.getAttribute("d")).map(PathSampling.samples(_, 2)) match
+            ArrowPath.full(path).map(PathSampling.samples(_, 2)) match
               case Some(PathSampling.Result.Points(points)) => points(1)
               case _ =>
                 val p      = path.asInstanceOf[js.Dynamic]

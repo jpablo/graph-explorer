@@ -155,5 +155,8 @@ object RowBuilder:
           inputVar = inputVar,
           options = attr.valuesWithLabel.map((l, v) => RowOption(l, Single(AttrValue(v.toString)), None)).toSeq,
           default = default,
-          hidden = hidden.getOrElse(Signal.fromValue(false))
+          hidden = hidden.getOrElse(Signal.fromValue(false)),
+          optionOf = attr match
+            case e: DotAttributeEnum[?] => s => e.fromString(s).fold(s)(_.toString)
+            case _                      => identity
         )

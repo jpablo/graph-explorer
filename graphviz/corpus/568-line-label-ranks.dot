@@ -1,0 +1,12 @@
+// splines=line: a labelled edge over more than one rank. makeLineEdge draws two
+// lines with a corner at the label. The label is to the left or to the right of
+// the line from end to end, and this gives the corner of its box. `f` has a back
+// edge, and `b -> e` starts and ends at ports.
+digraph G {
+  splines=line
+  a -> b [minlen=2, label=x]
+  a -> c [minlen=3, label="two\nlines"]
+  a -> d; d -> c [label=short]
+  f -> a [label=back, minlen=2]; a -> f [minlen=2, label="a long label"]
+  b -> e [minlen=2, label=ports, tailport=w, headport=ne]
+}

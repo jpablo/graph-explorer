@@ -1,6 +1,6 @@
 package org.jpablo.graphexplorer.viewer.state
 
-import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
+import org.jpablo.graphexplorer.viewer.backends.graphviz.{ArrowPath, Graphviz}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.SvgElementOps
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.{DiagramColors, RankGuides, XRayGuides}
@@ -28,6 +28,7 @@ trait ExportOps:
     for layer <- Seq(RankGuides.layerClass, XRayGuides.layerClass) do
       Option(copy.querySelector(s".$layer")).foreach(_.remove())
     Graphviz.restoreGraphName(copy)
+    ArrowPath.forget(copy)
     MermaidBackend.exportText(copy, keepSheet = mermaidSheet.now())
 
   def copySelectionAsSVG(): Unit =
