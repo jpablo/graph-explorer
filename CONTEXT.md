@@ -84,6 +84,14 @@ _Avoid_: levels, ranks, lanes
 An arrow that is on no shortest way to or from the focus. A drawing with columns hides each detour, and it shows the detours of the selected functions.
 _Avoid_: back edge, extra arrow, hidden element
 
+**Gap**:
+The part of an arrow that the drawing leaves out where another arrow goes over it. A group border can have a gap too. A person turns the gaps on.
+_Avoid_: break, bridge, band, halo
+
+**Fan**:
+The arrows that leave one node, or that come to one node, with paths that spread and do not cross each other. A person turns the fans on.
+_Avoid_: bundle, star, spread
+
 ## Where a change lives
 
 **Source**:

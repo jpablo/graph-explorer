@@ -160,6 +160,11 @@ object SelectableElement:
     */
   val hitAreaClass = "edge-hit-area"
 
+  /** The pale part of an arrow or of a group border in the gaps (`ArrowPath`, `GroupBorders`). It is a part of the look
+    * of the element next to it. It is never the line of the arrow or the outline of the group.
+    */
+  val gapPartClass = "gx-gap-part"
+
   /** An edge's RENDERED spline, inside its group — the one every geometry
     * consumer wants (the endpoint-drag preview clones it, the layout tween
     * samples it, SelectionCasing measures it). Says so by CLASS: it used to be
@@ -167,7 +172,7 @@ object SelectableElement:
     * last, and the halo now goes in FIRST so a selected edge's casing paints
     * under the spline instead of tinting it.
     */
-  val splineSelector = s"path:not(.$hitAreaClass)"
+  val splineSelector = s"path:not(.$hitAreaClass):not(.$gapPartClass)"
 
   /** The halo's intended width in CLIENT px — the figure SelectionCasing
     * restores on deselect, and the one style.scss's `.edge-hit-area`

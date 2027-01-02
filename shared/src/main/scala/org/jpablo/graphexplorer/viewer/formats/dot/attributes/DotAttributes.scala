@@ -155,6 +155,74 @@ object Crossings extends DotAttributeEnum[Crossings]:
   /** The look of the crossings for the attributes `graph` of a diagram. */
   def of(graph: Attributes): Crossings = graph.get(attrId).flatMap(v => fromString(v.toString)).getOrElse(default)
 
+  /** The rule of an option of the gaps: the crossings have gaps. */
+  private[attributes] val withGap: Rule =
+    appliesWhen && whenValueOption(attrId, v => v.flatMap(fromString).contains(gap), "The crossings have no gap.")
+
+/** The clear space on each side of the upper arrow in a gap, in points (see [[Crossings]]). */
+object GapWidth extends DotAttributeSimple[Double]:
+  override def appliesWhen: Rule = Crossings.withGap
+  val default                    = 3.0
+  val label                      = "Gap width"
+  val min                        = 1.0
+  val max                        = 10.0
+
+/** How much of the lower arrow shows in a gap (see [[Crossings]]): from 0 (nothing, an empty gap) to 1. */
+object GapOpacity extends DotAttributeSimple[Double]:
+  override def appliesWhen: Rule = Crossings.withGap
+  val default                    = 0.0
+  val label                      = "Gap opacity"
+
+/** True when the border of a group has a gap where an arrow goes through it (see [[Crossings]]). */
+object GapGroups extends DotAttributeSimple[Boolean]:
+  override def appliesWhen: Rule = Crossings.withGap
+  val default                    = false
+  val label                      = "Gap at group borders"
+
+/** The look of the gaps: the checked values of [[GapWidth]], [[GapOpacity]] and [[GapGroups]]. */
+final case class GapLook(width: Double, opacity: Double, groups: Boolean) derives CanEqual
+
+object GapLook:
+  /** The look for the attributes `graph` of a diagram. A text that is not a number gives the default, and a number
+    * outside the limits gives the nearest limit.
+    */
+  def of(graph: Attributes): GapLook =
+    def number(attr: DotAttributeSimple[Double], min: Double, max: Double): Double =
+      graph.get(attr.attrId).flatMap(_.toString.trim.toDoubleOption).filterNot(_.isNaN).fold(attr.default)(_.max(min).min(max))
+    GapLook(
+      width = number(GapWidth, GapWidth.min, GapWidth.max),
+      opacity = number(GapOpacity, 0, 1),
+      groups = graphvizBool(graph.get(GapGroups.attrId).map(_.toString))
+    )
+
+/** The arrows of a node that cross each other get new paths, like a fan (see `ArrowFans`). It is an attribute of Graph
+  * Explorer: Graphviz ignores it, and the app applies it to the drawing of Graphviz.
+  *
+  * A fan needs ranks, so only the Hierarchical engine has it. Its curves are splines. The rule does not model the
+  * crossings themselves: the row shows also for a diagram where no arrows of one node cross.
+  */
+object Fan extends DotAttributeSimple[Boolean]:
+  /** True for a routing that draws the arrows as splines around the nodes. */
+  private def drawsSplines(splines: Option[String]): Boolean =
+    Routing.of(splines) match
+      case Routing.Default | Routing.Spline | Routing.Compound                                    => true
+      case Routing.NoArrows | Routing.Line | Routing.Curved | Routing.Polyline | Routing.Ortho => false
+
+  override def appliesWhen: Rule =
+    engines(_ == Layout.dot, "the fans of the arrows") &&
+      whenValueOption(Splines.attrId, drawsSplines, "Only the Spline routing draws fans.") &&
+      structure(_.sharedEnds, "No two arrows of this diagram share an end.")
+  val default = false
+  val label   = "Fan out"
+
+  /** True when a diagram with the attributes `graph` asks for the fans, and when its engine and its routing have them.
+    * A free layout has no fans: the caller knows the mode.
+    */
+  def of(graph: Attributes): Boolean =
+    def text(attr: DotAttribute[?]) = graph.get(attr.attrId).map(_.toString)
+    graphvizBool(text(Fan)) && drawsSplines(text(Splines)) &&
+    text(Layout).flatMap(Layout.fromString).getOrElse(Layout.default) == Layout.dot
+
 object Decorate extends DotAttributeSimple[Boolean]:
   override def appliesWhenOn(kind: Kind): Rule = if kind == Kind.Arrow then ElementFacts.arrowLabel else appliesWhen
   val label   = "Decorate"

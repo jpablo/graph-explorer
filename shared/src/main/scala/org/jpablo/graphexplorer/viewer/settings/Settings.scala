@@ -213,6 +213,9 @@ object Settings:
 
   private def title = List("label" -> "Title")
 
+  /** The base of an option of the gaps. */
+  private def gap = List("crossings" -> "gap")
+
   /** The rows of the Diagram panel. */
   val diagram: List[Setting] =
     def d(attr: DotAttribute[?], probe: Probe) = setting(Kind.Diagram, attr, probe)
@@ -231,7 +234,11 @@ object Settings:
       d(Pad, Probe("pad" -> "0.5")),
       d(Splines, Probe("splines" -> "curved", "splines" -> "line", "splines" -> "polyline", "splines" -> "ortho")),
       d(Concentrate, Probe("concentrate" -> "true")),
+      d(Fan, Probe("fan" -> "true").copy(byApp = true)),
       d(Crossings, Probe("crossings" -> "gap").copy(byApp = true)),
+      d(GapWidth, Probe(gap, List(List("gapwidth" -> "6"))).copy(byApp = true)),
+      d(GapOpacity, Probe(gap, List(List("gapopacity" -> "0.3"))).copy(byApp = true)),
+      d(GapGroups, Probe(gap, List(List("gapgroups" -> "true"))).copy(byApp = true)),
       d(BgColor, Probe("bgcolor" -> "#ffff00")),
       // The Arrowheads row changes the type of the graph, not an attribute (see `Probe.graphType`).
       d(GraphType, Probe(Probe.graphType -> GraphType.graph.toString)),
