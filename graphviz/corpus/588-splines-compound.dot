@@ -1,0 +1,14 @@
+// splines=compound is not EDGETYPE_SPLINE, so dotsplines.c routes the edges
+// with routepolylines. edgeMidpoint uses polylineMidpoint for it.
+digraph G {
+  splines=compound
+  a -> b [label=x]
+  a -> c [xlabel="long xlabel"]
+  c -> b
+  c -> d
+  a -> d
+  subgraph { rank=same; c -> e -> f; c -> f [label=flat]; c -> f }
+  f -> c [tailport=s, headport=s]
+  a -> f [headport=n]
+  d -> d
+}

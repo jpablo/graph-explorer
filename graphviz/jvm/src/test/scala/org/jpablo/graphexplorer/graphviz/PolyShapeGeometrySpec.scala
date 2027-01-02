@@ -2,7 +2,7 @@ package org.jpablo.graphexplorer.graphviz
 
 import munit.FunSuite
 import org.jpablo.graphexplorer.graphviz.dotlang.DotParser
-import org.jpablo.graphexplorer.graphviz.layout.{NodeSize, Polygon}
+import org.jpablo.graphexplorer.graphviz.layout.{NodeSize, Polygon, ShapeName}
 import org.jpablo.graphexplorer.graphviz.model.{AttrResolver, RGraph, RNode}
 import org.jpablo.graphexplorer.graphviz.output.Svg
 
@@ -35,11 +35,11 @@ class PolyShapeGeometrySpec extends FunSuite:
     assertNotEquals(p.vertices(1)._1, -p.vertices(0)._1)
 
   test("the box family has the C descriptors"):
-    assertEquals(Polygon.boxDescOf("plaintext").map(_.peripheries), Some(0))
-    assertEquals(Polygon.boxDescOf("note").map(_.shape), Some(1))
-    assertEquals(Polygon.boxDescOf("Msquare").map(d => (d.regular, d.diagonals)), Some((true, true)))
-    assertEquals(Polygon.boxDescOf("underline").map(_.underline), Some(true))
-    assertEquals(Polygon.boxDescOf("triangle"), None)
+    assertEquals(Polygon.boxDescOf(ShapeName("plaintext")).map(_.peripheries), Some(0))
+    assertEquals(Polygon.boxDescOf(ShapeName("note")).map(_.shape), Some(1))
+    assertEquals(Polygon.boxDescOf(ShapeName("Msquare")).map(d => (d.regular, d.diagonals)), Some((true, true)))
+    assertEquals(Polygon.boxDescOf(ShapeName("underline")).map(_.underline), Some(true))
+    assertEquals(Polygon.boxDescOf(ShapeName("triangle")), None)
 
   test("point_init adds GAP to the radius of each extra periphery"):
     val g = graph("digraph { p [shape=point peripheries=3] }")

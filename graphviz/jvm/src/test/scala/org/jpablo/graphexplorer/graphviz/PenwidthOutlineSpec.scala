@@ -1,7 +1,7 @@
 package org.jpablo.graphexplorer.graphviz
 
 import munit.FunSuite
-import org.jpablo.graphexplorer.graphviz.layout.{NodeSize, Polygon}
+import org.jpablo.graphexplorer.graphviz.layout.{NodeSize, Polygon, ShapeName}
 
 /** `poly_inside` clips edge splines to the OUTLINE ring, and that ring sits
   * `penwidth/2` outside the drawn polygon — poly_init, shapes.c:2344:
@@ -46,7 +46,7 @@ class PenwidthOutlineSpec extends FunSuite:
     assertEqualsDouble(p.outline.map(_._2).max, drawnY + d * l / drawnX, 0.01)
 
   test("the default is still exactly 1.0"):
-    val desc = Polygon.descOf("diamond").getOrElse(fail("diamond"))
+    val desc = Polygon.descOf(ShapeName("diamond")).getOrElse(fail("diamond"))
     val p    = Polygon.init(50, 20, 50, 20, true, false, desc) // penwidth defaulted
     val ax   = p.rings.last.map(_._1).max
     val ay   = p.rings.last.map(_._2).max
@@ -66,7 +66,7 @@ class PenwidthOutlineSpec extends FunSuite:
   test("penwidth=0 drops the outline ring entirely"):
     // `if (peripheries >= 1 && penwidth > 0) ++outp;` — with no extra ring,
     // poly_inside falls back to the outermost DRAWN periphery.
-    val d = Polygon.descOf("diamond").getOrElse(fail("diamond"))
+    val d = Polygon.descOf(ShapeName("diamond")).getOrElse(fail("diamond"))
     val zero = Polygon.init(50, 20, 50, 20, true, false, d, penwidth = 0.0)
     assertEquals(zero.outline, zero.rings.last, "outline == the drawn ring")
     val one = Polygon.init(50, 20, 50, 20, true, false, d, penwidth = 1.0)

@@ -65,12 +65,11 @@ object NodeSize:
       peripheries: Int = 1  // concentric outlines (doublecircle=2); each adds GAP
   )
 
-  private def shapeOf(name: String): ShapeKind = name.toLowerCase match
+  private def shapeOf(name: ShapeName): ShapeKind = name match
     case "ellipse" | "oval"            => ShapeKind(false, false, false, true)
     case "circle"                      => ShapeKind(false, true, false, true)
     case "doublecircle"                => ShapeKind(false, true, false, true, peripheries = 2)
     case "box" | "rect" | "rectangle"  => ShapeKind(true, false, false, true)
-    case "image"                       => ShapeKind(true, false, false, true) // box that holds an image
     case "square"                      => ShapeKind(true, true, false, true)
     case "plaintext" | "none"          => ShapeKind(true, false, false, true)
     case "plain"                       => ShapeKind(true, false, true, true)
@@ -82,8 +81,8 @@ object NodeSize:
                                        => ShapeKind(true, false, false, true)
     // M-variants: Msquare = regular box, Mcircle = regular circle (Mdiamond is
     // a diamond, routed via Polygon.descOf). Diagonals are a render-only add-on.
-    case "msquare"                     => ShapeKind(true, true, false, true)
-    case "mcircle"                     => ShapeKind(false, true, false, true)
+    case "Msquare"                     => ShapeKind(true, true, false, true)
+    case "Mcircle"                     => ShapeKind(false, true, false, true)
     case _                             => ShapeKind(true, false, false, false)
 
   /** `point_init` (shapes.c): shorthand for circle/style=filled/label="". The
@@ -115,6 +114,15 @@ object NodeSize:
       p += Gap; b += p; j += 1
     b.result()
 
+  /** point_inside (shapes.c:3216): the test of a point (px, py) against the
+    * outermost circle of point_init. With one periphery or more, this circle is
+    * half of `penwidth` larger than the periphery. With `peripheries=0` it is the
+    * drawn ring (587). The test does not read ND_rw (581). */
+  def pointInside(n: RNode): (Double, Double) => Boolean =
+    val ring   = pointRadii(n).last
+    val radius = if peripheriesOf(n) >= 1 then ring + Polygon.attrPenwidth(n.attrs) / 2.0 else ring
+    (px, py) => math.abs(px) <= radius && math.abs(py) <= radius && math.hypot(px, py) <= radius
+
   /** `point_init`: the final diameter (inches) = PS2INCH(2·P.x) of the
     * outermost periphery. */
   private def pointSizeIn(n: RNode): Double = 2.0 * pointRadii(n).last / PointsPerInch
@@ -123,7 +131,7 @@ object NodeSize:
     * by an explicit `peripheries` attr (late_int, ≥ 0). Consumed by both the
     * size (each extra periphery adds GAP to the radius) and the svg draw. */
   def peripheriesOf(n: RNode): Int =
-    val name = n.attrs.getOrElse("shape", "ellipse")
+    val name = ShapeName.of(n)
     val base = Polygon.descOf(name).orElse(Polygon.boxDescOf(name)).map(_.peripheries)
       .getOrElse(shapeOf(name).peripheries)
     n.attrs.get("peripheries").flatMap(_.toIntOption).filter(_ >= 0).getOrElse(base)
@@ -134,7 +142,7 @@ object NodeSize:
     * `distortion` for the generic `polygon` shape (base `sides==0`). `regular`
     * OR-s in the `regular` attr. Mirrors `late_int`/`late_double` clamping. */
   def polyDescOf(n: RNode): Option[Polygon.Desc] =
-    val name = n.attrs.getOrElse("shape", "ellipse")
+    val name = ShapeName.of(n)
     Polygon.descOf(name).orElse(Polygon.boxDescOf(name)).map { base =>
       def ld(key: String, dflt: Double, lo: Double): Double =
         n.attrs.get(key).flatMap(_.toDoubleOption).map(math.max(lo, _)).getOrElse(dflt)
@@ -324,8 +332,7 @@ object NodeSize:
   def recordLayout(n: RNode, g: RGraph): Option[RecordLabel.Field] =
     cached(recordMemo, g, n.id)(recordLayoutImpl(n, g))
   private def recordLayoutImpl(n: RNode, g: RGraph): Option[RecordLabel.Field] =
-    val sn = n.attrs.getOrElse("shape", "ellipse").toLowerCase
-    if sn != "record" && sn != "mrecord" then return None
+    if !ShapeName.isRecord(n) then return None
     val fixed = n.attrs.getOrElse("fixedsize", "false").toLowerCase match
       case "true" | "shape" => true
       case _                => false
@@ -423,7 +430,7 @@ object NodeSize:
 
   /** `IS_PLAIN`: shape=plain has no padding and a zero minimum size. */
   private def isPlainShape(n: RNode): Boolean =
-    n.attrs.getOrElse("shape", "ellipse").toLowerCase == "plain"
+    ShapeName.of(n) == "plain"
 
   /** `fixedsize=true|shape` (poly_init: bb replaced by user width/height). */
   private def fixedSizeOf(n: RNode): Boolean =
@@ -460,7 +467,7 @@ object NodeSize:
         val shape = ShapeKind(box = false, regular = false, plain = isPlainShape(n), supported = true)
         return polyMetrics(n, g, shape).dimenY + math.max(p.fitBbY - p.minBbY, 0.0)
       case None => ()
-    val shapeName = n.attrs.getOrElse("shape", "ellipse")
+    val shapeName = ShapeName.of(n)
     val regAttr   = mapBool(n.attrs.get("regular"))
     val shape0    = shapeOf(shapeName)
     val shape     = if regAttr && !shape0.regular then shape0.copy(regular = true) else shape0
@@ -484,12 +491,11 @@ object NodeSize:
   def nodeSize(n: RNode, g: RGraph): Option[Size] =
     cached(sizeMemo, g, n.id)(nodeSizeImpl(n, g))
   private def nodeSizeImpl(n: RNode, g: RGraph): Option[Size] =
-    val shapeName = n.attrs.getOrElse("shape", "ellipse")
-    val sn        = shapeName.toLowerCase
-    if sn == "point" then
+    val shapeName = ShapeName.of(n)
+    if shapeName == "point" then
       val d = pointSizeIn(n) // circle: width == height == diameter, no label pad
       return Some(Size(In(d), In(d)))
-    if sn == "record" || sn == "mrecord" then
+    if ShapeName.isRecord(n) then
       val fixed = n.attrs.getOrElse("fixedsize", "false").toLowerCase match
         case "true" | "shape" => true
         case _                => false
