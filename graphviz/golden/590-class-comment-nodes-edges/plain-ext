@@ -1,0 +1,15 @@
+graph 1 1.875 4.7889
+node plain 0.86111 4.5389 0.84294 0.5 plain solid ellipse black lightgrey
+node first 0.86111 3.525 0.75 0.5 first solid ellipse black lightgrey
+node a 0.86111 2.5111 0.75 0.5 a solid ellipse black lightgrey
+node b 0.375 1.4972 0.75 0.5 b solid ellipse black lightgrey
+node c 1.4583 1.4972 0.75 0.5 c solid ellipse black lightgrey
+node d 1.5 0.25694 0.75 0.5 d invis ellipse black lightgrey
+node r 0.5 0.25694 0.75 0.51389 "<f>x|y" solid record black lightgrey
+edge plain first 4 0.86111 4.2863 0.86111 4.1809 0.86111 4.0542 0.86111 3.9353 solid black
+edge first a 4 0.86111 3.2724 0.86111 3.167 0.86111 3.0403 0.86111 2.9214 solid black
+edge a b 4 0.74837 2.2685 0.69131 2.1528 0.62065 2.0094 0.5562 1.8787 solid black
+edge a c 4 0.99663 2.2735 1.0692 2.1537 1.1602 2.0033 1.2423 1.8679 solid black
+edge b r:f 4 0.35101 1.2446 0.33697 1.0883 0.32085 0.87562 0.31488 0.66934 l 0.35798 0.88056 solid black
+edge c d 4 1.4666 1.2438 1.4722 1.0794 1.4798 0.85733 1.4864 0.66688 invis black
+stop

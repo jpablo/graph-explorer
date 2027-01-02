@@ -1,0 +1,104 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 135 345",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "plain",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 1,
+      "name": "first",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 2,
+      "name": "a",
+      "class": "bar",
+      "comment": "hi",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "c",
+      "class": "nd",
+      "comment": "node default",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "d",
+      "class": "nd",
+      "comment": "node default",
+      "label": "\\N",
+      "style": "invis"
+    },
+    {
+      "_gvid": 6,
+      "name": "r",
+      "class": "nd",
+      "comment": "node default",
+      "href": "http:\/\/x",
+      "label": "<f>x|y",
+      "shape": "record"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "label": ""
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "class": "e1 e2",
+      "comment": "own",
+      "label": ""
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3,
+      "class": "ed",
+      "comment": "edge default",
+      "label": ""
+    },
+    {
+      "_gvid": 3,
+      "tail": 2,
+      "head": 4,
+      "label": ""
+    },
+    {
+      "_gvid": 5,
+      "tail": 4,
+      "head": 5,
+      "class": "ed",
+      "comment": "edge default",
+      "label": "",
+      "style": "invis"
+    },
+    {
+      "_gvid": 4,
+      "tail": 3,
+      "head": 6,
+      "class": "ed",
+      "comment": "edge default",
+      "headport": "f",
+      "href": "http:\/\/y",
+      "label": "l"
+    }
+  ]
+}

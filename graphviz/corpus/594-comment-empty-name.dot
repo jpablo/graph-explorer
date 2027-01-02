@@ -1,0 +1,8 @@
+// The svg: gvrender_comment writes no comment for an empty text. Thus a node with
+// the empty name has no name comment, but it has the comment of the attribute.
+digraph {
+  comment=""; class=""
+  "" [comment=x, class=y]
+  "" -> b [comment=z]
+  b -> ""
+}
