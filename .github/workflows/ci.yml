@@ -99,8 +99,9 @@ jobs:
       # (also the call of the Vite plugin in `npm run build`) use it, with this
       # heap. 2 GB was not sufficient: run 47686416554 stopped with an
       # OutOfMemoryError in `npm run build`, and run 47688232975 passed with
-      # only 0.04 GB free. ubuntu-latest has 16 GB, and `vite build` uses 4 GB
-      # maximum (NODE_OPTIONS in package.json).
+      # only 0.04 GB free. ubuntu-latest has 16 GB, and `vite build` can use a
+      # heap of 4 GB maximum (NODE_OPTIONS in package.json). It needs less than
+      # 2 GB, because the build makes no source maps (see vite.config.js).
       # ExitOnOutOfMemoryError: after an OutOfMemoryError the server stayed up
       # but did not answer, and the step waited 37 minutes for the job limit.
       # With the flag, the server stops at once, and the step fails at once.

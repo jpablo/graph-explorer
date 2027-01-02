@@ -50,7 +50,8 @@ object LayoutWorkerMain:
 private object VizStandalone extends js.Object:
   def instance(): js.Promise[js.Dynamic] = js.native
 
-private object VizInstance:
+/** The page and the worker call viz-js through this one object. */
+object VizInstance:
 
   /** The layouts of a loaded viz-js instance. viz-js reads a size with a unit, and the table has points. */
   def layout(viz: js.Dynamic): VizLayout =
@@ -58,5 +59,14 @@ private object VizInstance:
       val sizes = images.toSeq.map((name, dim) => js.Dynamic.literal(name = name, width = s"${dim.w}pt", height = s"${dim.h}pt"))
       val options = if sizes.isEmpty then js.undefined else js.Dynamic.literal(images = js.Array(sizes*))
       val r = viz.renderFormats(dot, js.Array(formats*), options)
-      val errors = r.errors.asInstanceOf[js.Array[js.Dynamic]].toSeq.map(_.message.asInstanceOf[String])
-      LayoutOutputs(r.status.asInstanceOf[String], r.output.asInstanceOf[js.Dictionary[String]].toMap, errors.mkString("; "))
+      val status = r.status.asInstanceOf[String]
+      val errors = r.errors.asInstanceOf[js.Array[js.Dynamic]].toSeq.map(_.message.asInstanceOf[String]).mkString("; ")
+      // viz-js gives no `output` for a failure. For another status, no output is a defect, so the layout stops.
+      val output =
+        if status == "failure" then Map.empty[String, String]
+        else
+          r.output
+            .asInstanceOf[js.UndefOr[js.Dictionary[String]]]
+            .getOrElse(throw IllegalStateException(s"viz-js gave the status $status with no output: $errors"))
+            .toMap
+      LayoutOutputs(status, output, errors)
