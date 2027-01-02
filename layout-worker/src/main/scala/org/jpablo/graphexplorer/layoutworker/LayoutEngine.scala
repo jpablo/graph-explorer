@@ -3,7 +3,9 @@ package org.jpablo.graphexplorer.layoutworker
 import org.jpablo.graphexplorer.graphviz.Graphviz as ScalaGraphviz
 import org.jpablo.graphexplorer.graphviz.html.ImageDim
 
-/** The layout of a DOT text by viz-js. The page and the worker each have their own viz-js. */
+/** The layout of a DOT text by viz-js. The page has one viz-js instance for all its layouts. The worker has a new
+  * instance for each layout (see [[LayoutWorkerMain]]).
+  */
 trait VizLayout:
   def renderFormats(dot: String, formats: Seq[String], images: ImageDim.Table): LayoutOutputs
 

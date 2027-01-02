@@ -1,0 +1,9 @@
+// As 584, with an external label in the graph. addXLabels (postproc.c:402) then
+// gives a place to the unset label of `c -> b` also, and the svg draws it.
+digraph G {
+  rankdir=LR
+  a -> b
+  c -> b [label="two\nlines", minlen=0]
+  a -> c [minlen=0]
+  b -> d [xlabel=y]
+}

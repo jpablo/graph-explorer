@@ -1,0 +1,18 @@
+// splines=curved: a node with a self-loop keeps the space of the loop in
+// ND_rw. poly_inside reads ND_rw, so the curves of `b` start at a scaled
+// outline. point_inside and star_inside (shapes.c) do not read it, so the
+// curves of `a` and `s` start at the outline itself.
+digraph G {
+  splines=curved
+  a [shape=point]
+  s [shape=star]
+  a -> a
+  a -> b
+  a -> c
+  b -> b
+  b -> s
+  c -> s
+  s -> s
+  s -> d
+  s -> e
+}

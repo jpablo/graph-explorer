@@ -131,6 +131,28 @@ object Polygon:
       i += 2
     (v, (sx, sy))
 
+  /** shapes.c `same_side`: are p0 and p1 on the same side of line L0→L1?
+    * Uses the `≥ 0` half-plane test (inclusive) exactly as gv, so the
+    * bezier-clip boundary matches bit-for-bit. */
+  private[layout] def sameSide(
+      p0x: Double, p0y: Double, p1x: Double, p1y: Double,
+      l0x: Double, l0y: Double, l1x: Double, l1y: Double
+  ): Boolean =
+    val a = -(l1y - l0y); val b = l1x - l0x; val c = a * l0x + b * l0y
+    ((a * p0x + b * p0y - c) >= 0) == ((a * p1x + b * p1y - c) >= 0)
+
+  /** star_inside (shapes.c:4113): the five long lines of the star go from a point
+    * to the second next point. (px, py) is inside when it is on the outer side of
+    * one line at most. `ring` has the 10 vertices. gv tests no bounding box here,
+    * and it does not read ND_rw (581, 586). */
+  private[layout] def starInside(ring: Vector[(Double, Double)], px: Double, py: Double): Boolean =
+    val n = ring.length
+    (0 until n by 2).count { i =>
+      val (qx, qy) = ring(i)
+      val (rx, ry) = ring((i + 4) % n)
+      !sameSide(px, py, 0.0, 0.0, qx, qy, rx, ry)
+    } < 2
+
   /** `cylinder_size`: grow the height by 1.375 to make room for the top cap. */
   private def cylinderSize(x: Double, y: Double): (Double, Double) = (x, y * 1.375)
 

@@ -1,0 +1,19 @@
+// An arrow at a star stops at star_inside (shapes.c:4113): a point is inside
+// when it is on the outer side of one long line of the star at most. The other
+// polygons use poly_inside. The compass ports use the same test.
+digraph G {
+  rankdir=LR
+  node [shape=star]
+  a [label=""]
+  b [penwidth=5]
+  c [peripheries=2]
+  d [peripheries=0, label="a wide label"]
+  a -> b
+  a -> c [tailport=se, headport=w]
+  b -> d [headport=n]
+  c -> d
+  b -> c
+  d -> a [tailport=sw]
+  d -> e
+  e -> e
+}
