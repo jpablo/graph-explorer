@@ -1,0 +1,23 @@
+digraph G {
+	graph [bb="0,0,166,193",
+		newrank=true
+	];
+	node [label="\N"];
+	subgraph cluster_0 {
+		graph [bb="8,8,158,185"];
+		subgraph cluster_in0 {
+			graph [bb="16,16,86,177"];
+			n2	[height=0.5,
+				pos="51,42",
+				width=0.75];
+			n0	[height=0.5,
+				pos="51,151",
+				width=0.75];
+		}
+		n1	[height=0.5,
+			pos="123,151",
+			width=0.75];
+		n1 -> n2	[minlen=2,
+			pos="e,61.667,58.853 112.38,134.21 100.68,116.83 81.705,88.631 67.948,68.186"];
+	}
+}

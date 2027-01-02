@@ -95,6 +95,10 @@ object OracleHarness:
     *     inside a cluster that does not hold the set. gv's dot1 then drops
     *     the set, evicts the member from its cluster, drops the cluster, or
     *     gives the 0×0 drawing of 03.
+    *   - 527, 529 (2027-01-01): a node is in a min set and in a max set. gv's
+    *     dot1 then gets a cycle that it cannot rank ("trouble in init_rank"),
+    *     and the ranks of its drawing are wrong. Both gv's newrank and the
+    *     port put all the nodes on one rank.
     */
   val newrankTwins: Map[String, String] = Map(
     "261-rank-same-root-over-one-cluster"    -> "261b-rank-same-root-over-one-cluster-newrank",
@@ -103,7 +107,9 @@ object OracleHarness:
     "264-rank-same-root-into-nested-cluster" -> "264b-rank-same-root-into-nested-cluster-newrank",
     "265-rank-same-holds-cluster"            -> "265b-rank-same-holds-cluster-newrank",
     "266-rank-same-subgraph-into-cluster"    -> "266b-rank-same-subgraph-into-cluster-newrank",
-    "267-rank-inherited-from-cluster"        -> "267b-rank-inherited-from-cluster-newrank"
+    "267-rank-inherited-from-cluster"        -> "267b-rank-inherited-from-cluster-newrank",
+    "527-rank-min-max-meet"                  -> "527b-rank-min-max-meet-newrank",
+    "529-rank-min-max-meet-across-clusters"  -> "529b-rank-min-max-meet-across-clusters-newrank"
   )
 
   /** Image-dimension sidecar for a corpus file (`<name>.images.json`), mirroring

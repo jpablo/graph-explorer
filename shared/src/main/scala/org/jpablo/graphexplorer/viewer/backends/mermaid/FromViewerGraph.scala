@@ -179,6 +179,7 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
       .get(Shape.attrId)
       .map(_.toString)
       .filter(_ => printedShapeName(node).isEmpty)
+      .flatMap(beforeSemicolon)
       .foreach(s => lines.append(s"  class ${ids.node(nodeId)} $ShapeClassPrefix$s\n"))
   }
   emitNodeClassLines(lines, graph, ids)
@@ -189,7 +190,7 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
       }
   }
   emitGroupClassLines(lines, sortedGroups, rootGroupId, ids)
-  emitLinkLines(lines, graph, ids)
+  emitLinkLines(lines, graph, sortedGroups, rootGroupId, ids)
 
   // The end of the text: the place of the comments with no statement after them.
   anchors += CommentAnchor(lines.length, None, "  ")
@@ -638,7 +639,7 @@ private def shouldEmitStandaloneNode(nodeId: NodeId, node: ViewerNode, connected
 
 private def emitClassDefLines(lines: StringBuilder, graphAttributes: Attributes): Unit =
   collectClassDefBodies(graphAttributes).foreach { case (className, body) =>
-    lines.append(s"  classDef $className $body\n")
+    beforeSemicolon(className).foreach(name => lines.append(s"  classDef $name $body\n"))
   }
 
 private[mermaid] def collectClassDefBodies(graphAttributes: Attributes): Vector[(String, String)] =
@@ -653,9 +654,23 @@ private[mermaid] def collectClassDefBodies(graphAttributes: Attributes): Vector[
 
   val allClassNames = (styleByClass.keySet ++ textByClass.keySet).toVector.sorted
   allClassNames.flatMap { className =>
-    val merged = mergeMermaidCssBodies(styleByClass.get(className), textByClass.get(className))
+    val merged = mergeMermaidCssBodies(styleByClass.get(className), textByClass.get(className).map(sourceTextStyles))
     merged.map(className -> _)
   }
+
+/** The text styles `body` of a class, as the source gives them.
+  *
+  * `FlowDB.addClass` copies each style with the word `color` to the text styles, and it replaces the first `fill` of the
+  * copy with `bgFill`. When this `fill` is in the property, the new property is not CSS and it changes no drawing. The
+  * normal styles have the source property, thus the copy goes away. When it is in the value, the value gets its `fill` back.
+  */
+private def sourceTextStyles(body: String): String =
+  MermaidStyleDeclarations.print(
+    MermaidStyleDeclarations
+      .parse(body)
+      .filterNot((property, _) => property.contains("bgfill"))
+      .map((property, value) => property -> value.replaceFirst("bgFill", "fill"))
+  )
 
 private def emitDefaultLinkStyleLine(lines: StringBuilder, graphAttributes: Attributes): Unit =
   val defaultStyleOpt = graphAttributes.values.get(MermaidDefaultLinkStyleAttr).map(_.toString).filter(_.nonEmpty)
@@ -669,9 +684,9 @@ private def emitDefaultLinkStyleLine(lines: StringBuilder, graphAttributes: Attr
     lines.append(s"  linkStyle default $body\n")
   }
 
-/** The classes of an element, in the order of its `MermaidClassAttr`. */
+/** The classes of an element as the writer prints them, in the order of its `MermaidClassAttr` (see [[beforeSemicolon]]). */
 private def classNamesOf(attrs: Attributes): Vector[String] =
-  attrs.values.get(MermaidClassAttr).toVector.flatMap(v => parseMermaidClassNames(v.toString))
+  attrs.values.get(MermaidClassAttr).toVector.flatMap(v => parseMermaidClassNames(v.toString)).flatMap(beforeSemicolon)
 
 /** One `class` line for each class of the element `safeId`.
   *
@@ -686,19 +701,33 @@ private def emitNodeClassLines(lines: StringBuilder, graph: ViewerGraph, ids: Me
     if suffixClassOf(node).isEmpty then appendClassLines(lines, ids.node(nodeId), node.attributes)
   }
 
-/** The link of each node with a `URL`: `click id href "url" "tooltip" _target`.
+/** The link of each node with a `URL`, and then of each group with a `URL`.
+  *
+  * Mermaid draws no link on a subgraph, but the `click` line is text of the user. Thus the printer writes it back.
+  */
+private def emitLinkLines(
+    lines:        StringBuilder,
+    graph:        ViewerGraph,
+    sortedGroups: Vector[(GroupId, ViewerGroup)],
+    rootGroupId:  GroupId,
+    ids:          MermaidIds
+): Unit =
+  graph.nodes.foreach { case (nodeId, node) => appendLinkLine(lines, ids.node(nodeId), node.attributes) }
+  sortedGroups.foreach { case (groupId, group) =>
+    if groupId != rootGroupId then appendLinkLine(lines, ids.group(groupId), group.attributes)
+  }
+
+/** The link of the element `safeId`, if `attrs` has a `URL`: `click id href "url" "tooltip" _target`.
   *
   * Mermaid ends a string at the next quote, with no escape. Thus a quote in the link is the URL escape `%22`, and a
   * quote in the tooltip is an apostrophe. Mermaid reads only the four standard targets.
   */
-private def emitLinkLines(lines: StringBuilder, graph: ViewerGraph, ids: MermaidIds): Unit =
-  graph.nodes.foreach { case (nodeId, node) =>
-    def value(attr: AttributeId) = node.attributes.get(attr).map(_.toString.replace('\n', ' ').trim).filter(_.nonEmpty)
-    value(URL.attrId).foreach: url =>
-      val tooltip = value(Tooltip.attrId).map(t => s""" "${t.replace('"', '\'')}"""").getOrElse("")
-      val target  = value(Target.attrId).filter(LinkTargets.contains).map(t => s" $t").getOrElse("")
-      lines.append(s"""  click ${ids.node(nodeId)} href "${url.replace("\"", "%22")}"$tooltip$target\n""")
-  }
+private def appendLinkLine(lines: StringBuilder, safeId: String, attrs: Attributes): Unit =
+  def value(attr: AttributeId) = attrs.get(attr).map(_.toString.replace('\n', ' ').trim).filter(_.nonEmpty)
+  value(URL.attrId).foreach: url =>
+    val tooltip = value(Tooltip.attrId).map(t => s""" "${t.replace('"', '\'')}"""").getOrElse("")
+    val target  = value(Target.attrId).filter(LinkTargets.contains).map(t => s" $t").getOrElse("")
+    lines.append(s"""  click $safeId href "${url.replace("\"", "%22")}"$tooltip$target\n""")
 
 /** The targets of a link that Mermaid reads (`LINK_TARGET` of its lexer). */
 private val LinkTargets = Set("_self", "_blank", "_parent", "_top")
@@ -716,20 +745,30 @@ private def emitGroupClassLines(
 private def mergeMermaidCssBodies(styleBodyOpt: Option[String], extraBodyOpt: Option[String]): Option[String] =
   val base   = styleBodyOpt.map(MermaidStyleDeclarations.parse).getOrElse(VectorMap.empty)
   val extra  = extraBodyOpt.map(MermaidStyleDeclarations.parse).getOrElse(VectorMap.empty)
-  val merged = base ++ extra
-  if merged.isEmpty then None
-  else Some(formatMermaidCssBody(merged))
+  formatMermaidCssBody(base ++ extra)
 
 // --- css directive helpers -----------------------------------------------------------
 // The DOT-attribute -> css-declaration mapping lives once here, shared by the
 // node/edge/group style directives (it is the inverse of the css -> DOT table in
 // MermaidCssRows).
 
+/** The part of `text` that the writer prints: the text before its first `;`. `None` when that part has no text.
+  *
+  * In Mermaid, a `;` ends a statement, and no escape or quote changes that in a style or in a class name. Mermaid reads
+  * `style A fill:red;0.5:blue` as the fill `red` and a node `0.5:blue`, and `gx` refuses the line. Thus the writer prints
+  * only the part that Mermaid reads as the value. A text with no `;` does not change.
+  */
+private def beforeSemicolon(text: String): Option[String] =
+  text.indexOf(';') match
+    case -1  => Some(text)
+    case end => Some(text.substring(0, end).trim).filter(_.nonEmpty)
+
 private def cssValue(attrs: Map[AttributeId, AttrValue], attrId: AttributeId): Option[String] =
   attrs.get(attrId).map(_.toString).filter(_.nonEmpty)
 
 private def cssPx(attrs: Map[AttributeId, AttrValue], attrId: AttributeId): Option[String] =
-  attrs.get(attrId).map(v => s"${v.toString}px").filter(_.nonEmpty)
+  // The unit comes after the printed part: `2;3` is `2px`, and not `2`. A value with no printed part is blank.
+  attrs.get(attrId).map(v => beforeSemicolon(v.toString).fold("")(part => s"${part}px"))
 
 /** Parse an attribute holding css declarations (only when it looks like css, i.e. contains ':'). */
 private def cssDeclarationsOf(attrs: Map[AttributeId, AttrValue], attrId: AttributeId): VectorMap[String, String] =
@@ -750,8 +789,7 @@ private def mergeCssOverrides(
       acc.updatedWith(key)(existing => valueOpt.orElse(existing))
     }
     .filter((_, value) => value.trim.nonEmpty)
-  if merged.isEmpty then None
-  else Some(formatMermaidCssBody(merged))
+  formatMermaidCssBody(merged)
 
 private[mermaid] def nodeStyleDirectiveCss(node: ViewerNode): Option[String] =
   // The image form implies `penwidth=0`. Mermaid draws no border on an image, so the style line does not write it.
@@ -811,17 +849,23 @@ private[mermaid] def groupStyleDirectiveCss(group: ViewerGroup, fillColor: Optio
     )
   )
 
-private def formatMermaidCssBody(declarations: VectorMap[String, String]): String =
+/** The text of `declarations` in a style line, or `None` when no declaration is in the text. A value has only its part
+  * before a `;` (see [[beforeSemicolon]]). A declaration with a `;` in its property name is not in the text.
+  */
+private def formatMermaidCssBody(declarations: VectorMap[String, String]): Option[String] =
+  val printed = declarations
+    .filterNot((property, _) => property.contains(';'))
+    .flatMap((property, value) => beforeSemicolon(value).map(property -> _))
   val preferred = MermaidNodeCssPreferredKeyOrder.flatMap { key =>
-    declarations.get(key).map(value => key -> value)
+    printed.get(key).map(value => key -> value)
   }
   val preferredKeys = MermaidNodeCssPreferredKeyOrder.toSet
-  val rest = declarations.iterator
+  val rest = printed.iterator
     .filterNot((key, _) => preferredKeys.contains(key))
     .toVector
     .sortBy(_._1)
 
-  (preferred ++ rest).map { case (key, value) => s"$key:$value" }.mkString(",")
+  Option.when(printed.nonEmpty)((preferred ++ rest).map { case (key, value) => s"$key:$value" }.mkString(","))
 
 private def sortedArrows(arrows: Iterable[Arrow]): Vector[Arrow] =
   arrows.toVector.sortBy(arrow => (arrow.source.value, arrow.target.value, arrow.seq, arrow.id.value))

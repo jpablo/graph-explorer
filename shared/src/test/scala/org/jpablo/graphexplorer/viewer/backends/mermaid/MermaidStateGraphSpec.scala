@@ -168,6 +168,16 @@ class MermaidStateGraphSpec extends FunSuite:
         |""".stripMargin
     )
 
+  // A state diagram has the style functions of a flowchart. There, Mermaid removes the `;` of a value, and the color
+  // `red0.5:blue` is not correct. The writer keeps only the color before the `;`.
+  test("a color with a `;` keeps its part before the `;` in the style of a state"):
+    val diagram = MermaidStateGraph.fromLayout(
+      nodes = Seq(LayoutNode("A", "A", cssStyles = List("fill:red;0.5:blue")), LayoutNode("B", "B")),
+      edges = Seq(LayoutEdge("edge0", "A", "B"))
+    )
+    val text = viewerGraphToMermaidText(stateDiagramToViewerGraph(diagram))
+    assertEquals(text.linesIterator.map(_.trim).filter(_.startsWith("style ")).toVector, Vector("style A fill:red"))
+
   test("a state with no transition in its block is declared in its block"):
     // state Active { Typing } and Typing --> Done at the top level.
     val diagram = MermaidStateGraph.fromLayout(

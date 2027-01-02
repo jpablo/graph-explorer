@@ -1,0 +1,14 @@
+// newrank turns the arrows that go into a min set or out of a max set. It adds
+// no edge to the other nodes: m is not on the last rank, and y is not alone.
+digraph G {
+  newrank=true
+  a -> b -> c -> d -> e
+  a -> m
+  c -> k -> e
+  y -> d
+  e -> a
+  u -> v
+  { rank=max; m; k }
+  { rank=min; y; c }
+  { rank=same; u; b }
+}

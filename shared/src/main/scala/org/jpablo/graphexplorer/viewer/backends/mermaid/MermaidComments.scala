@@ -99,8 +99,7 @@ object MermaidComments:
     * time, as [[RoundTripLoss]] does. It does not check the syntax.
     */
   private[mermaid] def scan(text: String): Vector[Item] =
-    val lines   = text.linesIterator.map(_.trim).toVector
-    val body    = lines.drop(frontmatterEnd(lines))
+    val body    = text.linesIterator.drop(MermaidFrontmatter.of(text).bodyStart).map(_.trim).toVector
     val items   = Vector.newBuilder[Item]
     val pending = List.newBuilder[String]
     var hasPending   = false
@@ -163,13 +162,6 @@ object MermaidComments:
         statements(line).foreach(statement)
     flush()
     items.result()
-
-  /** The index of the first line after the front matter. */
-  private def frontmatterEnd(lines: Vector[String]): Int =
-    if !lines.headOption.contains("---") then 0
-    else
-      val closing = lines.indexWhere(_ == "---", 1)
-      if closing < 0 then 0 else closing + 1
 
   /** The statements of a line: the parts between the `;` that are not inside a
     * quoted string. Each part is trimmed.

@@ -1,0 +1,62 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 198 108",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "%5",
+      "rank": "sink",
+      "_gvid": 0,
+      "nodes": [
+        6
+      ]
+    },
+    {
+      "name": "%7",
+      "rank": "same",
+      "_gvid": 1,
+      "nodes": [
+        5,6
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "a",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 3,
+      "name": "b",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 4,
+      "name": "c",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 5,
+      "name": "d",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 6,
+      "name": "t",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 2,
+      "head": 3
+    },
+    {
+      "_gvid": 1,
+      "tail": 4,
+      "head": 5
+    }
+  ]
+}

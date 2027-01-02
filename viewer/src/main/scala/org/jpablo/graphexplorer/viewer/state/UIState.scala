@@ -3,6 +3,7 @@ package org.jpablo.graphexplorer.viewer.state
 import com.raquo.airstream.core.Signal
 import com.raquo.airstream.eventbus.EventBus
 import com.raquo.airstream.state.Var
+import org.jpablo.graphexplorer.graphviz.dotlang.Span
 import org.jpablo.graphexplorer.viewer.components.CanvasPattern
 import org.jpablo.graphexplorer.viewer.models.ElementId
 
@@ -124,15 +125,21 @@ trait UIState:
     */
   val elementsFilterFocus = EventBus[Unit]()
 
-  /** An event here shows the text of the source, and not the tree, and it puts the cursor in the text. The hint on an
-    * empty canvas uses it ("Write the source").
-    */
+  /** An event here puts the cursor in the text of the source. The hint on an empty canvas uses it ("Write the source"). */
   val sourceTextFocus = EventBus[Unit]()
 
   /** Open the source panel, so that the person can write at once. */
   def writeSource(): Unit =
     rightPanelActiveSection.set(RightPanelSection.sources)
     sourceTextFocus.emit(())
+
+  /** An event here selects a part of the text of the source, and scrolls to it. */
+  val sourceTextSelection = EventBus[Span]()
+
+  /** Open the source panel with the part `span` of the text selected. */
+  def showInSource(span: Span): Unit =
+    rightPanelActiveSection.set(RightPanelSection.sources)
+    sourceTextSelection.emit(span)
 
   /** Soft-wrap long lines in the source editor. Off by default: DOT and Mermaid are
     * line-oriented, so wrapping trades a scrollbar for a shifting line count.

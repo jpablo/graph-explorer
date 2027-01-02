@@ -1,0 +1,10 @@
+// splines=curved with concentrate=true: flat edges of one pair with different
+// ports. They are one group when the two nodes are adjacent (`a`, `b`), and one
+// group for each port when they are not (`c`, `e`). Each group draws one curve
+// for the main edge.
+digraph G {
+  splines=curved; concentrate=true
+  a -> b [minlen=0]; a -> b [minlen=0, tailport=n]
+  c -> d -> e [minlen=0]
+  c -> e [minlen=0]; c -> e [minlen=0, tailport=n]; c -> e [minlen=0]
+}

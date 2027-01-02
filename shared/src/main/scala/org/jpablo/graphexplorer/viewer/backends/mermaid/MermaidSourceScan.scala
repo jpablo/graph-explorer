@@ -71,19 +71,22 @@ private[backends] object MermaidSourceScan:
     *
     * The header scans of this object use it to skip the frontmatter and the
     * comment lines in front of the header: [[diagramKind]] uses it, and the
-    * other scans ask [[diagramKind]] for the kind of the diagram. RoundTripLoss
-    * and MermaidFlowchartParser have their own frontmatter split.
+    * other scans ask [[diagramKind]] for the kind of the diagram.
     *
     * From the header ONWARD rather than the header LINE, so the brace test in
     * [[declaresGraphFlowchart]] can see a `{` that DOT put on the following line.
     */
   private def headerOnward(text: String): Option[String] =
-    val lines = text.linesIterator.map(_.trim).take(50).toList
-    val body = lines match
-      case "---" :: rest => rest.dropWhile(_ != "---").drop(1)
-      case _             => lines
+    val body   = topOfBody(text, MermaidFrontmatter.of(text))
     val header = body.indexWhere(l => l.nonEmpty && !l.startsWith("%%"))
     Option.when(header >= 0)(body.drop(header).mkString("\n").toLowerCase)
+
+  /** The first lines after the frontmatter, trimmed. The scans read no more than
+    * these lines, because they run on each keystroke. The frontmatter does not
+    * count, so a long title does not hide the header.
+    */
+  private def topOfBody(text: String, frontmatter: MermaidFrontmatter): List[String] =
+    text.linesIterator.drop(frontmatter.bodyStart).take(50).map(_.trim).toList
 
   /** A directive at the top is Mermaid's alone, and settles it even when the
     * header keyword that follows is one we do not know.
@@ -172,43 +175,42 @@ private[backends] object MermaidSourceScan:
           case _                 => loop(i + 1, depth)
     loop(0, 0)
 
-  /** The title that the diagram declares, when the source has one: a `title:` entry
+  /** The title that the diagram declares, as the name of the diagram: a `title:` entry
     * in the YAML frontmatter, or a separate `title <text>` line (gantt, journey, C4,
     * timeline, xychart, ...). A flowchart gets only the frontmatter form. It has no
     * `title` keyword, so a node with the id `title` must not become a title. The scan
-    * ignores inline suffix forms (`pie showData title X`) on purpose. It reads only the
-    * top of the source, because a title is in the header, and this runs on each
-    * keystroke while the diagram has no name.
+    * ignores inline suffix forms (`pie showData title X`) on purpose. It reads the full
+    * frontmatter, and then only the top of the body, because a title is in the header.
+    * This runs on each keystroke while the diagram has no name.
+    *
+    * A name is on one line, because a card and a tab show it. [[frontmatterTitle]] gives
+    * the title with its line breaks.
     */
   def diagramTitle(text: String): Option[String] =
-    val lines = text.linesIterator.map(_.trim).take(50).toList
-    // The header scan of diagramKind skips the frontmatter, and it knows each `graph` header.
+    val frontmatter = MermaidFrontmatter.of(text)
+    // The header scan of diagramKind knows each `graph` header.
     def isFlowchart = diagramKind(text).contains("flowchart")
     def titleLine =
       Option.unless(isFlowchart)(
-        lines.collectFirst { case l if l.startsWith("title ") => l.drop("title ".length).trim }
+        topOfBody(text, frontmatter).collectFirst { case l if l.startsWith("title ") => l.drop("title ".length).trim }
       ).flatten
-    frontmatterTitleOf(lines)
-      .orElse(titleLine.map(stripSurroundingQuotes).filter(_.nonEmpty))
+    nameOf(frontmatter.title.text).orElse(nameOf(titleLine.map(stripSurroundingQuotes)))
 
-  /** The `title:` entry of the YAML frontmatter, when the source has one.
+  /** The title on one line, when it has text. */
+  private def nameOf(title: Option[String]): Option[String] =
+    title.map(WhiteSpace.replaceAllIn(_, " ").trim).filter(_.nonEmpty)
+
+  // The last three are line breaks that `\s` does not have. A YAML escape can give them.
+  private val WhiteSpace = "[\\s\u0085\u2028\u2029]+".r
+
+  /** The `title:` entry of the YAML frontmatter, with its line breaks. `None` when the
+    * source has no title, and also when the app cannot read it ([[RoundTripLoss]] then
+    * refuses an edit).
     *
     * `mermaidAPI.getDiagramFromText` removes the frontmatter and does not give
     * its title to the diagram, so the parsed diagram has no title.
     */
-  def frontmatterTitle(text: String): Option[String] =
-    frontmatterTitleOf(text.linesIterator.map(_.trim).take(50).toList)
-
-  private def frontmatterTitleOf(lines: List[String]): Option[String] =
-    rawFrontmatterTitle(lines).map(titleFromYaml).filter(_.nonEmpty)
-
-  private def rawFrontmatterTitle(lines: List[String]): Option[String] =
-    lines match
-      case "---" :: rest =>
-        rest.takeWhile(_ != "---").collectFirst {
-          case l if l.startsWith("title:") => l.drop("title:".length)
-        }
-      case _ => None
+  def frontmatterTitle(text: String): Option[String] = MermaidFrontmatter.of(text).title.text
 
   private def stripSurroundingQuotes(s: String): String =
     if s.length >= 2 && s.head == '"' && s.last == '"' then s.substring(1, s.length - 1).trim else s
@@ -216,9 +218,9 @@ private[backends] object MermaidSourceScan:
   // ── the front-matter title as a YAML scalar ──────────────────────────────
   //
   // Mermaid reads the front matter as YAML. In a plain YAML scalar, `: ` makes
-  // a second mapping, and ` #` starts a comment. The printer and all readers
-  // use the two functions below, so that a title that they print and read
-  // again does not change.
+  // a second mapping, and ` #` starts a comment. The printers use the function
+  // below, and MermaidFrontmatter reads the title back. So a title that the
+  // app prints and reads again does not change.
 
   /** The punctuation that a plain title can have, after its first letter. */
   private val PlainTitlePunctuation: Set[Char] = Set('-', '_', '.', ',', '(', ')', '/', '&', '+', '?', '!', '\'')
@@ -250,50 +252,6 @@ private[backends] object MermaidSourceScan:
     case '\t'             => "\\t"
     case c if c.isControl => "\\u%04x".format(c.toInt)
     case c                => c.toString
-
-  /** The title in `raw`, the YAML scalar after `title:` in the front matter.
-    *
-    * The function removes the quotes of a double-quoted scalar and decodes its
-    * escapes. It removes the quotes of a single-quoted scalar and changes `''`
-    * to `'`. It removes a ` #` comment from a plain scalar, and trims it.
-    */
-  def titleFromYaml(raw: String): String =
-    val value = raw.trim
-    DoubleQuotedScalar.findPrefixMatchOf(value).map(m => unescapeYaml(m.group(1)))
-      .orElse(SingleQuotedScalar.findPrefixMatchOf(value).map(_.group(1).replace("''", "'")))
-      .getOrElse(PlainComment.findFirstMatchIn(value).fold(value)(m => value.take(m.start)).trim)
-
-  private val DoubleQuotedScalar = "\"((?:[^\"\\\\]|\\\\.)*)\"".r
-  private val SingleQuotedScalar = "'((?:[^']|'')*)'".r
-  private val PlainComment       = "(?:^|\\s)#".r
-  private val YamlEscape         = "\\\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|.)".r
-
-  private def unescapeYaml(body: String): String =
-    YamlEscape.replaceAllIn(body, m => scala.util.matching.Regex.quoteReplacement(decodeYamlEscape(m.group(1))))
-
-  /** The text of one YAML escape. `code` is the text after the backslash. The
-    * function keeps an escape that it does not know as it is.
-    */
-  private def decodeYamlEscape(code: String): String = code match
-    case "n"  => "\n"
-    case "t"  => "\t"
-    case "r"  => "\r"
-    case "0"  => "\u0000"
-    case "a"  => "\u0007"
-    case "b"  => "\b"
-    case "e"  => "\u001b"
-    case "f"  => "\f"
-    case "v"  => "\u000b"
-    case "N"  => "\u0085"
-    case "_"  => "\u00a0"
-    case "L"  => "\u2028"
-    case "P"  => "\u2029"
-    case "\t" => "\t"
-    case hex if hex.length > 1 =>
-      val codePoint = Integer.parseInt(hex.drop(1), 16)
-      if Character.isValidCodePoint(codePoint) then String(Character.toChars(codePoint)) else "\\" + hex
-    case other if "\"\\/ ".contains(other) => other
-    case other => "\\" + other
 
   private val IgnoredLinePrefixes = List(
     "%%",

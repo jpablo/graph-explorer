@@ -1,6 +1,7 @@
 package org.jpablo.graphexplorer.graphviz.layout.ortho
 
-import scala.collection.mutable.ArrayBuffer
+import org.jpablo.graphexplorer.graphviz.layout.DfsFrame
+import scala.collection.mutable.{ArrayBuffer, Stack}
 
 /** `snode` (sgraph.h): a node of the search graph. It is one side of a cell
   * of the maze, or a dummy node for the centre of a graph node. */
@@ -221,18 +222,28 @@ private[ortho] final class RawGraph(val nvs: Int):
   /** `edge_exists`: is there an edge FROM v1 TO v2? */
   def edgeExists(v1: Int, v2: Int): Boolean = adjList(v1).contains(v2)
 
+  /** `DFS_visit`. It is a loop, because a channel can have a path with one
+    * segment for each edge of the graph. */
   private def dfsVisit(v: Int, time0: Int, sp: ArrayBuffer[Int]): Int =
-    color(v) = SCANNING
-    var time = time0 + 1
-    val adj  = adjList(v)
-    var i = 0
-    while i < adj.length do
-      val id = adj(i)
-      if color(id) == UNSCANNED then time = dfsVisit(id, time, sp)
-      i += 1
-    color(v) = SCANNED
-    sp += v
-    time + 1
+    var time = time0
+    val path = Stack.empty[DfsFrame[Int, Int]]
+    def enter(n: Int): Unit =
+      color(n) = SCANNING
+      time += 1
+      path.push(DfsFrame(n, adjList(n)))
+    enter(v)
+    while path.nonEmpty do
+      val f = path.top
+      if f.i < f.items.length then
+        val id = f.items(f.i)
+        f.i += 1
+        if color(id) == UNSCANNED then enter(id)
+      else
+        color(f.node) = SCANNED
+        sp += f.node
+        time += 1
+        path.pop()
+    time
 
   /** `top_sort`. */
   def topSort(): Unit =

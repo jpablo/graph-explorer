@@ -275,6 +275,81 @@ class MermaidFlowchartParserSpec extends FunSuite:
       "A-->>B", "A [x]", "A:::c[x]", "A-->B %% comment", "end-->A", "A-->end"
     )
 
+  // Real Mermaid reads two statements on each of these lines. The parser reads one statement on a line. Thus each line is
+  // an error: a change of `gx` prints the whole file, and a wrong reading removes the second statement with no message.
+  test("a line with a second statement after a `;` is an error, and the parser does not lose that statement"):
+    checkRefused(
+      "class A c; class B d", "class A c;class B d", "class A c; A[x]", "class A,B c;; A[x]",
+      "style A fill:red; B[x]", "style A fill:#f00;stroke:#00f", "style A fill:#f00; class A c",
+      "classDef c fill:red; class A c", "classDef c fill:#f00;stroke:#00f",
+      "linkStyle 0 stroke:red; B[x]", "linkStyle default stroke:red; B[x]",
+      "click A \"u\"; B[x]", "click A href \"u\" \"tip\" _blank; B[x]", "click A callback; B[x]",
+      "click A call f(\"a;b\"); B[x]", "accDescr { one }; B[x]"
+    )
+    // The block ends on the second line of the statement, which is the line 3 of the text.
+    val afterBlock = MermaidFlowchartParser.parse("flowchart LR\n  accDescr { one\n  two }; B[x]\n")
+    assert(afterBlock.left.exists(_.contains("at line 3")), afterBlock)
+
+  test("a `;` at the end of a line or in a quoted text does not start a second statement"):
+    def facts(statement: String): Either[String, String] =
+      MermaidFlowchartParser
+        .parse(s"flowchart LR\n  A\n  $statement\n")
+        .map: graph =>
+          val nodes = graph.vertices.values.toVector.map: v =>
+            v.id + v.classes.map(" ::" + _).mkString + v.styles.map(" " + _).mkString +
+              v.link.fold("")(" -> " + _) + v.tooltip.fold("")(t => s" ($t)")
+          val classDefs = graph.classDefs.toVector.map((name, c) => s"$name{${c.styles.mkString(",")}}")
+          (nodes ++ classDefs).mkString("; ") + graph.defaultEdgeStyle.map(" default " + _).mkString
+    val expected = Vector(
+      "class A c;"                                        -> "A ::c",
+      "class A c;;"                                       -> "A ::c",
+      "class A c;;;"                                      -> "A ::c",
+      "style A fill:#f00;"                                -> "A fill:#f00",
+      "style A fill:red;;;"                               -> "A fill:red",
+      "classDef c fill:#f00;"                             -> "A; c{fill:#f00}",
+      "classDef c fill:red;;;"                            -> "A; c{fill:red}",
+      "linkStyle default stroke:red;;;"                   -> "A default stroke:red",
+      "click A \"u\";"                                    -> "A -> u",
+      "click A href \"http://x/?a=1;b=2\" \"one; two\";"  -> "A -> http://x/?a=1;b=2 (one; two)",
+      "click A callback \"one; two\""                     -> "A",
+      "click A call f(\"a;b\");"                          -> "A",
+      // Mermaid reads the rest of the line as the text.
+      "accTitle: one; B[x]"                               -> "A",
+      "accDescr: one; B[x]"                               -> "A",
+      "accDescr { one; two }"                             -> "A",
+      "%% one; B[x]"                                      -> "A"
+    )
+    assertEquals(
+      expected.map((statement, _) => statement -> facts(statement)),
+      expected.map((statement, result) => statement -> (Right(result): Either[String, String]))
+    )
+
+  // Mermaid removes each `%%{...}%%` from the text, and then it reads the statements. Thus it reads the node `B` here.
+  test("a statement after a `%%{...}%%` directive is an error, and the parser does not lose that statement"):
+    val init = "%%{init: {\"theme\": \"dark\"}}%%"
+    checkRefused(s"$init; B[x]", s"$init;; B[x]", s"$init B[x]", s"$init $init; B[x]", "%%{wrap}%%; B[x]")
+    // The directive ends on the second line of the statement, which is the line 3 of the text.
+    val afterBlock = MermaidFlowchartParser.parse("flowchart LR\n  %%{init: {\"theme\":\n  \"dark\"}}%%; B[x]\n")
+    assert(afterBlock.left.exists(_.contains("at line 3")), afterBlock)
+    checkFacts(
+      init                                                  -> "",
+      s"$init;;"                                            -> "",
+      s"$init $init"                                        -> "",
+      s"$init %% one; B[x]"                                 -> "",
+      "%%{init: {\"theme\":\n  \"dark\"}}%%;\n  A"           -> "A",
+      s"$init %%{init: {\"theme\":\n  \"dark\"}}%%\n  A"     -> "A"
+    )
+
+  test("quotes do not make a `;` text in a style or in a class, as in Mermaid"):
+    checkRefused(
+      "style A font-family:\"a;b\"", "classDef c font-family:\"a;b\"", "linkStyle 0 font-family:\"a;b\"",
+      "linkStyle default font-family:\"a;b\"", "class A \"c;d\""
+    )
+
+  test("a `;` in the arguments of a callback does not start a second statement"):
+    checkFacts("click A call f(a;b)" -> "", "click A call f(a;b) \"one; two\";" -> "")
+    checkRefused("click A call f(a;b); B[x]", "click A call f(\"a)b;c\")")
+
   test("the shape data of a node ends at its brace"):
     checkFacts(
       "A@{ shape: rect }-->B"                     -> "A; B; A>B arrow_point",

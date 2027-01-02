@@ -85,6 +85,12 @@ enum RenderState:
     case Drawn(svg)    => Some(svg)
     case NoDrawing(_)  => None
 
+object RenderState:
+
+  /** The text that tells the person why a render gave no drawing: its cause, or a general text with no cause. */
+  def noDrawingText(cause: Option[String]): String =
+    cause.filter(_.trim.nonEmpty).getOrElse("The renderer gave no drawing of this diagram.")
+
 /** The part that draws the graph of a diagram (ADR 0002).
   *
   * A renderer draws a graph. To do so, it writes the graph as text in the language of its

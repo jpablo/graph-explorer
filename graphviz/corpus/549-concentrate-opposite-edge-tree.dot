@@ -1,0 +1,10 @@
+// As in 548, but agfindedge gives the first one of the two opposite edges.
+// The edge b -> d goes into the same search tree and changes its form.
+digraph G {
+  concentrate=true;
+  a -> b;
+  c -> d;
+  d -> c;
+  c -> d [dir=none];
+  b -> d;
+}

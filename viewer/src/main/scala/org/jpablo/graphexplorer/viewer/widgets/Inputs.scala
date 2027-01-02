@@ -8,7 +8,9 @@ import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{
 import org.jpablo.graphexplorer.viewer.domUtils.autocomplete
 import org.jpablo.graphexplorer.viewer.color.ColorFormat
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow
+import org.jpablo.graphexplorer.viewer.graph.ValueSource
 import org.jpablo.graphexplorer.viewer.models.AttrStatus.*
+import org.jpablo.graphexplorer.viewer.models.AttributeId
 import org.jpablo.graphexplorer.viewer.widgets
 import org.jpablo.graphexplorer.viewer.widgets.Icons.*
 import org.scalajs.dom
@@ -386,9 +388,15 @@ def InputWithValue(
   val colorType = row.combineDefaultString.map(ColorFormat.fromString)
 
   // While we get a better color selector, approximate by removing the alpha channel
+  // A number field is empty when the selection has different values, and its placeholder says it. A track always has a
+  // position, and that is the default.
+  val isMixed = row.inputType match
+    case _: InputType.number => row.hasMultipleValues.distinct
+    case _                   => Signal.fromValue(false)
   val valueSignal = row.inputType match
-    case InputType.color => colorType.map(c => ColorFormat.toHexNoAlpha(c).value)
-    case _               => row.combineDefaultString
+    case InputType.color     => colorType.map(c => ColorFormat.toHexNoAlpha(c).value)
+    case _: InputType.number => row.combineDefaultString.combineWithFn(isMixed)((value, mixed) => if mixed then "" else value)
+    case _                   => row.combineDefaultString
 
   // While we get a better color selector, use a text input for named colors
   val inputType = row.inputType match
@@ -406,7 +414,7 @@ def InputWithValue(
 
   input(
     tpe <-- inputType,
-    placeholder := row.placeholder,
+    placeholder <-- isMixed.map(mixed => if mixed then AttributeRow.mixedName else row.placeholder),
     binding,
     if setFocus then onMountFocus else emptyMod,
     extra
@@ -531,11 +539,40 @@ def ResetMarker(row: InputAttribute): Button =
 def SourceMarker(row: InputAttribute): Modifier[HtmlElement] =
   child.maybe <-- row.sourceNote.map(_.map(note => span(cls := "attr-inherited", title := note, aria.label := note)))
 
-def InputLabelWithResetButton(row: InputAttribute): Div =
+/** Opens the default statement that gives the value of a row. */
+type OpenDefault = (AttributeId, ValueSource.Statement) => Unit
+
+/** The source of the value of a row, as a line of text under the name of the row, for example "from Front". A click opens
+  * the default statement. A row with an own value, or with the default of the drawer, has no such line.
+  */
+private def RowOriginLine(row: InputAttribute, open: OpenDefault): Modifier[HtmlElement] =
+  child.maybe <-- row.origin.map(_.map: origin =>
+    val text = s"from ${origin.name}"
+    origin.statement match
+      case Some(statement) =>
+        button(
+          typ   := "button",
+          cls   := "gx-row-origin",
+          title := s"${origin.note} Click to see and change it.",
+          text,
+          onClick --> (_ => open(row.attrId, statement))
+        )
+      case None => span(cls := "gx-row-origin", title := origin.note, text)
+  )
+
+/** The name of a row, with its marks.
+  *
+  * @param openDefault
+  *   when it is defined, the row says where its value comes from in words ([[RowOriginLine]]). Else a ring says it
+  *   ([[SourceMarker]]), for a card with little space.
+  */
+def InputLabelWithResetButton(row: InputAttribute, openDefault: Option[OpenDefault] = None): Div =
   // A notation can also give different values to the selection, where the source has none (ADR 0006).
-  val multipleValues = row.hasMultipleValues
+  // In the inspector, the field itself says it when it can, so the row does not say it two times.
+  val multipleValues =
+    if openDefault.isDefined && row.inputType.saysMixed then Signal.fromValue(false) else row.hasMultipleValues
   val resettable = row.isChanged
-  val inherited  = row.sourceNote.map(_.isDefined)
+  val inherited  = if openDefault.isDefined then Signal.fromValue(false) else row.sourceNote.map(_.isDefined)
   div(
     cls := "flex items-center justify-start text-nowrap",
     // The label column is fixed width, so a long name truncates — hover has to give it
@@ -548,8 +585,9 @@ def InputLabelWithResetButton(row: InputAttribute): Div =
         multipleValues.combineWithFn(resettable, inherited)(_ || _ || _),
       child(span(title := s"Multiple values", i(cls := "bi bi-exclamation-triangle text-warning"))) <-- multipleValues,
       child(ResetMarker(row)) <-- resettable,
-      SourceMarker(row)
-    )
+      Option.when(openDefault.isEmpty)(SourceMarker(row))
+    ),
+    openDefault.map(RowOriginLine(row, _))
   )
 
 def Search(mods: Mods*): Input =

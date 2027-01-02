@@ -1,0 +1,8 @@
+// splines=curved with concentrate=true: each piece of a merged edge is a group
+// of its own in dot_splines_. Each group draws one curve for its main edge,
+// between the two ends of that edge. Thus `a -> b` has two equal curves.
+digraph G {
+  splines=curved; concentrate=true
+  a -> b [minlen=2]
+  a -> c [minlen=2]
+}

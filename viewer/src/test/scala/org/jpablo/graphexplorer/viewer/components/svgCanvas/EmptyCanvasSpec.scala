@@ -1,8 +1,13 @@
 package org.jpablo.graphexplorer.viewer.components.svgCanvas
 
+import com.raquo.laminar.api.L.svg
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
-import org.jpablo.graphexplorer.viewer.state.RightPanelSection
+import org.jpablo.graphexplorer.viewer.backends.RenderState
+import org.jpablo.graphexplorer.viewer.backends.graphviz.SvgWithPositions
+import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
+import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
+import org.jpablo.graphexplorer.viewer.state.{DiagramLoadStatus, RightPanelSection}
 import org.jpablo.graphexplorer.viewer.utils.{AppStyles, TestHelpers, Waits}
 import org.scalajs.dom
 
@@ -14,6 +19,7 @@ import scala.concurrent.Future
   * The rules:
   *   - A diagram with no node shows how to start. A diagram whose nodes are all hidden shows how to get them back.
   *   - A source with an error, and a diagram that shows a node, have no hint.
+  *   - A correct source whose render gives no drawing shows the cause (see also `FailedRenderSpec`).
   *   - The hint takes no pointer events, so that a drop and a pan work under it. Its buttons do.
   *   - The text shows on the paper of the canvas, also in a dark theme with light paper.
   */
@@ -90,3 +96,57 @@ class EmptyCanvasSpec extends FunSuite, TestHelpers, LoggedChecks, CanvasFixture
         val text = hint(canvas).map(e => dom.window.getComputedStyle(e.querySelector(".gx-empty-title")).color).getOrElse("")
         check(text == "rgb(43, 42, 38)", s"the color of the title is $text")
         Future.unit
+
+  // ---- The decisions of CanvasGap ----
+
+  private val noNodes    = ViewerGraph.minimalWithDirected
+  private val graph      = noNodes.addNodeWithId(NodeId("a"))
+  private val nothing    = ElementIds()
+  private val renderOnly = DiagramLoadStatus.RenderOnly("a sequence diagram")
+  private val failed     = RenderState.NoDrawing(Some("the cause"))
+  private val didNotDraw = Some(CanvasGap.NoDrawing(Some("the cause")))
+  private val pending    = RenderState.Pending(None)
+  private def drawn      = SvgWithPositions(svg.svg(), edgePositions = Map.empty)
+
+  test("a render with no drawing is a gap, for a graph and for a kind with no graph"):
+    same(CanvasGap.of(DiagramLoadStatus.Ready, graph, nothing, failed), didNotDraw)
+    same(CanvasGap.of(renderOnly, noNodes, nothing, failed), didNotDraw)
+    same(
+      CanvasGap.of(DiagramLoadStatus.Ready, graph, nothing, RenderState.NoDrawing(None)),
+      Some(CanvasGap.NoDrawing(None))
+    )
+
+  test("a diagram with no node, or with hidden nodes only, keeps its own hint after a render with no drawing"):
+    same(CanvasGap.of(DiagramLoadStatus.Ready, noNodes, nothing, failed), Some(CanvasGap.NoNodes))
+    same(CanvasGap.of(DiagramLoadStatus.Ready, graph, ElementIds(graph.nodeIds), failed), Some(CanvasGap.AllHidden))
+
+  test("a drawing, a render that runs, and a source with an error are not a gap"):
+    for status <- List(DiagramLoadStatus.Ready, renderOnly); render <- List(RenderState.Drawn(drawn), pending) do
+      same(CanvasGap.of(status, graph, nothing, render), None)
+    same(CanvasGap.of(DiagramLoadStatus.Failed("an error"), graph, nothing, failed), None)
+
+  test("the cause stays while the next parse and the next render run"):
+    for status <- List(DiagramLoadStatus.Loading, DiagramLoadStatus.Ready, renderOnly) do
+      same(CanvasGap.next(didNotDraw, status, graph, nothing, pending), didNotDraw, s"$status")
+    same(CanvasGap.next(Some(CanvasGap.NoNodes), DiagramLoadStatus.Loading, graph, nothing, pending), Some(CanvasGap.NoNodes))
+
+  test("the cause goes away with a drawing, with a source with an error, and with a hint of the elements"):
+    same(CanvasGap.next(didNotDraw, DiagramLoadStatus.Ready, graph, nothing, RenderState.Drawn(drawn)), None)
+    same(CanvasGap.next(didNotDraw, DiagramLoadStatus.Ready, graph, nothing, RenderState.Pending(Some(drawn))), None)
+    same(CanvasGap.next(didNotDraw, DiagramLoadStatus.Failed("an error"), graph, nothing, pending), None)
+    same(CanvasGap.next(didNotDraw, DiagramLoadStatus.Ready, noNodes, nothing, pending), Some(CanvasGap.NoNodes))
+
+  test("only a render with no drawing keeps its hint while the next render runs"):
+    for last <- List(None, Some(CanvasGap.NoNodes), Some(CanvasGap.AllHidden)) do
+      same(CanvasGap.next(last, DiagramLoadStatus.Ready, graph, nothing, pending), None)
+
+  test("the 3D scene shows no cause of a render, and it shows the other hints"):
+    same(CanvasGap.shown(didNotDraw, in3D = true), None)
+    same(CanvasGap.shown(didNotDraw, in3D = false), didNotDraw)
+    for gap <- List(CanvasGap.NoNodes, CanvasGap.AllHidden); in3D <- List(true, false) do
+      same(CanvasGap.shown(Some(gap), in3D), Some(gap))
+
+  test("a render with no cause, or with a blank cause, has a general text"):
+    for cause <- List(None, Some(" ")) do
+      same(RenderState.noDrawingText(cause), "The renderer gave no drawing of this diagram.")
+    same(RenderState.noDrawingText(Some("the cause")), "the cause")

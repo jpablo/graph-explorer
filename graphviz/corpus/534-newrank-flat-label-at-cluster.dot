@@ -1,0 +1,11 @@
+// The label of n2 -> n6 is on the same rank as a part of cluster_1. n2 is in that cluster, thus the label can
+// come into the cluster box: vnode_not_related_to (position.c:368) is false for it.
+digraph G {
+newrank=true
+subgraph cluster_1 { n2; n4  }
+n2->n6 [label="x"]
+n3->n6
+n4->n0
+{rank=same; n2; n1 }
+{rank=same; n6; n1 }
+}

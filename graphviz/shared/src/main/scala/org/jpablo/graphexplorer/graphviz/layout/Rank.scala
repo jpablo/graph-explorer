@@ -15,7 +15,7 @@ object Rank:
   /** A directed edge in the working (post-acyclic) graph. */
   final case class DEdge(tail: String, head: String, minlen: Int) derives CanEqual
 
-  private def minlenOf(attrs: Attrs): Int =
+  private[layout] def minlenOf(attrs: Attrs): Int =
     attrs.get("minlen").flatMap(_.toIntOption).getOrElse(1)
 
   /** `GD_has_labels(g) & EDGE_LABEL`: any edge carries a non-empty `label`.
@@ -67,19 +67,29 @@ object Rank:
     val reversed = mutable.Set.empty[Int]
     val mark     = mutable.Set.empty[String]
     val onStack  = mutable.Set.empty[String]
+    // dfs (acyclic.c) is a loop, because a path can have all the nodes.
+    val path     = mutable.Stack.empty[DfsFrame[String, Int]]
 
-    def dfs(n: String): Unit =
-      if mark(n) then return
-      mark += n
-      onStack += n
-      outIdx.getOrElse(n, mutable.ArrayBuffer.empty).foreach { i =>
-        val w = edges(i).head
-        if onStack(w) then reversed += i // back edge → reverse, don't recurse
-        else if !mark(w) then dfs(w)
-      }
-      onStack -= n
+    def enter(n: String): Unit =
+      if !mark(n) then
+        mark += n
+        onStack += n
+        path.push(DfsFrame(n, outIdx.getOrElse(n, mutable.ArrayBuffer.empty)))
 
-    g.nodes.foreach(n => dfs(n.id))
+    g.nodes.foreach { n =>
+      enter(n.id)
+      while path.nonEmpty do
+        val f = path.top
+        if f.i < f.items.length then
+          val i = f.items(f.i)
+          val w = edges(i).head
+          f.i += 1
+          if onStack(w) then reversed += i // back edge → reverse, don't go into it
+          else enter(w)
+        else
+          onStack -= f.node
+          path.pop()
+    }
 
     edges.zipWithIndex.map { case (e, i) =>
       val ml = minlenOf(e.attrs) * minlenScale // edgelabel_ranks: ED_minlen*=2
@@ -95,11 +105,12 @@ object Rank:
     * A root `rank` that comes after a subgraph does not go to that subgraph
     * (cgraph `unviewsubgraphsattr`). Thus [[RSubgraph.rank]] and the root
     * value are not the correct source here. */
-  private def rankKind(s: RSubgraph): Option[String] =
-    s.attrs.get("rank").filter(Set("same", "min", "source", "max", "sink"))
+  private def rankKind(s: RSubgraph): Option[String] = rankKind(s.attrs.get("rank"))
+  private[layout] def rankKind(value: Option[String]): Option[String] =
+    value.filter(Set("same", "min", "source", "max", "sink"))
 
   /** The nodes of a subgraph and of all its nested subgraphs. */
-  private def transNodes(s: RSubgraph): Set[String] =
+  private[layout] def transNodes(s: RSubgraph): Set[String] =
     s.nodeIds.toSet ++ s.children.flatMap(transNodes)
 
   /** The rank sets of the global level: union-find leaders for every rank
@@ -109,8 +120,8 @@ object Rank:
     * a source (sink) set exists, else 0 (the `minmax_edges` slen). With no
     * rank set, each node is its own leader.
     *
-    * Only [[rankedGlobal]] (newrank, and the 03 exception) uses this walk.
-    * It follows dot2 `compile_samerank`:
+    * Only [[rankedGlobal]] (the 03 exception) uses this walk. It goes through
+    * the subgraphs as dot2 `compile_samerank` does:
     *   - It goes into each subgraph, also into a set or a cluster.
     *   - A cluster can be a set too (`rankset_kind` does not exclude it).
     *   - The kind comes from [[rankKind]]. An unknown value is not a set.
@@ -118,6 +129,9 @@ object Rank:
     *     with `agfstnode`), also the nodes of its nested subgraphs, in the
     *     global node order.
     *   - The root is not a set.
+    * It is not dot2: one minset and one maxset serve the whole graph, also for
+    * a set in a cluster. [[NewRank]] is the transcription of dot2. The dot1
+    * rule for `slenX` and `slenY` is different (see [[rankedDot1]]).
     * dot1 graphs use the collapse_sets walk of [[rankedDot1]]. */
   final case class RankSets(
       leader:  String => String,
@@ -127,11 +141,20 @@ object Rank:
       slenY:   Int             // sink ⇒ 1, max ⇒ 0
   )
 
+  /** UF_find: the root of `x`. Each node on the way then gets this root as its
+    * parent. It is a loop, because the unions do not compare the sizes, and thus
+    * a chain of parents can be as long as the graph. */
+  private def findRoot(parent: mutable.Map[String, String], x: String): String =
+    var root = x
+    var p    = parent.getOrElse(root, root)
+    while p != root do { root = p; p = parent.getOrElse(root, root) }
+    var n = x
+    while n != root do { val next = parent(n); parent(n) = root; n = next }
+    root
+
   private def rankConstraints(g: RGraph): RankSets =
     val parent = mutable.Map.empty[String, String]
-    def find(x: String): String =
-      val p = parent.getOrElse(x, x)
-      if p == x then x else { val r = find(p); parent(x) = r; r }
+    def find(x: String): String = findRoot(parent, x)
     def union(a: String, b: String): Unit =
       val (ra, rb) = (find(a), find(b))
       if ra != rb then parent(ra) = rb
@@ -174,7 +197,16 @@ object Rank:
     * NS solve, whose leader ranks are then expanded back to every member.
     */
   private val rankedMemo = GraphMemo[(Map[String, Int], Vector[DEdge])]()
-  def ranked(g: RGraph): (Map[String, Int], Vector[DEdge]) = rankedMemo(g)(rankedImpl(g))
+  def ranked(g: RGraph): (Map[String, Int], Vector[DEdge]) = rankedMemo(g) {
+    g.filledFrom match
+      case None => rankedImpl(g)
+      case Some(from) =>
+        val (ranks, dedges) = ranked(from.source)
+        (ranks ++ from.addedRanks, dedges)
+  }
+
+  /** The graph has `NEW_RANK` in `GD_flags` (rank.c:450). */
+  private[layout] def newrank(g: RGraph): Boolean = mapbool(g.rootAttrs.get("newrank"))
 
   private def mapbool(v: Option[String]): Boolean = v.exists { s =>
     s.toLowerCase match
@@ -183,10 +215,10 @@ object Rank:
       case other          => other.toIntOption.exists(_ > 0)
   }
 
-  /** dot_rank (rank.c:449): `newrank` ⇒ dot2, which the port gives as one
-    * global level ([[rankedGlobal]]); otherwise dot1_rank ([[rankedDot1]]),
-    * for a graph with or without clusters. Clusters rank RECURSIVELY
-    * (interior solve + collapse to a leader + interclust1 slack edges).
+  /** dot_rank (rank.c:449): `newrank` ⇒ dot2_rank ([[NewRank]]); otherwise
+    * dot1_rank ([[rankedDot1]]), for a graph with or without clusters.
+    * Clusters rank RECURSIVELY (interior solve + collapse to a leader +
+    * interclust1 slack edges).
     *
     * EXCEPTION (don't-port-the-bug, 03): gv's dot1 cannot lay out a rank
     * set S that has a member in a FOREIGN cluster C. S is a plain subgraph
@@ -194,11 +226,20 @@ object Rank:
     * of S, and C is foreign when C is not an ancestor of S in the subgraph
     * tree. A cluster inside S is foreign too. For such a graph, gv 13.0.1
     * drops the set, deletes the member from C, does not draw C, or gives
-    * the 0×0 drawing of 03 (PORT.md §0 item 7). The port then uses the
-    * global (newrank) ranking. ClusterSpec gates each such case against its
-    * newrank twin (03b, 261b–267b). */
+    * the 0×0 drawing of 03 (PORT.md §0 item 7). The port then uses
+    * one global level ([[rankedGlobal]]). ClusterSpec gates each such case
+    * against its newrank twin (03b, 261b–267b).
+    *
+    * A DEGENERATE LEVEL is a second exception. When a node is in a min set
+    * and in a max set of one level, each node of the level must be on the
+    * least rank and on the greatest rank. Thus the level has one rank. gv's
+    * dot1 makes a cycle there (minmax_edges2 adds `minset → n → maxset`, and
+    * the two are one node). It reports "trouble in init_rank" and draws wrong
+    * ranks. dot2 has a rule for it ("a cluster may become degenerate"), and
+    * the two rankers here use the same rule. */
   private def rankedImpl(g: RGraph): (Map[String, Int], Vector[DEdge]) =
-    if mapbool(g.rootAttrs.get("newrank")) || foreignClusterRankSet(g) then rankedGlobal(g)
+    if newrank(g) then NewRank.ranked(g)
+    else if foreignClusterRankSet(g) then rankedGlobal(g)
     else rankedDot1(g)
 
   /** True when a plain subgraph S with a [[rankKind]] has a node in a
@@ -229,7 +270,7 @@ object Rank:
   // ED_weight = late_int(weight, default 1, FLOOR 0) — atoi truncates
   // fractions. Shared by the dot1 interclust weights and the global
   // ranking edges (TB_balance's inweight==outweight test reads it).
-  private def weightOf(a: Attrs): Int =
+  private[layout] def weightOf(a: Attrs): Int =
     a.get("weight").flatMap(_.toDoubleOption).map(w => math.max(0, w.toInt)).getOrElse(1)
 
   /** dot_init_edge (dotinit.c:63): when the tail and the head have the same
@@ -269,9 +310,7 @@ object Rank:
       balance: NSBalance, tbOrder: Vector[String] = Vector.empty
   ): Map[String, Int] =
     val parent = mutable.HashMap.empty[String, String]
-    def find(x: String): String =
-      val p = parent.getOrElse(x, x)
-      if p == x then x else { val r = find(p); parent(x) = r; r }
+    def find(x: String): String = findRoot(parent, x)
     def union(a: String, b: String): Unit =
       val (ra, rb) = (find(a), find(b))
       if ra != rb then parent(ra) = rb
@@ -374,24 +413,28 @@ object Rank:
     /** acyclic (acyclic.c:32) on the fast graph, with DFS seeds in `order`.
       * An out-edge to a head on the stack is reversed in place. The swap
       * puts the LAST edge in that slot, and gv's `i--` examines the slot
-      * again. */
+      * again. The dfs is a loop, because a path can have all the nodes. */
     def acyclic(order: Iterable[String]): Unit =
       val mark    = mutable.Set.empty[String]
       val onStack = mutable.Set.empty[String]
-      def dfs(n: String): Unit =
+      val path    = mutable.Stack.empty[DfsFrame[String, Int]]
+      def enter(n: String): Unit =
         if !mark(n) then
           mark += n; onStack += n
-          val o = out(n)
-          var i = 0
-          while i < o.length do
-            val e = o(i)
+          path.push(DfsFrame(n, out(n)))
+      order.foreach { seed =>
+        enter(seed)
+        while path.nonEmpty do
+          val f = path.top
+          if f.i < f.items.length then
+            val e = f.items(f.i)
             val w = head(e)
             if onStack(w) then reverse(e) // examine slot i again
-            else
-              if !mark(w) then dfs(w)
-              i += 1
-          onStack -= n
-      order.foreach(dfs)
+            else { f.i += 1; enter(w) }
+          else
+            onStack -= f.node
+            path.pop()
+      }
 
     /** minmax_edges2 (rank.c): for each root `n` in `roots` order, an edge
       * `n → maxset` (minlen slenY) when n has no out-edge, and an edge
@@ -429,8 +472,8 @@ object Rank:
     *      max, source or sink) unions its members to its first member (in
     *      cgraph AGSEQ, with the nodes of nested subgraphs). min and source
     *      sets union into the minset of L, max and sink sets into the maxset
-    *      of L. The walk goes into a plain subgraph, but not into a set or a
-    *      cluster.
+    *      of L. Each set writes its kind on its members (ND_ranktype). The
+    *      walk goes into a plain subgraph, but not into a set or a cluster.
     *   2. class1(L): for each edge of L, t and h are the UF roots of its
     *      ends. An edge with t == h is skipped (it is flat, or it is inside
     *      a child cluster). An edge with an end in a child cluster becomes a
@@ -440,7 +483,9 @@ object Rank:
     *      ROOTS, so the slack edge of a set member goes to the set root.
     *      Each other edge merges into the fast edge of (t, h).
     *   3. minmax_edges, decompose, acyclic on the fast graph in decompose
-    *      order, minmax_edges2 (decompose again when it adds an edge).
+    *      order, minmax_edges2 (decompose again when it adds an edge). The
+    *      distance to the minset (maxset) is strict only when its root has
+    *      the kind source (sink) after the last set (550–555).
     *   4. rank1: the NS for each connected component. TB balance only when
     *      L has no child cluster (rank.c:382).
     *   5. expand_ranksets: each member's rank is its root's rank plus its
@@ -511,30 +556,39 @@ object Rank:
         childLocal ++= loc
       }
 
-      // collapse_rankset: UF_union(u, v) keeps the root of u, so the root of
-      // a set is its first member, and the minset (maxset) root is the first
-      // member of the first min (max) set. A member of a child cluster stays
-      // in the cluster: a set with a member in a foreign cluster is the 03
-      // case (see rankedImpl).
+      // collapse_rankset (rank.c:106). A member of a child cluster stays in
+      // the cluster: a set with a member in a foreign cluster is the 03 case
+      // (see rankedImpl).
       val parent = mutable.HashMap.empty[String, String]
-      def find(x: String): String =
-        val p = parent.getOrElse(x, x)
-        if p == x then x else { val r = find(p); parent(x) = r; r }
-      def union(u: String, v: String): Unit =
-        val (ru, rv) = (find(u), find(v))
-        if ru != rv then parent(rv) = ru
+      def find(x: String): String = findRoot(parent, x)
+      // UF_union (utils.c:110): the root of u stays a root, and it is the
+      // result. UF_union(u, u) gives u, also when u is not a root.
+      def union(u: String, v: String): String =
+        if u == v then u
+        else
+          val (ru, rv) = (find(u), find(v))
+          if ru != rv then parent(rv) = ru
+          ru
+      // GD_minset and GD_maxset. The first min (max) set gives its first
+      // member, and an earlier set can have a different root for that node.
       var minset = Option.empty[String]; var maxset = Option.empty[String]
-      var slenX  = 0; var slenY = 0 // source ⇒ 1, sink ⇒ 1 (strict extreme)
+      // ND_ranktype: the kind of the last set that wrote the node.
+      val rankType = mutable.HashMap.empty[String, String]
       sets.foreach { (s, kind) =>
         val members = allNodes(s).filter(n => inLevel(n) && !childLeader.contains(n))
         members.headOption.foreach { u =>
           members.iterator.drop(1).foreach(union(u, _))
+          members.foreach(rankType(_) = kind)
           kind match
-            case "min" | "source" => minset = Some(minset.fold(u) { m => union(m, u); m })
-            case "max" | "sink"   => maxset = Some(maxset.fold(u) { m => union(m, u); m })
-            case _                => ()
-          if kind == "source" then slenX = 1
-          if kind == "sink" then slenY = 1
+            case "min" | "source" =>
+              val m = minset.fold(u)(union(_, u))
+              if kind == "source" then rankType(m) = kind
+              minset = Some(m)
+            case "max" | "sink" =>
+              val m = maxset.fold(u)(union(_, u))
+              if kind == "sink" then rankType(m) = kind
+              maxset = Some(m)
+            case _ => ()
         }
       }
       // mark_clusters: UF_setname makes the child leader the root.
@@ -570,6 +624,15 @@ object Rank:
       }
 
       val mn = minset.map(find); val mx = maxset.map(find)
+      // A degenerate level (see rankedImpl): each leader gets rank 0. A child
+      // cluster keeps the ranks that it has inside.
+      if mn.isDefined && mn == mx then
+        return (mn.get, nodes.iterator.map(m => m -> childLocal.getOrElse(m, 0)).toMap)
+      // minmax_edges (rank.c:331): only the type of the root decides. A later
+      // min or same set that has the root of a source set makes slenX 0 again.
+      // For slenY, a later max or same set does this.
+      val slenX = if mn.flatMap(rankType.get).contains("source") then 1 else 0
+      val slenY = if mx.flatMap(rankType.get).contains("sink") then 1 else 0
       fg.minmax(mn, mx)
       // decompose(L, 0): the seeds are the UF roots in agfstnode(L) order.
       // acyclic walks GD_nlist AFTER decompose put it in component DFS
@@ -620,15 +683,22 @@ object Rank:
     }
     (ranks, wedges)
 
-  /** The global ranking for `newrank` graphs and for the 03 exception (see
-    * [[rankedImpl]]): one level, with clusters as plain subgraphs. It keeps
-    * the older order rules (decompose before minmax_edges, a minmax_edges2
-    * test on the edges before the additions), because the 03b newrank gate
-    * is byte-exact with them. */
+  /** The global ranking for the 03 exception (see [[rankedImpl]]): one
+    * level, with clusters as plain subgraphs. It keeps the older order rules
+    * (decompose before minmax_edges, a minmax_edges2 test on the edges before
+    * the additions), because the 03b newrank gate is byte-exact with them. */
   private def rankedGlobal(g: RGraph): (Map[String, Int], Vector[DEdge]) =
     val wedges0 = acyclic(g, if hasEdgeLabel(g) then 2 else 1)
     val rs      = rankConstraints(g)
     val leader  = rs.leader
+    // A degenerate level (see rankedImpl): all the nodes get one rank, and
+    // each edge keeps its direction.
+    if rs.minset.isDefined && rs.minset == rs.maxset then
+      val scale = if hasEdgeLabel(g) then 2 else 1
+      return (
+        g.nodes.iterator.map(_.id -> 0).toMap,
+        g.edges.filter(e => e.tail != e.head).map(e => DEdge(e.tail, e.head, minlenOf(e.attrs) * scale))
+      )
     // minmax_edges1 (rank.c): reverse every in-edge of minset (so it becomes a
     // source) and out-edge of maxset (so a sink). Applied to the WORKING edges
     // so Order/Spline route through the reversed direction while the arrow

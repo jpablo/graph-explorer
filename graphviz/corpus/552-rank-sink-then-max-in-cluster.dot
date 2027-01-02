@@ -1,0 +1,11 @@
+// The same rule as in 550, for the max side of a cluster.
+digraph G {
+  r -> a
+  subgraph cluster_one {
+    a -> b
+    c -> d
+    { rank=sink; t }
+    { rank=max; u; t }
+  }
+  b -> z
+}

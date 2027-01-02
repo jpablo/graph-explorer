@@ -1,14 +1,14 @@
 package org.jpablo.graphexplorer.viewer.components.attributes.views
 
 import com.raquo.laminar.api.L.*
-import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{Card, CardTrigger, SectionHeader}
+import org.jpablo.graphexplorer.viewer.components.attributes.rows.AttributeRow.{Card, CardTrigger, InputAttribute, InputElement, SectionHeader}
 import org.jpablo.graphexplorer.viewer.components.attributes.rows.{AttributeRow, RowBuilder}
 import org.jpablo.graphexplorer.viewer.components.attributes.views.toolbarViews.{arrowEndCellRow, xlabelRow}
 import org.jpablo.graphexplorer.viewer.components.labelEditor.DiagramLabelDrawing
 import org.jpablo.graphexplorer.viewer.formats.dot.LabelSyntax
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{Label, *}
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
+import org.jpablo.graphexplorer.viewer.graph.{DefaultTarget, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.models.{ArrowId, ElementIds}
 import org.jpablo.graphexplorer.viewer.settings.{Drawer, EngineRow, Kind}
 import org.jpablo.graphexplorer.viewer.state.ViewerState
@@ -39,6 +39,24 @@ object KindRows:
       case Kind.Arrow   => arrow(state, builder, ids.ids.collect { case id: ArrowId => id }.toSet)
       case Kind.Group   => group(builder)
       case Kind.Cell    => Seq.empty
+
+  /** The rows of a default statement of the kind `target`: the rows of a node or of an arrow, without the rows that one
+    * element needs. These are the external label, the URL, and the places where an arrow attaches.
+    */
+  def defaults(state: ViewerState, builder: RowBuilder, target: DefaultTarget): Seq[AttributeRow] =
+    val ofOneElement = Set(XLabel.attrId, URL.attrId)
+    def shared(rows: Seq[AttributeRow]): Seq[AttributeRow] =
+      rows.collect:
+        case card: Card if card.id != arrowEndsCard                       => card.copy(rows = shared(card.rows))
+        case row: InputAttribute if !ofOneElement.contains(row.attrId)    => row
+        case row: (SectionHeader | InputElement)                          => row
+    shared(target match
+      case DefaultTarget.Node => node(state, builder)
+      case DefaultTarget.Edge => arrow(state, builder, Set.empty)
+    )
+
+  /** The id of the card with the places where an arrow attaches. */
+  private val arrowEndsCard = "arrow-port-attributes"
 
   /** The rows of the nodes of `builder`. The label is not a row: the person edits a label where it lives (a double
     * click, or Edit label).
@@ -200,7 +218,7 @@ object KindRows:
         .copy(options = builder.offered(ArrowTail, arrowTypeOptionsDrawnBy(drawnByMermaid, atStart = true))),
       row(ArrowHead, InputType.currentValueWithSelector(cardClass = Some("narrow-card")))
         .copy(options = builder.offered(ArrowHead, arrowTypeOptionsDrawnBy(drawnByMermaid, atStart = false))),
-      Card("arrow-port-attributes", CardTrigger.Button(() => i(cls := "bi-bounding-box-circles", title := "Arrow ends")), endRows),
+      Card(arrowEndsCard, CardTrigger.Button(() => i(cls := "bi-bounding-box-circles", title := "Arrow ends")), endRows),
       // ---------- label stuff ------------
       // The Label row is not in the bar: labels are edited where they live (double-click, Edit label). The font rows
       // apply when the arrow has text (ADR 0005).

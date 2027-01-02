@@ -57,10 +57,15 @@ def VerticalCardWithButton(id: String, title: Modifier.Base, iars: Seq[Attribute
     cls := "dropdown-end"
   )
 
+/** A column of rows.
+  *
+  * @param openDefault when it is defined, each row says in words where its value comes from (the inspector)
+  */
 def VerticalAttributesView(
-    id:    String,
-    rows:  Seq[AttributeRow],
-    extra: Seq[AttributeRow] = Seq.empty
+    id:          String,
+    rows:        Seq[AttributeRow],
+    extra:       Seq[AttributeRow] = Seq.empty,
+    openDefault: Option[OpenDefault] = None
 ) =
   // TODO: Finish implementing this
   //  def getFonts(): js.Dynamic = js.Dynamic.global.window.queryLocalFonts().`then`(x => dom.console.log(x))
@@ -72,8 +77,8 @@ def VerticalAttributesView(
       cls           := "flex justify-end mr-2",
       cls("hidden") := extra.isEmpty
     ),
-    children(buildFieldSets(rows)) <-- extraVisible.signal.map(!_),
-    children(buildFieldSets(extra)) <-- extraVisible.signal
+    children(buildFieldSets(rows, openDefault)) <-- extraVisible.signal.map(!_),
+    children(buildFieldSets(extra, openDefault)) <-- extraVisible.signal
   )
 
 /** A control showing at least this many options inline stops being a value beside a label and
@@ -106,7 +111,7 @@ private val InlineOptionsNeedingFullWidth = 5
   * it named the reset button, so the input had no accessible name at all. Names now come from
   * `aria.label` in [[buildInputCell]], which is both correct and cannot be re-targeted.
   */
-private def AttributesViewRow(attRow: AttributeRow) =
+private def AttributesViewRow(attRow: AttributeRow, openDefault: Option[OpenDefault]) =
   attRow match
     case _: InputElement  => Seq.empty
     case _: SectionHeader => Seq.empty
@@ -117,7 +122,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
           Seq(
             div(
               cls := "fieldset-label flex items-center justify-between",
-              InputLabelWithResetButton(row),
+              InputLabelWithResetButton(row, openDefault),
               row.labelAction.map(_())
             ),
             div(cls := "fieldset-input", row.customCell.fold(buildInputCell(row))(_()))
@@ -127,7 +132,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
           Seq(
             div(
               cls := "attr-row attr-row-stacked",
-              InputLabelWithResetButton(row),
+              InputLabelWithResetButton(row, openDefault),
               span(cls := "attr-value", buildInputCell(row))
             )
           )
@@ -141,7 +146,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
               // panel it shares the line with its label; in the toolbar's 192px popup
               // cards that left a 31px slider, so there it stacks instead.
               cls := "attr-row attr-row-range",
-              InputLabelWithResetButton(row),
+              InputLabelWithResetButton(row, openDefault),
               span(
                 cls := "attr-value flex items-center gap-1",
                 // Sizing lives in CSS (.attr-value): the track takes what the readout
@@ -161,7 +166,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
           Seq(
             div(
               cls := "attr-row",
-              InputLabelWithResetButton(row),
+              InputLabelWithResetButton(row, openDefault),
               span(
                 cls := "attr-value",
                 cls("flex items-center gap-1") := row.labelAction.isDefined,
@@ -177,7 +182,7 @@ private def AttributesViewRow(attRow: AttributeRow) =
   * hidden — otherwise a heading like "Title" would sit over an empty gap whenever its
   * attributes did not apply to the current layout.
   */
-def buildFieldSets(rows: Seq[AttributeRow]): Seq[HtmlElement] =
+def buildFieldSets(rows: Seq[AttributeRow], openDefault: Option[OpenDefault] = None): Seq[HtmlElement] =
   // A column shows the rows of a card in the place of the card.
   val sections = splitIntoSections(AttributeRow.inline(rows))
   sections.flatMap: (header, sectionRows) =>
@@ -191,8 +196,11 @@ def buildFieldSets(rows: Seq[AttributeRow]): Seq[HtmlElement] =
           fieldSet(
             cls := "fieldset",
             cls("hidden") <-- row.concealed,
+            cls("gx-row-default") <-- row.isDefault,
+            cls("gx-row-given") <-- row.origin.map(_.isDefined),
+            cls("gx-row-mixed") <-- row.hasMultipleValues,
             RowEffect.rowMods(row),
-            AttributesViewRow(row).map(_.amend(cls("hidden") <-- row.concealed)),
+            AttributesViewRow(row, openDefault).map(_.amend(cls("hidden") <-- row.concealed)),
             RowEffect.line(row)
           )
         case row: InputElement =>

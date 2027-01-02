@@ -1,18 +1,19 @@
 package org.jpablo.graphexplorer.viewer.components.inspector
 
 import com.raquo.laminar.api.L.*
+import org.jpablo.graphexplorer.gxcore.patch.DefaultPlace
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidLabelText
 import org.jpablo.graphexplorer.viewer.components.attributes.views.{DiagramAboutView, KindRows, VerticalAttributesView}
 import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSummary, LabelSyntax}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Label
-import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{DefaultTarget, ViewerGraph, ViewerGraphElements}
 import org.jpablo.graphexplorer.viewer.inspector.{Focus, FocusPath}
-import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds}
+import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId}
 import org.jpablo.graphexplorer.viewer.settings.Kind
-import org.jpablo.graphexplorer.viewer.state.ViewerState
-import org.jpablo.graphexplorer.viewer.widgets.IconButtonTitled
+import org.jpablo.graphexplorer.viewer.state.{InspectorPart, ViewerState}
+import org.jpablo.graphexplorer.viewer.widgets.{IconButtonTitled, Segment}
 
 /** The inspector of the focus (design D5 in `docs/structure-editor/analysis.md`): a section of the right panel, with
   * the full height of the panel. The Elements list is in the left panel (design M.20).
@@ -28,6 +29,10 @@ import org.jpablo.graphexplorer.viewer.widgets.IconButtonTitled
   *
   * With no selection, the focus is the diagram: the rows of the diagram (the rows of the old Diagram panel) and the
   * section "About".
+  *
+  * Each row says where its value comes from: an own value has a dot, and a value of a default statement or of the notation
+  * has a line of text, for example "from Front". A click on the line opens the defaults there (ADR 0007). The diagram and a
+  * group of a DOT source have tabs for these defaults ([[DefaultsView]]).
   *
   * A selection of several elements of one kind shows the rows of the kind, and a write goes to each element, as in
   * the selection toolbar. A selection of elements of different kinds shows no rows: it lists the elements, and a click
@@ -73,27 +78,17 @@ private def crumbView(state: ViewerState, crumb: FocusPath.Crumb): HtmlElement =
 private def focusView(state: ViewerState, focus: Focus): HtmlElement =
   focus match
     case Focus.Diagram =>
-      div(
-        cls := "gx-inspector-body",
-        identityView(state, Kind.Diagram, child <-- state.fullGraph.combineWithFn(state.currentFormat)(diagramIdentity)),
-        VerticalAttributesView(id = "inspector-rows", rows = KindRows.diagram(state)),
-        // The tags and the notes of the diagram.
-        DiagramAboutView(state)
-      )
+      partsView(state, focus, Kind.Diagram, child <-- state.fullGraph.combineWithFn(state.currentFormat)(diagramIdentity)): () =>
+        Seq(
+          VerticalAttributesView(id = "inspector-rows", rows = KindRows.diagram(state), openDefault = Some((_, _) => ())),
+          // The tags and the notes of the diagram.
+          DiagramAboutView(state)
+        )
 
     case Focus.Element(id) =>
       val kind = Focus.kindOf(id)
-      div(
-        cls := "gx-inspector-body",
-        identityView(
-          state,
-          kind,
-          child <-- state.fullGraph.map(g => elementIdentity(g, id)),
-          IconButtonTitled("bi-pencil", "Edit the label", cls := "gx-inspector-action")(state.editingElementV.set(Some(id))),
-          resetButton(state, focus)
-        ),
-        VerticalAttributesView(id = "inspector-rows", rows = KindRows.of(state, kind, ElementIds(Set(id))))
-      )
+      partsView(state, focus, kind, child <-- state.fullGraph.map(g => elementIdentity(g, id))): () =>
+        Seq(elementRows(state, kind, Set(id)))
 
     case Focus.Several(ids) =>
       div(
@@ -101,9 +96,9 @@ private def focusView(state: ViewerState, focus: Focus): HtmlElement =
         focus.kind match
           case Some(kind) =>
             Seq(
-              identityView(state, kind, span(cls := "gx-identity-id", FocusPath.countText(ids)), resetButton(state, focus)),
+              identityView(kind, span(cls := "gx-identity-id", FocusPath.countText(ids)), resetButton(state, focus)),
               memberList(state, ids),
-              VerticalAttributesView(id = "inspector-rows", rows = KindRows.of(state, kind, ElementIds(ids)))
+              elementRows(state, kind, ids)
             )
           case None =>
             Seq(
@@ -116,8 +111,70 @@ private def focusView(state: ViewerState, focus: Focus): HtmlElement =
             )
       )
 
+/** The view of one focus: its identity, the tabs of its parts, and the part that is open.
+  *
+  * The identity and the tabs stay when the part changes. Thus the tab that the person clicked keeps the keyboard focus.
+  */
+private def partsView(state: ViewerState, focus: Focus, kind: Kind, identity: Modifier[HtmlElement])(
+    values: () => Seq[HtmlElement]
+): HtmlElement =
+  val part = state.inspector.part(focus)
+  val scope = focus match
+    case Focus.Diagram                => Some(None)
+    case Focus.Element(id: GroupId)   => Some(Some(id))
+    case Focus.Element(_) | Focus.Several(_) => None
+  val isDot = state.currentFormat.map(_ == DiagramFormat.DOT).distinct
+  val ownActions = Seq(
+    Option.when(focus.elementIds.nonEmpty)(
+      IconButtonTitled("bi-pencil", "Edit the label", cls := "gx-inspector-action")(state.editingElementV.set(focus.elementIds.headOption))
+    ),
+    Option.when(focus.elementIds.nonEmpty)(resetButton(state, focus))
+  ).flatten
+  val showSource = sourceButton(state.inspector.showInSource(focus))
+  div(
+    cls := "gx-inspector-body",
+    identityView(
+      kind,
+      identity,
+      // A default has its own actions, beside its text.
+      children <-- part.combineWithFn(isDot): (shown, dot) =>
+        if shown == InspectorPart.Values then ownActions ++ Option.when(dot)(showSource) else Seq.empty
+    ),
+    scope.map(_ => child.maybe <-- isDot.map(Option.when(_)(partTabs(state, focus, part)))),
+    children <-- part.map:
+      case InspectorPart.Values                  => values()
+      case InspectorPart.Defaults(target, index) => scope.toSeq.map(DefaultsView(state, focus, _, target, index))
+  )
+
+/** The tabs of a focus with defaults: its own values, the defaults of its nodes and the defaults of its arrows. */
+private def partTabs(state: ViewerState, focus: Focus, part: Signal[InspectorPart]): HtmlElement =
+  Segment[Option[DefaultTarget]](
+    name = "Parts",
+    options = Seq(
+      None                     -> "Values",
+      Some(DefaultTarget.Node) -> "Node defaults",
+      Some(DefaultTarget.Edge) -> "Arrow defaults"
+    ),
+    selected = part.map:
+      case InspectorPart.Values              => None
+      case InspectorPart.Defaults(target, _) => Some(target)
+    ,
+    onSelect = Observer(tab => state.inspector.open(focus, tab.fold(InspectorPart.Values)(InspectorPart.Defaults(_))))
+  ).amend(cls := "gx-part-tabs")
+
+/** The rows of the elements `ids` of one kind. */
+private def elementRows(state: ViewerState, kind: Kind, ids: Set[ElementId]): HtmlElement =
+  VerticalAttributesView(
+    id = "inspector-rows",
+    rows = KindRows.of(state, kind, ElementIds(ids)),
+    openDefault = Some: (row, statement) =>
+      val graph = state.fullGraphNow()
+      val index = ids.iterator.flatMap(graph.defaultIndexOf(_, row)).nextOption().getOrElse(0)
+      state.inspector.openDefault(DefaultPlace(statement.scope, statement.target, index))
+  )
+
 /** The line of the identity: a chip with the kind, the identity, and the actions of the focus. */
-private def identityView(state: ViewerState, kind: Kind, identity: Modifier[HtmlElement], actions: HtmlElement*) =
+private def identityView(kind: Kind, identity: Modifier[HtmlElement], actions: Modifier[HtmlElement]*) =
   div(
     cls := "gx-identity",
     dataAttr("gx-kind") := kind.noun,
@@ -125,6 +182,10 @@ private def identityView(state: ViewerState, kind: Kind, identity: Modifier[Html
     div(cls := "gx-identity-text", identity),
     div(cls := "gx-identity-actions", actions)
   )
+
+/** The button that shows the statement of a focus in the source. */
+private[inspector] def sourceButton(show: => Unit): HtmlElement =
+  IconButtonTitled("bi-code-slash", "Show in source", cls := "gx-inspector-action")(show)
 
 /** The id of an element, and its label when the label is not the id. */
 private def elementIdentity(graph: ViewerGraph, id: ElementId): HtmlElement =

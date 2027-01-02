@@ -1632,20 +1632,15 @@ object Svg:
         name.filterNot(_ => sameEnds((ix, id))).fold("")(":" + _)
       val tp = titlePort(e.tail, e.tailPortName)
       val hp = titlePort(e.head, e.headPortName)
-      // splines=none: no edge has a spline, and no label is set. edge_in_box
-      // (emit.c:2375) still passes an edge with a label, because the unset
-      // label at (0,0) overlaps the page. emit_edge then writes the comment
-      // and a group with the title only (emit_edge_label skips an unset label).
-      if !spl.contains(ix) && Spline.edgeTypeNone(g) && e.attrs.get("label").exists(_.nonEmpty) then
-        sb ++= s"<!-- ${xml(s"${e.tail}$op${e.head}")} -->\n"
-        if !e.attrs.get("style").exists(_.split(",").iterator.map(_.trim).contains("invis")) then
-          val edgeObjId = e.attrs.get("id").filter(_.nonEmpty).getOrElse(s"${idPrefix}edge$ei")
-          sb ++= s"""<g id="${xml(edgeObjId)}" class="edge">\n"""
-          sb ++= s"<title>${xml(s"${e.tail}$tp$op${e.head}$hp")}</title>\n"
-          sb ++= "</g>\n"
-      spl.get(ix).foreach { es => scala.util.boundary {
-          // map_point every spline/arrow/label point into the drawing frame.
-          val pts = es.pts.map(p => { val (x, y) = tf(p.x, p.y); Spline.XY(x, y) })
+      // edge_in_box (emit.c:2375): an edge without a spline is on the page only
+      // when it has a label. An unset label has the position (0,0), and it
+      // overlaps the page too. emit_edge then writes all but the line: the
+      // comment, the group, the title, the link, and a label that is set. This
+      // occurs with splines=none, and for an edge that concentrate=true and
+      // splines=curved draw as another edge (565).
+      val drawn = spl.get(ix)
+      if drawn.isDefined || e.attrs.get("label").exists(_.nonEmpty) then
+        scala.util.boundary {
           // emit.c: the edge *comment* is portless (agnameof tail/head);
           // the `<title>` is the `\E` expansion = tail[:port]op head[:port]
           // where port = chkPort `.name` (after the first ':' if any, else
@@ -1696,166 +1691,172 @@ object Svg:
           val eAnchored    = eUrl.isDefined || eExpTip.isDefined
           val eLblAnchored = eLblUrl.isDefined || eLblExpTip.isDefined
           if eAnchored then edgeAnchorOpen(edgeObjId, eUrl, eTip, eTgt)
-          val head = pts.head
-          val rest = pts.tail.map(p => s"${d2(p.x)},${d2(-p.y)}").mkString(" ")
-          // gv edge: stroke = `color` (black if it is absent or empty);
-          // `dashed`/`dotted` style ⇒ stroke-dasharray. An arrow takes the
-          // same stroke, and its fill is `arrowFill`.
-          val eStroke = e.attrs.get("color").filter(_.nonEmpty).getOrElse("black")
-          val eStyles = e.attrs.get("style").map(_.split(",").iterator.map(_.trim).toSet).getOrElse(Set.empty)
-          val dash =
-            if eStyles.contains("dashed") then """ stroke-dasharray="5,2""""
-            else if eStyles.contains("dotted") then """ stroke-dasharray="1,5""""
-            else ""
-          val ePw = Coord.penwidthOpt(e.attrs).getOrElse(1.0)
-          val eSw = strokeWidth(ePw)
-          // emit_edge_graphics `numc` branch (emit.c:2244): a ':'-separated
-          // color list (with no weights) draws PARALLEL beziers, one per
-          // color: perpendicular offsets per control point (computeoffset_p
-          // at segment joins, computeoffset_qr — shared by both interior
-          // points — inside a segment; SEP=2, EPSILON=1e-4 stabilized),
-          // starting at pt − (2+numc)/2·off and advancing +off per color
-          // (strtok skips empty components; numc counts RAW ':'s). The tail
-          // arrow takes the 2nd color, the head arrow the 1st.
-          val numc  = eStroke.count(_ == ':')
-          // emit_edge_graphics (emit.c:2190): a list with a ':' and a ';' goes
-          // to `multicolor` before the other branches. If a weight is bad, the
-          // other branches draw with black, and `numc` keeps its value.
-          val hasWeights = numc > 0 && eStroke.contains(';')
-          val weights    = if hasWeights then MultiFill.parseSegs(eStroke).map(_._1) else None
-          val lineCol    = if hasWeights && weights.isEmpty then "black" else eStroke
-          val comps = lineCol.split(":").iterator.filter(_.nonEmpty).toVector
-          // multicolor (emit.c:2028): `weights` cuts each bezier of the edge into
-          // one piece for each color. A piece keeps the pen width and the dash.
-          def piecesOf(bz: Vector[Spline.XY]): Vector[(String, Vector[Spline.XY])] =
-            weights.fold(Vector.empty)(MultiFill.splitLine(bz, _))
-          def drawPieces(pieces: Vector[(String, Vector[Spline.XY])]): Unit =
-            pieces.foreach { (c, piece) =>
-              val (cp, cop) = strokeSplit(c)
-              val ps = piece.map(p => s"${d2(p.x)},${d2(-p.y)}")
-              sb ++= s"""<path fill="none" stroke="$cp"$eSw$dash$cop d="M${ps.head}C${ps.tail.mkString(" ")}"/>\n"""
-            }
-          // emit_edge_graphics `tapered` branch (emit.c:2223): it comes before
-          // the `numc` branch. The edge is a filled polygon (taper.c) with a
-          // transparent pen and the edge color as fill, from list[0] only.
-          val tapered = weights.isEmpty && eStyles.contains("tapered")
-          val multi = weights.isEmpty && !tapered && numc > 0
-          val pieces = piecesOf(pts)
-          if weights.isDefined then drawPieces(pieces)
-          else if tapered then
-            import org.jpablo.graphexplorer.graphviz.layout.Taper
-            val poly = Taper.taper(pts.map(p => (p.x, p.y)),
-              Taper.radFunc(e.attrs.get("dir"), g.directed), ePw)
-            val ps = (poly :+ poly.head).map(p => s"${d2(p._1)},${d2(-p._2)}").mkString(" ")
-            sb ++= s"""<polygon fill="${fillPaint(lineCol)}" stroke="none"$eSw$dash points="$ps"/>\n"""
-          else if multi then
-            val SepE = 2.0; val EpsE = 0.0001
-            val np = pts.length
-            def offP(p: Spline.XY, q: Spline.XY): (Double, Double) =
-              val x = p.x - q.x; val y = p.y - q.y
-              val d = SepE / math.sqrt(x * x + y * y + EpsE)
-              (y * d, -x * d)
-            def offQR(p: Spline.XY, q: Spline.XY, r: Spline.XY, s: Spline.XY): (Double, Double) =
-              var x = q.x - r.x; var y = q.y - r.y
-              var len = math.hypot(x, y)
-              if len < EpsE then
-                x = p.x - s.x; y = p.y - s.y
-                len = math.sqrt(x * x + y * y + EpsE)
-              val d = SepE / len
-              (y * d, -x * d)
-            val off = new Array[(Double, Double)](np)
-            var pf3 = pts(0); var pf2 = Spline.XY(0, 0)
-            var j = 0
-            while j < np - 1 do
-              val pf0 = pf3; val pf1 = pts(j + 1)
-              off(j) = if j == 0 then offP(pf0, pf1) else offP(pf2, pf1)
-              pf2 = pts(j + 2); pf3 = pts(j + 3)
-              val o = offQR(pf0, pf1, pf2, pf3)
-              off(j + 1) = o; off(j + 2) = o
-              j += 3
-            off(j) = offP(pf2, pf3)
-            val numc2 = (2.0 + numc) / 2.0
-            val tmp = Array.tabulate(np)(k => (pts(k).x - numc2 * off(k)._1, pts(k).y - numc2 * off(k)._2))
-            comps.foreach { c0 =>
-              var k = 0
-              while k < np do
-                tmp(k) = (tmp(k)._1 + off(k)._1, tmp(k)._2 + off(k)._2)
-                k += 1
-              val body = (1 until np).map(k => s"${d2(tmp(k)._1)},${d2(-tmp(k)._2)}").mkString(" ")
-              val (cp, cop) = strokeSplit(c0)
-              sb ++= s"""<path fill="none" stroke="$cp"$eSw$dash$cop d="M${d2(tmp(0)._1)},${d2(-tmp(0)._2)}C$body"/>\n"""
-            }
-          else
-            val (ep, eop) = strokeSplit(eStroke)
-            sb ++= s"""<path fill="none" stroke="$ep"$eSw$dash$eop d="M${d2(head.x)},${d2(-head.y)}C$rest"/>\n"""
-          val headArrowCol = if multi then svgColor(comps.head) else lineCol
-          val tailArrowCol = if multi && comps.length > 1 then svgColor(comps(1)) else headArrowCol
-          // late_nnstring(e, E_fillcolor, color) (emit.c:2216): `fillcolor` is
-          // the fill of the arrows, and an empty value is the line color. For a
-          // color list, C sets the fill again from the list, but not if the
-          // edge is `tapered`.
-          val arrowFill = e.attrs.get("fillcolor").filter(v => v.nonEmpty && (tapered || numc == 0))
-          // arrow_gen per drawn end (emit_edge_graphics: tail arrow at sp
-          // with the FIRST spline point, then head arrow at ep with the
-          // LAST) — arrow_flags decides which ends draw and with what name.
-          def drawArrow(attach: Spline.XY, base: Spline.XY, flag: Int, aCol: String): Unit =
-            val tip = { val (x, y) = tf(attach.x, attach.y); Spline.XY(x, y) }
-            // arrow_gen (arrows.c) has no length guard: EPSILON keeps a zero-length
-            // arrow vector stable, so a degenerate spline (a curved self-loop)
-            // still draws its arrowhead.
-            locally:
-              val pw = Coord.penwidthOpt(e.attrs).getOrElse(1.0)
-              val as = e.attrs.get("arrowsize").flatMap(_.toDoubleOption).getOrElse(1.0)
-              def pt(p: (Double, Double)) = s"${d2(p._1)},${d2(-p._2)}"
-              val (aPen, aPenOp0) = strokeSplit(aCol)
-              val aFill           = fillPaint(arrowFill.getOrElse(aCol))
-              // arrow_gen keeps the edge's penwidth (svg stroke-width, before
-              // stroke-opacity) but resets the dash style to solid.
-              val aPenOp =
-                strokeWidth(pw) + aPenOp0
-              // The geometry knows nothing about SVG; it hands back the same
-              // gvrender_* primitives the C emits, in the same order.
-              Arrow.gen(flag, (tip.x, tip.y), (base.x, base.y), as, pw).foreach {
-                case Arrow.Prim.Polygon(a, filled) =>
-                  // svg_polygon repeats the first point ("because Adobe SVG is broken")
-                  val poly = (a.map(pt) :+ pt(a(0))).mkString(" ")
-                  val fill = if filled then aFill else "none"
-                  sb ++= s"""<polygon fill="$fill" stroke="$aPen"$aPenOp points="$poly"/>\n"""
-                case Arrow.Prim.Polyline(a) =>
-                  sb ++= s"""<polyline fill="none" stroke="$aPen"$aPenOp points="${a.map(pt).mkString(" ")}"/>\n"""
-                case Arrow.Prim.Ellipse(c, r, filled) =>
-                  val fill = if filled then aFill else "none"
-                  sb ++= s"""<ellipse fill="$fill" stroke="$aPen"$aPenOp cx="${d2(c._1)}" cy="${d2(-c._2)}" rx="${d2(r)}" ry="${d2(r)}"/>\n"""
-                case Arrow.Prim.Curve(a) =>
-                  val body = a.tail.map(pt).mkString(" ")
-                  sb ++= s"""<path fill="none" stroke="$aPen"$aPenOp d="M${pt(a(0))}C$body"/>\n"""
+          // map_point: each point of the spline in the drawing frame.
+          def drawing(bz: Spline.ESpline): Vector[Spline.XY] =
+            bz.pts.map(p => { val (x, y) = tf(p.x, p.y); Spline.XY(x, y) })
+          drawn.foreach { es =>
+            val pts  = drawing(es)
+            val head = pts.head
+            val rest = pts.tail.map(p => s"${d2(p.x)},${d2(-p.y)}").mkString(" ")
+            // gv edge: stroke = `color` (black if it is absent or empty);
+            // `dashed`/`dotted` style ⇒ stroke-dasharray. An arrow takes the
+            // same stroke, and its fill is `arrowFill`.
+            val eStroke = e.attrs.get("color").filter(_.nonEmpty).getOrElse("black")
+            val eStyles = e.attrs.get("style").map(_.split(",").iterator.map(_.trim).toSet).getOrElse(Set.empty)
+            val dash =
+              if eStyles.contains("dashed") then """ stroke-dasharray="5,2""""
+              else if eStyles.contains("dotted") then """ stroke-dasharray="1,5""""
+              else ""
+            val ePw = Coord.penwidthOpt(e.attrs).getOrElse(1.0)
+            val eSw = strokeWidth(ePw)
+            // emit_edge_graphics `numc` branch (emit.c:2244): a ':'-separated
+            // color list (with no weights) draws PARALLEL beziers, one per
+            // color: perpendicular offsets per control point (computeoffset_p
+            // at segment joins, computeoffset_qr — shared by both interior
+            // points — inside a segment; SEP=2, EPSILON=1e-4 stabilized),
+            // starting at pt − (2+numc)/2·off and advancing +off per color
+            // (strtok skips empty components; numc counts RAW ':'s). The tail
+            // arrow takes the 2nd color, the head arrow the 1st.
+            val numc  = eStroke.count(_ == ':')
+            // emit_edge_graphics (emit.c:2190): a list with a ':' and a ';' goes
+            // to `multicolor` before the other branches. If a weight is bad, the
+            // other branches draw with black, and `numc` keeps its value.
+            val hasWeights = numc > 0 && eStroke.contains(';')
+            val weights    = if hasWeights then MultiFill.parseSegs(eStroke).map(_._1) else None
+            val lineCol    = if hasWeights && weights.isEmpty then "black" else eStroke
+            val comps = lineCol.split(":").iterator.filter(_.nonEmpty).toVector
+            // multicolor (emit.c:2028): `weights` cuts each bezier of the edge into
+            // one piece for each color. A piece keeps the pen width and the dash.
+            def piecesOf(bz: Vector[Spline.XY]): Vector[(String, Vector[Spline.XY])] =
+              weights.fold(Vector.empty)(MultiFill.splitLine(bz, _))
+            def drawPieces(pieces: Vector[(String, Vector[Spline.XY])]): Unit =
+              pieces.foreach { (c, piece) =>
+                val (cp, cop) = strokeSplit(c)
+                val ps = piece.map(p => s"${d2(p.x)},${d2(-p.y)}")
+                sb ++= s"""<path fill="none" stroke="$cp"$eSw$dash$cop d="M${ps.head}C${ps.tail.mkString(" ")}"/>\n"""
               }
-          val (sFlag0, eFlag0) = org.jpablo.graphexplorer.graphviz.layout.Concentrate.arrowFlags(g, ix)
-          // emit_edge_graphics draws bz.sflag at sp and bz.eflag at ep. A
-          // swapped spline (Spline.ESpline.swapped) has the two flags in
-          // the other places.
-          val (sFlag, eFlag) = if es.swapped then (eFlag0, sFlag0) else (sFlag0, eFlag0)
-          // multicolor: the tail arrow takes the first color of the list, also
-          // if that color draws no piece. The head arrow takes the color of the
-          // last piece. An absent color is black.
-          val (tailCol, headCol) = weights.fold((tailArrowCol, headArrowCol))(segs =>
-            (segs.headOption.flatMap(_.color).getOrElse("#000000"), pieces.lastOption.fold("#000000")(_._1)))
-          if sFlag != Arrow.TypeNone then es.sp.foreach(spR => drawArrow(spR, pts.head, sFlag, tailCol))
-          if eFlag != Arrow.TypeNone then es.ep.foreach(epR => drawArrow(epR, pts.last, eFlag, headCol))
-          // emit_edge_graphics (emit.c:2352): the plain branch and `multicolor`
-          // draw each bezier of ED_spl(e) and then its arrows. Only
-          // concentrate=true makes more than one bezier. The tapered and the
-          // parallel branches keep the first bezier only (no corpus).
-          if !tapered && !multi then
-            es.rest.foreach { bz =>
-              val bp = bz.pts.map(p => { val (x, y) = tf(p.x, p.y); Spline.XY(x, y) })
-              val body = bp.tail.map(p => s"${d2(p.x)},${d2(-p.y)}").mkString(" ")
+            // emit_edge_graphics `tapered` branch (emit.c:2223): it comes before
+            // the `numc` branch. The edge is a filled polygon (taper.c) with a
+            // transparent pen and the edge color as fill, from list[0] only.
+            val tapered = weights.isEmpty && eStyles.contains("tapered")
+            val multi = weights.isEmpty && !tapered && numc > 0
+            val pieces = piecesOf(pts)
+            if weights.isDefined then drawPieces(pieces)
+            else if tapered then
+              import org.jpablo.graphexplorer.graphviz.layout.Taper
+              val poly = Taper.taper(pts.map(p => (p.x, p.y)),
+                Taper.radFunc(e.attrs.get("dir"), g.directed), ePw)
+              val ps = (poly :+ poly.head).map(p => s"${d2(p._1)},${d2(-p._2)}").mkString(" ")
+              sb ++= s"""<polygon fill="${fillPaint(lineCol)}" stroke="none"$eSw$dash points="$ps"/>\n"""
+            else if multi then
+              val SepE = 2.0; val EpsE = 0.0001
+              val np = pts.length
+              def offP(p: Spline.XY, q: Spline.XY): (Double, Double) =
+                val x = p.x - q.x; val y = p.y - q.y
+                val d = SepE / math.sqrt(x * x + y * y + EpsE)
+                (y * d, -x * d)
+              def offQR(p: Spline.XY, q: Spline.XY, r: Spline.XY, s: Spline.XY): (Double, Double) =
+                var x = q.x - r.x; var y = q.y - r.y
+                var len = math.hypot(x, y)
+                if len < EpsE then
+                  x = p.x - s.x; y = p.y - s.y
+                  len = math.sqrt(x * x + y * y + EpsE)
+                val d = SepE / len
+                (y * d, -x * d)
+              val off = new Array[(Double, Double)](np)
+              var pf3 = pts(0); var pf2 = Spline.XY(0, 0)
+              var j = 0
+              while j < np - 1 do
+                val pf0 = pf3; val pf1 = pts(j + 1)
+                off(j) = if j == 0 then offP(pf0, pf1) else offP(pf2, pf1)
+                pf2 = pts(j + 2); pf3 = pts(j + 3)
+                val o = offQR(pf0, pf1, pf2, pf3)
+                off(j + 1) = o; off(j + 2) = o
+                j += 3
+              off(j) = offP(pf2, pf3)
+              val numc2 = (2.0 + numc) / 2.0
+              val tmp = Array.tabulate(np)(k => (pts(k).x - numc2 * off(k)._1, pts(k).y - numc2 * off(k)._2))
+              comps.foreach { c0 =>
+                var k = 0
+                while k < np do
+                  tmp(k) = (tmp(k)._1 + off(k)._1, tmp(k)._2 + off(k)._2)
+                  k += 1
+                val body = (1 until np).map(k => s"${d2(tmp(k)._1)},${d2(-tmp(k)._2)}").mkString(" ")
+                val (cp, cop) = strokeSplit(c0)
+                sb ++= s"""<path fill="none" stroke="$cp"$eSw$dash$cop d="M${d2(tmp(0)._1)},${d2(-tmp(0)._2)}C$body"/>\n"""
+              }
+            else
               val (ep, eop) = strokeSplit(eStroke)
-              if weights.isDefined then drawPieces(piecesOf(bp))
-              else sb ++= s"""<path fill="none" stroke="$ep"$eSw$dash$eop d="M${d2(bp.head.x)},${d2(-bp.head.y)}C$body"/>\n"""
-              if sFlag != Arrow.TypeNone then bz.sp.foreach(spR => drawArrow(spR, bp.head, sFlag, tailCol))
-              if eFlag != Arrow.TypeNone then bz.ep.foreach(epR => drawArrow(epR, bp.last, eFlag, headCol))
-            }
+              sb ++= s"""<path fill="none" stroke="$ep"$eSw$dash$eop d="M${d2(head.x)},${d2(-head.y)}C$rest"/>\n"""
+            val headArrowCol = if multi then svgColor(comps.head) else lineCol
+            val tailArrowCol = if multi && comps.length > 1 then svgColor(comps(1)) else headArrowCol
+            // late_nnstring(e, E_fillcolor, color) (emit.c:2216): `fillcolor` is
+            // the fill of the arrows, and an empty value is the line color. For a
+            // color list, C sets the fill again from the list, but not if the
+            // edge is `tapered`.
+            val arrowFill = e.attrs.get("fillcolor").filter(v => v.nonEmpty && (tapered || numc == 0))
+            // arrow_gen per drawn end (emit_edge_graphics: tail arrow at sp
+            // with the FIRST spline point, then head arrow at ep with the
+            // LAST) — arrow_flags decides which ends draw and with what name.
+            def drawArrow(attach: Spline.XY, base: Spline.XY, flag: Int, aCol: String): Unit =
+              val tip = { val (x, y) = tf(attach.x, attach.y); Spline.XY(x, y) }
+              // arrow_gen (arrows.c) has no length guard: EPSILON keeps a zero-length
+              // arrow vector stable, so a degenerate spline (a curved self-loop)
+              // still draws its arrowhead.
+              locally:
+                val pw = Coord.penwidthOpt(e.attrs).getOrElse(1.0)
+                val as = e.attrs.get("arrowsize").flatMap(_.toDoubleOption).getOrElse(1.0)
+                def pt(p: (Double, Double)) = s"${d2(p._1)},${d2(-p._2)}"
+                val (aPen, aPenOp0) = strokeSplit(aCol)
+                val aFill           = fillPaint(arrowFill.getOrElse(aCol))
+                // arrow_gen keeps the edge's penwidth (svg stroke-width, before
+                // stroke-opacity) but resets the dash style to solid.
+                val aPenOp =
+                  strokeWidth(pw) + aPenOp0
+                // The geometry knows nothing about SVG; it hands back the same
+                // gvrender_* primitives the C emits, in the same order.
+                Arrow.gen(flag, (tip.x, tip.y), (base.x, base.y), as, pw).foreach {
+                  case Arrow.Prim.Polygon(a, filled) =>
+                    // svg_polygon repeats the first point ("because Adobe SVG is broken")
+                    val poly = (a.map(pt) :+ pt(a(0))).mkString(" ")
+                    val fill = if filled then aFill else "none"
+                    sb ++= s"""<polygon fill="$fill" stroke="$aPen"$aPenOp points="$poly"/>\n"""
+                  case Arrow.Prim.Polyline(a) =>
+                    sb ++= s"""<polyline fill="none" stroke="$aPen"$aPenOp points="${a.map(pt).mkString(" ")}"/>\n"""
+                  case Arrow.Prim.Ellipse(c, r, filled) =>
+                    val fill = if filled then aFill else "none"
+                    sb ++= s"""<ellipse fill="$fill" stroke="$aPen"$aPenOp cx="${d2(c._1)}" cy="${d2(-c._2)}" rx="${d2(r)}" ry="${d2(r)}"/>\n"""
+                  case Arrow.Prim.Curve(a) =>
+                    val body = a.tail.map(pt).mkString(" ")
+                    sb ++= s"""<path fill="none" stroke="$aPen"$aPenOp d="M${pt(a(0))}C$body"/>\n"""
+                }
+            val (sFlag0, eFlag0) = org.jpablo.graphexplorer.graphviz.layout.Concentrate.arrowFlags(g, ix)
+            // emit_edge_graphics draws bz.sflag at sp and bz.eflag at ep. A
+            // swapped spline (Spline.ESpline.swapped) has the two flags in
+            // the other places.
+            val (sFlag, eFlag) = if es.swapped then (eFlag0, sFlag0) else (sFlag0, eFlag0)
+            // multicolor: the tail arrow takes the first color of the list, also
+            // if that color draws no piece. The head arrow takes the color of the
+            // last piece. An absent color is black.
+            val (tailCol, headCol) = weights.fold((tailArrowCol, headArrowCol))(segs =>
+              (segs.headOption.flatMap(_.color).getOrElse("#000000"), pieces.lastOption.fold("#000000")(_._1)))
+            if sFlag != Arrow.TypeNone then es.sp.foreach(spR => drawArrow(spR, pts.head, sFlag, tailCol))
+            if eFlag != Arrow.TypeNone then es.ep.foreach(epR => drawArrow(epR, pts.last, eFlag, headCol))
+            // emit_edge_graphics (emit.c:2352): the plain branch and `multicolor`
+            // draw each bezier of ED_spl(e) and then its arrows. Only
+            // concentrate=true makes more than one bezier. The tapered and the
+            // parallel branches keep the first bezier only (no corpus).
+            if !tapered && !multi then
+              es.rest.foreach { bz =>
+                val bp = drawing(bz)
+                val body = bp.tail.map(p => s"${d2(p.x)},${d2(-p.y)}").mkString(" ")
+                val (ep, eop) = strokeSplit(eStroke)
+                if weights.isDefined then drawPieces(piecesOf(bp))
+                else sb ++= s"""<path fill="none" stroke="$ep"$eSw$dash$eop d="M${d2(bp.head.x)},${d2(-bp.head.y)}C$body"/>\n"""
+                if sFlag != Arrow.TypeNone then bz.sp.foreach(spR => drawArrow(spR, bp.head, sFlag, tailCol))
+                if eFlag != Arrow.TypeNone then bz.ep.foreach(epR => drawArrow(epR, bp.last, eFlag, headCol))
+              }
+          }
           if eAnchored then sb ++= "</a>\n</g>\n"
           // emit_attachment (emit.c:1920): `decorate=true` ties a label to the
           // curve with a polyline along the label box's bottom edge and on to
@@ -1864,18 +1865,22 @@ object Svg:
           // otherwise — and is always solid, whatever the edge style is.
           val decorated = NodeSize.mapBool(e.attrs.get("decorate"))
           def attachment(lpx: Double, lpy: Double, w: Double, h: Double, text: String): Unit =
-            if text.exists(c => !c.isWhitespace) then
+            drawn.filter(_ => text.exists(c => !c.isWhitespace)).foreach { es =>
               val (ax, ay) = (lpx + w / 2.0, lpy - h / 2.0)
-              val cl       = closestOnSpline(pts, (lpx, lpy))
+              val cl       = closestOnSpline(drawing(es), (lpx, lpy))
               val (fPen, fOp) = strokeSplit(e.attrs.get("fontcolor").filter(_.nonEmpty).getOrElse("black"))
               val pl = Seq((ax, ay), (ax - w, ay), cl).map((x, y) => s"${d2(x)},${d2(-y)}").mkString(" ")
               sb ++= s"""<polyline fill="none" stroke="$fPen"$fOp points="$pl"/>\n"""
+            }
           // edge label text at its lp (make_chain label_vnode): HTML ⇒ the
           // parsed block, else a multi-line plain label (`\n`/`\l`/`\r`).
           e.attrs.get("label").filter(_.nonEmpty).foreach { lbl =>
             labelPos.get(ix).foreach { lp =>
               if eLblAnchored then edgeAnchorOpen(s"$edgeObjId-label", eLblUrl, eLblTip, eLblTgt)
-              val (lpx, lpy) = tf(lp.x, lp.y)
+              // map_edge (postproc.c) does not move the label of an edge without
+              // a spline. That label stays in the frame of the C layout (565).
+              val (lpx, lpy) =
+                if drawn.isDefined then tf(lp.x, lp.y) else (lp.x, lp.y + Spline.orthoFrameDy(g))
               val col = e.attrs.get("fontcolor").getOrElse("")
               if e.attrs.isHtml("label") then
                 import org.jpablo.graphexplorer.graphviz.html.{HtmlLabel, HtmlLayout, HtmlAlign}
@@ -1948,7 +1953,6 @@ object Svg:
           endLabel(head = false, xlabels.tails)
           sb ++= "</g>\n"
         }
-      }
 
     // gv svg emit order: for each node (first-mention order) emit it, then per
     // out-edge emit the head node (if unseen) then the edge — so nodes/edges

@@ -93,10 +93,10 @@ object Order:
         * decompose order: `merge_ranks` PREPENDS each expanded cluster's block. */
       nlist: Vector[LayoutNode],
       /** concentrate=true only ([[Concentrate.result]]): for each segment,
-        * the indices of the [[Order.order]] segments whose `ED_weight` it
-        * carries after `dot_concentrate`. Empty without concentrate: each
-        * segment then carries its own weight. */
-      segContrib: Vector[Vector[Int]] = Vector.empty,
+        * the parts of its `ED_weight` after `dot_concentrate`. The parts have
+        * indices of the [[Order.order]] segments. Empty without concentrate:
+        * then [[fastWeightParts]] has the weights. */
+      segContrib: Vector[Vector[WeightPart]] = Vector.empty,
       /** concentrate=true only: the dedges that class2 marks IGNORED (a
         * multi-edge, or a back edge with an opposite forward edge). They
         * have no chain and no spline. */
@@ -122,13 +122,18 @@ object Order:
         * the fast edge (the maker, then each edge that joined it).
         * `make_edge_pairs` makes one slack pair for the fast edge. */
       fastWeightParts: Map[Int, Vector[WeightPart]] = Map.empty,
-      /** With clusters only: ND_flat_out of each real node after mincross,
-        * in list order, with the ED_weight of each flat edge. `flat_rev`
-        * in the mincross passes reverses and merges flat edges, and the
-        * interclexp of a cluster adds a root flat edge for each flat edge
+      /** With clusters or concentrate=true only: ND_flat_out of each real node
+        * after mincross, in list order, with the ED_weight of each flat edge.
+        * `flat_rev` in the mincross passes reverses and merges flat edges, and
+        * the interclexp of a cluster adds a root flat edge for each flat edge
         * with an end outside the cluster (two opposite edges of such a pair
         * stay two edges). `make_LR_constraints` walks these lists. */
-      flatOut: Map[LayoutNode, Vector[(LayoutNode, Double)]] = Map.empty
+      flatOut: Map[LayoutNode, Vector[(LayoutNode, Double)]] = Map.empty,
+      /** `ND_order` of each node on a rank that lost a node to `removeFill`
+        * ([[without]]). `remove_from_rank` closes the gap in the rank array,
+        * but `ND_order` keeps the old position, and the splines read it. On
+        * each other rank, `ND_order` is the position in [[order]]. */
+      orderBefore: Map[LayoutNode, Int] = Map.empty
   ) derives CanEqual:
     /** [[fastRep]] with the identity default. */
     def fastRepOf(d: Int): Int = if d >= 0 && d < fastRep.length then fastRep(d) else d
@@ -137,6 +142,15 @@ object Order:
       * fast edge of that rep (with clusters, `map_path` puts the one-rank edges
       * of one pair of live ends into one fast edge). */
     def chainOf(d: Int): Int = fastRepOf(mergedInto.lift(d).getOrElse(d))
+    /** `removeFill` (dotinit.c:255): the result with no node of `gone`. Such a node has no edge. */
+    private[layout] def without(gone: Set[LayoutNode]): Result =
+      copy(
+        rank  = rank.filterNot((id, _) => gone(LayoutNode.Real(id))),
+        order = order.view.mapValues(_.filterNot(gone)).toMap,
+        nlist = nlist.filterNot(gone),
+        orderBefore = order.valuesIterator.filter(_.exists(gone))
+          .flatMap(_.iterator.zipWithIndex.filterNot((n, _) => gone(n))).toMap
+      )
     /** rank index → real-node ids (Strings), preserving left-to-right order. */
     def realOrder: Map[Int, Vector[String]] =
       order.view.mapValues(_.collect { case LayoutNode.Real(id) => id }).toMap
@@ -147,7 +161,11 @@ object Order:
     * declaration order — so the head of the list is the LAST cluster's
     * block, itself reversed. Only `flat_edges` reads it. */
   private val orderMemo = GraphMemo[Result]()
-  def order(g: RGraph): Result = orderMemo(g)(orderImpl(g))
+  def order(g: RGraph): Result = orderMemo(g) {
+    FillRanks.of(g) match
+      case None         => orderImpl(g)
+      case Some(filled) => order(filled.graph).without(filled.added)
+  }
   private def orderImpl(g: RGraph): Result =
     val (rank0, dedges) = Rank.ranked(g)
 
@@ -252,6 +270,9 @@ object Order:
     // opposite edge that it looks at (make_chain), so that chain comes
     // first in ND_out. Without concentrate, a multi-edge and a back edge
     // with such an opposite edge merge into its class (`mergedInto`).
+    // An edge with an end in a child cluster of its graph goes to
+    // `interclrep` before the two tests. Thus concentrate does not change
+    // such an edge: it is never IGNORED, and its multi-edges merge (536, 537).
     val conc     = Concentrate.enabled(g)
     val clustOfN = Cluster.clustOf(g) // node name → innermost cluster
     val ignoredA = mutable.Set.empty[Int]
@@ -277,7 +298,7 @@ object Order:
           if emitted(idx) then prev = idx // "already processed" (ED_to_virt)
           else if prev >= 0 && origEnds(idx) == origEnds(prev) &&
              (flat || (unlabeled(idx) && unlabeled(prev) && samePortsAsPrev(idx, prev))) then
-            if conc && !flat then ignoredA += idx // IGNORED; prev unchanged
+            if conc && !flat && sameGraph(idx) then ignoredA += idx // IGNORED; prev unchanged
             else mergedInto(idx) = mergedInto(prev) // merge_oneway / merge_chain; prev unchanged
           else
             val (ot, oh) = origEnds(idx)
@@ -289,8 +310,7 @@ object Order:
             // (ED_count, ED_xpenalty and ED_weight add, incr_width on each
             // vnode). An edge with an end in a child cluster of its graph
             // goes to `interclrep` before this test, so it never merges here.
-            val plainEdge = conc || sameGraph(idx)
-            if plainEdge && rank0Of(oh) < rank0Of(ot) then
+            if sameGraph(idx) && rank0Of(oh) < rank0Of(ot) then
               val it = cgraphOut(oh).iterator
               while !found && it.hasNext do
                 val opp = it.next()
@@ -372,12 +392,17 @@ object Order:
         // `connect` appends to the lists of a node in the order of `segs`.
         val outD = segs.indices.groupMap(i => segs(i)._1)(segData)
         val inD  = segs.indices.groupMap(i => segs(i)._2)(segData)
+        // Without clusters, only the order of the splines of concentrate=true
+        // reads the flat lists.
+        val sink = Option.when(conc && flatPairs.nonEmpty)(FlatSink[LayoutNode]())
         val (o, c) = runMincross(out, in, outD, inD, rankOf, gdNlist, flip,
           hasPort  = ported.contains,
-          flatPairs = flatPairs)
+          flatPairs = flatPairs, flatSink = sink)
+        val flatLists = sink.fold(Map.empty[LayoutNode, Vector[(LayoutNode, Double)]])(s =>
+          s.out.iterator.map((n, hs) => n -> hs.iterator.map(h => (h, s.wt.getOrElse((n, h), 0.0))).toVector).toMap)
         // no clusters ⇒ no merge_ranks ⇒ GD_nlist is still the decompose order
         (o, c, gdNlist, Map.empty[LayoutNode, Vector[Int]], (Vector.empty[Int], Map.empty[Int, Vector[WeightPart]]),
-          Map.empty[LayoutNode, Vector[(LayoutNode, Double)]])
+          flatLists)
       else
         val portedC: Set[LayoutNode] =
           g.edges.iterator.flatMap { e =>
@@ -408,7 +433,7 @@ object Order:
     * BETWEEN the endpoints and stops only at a NORMAL node or a LABELLED
     * virtual. Plain chain vnodes are transparent, so two real nodes with three
     * chain vnodes between them still count as adjacent. */
-  private def flatLabelSlots(
+  private[layout] def flatLabelSlots(
       g:      RGraph,
       order:  Map[Int, Vector[LayoutNode]],
       /** `GD_nlist` at `dot_position` time — the walk order of `flat_edges`,
@@ -509,7 +534,72 @@ object Order:
             created += i
         }
     }
+    if created.nonEmpty then
+      checkLabelOrder(ranks, i => (ordOf(LayoutNode.Real(dedges(i).tail)), ordOf(LayoutNode.Real(dedges(i).head))))
     (ranks.view.mapValues(_.toVector).toMap, created.toVector)
+
+  /** `checkLabelOrder` and `fixLabelOrder` (mincross.c:342, 283). `flat_edges`
+    * calls them after it makes the label nodes.
+    *
+    * XCoord puts a label node between the two ends of its flat edge. When the
+    * ends of edge A are all at the left of the ends of edge B, the label of A
+    * must also be at the left of the label of B. Otherwise the constraints of
+    * the x solve make a cycle. Then the nodes of the rank overlap, and the
+    * `splines=ortho` router stops. For each group of labels with such an order,
+    * this step sorts the labels into the slots of the group.
+    *
+    * One difference from gv: `isBackedge` (mincross.c) has the wrong sign, so
+    * gv skips a group in which EACH pair of labels is in the wrong order. gv
+    * then reports "trouble in init_rank", and its nodes overlap. This step sorts
+    * that group too. It skips the group, as gv does, when the only wrong pairs
+    * share an end node: gv then leaves one constraint out and makes no cycle.
+    *
+    * @param endsOf the two ND_order values of the ends of the flat edge `i`. */
+  private def checkLabelOrder(ranks: mutable.Map[Int, mutable.Buffer[LayoutNode]], endsOf: Int => (Int, Int)): Unit =
+    /** One node of the graph `lg`: a label, its slot, and the span of its ends. */
+    final case class Label(node: LayoutNode, slot: Int, lo: Int, hi: Int)
+    ranks.valuesIterator.foreach { row =>
+      val labels = row.iterator.zipWithIndex.collect { case (n @ LayoutNode.FlatLabel(i), slot) =>
+        val (a, b) = endsOf(i)
+        Label(n, slot, math.min(a, b), math.max(a, b))
+      }.toVector
+      // before(a)(b): the label a must be at the left of the label b. For the
+      // pair (i, k) with i < k, gv tests the wrong order first.
+      val K = labels.length
+      val before = Array.fill(K)(mutable.BitSet.empty)
+      for i <- 0 until K; k <- i + 1 until K do
+        if labels(k).hi <= labels(i).lo then before(k) += i
+        else if labels(i).hi <= labels(k).lo then before(i) += k
+      // getComp: the groups of labels that have an order.
+      val group = Array.fill(K)(-1)
+      (0 until K).foreach { seed =>
+        if group(seed) < 0 then
+          val todo = mutable.Stack(seed)
+          group(seed) = seed
+          while todo.nonEmpty do
+            val a = todo.pop()
+            (0 until K).foreach { b =>
+              if group(b) < 0 && (before(a)(b) || before(b)(a)) then { group(b) = seed; todo.push(b) }
+            }
+      }
+      (0 until K).groupBy(group(_)).valuesIterator.foreach { members =>
+        val inOrder = members.exists(a => before(a).exists(_ > a))
+        val crossed = members.exists(a => before(a).exists(b => b < a && labels(a).hi < labels(b).lo))
+        if inOrder || crossed then
+          // topsort: take the first label, in slot order, with no label before it.
+          // `waits` counts the labels that are still before a label.
+          val slots = members.map(labels(_).slot).sorted
+          val left  = mutable.ArrayBuffer.from(members.sorted)
+          val waits = Array.fill(K)(0)
+          members.foreach(a => before(a).foreach(b => waits(b) += 1))
+          slots.foreach { slot =>
+            // `before` has no cycle: each step goes to a span that is more to the right.
+            val a = left.remove(left.indexWhere(waits(_) == 0))
+            before(a).foreach(b => waits(b) -= 1)
+            row(slot) = labels(a).node
+          }
+      }
+    }
 
   /** Local collapsed-graph node: either a free (root-level) layout node passed
     * through, or a cluster **skeleton** rankleader `Sk(cluster, rank)` standing
@@ -561,6 +651,27 @@ object Order:
     seeds.foreach(s => if !done(s) then visit(s))
     (seeds ++ others).foreach(n => if !done(n) then { done += n; res += n })
     res.toVector
+
+  /** `postorder` (mincross.c:1403): append each node that `v` reaches through
+    * constraining flat edges to `temp`, after the nodes that it points to. It
+    * is a loop, because one rank can have a path of all the nodes. */
+  private def postorder[N](
+      v: N, out: N => mutable.ArrayBuffer[N], constraining: (N, N) => Boolean,
+      mark: mutable.Set[N], temp: mutable.ArrayBuffer[N]): Unit =
+    val path = mutable.Stack.empty[DfsFrame[N, N]]
+    def enter(n: N): Unit =
+      mark += n
+      path.push(DfsFrame(n, out(n)))
+    enter(v)
+    while path.nonEmpty do
+      val f = path.top
+      if f.i < f.items.length then
+        val h = f.items(f.i)
+        f.i += 1
+        if constraining(f.node, h) && !mark(h) then enter(h)
+      else
+        temp += f.node
+        path.pop()
 
   /** `zapinlist` (fastgr.c): remove `x` from an edge list. gv moves the LAST
     * item into the free slot, so the list order changes. A caller that walks
@@ -1814,23 +1925,30 @@ object Order:
             flatMx((ci, r)) = m
             val mark    = mutable.Set.empty[CNode]
             val onstack = mutable.Set.empty[CNode]
-            def search(v: CNode): Unit = // flat_search
-              mark += v; onstack += v
-              val lst = fOut(v)
-              var i = 0
-              while i < lst.length do
-                val h = lst(i)
-                if !(insideReal(v, ci) && insideReal(h, ci)) then i += 1 // agcontains
-                else if flWt.getOrElse((v, h), 0.0) == 0.0 then i += 1
-                else if onstack(h) then
-                  m += ((ndLow(h), ndLow(v)))
-                  flatRev(ci, v, h) // the last item moves to lst(i): do not advance
+            val path    = mutable.Stack.empty[DfsFrame[CNode, CNode]]
+            def enter(v: CNode): Unit =
+              if !mark(v) then
+                mark += v; onstack += v
+                path.push(DfsFrame(v, fOut(v)))
+            (from until until).foreach { k =>
+              enter(rb(k))
+              // flat_search: a loop, because a path can have all the nodes of the rank
+              while path.nonEmpty do
+                val f = path.top
+                val v = f.node
+                if f.i >= f.items.length then { onstack -= v; path.pop() }
                 else
-                  m += ((ndLow(v), ndLow(h)))
-                  if !mark(h) then search(h)
-                  i += 1
-              onstack -= v
-            (from until until).foreach(k => if !mark(rb(k)) then search(rb(k)))
+                  val h = f.items(f.i)
+                  if !(insideReal(v, ci) && insideReal(h, ci)) then f.i += 1 // agcontains
+                  else if flWt.getOrElse((v, h), 0.0) == 0.0 then f.i += 1
+                  else if onstack(h) then
+                    m += ((ndLow(h), ndLow(v)))
+                    flatRev(ci, v, h) // the last item moves to items(i): do not advance
+                  else
+                    m += ((ndLow(v), ndLow(h)))
+                    f.i += 1
+                    enter(h)
+            }
         }
 
       // ── flat_reorder(subg) (mincross.c) ────────────────────────────────
@@ -1853,10 +1971,7 @@ object Order:
                 flWt.getOrElse((t, h), 0.0) != 0.0 && insideReal(t, ci) && insideReal(h, ci)
               val fmark = mutable.Set.empty[CNode]
               val temp  = mutable.ArrayBuffer.empty[CNode]
-              def post(v: CNode): Unit = // postorder
-                fmark += v
-                fOut(v).foreach(h => if constraining(v, h) && !fmark(h) then post(h))
-                temp += v
+              def post(v: CNode): Unit = postorder(v, fOut, constraining, fmark, temp)
               var i = 0
               while i < n do
                 val v      = rb(until - 1 - i)
@@ -2404,22 +2519,30 @@ object Order:
           if any then
             val m = mutable.HashSet.empty[(Int, Int)] // new_matrix
             flatMx(r) = m
-            def search(v: N): Unit = // flat_search (mincross.c:1148)
-              fmark += v; onstack += v
-              val lst = fOut(v)
-              var i = 0
-              while i < lst.length do
-                val h = lst(i)
-                if flWt.getOrElse((v, h), 0.0) == 0.0 then i += 1
-                else if onstack(h) then
-                  m += ((flatIdx(h), flatIdx(v)))
-                  flatRev(v, h) // the last item moves to lst(i): do not advance
+            val path = mutable.Stack.empty[DfsFrame[N, N]]
+            def enter(v: N): Unit =
+              if !fmark(v) then
+                fmark += v; onstack += v
+                path.push(DfsFrame(v, fOut(v)))
+            rb.foreach { seed =>
+              enter(seed)
+              // flat_search (mincross.c:1148): a loop, because a path can have all
+              // the nodes of the rank
+              while path.nonEmpty do
+                val f = path.top
+                val v = f.node
+                if f.i >= f.items.length then { onstack -= v; path.pop() }
                 else
-                  m += ((flatIdx(v), flatIdx(h)))
-                  if !fmark(h) then search(h)
-                  i += 1
-              onstack -= v
-            rb.foreach(v => if !fmark(v) then search(v))
+                  val h = f.items(f.i)
+                  if flWt.getOrElse((v, h), 0.0) == 0.0 then f.i += 1
+                  else if onstack(h) then
+                    m += ((flatIdx(h), flatIdx(v)))
+                    flatRev(v, h) // the last item moves to items(i): do not advance
+                  else
+                    m += ((flatIdx(v), flatIdx(h)))
+                    f.i += 1
+                    enter(h)
+            }
         }
       /** flat_reorder (mincross.c:1420): per rank, reverse-topological sort of
         * the constraining flat DAG (postorder DFS from constraint-free seeds,
@@ -2434,10 +2557,7 @@ object Order:
               val fmark = mutable.Set.empty[N]
               val temp  = mutable.ArrayBuffer.empty[N]
               def constraining(t: N, h: N): Boolean = flWt.getOrElse((t, h), 0.0) != 0.0
-              def post(v: N): Unit = // postorder (mincross.c:1403)
-                fmark += v
-                fOut(v).foreach(h => if constraining(v, h) && !fmark(h) then post(h))
-                temp += v
+              def post(v: N): Unit = postorder(v, fOut, constraining, fmark, temp)
               val n = rb.length
               var i = 0
               while i < n do

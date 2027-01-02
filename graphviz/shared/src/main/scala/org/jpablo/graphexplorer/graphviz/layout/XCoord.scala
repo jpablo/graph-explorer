@@ -21,11 +21,17 @@ import scala.collection.mutable
   */
 object XCoord:
 
-  // Memoized (per-graph, size-1): renderFormats hits xSolve ~7× on one graph.
+  // Memoized (per graph): renderFormats hits xSolve ~7× on one graph.
   // Third element: solved cluster [ln, rn] border x per Cluster.clusters idx.
   private val solveMemo = GraphMemo[(Order.Result, Map[LayoutNode, Pt], Vector[(Double, Double)])]()
   private def xSolve(g: RGraph): (Order.Result, Map[LayoutNode, Pt], Vector[(Double, Double)]) =
-    solveMemo(g)(xSolveImpl(g))
+    solveMemo(g) {
+      FillRanks.of(g) match
+        case None => xSolveImpl(g)
+        case Some(filled) =>
+          val (res, x, borders) = xSolve(filled.graph)
+          (res.without(filled.added), x -- filled.added, borders)
+    }
 
   /** gv `decompose` (decomp.c): rebuild the node list in DFS order from
     * declaration-order seeds, following out-edges before in-edges over the
@@ -88,9 +94,6 @@ object XCoord:
     // takes the merged nodes out of GD_nlist).
     val res0 = Order.order(g)
     val res  = Concentrate.result(g)
-    // Without concentrate, `res` is equal to `res0`, but it can be a different
-    // instance (see GraphMemo). Thus the graph gives this condition, not `eq`.
-    val concentrated = Concentrate.enabled(g)
     val byId = g.nodes.iterator.map(n => n.id -> n).toMap
 
     // GD_nodesep (attr-driven, default 18pt) + a plain virtual node's half
@@ -175,17 +178,23 @@ object XCoord:
       rootWc(e.head) = rootWc(e.head) + 1 // a self-loop bumps the same node twice
     }
     val intraWc = mutable.HashMap.empty[(String, Int), Int].withDefaultValue(0)
+    // The clusters around a node, from the innermost one to the outermost one.
+    def clustersOf(id: String): List[Int] =
+      List.unfold(clustOfX.getOrElse(id, -1))(c => if c < 0 then None else Some((c, Cluster.clusters(g)(c).parent)))
+    def commonClusters(e: org.jpablo.graphexplorer.graphviz.model.REdge): List[Int] =
+      clustersOf(e.tail).intersect(clustersOf(e.head))
     g.edges.foreach { e =>
-      (clustOfX.get(e.tail), clustOfX.get(e.head)) match
-        case (Some(a), Some(b)) if a == b =>
-          intraWc((e.tail, a)) = intraWc((e.tail, a)) + 1
-          intraWc((e.head, a)) = intraWc((e.head, a)) + 1
-        case _ => ()
+      commonClusters(e).foreach { c =>
+        intraWc((e.tail, c)) = intraWc((e.tail, c)) + 1
+        intraWc((e.head, c)) = intraWc((e.head, c)) + 1
+      }
     }
-    /** `ND_weight_class` as it stands when `ci`'s class2 builds a chain —
-      * the root's count plus that cluster's own re-count, saturated at 3. */
+    /** `ND_weight_class` as it stands when `ci`'s class2 builds a chain: the
+      * root's count, plus the re-count of each cluster from the outermost one
+      * down to `ci`, saturated at 3. */
     def weightClass(id: String, ci: Option[Int]): Int =
-      math.min(3, rootWc(id) + ci.map(c => intraWc((id, c))).getOrElse(0))
+      def sum(c: Int): Int = if c < 0 then 0 else intraWc((id, c)) + sum(Cluster.clusters(g)(c).parent)
+      math.min(3, rootWc(id) + ci.fold(0)(sum))
     def cls(n: LayoutNode, ci: Option[Int]): NSClass = n match
       case _: LayoutNode.FlatLabel => NSClass.Virtual
       case _: LayoutNode.Virtual => NSClass.Virtual
@@ -301,14 +310,14 @@ object XCoord:
       auxOut.getOrElseUpdate(t, mutable.ArrayBuffer.empty) += h
       if !auxIdx.contains((t, h)) then auxIdx((t, h)) = edges.length
       edges += NetworkSimplex.NSEdge(t, h, ml, w)
-    // With clusters (and no concentrate), the flat edges are ND_flat_out as
+    // With clusters, the flat edges are ND_flat_out as
     // mincross left it (Order.Result.flatOut): `flat_rev` merged some pairs
     // and not others. Then each flat edge of u raises the aux edge
     // (t0, h0) when one exists (the adjacency edge, or the edge of an
     // earlier flat edge of the pair): ED_minlen and ED_weight take the MAX.
     // Else an unlabelled flat edge makes a new aux edge. Two opposite flat
     // edges of a pair across a cluster border thus give ONE aux edge.
-    val exactFlat = !concentrated && Cluster.clusters(g).nonEmpty
+    val exactFlat = Cluster.clusters(g).nonEmpty
     /** minlen ATTR and label extent of the flat edge u -> h of ND_flat_out:
       * its own edges, and the opposite edges too when flat_rev merged them
       * (no opposite edge is left in the lists). */
@@ -527,38 +536,15 @@ object XCoord:
     // them first. Stable within each group.
     // With clusters, Order models the list operations of the cluster passes
     // and gives ND_out of each real node (`outOrder`): the order of that list
-    // is the order of the slack nodes. The rule below is the older
-    // approximation, for a result that has no such list (concentrate=true).
-    val exactOut = !concentrated && res.outOrder.nonEmpty
-    if exactOut then
-      outSegs.foreach { (node, segs) =>
-        res.outOrder.get(node).foreach { ord =>
-          val at = ord.iterator.zipWithIndex.toMap
-          val sorted = segs.toVector.sortBy(i => at.getOrElse(i, Int.MaxValue)) // stable
-          if sorted != segs.toVector then { segs.clear(); segs ++= sorted }
-        }
+    // is the order of the slack nodes. With concentrate=true, the segments of
+    // `res` have the order of ND_out already.
+    outSegs.foreach { (node, segs) =>
+      res.outOrder.get(node).foreach { ord =>
+        val at = ord.iterator.zipWithIndex.toMap
+        val sorted = segs.toVector.sortBy(i => at.getOrElse(i, Int.MaxValue)) // stable
+        if sorted != segs.toVector then { segs.clear(); segs ++= sorted }
       }
-    else if clustOfX.nonEmpty then
-      outSegs.foreach { (node, segs) =>
-        val nid = node match { case LayoutNode.Real(id) => id; case _ => "" }
-        def ownerOf(i: Int) =
-          res.segOwner.lift(i).filter(_ >= 0).flatMap(realEdges.lift)
-        // 0 = intra-cluster (the cluster's own class2, first pass)
-        // 1 = inter-cluster, this node is the ORIGINAL TAIL
-        // 2 = inter-cluster, this node is the ORIGINAL HEAD
-        // `interclexp` walks the rankleaders' out-edges before their in-edges,
-        // so a rebuilt chain lands in ND_out in that order; a segment that
-        // merely runs OUT of this node because `acyclic` reversed its edge is
-        // still an in-edge as far as interclexp is concerned.
-        def grp(i: Int): Int = ownerOf(i) match
-          case Some(re) =>
-            (clustOfX.get(re.tail), clustOfX.get(re.head)) match
-              case (Some(a), Some(b)) if a == b => 0
-              case _                            => if re.tail == nid then 1 else 2
-          case None => 0
-        val regrouped = segs.toVector.sortBy(grp) // stable
-        if regrouped != segs.toVector then { segs.clear(); segs ++= regrouped }
-      }
+    }
     val slackNodes = mutable.ArrayBuffer.empty[LayoutNode]
 
 
@@ -594,7 +580,8 @@ object XCoord:
     // one-rank edges of one pair of live ends share one fast edge (see
     // Order.Result.fastRep): only the segment of its maker gets a pair.
     def ownPair(i: Int): Boolean =
-      !exactOut || { val o = res.segOwner.lift(i).getOrElse(-1); o < 0 || res.fastRepOf(o) == o }
+      val o = res.segOwner.lift(i).getOrElse(-1)
+      o < 0 || res.fastRepOf(o) == o
     decomp.foreach { node =>
       outSegs.getOrElse(node, mutable.ArrayBuffer.empty).filter(ownPair).foreach { i =>
       val (t, h) = res.segments(i)
@@ -630,13 +617,10 @@ object XCoord:
           res.mergedInto.indices.iterator
             .filter(d => d != owner && res.mergedInto(d) == owner).map(weightAttr).sum
         else 0
-      // which class2 built this chain: the owning edge's cluster if it is
-      // intra-cluster, else the root's.
-      val chainCi = owned.flatMap { re =>
-        (clustOfX.get(re.tail), clustOfX.get(re.head)) match
-          case (Some(a), Some(b)) if a == b => Some(a)
-          case _                            => None
-      }
+      // which class2 built this chain: that of the innermost cluster that
+      // holds the two ends of the owning edge, else the root's. One end can be
+      // in a child of that cluster (533).
+      val chainCi = owned.flatMap(re => commonClusters(re).headOption)
       // `interclexp` REBUILDS an inter-cluster chain's end segments when the
       // cluster expands: make_interclust_chain → map_path swaps the rankleader
       // endpoint for the real node by creating a fresh `virtual_edge(...)` —
@@ -674,21 +658,18 @@ object XCoord:
       val omega  = if reborn > 0 then 1 else NSClass.weight(cls(t, chainCi), cls(h, chainCi))
       (if own then omega * wtRep else 0) + (mergePasses - reborn) * wtMerged
       }
-      val w = res.segContrib.lift(i) match
-        case Some(cs) => cs.iterator.map(j => segW(res0.segments(j)._1, res0.segments(j)._2, res0.segOwner(j))).sum
-        case None =>
-          def partW(j: Int, own: Boolean) =
-            segW(res.segments(j)._1, res.segments(j)._2, res.segOwner(j), own)
-          res.fastWeightParts.get(i) match
-            // the ED_weight of a fast edge with several edges: its maker
-            // (virtual_edge copies ED_weight of the edge) plus each edge that
-            // merge_oneway or merge_chain added.
-            case Some(ps) if exactOut =>
-              ps.iterator.map {
-                case Order.WeightPart.Whole(j)      => partW(j, own = true)
-                case Order.WeightPart.MergedOnly(j) => partW(j, own = false)
-              }.sum
-            case _ => segW(t, h, owner)
+      // the ED_weight of a fast edge with several edges: its maker
+      // (virtual_edge copies ED_weight of the edge) plus each edge that
+      // merge_oneway or merge_chain added. The parts have segments of `res0`.
+      def partW(j: Int, own: Boolean) =
+        segW(res0.segments(j)._1, res0.segments(j)._2, res0.segOwner(j), own)
+      val w = res.segContrib.lift(i).orElse(res.fastWeightParts.get(i)) match
+        case Some(ps) =>
+          ps.iterator.map {
+            case Order.WeightPart.Whole(j)      => partW(j, own = true)
+            case Order.WeightPart.MergedOnly(j) => partW(j, own = false)
+          }.sum
+        case None => segW(t, h, owner)
       val (m0, m1) =
         owned match
           case Some(re) =>
@@ -748,12 +729,17 @@ object XCoord:
         case LayoutNode.Virtual(d, _) =>
           realEdges.lift(d).exists(re => holds(ci, re.tail) && holds(ci, re.head))
         case _ => false
+      // With concentrate=true, dot_concentrate makes the slices again, and a
+      // slice can have another size (Concentrate.Slice, 540).
       def gRow(r: Int): Vector[LayoutNode] = res.order.getOrElse(r, Vector.empty).toVector
-      def slice(ci: Int, r: Int): Vector[LayoutNode] =
-        val row = gRow(r)
-        val from = row.indexWhere(inClust(ci, _))
-        if from < 0 then Vector.empty
-        else row.slice(from, row.lastIndexWhere(inClust(ci, _)) + 1)
+      val rebuilt: Option[Map[(Int, Int), Concentrate.Slice]] = Concentrate.fast(g).map(_.slices)
+      def slice(ci: Int, r: Int): Option[Concentrate.Slice] = rebuilt match
+        case Some(slices) => slices.get((ci, r))
+        case None         =>
+          val row  = gRow(r)
+          val from = row.indexWhere(inClust(ci, _))
+          Option.when(from >= 0)(
+            Concentrate.Slice(row.map(Option(_)), from, row.lastIndexWhere(inClust(ci, _)) + 1 - from))
       // make_lrvn: create the border pair; a TB cluster label forces the box
       // at least as wide as the padded label (ln→rn aux edge, weight 0).
       def makeLrvn(ci: Int): Unit =
@@ -778,12 +764,15 @@ object XCoord:
         val br = cluInfos(ci).borderRightX(flip)
         var r = cluInfos(ci).minRank
         while r <= cluInfos(ci).maxRank do
-          val row = slice(ci, r)
-          if row.nonEmpty then
-            edges += NetworkSimplex.NSEdge(ln(ci).name, row.head.name,
-              math.round(lw(row.head) + ClOffset + bl).toInt, 0)
-            edges += NetworkSimplex.NSEdge(row.last.name, rn(ci).name,
-              math.round(rw(row.last) + ClOffset + br).toInt, 0)
+          for
+            row   <- slice(ci, r).filter(_.size > 0)
+            first <- row.first
+            last  <- row.last
+          do
+            edges += NetworkSimplex.NSEdge(ln(ci).name, first.name,
+              math.round(lw(first) + ClOffset + bl).toInt, 0)
+            edges += NetworkSimplex.NSEdge(last.name, rn(ci).name,
+              math.round(rw(last) + ClOffset + br).toInt, 0)
           r += 1
       // contain_clustnodes: containment + the weight-128 compaction edge
       // (the label edge, if present, is re-weighted instead — find_fast_edge).
@@ -796,16 +785,15 @@ object XCoord:
         Cluster.childrenOf(g, ci).foreach(containClustnodes)
       // vnode_not_related_to: a virtual whose original edge has no endpoint
       // in the cluster (its chain merely passes alongside).
-      def vnodeNotRelated(ci: Int, n: LayoutNode): Boolean = n match
-        case LayoutNode.Virtual(d, _) =>
-          realEdges.lift(d).forall(re =>
-            !cluInfos(ci).nodeIds.contains(re.tail) && !cluInfos(ci).nodeIds.contains(re.head))
-        // gv's test is `ND_clust(u) != ND_clust(v)`, and a flat-edge label
-        // vnode is created by `virtual_node` in dot_position — long after
-        // `mark_clusters` — so its ND_clust is NULL and it ALWAYS differs.
-        // It therefore stops the scan and takes the keepout edge itself.
-        case _: LayoutNode.FlatLabel => true
-        case _ => false
+      def vnodeNotRelated(ci: Int, n: LayoutNode): Boolean =
+        def noEndInside(d: Int): Boolean =
+          realEdges.lift(d).forall(re => !holdsX(ci)(re.tail) && !holdsX(ci)(re.head))
+        n match
+          case LayoutNode.Virtual(d, _) => noEndInside(d)
+          // `flat_node` (flat.c:168) gives the label node two edges with the
+          // flat edge as their original edge.
+          case LayoutNode.FlatLabel(d) => noEndInside(d)
+          case _                       => false
       def isNormal(n: LayoutNode): Boolean = n match
         case _: LayoutNode.Real => true
         case _                  => false
@@ -815,10 +803,12 @@ object XCoord:
         if ci >= 0 then
           var r = cluInfos(ci).minRank
           while r <= cluInfos(ci).maxRank do
-            val row = slice(ci, r)
-            if row.nonEmpty then
+            for
+              row   <- slice(ci, r).filter(_.size > 0)
+              first <- row.first
+            do
               val grow = gRow(r)
-              val pos  = grow.indexOf(row.head)
+              val pos  = grow.indexOf(first) // ND_order
               var i    = pos - 1
               var stop = false
               while !stop && i >= 0 do
@@ -828,7 +818,7 @@ object XCoord:
                     math.round(ClOffset + rw(u)).toInt, 0)
                   stop = true
                 i -= 1
-              var j = pos + row.length
+              var j = pos + row.size
               stop = false
               while !stop && j < grow.length do
                 val u = grow(j)
@@ -866,11 +856,15 @@ object XCoord:
           if cluInfos(low).maxRank >= cluInfos(high).minRank then
             val r    = cluInfos(high).minRank
             val grow = gRow(r)
-            val lo   = slice(low, r)
-            val hi   = slice(high, r)
-            if lo.nonEmpty && hi.nonEmpty then
-              val (l, rr) =
-                if grow.indexOf(lo.head) < grow.indexOf(hi.head) then (low, high) else (high, low)
+            // C reads the first node of each slice without a test of its size,
+            // or of NULL. The order of NULL is 0 in the oracle: WebAssembly can
+            // read the low addresses, and they have only zeros (545).
+            def orderOf(s: Concentrate.Slice): Int = s.first.fold(0)(grow.indexOf(_))
+            for
+              lo <- slice(low, r)
+              hi <- slice(high, r)
+            do
+              val (l, rr) = if orderOf(lo) < orderOf(hi) then (low, high) else (high, low)
               edges += NetworkSimplex.NSEdge(rn(l).name, ln(rr).name, math.round(ClOffset).toInt, 0)
         kids.foreach(separateSubclust)
       containClustnodes(-1)

@@ -1,0 +1,8 @@
+// The same set makes d the root of t, and the type of d is same. Thus the
+// distance to the sink set is not strict (minmax_edges, rank.c:331).
+digraph G {
+  a -> b
+  c -> d
+  { rank=sink; t }
+  { rank=same; d; t }
+}

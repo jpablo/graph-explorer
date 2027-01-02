@@ -1,0 +1,10 @@
+// cl_bound reads the cluster of the ends of the original fast edge. After the
+// merge, such an end can be a removed node. The removed node keeps the cluster
+// that mark_lowclusters gave it before the merge.
+digraph G {
+  concentrate=true;
+  subgraph cluster_0 { a; b; }
+  a -> c [minlen=2];
+  b -> c;
+  b -> a;
+}

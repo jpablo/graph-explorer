@@ -1,0 +1,9 @@
+// compile_samerank also reads the rank of the root: each node goes to one rank.
+digraph G {
+  newrank=true
+  subgraph cluster_a { a -> b }
+  subgraph cluster_b { c -> d }
+  b -> e
+  e -> a
+  rank=same
+}

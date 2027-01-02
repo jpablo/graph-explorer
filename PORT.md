@@ -723,15 +723,12 @@ enforce the deferral halves of it):
 
   The rank-set probes (261–269) found two gaps in the newrank path
   (`rankedGlobal`). No corpus case has them:
-  17. **A `rank` on the root under `newrank`.** dot2 calls
-      `compile_samerank` on the root too, so a root `rank=same` puts ALL
-      nodes on one rank. A probe with `newrank=true` and a root `rank=same`
-      after two clusters gave this in gv. `rankConstraints` does not make
-      the root a set.
-  18. **Root-level min and max sets under `newrank`.** dot2 records a
-      min/max set in `GD_minrep`/`GD_maxrep` only when the set is in a
-      cluster (`if (clust != NULL)`). `rankConstraints` makes a minset and a
-      maxset at the root level too. This is not checked against gv.
+  17. ~~**A `rank` on the root under `newrank`.**~~ CLOSED (525): `NewRank`
+      makes the root a set, as `compile_samerank` does.
+  18. ~~**Root-level min and max sets under `newrank`.**~~ CLOSED (520, 526).
+      This item said that dot2 records such a set only when it is in a
+      cluster. That was wrong: `is_a_cluster` (utils.c:692) is true for the
+      root, thus dot2 records it for the root. See the §7 entry "520–535".
 
   The probes of 280–288 found three more gaps. No corpus case has them yet,
   and a probe shows each of them:
@@ -834,6 +831,87 @@ enforce the deferral halves of it):
       A related case stays open. In json0 with polyline, gv prints
       `3.5527e-15` for a zero that it rounds in its own frame, and the port
       prints `0`. The svg agrees.
+  The work on the layout index errors (2027-01-01, 520–535) found more gaps.
+  Random graphs show each of them, and no corpus case has them:
+  35. ~~**`source` and `sink` sets in dot1.**~~ CLOSED (550–555): the strict
+      distance comes from the type of the root after the last set. See the §7
+      entry "550–555".
+  36. **`concentrate=true`.** The entries 536–549 close the large gap. Of 9050
+      random graphs with clusters, 3522 were exact before, and 8938 are exact
+      now. These points stay open:
+      - gv reports "trouble in init_rank" and stops its x solve too early. The
+        nodes have other coordinates than in the port. This occurs in about 0.3 %
+        of the graphs. Each graph in which only `concentrate` changes the
+        coordinates has this message.
+      - ~~`splines=line` and `splines=curved` with merged edges, also without
+        clusters.~~ CLOSED (560–567): gv draws one line or curve for EACH piece
+        of a merged edge. See the §7 entry "560–567".
+      - Two opposite edges with a different `dir`. `agfindedge` takes one of
+        them, and the memory addresses of the node names decide which one. The
+        port takes the order of the nodes for it (`InEdgeTree`). In about 0.4 %
+        of such graphs, gv takes the other edge.
+      - A multi-edge with different ports into a cluster (1 of 300 graphs):
+        `digraph { concentrate=true; subgraph cluster_0 { a } b -> a [minlen=3,
+        headport=w]; c -> a; b -> a; b -> a [tailport=e] }`.
+      The other differences also occur without `concentrate`:
+      - Item 37.
+      - gv prints a coordinate as `7.1054e-15` and the port prints `0`. The svg
+        agrees. Example: `digraph { a -> b; c -> d; d -> b [minlen=3]; a -> c;
+        e -> b }`.
+      - Two opposite flat edges in a cycle can give another order of the nodes.
+        Example: `digraph { a -> b [minlen=0]; c -> a; b -> a [minlen=0]; d -> a;
+        b -> c }`.
+  37. **A flat arrow between two clusters.** gv draws some of these arrows two
+      times. Example: `digraph { newrank=true; subgraph cluster_0 { n1; n0; n2 }
+      subgraph cluster_1 { n3 } n0 -> n2; n1 -> n3; n2 -> n3; {rank=same; n0;
+      n2} {rank=same; n0; n3; n1} }`.
+  38. **Clusters with flat labels or `constraint=false` in dot1.** 43 of 400
+      random graphs differ. The cause is not known. `splines=curved` with a
+      2-cycle into a cluster differs also.
+  39. **Attribute values that gv reads in a different way.** A negative
+      `minlen`, a `constraint` value that is not a boolean, and `compact=true`.
+      This is from a comparison of the two sources. No probe checks it.
+  The work on item 35 (2027-01-01, 550–555) found one more gap:
+  40. **A cycle through a cluster in dot1.** 1 of 15 000 random graphs has
+      different ranks, and its reduction has no rank set: `digraph G { n1; n3;
+      n6 -> n3; subgraph cluster_0 { n4; n5; n8; n4 -> n8; n5 -> n8 } n5 -> n6;
+      n6 -> n4; n1 -> n8 [minlen=2]; n3 -> n6 }`. gv puts n6 on the rank of n8,
+      and the port puts it on the rank of n1. The order of the node statements
+      is necessary. The cause is not known.
+  The work on `concentrate=true` with `splines=line` and `splines=curved`
+  (2027-01-01, 560–567) found more gaps. Each of them also occurs without
+  `concentrate`:
+  41. **`splines=line` with a label.** When a labelled edge goes over more than
+      one rank, `makeLineEdge` (dotsplines.c) makes a line of 7 points around the
+      label. The port draws one straight line. Example: `digraph { splines=line;
+      a -> b [minlen=2, label=x] }`. This is one third of the random graphs with
+      `splines=line` and labels.
+  42. **`splines=curved` with common ends or labels.**
+      - `samehead` and `sametail`: `routeCurved` does not read the ports that
+        `dot_sameports` makes. Example: `digraph { splines=curved; a -> c
+        [samehead=q]; b -> c [samehead=q] }`.
+      - Two labelled flat edges of one pair with a node between the two ends: gv
+        draws the main edge two times, and the other edge has no line. Example:
+        `digraph { splines=curved; a -> c [minlen=0, label=x]; a -> c [minlen=0,
+        label=x]; b -> c [minlen=0]; c -> d; a -> d }`.
+      - An `xlabel` in the graph: `addXLabels` also gives a place to the unset
+        label of a self-loop or of an adjacent flat edge. Example: `digraph {
+        splines=curved; a -> a [label=x]; a -> b [xlabel=y] }`.
+      - A labelled flat edge in a graph with a cluster: json0 has another `lp`
+        for the unset label (`0,8` in gv and `0,0` in the port). The svg agrees.
+        Example: `digraph { splines=curved; subgraph cluster_0 { c } a -> b
+        [minlen=0, label=x] }`.
+  43. **`splines=line` with a port on a flat edge.** Example: `digraph {
+      splines=line; subgraph cluster_0 { b } subgraph cluster_1 { a; c } a -> b
+      [minlen=0, headport=se]; c -> a [minlen=0] }`. The cause is not known.
+  44. **The order of the nodes in two small graphs, with all `splines` values.**
+      `digraph { { rank=sink; c } a -> b; a -> d }`, where `c` has no edge: gv
+      gives `a` another x coordinate. And `digraph { rankdir=LR; a -> b
+      [minlen=0]; b -> a [minlen=0] }`: gv exchanges the two nodes.
+  45. **The attributes `class` and `comment` in the svg.** gv adds the value of
+      `class` to the class of the group, and it writes `comment` as an XML comment.
+      The port writes neither of them, for nodes and for edges. Example: `digraph {
+      a [class=bar, comment=hi] }`.
 
 ## 1. Goal & locked decisions
 
@@ -4788,4 +4866,130 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     0007 and the other entries from 483 to 499, with the exception of 484, 485,
     490, 491, 492 and 510.
   Corpus 432/440. graphvizJVM 1992/1992. `testFull` passes in all modules.
+- **2027-01-01 (520–535)** — **A node in a min set and in a max set, empty ranks
+  of a cluster, and the order of flat labels.** Five random
+  graphs stopped the layout with an index error.
+  - **Cause 1: a cycle in the rank graph** (`NetworkSimplex.tbBalance`). A node in
+    a min set and in a max set makes the two sets one set. Each edge between that
+    set and a different node then makes a cycle.
+  - With `newrank`, `rankedGlobal` was only near to `dot2_rank`. `NewRank` is now
+    a transcription of it. Its parts are the sets of each cluster, the turned
+    edges, `break_cycles`, and the connected components. One quirk of gv decides
+    the ranks: a cluster keeps the leader that a set had when gv read it (523).
+  - Without `newrank`, gv cannot rank such a level. It reports "trouble in
+    init_rank", and draws nodes on top of each other or stops. The port puts all
+    nodes of that level on one rank, which is the rule of dot2 ("degenerate").
+    527 and 529 compare with their `newrank` twins, as 261–267 do. 528 is equal
+    to the drawing of gv itself.
+  - **Cause 2: the order of flat labels** (`ortho/Trapezoid`). The mincross can
+    put two label nodes in an order that contradicts the order of their arrows.
+    The x constraints then have a cycle, the nodes overlap, and the `ortho` router
+    stops. `checkLabelOrder` (mincross.c:342) corrects the order, and the port did
+    not have it (531, 532, `FlatLabelOrderSpec`).
+  - **One difference from gv is intentional.** `isBackedge` (mincross.c) has the
+    wrong sign. Thus gv skips a group in which each pair of labels is in the wrong
+    order, and its nodes overlap. The port sorts that group too.
+  - **Empty ranks (521, 530)**: with `newrank`, a cluster can have a rank with no
+    node. `fillRanks` (mincross.c:1071) adds a small node there, and `removeFill`
+    takes it out before the splines. `FillRanks` does the two phases on a copy of
+    the graph. After `removeFill`, `ND_order` keeps the old position, and the
+    splines read it (`Order.Result.orderBefore`).
+  - **Two faults of the x constraints**. The added nodes made them visible in
+    graphs that were exact before. `ND_weight_class` counts an arrow one time for
+    EACH cluster that holds its two ends, also when one end is in a child cluster
+    (533). A flat label can come into the box of a cluster that holds one end of
+    its arrow (534, 535). The port kept each label out of the box.
+  - Check: 10 500 random graphs against viz-js, with the engine before and after
+    this change. No graph that was exact became different. 2693 more graphs are
+    exact. The old engine stopped for 104 of the graphs, and the new engine stops
+    for none. Each `newrank` graph that viz-js draws has the same ranks as in gv.
+  Corpus 448/458. graphvizJVM 2059/2059. `testFull` passes in all modules.
+- **2027-01-01 (536–549)** — **`concentrate=true` with clusters.** About 60 % of
+  the random graphs with `concentrate=true` and clusters had other coordinates
+  or other paths than in gv. The port treated the merge as if the graph had no
+  clusters.
+  - **The edges before the merge.** class2 never marks an edge with an end in a
+    child cluster as IGNORED (536, 537). `samedir` is false for an edge that also
+    draws its opposite edge (538). Several edges of a cluster can share one fast
+    edge. The merge now starts from the real fast edges, in the order of `ND_out`
+    after the mincross, with the full weights (539).
+  - **The clusters after the merge.** `rebuild_vlists` (conc.c:125) computes the
+    row of each cluster again (`Concentrate.Slice`). It stops at the first rank
+    without a leader. The later rows keep the old position and the old size
+    (540). A row can have no first node, and gv then reads the position 0 (545).
+    `cl_bound` reads the cluster of a removed node (541).
+  - **The groups of `dot_splines_`.** The sort has all the edges: the pieces, the
+    copies of a multi-edge, the flat edges, and the loops. The sort is not
+    stable. Thus each item can change the order of the others.
+  - Only the last piece of a main edge draws the copies (542). The array also has
+    the merged flat edges (543). A flat edge that `flat_rev` turned is in the
+    list of its head (544). The clip at a head port has the flag of that port
+    (546).
+  - **Flat labels.** `flat_edges` runs after `dot_concentrate`, so `flat_limits`
+    reads the merged ranks (547).
+  - **The arrows of two opposite edges.** `agfindedge` searches the splay tree of
+    cdt. `InEdgeTree` is a port of that tree (548, 549).
+  - Check: 13 200 random graphs against viz-js, with the engine before and after
+    this change. 9050 have `concentrate=true` and clusters. No graph that was
+    exact became different, and no graph without `concentrate` changed. The same
+    is true for 2880 graphs with other `splines` values, with `compound=true`, or
+    with no direction. Each new corpus case fails without its
+    own correction. Item 36 in §0 has the points that stay open.
+  Corpus 462/472. graphvizJVM 2120/2120. `testFull` passes in all modules.
+- **2027-01-01 (550–555)** — **The strict distance of a `source` or `sink` set
+  without `newrank`.**
+  - gv keeps one type for each node (`ND_ranktype`), and each set writes its kind
+    on its members. `minmax_edges` (rank.c:316) reads only the type of the root,
+    after the last set. Thus a later `min` or `same` set can remove the strict
+    distance of a `source` set. The port used the strict distance when a `source`
+    set existed on the level.
+  - 550 and 551 have a later set, for the min side and for the max side. 552 has
+    the same rule in a cluster. 555 has four sequences where the distance stays
+    strict.
+  - Two details of `collapse_rankset` decide 553 and 554. The first min set puts
+    its first member in `GD_minset`, and not the root of that node. And
+    `UF_union(u, u)` gives `u`, and not its root. In the two cases, the root
+    keeps the type of an earlier `same` set.
+  - Only `rankedDot1` changed. In dot2, a `source` set is a `min` set, and a
+    `sink` set is a `max` set (rank.c:598). The 03 exception keeps its own rule.
+    2500 graphs with `newrank`, or with a set over the border of a cluster, have
+    the same output before and after.
+  - Check: 15 000 random graphs with rank sets against viz-js. 606 of them had
+    different ranks before, and 1 has after (§0, item 40). 578 more graphs are
+    exact, and no graph that was exact became different. These numbers do not
+    include the graphs where gv reports "trouble in init_rank".
+  Corpus 454/464. graphvizJVM 2093/2093. `testFull` passes in all modules.
+  The entries 536–549 and 550–555 come from two branches. With both of them:
+  corpus 468/478, graphvizJVM 2138/2138. `testFull` passes in all modules.
+- **2027-01-01 (560–567)** — **`concentrate=true` with `splines=line` and
+  `splines=curved`.** The port gave each merged edge one path. gv gives a path to
+  each group of the loop of `dot_splines_` (dotsplines.c:376), and each piece of a
+  merged edge is a group.
+  - **One set of groups.** `concGroups` is that loop, for all `splines` values.
+    A piece stops a group. Ports divide the self-loops of a node and the flat
+    edges of a pair (566, 567). Two adjacent nodes have one group for all their
+    flat edges (`ED_adjacent`).
+  - **Curved.** With `concentrate`, `makeStraightEdges` draws only the main edge
+    of a group. Thus a main edge has one curve for each of its groups (560), with
+    the arrows of its opposite edge (562). Each curve can change the bounding box,
+    so the curves of one edge can be different. `edge_normalize` turns the list of
+    the curves of a back edge (563).
+  - **An edge without a path.** The other edges of a curved group have no
+    spline. gv writes such an edge in the svg when it has a label, and it writes no
+    `lp`, `head_lp` or `tail_lp` in json0. `map_edge` does not move its label
+    (565). `splines=none` now uses the same rule.
+  - **Line.** `makeLineEdge` reads the ranks and the ends of the ORIGINAL edge.
+    A piece that starts at a merged node gets a line from the head to the tail,
+    also for a forward edge. The arrow is then at the tail (561). When the merge
+    removed the chain of an edge with an end in a cluster, the port stopped with an
+    error. It now draws the line without the chain (564).
+  - Check: 40 194 random graphs against viz-js, with the engine before and after
+    this change. 33 413 have `concentrate=true`: 18 368 were exact before, and
+    32 522 are exact now. For `curved`, 3543 of 15 178 became 14 816. For `line`
+    without labels, 9074 of 11 786 became 11 756. No graph that was exact became
+    different, and no graph without `concentrate` changed. Each difference that
+    stays also occurs without `concentrate` or with the default splines (§0, items
+    36 and 41–44).
+  - 20 mutants of the new rules: the cases 560–567 find each of them.
+  Corpus 476/486. graphvizJVM 2162/2162. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

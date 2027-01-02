@@ -94,6 +94,19 @@ def CodeMirror(state: ViewerState, mods: Mods*) =
     // refuses the focus.
     for _ <- state.sourceTextFocus.events do js.timers.setTimeout(0)(editorView.focus())
 
+    // Deferred a tick, as above. The text can also change in the same action, so the positions stay in the document.
+    for span <- state.sourceTextSelection.events do
+      js.timers.setTimeout(0):
+        val end = editorView.state.doc.toString.length
+        editorView.dispatch(new TransactionSpec {
+          selection = new SelectionSpec {
+            var anchor = math.min(span.start, end)
+            head = math.min(span.end, end)
+          }
+          effects = EditorView.scrollIntoView(math.min(span.start, end), new ScrollOptions { y = "center" })
+        })
+        editorView.focus()
+
     for locked <- state.sourceLocked.changes do
       editorView.dispatch(new TransactionSpec {
         effects = readOnly.reconfigure(EditorState.readOnly.of(locked))

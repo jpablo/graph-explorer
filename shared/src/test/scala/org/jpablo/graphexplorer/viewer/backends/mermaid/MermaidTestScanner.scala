@@ -28,7 +28,6 @@ object MermaidTestScanner:
 
   def scan(text: String): MermaidGraph =
     var direction: Option[String] = None
-    var title:     Option[String] = None
 
     val vertices         = mutable.LinkedHashMap[String, MermaidVertex]()
     val edges            = mutable.ListBuffer[MermaidEdge]()
@@ -56,18 +55,10 @@ object MermaidTestScanner:
       val (interp, rest)  = decls.partition(_.toLowerCase.startsWith("interpolate:"))
       (rest, interp.headOption.map(_.split(":", 2)(1).trim))
 
-    val rawLines = text.linesIterator.toVector
-    var start    = 0
-    // Front matter: --- / title: x / ---
-    if rawLines.headOption.exists(_.trim == "---") then
-      start = 1
-      while start < rawLines.length && rawLines(start).trim != "---" do
-        val l = rawLines(start).trim
-        if l.startsWith("title:") then title = Some(MermaidSourceScan.titleFromYaml(l.stripPrefix("title:")))
-        start += 1
-      start += 1
+    val frontmatter = MermaidFrontmatter.of(text)
+    val title       = frontmatter.title.text
 
-    rawLines.drop(start).map(_.trim).filter(_.nonEmpty).foreach {
+    text.linesIterator.drop(frontmatter.bodyStart).map(_.trim).filter(_.nonEmpty).foreach {
       case l if l.startsWith("%%") => ()
       case l if l.startsWith("flowchart ") || l.startsWith("graph ") =>
         direction = Some(l.split("\\s+")(1))

@@ -5,7 +5,9 @@ import com.raquo.laminar.nodes.ReactiveElement
 import com.raquo.laminar.nodes.ReactiveElement.Base
 import org.jpablo.graphexplorer.viewer.formats.dot.{LabelSyntax, LabelText}
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
+import org.jpablo.graphexplorer.viewer.graph.{RowSources, ValueSource}
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttrValueWithStatus, AttributeId}
+import org.jpablo.graphexplorer.viewer.notation.LookValues
 import org.jpablo.graphexplorer.viewer.settings.SelectionEffect
 import org.jpablo.graphexplorer.viewer.widgets.InputType
 
@@ -14,6 +16,30 @@ sealed trait AttributeRow:
 
   /** True when the view hides the row: the view hides it, or the setting has no effect on the selection (ADR 0005). */
   def concealed: Signal[Boolean] = hidden
+
+/** Where the value of a row comes from, when the selection does not have the value itself.
+  *
+  * @param name      the short name of the source: "Diagram", the label of a group, or the name of the notation
+  * @param note      the sentence for a tooltip
+  * @param statement the default statement that gives the value. A click on the name opens it. None: the value comes from
+  *                  something else, or from more than one statement
+  */
+final case class RowOrigin(name: String, note: String, statement: Option[ValueSource.Statement]) derives CanEqual
+
+object RowOrigin:
+  /** The origin of the value `value` of the row `row`. None when an element of the selection has the value itself, and when
+    * nothing gives a value: the drawer then uses its own default.
+    */
+  def of(row: AttributeId, value: AttrValueWithStatus, look: LookValues, sources: RowSources): Option[RowOrigin] =
+    val found = sources.of(row)
+    val fromStatement = sources.notes.get(row).map: note =>
+      val statements = found.collect { case s: ValueSource.Statement => s }
+      RowOrigin(note.place, note.text, Option.when(statements.size == 1)(statements.head))
+    def fromClass = Option.when(found == Set(ValueSource.MermaidClass))(
+      RowOrigin("a class", "From a class of the source, or from linkStyle default.", None)
+    )
+    def fromNotation = RowBuilder.notationNote(row, value, look).map(RowOrigin(look.notation, _, None))
+    fromStatement.orElse(fromClass).orElse(fromNotation)
 
 object AttributeRow:
   case class InputAttribute(
@@ -54,6 +80,9 @@ object AttributeRow:
       //     has no value for the selection, and the row shows the value of the notation as its `default`.
       //   - A value of a default statement of the DOT text (ADR 0007), for example "From the node defaults of the diagram."
       sourceNote: Signal[Option[String]] = Signal.fromValue(None),
+      // Where the value comes from when the selection does not have it itself. The inspector shows it under the name of the
+      // row, in place of the ring of `sourceNote`.
+      origin: Signal[Option[RowOrigin]] = Signal.fromValue(None),
       // The value that the notation of the diagram gives to the selection (ADR 0006): `Single`, `Multiple` when the
       // elements of the selection get different values, or `Missing` when the notation gives no value.
       notationValue: Signal[AttrValueWithStatus] = Signal.fromValue(AttrStatus.Missing),
@@ -135,6 +164,9 @@ object AttributeRow:
       getParent = text => AttrStatus.Single(syntax.toLabel(text))
     )
 
+  /** The text of a field when the elements of the selection have different values. */
+  val mixedName = "Mixed"
+
   extension (row: InputAttribute)
 
     def combineDefault = _combineDefault(row)
@@ -158,13 +190,19 @@ object AttributeRow:
           case AttrStatus.Single(_) if notation != AttrStatus.Missing => true
           case _                                                      => attr.exists(_.toString != d)
 
+    /** True when nothing gives the row a value, or when the value is the default of the drawer. */
+    def isDefault: Signal[Boolean] =
+      row.isChanged.combineWithFn(row.hasMultipleValues, row.origin)((changed, multiple, origin) => !changed && !multiple && origin.isEmpty)
+        .distinct
+
     /** True when the selection has different values: in the source, or in the notation where the source has none. */
     def hasMultipleValues: Signal[Boolean] =
       row.inputVar.signal.combineWithFn(row.notationValue): (attr, notation) =>
         attr == AttrStatus.Multiple || (attr == AttrStatus.Missing && notation == AttrStatus.Multiple)
 
+    /** True when the row has the value of `rowOption`. Different values select no option. */
     def isSelected(rowOption: RowOption): Signal[Boolean] =
-      row.combineDefault.map((sv, d) => rowOption.hasValue(sv.getOrElse(d).toString))
+      row.combineDefaultString.combineWithFn(row.hasMultipleValues)((value, multiple) => !multiple && rowOption.hasValue(value))
 
     def combineDefaultString: Signal[String] =
       row.combineDefault.map((v, d) => v.getOrElse(d).toString)
@@ -193,11 +231,13 @@ object AttributeRow:
     /** The name of the current value, when the trigger of the row shows a picture for it (a preview or a color).
       *
       * The value is `None` when [[selectedOption]] already shows text, so a trigger never shows the name two times. A
-      * color with no option in the palette gives its raw value, for example "#dbe9f6".
+      * color with no option in the palette gives its raw value, for example "#dbe9f6". Different values give
+      * [[mixedName]], because the picture of the default is then the value of no element.
       */
     def selectedName: Signal[Option[String]] =
-      row.combineDefaultString.map: value =>
-        row.options.find(_.value.toString == value) match
+      row.combineDefaultString.combineWithFn(row.hasMultipleValues): (value, multiple) =>
+        if multiple then Some(mixedName)
+        else row.options.find(_.value.toString == value) match
           case Some(option) => Option.when(option.elem.isDefined || row.triggerGlyph.isDefined)(option.name)
           case None         => Option.when(row.missingRowOption.isDefined || row.triggerGlyph.isDefined)(value).filter(_.nonEmpty)
 

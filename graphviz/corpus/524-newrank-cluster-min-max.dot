@@ -1,0 +1,11 @@
+// A min or max set in a cluster belongs to that cluster, not to the root.
+// In cluster_two the two sets share a node: that cluster gets one rank.
+digraph G {
+  newrank=true
+  s -> a -> b -> c
+  subgraph cluster_one { b; c; d; d -> b; { rank=min; c } { rank=max; d } }
+  subgraph cluster_two { p -> q -> r; { rank=min; q } { rank=max; q; r } }
+  c -> p
+  r -> t
+  s -> q
+}

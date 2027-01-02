@@ -51,7 +51,7 @@ class PanelSectionsSpec extends FunSuite with TestHelpers:
     def select(ids: ElementId*): Unit = state.selection.set(ElementIds(ids.toSet))
 
     private def wordButtons(panel: String): Seq[dom.html.Element] =
-      val found = box.querySelectorAll(s"$panel .gx-segment-item")
+      val found = box.querySelectorAll(s"$panel .gx-panel-head .gx-segment-item")
       (0 until found.length).map(found(_).asInstanceOf[dom.html.Element])
 
     /** The words at the top of a panel, and the button of one word. */

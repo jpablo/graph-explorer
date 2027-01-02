@@ -2,7 +2,6 @@ package org.jpablo.graphexplorer.viewer.components.rightPanel
 
 import com.raquo.laminar.api.L.*
 import org.jpablo.graphexplorer.viewer.components.codeMirror.CodeMirror
-import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
 import org.jpablo.graphexplorer.viewer.state.ViewerState
 import org.jpablo.graphexplorer.viewer.widgets.{
   AlertBox,
@@ -21,14 +20,9 @@ import org.jpablo.graphexplorer.viewer.widgets.{
 def SourceTab(state: ViewerState) =
   // Presentation metadata for the currently selected format, resolved via the backend registry.
   val currentInfo = state.formatSelection.signal.map(state.formatInfo)
-  val treeMode    = Var(true)
-  val isDot       = state.currentFormat.map(_ == DiagramFormat.DOT).distinct
-  val showTree    = treeMode.signal.combineWithFn(isDot)(_ && _).distinct
-  lazy val tree   = SourceTreeView(state)
 
   div(
     idAttr := "source-tab",
-    state.sourceTextFocus.events --> (_ => treeMode.set(false)),
     cls("border-error border") <-- state.editorNotice.signal.map(_.exists(_.isError)),
     div(
       cls := "source-toolbar",
@@ -67,19 +61,7 @@ def SourceTab(state: ViewerState) =
           TooltipPos.bottomEnd,
           idAttr := "source-lock"
         ),
-        button(
-          idAttr := "source-tree-toggle",
-          typ    := "button",
-          cls    := "gx-source-mode",
-          cls("hidden") <-- isDot.not,
-          aria.pressed <-- showTree.map(_.toString),
-          title := "Switch between DOT text and tree",
-          onClick --> (_ => treeMode.update(!_)),
-          "Tree"
-        ),
-        child.maybe <-- showTree.map(active =>
-          Option.unless(active)(IconToggle("bi-text-wrap", "Wrap long lines", state.wrapSourceLines, TooltipPos.bottomEnd))
-        ),
+        IconToggle("bi-text-wrap", "Wrap long lines", state.wrapSourceLines, TooltipPos.bottomEnd),
         IconButton("bi-clipboard", "Copy source", TooltipPos.bottomEnd)(state.copySourceText()),
         // Paste's home is next to Copy, on the panel that owns the text: the
         // format selector to its left is what this button overwrites, so the
@@ -106,14 +88,12 @@ def SourceTab(state: ViewerState) =
       cls := "gx-source-editor",
       div(
         cls := "gx-source-text",
-        cls("hidden") <-- showTree,
         CodeMirror(
           state,
           idAttr := "nodes-source",
           placeholder <-- currentInfo.map(_.editorPlaceholder)
         )
-      ),
-      child.maybe <-- showTree.map(active => Option.when(active)(tree))
+      )
     ),
     child.maybe <-- state.editorNotice.signal.map:
       _.map: notice =>

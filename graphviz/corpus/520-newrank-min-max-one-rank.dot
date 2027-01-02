@@ -1,0 +1,10 @@
+// y is in a max set and in a source set, and x leads the two sets. In newrank,
+// the graph is then "degenerate" (compile_samerank): all nodes get one rank.
+digraph G {
+  newrank=true
+  a -> b -> c -> d
+  b -> e [minlen=2]
+  { rank=max; x -> y }
+  { rank=source; y; z }
+  z -> e
+}

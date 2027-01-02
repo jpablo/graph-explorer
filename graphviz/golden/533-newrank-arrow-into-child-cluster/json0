@@ -1,0 +1,67 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,166,193",
+  "newrank": "true",
+  "_subgraph_cnt": 2,
+  "objects": [
+    {
+      "name": "cluster_0",
+      "bb": "8,8,158,185",
+      "newrank": "true",
+      "_gvid": 0,
+      "subgraphs": [
+        1
+      ],
+      "nodes": [
+        2,3,4
+      ],
+      "edges": [
+        0
+      ]
+    },
+    {
+      "name": "cluster_in0",
+      "bb": "16,16,86,177",
+      "newrank": "true",
+      "_gvid": 1,
+      "nodes": [
+        2,3
+      ]
+    },
+    {
+      "_gvid": 2,
+      "name": "n2",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "51,42",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "n0",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "51,151",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "n1",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "123,151",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 4,
+      "head": 2,
+      "minlen": "2",
+      "pos": "e,61.667,58.853 112.38,134.21 100.68,116.83 81.705,88.631 67.948,68.186"
+    }
+  ]
+}

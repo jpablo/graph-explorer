@@ -34,7 +34,8 @@ class MermaidClassesSpec extends FunSuite with LoggedChecks:
     * line. Thus a class that only the subgraph has comes before the vertex, and before the classes of the vertex.
     *
     * Two types of class are not here. The printer writes a `gx-shape-*` class for a DOT shape, and the graph has it as
-    * the shape. Mermaid gives the class `clickable` to a vertex with a link, and the source does not have that class.
+    * the shape. Mermaid gives the class `clickable` to a vertex with a link and to its subgraph, and the source does not
+    * have that class.
     */
   private def mermaidClasses(text: String): Future[Classes] =
     MermaidBackend.ensureInitialized()
@@ -43,12 +44,14 @@ class MermaidClassesSpec extends FunSuite with LoggedChecks:
         val db = diagram.asInstanceOf[js.Dynamic].db
         def classesOf(element: js.Dynamic): Vector[String] =
           element.classes.asInstanceOf[js.Array[String]].toVector.filterNot(_.startsWith(ShapeClassPrefix))
-        val vertices = db.getVertices().asInstanceOf[js.Map[String, js.Dynamic]].toMap.map: (id, v) =>
-          id -> classesOf(v).filterNot(_ == "clickable" && !js.isUndefined(v.link))
+        val jsVertices = db.getVertices().asInstanceOf[js.Map[String, js.Dynamic]].toMap
+        def ofSource(id: String, classes: Vector[String]): Vector[String] =
+          classes.filterNot(_ == "clickable" && jsVertices.get(id).exists(v => !js.isUndefined(v.link)))
+        val vertices = jsVertices.map((id, v) => id -> ofSource(id, classesOf(v)))
         val subgraphs = db.getSubGraphs().asInstanceOf[js.Array[js.Dynamic]].toVector.map: s =>
           val id       = s.id.asInstanceOf[String]
           val ofVertex = vertices.getOrElse(id, Vector.empty)
-          id -> (classesOf(s).filterNot(ofVertex.contains) ++ ofVertex)
+          id -> (ofSource(id, classesOf(s)).filterNot(ofVertex.contains) ++ ofVertex)
         Classes(vertices -- subgraphs.map(_._1), subgraphs.toMap).nonEmpty
 
   /** The classes in the graph of the app. The graph has a node for a group that is the end of an arrow. That node is the

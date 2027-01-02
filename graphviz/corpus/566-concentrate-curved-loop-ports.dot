@@ -1,0 +1,9 @@
+// splines=curved with concentrate=true: the self-loops of one node have one
+// main edge. Loops with other ports are in another group, and each group draws
+// one more curve for the main edge. The other loops get no curve.
+digraph G {
+  splines=curved; concentrate=true
+  a -> a; a -> a [tailport=n]; a -> a [tailport=n]; a -> a
+  b -> b [tailport=e]; b -> b; b -> b [headport=w]
+  a -> b [minlen=2]; a -> c [minlen=2]
+}

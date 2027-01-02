@@ -200,6 +200,63 @@ class MermaidFlowchartParserOracleSpec extends FunSuite with LoggedChecks:
       supported = true
     )
 
+  test("a second statement after a `;` does not give a wrong graph"):
+    val firstStatements = Vector(
+      "A", "B --> C", "class A c", "style A fill:red", "style A fill:#f00", "classDef c fill:red",
+      "linkStyle 0 stroke:red,fill:none", "linkStyle default stroke:red",
+      "click A \"u\"", "click A href \"u;v\" \"one; two\" _blank", "click A callback", "click A call f(\"a;b\")",
+      "accTitle: one", "accDescr: one", "accDescr { one }", "accDescr { one\n  two }", "direction LR", "subgraph S", "%% one"
+    )
+    val statements =
+      for
+        first     <- firstStatements
+        separator <- Vector(";", "; ", ";; ", " ; ")
+        second    <- Vector("B[x]", "class B d", "style B fill:red", "stroke:blue", "C --> D")
+      yield lines("A --> B", s"$first$separator$second")
+    checkLaws(statements, supported = false)
+
+  test("a `;` at the end of a line or in a quoted text gives the graph of real Mermaid"):
+    val statements =
+      for
+        statement <- Vector(
+          // Mermaid adds `fill:none` to a link style that has no `fill`, and the parser does not.
+          "class A c", "style A fill:red", "style A fill:#f00", "classDef c fill:red", "linkStyle 0 stroke:red,fill:none",
+          "click A \"u\"", "click A href \"http://x/?a=1;b=2\"", "click A \"u\" \"one; two\"", "accDescr { one; two }"
+        )
+        end <- Vector("", ";", ";;", ";;;")
+        // Mermaid reads `#f00;` as the code of a character when one more `;` comes after it, and it refuses the line.
+        if !statement.contains("#") || end.length <= 1
+      yield lines("A --> B", statement + end, "class B d")
+    checkLaws(statements, supported = true)
+
+  private val DirectiveBlocks =
+    val init = Vector("%%{init: {\"theme\": \"dark\"}}%%", "%%{init: {\"theme\":\n  \"dark\"}}%%")
+    init ++ init.map(d => s"$d $d") :+ "%%{wrap}%%"
+
+  test("a statement after a `%%{...}%%` directive does not give a wrong graph"):
+    val statements =
+      for
+        directive <- DirectiveBlocks
+        rest      <- Vector("; B[x]", ";; B[x]", " B[x]", "; class B d", " style B fill:red")
+      yield lines("A --> B", directive + rest)
+    checkLaws(statements, supported = false)
+
+  test("a `%%{...}%%` directive with no statement after it gives the graph of real Mermaid"):
+    val statements =
+      for
+        directive <- DirectiveBlocks
+        rest      <- Vector("", ";", ";;", " %% one; B[x]")
+      yield lines("A --> B", directive + rest, "class B d")
+    checkLaws(statements, supported = true)
+
+  test("a `;` in the quotes of a style, or after the arguments of a callback, does not give a wrong graph"):
+    // A callback with no second statement is not in the list. Mermaid gives it the class `clickable`, and `gx` does not.
+    val statements = Vector(
+      "classDef c font-family:\"a;b\"", "style A font-family:\"a;b\"", "linkStyle 0 font-family:\"a;b\",fill:none",
+      "class A \"c;d\"", "click A call f(a;b); B[x]", "click A call f(\"a)b;c\")"
+    )
+    checkLaws(statements.map(lines("A --> B", _)), supported = false)
+
   test("a statement that the parser does not support is an error, and not a wrong graph"):
     // Real Mermaid reads most of these forms. The parser can refuse them, but it must not read one as another graph.
     val statements = Vector(

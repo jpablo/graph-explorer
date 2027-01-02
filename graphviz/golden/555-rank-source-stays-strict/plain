@@ -1,0 +1,40 @@
+graph 1 14.444 2.9444
+node a1 0.84722 1.4722 0.75 0.5 a1 solid ellipse black lightgrey
+node b1 0.84722 0.47222 0.75 0.5 b1 solid ellipse black lightgrey
+node c1 2.3472 1.4722 0.75 0.5 c1 solid ellipse black lightgrey
+node d1 2.3472 0.47222 0.75 0.5 d1 solid ellipse black lightgrey
+node x1 0.59722 2.4722 0.75 0.5 x1 solid ellipse black lightgrey
+node s1 1.5972 2.4722 0.75 0.5 s1 solid ellipse black lightgrey
+node y1 2.5972 2.4722 0.75 0.5 y1 solid ellipse black lightgrey
+node a2 4.4306 1.4722 0.75 0.5 a2 solid ellipse black lightgrey
+node b2 4.4306 0.47222 0.75 0.5 b2 solid ellipse black lightgrey
+node c2 6.9306 1.4722 0.75 0.5 c2 solid ellipse black lightgrey
+node d2 6.9306 0.47222 0.75 0.5 d2 solid ellipse black lightgrey
+node s2 3.6806 2.4722 0.75 0.5 s2 solid ellipse black lightgrey
+node y2 4.6806 2.4722 0.75 0.5 y2 solid ellipse black lightgrey
+node z2 5.6806 2.4722 0.75 0.5 z2 solid ellipse black lightgrey
+node w2 6.6806 2.4722 0.75 0.5 w2 solid ellipse black lightgrey
+node v2 7.6806 2.4722 0.75 0.5 v2 solid ellipse black lightgrey
+node a3 9.0139 1.4722 0.75 0.5 a3 solid ellipse black lightgrey
+node b3 9.0139 0.47222 0.75 0.5 b3 solid ellipse black lightgrey
+node c3 10.514 1.4722 0.75 0.5 c3 solid ellipse black lightgrey
+node d3 10.514 0.47222 0.75 0.5 d3 solid ellipse black lightgrey
+node s3 8.7639 2.4722 0.75 0.5 s3 solid ellipse black lightgrey
+node w3 9.7639 2.4722 0.75 0.5 w3 solid ellipse black lightgrey
+node v3 10.764 2.4722 0.75 0.5 v3 solid ellipse black lightgrey
+node a4 12.097 2.4722 0.75 0.5 a4 solid ellipse black lightgrey
+node b4 12.097 1.4722 0.75 0.5 b4 solid ellipse black lightgrey
+node c4 13.597 2.4722 0.75 0.5 c4 solid ellipse black lightgrey
+node d4 13.597 1.4722 0.75 0.5 d4 solid ellipse black lightgrey
+node s4 11.847 0.47222 0.75 0.5 s4 solid ellipse black lightgrey
+node w4 12.847 0.47222 0.75 0.5 w4 solid ellipse black lightgrey
+node v4 13.847 0.47222 0.75 0.5 v4 solid ellipse black lightgrey
+edge a1 b1 4 0.84722 1.218 0.84722 1.1168 0.84722 0.9962 0.84722 0.88244 solid black
+edge c1 d1 4 2.3472 1.218 2.3472 1.1168 2.3472 0.9962 2.3472 0.88244 solid black
+edge a2 b2 4 4.4306 1.218 4.4306 1.1168 4.4306 0.9962 4.4306 0.88244 solid black
+edge c2 d2 4 6.9306 1.218 6.9306 1.1168 6.9306 0.9962 6.9306 0.88244 solid black
+edge a3 b3 4 9.0139 1.218 9.0139 1.1168 9.0139 0.9962 9.0139 0.88244 solid black
+edge c3 d3 4 10.514 1.218 10.514 1.1168 10.514 0.9962 10.514 0.88244 solid black
+edge a4 b4 4 12.097 2.218 12.097 2.1168 12.097 1.9962 12.097 1.8824 solid black
+edge c4 d4 4 13.597 2.218 13.597 2.1168 13.597 1.9962 13.597 1.8824 solid black
+stop

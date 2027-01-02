@@ -1,0 +1,7 @@
+// b is in the min set and in the max set of one cluster, so the nodes of that
+// cluster go to one rank. gv reports "trouble in init_rank", but it draws this.
+digraph G {
+  s -> a -> b -> c -> t
+  subgraph cluster_one { a; b; c; d; { rank=min; b } { rank=max; d; b } }
+  s -> t
+}
