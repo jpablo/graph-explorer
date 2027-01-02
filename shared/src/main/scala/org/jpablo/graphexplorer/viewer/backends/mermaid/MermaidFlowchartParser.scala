@@ -189,7 +189,7 @@ object MermaidFlowchartParser:
             val styles = body.split(",").iterator.map(_.trim).filter(_.nonEmpty).toList
             registerVertex(MermaidNodeDeclaration(id, styles = styles))
           case LinkClickLine(id, url, tooltip, target) =>
-            links(id) = MermaidClickLink(url.trim, Option(tooltip).filter(_.nonEmpty), Option(target))
+            links(id) = MermaidClickLink(url.trim, Option(tooltip).map(MermaidSourceScan.decodeQuotes).filter(_.nonEmpty), Option(target))
           case CallbackLine() | AccessibleLine() => ()
           case other =>
             MermaidFlowStatement.read(other) match

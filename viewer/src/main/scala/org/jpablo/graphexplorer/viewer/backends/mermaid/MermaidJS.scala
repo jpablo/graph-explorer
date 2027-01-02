@@ -127,6 +127,33 @@ trait StateDiagramDB extends js.Object:
   /** The diagram title from front matter. */
   def getDiagramTitle(): js.UndefOr[String] = js.native
 
+  /** The statements that the parser read, with the texts of the source (see `MermaidStateSource`). */
+  val rootDoc: js.UndefOr[js.Array[StateStatementJS]] = js.native
+
+  /** Add a transition between two states. The database cleans `title` before it stores it. */
+  def addRelation(from: String, to: String, title: String): Unit = js.native
+
+  /** The transitions that [[addRelation]] stored. */
+  def getRelations(): js.Array[StateRelationJS] = js.native
+
+/** A statement of a state diagram. A statement with no data for the graph, such as `hide empty description`, can be a
+  * string. Each field is then undefined.
+  */
+@js.native
+trait StateStatementJS extends js.Object:
+  val stmt: js.UndefOr[String]                    = js.native // "state", "default", "relation", "dir", "classDef", ...
+  val id: js.UndefOr[String]                      = js.native
+  val description: js.UndefOr[js.Any]             = js.native // a string; an array of strings for `state "a" as s1 : b`
+  val doc: js.UndefOr[js.Array[StateStatementJS]] = js.native // the statements in the block of a composite state or a region
+  // The two ends of a transition ("relation")
+  val state1: js.UndefOr[StateStatementJS]        = js.native
+  val state2: js.UndefOr[StateStatementJS]        = js.native
+
+/** A transition that `StateDB.addRelation` stored. */
+@js.native
+trait StateRelationJS extends js.Object:
+  val relationTitle: js.UndefOr[String] = js.native // undefined for a transition with no text
+
 @js.native
 trait StateLayoutJS extends js.Object:
   val nodes: js.Array[StateNodeJS] = js.native

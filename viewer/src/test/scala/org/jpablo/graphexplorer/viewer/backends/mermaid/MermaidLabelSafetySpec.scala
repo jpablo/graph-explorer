@@ -22,7 +22,7 @@ import scala.concurrent.Future
 import scala.concurrent.duration.*
 import scala.scalajs.js
 
-/** No view of the app runs a program that is in a Mermaid label.
+/** No view of the app runs a program that is in a label or a tooltip of a Mermaid diagram.
   *
   * The graph holds the label text of the user, and Mermaid did not clean that text. Thus each view that puts a label
   * into the page must show it as text, or must clean it. This spec shows a diagram with such labels in these views: the
@@ -127,24 +127,58 @@ class MermaidLabelSafetySpec extends FunSuite with TestHelpers with LoggedChecks
         box.appendChild(page)
         ()
 
-  for ((what, label), i) <- hostile.zipWithIndex do
-    test(s"no view runs the program of a label with $what"):
-      val source =
+  /** A diagram with the label `label` at each place that can have a label: the node `A`, an arrow to the node `C`, and one
+    * group.
+    *
+    * @param role
+    *   the start of the `aria-roledescription` of the drawing of Mermaid
+    */
+  private final case class Kind(name: String, role: String, source: String => String)
+
+  private val kinds = List(
+    Kind(
+      "a flowchart",
+      "flowchart",
+      label =>
         s"""flowchart LR
            |  B --> A["$label"]
            |  B -->|"$label"| C
            |  subgraph one ["$label"]
            |    C
            |  end
+           |  click A href "https://e.org" "$label"
            |""".stripMargin
-      withApp(s"label-safety-$i", source): app =>
+    ),
+    Kind(
+      "a state diagram",
+      "stateDiagram",
+      label =>
+        s"""stateDiagram-v2
+           |  state "$label" as A
+           |  A : $label
+           |  B --> A
+           |  B --> C : $label
+           |  state "$label" as one {
+           |    C
+           |  }
+           |""".stripMargin
+    )
+  )
+
+  for
+    kind               <- kinds
+    ((what, label), i) <- hostile.zipWithIndex
+  do
+    test(s"no view runs the program of a label of ${kind.name} with $what"):
+      val source = kind.source(label)
+      withApp(s"label-safety-${kind.role}-$i", source): app =>
         val state = app.state
         def graph = state.fullGraphNow()
         // The canvas does not show a Mermaid drawing with an `<img>` in a label. Mermaid writes `<img ...>` with no end, and
         // the app reads the drawing as XML. This is a different fault.
         val mermaidDraws            = !label.contains("<img")
         def isDrawnBy(mark: String) = app.find(s"#canvas-container svg$mark").isDefined
-        def mermaidSettled          = isDrawnBy("[aria-roledescription^=flowchart]") || !mermaidDraws
+        def mermaidSettled          = isDrawnBy(s"[aria-roledescription^=${kind.role}]") || !mermaidDraws
         // Graphviz refuses an HTML-like label with a tag or an attribute that it does not know. Then it draws nothing.
         def graphvizDraws =
           state.graphviz.textToSvgOnly(DotText(ViewerGraph.viewerGraphToText(graph, omitInternal = false))).isSuccess
@@ -160,6 +194,11 @@ class MermaidLabelSafetySpec extends FunSuite with TestHelpers with LoggedChecks
               do
                 val stored = attributes.values.get(Label.attrId).fold("")(_.toString)
                 check(stored.contains(Counter), s"the graph does not hold the program of the $element label: $stored")
+          // The tooltip of a flowchart, and the extra description of a state.
+          _ = check(
+                graph.nodes(NodeId("A")).attributes.values.values.count(_.toString.contains(Counter)) == 2,
+                s"the graph does not hold the second program of A: ${graph.nodes(NodeId("A")).attributes}"
+              )
           // The Elements list and the inspector of each element.
           _ = state.rightPanelActiveSection.set(RightPanelSection.inspector)
           // The list starts with the arrows closed.

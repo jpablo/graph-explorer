@@ -25,7 +25,8 @@ import scala.util.{Failure, Success, Try}
 object MermaidSubgraphLinks:
 
   /** `subgraphs`, with the link of each subgraph whose link is not on its vertex. `db` is the database that the first
-    * parse filled, and `vertices` are its vertices.
+    * parse filled, and `vertices` are its vertices. `tooltips` has the tooltips of the source (see `MermaidSecondRead`),
+    * because the new `FlowDB` cleans a tooltip too.
     *
     * A failure of the second parse does not stop the read of the diagram. The subgraphs then have no link, and the
     * console shows a warning.
@@ -34,7 +35,8 @@ object MermaidSubgraphLinks:
       diagram:   Diagram,
       db:        DiagramYY,
       vertices:  Map[String, MermaidVertex],
-      subgraphs: List[MermaidSubgraph]
+      subgraphs: List[MermaidSubgraph],
+      tooltips:  Map[String, String]
   ): List[MermaidSubgraph] =
     val ids = subgraphs
       .filter(s => s.classes.contains(ClickableClass) && vertices.get(s.id).forall(_.link.isEmpty))
@@ -42,7 +44,7 @@ object MermaidSubgraphLinks:
       .distinct
     if ids.isEmpty then subgraphs
     else
-      Try(secondRead(diagram, db, ids)) match
+      Try(secondRead(diagram, db, ids, tooltips)) match
         case Success(links) => subgraphs.map(s => s.copy(link = links.get(s.id)))
         case Failure(e) =>
           dom.console.warn(
@@ -53,7 +55,12 @@ object MermaidSubgraphLinks:
   /** The link of each subgraph of `ids` that has one. The parser has `db` again after this read, also when the parse
     * fails.
     */
-  private def secondRead(diagram: Diagram, db: DiagramYY, ids: List[String]): Map[String, MermaidClickLink] =
+  private def secondRead(
+      diagram:  Diagram,
+      db:       DiagramYY,
+      ids:      List[String],
+      tooltips: Map[String, String]
+  ): Map[String, MermaidClickLink] =
     val parser    = diagram.parser.getOrElse(throw new Exception("the diagram has no parser"))
     val generated = parser.parser.getOrElse(throw new Exception("the parser of the diagram has no generated parser"))
     val newDb     = databaseWithVertices(db, ids)
@@ -61,7 +68,7 @@ object MermaidSubgraphLinks:
     try parser.parse(diagram.text)
     finally generated.yy = db
     val vertices = MermaidBackend.entriesOf(newDb.getVertices())
-    ids.flatMap(id => vertices.get(id).flatMap(linkOf(newDb, _)).map(id -> _)).toMap
+    ids.flatMap(id => vertices.get(id).flatMap(linkOf(_, tooltips.get(id))).map(id -> _)).toMap
 
   /** A new database of the class of `db`, with only the vertices `ids`. */
   private def databaseWithVertices(db: DiagramYY, ids: List[String]): DiagramYY =
@@ -69,6 +76,6 @@ object MermaidSubgraphLinks:
     ids.foreach(id => newDb.addVertex(id))
     newDb.asInstanceOf[DiagramYY]
 
-  private def linkOf(db: DiagramYY, vertex: MermaidVertexJS): Option[MermaidClickLink] =
-    def text(value: js.UndefOr[String]) = value.toOption.filter(_.trim.nonEmpty).map(MermaidSourceScan.decodeEntityCodes)
-    text(vertex.link).map(url => MermaidClickLink(url, text(db.getTooltip(vertex.id)), text(vertex.linkTarget)))
+  private def linkOf(vertex: MermaidVertexJS, tooltip: Option[String]): Option[MermaidClickLink] =
+    def text(value: Option[String]) = value.filter(_.trim.nonEmpty).map(MermaidSourceScan.decodeEntityCodes)
+    text(vertex.link.toOption).map(url => MermaidClickLink(url, text(tooltip), text(vertex.linkTarget.toOption)))
