@@ -8,7 +8,7 @@ import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.components.{AttributesToolbar, Commands, RouterCommands}
 import org.jpablo.graphexplorer.viewer.models.{ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
-import org.jpablo.graphexplorer.viewer.utils.{TestHelpers, Waits}
+import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -45,9 +45,10 @@ class ShapePaletteSpec extends FunSuite with TestHelpers with LoggedChecks:
     /** True when the row is in the DOM and no ancestor has the hidden state. */
     def shown(attr: String): Boolean = rowOf(attr).exists(_.closest(".hidden") == null)
 
-    /** The option buttons of the palette of the row `attr`. */
+    /** The option buttons of the palette of the row `attr`. This opens the palette, because a closed one has no options. */
     private def options(attr: String): List[dom.html.Element] =
       rowOf(attr).toList.flatMap: r =>
+        Menus.openCards(r)
         val all = r.querySelectorAll("li > [data-gx-option]")
         (0 until all.length).map(all(_).asInstanceOf[dom.html.Element]).toList
 
