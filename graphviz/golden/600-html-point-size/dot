@@ -1,0 +1,40 @@
+digraph {
+	graph [bb="0,0,320.2,643.2"];
+	node [label="\N",
+		shape=box
+	];
+	fractions	[height=0.5,
+		label=<<TABLE><TR><TD><FONT POINT-SIZE="9.5">nine</FONT></TD><TD><FONT POINT-SIZE="10.5">ten</FONT></TD><TD><FONT POINT-SIZE="10.9">ten</FONT></TD></TR></TABLE>>,
+		pos="130.31,625.2",
+		width=1.1657];
+	prefixes	[height=0.5,
+		label=<<FONT POINT-SIZE="+12">sign</FONT> <FONT POINT-SIZE=" 11">space</FONT> <FONT POINT-SIZE="13pt">unit</FONT> <FONT POINT-SIZE="1e1">one</FONT> <FONT POINT-SIZE="020">twenty</FONT>>,
+		pos="130.31,543.6",
+		width=2.0907];
+	fractions -> prefixes	[label=<<FONT POINT-SIZE="8.7">edge</FONT>>,
+		lp="137.87,584.4",
+		pos="e,130.31,561.84 130.31,606.93 130.31,597.12 130.31,584.6 130.31,573.35"];
+	refused	[fontsize=18,
+		height=1.9111,
+		label=<<FONT POINT-SIZE="-12">negative</FONT><BR/><FONT POINT-SIZE="abc">no number</FONT><BR/><FONT POINT-SIZE=".5">no digit</FONT><BR/><FONT POINT-SIZE="">empty</FONT><BR/><FONT POINT-SIZE="256">large</FONT><BR/><FONT POINT-SIZE="99999999999">very large</FONT>>,
+		pos="85.315,419.8",
+		width=1.2984];
+	prefixes -> refused	[pos="e,110.51,489 123.87,525.15 121.21,517.95 117.92,509.06 114.41,499.54"];
+	refused_in_font	[fontsize=18,
+		height=0.5,
+		label=<<FONT POINT-SIZE="10">ten <FONT POINT-SIZE="-12">a</FONT><FONT POINT-SIZE="abc">b</FONT><FONT POINT-SIZE="256">c</FONT></FONT>>,
+		pos="215.31,419.8",
+		width=0.75];
+	prefixes -> refused_in_font	[pos="e,203.16,438.22 142.49,525.15 156.63,504.89 180.11,471.24 196.58,447.65"];
+	zero	[fontsize=18,
+		height=0.5,
+		label=<<FONT POINT-SIZE="10">ten <FONT POINT-SIZE="0">zero</FONT> <FONT POINT-SIZE="0.9"><B>zero</B></FONT> <FONT POINT-SIZE="-0.5">zero</FONT></FONT>>,
+		pos="65.315,157",
+		width=1.8143];
+	refused -> zero	[pos="e,66.642,175.3 80.086,350.62 75.994,297.26 70.509,225.73 67.507,186.58"];
+	largest	[height=4.3611,
+		label=<<FONT POINT-SIZE="255.9">L</FONT>>,
+		pos="234.31,157",
+		width=2.3856];
+	refused_in_font -> largest	[pos="e,222.92,314.41 216.56,401.69 217.8,384.66 219.84,356.63 222.11,325.53"];
+}

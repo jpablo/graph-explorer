@@ -1,0 +1,79 @@
+digraph {
+	graph [_draw_="c 9 -#fffffe00 C 7 -#ffffff P 4 0 0 0 643.2 320.2 643.2 320.2 0 ",
+		bb="0,0,320.2,643.2",
+		xdotversion=1.7
+	];
+	node [label="\N",
+		shape=box
+	];
+	fractions	[_draw_="c 7 -#000000 p 4 172.28 643.2 88.35 643.2 88.35 607.2 172.28 607.2 ",
+		_ldraw_="S 5 -solid c 7 -#000000 p 4 99.35 616.2 99.35 634.2 120.85 634.2 120.85 616.2 F 9 11 -Times-Roman c 7 -#000000 T 102.35 622.5 -1 \
+15.5 4 -nine S 5 -solid c 7 -#000000 p 4 122.85 616.2 122.85 634.2 141.06 634.2 141.06 616.2 F 10 11 -Times-Roman c 7 -#000000 T \
+125.85 622.2 -1 12.22 3 -ten S 5 -solid c 7 -#000000 p 4 143.06 616.2 143.06 634.2 161.28 634.2 161.28 616.2 F 10 11 -Times-Roman \
+c 7 -#000000 T 146.06 622.2 -1 12.22 3 -ten S 5 -solid c 7 -#000000 p 4 96.35 613.2 96.35 637.2 164.28 637.2 164.28 613.2 ",
+		height=0.5,
+		label=<<TABLE><TR><TD><FONT POINT-SIZE="9.5">nine</FONT></TD><TD><FONT POINT-SIZE="10.5">ten</FONT></TD><TD><FONT POINT-SIZE="10.9">ten</FONT></TD></TR></TABLE>>,
+		pos="130.31,625.2",
+		width=1.1657];
+	prefixes	[_draw_="c 7 -#000000 p 4 205.58 561.6 55.05 561.6 55.05 525.6 205.58 525.6 ",
+		_ldraw_="F 12 11 -Times-Roman c 7 -#000000 T 63.05 538.6 -1 20 4 -sign F 14 11 -Times-Roman c 7 -#000000 T 83.05 538.6 -1 3.5 1 -  F 11 11 \
+-Times-Roman c 7 -#000000 T 86.55 538.6 -1 24.43 5 -space F 14 11 -Times-Roman c 7 -#000000 T 110.98 538.6 -1 3.5 1 -  F 13 11 -Times-Roman \
+c 7 -#000000 T 114.48 538.6 -1 20.22 4 -unit F 14 11 -Times-Roman c 7 -#000000 T 134.7 538.6 -1 3.5 1 -  F 1 11 -Times-Roman c 7 \
+-#000000 T 138.2 538.6 -1 1.44 3 -one F 14 11 -Times-Roman c 7 -#000000 T 139.65 538.6 -1 3.5 1 -  F 20 11 -Times-Roman c 7 -#000000 \
+T 143.15 538.6 -1 54.43 6 -twenty ",
+		height=0.5,
+		label=<<FONT POINT-SIZE="+12">sign</FONT> <FONT POINT-SIZE=" 11">space</FONT> <FONT POINT-SIZE="13pt">unit</FONT> <FONT POINT-SIZE="1e1">one</FONT> <FONT POINT-SIZE="020">twenty</FONT>>,
+		pos="130.31,543.6",
+		width=2.0907];
+	fractions -> prefixes	[_draw_="c 7 -#000000 B 4 130.31 606.93 130.31 597.12 130.31 584.6 130.31 573.35 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 133.82 573.35 130.31 563.35 126.82 573.35 ",
+		_ldraw_="F 8 11 -Times-Roman c 7 -#000000 T 130.31 582 -1 15.1 4 -edge ",
+		label=<<FONT POINT-SIZE="8.7">edge</FONT>>,
+		lp="137.87,584.4",
+		pos="e,130.31,561.84 130.31,606.93 130.31,597.12 130.31,584.6 130.31,573.35"];
+	refused	[_draw_="c 7 -#000000 p 4 132.06 488.6 38.57 488.6 38.57 351 132.06 351 ",
+		_ldraw_="F 18 11 -Times-Roman c 7 -#000000 T 54.83 468.4 -1 60.97 8 -negative F 18 11 -Times-Roman c 7 -#000000 T 46.57 446.8 -1 77.48 9 \
+-no number F 18 11 -Times-Roman c 7 -#000000 T 57.56 425.2 -1 55.5 8 -no digit F 18 11 -Times-Roman c 7 -#000000 T 62.82 403.6 -1 \
+44.99 5 -empty F 18 11 -Times-Roman c 7 -#000000 T 67.33 382 -1 35.97 5 -large F 18 11 -Times-Roman c 7 -#000000 T 49.09 360.4 -1 \
+72.46 10 -very large ",
+		fontsize=18,
+		height=1.9111,
+		label=<<FONT POINT-SIZE="-12">negative</FONT><BR/><FONT POINT-SIZE="abc">no number</FONT><BR/><FONT POINT-SIZE=".5">no digit</FONT><BR/><FONT POINT-SIZE="">empty</FONT><BR/><FONT POINT-SIZE="256">large</FONT><BR/><FONT POINT-SIZE="99999999999">very large</FONT>>,
+		pos="85.315,419.8",
+		width=1.2984];
+	prefixes -> refused	[_draw_="c 7 -#000000 B 4 123.87 525.15 121.21 517.95 117.92 509.06 114.41 499.54 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 117.79 498.59 111.04 490.42 111.22 501.01 ",
+		pos="e,110.51,489 123.87,525.15 121.21,517.95 117.92,509.06 114.41,499.54"];
+	refused_in_font	[_draw_="c 7 -#000000 p 4 242.31 437.8 188.31 437.8 188.31 401.8 242.31 401.8 ",
+		_ldraw_="F 10 11 -Times-Roman c 7 -#000000 T 201.02 417.8 -1 14.72 4 -ten  F 10 11 -Times-Roman c 7 -#000000 T 215.73 417.8 -1 4.44 1 -a \
+F 10 11 -Times-Roman c 7 -#000000 T 220.17 417.8 -1 5 1 -b F 10 11 -Times-Roman c 7 -#000000 T 225.17 417.8 -1 4.44 1 -c ",
+		fontsize=18,
+		height=0.5,
+		label=<<FONT POINT-SIZE="10">ten <FONT POINT-SIZE="-12">a</FONT><FONT POINT-SIZE="abc">b</FONT><FONT POINT-SIZE="256">c</FONT></FONT>>,
+		pos="215.31,419.8",
+		width=0.75];
+	prefixes -> refused_in_font	[_draw_="c 7 -#000000 B 4 142.49 525.15 156.63 504.89 180.11 471.24 196.58 447.65 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 199.44 449.66 202.29 439.46 193.7 445.66 ",
+		pos="e,203.16,438.22 142.49,525.15 156.63,504.89 180.11,471.24 196.58,447.65"];
+	zero	[_draw_="c 7 -#000000 p 4 130.63 175 0 175 0 139 130.63 139 ",
+		_ldraw_="F 10 11 -Times-Roman c 7 -#000000 T 8 152.6 -1 14.72 4 -ten  F 18 11 -Times-Roman c 7 -#000000 T 22.72 152.6 -1 30.97 4 -zero F \
+10 11 -Times-Roman c 7 -#000000 T 53.69 152.6 -1 2.5 1 -  F 18 11 -Times-Roman c 7 -#000000 t 1 T 56.19 152.6 -1 32.97 4 -zero F \
+10 11 -Times-Roman c 7 -#000000 t 0 T 89.16 152.6 -1 2.5 1 -  F 18 11 -Times-Roman c 7 -#000000 T 91.66 152.6 -1 30.97 4 -zero ",
+		fontsize=18,
+		height=0.5,
+		label=<<FONT POINT-SIZE="10">ten <FONT POINT-SIZE="0">zero</FONT> <FONT POINT-SIZE="0.9"><B>zero</B></FONT> <FONT POINT-SIZE="-0.5">zero</FONT></FONT>>,
+		pos="65.315,157",
+		width=1.8143];
+	refused -> zero	[_draw_="c 7 -#000000 B 4 80.09 350.62 75.99 297.26 70.51 225.73 67.51 186.58 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 71.01 186.51 66.76 176.81 64.03 187.05 ",
+		pos="e,66.642,175.3 80.086,350.62 75.994,297.26 70.509,225.73 67.507,186.58"];
+	largest	[_draw_="c 7 -#000000 p 4 320.2 314 148.43 314 148.43 0 320.2 0 ",
+		_ldraw_="F 255 11 -Times-Roman c 7 -#000000 T 156.43 80.5 -1 155.76 1 -L ",
+		height=4.3611,
+		label=<<FONT POINT-SIZE="255.9">L</FONT>>,
+		pos="234.31,157",
+		width=2.3856];
+	refused_in_font -> largest	[_draw_="c 7 -#000000 B 4 216.56 401.69 217.8 384.66 219.84 356.63 222.11 325.53 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 225.57 326.15 222.81 315.92 218.59 325.64 ",
+		pos="e,222.92,314.41 216.56,401.69 217.8,384.66 219.84,356.63 222.11,325.53"];
+}

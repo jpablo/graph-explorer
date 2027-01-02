@@ -1,0 +1,130 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,185,327",
+  "_subgraph_cnt": 1,
+  "objects": [
+    {
+      "name": "cluster_x",
+      "bb": "107,138,177,263",
+      "_gvid": 0,
+      "nodes": [
+        6,7
+      ],
+      "edges": [
+        6
+      ]
+    },
+    {
+      "_gvid": 1,
+      "name": "a",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "30,309",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 2,
+      "name": "b",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "30,237",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 3,
+      "name": "c",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "70,164",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 4,
+      "name": "d",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "70,91",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 5,
+      "name": "e",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "27,18",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 6,
+      "name": "x",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "142,237",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 7,
+      "name": "y",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "142,164",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 1,
+      "head": 2,
+      "label": "<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLPADDING=\"0\" CELLSPACING=\"0\"><TR><TD><\/TD><\/TR><\/TABLE>",
+      "lp": "30,273",
+      "pos": "e,30,255.1 30,290.7 30,283.41 30,274.73 30,266.54"
+    },
+    {
+      "_gvid": 1,
+      "tail": 2,
+      "head": 3,
+      "label": "",
+      "pos": "e,60.959,181.05 39.077,219.89 43.884,211.36 49.906,200.67 55.355,190.99"
+    },
+    {
+      "_gvid": 3,
+      "tail": 3,
+      "head": 4,
+      "label": "",
+      "pos": "e,70,109.03 70,145.81 70,138.23 70,129.1 70,120.54"
+    },
+    {
+      "_gvid": 4,
+      "tail": 4,
+      "head": 5,
+      "label": "",
+      "pos": "e,36.719,35.047 60.243,73.889 55.02,65.265 48.463,54.439 42.556,44.686"
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 5,
+      "label": "<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLPADDING=\"0\" CELLSPACING=\"0\"><TR><TD><\/TD><\/TR><\/TABLE>",
+      "lp": "28.5,127.5",
+      "pos": "e,27.242,36.474 29.76,218.61 29.245,181.39 28.033,93.692 27.4,47.932"
+    },
+    {
+      "_gvid": 6,
+      "tail": 6,
+      "head": 7,
+      "label": "<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLPADDING=\"0\" CELLSPACING=\"0\"><TR><TD><\/TD><\/TR><\/TABLE>",
+      "lp": "142,200.5",
+      "pos": "e,142,182.03 142,218.81 142,211.23 142,202.1 142,193.54"
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 3,
+      "label": "",
+      "pos": "e,84.796,179.59 127.43,221.63 117.54,211.88 104.26,198.78 92.961,187.64"
+    }
+  ]
+}

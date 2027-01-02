@@ -1,0 +1,8 @@
+// The label of an edge with the size 0: its rank has no height.
+digraph G {
+  a -> b [label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD></TD></TR></TABLE>>]
+  b -> c -> d -> e
+  b -> e [label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD></TD></TR></TABLE>>]
+  subgraph cluster_x { x -> y [label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD></TD></TR></TABLE>>] }
+  x -> c
+}

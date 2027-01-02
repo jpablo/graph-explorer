@@ -540,6 +540,8 @@ object LayoutTransition:
         g.wrap.asInstanceOf[dom.html.Element].style.opacity = ((1 - e * 2) max 0.0).toString
 
     def finish(): Unit =
+      // The elements go to their last place, so the measures of a frame of the tween are not valid after this point.
+      MountMeasure.clear()
       boxes.foreach(b => restore(b.g, b.base))
       sheetTween.foreach(st => st.el.removeAttribute("transform"))
       edges.foreach(et => ArrowPath.restore(et.path, et.last))

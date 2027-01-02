@@ -1,0 +1,10 @@
+digraph {
+  // The largest values of WIDTH, HEIGHT, COLSPAN and ROWSPAN (`doInt`, htmllex.c):
+  // Graphviz reads 65535, and refuses 65536.
+  node [shape=plain]
+  width [label=<<TABLE><TR><TD WIDTH="65535.9">a</TD></TR></TABLE>>]
+  height [label=<<TABLE HEIGHT="65535.9"><TR><TD>a</TD></TR></TABLE>>]
+  colspan [label=<<TABLE CELLSPACING="1"><TR><TD COLSPAN="65535.9">a</TD></TR></TABLE>>]
+  rowspan [label=<<TABLE CELLSPACING="1"><TR><TD ROWSPAN="65535.9">a</TD></TR></TABLE>>]
+  refused [label=<<TABLE WIDTH="65536"><TR><TD COLSPAN="65536" HEIGHT="65536">a</TD></TR><TR><TD ROWSPAN="65536" WIDTH="65536">b</TD></TR></TABLE>>]
+}

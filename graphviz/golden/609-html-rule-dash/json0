@@ -1,0 +1,27 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,70.107,53.6",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "dotted",
+      "height": "0.4",
+      "label": "<TABLE COLOR=\"red\"><TR><TD>a<\/TD><VR\/><TD STYLE=\"DOTTED\">b<\/TD><\/TR><\/TABLE>",
+      "pos": "16.607,26.8",
+      "shape": "plain",
+      "width": "0.4613"
+    },
+    {
+      "_gvid": 1,
+      "name": "dashed",
+      "height": "0.74444",
+      "label": "<TABLE><TR><TD>a<\/TD><\/TR><HR\/><TR><TD STYLE=\"DASHED\">b<\/TD><\/TR><\/TABLE>",
+      "pos": "60.607,26.8",
+      "shape": "plain",
+      "width": "0.26389"
+    }
+  ]
+}

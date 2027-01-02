@@ -1,0 +1,7 @@
+graph 1 1822.3 910.25
+node width 455.15 455.12 910.29 0.4 <<TABLE><TR><TD WIDTH="65535.9">a</TD></TR></TABLE>> solid plain black lightgrey
+node height 910.67 455.12 0.25297 910.21 <<TABLE HEIGHT="65535.9"><TR><TD>a</TD></TR></TABLE>> solid plain black lightgrey
+node colspan 1366.2 455.12 910.25 0.37222 <<TABLE CELLSPACING="1"><TR><TD COLSPAN="65535.9">a</TD></TR></TABLE>> solid plain black lightgrey
+node rowspan 1821.7 455.12 0.22519 910.25 <<TABLE CELLSPACING="1"><TR><TD ROWSPAN="65535.9">a</TD></TR></TABLE>> solid plain black lightgrey
+node refused 1822.2 455.12 0.26389 0.74444 <<TABLE WIDTH="65536"><TR><TD COLSPAN="65536" HEIGHT="65536">a</TD></TR><TR><TD ROWSPAN="65536" WIDTH="65536">b</TD></TR></TABLE>> solid plain black lightgrey
+stop

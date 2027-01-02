@@ -1,0 +1,66 @@
+graph 1 72.556 8.0389
+node small 0.25 7.2958 0.15278 0.15278 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="5" HEIGHT="5">abc</TD></TR></TABLE>> solid plain black lightgrey
+node lines0 0.83333 7.2958 0.5 0.30556 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="16" ALIGN="LEFT" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl0 2.4167 7.2958 2.1667 1.3333 <<TABLE><TR><TD WIDTH="150" HEIGHT="90"><TABLE FIXEDSIZE="TRUE" WIDTH="60" HEIGHT="50" ALIGN="LEFT" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell0 4.8472 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines1 6.7222 7.2958 1.0556 0.30556 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="16" ALIGN="LEFT" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl1 2.4167 5.1778 2.1806 1.3472 <<TABLE><TR><TD WIDTH="151" HEIGHT="91"><TABLE FIXEDSIZE="TRUE" WIDTH="61" HEIGHT="50" ALIGN="LEFT" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell1 9.6111 5.1778 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines2 10.25 7.2958 0.5 0.91667 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="60" ALIGN="LEFT" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl2 11.847 7.2958 2.1944 1.3611 <<TABLE><TR><TD WIDTH="152" HEIGHT="92"><TABLE FIXEDSIZE="TRUE" WIDTH="62" HEIGHT="50" ALIGN="LEFT" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell2 14.292 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines3 16.167 7.2958 1.0556 0.91667 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="60" ALIGN="RIGHT" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl3 18.056 7.2958 2.2083 1.375 <<TABLE><TR><TD WIDTH="153" HEIGHT="93"><TABLE FIXEDSIZE="TRUE" WIDTH="63" HEIGHT="50" ALIGN="RIGHT" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell3 20.5 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="RIGHT" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines4 22.097 7.2958 0.5 0.30556 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="16" ALIGN="RIGHT" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl4 23.708 7.2958 2.2222 1.3889 <<TABLE><TR><TD WIDTH="154" HEIGHT="94"><TABLE FIXEDSIZE="TRUE" WIDTH="64" HEIGHT="50" ALIGN="RIGHT" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell4 26.167 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="RIGHT" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines5 28.042 7.2958 1.0556 0.30556 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="16" ALIGN="RIGHT" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl5 8.625 7.2958 2.2361 1.4028 <<TABLE><TR><TD WIDTH="155" HEIGHT="95"><TABLE FIXEDSIZE="TRUE" WIDTH="65" HEIGHT="50" ALIGN="RIGHT" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell5 29.917 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="RIGHT" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines6 31.514 7.2958 0.5 0.91667 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="60" ALIGN="CENTER" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl6 33.139 7.2958 2.25 1.4167 <<TABLE><TR><TD WIDTH="156" HEIGHT="96"><TABLE FIXEDSIZE="TRUE" WIDTH="66" HEIGHT="50" ALIGN="CENTER" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell6 35.611 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="CENTER" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines7 37.486 7.2958 1.0556 0.91667 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="60" ALIGN="CENTER" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl7 39.403 7.2958 2.2639 1.4306 <<TABLE><TR><TD WIDTH="157" HEIGHT="97"><TABLE FIXEDSIZE="TRUE" WIDTH="67" HEIGHT="50" ALIGN="CENTER" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell7 41.875 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="CENTER" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines8 43.472 7.2958 0.5 0.30556 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="16" ALIGN="CENTER" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl8 45.111 7.2958 2.2778 1.4444 <<TABLE><TR><TD WIDTH="158" HEIGHT="98"><TABLE FIXEDSIZE="TRUE" WIDTH="68" HEIGHT="50" ALIGN="CENTER" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell8 47.597 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="CENTER" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines9 49.472 7.2958 1.0556 0.30556 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="16" ALIGN="TEXT" VALIGN="TOP">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl9 51.403 7.2958 2.2917 1.4583 <<TABLE><TR><TD WIDTH="159" HEIGHT="99"><TABLE FIXEDSIZE="TRUE" WIDTH="69" HEIGHT="50" ALIGN="TEXT" VALIGN="TOP"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell9 53.889 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="TEXT" VALIGN="TOP" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines10 55.486 7.2958 0.5 0.91667 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="60" ALIGN="TEXT" VALIGN="BOTTOM">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl10 57.139 7.2958 2.3056 1.4722 <<TABLE><TR><TD WIDTH="160" HEIGHT="100"><TABLE FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="50" ALIGN="TEXT" VALIGN="BOTTOM"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell10 59.639 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="TEXT" VALIGN="BOTTOM" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node lines11 61.514 7.2958 1.0556 0.91667 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="60" ALIGN="TEXT" VALIGN="MIDDLE">ab<BR/>wide line</TD></TR></TABLE>> solid plain black lightgrey
+node tbl11 63.458 7.2958 2.3194 1.4861 <<TABLE><TR><TD WIDTH="161" HEIGHT="101"><TABLE FIXEDSIZE="TRUE" WIDTH="71" HEIGHT="50" ALIGN="TEXT" VALIGN="MIDDLE"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node cell11 65.958 7.2958 2.1806 1.4028 <<TABLE><TR><TD WIDTH="151" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="TEXT" VALIGN="MIDDLE" PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node nosize1 68.389 7.2958 2.1667 1.3333 <<TABLE><TR><TD WIDTH="150" HEIGHT="90"><TABLE FIXEDSIZE="TRUE"><TR><TD>ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node nosize2 68.389 5.1778 2.1667 1.3333 <<TABLE><TR><TD WIDTH="150" HEIGHT="90"><TABLE><TR><TD FIXEDSIZE="TRUE">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node wide 68.389 1.4778 1.6191 0.84444 <<TABLE><TR><TD>a much longer text</TD></TR><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="30" ALIGN="LEFT">ab</TD></TR></TABLE>> solid plain black lightgrey
+node row0 70.528 7.2958 1.6111 1.4028 <<TABLE><TR><TD WIDTH="110" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="14" VALIGN="TOP">ab</TD><TD HEIGHT="41">c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node row1 70.528 5.1778 1.6111 1.4028 <<TABLE><TR><TD WIDTH="110" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="14" VALIGN="BOTTOM">ab</TD><TD HEIGHT="41">c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node row2 70.528 3.1014 1.6111 1.4028 <<TABLE><TR><TD WIDTH="110" HEIGHT="95"><TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="30" HEIGHT="14" VALIGN="MIDDLE">ab</TD><TD HEIGHT="41">c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node inner 0.18056 5.1778 0.36111 0.36111 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="20" HEIGHT="20"><TABLE BGCOLOR="pink"><TR><TD PORT="p">ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node narrow 68.389 3.1014 0.36111 1.3333 <<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="20" HEIGHT="90"><TABLE BGCOLOR="pink"><TR><TD>ab</TD><TD>c</TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node deep 26.597 5.1778 2.5833 1.75 <<TABLE><TR><TD WIDTH="180" HEIGHT="120"><TABLE FIXEDSIZE="TRUE" WIDTH="120" HEIGHT="90" ALIGN="RIGHT" VALIGN="BOTTOM"><TR><TD WIDTH="90" HEIGHT="70"><TABLE FIXEDSIZE="True" WIDTH="30" HEIGHT="25" ALIGN="LEFT" VALIGN="TOP"><TR><TD PORT="p">d</TD></TR></TABLE></TD></TR></TABLE></TD></TR></TABLE>> solid plain black lightgrey
+node value0 72.069 7.2958 0.97222 0.55556 <<TABLE FIXEDSIZE="FIXED" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="FIXED" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>> solid plain black lightgrey
+node value1 72.069 5.1778 0.97222 0.55556 <<TABLE FIXEDSIZE="True" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="True" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>> solid plain black lightgrey
+node value2 72.069 3.1014 0.97222 0.55556 <<TABLE FIXEDSIZE="false" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="false" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>> solid plain black lightgrey
+node value3 72.069 1.4778 0.97222 0.55556 <<TABLE FIXEDSIZE="1" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="1" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>> solid plain black lightgrey
+node value4 72.069 0.27778 0.97222 0.55556 <<TABLE FIXEDSIZE="" WIDTH="70" HEIGHT="40"><TR><TD FIXEDSIZE="" WIDTH="8" HEIGHT="12">abc</TD></TR></TABLE>> solid plain black lightgrey
+edge small inner:p 4 0.25041 7.2253 0.25198 7.0016 0.25761 6.155 0.25835 5.4054 solid black
+edge tbl0:p tbl1:p 4 1.5918 7.5069 1.5918 6.5605 1.5856 6.285 1.5849 5.4119 solid black
+edge cell4:p deep:p 4 26.362 6.7056 26.362 6.3488 26.359 5.9385 26.357 5.6672 solid black
+edge tbl5:p cell1:p 4 8.932 7.2708 8.932 6.3302 8.9245 6.0565 8.9237 5.1887 solid black
+edge nosize1 nosize2 4 68.389 6.632 68.389 6.4315 68.389 6.2081 68.389 5.9984 solid black
+edge nosize2 narrow 4 68.389 4.5157 68.389 4.327 68.389 4.1185 68.389 3.9214 solid black
+edge row0 row1 4 70.528 6.5975 70.528 6.4171 70.528 6.2202 70.528 6.0326 solid black
+edge row1 row2 4 70.528 4.4817 70.528 4.3142 70.528 4.1329 70.528 3.9587 solid black
+edge narrow wide 4 68.389 2.4384 68.389 2.3112 68.389 2.1788 68.389 2.0547 solid black
+edge value0 value1 4 72.069 7.0214 72.069 6.6678 72.069 6.0318 72.069 5.6107 solid black
+edge value1 value2 4 72.069 4.9003 72.069 4.5545 72.069 3.9439 72.069 3.5345 solid black
+edge value2 value3 4 72.069 2.824 72.069 2.5753 72.069 2.1985 72.069 1.909 solid black
+edge value3 value4 4 72.069 1.2037 72.069 1.0591 72.069 0.87552 72.069 0.71108 solid black
+stop

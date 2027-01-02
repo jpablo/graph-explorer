@@ -81,12 +81,11 @@ trait AddNewArrowOps:
   val dirs = ArrowDirection.values.toSeq
 
   def handleNewArrowControls(parent: dom.svg.G, selection: Option[SelectableElement], action: MouseAction): Unit =
-    // Read the badge model ONCE, and read the SAME one CountBadges drew from:
-    // a control decides where to stand by which edges carry a count, so the two
-    // must never disagree about that. LAZY because this runs on every
-    // mouse-move of every drag, where no control is built and the whole
-    // O(visible nodes) count would be computed and thrown away.
-    lazy val concealed = concealedCountsNow()
+    // The SAME badge model that CountBadges drew from: a control decides where
+    // to stand by which edges carry a count, so the two must never disagree
+    // about that. Lazy, and by name below: this runs on every mouse-move of
+    // every drag, where no control is built and nothing reads the count.
+    lazy val concealed = selection.flatMap(_.nodeId).fold((0, 0))(concealedCountNow)
     val controls =
       for
         elem <- selection.toSeq
@@ -102,9 +101,10 @@ trait AddNewArrowOps:
       selectedElem: SelectableElement,
       action:       MouseAction,
       direction:    ArrowDirection,
-      /** Concealed-neighbor counts (successors, predecessors) — the badge
-        * model, consulted here only to learn which edges are already taken. */
-      concealed: Map[NodeId, (Int, Int)] = Map.empty
+      /** The concealed-neighbor counts (successors, predecessors) of the
+        * element — the badge model, consulted here only to learn which edges
+        * are already taken. */
+      concealed: => (Int, Int) = (0, 0)
   ): Option[dom.svg.G] =
     val showControl =
       action match
@@ -119,8 +119,8 @@ trait AddNewArrowOps:
 
     selectedElem match
       case elem: NodeElement if showControl && !isBox =>
-        // A new svg measured the selected node when it mounted, with its other reads (see `MountMeasure`). A read
-        // here, after the writes of the mount, made the browser compute the layout of the new drawing again.
+        // The canvas measured the selected node before the writes of the mount or of the change of the selection (see
+        // `MountMeasure`). A read here, after these writes, made the browser compute the layout of the drawing again.
         val measured  = MountMeasure.boxInGroup(elem.ref, parent)
         val parentCtm =
           if measured.isDefined then None
@@ -128,7 +128,7 @@ trait AddNewArrowOps:
         // (successors, predecessors): the successor count badges the RIGHT
         // edge and the predecessor count the LEFT, whatever the rankdir —
         // those are the edges a control has to step around.
-        val (succ, pred) = elem.nodeId.flatMap(concealed.get).getOrElse((0, 0))
+        val (succ, pred) = concealed
         val control =
           NewArrowControl(
             elem,

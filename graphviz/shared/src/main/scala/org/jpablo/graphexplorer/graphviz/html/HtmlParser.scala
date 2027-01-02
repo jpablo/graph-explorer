@@ -210,7 +210,9 @@ object HtmlParser:
       case "sup"  => f.copy(sup = true)
       case "font" =>
         f.copy(
-          size  = a.get("point-size").flatMap(_.toDoubleOption).orElse(f.size),
+          // Size 0 gives the base size of the label (the `size > 0` tests in
+          // htmltable.c), and not the size of the font around it.
+          size  = HtmlIntAttr.PointSize.in(a).fold(f.size)(n => Option.when(n > 0)(n.toDouble)),
           name  = a.get("face").orElse(f.name),
           color = a.get("color").orElse(f.color)
         )
@@ -264,7 +266,6 @@ object HtmlParser:
         i += 1
         val rows = mutable.ListBuffer.empty[List[HtmlCell]]
         val hrs  = mutable.Set.empty[Int] // boundary index (row below) with an <hr/>
-        val vrs  = mutable.Set.empty[Int] // column boundary (col to the right) with a <vr/>
         var ok   = true
         while i < arr.length && ok do
           arr(i) match
@@ -278,7 +279,11 @@ object HtmlParser:
                     cell match
                       case Some(c) => cells += c; i = next
                       case None    => ok = false
-                  case Tok.Open("vr", _, _) => vrs += cells.size; i += 1
+                  // A <vr/> belongs to the cell before it. gv refuses a <vr/>
+                  // with no cell before it; here it has no effect.
+                  case Tok.Open("vr", _, _) =>
+                    if cells.nonEmpty then cells(cells.size - 1) = cells.last.copy(vruled = true)
+                    i += 1
                   case Tok.Close("tr")      => // handled by while guard
                   case _                    => i += 1 // tolerate stray whitespace tokens
               if i < arr.length && isClose(arr(i), "tr") then i += 1
@@ -287,7 +292,7 @@ object HtmlParser:
             case Tok.Close("table")   => i = arr.length
             case _                    => i += 1
         if !ok then None
-        else Some(mkTable(rows.toList, tattrs, hrs.toSet, vrs.toSet))
+        else Some(mkTable(rows.toList, tattrs, hrs.toSet))
       case _ => None
 
   private def isClose(t: Tok, name: String): Boolean = t match
@@ -316,19 +321,18 @@ object HtmlParser:
       else parseText(body.toList).map(HtmlLabel.Text.apply)
     (content.map(c => HtmlCell(c, attrs)), i)
 
-  private def mkTable(rows: List[List[HtmlCell]], a: Map[String, String],
-                      hrAfter: Set[Int], vrAfter: Set[Int]): HtmlTable =
-    def int(k: String, d: Int) = a.get(k).flatMap(_.toIntOption).getOrElse(d)
+  /** The table with these rows and the attributes `a` of its `<table>` tag. */
+  def mkTable(rows: List[List[HtmlCell]], a: Map[String, String],
+              hrAfter: Set[Int]): HtmlTable =
     HtmlTable(
       rows        = rows,
-      border      = int("border", HtmlTable.DefaultBorder),
-      cellborder  = a.get("cellborder").flatMap(_.toIntOption),
-      cellspacing = int("cellspacing", HtmlTable.DefaultCellSpacing),
-      cellpadding = int("cellpadding", HtmlTable.DefaultCellPadding),
+      border      = HtmlIntAttr.Border.in(a).getOrElse(HtmlTable.DefaultBorder),
+      cellborder  = HtmlIntAttr.CellBorder.in(a),
+      cellspacing = HtmlIntAttr.CellSpacing.in(a).getOrElse(HtmlTable.DefaultCellSpacing),
+      cellpadding = HtmlIntAttr.CellPadding.in(a).getOrElse(HtmlTable.DefaultCellPadding),
       align       = alignOf(a).getOrElse(HtmlAlign.Center),
       attrs       = a,
-      hrAfter     = hrAfter,
-      vrAfter     = vrAfter
+      hrAfter     = hrAfter
     )
 
 end HtmlParser

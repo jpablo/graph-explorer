@@ -1,0 +1,81 @@
+digraph G {
+	graph [bb="0,0,266.32,504.53",
+		label=<<TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE>>,
+		lheight=0.48,
+		lp="133.16,21.4",
+		lwidth=0.52
+	];
+	node [label="\N"];
+	subgraph cluster_c {
+		graph [bb="166.32,254.2,258.32,496.53",
+			label=<<TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE>>,
+			lheight=0.48,
+			lp="212.32,475.13",
+			lwidth=0.52,
+			penwidth=4,
+			style=dotted
+		];
+		outer	[height=0.59444,
+			label=<<TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE>>,
+			penwidth=5,
+			pos="212.32,424.33",
+			shape=box,
+			style=dashed,
+			width=0.75];
+		bold	[height=0.84067,
+			label=<<TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE>>,
+			pos="212.32,292.46",
+			shape=ellipse,
+			style=bold,
+			width=1.0452,
+			xlabel=<<TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE>>,
+			xlp="156.09,340.13"];
+		outer -> bold	[label=<<TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE>>,
+			lp="230.93,358.13",
+			penwidth=3,
+			pos="e,212.32,323.14 212.32,400.71 212.32,383.31 212.32,358.75 212.32,337.51",
+			style=dashed];
+	}
+	width	[height=0.48333,
+		label=<<TABLE CELLBORDER="4"><TR><TD>a</TD><TD BGCOLOR="pink">b</TD><TD BORDER="0" BGCOLOR="gray">c</TD><TD BORDER="1">d</TD><TD BGCOLOR="pink">e</TD></TR></TABLE>>,
+		pos="46.321,424.33",
+		shape=plain,
+		width=1.2867];
+	dash	[height=0.4,
+		label=<<TABLE CELLBORDER="1"><TR><TD STYLE="DASHED">a</TD><TD BGCOLOR="pink" BORDER="0">b</TD><TD BGCOLOR="gray" STYLE="DOTTED">c</TD><TD BGCOLOR="pink" STYLE="DASHED">d</TD><TD BGCOLOR="gray" STYLE="SOLID">e</TD><TD BGCOLOR="pink">f</TD></TR></TABLE>>,
+		pos="46.321,292.46",
+		shape=plain,
+		width=1.2126];
+	width -> dash	[pos="e,46.321,306.71 46.321,407.14 46.321,384.72 46.321,344.02 46.321,317.89"];
+	nested	[height=1.4111,
+		label=<<TABLE CELLBORDER="4" BGCOLOR="yellow"><TR><TD BGCOLOR="white"><TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE></TD><TD BGCOLOR="green">c</TD></TR><TR><TD STYLE="DASHED"><TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE></TD><TD BGCOLOR="green">c</TD></TR></TABLE>>,
+		pos="46.321,174.4",
+		shape=plain,
+		width=1.0476];
+	dash -> nested	[pos="e,46.321,225.02 46.321,278.15 46.321,267.66 46.321,252.21 46.321,236.47"];
+	round	[height=0.85556,
+		label=<<TABLE CELLBORDER="3"><TR><TD STYLE="ROUNDED,DOTTED">a</TD><TD BGCOLOR="pink" STYLE="ROUNDED">b</TD></TR><TR><TD SIDES="LT">a</TD><TD BGCOLOR="pink:gray">b</TD></TR></TABLE>>,
+		pos="132.32,424.33",
+		shape=plain,
+		width=0.57241];
+	noborder	[height=0.51111,
+		label=<<TABLE BORDER="0" CELLBORDER="5"><TR><TD BORDER="0"><TABLE BORDER="0" CELLBORDER="2"><TR><TD STYLE="DOTTED">a</TD></TR></TABLE></TD><TD BGCOLOR="green">c</TD></TR></TABLE>>,
+		pos="132.32,292.46",
+		shape=plain,
+		width=0.67261];
+	round -> noborder	[pos="e,132.32,310.76 132.32,393.53 132.32,372.13 132.32,343.43 132.32,322.25"];
+	ruled	[height=0.65,
+		label=<<TABLE CELLBORDER="0"><TR><TD><TABLE BORDER="0" CELLBORDER="6"><TR><TD STYLE="DASHED">a</TD></TR></TABLE></TD><TD BGCOLOR="green">c</TD></TR></TABLE>>,
+		pos="132.32,174.4",
+		shape=plain,
+		width=0.67261];
+	noborder -> ruled	[pos="e,132.32,197.67 132.32,274.09 132.32,256.99 132.32,230.42 132.32,209.16"];
+	rec	[height=0.60833,
+		label=<<TABLE BGCOLOR="pink" BORDER="3"><TR><TD BGCOLOR="lightblue" BORDER="2">a</TD><TD BGCOLOR="gray" BORDER="0">b</TD></TR></TABLE>>,
+		penwidth=3,
+		pos="132.32,64.7",
+		rects="105.32,43.3,158.53,86.1",
+		shape=record,
+		width=0.75];
+	ruled -> rec	[pos="e,132.32,87.252 132.32,151.08 132.32,135.87 132.32,115.46 132.32,98.412"];
+}

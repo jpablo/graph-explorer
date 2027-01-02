@@ -59,7 +59,8 @@ class HtmlLabelOpsSpec extends ScalaCheckSuite:
 
   private def genCell(depth: Int): Gen[HtmlCell] =
     for
-      attrs <- genCellAttrs
+      attrs  <- genCellAttrs
+      vruled <- genBool
       content <-
         if depth <= 0 then genTextBlock.map(HtmlLabel.Text.apply)
         else
@@ -67,7 +68,7 @@ class HtmlLabelOpsSpec extends ScalaCheckSuite:
             4 -> genTextBlock.map(HtmlLabel.Text.apply),
             1 -> genTable(depth - 1).map(HtmlLabel.Table.apply)
           )
-    yield HtmlCell(content, attrs)
+    yield HtmlCell(content, attrs, vruled)
 
   private def genTable(depth: Int): Gen[HtmlTable] =
     for
@@ -82,8 +83,11 @@ class HtmlLabelOpsSpec extends ScalaCheckSuite:
         ++ cb.map(v => "cellborder" -> v.toString)
         ++ bg.map("bgcolor" -> _)
       hrs <- Gen.someOf(0 to nr).map(_.toSet)
-      vrs <- Gen.someOf(0 to rows.head.length).map(_.toSet)
-    yield HtmlLabelOps.withDerived(rows, tattrs, hrs, vrs)
+    yield HtmlLabelOps.withDerived(rows, tattrs, hrs)
+
+  /** The declared paths of the cells that have a `<vr/>` after them. */
+  private def ruledCells(t: HtmlTable): List[HtmlLabelOps.Path] =
+    HtmlLabelOps.declaredPaths(t).filter(p => HtmlLabelOps.cellAt(t, p).exists(_.vruled)).toList
 
   private val simple = "<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>"
 
@@ -128,8 +132,33 @@ class HtmlLabelOpsSpec extends ScalaCheckSuite:
     val markup = "<table><tr><td>a</td><vr/><td>b</td></tr><hr/><tr><td>c</td><td>d</td></tr></table>"
     val t      = HtmlLabelOps.parseTable(markup).get
     assertEquals(t.hrAfter, Set(1))
-    assertEquals(t.vrAfter, Set(1))
+    assertEquals(ruledCells(t), List(List(0, 0)))
     assertEquals(HtmlLabelOps.parseTable(HtmlLabelOps.printTable(t)), Some(t))
+
+  // gv keeps a <vr/> on the cell before it, and not on the column.
+  test("a vr stays in its row"):
+    val markup = "<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><vr/><td>d</td></tr></table>"
+    val t      = HtmlLabelOps.parseTable(markup).get
+    assertEquals(ruledCells(t), List(List(1, 0)))
+    assertEquals(HtmlLabelOps.parseTable(HtmlLabelOps.printTable(t)), Some(t))
+
+  test("a vr with no cell on one side goes away: gv refuses it"):
+    val t = HtmlLabelOps.parseTable("<table><tr><vr/><td>a</td><vr/><td>b</td><vr/></tr></table>").get
+    assertEquals(ruledCells(t), List(List(0, 0)))
+
+  test("insertRow copies the vr of the row next to it"):
+    val t = HtmlLabelOps.parseTable("<table><tr><td>a</td><vr/><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>").get
+    assertEquals(ruledCells(HtmlLabelOps.insertRow(t, 0)), List(List(0, 0), List(1, 0)))
+    assertEquals(ruledCells(HtmlLabelOps.insertRow(t, 1)), List(List(0, 0), List(1, 0)))
+    assertEquals(ruledCells(HtmlLabelOps.insertRow(t, 2)), List(List(0, 0)))
+
+  test("insertCol and deleteCol keep the vr between the columns that stay"):
+    val t = HtmlLabelOps.parseTable("<table><tr><td>a</td><td>b</td><vr/><td>c</td></tr></table>").get
+    assertEquals(ruledCells(HtmlLabelOps.insertCol(t, 2)), List(List(0, 1)))
+    assertEquals(ruledCells(HtmlLabelOps.insertCol(t, 1)), List(List(0, 2)))
+    assertEquals(ruledCells(HtmlLabelOps.deleteCol(t, 1)), List(List(0, 0)))
+    assertEquals(ruledCells(HtmlLabelOps.deleteCol(t, 0)), List(List(0, 0)))
+    assertEquals(ruledCells(HtmlLabelOps.deleteCol(t, 2)), Nil)
 
   test("insertRow adds a row of empty cells and shifts hr boundaries"):
     val t  = HtmlLabelOps.parseTable("<table><tr><td>a</td><td>b</td></tr><hr/><tr><td>c</td><td>d</td></tr></table>").get
@@ -184,6 +213,19 @@ class HtmlLabelOpsSpec extends ScalaCheckSuite:
     val viaCellBorder = HtmlLabelOps.parseTable("""<table border="0" cellborder="2"><tr><td>a</td></tr></table>""").get
     assertEquals(HtmlLabelOps.effectiveCellBorder(viaCellBorder, Map.empty), 2)
     assertEquals(HtmlLabelOps.effectiveCellBorder(viaCellBorder, Map("border" -> "0")), 0)
+
+  test("the sizes of a table are the integers that Graphviz reads"):
+    val table = HtmlLabelOps.parseTable(
+      """<table border="2.9" cellborder="3px" cellspacing="-4.5" cellpadding="6pt"><tr><td>a</td></tr></table>"""
+    ).get
+    assertEquals((table.border, table.cellborder, table.cellspacing, table.cellpadding), (2, Some(3), -4, 6))
+    assertEquals(HtmlLabelOps.effectiveCellBorder(table, Map("border" -> "5.9")), 5)
+    // Graphviz refuses these values: the cell and the table then have no such attribute.
+    assertEquals(HtmlLabelOps.effectiveCellBorder(table, Map("border" -> "256")), 3)
+    val refused = HtmlLabelOps.parseTable(
+      """<table border="-1" cellborder="128" cellspacing="128" cellpadding="x3"><tr><td>a</td></tr></table>"""
+    ).get
+    assertEquals((refused.border, refused.cellborder, refused.cellspacing, refused.cellpadding), (1, None, 2, 2))
 
   test("nearestPath clamps after structure changes"):
     val t = HtmlLabelOps.parseTable(simple).get

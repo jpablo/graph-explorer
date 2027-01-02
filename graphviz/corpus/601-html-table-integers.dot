@@ -1,0 +1,54 @@
+digraph {
+  // The sizes of a table are integers with a range (`doInt`, htmllex.c). Graphviz
+  // reads the number at the start of the value, and ignores the text after it. A
+  // value with no number, or out of the range, has no effect.
+  node [shape=plain]
+  // BORDER: 0 to 255. CELLPADDING: 0 to 255. A refused value of a cell gives the
+  // value of the table.
+  border_forms [label=<<TABLE BORDER="2.9" CELLBORDER="5"><TR><TD BORDER="2.9">a</TD><TD BORDER="3px">b</TD><TD BORDER=" +4">c</TD><TD BORDER="1e1">d</TD><TD BORDER="007">e</TD><TD BORDER="0.9">f</TD><TD BORDER="-0.5">g</TD></TR></TABLE>>]
+  border_refused [label=<<TABLE BORDER="256" CELLBORDER="5"><TR><TD BORDER="-1">a</TD><TD BORDER="abc">b</TD><TD BORDER="">c</TD><TD BORDER=".5">d</TD><TD BORDER="256">e</TD><TD BORDER="99999999999">f</TD><TD BORDER="x3">g</TD></TR></TABLE>>]
+  border_small [label=<<TABLE BORDER="-1"><TR><TD>a</TD></TR></TABLE>>]
+  border_largest [label=<<TABLE BORDER="255.9" CELLBORDER="1"><TR><TD>a</TD><TD BORDER="255">b</TD></TR></TABLE>>]
+  padding_forms [label=<<TABLE CELLPADDING="6.9"><TR><TD CELLPADDING="2.9">a</TD><TD CELLPADDING="3px">b</TD><TD CELLPADDING=" +4">c</TD><TD CELLPADDING="1e1">d</TD><TD CELLPADDING="0.9">e</TD><TD CELLPADDING="	9">f</TD><TD>g</TD></TR></TABLE>>]
+  padding_refused [label=<<TABLE CELLPADDING="6px"><TR><TD CELLPADDING="-1">a</TD></TR><TR><TD CELLPADDING="abc">b</TD></TR><TR><TD CELLPADDING="256">c</TD></TR></TABLE>>]
+  padding_small [label=<<TABLE CELLPADDING="-1"><TR><TD>a</TD></TR></TABLE>>]
+  padding_large [label=<<TABLE CELLPADDING="256"><TR><TD>a</TD></TR></TABLE>>]
+  padding_largest [label=<<TABLE CELLPADDING="255.9"><TR><TD>a</TD><TD CELLPADDING="255">b</TD></TR></TABLE>>]
+  // CELLBORDER: 0 to 127. A refused value gives the BORDER of the table.
+  cellborder_form [label=<<TABLE BORDER="3" CELLBORDER="2.9"><TR><TD>a</TD></TR></TABLE>>]
+  cellborder_zero [label=<<TABLE BORDER="3" CELLBORDER="0.9"><TR><TD>a</TD></TR></TABLE>>]
+  cellborder_small [label=<<TABLE BORDER="3" CELLBORDER="-1"><TR><TD>a</TD></TR></TABLE>>]
+  cellborder_largest [label=<<TABLE BORDER="3" CELLBORDER="127.9"><TR><TD>a</TD></TR></TABLE>>]
+  cellborder_large [label=<<TABLE BORDER="3" CELLBORDER="128"><TR><TD>a</TD></TR></TABLE>>]
+  // CELLSPACING: -128 to 127. A negative space puts the cells over each other.
+  spacing_form [label=<<TABLE CELLSPACING="5px"><TR><TD>a</TD><TD>b</TD></TR><TR><TD>c</TD><TD>d</TD></TR></TABLE>>]
+  spacing_zero [label=<<TABLE CELLSPACING="0.9"><TR><TD>a</TD><TD>b</TD></TR></TABLE>>]
+  spacing_negative [label=<<TABLE CELLSPACING="-3.9"><TR><TD>a</TD><TD>b</TD></TR><TR><TD COLSPAN="2">cd</TD></TR></TABLE>>]
+  spacing_smallest [label=<<TABLE CELLSPACING="-128.9"><TR><TD>a</TD><TD>b</TD></TR></TABLE>>]
+  spacing_small [label=<<TABLE CELLSPACING="-129"><TR><TD>a</TD><TD>b</TD></TR></TABLE>>]
+  spacing_largest [label=<<TABLE CELLSPACING="127.9"><TR><TD>a</TD></TR></TABLE>>]
+  spacing_large [label=<<TABLE CELLSPACING="128"><TR><TD>a</TD></TR></TABLE>>]
+  // COLSPAN and ROWSPAN: 1 to 65535. Graphviz also refuses 0.
+  colspan [label=<<TABLE><TR><TD>a</TD><TD>b</TD><TD>c</TD></TR><TR><TD COLSPAN="2.9">two columns</TD><TD>d</TD></TR><TR><TD COLSPAN=" +3px">three columns of text</TD></TR><TR><TD COLSPAN="0">e</TD><TD COLSPAN="-2">f</TD><TD COLSPAN="0.9">g</TD></TR><TR><TD COLSPAN="abc">h</TD><TD COLSPAN="65536">i</TD></TR></TABLE>>]
+  rowspan [label=<<TABLE><TR><TD ROWSPAN="2.9">a</TD><TD ROWSPAN=" +3px">b</TD><TD ROWSPAN="0">c</TD><TD ROWSPAN="-2">d</TD></TR><TR><TD ROWSPAN="abc">e</TD><TD ROWSPAN="65536">f</TD></TR><TR><TD ROWSPAN="0.9">g</TD></TR></TABLE>>]
+  // WIDTH and HEIGHT: 0 to 65535. They are the smallest size of a cell or a table.
+  size_cell [label=<<TABLE><TR><TD WIDTH="60.9" HEIGHT="40.9">a</TD><TD WIDTH="50px">b</TD></TR><TR><TD HEIGHT=" +35pt">c</TD><TD WIDTH="1" HEIGHT="1">d</TD></TR></TABLE>>]
+  size_cell_refused [label=<<TABLE><TR><TD WIDTH="-60" HEIGHT="abc">a</TD></TR><TR><TD WIDTH="65536" HEIGHT="65536">b</TD></TR><TR><TD WIDTH="0.9" HEIGHT="0">c</TD></TR></TABLE>>]
+  size_smaller [label=<<TABLE WIDTH="5" HEIGHT="5"><TR><TD WIDTH="4" HEIGHT="4">a b c</TD></TR></TABLE>>]
+  size_table [label=<<TABLE WIDTH="90.9" HEIGHT="70px"><TR><TD PORT="p">a</TD><TD>b</TD></TR></TABLE>>]
+  size_table_refused [label=<<TABLE WIDTH="65536" HEIGHT="-70"><TR><TD>a</TD></TR></TABLE>>]
+  size_nested [label=<<TABLE><TR><TD>a long line of text</TD></TR><TR><TD><TABLE WIDTH="70.9" HEIGHT="50.9"><TR><TD PORT="q">a</TD><TD WIDTH="30.9">b</TD></TR></TABLE></TD></TR></TABLE>>]
+  // FIXEDSIZE needs a WIDTH and a HEIGHT. Zero is the same as no value.
+  fixed_cell [label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="60.9" HEIGHT="40.9">a</TD></TR></TABLE>>]
+  fixed_cell_zero_width [label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="0.9" HEIGHT="40">a</TD></TR></TABLE>>]
+  fixed_cell_zero_height [label=<<TABLE><TR><TD FIXEDSIZE="TRUE" WIDTH="60" HEIGHT="0">b</TD></TR><TR><TD FIXEDSIZE="TRUE" WIDTH="70" HEIGHT="abc">c</TD></TR></TABLE>>]
+  fixed_table [label=<<TABLE FIXEDSIZE="TRUE" WIDTH="60.9" HEIGHT="40px"><TR><TD>a</TD></TR></TABLE>>]
+  fixed_table_small [label=<<TABLE FIXEDSIZE="TRUE" WIDTH="10.9" HEIGHT="12.9"><TR><TD>a b c</TD></TR></TABLE>>]
+  fixed_table_smallest [label=<<TABLE FIXEDSIZE="TRUE" WIDTH="1.9" HEIGHT="1.9"><TR><TD>a</TD></TR></TABLE>>]
+  fixed_table_zero_width [label=<<TABLE FIXEDSIZE="TRUE" WIDTH="0.9" HEIGHT="10"><TR><TD>a b c</TD></TR></TABLE>>]
+  fixed_table_zero_height [label=<<TABLE FIXEDSIZE="TRUE" WIDTH="10" HEIGHT="0.9"><TR><TD>a b c</TD></TR></TABLE>>]
+  // POINT-SIZE has the same rule (see 600). A size of -1 is refused, and is not zero.
+  font [fontsize=18 label=<<TABLE><TR><TD><FONT POINT-SIZE="10">ten<FONT POINT-SIZE="-1">a</FONT></FONT></TD></TR></TABLE>>]
+  size_table:p -> size_nested:q
+  size_nested:q -> fixed_table
+}

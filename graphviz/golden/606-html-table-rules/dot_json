@@ -1,0 +1,219 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 917 445",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "g0",
+      "label": "<TABLE CELLSPACING=\"-3\" BORDER=\"2\" CELLBORDER=\"1\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><VR\/><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><VR\/><TD>e<\/TD><VR\/><TD>f<\/TD><\/TR><HR\/><TR><TD>g<\/TD><VR\/><TD>h<\/TD><VR\/><TD>i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 1,
+      "name": "g1",
+      "label": "<TABLE CELLSPACING=\"-1\" BORDER=\"0\" CELLBORDER=\"1\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><VR\/><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><VR\/><TD>e<\/TD><VR\/><TD>f<\/TD><\/TR><HR\/><TR><TD>g<\/TD><VR\/><TD>h<\/TD><VR\/><TD>i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 2,
+      "name": "g2",
+      "label": "<TABLE CELLSPACING=\"0\" BORDER=\"1\" CELLBORDER=\"1\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><VR\/><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><VR\/><TD>e<\/TD><VR\/><TD>f<\/TD><\/TR><HR\/><TR><TD>g<\/TD><VR\/><TD>h<\/TD><VR\/><TD>i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 3,
+      "name": "g3",
+      "label": "<TABLE CELLSPACING=\"1\" BORDER=\"0\" CELLBORDER=\"1\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><VR\/><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><VR\/><TD>e<\/TD><VR\/><TD>f<\/TD><\/TR><HR\/><TR><TD>g<\/TD><VR\/><TD>h<\/TD><VR\/><TD>i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 4,
+      "name": "g4",
+      "label": "<TABLE CELLSPACING=\"2\" BORDER=\"3\" CELLBORDER=\"1\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><VR\/><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><VR\/><TD>e<\/TD><VR\/><TD>f<\/TD><\/TR><HR\/><TR><TD>g<\/TD><VR\/><TD>h<\/TD><VR\/><TD>i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 5,
+      "name": "g5",
+      "label": "<TABLE CELLSPACING=\"3\" BORDER=\"1\" CELLBORDER=\"1\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><VR\/><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><VR\/><TD>e<\/TD><VR\/><TD>f<\/TD><\/TR><HR\/><TR><TD>g<\/TD><VR\/><TD>h<\/TD><VR\/><TD>i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 6,
+      "name": "g6",
+      "label": "<TABLE CELLSPACING=\"4\" BORDER=\"0\" CELLBORDER=\"1\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><VR\/><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><VR\/><TD>e<\/TD><VR\/><TD>f<\/TD><\/TR><HR\/><TR><TD>g<\/TD><VR\/><TD>h<\/TD><VR\/><TD>i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 7,
+      "name": "g7",
+      "label": "<TABLE CELLSPACING=\"5\" BORDER=\"4\" CELLBORDER=\"1\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><VR\/><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><VR\/><TD>e<\/TD><VR\/><TD>f<\/TD><\/TR><HR\/><TR><TD>g<\/TD><VR\/><TD>h<\/TD><VR\/><TD>i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 8,
+      "name": "g8",
+      "label": "<TABLE CELLSPACING=\"8\" BORDER=\"1\" CELLBORDER=\"1\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><VR\/><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><VR\/><TD>e<\/TD><VR\/><TD>f<\/TD><\/TR><HR\/><TR><TD>g<\/TD><VR\/><TD>h<\/TD><VR\/><TD>i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 9,
+      "name": "one",
+      "label": "<TABLE CELLSPACING=\"5\"><TR><TD>a<\/TD><\/TR><HR\/><TR><TD>b<\/TD><\/TR><HR\/><TR><TD>c<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 10,
+      "name": "line",
+      "label": "<TABLE CELLSPACING=\"5\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><VR\/><TD>c<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 11,
+      "name": "first",
+      "label": "<TABLE><TR><TD>a<\/TD><VR\/><TD>b<\/TD><\/TR><TR><TD>c<\/TD><TD>d<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 12,
+      "name": "second",
+      "label": "<TABLE><TR><TD>a<\/TD><TD>b<\/TD><\/TR><TR><TD>c<\/TD><VR\/><TD>d<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 13,
+      "name": "short",
+      "label": "<TABLE CELLSPACING=\"5\" BORDER=\"3\"><TR><TD>a<\/TD><TD>b<\/TD><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><\/TR><HR\/><TR><TD>e<\/TD><TD>f<\/TD><\/TR><HR\/><TR><TD>g<\/TD><TD>h<\/TD><TD>i<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 14,
+      "name": "span",
+      "label": "<TABLE CELLSPACING=\"5\"><TR><TD ROWSPAN=\"2\">a<\/TD><VR\/><TD COLSPAN=\"2\">b<\/TD><\/TR><HR\/><TR><TD>c<\/TD><VR\/><TD>d<\/TD><\/TR><HR\/><TR><TD COLSPAN=\"3\">e<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 15,
+      "name": "tall",
+      "label": "<TABLE CELLSPACING=\"5\"><TR><TD>a<\/TD><VR\/><TD ROWSPAN=\"3\">b<\/TD><VR\/><TD>c<\/TD><\/TR><HR\/><TR><TD ROWSPAN=\"2\">d<\/TD><VR\/><TD>e<\/TD><\/TR><TR><TD>f<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 16,
+      "name": "inside",
+      "label": "<TABLE CELLSPACING=\"5\"><TR><TD ROWSPAN=\"2\">a<\/TD><TD>b<\/TD><\/TR><HR\/><TR><TD>c<\/TD><\/TR><TR><TD>d<\/TD><TD>e<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 17,
+      "name": "below",
+      "label": "<TABLE CELLSPACING=\"5\"><TR><TD ROWSPAN=\"2\">a<\/TD><TD>b<\/TD><\/TR><TR><TD>c<\/TD><\/TR><HR\/><TR><TD>d<\/TD><TD>e<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 18,
+      "name": "color",
+      "label": "<TABLE COLOR=\"red\" CELLBORDER=\"2\"><TR><TD>a<\/TD><VR\/><TD COLOR=\"blue\">b<\/TD><\/TR><HR\/><TR><TD>c<\/TD><TD>d<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 19,
+      "name": "alpha",
+      "label": "<TABLE COLOR=\"#ff000080\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><\/TR><HR\/><TR><TD>c<\/TD><VR\/><TD>d<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 20,
+      "name": "wide",
+      "label": "<TABLE WIDTH=\"120\" HEIGHT=\"90\" BORDER=\"2\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><\/TR><HR\/><TR><TD>c<\/TD><VR\/><TD>d<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 21,
+      "name": "nested",
+      "label": "<TABLE COLOR=\"green\"><TR><TD WIDTH=\"100\" HEIGHT=\"100\"><TABLE CELLSPACING=\"3\"><TR><TD>a<\/TD><VR\/><TD>b<\/TD><\/TR><HR\/><TR><TD>c<\/TD><VR\/><TD>d<\/TD><\/TR><\/TABLE><\/TD><VR\/><TD COLOR=\"blue\"><TABLE><TR><TD>a<\/TD><VR\/><TD>b<\/TD><\/TR><HR\/><TR><TD>c<\/TD><VR\/><TD>d<\/TD><\/TR><\/TABLE><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 22,
+      "name": "pen",
+      "color": "orange",
+      "label": "<TABLE><TR><TD>a<\/TD><VR\/><TD>b<\/TD><\/TR><HR\/><TR><TD>c<\/TD><VR\/><TD>d<\/TD><\/TR><\/TABLE>",
+      "penwidth": "3",
+      "shape": "box",
+      "style": "dashed"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "label": ""
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "label": ""
+    },
+    {
+      "_gvid": 2,
+      "tail": 3,
+      "head": 4,
+      "label": ""
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 5,
+      "label": ""
+    },
+    {
+      "_gvid": 4,
+      "tail": 9,
+      "head": 10,
+      "label": ""
+    },
+    {
+      "_gvid": 5,
+      "tail": 11,
+      "head": 12,
+      "color": "purple",
+      "label": "<TABLE><TR><TD>a<\/TD><VR\/><TD>b<\/TD><\/TR><HR\/><TR><TD>c<\/TD><VR\/><TD>d<\/TD><\/TR><\/TABLE>"
+    },
+    {
+      "_gvid": 6,
+      "tail": 13,
+      "head": 14,
+      "label": ""
+    },
+    {
+      "_gvid": 7,
+      "tail": 16,
+      "head": 17,
+      "label": ""
+    },
+    {
+      "_gvid": 8,
+      "tail": 18,
+      "head": 19,
+      "label": ""
+    },
+    {
+      "_gvid": 9,
+      "tail": 19,
+      "head": 20,
+      "label": ""
+    },
+    {
+      "_gvid": 10,
+      "tail": 21,
+      "head": 22,
+      "label": ""
+    }
+  ]
+}

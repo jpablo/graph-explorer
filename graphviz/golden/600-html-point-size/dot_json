@@ -1,0 +1,80 @@
+{
+  "name": "%1",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 320 643",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "fractions",
+      "label": "<TABLE><TR><TD><FONT POINT-SIZE=\"9.5\">nine<\/FONT><\/TD><TD><FONT POINT-SIZE=\"10.5\">ten<\/FONT><\/TD><TD><FONT POINT-SIZE=\"10.9\">ten<\/FONT><\/TD><\/TR><\/TABLE>",
+      "shape": "box"
+    },
+    {
+      "_gvid": 1,
+      "name": "prefixes",
+      "label": "<FONT POINT-SIZE=\"+12\">sign<\/FONT> <FONT POINT-SIZE=\" 11\">space<\/FONT> <FONT POINT-SIZE=\"13pt\">unit<\/FONT> <FONT POINT-SIZE=\"1e1\">one<\/FONT> <FONT POINT-SIZE=\"020\">twenty<\/FONT>",
+      "shape": "box"
+    },
+    {
+      "_gvid": 2,
+      "name": "refused",
+      "fontsize": "18",
+      "label": "<FONT POINT-SIZE=\"-12\">negative<\/FONT><BR\/><FONT POINT-SIZE=\"abc\">no number<\/FONT><BR\/><FONT POINT-SIZE=\".5\">no digit<\/FONT><BR\/><FONT POINT-SIZE=\"\">empty<\/FONT><BR\/><FONT POINT-SIZE=\"256\">large<\/FONT><BR\/><FONT POINT-SIZE=\"99999999999\">very large<\/FONT>",
+      "shape": "box"
+    },
+    {
+      "_gvid": 3,
+      "name": "refused_in_font",
+      "fontsize": "18",
+      "label": "<FONT POINT-SIZE=\"10\">ten <FONT POINT-SIZE=\"-12\">a<\/FONT><FONT POINT-SIZE=\"abc\">b<\/FONT><FONT POINT-SIZE=\"256\">c<\/FONT><\/FONT>",
+      "shape": "box"
+    },
+    {
+      "_gvid": 4,
+      "name": "zero",
+      "fontsize": "18",
+      "label": "<FONT POINT-SIZE=\"10\">ten <FONT POINT-SIZE=\"0\">zero<\/FONT> <FONT POINT-SIZE=\"0.9\"><B>zero<\/B><\/FONT> <FONT POINT-SIZE=\"-0.5\">zero<\/FONT><\/FONT>",
+      "shape": "box"
+    },
+    {
+      "_gvid": 5,
+      "name": "largest",
+      "label": "<FONT POINT-SIZE=\"255.9\">L<\/FONT>",
+      "shape": "box"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "label": "<FONT POINT-SIZE=\"8.7\">edge<\/FONT>"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "label": ""
+    },
+    {
+      "_gvid": 3,
+      "tail": 2,
+      "head": 4,
+      "label": ""
+    },
+    {
+      "_gvid": 2,
+      "tail": 1,
+      "head": 3,
+      "label": ""
+    },
+    {
+      "_gvid": 4,
+      "tail": 3,
+      "head": 5,
+      "label": ""
+    }
+  ]
+}

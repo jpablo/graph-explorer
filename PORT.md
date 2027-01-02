@@ -951,29 +951,82 @@ enforce the deferral halves of it):
       gives the node its default size, and it draws no outline and no label. The
       port draws a box with the label. Example: `digraph { a [shape=epsf]; a -> b
       }`.
-  55. ~~**`samehead` or `sametail` at a node with a self-loop.**~~ CLOSED (599, 603,
-      604): the clip of the shared port reads `ND_rw` with the self-loop space. See
-      the §7 entry "599, 603–604".
+  55. ~~**`samehead` or `sametail` at a node with a self-loop.**~~ CLOSED (599, 611,
+      612): the clip of the shared port reads `ND_rw` with the self-loop space. See
+      the §7 entry "599, 611–612".
   56. **The last digit at a `point` with `peripheries=0` and a port.** In 2 of 2799
       random graphs, one coordinate is 0.01 different. The exact value ends in 5
       there, so the last bit decides. The cause is not known. Example: `digraph {
       rankdir=LR; a [shape=point, width=0.3]; b [shape=point, peripheries=0]; c
       [shape=point, peripheries=0, width=0.4]; a -> b; b -> c; b -> c [tailport=nw];
       a -> b [headport=w]; a -> c; a -> b }`.
-  The work on item 55 (2027-01-01, 599, 603–604) found three more gaps. Other work
-  uses the numbers 57 to 64:
-  65. **`fixedsize=shape`.** The port reads it as `fixedsize=true`. gv gives the node
+  The work on the integers in an HTML label (2027-01-01, 600–602) found more gaps. Its
+  commits call them items 50 to 67:
+  57. ~~**The other integer attributes of an HTML table.**~~ CLOSED (601, 602):
+      `HtmlIntAttr` reads them all, with the range of each one. See the §7 entry
+      "601–602". The random tables of that work found the next gaps. Each of them
+      also occurs with plain integers:
+  58. ~~**FIXEDSIZE in an HTML table.**~~ CLOSED (603, 608). See the §7 entry
+      "603–610" for this item and for the items 59 to 63. `set_cell_widths` first makes
+      a cell with FIXEDSIZE as large as its columns. Thus such a cell has free space
+      only when its table grows.
+  59. ~~**GRADIENTANGLE in an HTML table.**~~ CLOSED (604).
+  60. ~~**The pen width of a BGCOLOR fill.**~~ CLOSED (605).
+  61. ~~**HR and VR in an HTML table.**~~ CLOSED (606, 609).
+  62. ~~**The label of an edge with the size 0.**~~ CLOSED (607).
+  63. ~~**A port in a nested table, with `rankdir=LR`.**~~ CLOSED with item 58. The
+      example is exact. The port now puts all the boxes in the frame of the outer
+      table. No test isolates that cause.
+  64. **The last digit of a place, with `rankdir=LR`.** 3 of 14000 random graphs with
+      HTML tables have it. In one of them, the box of a cluster starts at
+      `-5.6843e-14` in json0, and gv writes `0`. The old port has the same value.
+      3000 random graphs with plain text labels do not have it. The cause is not
+      known.
+  The work on items 58 to 62 (2027-01-01, 603–610) found more gaps. The port had each
+  of them before that work, and no corpus case has them:
+  65. **A node with no width and no height.** The port gives the error `Infinite or
+      NaN`, and the viewer shows no graph. Example: `digraph { n [shape=box width=0
+      height=0 label=""] }`. `shape=cylinder` with `style=diagonals` gives the same
+      error.
+  66. **A port name in an HTML table.** gv compares the names without the case
+      (`strcasecmp`), and the port with it. Example: `PORT="Ab"` and the edge
+      `n:ab -> m`. Also, the port does not look for a PORT on a nested `<TABLE>`.
+  67. **Unknown, empty and transparent colors.** gv writes `#000000`
+      for an unknown name and for `COLOR=""`. It writes `none` for `transparent`, in
+      `BGCOLOR`, in `COLOR` and in the `pencolor` of a cluster. The port writes the
+      text of the attribute. Only the svg differs.
+  68. **`STYLE="INVIS"` on a cell or a table.** gv does not draw the element and its
+      content. The port draws them. For a cluster with `style=invis` and a table as its
+      label, gv draws the table, and the port does not. Only the svg differs.
+  69. **An HTML label on `shape=point`.** gv draws no label. The port draws it.
+  70. **A font size below 1.** gv uses the size 1 (`MIN_FONTSIZE`). Examples:
+      `fontsize=0` on an edge with a label, and `fontsize=0.5` on a node.
+  71. **A radial gradient of the graph.** With `bgcolor="red:blue" style=radial`, the
+      port writes `fill="red:blue"`, which is not a color.
+  72. **`style=diagonals` on `box3d` and `component`.** gv draws no diagonals. The port
+      draws four.
+  73. **`constraint=false` in a small graph.** The order of the nodes in a rank can be
+      different. 184 of 1142 random graphs with three or four nodes have this gap, and
+      no graph without `constraint=false` has it. Example: `digraph { n3 -> n2
+      [constraint=false]; n0 -> n3 }`. gv puts n2 on the left of n0. Item 38 has the
+      same subject for clusters.
+  74. **json0 of a self-loop with `minlen=0`.** The svg is exact. Example: `digraph {
+      rankdir=BT; subgraph cluster_1 { label=c; n1 }; n0 -> n1; n0 -> n0 [minlen=0] }`.
+  The work on item 55 (2027-01-01, 599, 611–612) found three more gaps. Its commit
+  calls them items 65 to 67, and it calls the cases 611 and 612 by the numbers 603 and
+  604:
+  75. **`fixedsize=shape`.** The port reads it as `fixedsize=true`. gv gives the node
       the larger of the shape and the label (`poly_init`, shapes.c:2368). The clip
       uses the shape without `penwidth` (`poly_inside`, shapes.c:2433). Example:
       `digraph { a [fixedsize=shape, width=0.5, height=0.3, label="a long label"] }`.
-  66. **`penwidth` in the auxiliary graph of adjacent nodes.** `setState`
+  76. **`penwidth` in the auxiliary graph of adjacent nodes.** `setState`
       (dotsplines.c) does not set `N_penwidth` for that graph. Thus gv reads the
       attribute at the index of the main graph. The order of the attributes in the
       auxiliary graph can be different. The arrow then clips with another `penwidth`.
       Example:
       `digraph { {rank=same; a -> b [headport=w]}; a [shape=ellipse, penwidth=6] }`.
       The graph is exact with `penwidth` before `shape`.
-  67. **A record with a shared port at its side.** The port is on the outline, out of
+  77. **A record with a shared port at its side.** The port is on the outline, out of
       each field. Thus `record_path` (shapes.c) sets no box. gv seems to use the box
       of the edge before. No experiment confirms this. Example: `digraph { b -> b; d ->
       e; e [shape=record]; e -> a [sametail=k]; e -> b [sametail=k]; b -> e; a -> d
@@ -5222,7 +5275,96 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     the exact shape names.
   - 13 mutants of the new rules: the cases find each of them.
   Corpus 507/517. graphvizJVM 2257/2257. `testFull` passes in all modules.
-- **2027-01-01 (599, 603–604)** — **`samehead` and `sametail` at a node with a
+- **2027-01-01 (600)** — **The size of a font in an HTML label is an integer.**
+  The port read POINT-SIZE as a number with a fraction. Thus it drew and measured
+  `<FONT POINT-SIZE="10.5">` at 10.5, and gv does both at 10.
+  - **The rule is `doInt`** (htmllex.c:201), with the range 0 to 255. `strtol` reads
+    the integer at the start of the value, and the text after it has no effect:
+    `10.9` is 10, `+12` is 12, `13pt` is 13, and `1e1` is 1.
+  - **A value that gv refuses** keeps the size of the font around it. Such a value
+    has no integer at its start, or its integer is not in the range.
+  - **Zero** gives the size of the label, and not the size of the font around it.
+    `pushFont` (htmlparse.y) keeps the 0, and htmltable.c uses a size only when it
+    is more than 0.
+  - The label writers keep a fraction in the markup. The round-trip tests now use
+    whole sizes, because a fraction does not read back.
+  - Check: 1000 random graphs with POINT-SIZE values of all these forms against
+    viz-js, in json0 and svg. 23 were exact before, and all of them are exact now.
+  - 7 mutants of the rule: the case 600 finds each of them.
+  Corpus 496/506. graphvizJVM 2223/2223. `testFull` passes in all modules.
+- **2027-01-01 (601–602)** — **The integer attributes of an HTML table.** This
+  closes item 57 of §0. The port read BORDER, CELLBORDER, CELLPADDING, CELLSPACING,
+  COLSPAN and ROWSPAN with `toIntOption`, and WIDTH and HEIGHT with
+  `toDoubleOption`. Thus `BORDER="2.9"` had no effect, and `BORDER="-3"` had one.
+  - **One reader.** `HtmlIntAttr` has the rule of `doInt` and the range of each
+    attribute. POINT-SIZE (600) now uses it too. The parser, `HtmlTableLayout`, and
+    in the app `HtmlLabelOps` and `ProseLabel` use it, so no other code has a range.
+  - **The ranges** (htmllex.c): BORDER and CELLPADDING 0 to 255, CELLBORDER 0 to
+    127, CELLSPACING -128 to 127, WIDTH and HEIGHT 0 to 65535, COLSPAN and ROWSPAN 1
+    to 65535. gv refuses a COLSPAN of 0. A WIDTH of 0 is the same as no WIDTH.
+  - **A negative CELLSPACING** is legal, and the cells then lie over each other. The
+    port used the default 2 for it.
+  - **WIDTH and HEIGHT without FIXEDSIZE** are the smallest size of a cell or a
+    table (the end of `size_html_cell` and of `size_html_tbl`). The port ignored
+    them there, and ignored them on a table in all cases. The columns of a table do
+    not grow with its WIDTH: the free space is on the right and at the bottom.
+  - **A large COLSPAN with a large ROWSPAN** does not stop the port now. It accepted
+    `COLSPAN="65536"` and `ROWSPAN="70000"`, and filled a grid of that size.
+  - Check: 5000 random graphs with values of all these forms against viz-js, in
+    json0 and svg. 4997 are exact. The other 3 are items 63 and 64 of §0. In an
+    earlier set, 8 of 1133 were exact before. The sets do not have the cases of items
+    58 to 62. 3000 random graphs with plain integers give the same result before and
+    after the change.
+  - 61 mutants of the ranges, the reader and the layout: the cases 600 to 602 find
+    each of them.
+  Corpus 498/508. graphvizJVM 2229/2229. `testFull` passes in all modules.
+  The entries 581–598 and 600–602 come from two branches. With both of them:
+  corpus 510/520, graphvizJVM 2266/2266. `testFull` passes in all modules.
+- **2027-01-01 (603–610)** — **The layout and the drawing of an HTML table.** This
+  closes items 58 to 63 of §0.
+  - **The layout has two steps, as in gv.** The first step gives each cell and each
+    table its size (`size_html_tbl`, `set_cell_widths`). The second step gives each of
+    them its place (`pos_html_tbl`, `pos_html_cell`). Before, each nested table had its
+    own layout and its own center. Now all the boxes are in the frame of the outer
+    table.
+  - **FIXEDSIZE** (603). Only the value TRUE has an effect. A table or a cell with
+    FIXEDSIZE keeps its size, and ALIGN and VALIGN place it in the free space.
+  - **Three errors of gv that the port copies** (603). RIGHT moves both sides of the
+    box. TOP moves both sides of a cell, but not of a table. LEFT gives a table a box
+    whose width is the HEIGHT of the table.
+  - **The lines of a text in a cell** (608). ALIGN and VALIGN place the block of the
+    text. BALIGN places each line that has no alignment of its own. The port used ALIGN
+    for the lines. A block that is higher than its cell starts at the top.
+  - **Gradients** (604). GRADIENTANGLE has the range 0 to 360. STYLE="RADIAL", the
+    fraction of a color (`red;0.3:blue`) and a list with one color (`red:`) now have
+    their effect.
+  - **The pen** (605). gv has one pen for a full label. Each border sets its width and
+    its dashes, and the next fill uses them. A label starts with a solid pen of 1.
+  - **HR and VR** (606, 609). gv draws one rule for each cell. A VR belongs to the cell
+    before it, and not to the column. Thus `HtmlCell.vruled` replaces
+    `HtmlTable.vrAfter`. In an incomplete row, the last HR goes to the end of the table.
+    A rule has the COLOR of the table and the dashes of the last border.
+  - **The table editor of the app** uses the same model. A new row copies the VR of the
+    row next to it. The editor removes a VR after the last cell of a row, because gv
+    refuses such a label.
+  - **The height of the rank of an edge label** (607). `make_chain` puts the label node
+    in the place of the plain node. Thus a label with the size 0 gives no height. An
+    edge with `minlen=0` and no rank between its ends gives no height for its label.
+  - **A rounded box with no width or no height** (610). The corners are 0/0, and gv
+    writes `nan`. The port gave the error `Infinite or NaN` for the full graph. It now
+    writes `nan` too, and the browser does not draw that path.
+  - Check: 14000 random graphs with tables of all these forms, against viz-js. 13997
+    are exact in json0 and svg, and the other 3 are item 64. Before the change, 33 of the
+    first 2000 were exact. 11000 random graphs of the earlier work are all exact.
+  - 66 mutants of the new rules. The corpus finds 62 of them. The other 4 give the
+    output of gv for each label that gv accepts. An angle of 360 is the same as 0. gv
+    refuses an HR after the last row and a VR after the last cell.
+  - viz-js can stop with a memory error in `json` and `xdot`. This occurs when a cell
+    with a dashed border comes before a rule. `doBorder` keeps a pointer to a local
+    array. Thus 609 is a small case of its own.
+  Corpus 506/516. graphvizJVM 2253/2253. `testFull` passes in all modules.
+  With the entries 581–598 of the other branch: corpus 518/528, graphvizJVM 2290/2290.
+- **2027-01-01 (599, 611–612)** — **`samehead` and `sametail` at a node with a
   self-loop.** This closes item 55.
   - **The rule.** make_LR_constraints (position.c:256) adds the space of the
     self-loops to `ND_rw`. `dot_sameports` runs before `resetRW`, so `sameport` clips
@@ -5230,7 +5372,7 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
     outline. A record, a star and a point do not read `ND_rw`.
   - **The change.** `clipInstall` has this rule for `splines=curved`. Now the clip of
     the shared port gives it the same map, `selfLoopSpace`.
-  - **The length of the cut line (604).** It also reads `ND_rw` with this space. The
+  - **The length of the cut line (612).** It also reads `ND_rw` with this space. The
     port had this rule, but no case tested it.
   - Check: 53 774 random graphs against viz-js, with the engine before and after this
     change. 52 374 were exact before, and 53 059 are exact now. No graph that was exact
@@ -5243,7 +5385,7 @@ later milestones). Backing test: `graphviz/jvm/.../DotParserSpec.scala`.
 
     112 of the last graphs still differ. 100 of them also differ without the shared
     ports or without the self-loops. Of the other 12, 9 have the noise of item 34,
-    2 have gap 67, and 1 has gap 66.
+    2 have gap 77, and 1 has gap 76.
   - 4 mutants of the rule: the cases find each of them.
   Corpus 510/520. graphvizJVM 2266/2266. `testFull` passes in all modules.
 - _(append dated entries as milestones land)_

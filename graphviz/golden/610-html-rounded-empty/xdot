@@ -1,0 +1,197 @@
+digraph G {
+	graph [_draw_="c 9 -#fffffe00 C 7 -#ffffff P 4 0 0 0 244 136.11 244 136.11 0 ",
+		bb="0,0,136.11,244",
+		xdotversion=1.7
+	];
+	node [label="\N"];
+	w0	[_ldraw_="S 15 -setlinewidth(4) S 5 -solid c 7 -#000000 B 25 nan nan nan nan nan nan nan nan nan nan 4 214 4 214 4 214 4 240 4 240 4 240 nan \
+nan nan nan nan nan nan nan nan nan nan nan 4 240 4 240 4 240 4 214 4 214 4 214 nan nan nan nan ",
+		height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED" ></TD></TR></TABLE>>,
+		pos="4,227",
+		shape=plain,
+		width=0.11111];
+	w1	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 7 -#ff0000 b 25 nan nan nan nan nan nan nan nan nan nan 4 144 4 144 4 144 4 170 4 170 4 170 nan nan \
+nan nan nan nan nan nan nan nan nan nan 4 170 4 170 4 170 4 144 4 144 4 144 nan nan nan nan S 15 -setlinewidth(4) S 5 -solid c 7 \
+-#000000 B 25 nan nan nan nan nan nan nan nan nan nan 4 144 4 144 4 144 4 170 4 170 4 170 nan nan nan nan nan nan nan nan nan nan \
+nan nan 4 170 4 170 4 170 4 144 4 144 4 144 nan nan nan nan ",
+		height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>,
+		pos="4,157",
+		shape=plain,
+		width=0.11111];
+	w0 -> w1	[_draw_="c 7 -#000000 B 4 4 210.23 4 202.76 4 193.63 4 185.1 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 7.5 185.2 4 175.2 0.5 185.2 ",
+		pos="e,4,173.69 4,210.23 4,202.76 4,193.63 4,185.1"];
+	w2	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 45 -[nan nan nan nan 2 0 7 -#ff0000 1 7 -#0000ff] b 25 nan nan nan nan nan nan nan nan nan nan 4 74 \
+4 74 4 74 4 100 4 100 4 100 nan nan nan nan nan nan nan nan nan nan nan nan 4 100 4 100 4 100 4 74 4 74 4 74 nan nan nan nan S 15 \
+-setlinewidth(4) S 5 -solid c 7 -#000000 B 25 nan nan nan nan nan nan nan nan nan nan 4 74 4 74 4 74 4 100 4 100 4 100 nan nan nan \
+nan nan nan nan nan nan nan nan nan 4 100 4 100 4 100 4 74 4 74 4 74 nan nan nan nan ",
+		height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>,
+		pos="4,87",
+		shape=plain,
+		width=0.11111];
+	w1 -> w2	[_draw_="c 7 -#000000 B 4 4 140.23 4 132.76 4 123.63 4 115.1 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 7.5 115.2 4 105.2 0.5 115.2 ",
+		pos="e,4,103.69 4,140.23 4,132.76 4,123.63 4,115.1"];
+	w3	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 53 -(nan nan nan nan nan nan 2 0 7 -#ff0000 1 7 -#0000ff) b 25 nan nan nan nan nan nan nan nan nan nan \
+4 4 4 4 4 4 4 30 4 30 4 30 nan nan nan nan nan nan nan nan nan nan nan nan 4 30 4 30 4 30 4 4 4 4 4 4 nan nan nan nan S 15 -setlinewidth(\
+4) S 5 -solid c 7 -#000000 B 25 nan nan nan nan nan nan nan nan nan nan 4 4 4 4 4 4 4 30 4 30 4 30 nan nan nan nan nan nan nan nan \
+nan nan nan nan 4 30 4 30 4 30 4 4 4 4 4 4 nan nan nan nan ",
+		height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="30" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>,
+		pos="4,17",
+		shape=plain,
+		width=0.11111];
+	w2 -> w3	[_draw_="c 7 -#000000 B 4 4 70.23 4 62.76 4 53.63 4 45.1 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 7.5 45.2 4 35.2 0.5 45.2 ",
+		pos="e,4,33.686 4,70.229 4,62.762 4,53.63 4,45.102"];
+	h0	[_ldraw_="S 15 -setlinewidth(4) S 5 -solid c 7 -#000000 B 25 30 227 30 227 56 227 56 227 56 227 nan nan nan nan nan nan nan nan nan nan nan \
+nan 56 227 56 227 56 227 30 227 30 227 30 227 nan nan nan nan nan nan nan nan nan nan nan nan 30 227 30 227 ",
+		height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED" ></TD></TR></TABLE>>,
+		pos="43,227",
+		shape=plain,
+		width=0.47222];
+	h1	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 7 -#ff0000 b 25 30 157 30 157 56 157 56 157 56 157 nan nan nan nan nan nan nan nan nan nan nan nan 56 \
+157 56 157 56 157 30 157 30 157 30 157 nan nan nan nan nan nan nan nan nan nan nan nan 30 157 30 157 S 15 -setlinewidth(4) S 5 -solid \
+c 7 -#000000 B 25 30 157 30 157 56 157 56 157 56 157 nan nan nan nan nan nan nan nan nan nan nan nan 56 157 56 157 56 157 30 157 \
+30 157 30 157 nan nan nan nan nan nan nan nan nan nan nan nan 30 157 30 157 ",
+		height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>,
+		pos="43,157",
+		shape=plain,
+		width=0.47222];
+	h0 -> h1	[_draw_="c 7 -#000000 B 4 43 223.08 43 214.43 43 188.53 43 172.13 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 46.5 172.35 43 162.35 39.5 172.35 ",
+		pos="e,43,160.84 43,223.08 43,214.43 43,188.53 43,172.13"];
+	h2	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 47 -[33.81 87 52.19 87 2 0 7 -#ff0000 1 7 -#0000ff] b 25 30 87 30 87 56 87 56 87 56 87 nan nan nan nan \
+nan nan nan nan nan nan nan nan 56 87 56 87 56 87 30 87 30 87 30 87 nan nan nan nan nan nan nan nan nan nan nan nan 30 87 30 87 \
+S 15 -setlinewidth(4) S 5 -solid c 7 -#000000 B 25 30 87 30 87 56 87 56 87 56 87 nan nan nan nan nan nan nan nan nan nan nan nan \
+56 87 56 87 56 87 30 87 30 87 30 87 nan nan nan nan nan nan nan nan nan nan nan nan 30 87 30 87 ",
+		height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>,
+		pos="43,87",
+		shape=plain,
+		width=0.47222];
+	h1 -> h2	[_draw_="c 7 -#000000 B 4 43 153.08 43 144.43 43 118.53 43 102.13 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 46.5 102.35 43 92.35 39.5 102.35 ",
+		pos="e,43,90.835 43,153.08 43,144.43 43,118.53 43,102.13"];
+	h3	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 49 -(43 17 3.25 43 17 13 2 0 7 -#ff0000 1 7 -#0000ff) b 25 30 17 30 17 56 17 56 17 56 17 nan nan nan \
+nan nan nan nan nan nan nan nan nan 56 17 56 17 56 17 30 17 30 17 30 17 nan nan nan nan nan nan nan nan nan nan nan nan 30 17 30 \
+17 S 15 -setlinewidth(4) S 5 -solid c 7 -#000000 B 25 30 17 30 17 56 17 56 17 56 17 nan nan nan nan nan nan nan nan nan nan nan \
+nan 56 17 56 17 56 17 30 17 30 17 30 17 nan nan nan nan nan nan nan nan nan nan nan nan 30 17 30 17 ",
+		height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="30" HEIGHT="4" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>,
+		pos="43,17",
+		shape=plain,
+		width=0.47222];
+	h2 -> h3	[_draw_="c 7 -#000000 B 4 43 83.08 43 74.43 43 48.53 43 32.13 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 46.5 32.35 43 22.35 39.5 32.35 ",
+		pos="e,43,20.835 43,83.078 43,74.427 43,48.525 43,32.127"];
+	b0	[_ldraw_="S 15 -setlinewidth(4) S 5 -solid c 7 -#000000 B 25 nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan ",
+		height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED" ></TD></TR></TABLE>>,
+		pos="82,227",
+		shape=plain,
+		width=0.11111];
+	b1	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 7 -#ff0000 b 25 nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan S 15 -setlinewidth(\
+4) S 5 -solid c 7 -#000000 B 25 nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan ",
+		height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>,
+		pos="82,157",
+		shape=plain,
+		width=0.11111];
+	b0 -> b1	[_draw_="c 7 -#000000 B 4 82 223.08 82 214.43 82 188.53 82 172.13 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 85.5 172.35 82 162.35 78.5 172.35 ",
+		pos="e,82,160.84 82,223.08 82,214.43 82,188.53 82,172.13"];
+	b2	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 45 -[nan nan nan nan 2 0 7 -#ff0000 1 7 -#0000ff] b 25 nan nan nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan nan nan S 15 -setlinewidth(4) S 5 -solid c 7 -#000000 B 25 nan nan nan nan nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan ",
+		height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>,
+		pos="82,87",
+		shape=plain,
+		width=0.11111];
+	b1 -> b2	[_draw_="c 7 -#000000 B 4 82 153.08 82 144.43 82 118.53 82 102.13 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 85.5 102.35 82 92.35 78.5 102.35 ",
+		pos="e,82,90.835 82,153.08 82,144.43 82,118.53 82,102.13"];
+	b3	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 53 -(nan nan nan nan nan nan 2 0 7 -#ff0000 1 7 -#0000ff) b 25 nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan nan nan nan nan S 15 -setlinewidth(4) S 5 -solid c 7 -#000000 B 25 nan nan nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan nan \
+nan nan nan nan nan nan ",
+		height=0.11111,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="4" HEIGHT="4" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>,
+		pos="82,17",
+		shape=plain,
+		width=0.11111];
+	b2 -> b3	[_draw_="c 7 -#000000 B 4 82 83.08 82 74.43 82 48.53 82 32.13 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 85.5 32.35 82 22.35 78.5 32.35 ",
+		pos="e,82,20.835 82,83.078 82,74.427 82,48.525 82,32.127"];
+	n0	[_ldraw_="S 15 -setlinewidth(4) S 5 -solid c 7 -#000000 B 25 108.17 214 108.17 214 107.83 214 107.83 214 107.67 214 107.5 214.17 107.5 214.33 \
+107.5 214.33 107.5 239.67 107.5 239.67 107.5 239.83 107.67 240 107.83 240 107.83 240 108.17 240 108.17 240 108.33 240 108.5 239.83 \
+108.5 239.67 108.5 239.67 108.5 214.33 108.5 214.33 108.5 214.17 108.33 214 108.17 214 ",
+		height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED" ></TD></TR></TABLE>>,
+		pos="108,227",
+		shape=plain,
+		width=0.097222];
+	n1	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 7 -#ff0000 b 25 108.17 144 108.17 144 107.83 144 107.83 144 107.67 144 107.5 144.17 107.5 144.33 107.5 \
+144.33 107.5 169.67 107.5 169.67 107.5 169.83 107.67 170 107.83 170 107.83 170 108.17 170 108.17 170 108.33 170 108.5 169.83 108.5 \
+169.67 108.5 169.67 108.5 144.33 108.5 144.33 108.5 144.17 108.33 144 108.17 144 S 15 -setlinewidth(4) S 5 -solid c 7 -#000000 B \
+25 108.17 144 108.17 144 107.83 144 107.83 144 107.67 144 107.5 144.17 107.5 144.33 107.5 144.33 107.5 169.67 107.5 169.67 107.5 \
+169.83 107.67 170 107.83 170 107.83 170 108.17 170 108.17 170 108.33 170 108.5 169.83 108.5 169.67 108.5 169.67 108.5 144.33 108.5 \
+144.33 108.5 144.17 108.33 144 108.17 144 ",
+		height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red"></TD></TR></TABLE>>,
+		pos="108,157",
+		shape=plain,
+		width=0.097222];
+	n0 -> n1	[_draw_="c 7 -#000000 B 4 108 210.23 108 202.76 108 193.63 108 185.1 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 111.5 185.2 108 175.2 104.5 185.2 ",
+		pos="e,108,173.69 108,210.23 108,202.76 108,193.63 108,185.1"];
+	n2	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 55 -[107.65 77.81 108.35 96.19 2 0 7 -#ff0000 1 7 -#0000ff] b 25 108.17 74 108.17 74 107.83 74 107.83 \
+74 107.67 74 107.5 74.17 107.5 74.33 107.5 74.33 107.5 99.67 107.5 99.67 107.5 99.83 107.67 100 107.83 100 107.83 100 108.17 100 \
+108.17 100 108.33 100 108.5 99.83 108.5 99.67 108.5 99.67 108.5 74.33 108.5 74.33 108.5 74.17 108.33 74 108.17 74 S 15 -setlinewidth(\
+4) S 5 -solid c 7 -#000000 B 25 108.17 74 108.17 74 107.83 74 107.83 74 107.67 74 107.5 74.17 107.5 74.33 107.5 74.33 107.5 99.67 \
+107.5 99.67 107.5 99.83 107.67 100 107.83 100 107.83 100 108.17 100 108.17 100 108.33 100 108.5 99.83 108.5 99.67 108.5 99.67 108.5 \
+74.33 108.5 74.33 108.5 74.17 108.33 74 108.17 74 ",
+		height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED" BGCOLOR="red:blue" GRADIENTANGLE="45"></TD></TR></TABLE>>,
+		pos="108,87",
+		shape=plain,
+		width=0.097222];
+	n1 -> n2	[_draw_="c 7 -#000000 B 4 108 140.23 108 132.76 108 123.63 108 115.1 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 111.5 115.2 108 105.2 104.5 115.2 ",
+		pos="e,108,103.69 108,140.23 108,132.76 108,123.63 108,115.1"];
+	n3	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 54 -(108 17 3.25 108 17 13.01 2 0 7 -#ff0000 1 7 -#0000ff) b 25 108.17 4 108.17 4 107.83 4 107.83 4 \
+107.67 4 107.5 4.17 107.5 4.33 107.5 4.33 107.5 29.67 107.5 29.67 107.5 29.83 107.67 30 107.83 30 107.83 30 108.17 30 108.17 30 \
+108.33 30 108.5 29.83 108.5 29.67 108.5 29.67 108.5 4.33 108.5 4.33 108.5 4.17 108.33 4 108.17 4 S 15 -setlinewidth(4) S 5 -solid \
+c 7 -#000000 B 25 108.17 4 108.17 4 107.83 4 107.83 4 107.67 4 107.5 4.17 107.5 4.33 107.5 4.33 107.5 29.67 107.5 29.67 107.5 29.83 \
+107.67 30 107.83 30 107.83 30 108.17 30 108.17 30 108.33 30 108.5 29.83 108.5 29.67 108.5 29.67 108.5 4.33 108.5 4.33 108.5 4.17 \
+108.33 4 108.17 4 ",
+		height=0.47222,
+		label=<<TABLE BORDER="0"><TR><TD FIXEDSIZE="TRUE" BORDER="4" WIDTH="3" HEIGHT="30" STYLE="ROUNDED,RADIAL" BGCOLOR="red:blue"></TD></TR></TABLE>>,
+		pos="108,17",
+		shape=plain,
+		width=0.097222];
+	n2 -> n3	[_draw_="c 7 -#000000 B 4 108 70.23 108 62.76 108 53.63 108 45.1 ",
+		_hdraw_="S 5 -solid c 7 -#000000 C 7 -#000000 P 3 111.5 45.2 108 35.2 104.5 45.2 ",
+		pos="e,108,33.686 108,70.229 108,62.762 108,53.63 108,45.102"];
+	t	[_ldraw_="S 5 -solid c 9 -#fffffe00 C 45 -[nan nan nan nan 2 0 7 -#ff0000 1 7 -#0000ff] b 25 nan nan nan nan nan nan nan nan nan nan 129.89 \
+218.6 129.89 218.6 129.89 218.6 129.89 235.4 129.89 235.4 129.89 235.4 nan nan nan nan nan nan nan nan nan nan nan nan 129.89 235.4 \
+129.89 235.4 129.89 235.4 129.89 218.6 129.89 218.6 129.89 218.6 nan nan nan nan F 14 11 -Times-Roman c 7 -#000000 T 129.89 222.8 \
+-1 6.21 1 -a ",
+		height=0.23333,
+		label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD STYLE="ROUNDED" BGCOLOR="red:blue"></TD><TD>a</TD></TR></TABLE>>,
+		pos="133,227",
+		shape=plain,
+		width=0.086304];
+}

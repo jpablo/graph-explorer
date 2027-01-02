@@ -1,0 +1,32 @@
+// ALIGN puts the text block in the cell. BALIGN gives the place of a line in the block.
+digraph G {
+  t00 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD>ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t01 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t02 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t03 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t04 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t10 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t11 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t12 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t13 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t14 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t20 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t21 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t22 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t23 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t24 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t30 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t31 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t32 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t33 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t34 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t40 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t41 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t42 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t43 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t44 [shape=plain label=<<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>>]
+  t00 -> t01 -> t02 -> t03 -> t04
+  t10 -> t11 -> t12 -> t13 -> t14
+  t20 -> t21 -> t22 -> t23 -> t24
+  t30 -> t31 -> t32 -> t33 -> t34
+}

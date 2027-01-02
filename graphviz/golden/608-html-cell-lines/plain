@@ -1,0 +1,43 @@
+graph 1 20.002 9.2222
+node t00 1.0012 8.5 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD>ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t01 1.0012 6.5556 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t02 1.0012 4.6111 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t03 1.0012 2.6667 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t04 1.0012 0.72222 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t10 3.2512 8.5 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t11 3.2512 6.5556 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t12 3.2512 4.6111 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t13 3.2512 2.6667 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t14 3.2512 0.72222 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="LEFT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t20 5.5012 8.5 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t21 5.5012 6.5556 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t22 5.5012 4.6111 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t23 5.5012 2.6667 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t24 5.5012 0.72222 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="RIGHT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t30 7.7512 8.5 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t31 7.7512 6.5556 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t32 7.7512 4.6111 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t33 7.7512 2.6667 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t34 7.7512 0.72222 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="CENTER" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t40 10.001 8.5 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t41 12.251 8.5 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="LEFT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t42 14.501 8.5 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="RIGHT">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t43 16.751 8.5 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="CENTER">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+node t44 19.001 8.5 2.0023 1.4444 <<TABLE><TR><TD>a much longer text here</TD></TR><TR><TD ALIGN="TEXT" BALIGN="left">ab<BR/>a wide line<BR ALIGN="RIGHT"/>abcd<BR ALIGN="LEFT"/>x</TD></TR></TABLE>> solid plain black lightgrey
+edge t00 t01 4 1.0012 7.7779 1.0012 7.665 1.0012 7.5471 1.0012 7.4311 solid black
+edge t01 t02 4 1.0012 5.8334 1.0012 5.7205 1.0012 5.6026 1.0012 5.4867 solid black
+edge t02 t03 4 1.0012 3.889 1.0012 3.7761 1.0012 3.6582 1.0012 3.5422 solid black
+edge t03 t04 4 1.0012 1.9445 1.0012 1.8316 1.0012 1.7137 1.0012 1.5978 solid black
+edge t10 t11 4 3.2512 7.7779 3.2512 7.665 3.2512 7.5471 3.2512 7.4311 solid black
+edge t11 t12 4 3.2512 5.8334 3.2512 5.7205 3.2512 5.6026 3.2512 5.4867 solid black
+edge t12 t13 4 3.2512 3.889 3.2512 3.7761 3.2512 3.6582 3.2512 3.5422 solid black
+edge t13 t14 4 3.2512 1.9445 3.2512 1.8316 3.2512 1.7137 3.2512 1.5978 solid black
+edge t20 t21 4 5.5012 7.7779 5.5012 7.665 5.5012 7.5471 5.5012 7.4311 solid black
+edge t21 t22 4 5.5012 5.8334 5.5012 5.7205 5.5012 5.6026 5.5012 5.4867 solid black
+edge t22 t23 4 5.5012 3.889 5.5012 3.7761 5.5012 3.6582 5.5012 3.5422 solid black
+edge t23 t24 4 5.5012 1.9445 5.5012 1.8316 5.5012 1.7137 5.5012 1.5978 solid black
+edge t30 t31 4 7.7512 7.7779 7.7512 7.665 7.7512 7.5471 7.7512 7.4311 solid black
+edge t31 t32 4 7.7512 5.8334 7.7512 5.7205 7.7512 5.6026 7.7512 5.4867 solid black
+edge t32 t33 4 7.7512 3.889 7.7512 3.7761 7.7512 3.6582 7.7512 3.5422 solid black
+edge t33 t34 4 7.7512 1.9445 7.7512 1.8316 7.7512 1.7137 7.7512 1.5978 solid black
+stop

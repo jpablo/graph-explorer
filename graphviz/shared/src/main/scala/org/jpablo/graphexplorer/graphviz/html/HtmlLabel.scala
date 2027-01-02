@@ -71,8 +71,8 @@ enum HtmlAlign derives CanEqual:
   case Left, Center, Right, Text_
 
 /** A `<table>` with its attributes + rows of cells.
-  * @param hrAfter boundary indices (row-below) with an `<hr/>` full-width rule
-  * @param vrAfter column boundaries (col-to-the-right) with a `<vr/>` full-height rule */
+  * @param hrAfter the rows that end at an `<hr/>`: `n` is the boundary below the
+  *   first `n` rows. A `<vr/>` belongs to one cell ([[HtmlCell.vruled]]). */
 final case class HtmlTable(
     rows:        List[List[HtmlCell]],
     border:      Int,
@@ -81,20 +81,26 @@ final case class HtmlTable(
     cellpadding: Int,
     align:       HtmlAlign,
     attrs:       Map[String, String],
-    hrAfter:     Set[Int] = Set.empty,
-    vrAfter:     Set[Int] = Set.empty
-) derives CanEqual
+    hrAfter:     Set[Int] = Set.empty
+) derives CanEqual:
+
+  /** The border width of a cell with the attributes `cellAttrs` (size_html_cell,
+    * htmltable.c): the BORDER of the cell, else the CELLBORDER of the table, else
+    * the BORDER of the table. */
+  def cellBorderOf(cellAttrs: Map[String, String]): Int =
+    HtmlIntAttr.Border.in(cellAttrs).orElse(cellborder).getOrElse(border)
 
 object HtmlTable:
-  /** Graphviz `htmltable_t` defaults (htmltable.c) — the single source for
-    * both the parser's missing-attr substitution and the layout's
-    * negative-value clamping. */
+  /** Graphviz `htmltable_t` defaults (htmltable.c): the values of a table that has
+    * no such attribute, or an attribute that gv ignores ([[HtmlIntAttr]]). */
   val DefaultBorder      = 1
   val DefaultCellSpacing = 2
   val DefaultCellPadding = 2
 
-/** A `<td>` cell: contents (text or nested table) + attributes. */
+/** A `<td>` cell: contents (text or nested table) + attributes.
+  * @param vruled a `<vr/>` comes after this cell, in the same row */
 final case class HtmlCell(
     content: HtmlLabel,
-    attrs:   Map[String, String]
+    attrs:   Map[String, String],
+    vruled:  Boolean = false
 ) derives CanEqual

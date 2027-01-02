@@ -267,10 +267,10 @@ object ProseLabel:
     * cell with a nested table or an image is a fixed cell.
     */
   private def cellNode(cell: HtmlCell, source: String): Node =
-    def int(key: String): Double = cell.attrs.get(key).flatMap(_.trim.toIntOption).filter(_ > 0).getOrElse(1).toDouble
+    def span(attr: HtmlIntAttr): Double = attr.in(cell.attrs).getOrElse(1).toDouble
     val attrs = js.Dictionary[js.Any](
-      "colspan" -> int("colspan"),
-      "rowspan" -> int("rowspan"),
+      "colspan" -> span(HtmlIntAttr.ColSpan),
+      "rowspan" -> span(HtmlIntAttr.RowSpan),
       "align"   -> stringOrNull(cell.attrs.get("align").map(_.trim.toLowerCase)),
       "bgcolor" -> stringOrNull(cell.attrs.get("bgcolor"))
     )

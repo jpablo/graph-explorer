@@ -5,7 +5,7 @@ import com.raquo.airstream.state.Var
 import org.jpablo.graphexplorer.viewer.extensions.notIn
 import org.jpablo.graphexplorer.viewer.graph.{CollapseOps, ViewerGraph, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.graph.VisibilityRules.Direction
-import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, NodeId}
+import org.jpablo.graphexplorer.viewer.models.{ElementId, ElementIds, GroupId, NodeId}
 import org.jpablo.graphexplorer.viewer.widgets.ConfirmDialog
 
 trait VisibilityOps:
@@ -142,8 +142,13 @@ trait VisibilityOps:
     * badge model, the toggles, and contraction all consult THIS view, never
     * the raw full graph (where proxies don't exist).
     */
-  private def collapsedViewNow(): CollapseOps.CollapsedView =
-    fullGraphNow().collapsedView(metadata.collapsedGroups.now(), hiddenElements.now(), metadata.openStacks.now())
+  private[state] def collapsedViewNow(): CollapseOps.CollapsedView =
+    lastCollapsedView((fullGraphNow(), metadata.collapsedGroups.now(), hiddenElements.now().ids, metadata.openStacks.now()))
+
+  /** A click on a node and each action of this trait ask for the view, and it changes only with its inputs. */
+  private lazy val lastCollapsedView =
+    LastValue[(ViewerGraph, Set[GroupId], Set[? <: ElementId], Set[NodeId]), CollapseOps.CollapsedView]:
+      (graph, collapsed, hidden, open) => graph.collapsedView(collapsed, ElementIds(hidden), open)
 
   /** The full-graph spelling of hiding/unhiding VIEW nodes: a real node is
     * itself; a collapsed box is its GROUP plus everything the box swallowed —
@@ -175,6 +180,11 @@ trait VisibilityOps:
   def concealedCountsNow(): Map[NodeId, (Int, Int)] =
     val view = collapsedViewNow()
     VisibilityRules.concealedCounts(view.graph, view.hidden)
+
+  /** The entry of [[concealedCountsNow]] for the node `n` alone, or (0, 0). */
+  def concealedCountNow(n: NodeId): (Int, Int) =
+    val view = collapsedViewNow()
+    VisibilityRules.concealedCount(view.graph, view.hidden, n)
 
   def toggleSuccessors(ids: Set[NodeId] = selection.now().nodeIds): Unit =
     if ids.nonEmpty then

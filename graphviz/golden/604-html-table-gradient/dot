@@ -1,0 +1,195 @@
+digraph G {
+	graph [bb="0,0,1782.3,168.89"];
+	node [label="\N"];
+	a0_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="0"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="0">abc</TD></TR></TABLE>>,
+		pos="15.714,142.86",
+		shape=plain,
+		width=0.4365];
+	a1_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="45"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="45">abc</TD></TR></TABLE>>,
+		pos="64.714,142.86",
+		shape=plain,
+		width=0.4365];
+	a1_1	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="45" STYLE="RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="45" STYLE="RADIAL">abc</TD></TR></TABLE>>,
+		pos="113.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a1_2	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="45" STYLE="ROUNDED"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="45" STYLE="ROUNDED">abc</TD></TR></TABLE>>,
+		pos="162.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a1_3	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="45" STYLE="ROUNDED,RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="45" STYLE="ROUNDED,RADIAL">abc</TD></TR></TABLE>>,
+		pos="211.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a2_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="90"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="260.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a2_1	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="90" STYLE="RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="90" STYLE="RADIAL">abc</TD></TR></TABLE>>,
+		pos="309.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a2_2	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="90" STYLE="ROUNDED"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="90" STYLE="ROUNDED">abc</TD></TR></TABLE>>,
+		pos="358.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a2_3	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="90" STYLE="ROUNDED,RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="90" STYLE="ROUNDED,RADIAL">abc</TD></TR></TABLE>>,
+		pos="407.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a3_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="135"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="135">abc</TD></TR></TABLE>>,
+		pos="456.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a4_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="180"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="180">abc</TD></TR></TABLE>>,
+		pos="505.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a5_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="270"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="270">abc</TD></TR></TABLE>>,
+		pos="554.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a5_1	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="270" STYLE="RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="270" STYLE="RADIAL">abc</TD></TR></TABLE>>,
+		pos="603.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a5_2	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="270" STYLE="ROUNDED"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="270" STYLE="ROUNDED">abc</TD></TR></TABLE>>,
+		pos="652.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a5_3	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="270" STYLE="ROUNDED,RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="270" STYLE="ROUNDED,RADIAL">abc</TD></TR></TABLE>>,
+		pos="701.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a6_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="360"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="360">abc</TD></TR></TABLE>>,
+		pos="750.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a7_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="361"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="361">abc</TD></TR></TABLE>>,
+		pos="799.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a8_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="30.7"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="30.7">abc</TD></TR></TABLE>>,
+		pos="848.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a8_1	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="30.7" STYLE="RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="30.7" STYLE="RADIAL">abc</TD></TR></TABLE>>,
+		pos="897.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a8_2	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="30.7" STYLE="ROUNDED"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="30.7" STYLE="ROUNDED">abc</TD></TR></TABLE>>,
+		pos="946.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a8_3	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="30.7" STYLE="ROUNDED,RADIAL"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="30.7" STYLE="ROUNDED,RADIAL">abc</TD></TR></TABLE>>,
+		pos="995.71,142.86",
+		shape=plain,
+		width=0.4365];
+	a9_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="-1"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="-1">abc</TD></TR></TABLE>>,
+		pos="1044.7,142.86",
+		shape=plain,
+		width=0.4365];
+	a10_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE=" 60deg"><TR><TD BGCOLOR="green:white" GRADIENTANGLE=" 60deg">abc</TD></TR></TABLE>>,
+		pos="1093.7,142.86",
+		shape=plain,
+		width=0.4365];
+	a11_0	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue" GRADIENTANGLE="x"><TR><TD BGCOLOR="green:white" GRADIENTANGLE="x">abc</TD></TR></TABLE>>,
+		pos="1142.7,142.86",
+		shape=plain,
+		width=0.4365];
+	c0	[height=0.4,
+		label=<<TABLE BGCOLOR="red;0.3:blue"><TR><TD BGCOLOR="red;0.3:blue" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="1191.7,142.86",
+		shape=plain,
+		width=0.4365];
+	c1	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue;0.3"><TR><TD BGCOLOR="red:blue;0.3" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="1240.7,142.86",
+		shape=plain,
+		width=0.4365];
+	c2	[height=0.4,
+		label=<<TABLE BGCOLOR="red:"><TR><TD BGCOLOR="red:" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="1289.7,142.86",
+		shape=plain,
+		width=0.4365];
+	c3	[height=0.4,
+		label=<<TABLE BGCOLOR="#ff000080:blue"><TR><TD BGCOLOR="#ff000080:blue" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="1338.7,142.86",
+		shape=plain,
+		width=0.4365];
+	c4	[height=0.4,
+		label=<<TABLE BGCOLOR="red:blue:green"><TR><TD BGCOLOR="red:blue:green" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="1387.7,142.86",
+		shape=plain,
+		width=0.4365];
+	c5	[height=0.4,
+		label=<<TABLE BGCOLOR="RED:Blue"><TR><TD BGCOLOR="RED:Blue" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="1436.7,142.86",
+		shape=plain,
+		width=0.4365];
+	c6	[height=0.4,
+		label=<<TABLE BGCOLOR="transparent:red"><TR><TD BGCOLOR="transparent:red" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="1485.7,142.86",
+		shape=plain,
+		width=0.4365];
+	c7	[height=0.4,
+		label=<<TABLE BGCOLOR="red:transparent"><TR><TD BGCOLOR="red:transparent" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="1534.7,142.86",
+		shape=plain,
+		width=0.4365];
+	c8	[height=0.4,
+		label=<<TABLE BGCOLOR="red;0.25:blue;0.75"><TR><TD BGCOLOR="red;0.25:blue;0.75" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="1583.7,142.86",
+		shape=plain,
+		width=0.4365];
+	c9	[height=0.4,
+		label=<<TABLE BGCOLOR="0.5 1 1:blue"><TR><TD BGCOLOR="0.5 1 1:blue" GRADIENTANGLE="90">abc</TD></TR></TABLE>>,
+		pos="1632.7,142.86",
+		shape=plain,
+		width=0.4365];
+	inherit	[height=0.4,
+		label=<<TABLE GRADIENTANGLE="90"><TR><TD BGCOLOR="red:blue">abc</TD></TR></TABLE>>,
+		pos="1681.7,142.86",
+		shape=plain,
+		width=0.4365];
+	node1	[fillcolor="red:blue",
+		gradientangle=45,
+		height=0.72282,
+		label=<<TABLE BGCOLOR="yellow:green"><TR><TD STYLE="RADIAL" BGCOLOR="white:gray">abc</TD></TR></TABLE>>,
+		pos="1748.7,142.86",
+		style=filled,
+		width=0.93157];
+	node2	[fillcolor="red:blue",
+		height=0.72282,
+		label=<<TABLE STYLE="RADIAL" BGCOLOR="yellow:green"><TR><TD BGCOLOR="white:gray">abc</TD></TR></TABLE>>,
+		pos="1748.7,26.022",
+		style=radial,
+		width=0.93157];
+	node1 -> node2	[label=<<TABLE BGCOLOR="yellow:green" GRADIENTANGLE="270"><TR><TD>e</TD></TR></TABLE>>,
+		lp="1757.8,84.443",
+		pos="e,1748.7,52.438 1748.7,116.38 1748.7,100.91 1748.7,80.921 1748.7,63.768"];
+}

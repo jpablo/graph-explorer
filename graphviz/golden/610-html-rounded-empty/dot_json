@@ -1,0 +1,173 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 136 244",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "w0",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"30\" STYLE=\"ROUNDED\" ><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 1,
+      "name": "w1",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"30\" STYLE=\"ROUNDED\" BGCOLOR=\"red\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 2,
+      "name": "w2",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"30\" STYLE=\"ROUNDED\" BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 3,
+      "name": "w3",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"30\" STYLE=\"ROUNDED,RADIAL\" BGCOLOR=\"red:blue\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 4,
+      "name": "h0",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"30\" HEIGHT=\"4\" STYLE=\"ROUNDED\" ><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 5,
+      "name": "h1",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"30\" HEIGHT=\"4\" STYLE=\"ROUNDED\" BGCOLOR=\"red\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 6,
+      "name": "h2",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"30\" HEIGHT=\"4\" STYLE=\"ROUNDED\" BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 7,
+      "name": "h3",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"30\" HEIGHT=\"4\" STYLE=\"ROUNDED,RADIAL\" BGCOLOR=\"red:blue\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 8,
+      "name": "b0",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"4\" STYLE=\"ROUNDED\" ><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 9,
+      "name": "b1",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"4\" STYLE=\"ROUNDED\" BGCOLOR=\"red\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 10,
+      "name": "b2",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"4\" STYLE=\"ROUNDED\" BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 11,
+      "name": "b3",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"4\" HEIGHT=\"4\" STYLE=\"ROUNDED,RADIAL\" BGCOLOR=\"red:blue\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 12,
+      "name": "n0",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"3\" HEIGHT=\"30\" STYLE=\"ROUNDED\" ><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 13,
+      "name": "n1",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"3\" HEIGHT=\"30\" STYLE=\"ROUNDED\" BGCOLOR=\"red\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 14,
+      "name": "n2",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"3\" HEIGHT=\"30\" STYLE=\"ROUNDED\" BGCOLOR=\"red:blue\" GRADIENTANGLE=\"45\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 15,
+      "name": "n3",
+      "label": "<TABLE BORDER=\"0\"><TR><TD FIXEDSIZE=\"TRUE\" BORDER=\"4\" WIDTH=\"3\" HEIGHT=\"30\" STYLE=\"ROUNDED,RADIAL\" BGCOLOR=\"red:blue\"><\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    },
+    {
+      "_gvid": 16,
+      "name": "t",
+      "label": "<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLPADDING=\"0\" CELLSPACING=\"0\"><TR><TD STYLE=\"ROUNDED\" BGCOLOR=\"red:blue\"><\/TD><TD>a<\/TD><\/TR><\/TABLE>",
+      "shape": "plain"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2
+    },
+    {
+      "_gvid": 2,
+      "tail": 2,
+      "head": 3
+    },
+    {
+      "_gvid": 3,
+      "tail": 4,
+      "head": 5
+    },
+    {
+      "_gvid": 4,
+      "tail": 5,
+      "head": 6
+    },
+    {
+      "_gvid": 5,
+      "tail": 6,
+      "head": 7
+    },
+    {
+      "_gvid": 6,
+      "tail": 8,
+      "head": 9
+    },
+    {
+      "_gvid": 7,
+      "tail": 9,
+      "head": 10
+    },
+    {
+      "_gvid": 8,
+      "tail": 10,
+      "head": 11
+    },
+    {
+      "_gvid": 9,
+      "tail": 12,
+      "head": 13
+    },
+    {
+      "_gvid": 10,
+      "tail": 13,
+      "head": 14
+    },
+    {
+      "_gvid": 11,
+      "tail": 14,
+      "head": 15
+    }
+  ]
+}
