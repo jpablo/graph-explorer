@@ -48,6 +48,10 @@ final class MetadataOps(val metadata: Var[DiagramMetadata])(using owner: Owner):
   val openStacks: Var[Set[NodeId]] =
     metadata.zoomLazy(MetadataOps.openStacksIn)(MetadataOps.withOpenStacks).distinct
 
+  /** True when the person selected the columns of a call graph ([[org.jpablo.graphexplorer.viewer.notation.Columns]]). */
+  val columns: Var[Boolean] =
+    metadata.zoomLazy(_.columns)((m, on) => m.copy(columns = on)).distinct
+
   /** `None` is the value in each diagram from before the mode existed, and the
     * viewer reads it as "on". A setter always writes `Some`.
     */
@@ -86,7 +90,7 @@ final class MetadataOps(val metadata: Var[DiagramMetadata])(using owner: Owner):
   def removeTag(tag: String): Unit = tags.update(_.filterNot(_ == tag))
 
   // Keep each view running, so that its `now()` is fresh (see the class comment).
-  List[Var[?]](hiddenElements, collapsedGroups, openStacks, autoDetectFormat, renderer, extractor, locked, tags, notes)
+  List[Var[?]](hiddenElements, collapsedGroups, openStacks, columns, autoDetectFormat, renderer, extractor, locked, tags, notes)
     .foreach(_.signal.foreach(_ => ()))
 
 end MetadataOps

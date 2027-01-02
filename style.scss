@@ -1441,12 +1441,18 @@ button.gx-row-origin {
 
   // The same box as `.floating-toolbar`, so the button has the look of the zoom
   // bar. They also have the same height: see `.gx-legend-bar` below.
-  .gx-legend-bar, .gx-legend-card {
+  .gx-legend-bar, .gx-legend-hidden, .gx-legend-card {
     @apply rounded-box border border-base-300 bg-base-100 shadow-md pointer-events-auto;
   }
 
   .gx-legend-bar {
     @apply flex-none flex items-center p-1.5;
+  }
+
+  // The number of arrows that the columns of a call graph hide. It is between the
+  // card and the button.
+  .gx-legend-hidden {
+    @apply flex-none px-2.5 py-1 whitespace-nowrap text-base-content/80;
   }
 
   .gx-legend-card {
@@ -1729,16 +1735,17 @@ button.gx-row-origin {
   @container (max-width: 49rem) {
     @include actions-on-top;
 
-    // The card of the legend is above that line. Its button stays in the corner.
-    .gx-notation-legend .gx-legend-card {
-      margin-bottom: 3rem;
+    // The card of the legend and the number of hidden arrows are above that line. The
+    // button stays in the corner.
+    .gx-notation-legend .gx-legend-bar {
+      margin-top: 3rem;
     }
   }
 
   // A very narrow canvas: the renderer has a line of its own too, so there are three lines.
   @container (max-width: 32.5rem) {
-    .gx-notation-legend .gx-legend-card {
-      margin-bottom: 6rem;
+    .gx-notation-legend .gx-legend-bar {
+      margin-top: 6rem;
     }
   }
 
@@ -2308,6 +2315,18 @@ button.gx-row-origin {
         .gx-rank-guide-line {
           stroke-dasharray: 4 4;
         }
+      }
+      // The hidden arrows of the selected functions, in a drawing with columns
+      // (DetourArrows.scala). The color of the selection: they come and go with it.
+      .gx-detour {
+        fill: none;
+        stroke: var(--gx-select);
+        stroke-width: 1.5px;
+        vector-effect: non-scaling-stroke;
+      }
+      .gx-detour-head {
+        fill: var(--gx-select);
+        stroke: none;
       }
       .gx-xray-guides {
         opacity: 0.8;

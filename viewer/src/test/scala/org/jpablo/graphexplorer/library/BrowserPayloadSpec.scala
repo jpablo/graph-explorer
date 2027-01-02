@@ -66,6 +66,12 @@ class BrowserPayloadSpec extends FunSuite:
     assertEquals(read[DiagramSnapshot](write(withStacks)), withStacks)
     assertEquals(read[DiagramSnapshot](pinned).metadata.openStacks, Set.empty[String])
 
+  test("the browser library stores the columns at the end, and an old payload has none"):
+    val withColumns = representative.copy(metadata = representative.metadata.copy(columns = true))
+    assertEquals(write(withColumns), pinned.dropRight(1) + ""","columns":true}""")
+    assertEquals(read[DiagramSnapshot](write(withColumns)), withColumns)
+    assertEquals(read[DiagramSnapshot](pinned).metadata.columns, false)
+
   test("a payload with no tags and no notes reads them as their defaults"):
     val back = read[DiagramSnapshot](pinned).metadata
     assertEquals((back.tags, back.notes), (Nil, ""))

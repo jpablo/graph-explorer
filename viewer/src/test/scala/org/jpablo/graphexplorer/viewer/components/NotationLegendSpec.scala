@@ -21,12 +21,12 @@ class NotationLegendSpec extends FunSuite:
     val full = Legend.full(TypeHierarchy.notation)
     Some(full.copy(rows = full.rows.filter(r => names.contains(r.name))))
 
-  private def withLegend(legend: Var[Option[Legend]], open: Var[Boolean] = Var(true))(
+  private def withLegend(legend: Var[Option[Legend]], open: Var[Boolean] = Var(true), hiddenArrows: Signal[Int] = Val(0))(
       body: dom.html.Element => Unit
   ): Unit =
     val box  = dom.document.createElement("div").asInstanceOf[dom.html.Element]
     dom.document.body.appendChild(box)
-    val root = render(box, div(NotationLegend(legend.signal, open, Signal.fromValue(false), () => ())))
+    val root = render(box, div(NotationLegend(legend.signal, open, Signal.fromValue(false), hiddenArrows, () => ())))
     try body(box)
     finally { root.unmount(); box.remove() }
 
@@ -53,6 +53,17 @@ class NotationLegendSpec extends FunSuite:
       check(samples == 3, s"$samples samples, not 3")
       val meaning = box.querySelector(".gx-legend-meaning").textContent
       check(meaning == TypeHierarchy.nodes.kind("trait").get.meaning, s"the meaning is '$meaning'")
+
+  test("a label tells how many arrows the columns hide, also with the card closed"):
+    val count = Var(0)
+    withLegend(Var(legendOf("trait")), Var(false), count.signal): box =>
+      def text = Option(box.querySelector(".gx-notation-legend .gx-legend-hidden")).map(_.textContent)
+      check(text.isEmpty, s"no hidden arrow, but the text is $text")
+      count.set(153)
+      check(text.contains("153 arrows hidden"), s"the text is $text")
+      count.set(1)
+      check(text.contains("1 arrow hidden"), s"the text is $text")
+      check(cardHidden(box), "the count opened the card")
 
   test("a sample has one pixel for each point of Graphviz"):
     withLegend(Var(legendOf("trait"))): box =>
@@ -109,7 +120,7 @@ class NotationLegendSpec extends FunSuite:
     val canvas  = div(
       styleAttr := "position: absolute; left: 0; top: 0; height: 300px; width: 900px",
       styleTag(".gx-notation-legend { position: absolute; right: 0 } .gx-legend-bar { width: 100px }"),
-      NotationLegend(Val(legendOf("trait")), Var(false), Val(false), () => ())
+      NotationLegend(Val(legendOf("trait")), Var(false), Val(false), Val(0), () => ())
     )
     val zoomBar = div(idAttr := "zoom-toolbar", styleAttr := "position: absolute; left: 200px; top: 0; height: 20px; width: 300px")
     val box     = dom.document.createElement("div").asInstanceOf[dom.html.Element]

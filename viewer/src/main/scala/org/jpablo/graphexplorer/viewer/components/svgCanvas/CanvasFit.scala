@@ -21,9 +21,10 @@ object CanvasFit:
   /** The containers whose marks are not a part of the drawing.
     *
     *   - Definitions: markers, symbols, clip paths, masks and patterns show only through a reference.
-    *   - The overlays of the app: the count badges and the link icons, the marks of the selection, the controls of a
-    *     new arrow and of the ends of an arrow, the arrow that a drag draws, the overlays of a record cell, the exit
-    *     ghosts of a layout transition. Thus a fit does not change with the selection.
+    *   - The overlays of the app: the count badges and the link icons, the detours of the selected functions, the
+    *     marks of the selection, the controls of a new arrow and of the ends of an arrow, the arrow that a drag
+    *     draws, the overlays of a record cell, the exit ghosts of a layout transition. Thus a fit does not change
+    *     with the selection.
     *   - The hit area of an arrow. It is a copy of the path, so it adds nothing.
     */
   private val NotDrawingSelector =
@@ -35,6 +36,7 @@ object CanvasFit:
       "mask",
       "pattern",
       s".${CountBadges.layerClass}",
+      s".${DetourArrows.layerClass}",
       s".${SelectableElement.decorationClass}",
       s".${SelectableElement.selectionRectClass}",
       s".${SelectableElement.selectionCasingClass}",

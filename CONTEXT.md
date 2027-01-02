@@ -76,6 +76,14 @@ _Avoid_: role, element type, stereotype
 A set of nodes that a notation draws as one node until a person opens it, for example the overrides of one method in a call graph. It is not in the source. A group that a person collapses is not a stack.
 _Avoid_: bundle, cluster, collapsed nodes
 
+**Columns**:
+A drawing of a call graph that puts each function in the column of its number of calls to or from the focus. A person turns the columns on. The drawing does not show the detours.
+_Avoid_: levels, ranks, lanes
+
+**Detour**:
+An arrow that is on no shortest way to or from the focus. A drawing with columns hides each detour, and it shows the detours of the selected functions.
+_Avoid_: back edge, extra arrow, hidden element
+
 ## Where a change lives
 
 **Source**:
@@ -83,7 +91,7 @@ The DOT or Mermaid text of a diagram. It holds the nodes, the arrows, the groups
 _Avoid_: document, text, document tier
 
 **Metadata**:
-What Graph Explorer keeps about a diagram outside its source: the tags, the notes, the hidden elements, the collapsed groups, and the open stacks. Any diagram can have metadata.
+What Graph Explorer keeps about a diagram outside its source: the tags, the notes, the hidden elements, the collapsed groups, the open stacks, and the choice of the columns. Any diagram can have metadata.
 _Avoid_: record, record tier, diagram state
 
 **Layout**:

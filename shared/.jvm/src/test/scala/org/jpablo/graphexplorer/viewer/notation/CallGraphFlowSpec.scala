@@ -35,7 +35,7 @@ class CallGraphFlowSpec extends ScalaCheckSuite:
       open:      Set[NodeId] = Set.empty,
       free:      Boolean = false
   ): ViewerGraph =
-    Notation.drawnView(Notation.drawn(g), ElementIds(hidden), collapsed, open, free)
+    Notation.drawnView(Notation.drawn(g), ElementIds(hidden), collapsed, open, free, columns = false)
 
   private def attr(attrs: Attributes, name: String): Option[String] = attrs.get(AttributeId(name)).map(_.toString)
   private def node(g: ViewerGraph, id: String): Attributes          = g.nodes(NodeId(id)).attributes

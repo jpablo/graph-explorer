@@ -70,8 +70,8 @@ object LibraryEntry:
     * The sets are sorted vectors, so that one entry always gives the same
     * bytes.
     *
-    * `renderer`, `extractor`, `locked`, and `openStacks` are the fields with a default. An
-    * entry from before a field has no key for it, and upickle reads a key
+    * `renderer`, `extractor`, `locked`, `openStacks`, and `columns` are the
+    * fields with a default. An entry from before a field has no key for it, and upickle reads a key
     * that is not there only when the field has a default. Thus the writer
     * leaves a key out when its value is the default, and such an entry has
     * the bytes of before.
@@ -91,7 +91,8 @@ object LibraryEntry:
       renderer:         Option[String] = None,
       extractor:        Option[String] = None,
       locked:           Boolean = false,
-      openStacks:       Vector[String] = Vector.empty
+      openStacks:       Vector[String] = Vector.empty,
+      columns:          Boolean = false
   ) derives ReadWriter
 
   /** The keys of [[Stored]]. A read keeps each other key in `other`. */
@@ -143,7 +144,8 @@ object LibraryEntry:
       renderer = m.renderer,
       extractor = m.extractor,
       locked = m.locked,
-      openStacks = m.openStacks.toVector.sorted
+      openStacks = m.openStacks.toVector.sorted,
+      columns = m.columns
     )
 
   private def fromStored(s: Stored): LibraryEntry =
@@ -158,7 +160,8 @@ object LibraryEntry:
         renderer = s.renderer,
         extractor = s.extractor,
         locked = s.locked,
-        openStacks = s.openStacks.toSet
+        openStacks = s.openStacks.toSet,
+        columns = s.columns
       ),
       createdAt = s.createdAt,
       updatedAt = s.updatedAt

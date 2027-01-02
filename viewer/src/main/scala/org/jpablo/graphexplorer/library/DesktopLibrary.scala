@@ -739,7 +739,8 @@ object DesktopLibrary:
       locked:     Boolean,
       tags:       List[String],
       notes:      String,
-      openStacks: Set[String]
+      openStacks: Set[String],
+      columns:    Boolean
   ) derives CanEqual
 
   private object Owned:
@@ -753,7 +754,8 @@ object DesktopLibrary:
         m.locked,
         m.tags,
         m.notes,
-        m.openStacks
+        m.openStacks,
+        m.columns
       )
     val none: Owned = of(DiagramMetadata.empty)
 
@@ -789,7 +791,8 @@ object DesktopLibrary:
       locked = field(base.locked, before.locked, viewer.locked),
       tags = list(base.tags, before.tags, viewer.tags),
       notes = field(base.notes, before.notes, viewer.notes),
-      openStacks = set(base.openStacks, before.openStacks, viewer.openStacks)
+      openStacks = set(base.openStacks, before.openStacks, viewer.openStacks),
+      columns = field(base.columns, before.columns, viewer.columns)
     )
 
   private[library] def messageOf(error: Throwable): String = error match

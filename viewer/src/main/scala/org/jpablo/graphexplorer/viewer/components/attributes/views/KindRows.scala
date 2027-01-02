@@ -380,6 +380,7 @@ object KindRows:
       // "Manual" (ADR 0004), and the engines of Graphviz or "Automatic" (EngineRow).
       engineRow.copy(customCell = Some(() => EngineSelect.cell(state, engineRow))),
       row(Rankdir, InputType.menuWithExtra(4), label = Some("Direction")).copy(options = directionOptions),
+      ColumnsRow(state),
       // Graphviz measures the two gaps and the margin in inches.
       row(RankSep, range(start = Some(0.02), end = Some(2.0), step = Some(0.05)), label = Some("Rank gap"), unit = Some("in")),
       row(NodeSep, range(start = Some(0.02), end = Some(2.0), step = Some(0.05)), label = Some("Node gap"), unit = Some("in")),

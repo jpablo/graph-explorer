@@ -16,18 +16,24 @@ import org.scalajs.dom
   *   - The card, above the button. Each row has a sample element with the look of the notation, the name, and the
   *     meaning.
   *
+  * While the drawing hides arrows because of the columns of a call graph, a label above the button tells how many. The
+  * label shows with the card open or closed, because a person must not think that the drawing has each call. It is not
+  * on the line of the button: with two open panels, the bars at the bottom of the canvas use all of that line.
+  *
   * The button moves up one line when the zoom bar has no room for it (see [[LegendPlacement]]).
   *
   * @param open       true while the card shows. The caller owns the value, because the choice of the person outlives the
   *                   diagram (`ViewerSettings.legendOpen`).
   * @param darkColors the setting that makes the colors of a diagram follow a dark theme. The samples follow it as
   *   the canvas does.
+  * @param hiddenArrows the number of arrows that the columns hide (`ViewerState.detourCount`).
   * @param spaceChanged runs when the card leaves a different space for the drawing (see [[LegendPlacement.follow]]).
   */
 def NotationLegend(
     legend:       Signal[Option[Legend]],
     open:         Var[Boolean],
     darkColors:   Signal[Boolean],
+    hiddenArrows: Signal[Int],
     spaceChanged: () => Unit
 ): Modifier[HtmlElement] =
   val shown = legend.map(_.isDefined).distinct
@@ -63,6 +69,14 @@ def NotationLegend(
         cls := "gx-notation-legend",
         LegendPlacement.follow(bar.ref, card.ref, spaceChanged),
         card,
+        child.maybe <-- hiddenArrows.map: n =>
+          Option.when(n > 0):
+            div(
+              cls   := "gx-legend-hidden",
+              title := "These calls are on no shortest way to or from the focus. Select a function to see its hidden calls.",
+              s"$n ${if n == 1 then "arrow" else "arrows"} hidden"
+            )
+        ,
         bar
       )
 

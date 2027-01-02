@@ -673,7 +673,9 @@ object DiagramSnapshot:
       // older payload and a diagram with no layout keep the same JSON.
       layout: String = "",
       // The bases of the stacks that the person opened. Empty in each older payload.
-      openStacks: Set[NodeId] = Set.empty
+      openStacks: Set[NodeId] = Set.empty,
+      // True when the person selected the columns of a call graph.
+      columns: Boolean = false
   ) derives ReadWriter
 
   given ReadWriter[DiagramSnapshot] = readwriter[Stored].bimap[DiagramSnapshot](toStored, fromStored)
@@ -695,7 +697,8 @@ object DiagramSnapshot:
       layout =
         if snapshot.layout != DiagramLayout.empty then DiagramLayout.render(snapshot.layout)
         else snapshot.unreadLayout.getOrElse(""),
-      openStacks = MetadataOps.openStacksIn(m)
+      openStacks = MetadataOps.openStacksIn(m),
+      columns = m.columns
     )
 
   /** The layout of a stored text, and the text when this build cannot read it. A text that this build cannot read (a
@@ -726,7 +729,8 @@ object DiagramSnapshot:
         locked = stored.locked,
         tags = stored.tags,
         notes = stored.notes,
-        openStacks = stored.openStacks.map(ElementRef.render)
+        openStacks = stored.openStacks.map(ElementRef.render),
+        columns = stored.columns
       ),
       name = stored.projectName,
       layout = layout,

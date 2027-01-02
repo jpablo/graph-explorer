@@ -48,6 +48,8 @@ These parse the file and write nothing.
   hidden elements and draws each collapsed group as one node, as the app does. `--all` keeps
   each element of the file. An attribute in the source wins over a look. A Mermaid file is
   exit 4, because the export is DOT. It works on a locked file.
+- When the person turned on "Columns" for a call graph, the export leaves out the calls on no
+  shortest way to or from the focus. A note on stderr tells how many. `--all` keeps them.
 - A diagram with a free layout (ADR 0004) keeps the places of its nodes in the export: each
   node with a place gets `pos="x,y!"`, and the graph gets `layout=neato`. gx reads the side
   file `<file name>.layout.json` (`arch.dot.layout.json`). An older build wrote

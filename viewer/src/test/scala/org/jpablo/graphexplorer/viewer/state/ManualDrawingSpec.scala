@@ -395,6 +395,13 @@ class ManualDrawingSpec extends FunSuite with TestHelpers with LoggedChecks:
     check(open.metadata.openStacks == Set("node:base"), "the view of the card has no open stack")
     Future.unit
 
+  test("a card draws again when the person turns the columns on"):
+    val off = ThumbnailView.of(DiagramMetadata(), DiagramLayout.empty)
+    val on  = ThumbnailView.of(DiagramMetadata(columns = true), DiagramLayout.empty)
+    check(off.key != on.key, s"one key for two drawings: ${on.key}")
+    check(on.metadata.columns, "the view of the card has no columns")
+    Future.unit
+
 object ManualDrawingSpec:
 
   /** The box of a polygon, a path or an ellipse of a Graphviz SVG, in the frame of the SVG. */

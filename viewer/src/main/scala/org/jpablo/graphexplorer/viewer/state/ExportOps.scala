@@ -3,7 +3,7 @@ package org.jpablo.graphexplorer.viewer.state
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{ArrowPath, Graphviz}
 import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidBackend
 import org.jpablo.graphexplorer.viewer.components.SvgElementOps
-import org.jpablo.graphexplorer.viewer.components.svgCanvas.{DiagramColors, RankGuides, XRayGuides}
+import org.jpablo.graphexplorer.viewer.components.svgCanvas.{DetourArrows, DiagramColors, RankGuides, XRayGuides}
 import org.jpablo.graphexplorer.viewer.graph.ViewerGraph.viewerGraphToText
 import upickle.default.*
 
@@ -23,9 +23,9 @@ trait ExportOps:
     * theme. A Graphviz drawing gets back the title with the name of the graph,
     * which the screen does not show (see `Graphviz.hideGraphName`).
     */
-  private def fullDiagramSVGText(svg: dom.svg.SVG): String =
+  private[viewer] def fullDiagramSVGText(svg: dom.svg.SVG): String =
     val copy = DiagramColors.lightCopy(svg)
-    for layer <- Seq(RankGuides.layerClass, XRayGuides.layerClass) do
+    for layer <- Seq(RankGuides.layerClass, XRayGuides.layerClass, DetourArrows.layerClass) do
       Option(copy.querySelector(s".$layer")).foreach(_.remove())
     Graphviz.restoreGraphName(copy)
     ArrowPath.forget(copy)

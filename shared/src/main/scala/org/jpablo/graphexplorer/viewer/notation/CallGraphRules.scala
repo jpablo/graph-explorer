@@ -66,9 +66,18 @@ object CallGraphRules extends GraphRules:
     * wins when the two distances are equal. A focus has no place.
     */
   private def placesOf(graph: ViewerGraph): Map[NodeId, Place] =
-    val foci    = fociOf(graph)
-    val callers = distances(foci, id => graph.arrowsByTarget.getOrElse(id, Vector.empty).map(_.source))
-    val callees = distances(foci, id => graph.arrowsBySource.getOrElse(id, Vector.empty).map(_.target))
+    val foci = fociOf(graph)
+    placesOf(foci, stepsTo(graph, foci), stepsFrom(graph, foci))
+
+  /** The number of calls from each node to the nearest focus. */
+  private def stepsTo(graph: ViewerGraph, foci: Set[NodeId]): Map[NodeId, Int] =
+    distances(foci, id => graph.arrowsByTarget.getOrElse(id, Vector.empty).map(_.source))
+
+  /** The number of calls from the nearest focus to each node. */
+  private def stepsFrom(graph: ViewerGraph, foci: Set[NodeId]): Map[NodeId, Int] =
+    distances(foci, id => graph.arrowsBySource.getOrElse(id, Vector.empty).map(_.target))
+
+  private def placesOf(foci: Set[NodeId], callers: Map[NodeId, Int], callees: Map[NodeId, Int]): Map[NodeId, Place] =
     (callers.keySet ++ callees.keySet -- foci).iterator
       .flatMap: id =>
         val place = (callers.get(id), callees.get(id)) match
@@ -102,6 +111,22 @@ object CallGraphRules extends GraphRules:
       val nodes  = places.iterator.map((id, p) => (id: ElementId) -> p.attributes)
       val arrows = graph.arrows.iterator.flatMap((id, a) => placeOf(a, foci, places).map(p => (id: ElementId) -> p.attributes))
       (nodes ++ arrows).toMap
+
+  // ------------------------------------------------------------ the columns
+
+  /** The columns come from the view: they are true for the arrows that the view has. The colors come from the full graph,
+    * so after a hide a color and a column can be different. The box of a collapsed group with a focus is a focus.
+    */
+  override def columns(full: ViewerGraph, view: ViewerGraph): Option[Columns] =
+    val sources = fociOf(full)
+    val foci = view.nodeIds.filter: id =>
+      sources.contains(id) || view.nodesBehind(full, id).exists(_.exists(sources.contains))
+    Option.when(foci.nonEmpty):
+      val (up, down) = (stepsTo(view, foci), stepsFrom(view, foci))
+      val columnOf = placesOf(foci, up, down).view.mapValues:
+        case Place.Caller(n) => -n
+        case Place.Callee(n) => n
+      Columns.of(view, columnOf.toMap ++ foci.map(_ -> 0), up, down)
 
   // ------------------------------------------------------------ the stacks
 

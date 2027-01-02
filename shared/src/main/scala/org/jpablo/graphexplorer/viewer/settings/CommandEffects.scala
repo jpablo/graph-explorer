@@ -22,6 +22,12 @@ object CommandEffects:
   val arrange: CommandRule =
     hasGraph && positions && manualLayout("The diagram is not in the Manual mode.")
 
+  /** The columns of a call graph put each function in the column of its distance from the focus. The switch of the Diagram
+    * panel has the same rule.
+    */
+  val columns: CommandRule =
+    hasGraph && drawnByDot("Only the Hierarchical engine makes columns.") && graphHas(_.columns, "The diagram shows no focus of a call graph.")
+
   /** A nudge moves the selected nodes of a manual layout. With a renderer that does not use the positions, it shows
     * why (as a drag does).
     */

@@ -89,6 +89,51 @@ Not in the first version:
 - A statement in the body of a class or an object (not in a member) has no caller, so the view does not show it.
 - sbt 2 prints its class path as file references. A user of sbt 2 writes the paths with a task (`nativeImageClasspath` in `build.sbt` is an example).
 
+### The columns (2027-01-01)
+
+In Flow, the color of a function tells its distance from the focus, but its place does not. In a large call graph, many arrows also cross. The Diagram panel has a switch, "Columns". It puts each function in the column of its number of calls to the focus (a caller) or from the focus (a callee). The drawing shows only the arrows on a shortest way. Each other arrow is a **detour**.
+
+1. **The switch** starts off, because the columns hide arrows. The choice is metadata (`DiagramMetadata.columns`), so it also works on a locked diagram. The switch shows only when it has an effect: the view has a focus, and the `dot` engine draws the diagram (ADR 0005).
+2. **The count.** While the columns hide arrows, a label above the Legend button tells how many. `gx export` writes the same number in a note.
+3. **The detours of a selected function** show as curves under the nodes, in the color of the selection. Nothing moves. A curve is not an element of the drawing, so a click goes through it, and an export does not have it.
+4. **The commands** still see each detour. "Select predecessors" finds a caller behind a detour.
+
+The rule is in `CallGraphRules.columns` and `Columns`. On the side of the callers, an arrow stays when its callee is one call nearer to the focus than its caller. On the side of the callees, an arrow stays when its caller is one call nearer than its callee. Such an arrow gets `minlen` = the number of columns between its ends. `dot` then puts each function in its column.
+
+Measured with the `dot` port of the app:
+
+| Call graph | Drawing | Crossings | With no shared end | Arrows hidden |
+|---|---|---|---|---|
+| The gallery example, 22 nodes | Flow | 38 | 5 | 0 |
+| | Columns | 21 | 0 | 8 |
+| A private one, 267 nodes | Flow | 1,847 | 881 | 0 |
+| | Columns | 451 | 64 | 153 |
+
+Invariants and assumptions:
+
+| Invariant | How the code keeps it |
+|---|---|
+| Each function with a way to or from a focus is in the column of its distance. | Property test on random graphs with the places of the `dot` port: cycles, more than one focus, boxes of a person, hidden and collapsed elements. |
+| Each arrow that joins two columns goes to a later column. | Property test. |
+| The columns hide only arrows, and with the switch off the drawing is the drawing of before. | Property test. |
+| A layout value of the source does not break a column. | The drawn graph drops `minlen`, `constraint` and `weight` of an arrow, and `rank` of a group. It sets `newrank=true`. Property test. |
+| Two or more foci have one column 0. | `dot` ranks each connected part alone, so the foci get a common rank. Property test. |
+| A function with no way to or from a focus moves no column. | Its arrows get `constraint=false`. Property test. |
+| The reader sees that arrows are hidden, and how many. | The label shows with the card of the legend open or closed. Test. |
+| The canvas, the thumbnails and `gx export` agree. | One function, `Notation.drawnView`, and one rule for the engine, `MetadataView.drawsColumns`. Test. |
+| A library entry from an older build opens with no columns, and it keeps its bytes. | The field has a default and is the last field. Test. |
+
+Three choices that the code shows but does not explain:
+
+- **The columns come from the view**, and the colors come from the full graph. Thus a hide can move a function to a different column, and its color stays. A column must be true for the arrows that the reader sees.
+- **The box of a collapsed group that holds a focus is a focus.** With a hidden focus, there are no columns.
+- **A loop stays**, because it crosses nothing.
+
+Not in this version:
+
+- A mark on each function with a detour. In the large example, 180 of 267 functions have one, so the marks are noise.
+- A step in the undo history for the switch.
+
 ## 5. Open questions
 
 - How does a Mermaid source name its notation?

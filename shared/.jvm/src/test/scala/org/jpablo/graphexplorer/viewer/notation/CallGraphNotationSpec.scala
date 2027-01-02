@@ -184,7 +184,7 @@ class CallGraphNotationSpec extends FunSuite:
         |l -> u [kind="call" resolved="guess"]; g -> l [kind="call" mode="async"]; x -> g [kind="call" certainty="dynamic"];
         |""".stripMargin
     )
-    val drawn  = Notation.drawnView(Notation.drawn(s), ElementIds(), Set.empty, Set.empty, freeLayout = false)
+    val drawn  = Notation.drawnView(Notation.drawn(s), ElementIds(), Set.empty, Set.empty, freeLayout = false, columns = false)
     val text   = viewerGraphToText(drawn, omitInternal = true)
     val result = ScalaGraphviz.renderFormats(text, Seq("svg"))
     assertEquals(result.errors, Vector.empty, text)

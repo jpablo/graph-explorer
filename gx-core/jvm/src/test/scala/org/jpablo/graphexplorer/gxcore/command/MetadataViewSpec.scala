@@ -51,6 +51,30 @@ class MetadataViewSpec extends FunSuite:
     assertEquals(MetadataView.drawn(g, DiagramMetadata.empty).nodeIds.size, 2)
     assertEquals(MetadataView.drawn(g, open).nodeIds, g.nodeIds)
 
+  /** `a` and `b` call the focus `f`, and `a` also calls `b`. With the columns, `a -> b` is on no shortest way. */
+  private def calls(more: String = ""): ViewerGraph =
+    parse(s"""digraph G { notation="call-graph"; $more f [focus="true"]; a -> f; b -> f; a -> b }""")
+
+  test("with the columns, the drawn graph has no detour, and the count tells how many"):
+    val columns = DiagramMetadata(columns = true)
+    assertEquals(MetadataView.drawn(calls(), columns).arrows.size, 2)
+    assertEquals(MetadataView.detourCount(calls(), columns), 1)
+    assertEquals(MetadataView.drawn(calls(), DiagramMetadata.empty).arrows.size, 3)
+    assertEquals(MetadataView.detourCount(calls(), DiagramMetadata.empty), 0)
+
+  test("an engine that makes no columns draws each arrow: Mermaid, a manual layout, and neato"):
+    val columns = DiagramMetadata(columns = true)
+    val mermaid = columns.copy(renderer = Some("mermaid"))
+    val neato   = calls("layout=neato;")
+    for (name, graph, metadata, freeLayout) <- List(
+        ("Mermaid", calls(), mermaid, false),
+        ("manual", calls(), columns, true),
+        ("neato", neato, columns, false)
+      )
+    do
+      assertEquals(MetadataView.drawn(graph, metadata, freeLayout).arrows.size, 3, name)
+      assertEquals(MetadataView.detourCount(graph, metadata, freeLayout), 0, name)
+
   test("the view that shows all has each stack open"):
     val g = parse(Overrides)
     assertEquals(MetadataView.drawn(g, MetadataView.showingAll(g)).nodeIds, g.nodeIds)
