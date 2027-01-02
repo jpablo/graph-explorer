@@ -7,7 +7,6 @@ import org.jpablo.graphexplorer.library.LoggedChecks
 import org.jpablo.graphexplorer.router.Router
 import org.jpablo.graphexplorer.viewer.components.{AttributesToolbar, Commands, RouterCommands}
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.Layout
-import org.jpablo.graphexplorer.viewer.graph.ViewerGraphElements
 import org.jpablo.graphexplorer.viewer.models.{AttributeUpdates, ElementId, ElementIds, NodeId}
 import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.{Menus, TestHelpers, Waits}
@@ -65,7 +64,7 @@ class ArrowGroupEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
       state.fullGraphNow().arrows.values.find(a => a.source == NodeId(source) && a.target == NodeId(target)).map(_.id)
         .getOrElse(throw AssertionError(s"[$checkPrefix] no arrow $source -> $target"))
     def group: ElementId =
-      state.fullGraphNow().groups.keys.find(_ != ViewerGraphElements.defaultRootId)
+      state.fullGraphNow().groups.keys.headOption
         .getOrElse(throw AssertionError(s"[$checkPrefix] no group"))
     def select(ids: ElementId*): Unit = state.selection.set(ElementIds(ids.toSet))
 
@@ -165,7 +164,7 @@ class ArrowGroupEffectsSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   test("a group that is not a cluster hides the box rows and shows Rank; a cluster with a title shows them"):
     withToolbar("effects-group-plain", "digraph G {\n  subgraph k { a; b }\n  subgraph cluster_m { label=\"M\"; c }\n  a -> b\n  b -> c\n}"): view =>
-      val groups = view.state.fullGraphNow().groups.keys.filter(_ != ViewerGraphElements.defaultRootId).toList
+      val groups = view.state.fullGraphNow().groups.keys.toList
       val plain  = groups.find(_.value.contains("k")).getOrElse(throw AssertionError(s"no group k in $groups"))
       val boxed  = groups.find(_.value.contains("m")).getOrElse(throw AssertionError(s"no group m in $groups"))
       view.select(plain)

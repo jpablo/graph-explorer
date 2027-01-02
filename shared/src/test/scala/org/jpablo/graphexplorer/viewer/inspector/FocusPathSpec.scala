@@ -29,9 +29,8 @@ class FocusPathSpec extends FunSuite:
         arrows = arrows.map(a => a.id -> a).toMap,
         memberships = memberships.toMap,
         groups = Map(
-          ViewerGraphElements.defaultRootId -> ViewerGroup.group(ViewerGraphElements.defaultRootId),
-          back                              -> ViewerGroup.group(back, Attributes.of(Label -> "Back end")),
-          data                              -> ViewerGroup.group(data)
+          back -> ViewerGroup.group(back, Attributes.of(Label -> "Back end")),
+          data -> ViewerGroup.group(data)
         )
       )
     )
@@ -48,10 +47,9 @@ class FocusPathSpec extends FunSuite:
   test("a node in nested groups: diagram › outer group › inner group › node"):
     assertEquals(FocusPath.at(el(db)).steps(graph), Vector(Focus.Diagram, el(back), el(data), el(db)))
 
-  test("a node at the top, and a group: the root graph is the diagram, not a step"):
-    val withRoot = graphOf(web -> ViewerGraphElements.defaultRootId, api -> back, data -> back, db -> data)
-    assertEquals(FocusPath.at(el(web)).steps(withRoot), Vector(Focus.Diagram, el(web)))
-    assertEquals(FocusPath.at(el(data)).steps(withRoot), Vector(Focus.Diagram, el(back), el(data)))
+  test("a node at the top: diagram › node. A group in a group: diagram › outer group › group"):
+    assertEquals(FocusPath.at(el(web)).steps(graph), Vector(Focus.Diagram, el(web)))
+    assertEquals(FocusPath.at(el(data)).steps(graph), Vector(Focus.Diagram, el(back), el(data)))
 
   test("an arrow: diagram › arrow, also when its ends are in a group"):
     val a = arrow(graph, api, db)
@@ -95,8 +93,8 @@ class FocusPathSpec extends FunSuite:
     val path = FocusPath.follow(graph, FocusPath.diagram, Set.empty)
     assertEquals(path, FocusPath.diagram)
 
-  test("ids that are not in the graph do not count: the root graph, a stale id"):
-    val path = FocusPath.follow(graph, FocusPath.diagram, Set(ViewerGraphElements.defaultRootId, NodeId("gone"), db))
+  test("ids that are not in the graph do not count: a stale group, a stale node"):
+    val path = FocusPath.follow(graph, FocusPath.diagram, Set(GroupId("gone"), NodeId("gone"), db))
     assertEquals(path.focus, el(db))
 
   // ------------------------------------------------------------------ a move up

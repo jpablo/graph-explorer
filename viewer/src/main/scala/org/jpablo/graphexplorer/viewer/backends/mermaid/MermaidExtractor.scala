@@ -106,7 +106,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
     val title = yy.getDiagramTitle().toOption.filter(_.nonEmpty)
       .orElse(MermaidSourceScan.frontmatterTitle(text))
     val labels    = MermaidSecondRead.labelsOf(diagram, yy)
-    val vertices  = convertVertices(MermaidBackend.entriesOf(yy.getVertices()), labels.vertices, tooltipOf(yy))
+    val vertices  = convertVertices(MermaidBackend.entriesOf(yy.getVertices()), labels.vertices, labels.tooltips)
     // A line of a title in the front matter can look like a statement, so the fallback reads only the body.
     val body      = MermaidFrontmatter.bodyOf(text)
     val jsEdges   = yy.getEdges()
@@ -126,7 +126,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       vertices = vertices,
       edges = edgesWithSourceLabels,
       // This read clears the title of Mermaid. Thus it comes after the read of the title.
-      subgraphs = MermaidSubgraphLinks.withLinks(diagram, yy, vertices, subgraphs),
+      subgraphs = MermaidSubgraphLinks.withLinks(diagram, yy, vertices, subgraphs, labels.tooltips),
       direction = direction,
       title = title,
       classDefs = classDefs,
@@ -138,22 +138,16 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
       comments = MermaidComments.outlineOf(text)
     )
 
-  // The convert functions decode the labels, the titles and the links here, where they leave Mermaid: the parser results
-  // keep the internal entity codes of Mermaid (see MermaidSourceScan.decodeEntityCodes).
+  // The convert functions decode the labels, the titles, the links and the tooltips here, where they leave Mermaid: the
+  // parser results keep the internal entity codes of Mermaid (see MermaidSourceScan.decodeEntityCodes).
   // The labels are an argument, because an element of Mermaid holds the cleaned label (see MermaidSecondRead). There is
   // one label for each element, in the order of the elements.
-
-  /** The tooltip of the `click` line of a vertex, by the id of the vertex. */
-  private def tooltipOf(yy: DiagramYY): String => Option[String] =
-    val getTooltip = yy.asInstanceOf[js.Dynamic].selectDynamic("getTooltip")
-    if js.typeOf(getTooltip) != "function" then _ => None
-    else id => yy.getTooltip(id).toOption.filter(_.nonEmpty)
 
   /** Convert Mermaid JS vertices to Scala model. */
   private def convertVertices(
       jsVertices: VectorMap[String, MermaidVertexJS],
       labels:     Map[String, String],
-      tooltip:    String => Option[String]
+      tooltips:   Map[String, String]
   ): VectorMap[String, MermaidVertex] =
     jsVertices.map { case (id, v) =>
       val link = v.link.toOption.filter(_.trim.nonEmpty).map(MermaidSourceScan.decodeEntityCodes)
@@ -170,7 +164,7 @@ class MermaidExtractor(using ExecutionContext) extends Extractor:
         assetHeight = v.assetHeight.toOption.filter(h => !h.isNaN),
         link = link,
         linkTarget = link.flatMap(_ => v.linkTarget.toOption.filter(_.nonEmpty)),
-        tooltip = link.flatMap(_ => tooltip(v.id)).map(MermaidSourceScan.decodeEntityCodes)
+        tooltip = link.flatMap(_ => tooltips.get(id)).map(MermaidSourceScan.decodeEntityCodes).filter(_.nonEmpty)
       )
     }
 

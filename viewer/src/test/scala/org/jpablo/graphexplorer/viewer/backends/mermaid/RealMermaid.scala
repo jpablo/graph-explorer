@@ -4,6 +4,7 @@ import org.jpablo.graphexplorer.viewer.graph.ViewerGraph
 import org.scalajs.dom
 
 import scala.concurrent.{ExecutionContext, Future}
+import scala.scalajs.js
 import scala.util.{Success, Try}
 
 /** Helpers for the specs that read or draw a text with the real Mermaid library, as the canvas does. */
@@ -24,6 +25,17 @@ object RealMermaid:
   /** Run `f` on each item, one item after the other. Mermaid keeps global state. */
   def oneByOne[A, B](items: Seq[A])(f: A => Future[B])(using ExecutionContext): Future[Vector[B]] =
     items.foldLeft(Future.successful(Vector.empty[B]))((done, item) => done.flatMap(bs => f(item).map(bs :+ _)))
+
+  /** The result of `body`, and the warnings that `body` writes to the console. */
+  def withWarnings[A](body: => A): (A, Vector[String]) =
+    val console  = js.Dynamic.global.console
+    val original = console.warn
+    val warnings = Vector.newBuilder[String]
+    console.warn = ((message: js.Any) => warnings += message.toString): js.Function1[js.Any, Any]
+    try
+      val result = body
+      (result, warnings.result())
+    finally console.warn = original
 
   /** The first three lines of the message of `e`, on one line. */
   def firstLine(e: Throwable): String =

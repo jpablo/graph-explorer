@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.viewer.backends.mermaid.MermaidLinks.{End, Link,
 import org.jpablo.graphexplorer.viewer.formats.dot.TextUtils
 import org.jpablo.graphexplorer.viewer.formats.dot.ast.AttrValue
 import org.jpablo.graphexplorer.viewer.formats.dot.attributes.{ArrowHead, ArrowTail, BoldStyle, BorderStyle, Color, CornerStyle, Dir, FillColor, FontColor, FontName, FontSize, InvisibleStyle, Label, PenColor, PenWidth, Rankdir, Shape, Style, Target, Tooltip, URL}
-import org.jpablo.graphexplorer.viewer.graph.{ImageNode, ViewerGraph, ViewerGraphElements}
+import org.jpablo.graphexplorer.viewer.graph.{ImageNode, ViewerGraph}
 import org.jpablo.graphexplorer.viewer.models.*
 
 import scala.collection.immutable.VectorMap
@@ -60,9 +60,6 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
   emitClassDefLines(lines, graph.elements.graphAttributes)
   emitDefaultLinkStyleLine(lines, graph.elements.graphAttributes)
 
-  // Get the root group ID to filter it out
-  val rootGroupId = flowchartRootGroupId
-
   val connectedNodeIds = flowchartConnectedNodeIds(graph)
 
   // One Mermaid id for each node and each group, before the first id is written
@@ -85,13 +82,13 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
       .collect { case (nodeId: NodeId, gId) => (gId, nodeId) }
       .groupMap(_._1)(_._2)
 
-  // Serialize subgraphs (groups, excluding root). Child groups are emitted INSIDE
+  // Serialize subgraphs (groups). Child groups are emitted INSIDE
   // their parent's block — Mermaid supports nested subgraphs, and emitting them flat
   // would silently drop the group-in-group memberships on the next parse.
   val childGroupsByParent: Map[GroupId, Vector[GroupId]] =
     graph.memberships.toVector
       .collect {
-        case (childId: GroupId, parentId) if parentId != rootGroupId && graph.groups.contains(parentId) =>
+        case (childId: GroupId, parentId) if graph.groups.contains(parentId) =>
           (parentId, childId)
       }
       .groupMap(_._1)(_._2)
@@ -103,13 +100,13 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
   def emitSubgraph(groupId: GroupId, group: ViewerGroup, depth: Int): Unit =
     if emittedGroups.add(groupId) then
       val indent = "  " * depth
-      // A group with a new id shows its old id, as Mermaid shows the id of a subgraph that has no title
-      val storedTitle = Some(group.label.toString)
-        .filter(_.nonEmpty)
+      // With no label, Mermaid shows the id of the subgraph. Thus a group with a new id gets its old id as its title.
+      // An empty label is a label: Mermaid shows no title for it.
+      val storedTitle = group.attributes
+        .get(Label)
+        .map(_.toString)
         .orElse(Option.when(ids.renamed(groupId))(storedFormOf(groupId.value)))
-      val title = storedTitle.map(MermaidLabelText.fromStored).filter(_.nonEmpty) match
-        case Some(s) => s" [${escapeMermaidLabel(s)}]"
-        case None    => ""
+      val title = storedTitle.fold("")(s => s" [${bracketText(shownLabelText(s))}]")
       anchor(MermaidComments.Item.Subgraph(groupId.value), indent)
       lines.append(s"${indent}subgraph ${ids.group(groupId)}$title\n")
       subgraphDirection(group).foreach(dir => lines.append(s"$indent  direction $dir\n"))
@@ -130,13 +127,13 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
       lines.append(s"${indent}end\n")
 
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId && !nestedGroupIds.contains(groupId) then
+    if !nestedGroupIds.contains(groupId) then
       emitSubgraph(groupId, group, depth = 1)
   }
   // A membership cycle (malformed input) leaves its groups unreachable from any
   // top-level emission — emit them at top level rather than dropping them.
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId && !emittedGroups.contains(groupId) then
+    if !emittedGroups.contains(groupId) then
       emitSubgraph(groupId, group, depth = 1)
   }
 
@@ -184,13 +181,12 @@ private def viewerGraphToMermaidFlowchartText(graph: ViewerGraph): String =
   }
   emitNodeClassLines(lines, graph, ids)
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId then
-      groupStyleDirectiveCss(group, graph.elements.ownFillColor(groupId)).foreach { css =>
-        lines.append(s"  style ${ids.group(groupId)} $css\n")
-      }
+    groupStyleDirectiveCss(group, graph.elements.ownFillColor(groupId)).foreach { css =>
+      lines.append(s"  style ${ids.group(groupId)} $css\n")
+    }
   }
-  emitGroupClassLines(lines, sortedGroups, rootGroupId, ids)
-  emitLinkLines(lines, graph, sortedGroups, rootGroupId, ids)
+  emitGroupClassLines(lines, sortedGroups, ids)
+  emitLinkLines(lines, graph, sortedGroups, ids)
 
   // The end of the text: the place of the comments with no statement after them.
   anchors += CommentAnchor(lines.length, None, "  ")
@@ -229,8 +225,6 @@ private def subgraphDirection(group: ViewerGroup): Option[String] =
 
 private val SubgraphDirections = Set("TB", "TD", "BT", "LR", "RL")
 
-private def flowchartRootGroupId: GroupId = GroupId(ViewerGraphElements.defaultRootId.value)
-
 private def flowchartConnectedNodeIds(graph: ViewerGraph): Set[NodeId] =
   graph.arrows.values.flatMap(_.endpoints).toSet
 
@@ -238,7 +232,7 @@ private def flowchartConnectedNodeIds(graph: ViewerGraph): Set[NodeId] =
   * that they agree.
   */
 private def flowchartIds(graph: ViewerGraph): MermaidIds =
-  MermaidIds(graph, flowchartRootGroupId, flowchartConnectedNodeIds(graph))
+  MermaidIds(graph, flowchartConnectedNodeIds(graph))
 
 /** The names that the Mermaid text of a graph gives to the elements of the graph, as Mermaid writes them in its SVG.
   *
@@ -368,12 +362,18 @@ private def serializeImageNode(safeId: String, image: ImageNode.Spec): String =
 private def shapeDataString(text: String): String =
   "\"" + MermaidSourceScan.encodeQuotes(text.replace("\n", " ")) + "\""
 
-/** The Mermaid text of the stored label `label` of a node. An empty label is a space: Mermaid refuses `A[""]`, and it
-  * shows the id for the shape data `label: ""`. For a space in quotes, it shows no text.
+/** The Mermaid text of the stored label `label` of a node or a group. An empty label is a space: Mermaid refuses
+  * `A[""]`, and it shows the id for the shape data `label: ""`. For a space in quotes, it shows no text.
   */
-private def nodeLabelText(label: String): String =
+private def shownLabelText(label: String): String =
   val text = MermaidLabelText.fromStored(label)
   if text.isEmpty then " " else text
+
+/** The label text `text` as the printer writes it in the brackets of a node or a subgraph. The quotes make a label of
+  * blanks visible in the text.
+  */
+private def bracketText(text: String): String =
+  if text.isBlank then s"\"$text\"" else escapeMermaidLabel(text)
 
 private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidIds): String =
   val labelOpt = node.attributes.values.get(Label.attrId).map(_.toString)
@@ -384,7 +384,7 @@ private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidId
   // With no label, the canvas shows the id. Thus a node with a new id gets its old id as its label.
   // An empty label is a label: the canvas shows no text for it.
   val label = labelOpt.getOrElse(storedFormOf(nodeId.value))
-  val text  = nodeLabelText(label)
+  val text  = shownLabelText(label)
   val name  = printedShapeName(node)
   val (openBracket, closeBracket) = shapeOpt match
     // Unmapped DOT shape: rectangle here, the real shape rides a gx-shape class
@@ -405,9 +405,8 @@ private def serializeShapedNode(nodeId: NodeId, node: ViewerNode, ids: MermaidId
       s"$safeId$classSuffix"
     case None =>
       // Escape label for Mermaid (quotes need special handling); stored line breaks
-      // become <br/> (which also triggers quoting below). The quotes make a label of blanks visible in the text.
-      val escapedLabel = if text.isBlank then s"\"$text\"" else escapeMermaidLabel(text)
-      s"$safeId$openBracket$escapedLabel$closeBracket$classSuffix"
+      // become <br/> (which also triggers quoting)
+      s"$safeId$openBracket${bracketText(text)}$closeBracket$classSuffix"
 
 /** The Mermaid name of the shape that the printer writes for `node`, if Mermaid has a shape for it (see
   * [[MermaidShapes.printedName]]). The kept Mermaid name wins while the DOT form of the node is still its DOT form.
@@ -522,8 +521,8 @@ private object MermaidIds:
   private val HyphenRun    = "-{2,}".r
 
   /** `connectedNodeIds` holds the end nodes of each arrow. An end that is not in `graph.nodes` gets an id too. */
-  def apply(graph: ViewerGraph, rootGroupId: GroupId, connectedNodeIds: Set[NodeId]): MermaidIds =
-    val groups       = graph.groups.keys.filter(_ != rootGroupId).toVector.sortBy(_.value)
+  def apply(graph: ViewerGraph, connectedNodeIds: Set[NodeId]): MermaidIds =
+    val groups       = graph.groups.keys.toVector.sortBy(_.value)
     val danglingEnds = connectedNodeIds.filterNot(graph.nodes.contains).toVector.sortBy(_.value)
     val nodes        = graph.nodes.keys.toVector ++ danglingEnds
 
@@ -709,23 +708,22 @@ private def emitLinkLines(
     lines:        StringBuilder,
     graph:        ViewerGraph,
     sortedGroups: Vector[(GroupId, ViewerGroup)],
-    rootGroupId:  GroupId,
     ids:          MermaidIds
 ): Unit =
   graph.nodes.foreach { case (nodeId, node) => appendLinkLine(lines, ids.node(nodeId), node.attributes) }
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId then appendLinkLine(lines, ids.group(groupId), group.attributes)
+    appendLinkLine(lines, ids.group(groupId), group.attributes)
   }
 
 /** The link of the element `safeId`, if `attrs` has a `URL`: `click id href "url" "tooltip" _target`.
   *
-  * Mermaid ends a string at the next quote, with no escape. Thus a quote in the link is the URL escape `%22`, and a
-  * quote in the tooltip is an apostrophe. Mermaid reads only the four standard targets.
+  * Mermaid ends a string at the next quote. Thus a quote in the link is the URL escape `%22`, and a quote in the
+  * tooltip is the code `#quot;`, as in a label. Mermaid reads only the four standard targets.
   */
 private def appendLinkLine(lines: StringBuilder, safeId: String, attrs: Attributes): Unit =
   def value(attr: AttributeId) = attrs.get(attr).map(_.toString.replace('\n', ' ').trim).filter(_.nonEmpty)
   value(URL.attrId).foreach: url =>
-    val tooltip = value(Tooltip.attrId).map(t => s""" "${t.replace('"', '\'')}"""").getOrElse("")
+    val tooltip = value(Tooltip.attrId).map(t => s""" "${MermaidSourceScan.encodeQuotes(t)}"""").getOrElse("")
     val target  = value(Target.attrId).filter(LinkTargets.contains).map(t => s" $t").getOrElse("")
     lines.append(s"""  click $safeId href "${url.replace("\"", "%22")}"$tooltip$target\n""")
 
@@ -735,11 +733,10 @@ private val LinkTargets = Set("_self", "_blank", "_parent", "_top")
 private def emitGroupClassLines(
     lines:        StringBuilder,
     sortedGroups: Vector[(GroupId, ViewerGroup)],
-    rootGroupId:  GroupId,
     ids:          MermaidIds
 ): Unit =
   sortedGroups.foreach { case (groupId, group) =>
-    if groupId != rootGroupId then appendClassLines(lines, ids.group(groupId), group.attributes)
+    appendClassLines(lines, ids.group(groupId), group.attributes)
   }
 
 private def mergeMermaidCssBodies(styleBodyOpt: Option[String], extraBodyOpt: Option[String]): Option[String] =

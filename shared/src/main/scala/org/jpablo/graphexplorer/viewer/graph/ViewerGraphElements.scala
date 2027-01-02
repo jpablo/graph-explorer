@@ -91,8 +91,7 @@ object ViewerGraphElements:
       map => VectorMap.from(map.map { case (k, v) => NodeId(k) -> v })
     )
 
-  val defaultRootId = GroupId("G")
-  val minimal       = ViewerGraphElements()
+  val minimal = ViewerGraphElements()
 
   extension (elements: ViewerGraphElements)
 

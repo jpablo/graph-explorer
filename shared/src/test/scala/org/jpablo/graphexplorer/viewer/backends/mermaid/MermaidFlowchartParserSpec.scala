@@ -42,6 +42,23 @@ class MermaidFlowchartParserSpec extends FunSuite:
     assertEquals(graph.nodes(NodeId("A")).attributes.get(AttributeId("mermaid_class")).map(_.toString), Some("active"))
     assertEquals(graph.arrows.values.count(_.attributes.get(Style.attrId).exists(_.toString == "dashed")), 1)
 
+  test("a subgraph with no title has no label, and a subgraph with an empty title has an empty label"):
+    // Mermaid draws the id for no title, and no text for an empty title.
+    val labels =
+      for head <- Vector("subgraph A", "subgraph A[\" \"]", "subgraph A [ ]", "subgraph A[\"A\"]", "subgraph A[T]") yield
+        val parsed = MermaidFlowchartParser.parse(s"flowchart LR\n  $head\n    x\n  end\n").fold(fail(_), identity)
+        head -> toViewerGraph(parsed).groups(GroupId("A")).attributes.get(Label.attrId).map(_.toString)
+    assertEquals(
+      labels,
+      Vector(
+        "subgraph A"            -> None,
+        "subgraph A[\" \"]"     -> Some(""),
+        "subgraph A [ ]"        -> Some(""),
+        "subgraph A[\"A\"]"     -> Some("A"),
+        "subgraph A[T]"         -> Some("T")
+      )
+    )
+
   test("headless parser rejects non-flowchart Mermaid kinds"):
     val result = MermaidFlowchartParser.parse("sequenceDiagram\n  Alice->>Bob: hello\n")
     assert(result.left.exists(_.contains("expected a flowchart header")), result)

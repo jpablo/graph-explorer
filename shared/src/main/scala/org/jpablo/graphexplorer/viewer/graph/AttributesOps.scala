@@ -190,16 +190,22 @@ trait AttributesOps:
     )
 
   /** True when the element `elementId` of this graph, with the attributes `attrs`, is a node or a group of a Mermaid text.
-    * The corner part of such a node is its shape, for example `a(x)`, and not its style. No attribute tells the format of
-    * the text. Thus one of these signs is sufficient:
+    * The corner part of such a node is its shape, for example `a(x)`, and not its style. One of these signs is
+    * sufficient:
     *
     *   - The `style` holds CSS declarations.
-    *   - The graph has the id that the Mermaid reader gives, and the element has no `_gvid`. The load of a DOT text gives a
-    *     `_gvid` to each element, also when the graph has the name `mermaid`.
+    *   - The graph comes from a Mermaid text (see [[isMermaidGraph]]).
     */
   private def isFromMermaid(elementId: ElementId, attrs: Attributes): Boolean =
-    !elementId.isArrowId &&
-      (attrs.get(Style).exists(AttributesOps.isCss) || (id == MermaidGraphId && !attrs.contains(GvId.attrId)))
+    !elementId.isArrowId && (attrs.get(Style).exists(AttributesOps.isCss) || isMermaidGraph)
+
+  /** True when this graph comes from a Mermaid text. No attribute tells the format of the text. Thus the sign is the id
+    * that the Mermaid reader gives to the graph, with no `_gvid` on a node or a group. The load of a DOT text gives a
+    * `_gvid` to each element, also when the graph has the name `mermaid`.
+    */
+  private[graph] lazy val isMermaidGraph: Boolean =
+    id == MermaidGraphId &&
+      !(nodes.valuesIterator ++ groups.valuesIterator).exists(_.attributes.contains(GvId.attrId))
 
   def getAttributesById(id: ElementId): Attributes =
     id match

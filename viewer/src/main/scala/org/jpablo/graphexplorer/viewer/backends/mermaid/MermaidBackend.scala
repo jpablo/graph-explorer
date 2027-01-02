@@ -146,16 +146,23 @@ object MermaidBackend:
     *
     * It reads the layout data of Mermaid's StateDB, not the parsed statements:
     * the layout data has the nested states, and it is what the renderer draws.
+    * Only the texts come from the parsed statements, because the layout data
+    * has the cleaned texts (see MermaidStateSource).
     */
   private[mermaid] def readStateDiagram(text: String, diagram: Diagram): Option[MermaidStateGraph] =
     diagram.db.toOption.filter(_ => diagram.`type` == StateDiagramType).map { yy =>
       val db   = yy.asInstanceOf[StateDiagramDB]
       val data = db.getData()
+      // Read the title before the texts, because MermaidStateSource clears the title of Mermaid.
+      val title = db.getDiagramTitle().toOption.filter(_.nonEmpty).orElse(MermaidSourceScan.frontmatterTitle(text))
+      val texts = MermaidStateSource.textsOf(db, data)
       val nodes = data.nodes.toSeq.map { n =>
+        // A note and a region have no lines here, because they are not in the graph.
+        val lines = texts.states.getOrElse(n.id, Vector.empty)
         MermaidStateGraph.LayoutNode(
           id = n.id,
-          label = n.label.toOption.map(stateLabel).getOrElse(n.id),
-          descriptions = n.description.toOption.map(_.toList).getOrElse(Nil),
+          label = lines.headOption.getOrElse(""),
+          descriptions = lines.drop(1).toList,
           shape = n.shape.getOrElse("rect"),
           parentId = n.parentId.toOption.filter(_.nonEmpty),
           isGroup = n.isGroup.getOrElse(false),
@@ -164,8 +171,9 @@ object MermaidBackend:
           cssStyles = n.cssStyles.toOption.map(_.toList).getOrElse(Nil)
         )
       }
-      val edges = data.edges.toSeq.map { e =>
-        MermaidStateGraph.LayoutEdge(e.id, e.start, e.end, e.label.getOrElse(""), e.classes.getOrElse(""))
+      // There is one text for each transition, in the order of the edges. The line to a note is not in the graph.
+      val edges = data.edges.toSeq.filter(MermaidStateSource.isTransition).zip(texts.transitions).map { (e, label) =>
+        MermaidStateGraph.LayoutEdge(e.id, e.start, e.end, label, e.classes.getOrElse(""))
       }
       val classDefs = entriesOf(db.getClasses()).toSeq.map { (name, classDef) =>
         name -> classDef.styles.toOption.map(_.toList).getOrElse(Nil)
@@ -174,17 +182,10 @@ object MermaidBackend:
         nodes = nodes,
         edges = edges,
         direction = stateRootDirection(db),
-        title = db.getDiagramTitle().toOption.filter(_.nonEmpty).orElse(MermaidSourceScan.frontmatterTitle(text)),
+        title = title,
         classDefs = classDefs
       ).copy(initConfig = MermaidInitDirective.configOf(text))
     }
-
-  /** A layout label is a string. Before the parse ends it can be an array of
-    * descriptions, and then the first one is the label.
-    */
-  private def stateLabel(label: js.Any): String =
-    if js.Array.isArray(label) then label.asInstanceOf[js.Array[js.Any]].headOption.map(_.toString).getOrElse("")
-    else label.toString
 
   /** The `direction` of the top level, when the source has one. The public
     * `getDirection` gives `TB` also when the source has no `direction` line.
