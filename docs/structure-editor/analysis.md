@@ -833,7 +833,7 @@ The Source panel showed the Tree and the inspector together, so the same values 
 
 ### M.20 Decision: the lists are at the left, and the inspector and the source are at the right
 
-Status: accepted on 2026-12-30, after a mockup in the app. It changes items 1, 2 and 3 of M.19, and the setting of the divider. It is step 2 of the UI revamp. M.28 changes items 1, 3 and 4: the left panel has only the Elements list, and the title opens the diagrams.
+Status: accepted on 2026-12-30, after a mockup in the app. It changes items 1, 2 and 3 of M.19, and the setting of the divider. It is step 2 of the UI revamp. M.28 changes items 1, 3 and 4: the left panel has only the Elements list, and the title opens the diagrams. M.31 makes the width of the left panel adjustable.
 
 **The problem.** The Elements list and the inspector shared the height of the right panel. In a window of a usual height, each part showed only some rows. The title bar had about 20 controls, for the document, the actions on the drawing, and the panels.
 
@@ -1089,6 +1089,27 @@ Status: accepted on 2027-01-01, after a before and after pair. The owner asked f
 - When the shell gives no folders, the app shows the full paths and writes a warning in the console.
 
 **Limits.** The command window and the menu "Add diagram" of a board show only the title.
+
+### M.31 Decision: the person sets the width of the left panel
+
+Status: accepted on 2027-01-01, after a before and after pair. It adds to M.20.
+
+**The problem.** The left panel had a fixed width of 272 px. Long names of elements did not fit, and only the right panel had an edge that a person can drag.
+
+**The decision.**
+
+1. **A person drags the edge between the left panel and the canvas.** The handle looks and acts like the handle of the right panel. A double-click gives the default width again.
+2. **The width goes from 200 px to 40% of the window.** The default stays 272 px.
+3. **A panel that is wider than the default gives way to the right panel and to a smaller window.** It leaves 360 px for the canvas, if it can. It does not go below 272 px for this, and it gets its width back later.
+4. **The width is a setting of the viewer.** It is the same after a new start and in each diagram. It is not a step of the undo history.
+
+**Invariants and assumptions.**
+
+- The chosen width and the shown width are two values. Only the person changes the chosen width, and only the chosen width is stored. The shown width comes from the chosen width, the width of the window and the right panel (`LeftPanelWidth.shown`, pure, with property tests).
+- The default width is not stored. Thus old settings and new settings with no drag are equal.
+- The width is directly on the panel, and not in a custom property above the rows. WebKit computes the style of each row again when such a property changes (`LeftPanelResizeSpec`).
+
+**Limits.** In a window below about 950 px with the two panels open, the canvas can get less than 360 px, as before. In WebKit a drag in a large diagram is slow, because the canvas draws again in each frame. The edge of the right panel has the same cost.
 
 ## Questions for you
 

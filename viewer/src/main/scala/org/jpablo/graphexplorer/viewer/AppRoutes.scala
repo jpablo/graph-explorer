@@ -84,6 +84,7 @@ private final case class DiagramPage(view: DiagramView, banners: Seq[HtmlElement
 /** The panels and the 3D settings that a workspace gives to each of its views. */
 private final case class Panels(
     leftPanelVisible:        Var[Boolean],
+    leftPanelWidth:          Var[Int],
     rightPanelActiveSection: Var[RightPanelSection],
     settings3D:              Settings3D
 )
@@ -130,6 +131,7 @@ object AppRoutes:
           initialLayout = layout,
           rightPanelActiveSection = panels.rightPanelActiveSection,
           leftPanelVisible = panels.leftPanelVisible,
+          leftPanelWidth = panels.leftPanelWidth,
           settings3D = panels.settings3D,
           clientSize = clientSize,
           logLevel = logLevel,
@@ -163,6 +165,7 @@ object AppRoutes:
       val stored = Library.readViewerSettings()
       Panels(
         Var(stored.leftPanelVisible),
+        Var(stored.chosenLeftPanelWidth),
         Var(RightPanelSection.fromStored(stored.rightPanelTabIndex)),
         Settings3D.stored(stored)
       )
@@ -228,7 +231,12 @@ object AppRoutes:
           children <-- pages.map(_.banners)
         ),
         // The Elements list belongs to one diagram, so a switch replaces it.
-        leftPanel = LeftPanel(panels.leftPanelVisible.signal, elements = child <-- pages.map(_.body.elements)),
+        leftPanel = LeftPanel(
+          panels.leftPanelVisible.signal,
+          panels.leftPanelWidth,
+          rightPanel = views.flatMapSwitch(_.state.rightPanelRoom),
+          elements = child <-- pages.map(_.body.elements)
+        ),
         canvas = Seq(
           child <-- pages.map(_.body.canvas),
           CanvasBars(views, panels.settings3D, DefaultDiagramLanguages(graphviz).renderers)

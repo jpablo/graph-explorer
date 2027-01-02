@@ -23,7 +23,7 @@ def TopLevel(
   val parts = DiagramParts(state, commands)
   TopLevelFrame(
     header = DiagramHeader(state, commands, banner),
-    leftPanel = LeftPanel(state.leftPanelVisible.signal, parts.elements),
+    leftPanel = LeftPanel(state.leftPanelVisible.signal, state.leftPanelWidth, state.rightPanelRoom, parts.elements),
     canvas = Seq(
       parts.canvas,
       CanvasBars(Val(DiagramView(state, commands)), state.settings3D, state.rendererOption.available)

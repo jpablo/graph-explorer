@@ -92,7 +92,7 @@ class LibrarySwitchSpec extends FunSuite with TestHelpers with LoggedChecks:
 
   private def withApp(body: App => Future[Unit]): Future[Unit] =
     val startHref = dom.window.location.href
-    Library.loadViewerSettings().update(_.copy(leftPanelVisible = true))
+    Library.loadViewerSettings().update(_.copy(leftPanelVisible = true, leftPanelWidth = None))
     val (a, _) = makeLibrary()
     withGraphvizAsync: graphviz =>
       val router = Router()
@@ -140,6 +140,31 @@ class LibrarySwitchSpec extends FunSuite with TestHelpers with LoggedChecks:
           check(app.leftPanel eq panel, "the click built a new left panel (#left-panel is a new DOM node)")
           check(names.contains("beta1") && !names.contains("alpha1"), s"the left panel shows the elements $names")
           same(DiagramLists.withOpen(app.box)(DiagramLists.marked), Seq("Switch B"), "the mark of the open diagram")
+
+  test("a switch of diagrams and a visit to the library page keep the width of the left panel"):
+    withApp: app =>
+      def width = app.leftPanel.asInstanceOf[dom.html.Element].style.width
+      def mouse(target: dom.EventTarget, kind: String, x: Double): Unit =
+        target.dispatchEvent(dom.MouseEvent(kind, new dom.MouseEventInit { clientX = x; bubbles = true; cancelable = true }))
+      same(width, "272px", "the width with no drag")
+      mouse(app.box.querySelector(".left-panel-resizer"), "mousedown", 272)
+      mouse(dom.window, "mousemove", 340)
+      mouse(dom.window, "mouseup", 340)
+      same(width, "340px", "the width after the drag")
+      app.open("Switch B")
+      for
+        _ <- Waits.settle(app.canvasText.contains("beta1"), timeoutMs = 10000)
+        _ = check(app.canvasText.contains("beta1"), "the canvas does not show the diagram 'Switch B' after the click")
+        _ = same(width, "340px", "the width after the switch")
+        _ = app.router.navigateTo(Route.Home)
+        _ <- Waits.settle(app.leftPanel == null, timeoutMs = 5000)
+        // A new workspace reads the stored settings, as a new start of the app does.
+        _ = app.router.navigateTo(Route.Diagram(app.idA.value))
+        _ <- Waits.settle(app.canvasText.contains("alpha1"), timeoutMs = 10000)
+      yield
+        same(width, "340px", "the width after the visit to the library page")
+        // The stored settings outlive the mock storage of a test.
+        mouse(app.box.querySelector(".left-panel-resizer"), "dblclick", 340)
 
   test("after a visit to the library page, the list opens a diagram again"):
     withApp: app =>

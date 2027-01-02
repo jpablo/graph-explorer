@@ -1839,14 +1839,31 @@ button.gx-row-origin {
     }
   }
 
+  // The box of the left panel and of its edge.
+  .gx-left-pane {
+    @apply relative;
+
+    // Drag target for resizing, as the one of the right panel.
+    .left-panel-resizer {
+      @apply absolute right-0 top-0 h-full z-20 print:hidden;
+      width: 7px;
+      margin-right: -3px;
+      cursor: col-resize;
+
+      &:hover, &.dragging {
+        @apply bg-primary/40;
+      }
+    }
+  }
+
   #left-panel {
     @apply z-10 h-full flex flex-col print:hidden;
     // `clip` and not `hidden`: a hidden tooltip is wider than the panel, and a click on a row
     // then scrolled the panel to the side.
     overflow: clip;
-    width: var(--left-panel-width, 17rem);
+    // `LeftPanel` sets the width that the person chose.
+    width: 17rem;
     flex-shrink: 0;
-    border-right-width: var(--left-panel-border-width, 0px);
     transition: width 200ms, opacity 200ms, visibility 200ms;
 
     // The panel is visible at the start of the open, so a control in it can take the
@@ -1855,9 +1872,9 @@ button.gx-row-origin {
       transition: width 200ms, opacity 200ms, visibility 0s;
     }
 
-    // The content keeps its width while the panel opens and closes.
-    > .header-section {
-      width: 17rem;
+    // With the transition, the edge stays behind the pointer during a drag.
+    html.resizing-h & {
+      transition: none;
     }
 
     // The filter row is the first row: the list has no title.

@@ -74,7 +74,7 @@ class PanelSectionsSpec extends FunSuite with TestHelpers:
               div(
                 RightPanelToggle(Val(state)),
                 AttributesToolbar(Signal.fromValue("d"), commands, state),
-                LeftPanel(state.leftPanelVisible.signal, ElementsList(state)),
+                LeftPanel(state.leftPanelVisible.signal, state.leftPanelWidth, state.rightPanelRoom, ElementsList(state)),
                 RightPanel(state)
               )
             )
