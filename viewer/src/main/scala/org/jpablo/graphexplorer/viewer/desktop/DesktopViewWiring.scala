@@ -1,11 +1,10 @@
 package org.jpablo.graphexplorer.viewer.desktop
 
-import org.jpablo.graphexplorer.router.{Route, Router}
-import org.jpablo.graphexplorer.viewer.state.{LeaveIntent, ViewerState}
+import org.jpablo.graphexplorer.viewer.state.ViewerState
 
 import scala.concurrent.ExecutionContext
 
-/** The links of one view to the router and to the desktop singletons.
+/** The links of one view to the desktop singletons.
   *
   * `AppRoutes` (`openVisit`) calls [[attach]] for each view, and the tests call it
   * too. Thus a test drives the same wiring as the app, and not a copy.
@@ -23,17 +22,8 @@ object DesktopViewWiring:
     * `DesktopOpenRequests` can answer `displayed`, so a live view command
     * immediately after `gx open` has a target.
     */
-  def attach(state: ViewerState, router: Router)(using ExecutionContext): () => Unit =
-    // §7.4: a file with an unsaved edit asks before it is left. One guard
-    // exists, and it belongs to the view on the screen.
-    val leaveGuard: Route => Boolean = route =>
-      if state.documentIsDirty then
-        state.pendingLeave.set(Some(LeaveIntent.Navigate(route)))
-        false
-      else true
-    router.guardNavigation(leaveGuard)
-
-    // §7.4's other half: the window closing. The shell refuses that close
+  def attach(state: ViewerState)(using ExecutionContext): () => Unit =
+    // §7.4: the window closing. The shell refuses that close
     // and asks the page, because it cannot ask during teardown. The page
     // keeps the shell's flag current, so a close with nothing unsaved needs
     // no round trip.
@@ -53,5 +43,4 @@ object DesktopViewWiring:
       // links of the view on the screen.
       LiveViewCommands.detach(state)
       DesktopOpenRequests.detach(state)
-      router.clearNavigationGuard(leaveGuard)
       DesktopClose.detach(state)

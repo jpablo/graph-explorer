@@ -77,9 +77,8 @@ object DesktopOpenRequests:
             // Pending BEFORE the navigation. The route change of this
             // navigation supersedes the OTHER requests, and keeps this one.
             requestId.foreach(id => pending = pending.updated(id, Pending(route, view)))
-            if router.tryNavigateTo(route) then settlePending()
-            else
-              requestId.foreach(complete(_, "rejected", Some("ACTIVATION_REFUSED"), Some("the current diagram refused navigation")))
+            router.navigateTo(route)
+            settlePending()
           case Decision.Reject(code, message) =>
             // Answered rather than left to time out. The caller can act on "no
             // such document"; it can do nothing useful with forty-five seconds

@@ -26,6 +26,9 @@ Graph Explorer has three parts:
   layer at a time or all of them. Collapse a group into one node, or zoom into
   it. Press `/` to filter the elements, and `⌘K` to find a command, an element,
   or a different diagram.
+- **Many diagrams.** Click the title to see your diagrams and the examples as
+  pictures. Hold `Ctrl` and press `Tab` to go to a recent diagram. In the web
+  app, the key is `` Ctrl+` ``. Each diagram keeps its zoom and its undo steps.
 - **Edit the diagram.** Change the shape, fill, border, and font from the
   toolbar. Drag from a node to add an arrow. Drag the end of an arrow to connect
   it to a different node. Edit DOT records and HTML tables one cell at a time.

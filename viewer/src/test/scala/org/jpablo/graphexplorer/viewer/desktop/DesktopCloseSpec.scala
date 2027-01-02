@@ -4,8 +4,7 @@ import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.{Owner, unsafeWindowOwner}
 import munit.FunSuite
 import org.jpablo.graphexplorer.library.LoggedChecks
-import org.jpablo.graphexplorer.router.Router
-import org.jpablo.graphexplorer.viewer.state.{LeaveIntent, ViewerState, ViewTarget}
+import org.jpablo.graphexplorer.viewer.state.{ViewerState, ViewTarget}
 import org.jpablo.graphexplorer.viewer.utils.TestHelpers
 import org.scalajs.dom
 
@@ -13,11 +12,12 @@ import scala.collection.mutable
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.scalajs.js
 
-/** §7.4's other half: the window closing while an edit is not on disk.
+/** §7.4: the window closing while an edit is not on disk.
   *
   * The shell decides from a flag the page keeps current. These assert that the
-  * flag is reported, and that the shell's question raises the same three-answer
-  * dialog a navigation raises.
+  * flag is reported, and that the shell's question raises the three-answer
+  * dialog. `UnsavedDraftSpec` has the tests of the answers, and of the files
+  * that no view shows.
   */
 class DesktopCloseSpec extends FunSuite with TestHelpers with LoggedChecks:
 
@@ -78,8 +78,8 @@ class DesktopCloseSpec extends FunSuite with TestHelpers with LoggedChecks:
         // The shell decides from this flag alone, so a close after this point
         // must be refused rather than silently discarding the edit.
         DesktopDocumentRegistry.record("/tmp/close.dot", "rev-2", "digraph { edited }")
-        assertEquals(unsavedReports.lastOption, Some(false), "a saved file still reported as unsaved")
-      }
+      }.flatMap: _ =>
+        afterMicrotasks(assertEquals(unsavedReports.lastOption, Some(false), "a saved file still reported as unsaved"))
     }
   }
 
@@ -94,8 +94,8 @@ class DesktopCloseSpec extends FunSuite with TestHelpers with LoggedChecks:
         requestClose()
 
         assertEquals(
-          state.pendingLeave.now(),
-          Some(LeaveIntent.CloseWindow),
+          DesktopClose.question.now().map(_.files.map(_.name)),
+          Some(List("close-dirty.dot")),
           "the close did not raise the unsaved-changes question"
         )
         assertEquals(
@@ -116,18 +116,19 @@ class DesktopCloseSpec extends FunSuite with TestHelpers with LoggedChecks:
       afterMicrotasks {
         requestClose()
 
-        assertEquals(state.pendingLeave.now(), None, "a clean page must not ask anything")
+        assertEquals(DesktopClose.question.now().map(_.files.size), None, "a clean page must not ask anything")
         assertEquals(invokes.toList.map(_._1).count(_ == "confirm_close"), 1)
       }
     }
   }
 
-  test("a detached view reports that it no longer holds anything unsaved") {
-    // Without this, navigating away from a dirty file would leave the shell
-    // refusing every close for an edit that no longer exists.
+  // A navigation does not ask about the edit. It stays with the session of the
+  // file, so a close still loses it.
+  test("a dirty view that goes leaves its work with the file, and the flag stays true") {
     withGraphvizAsync { graphviz =>
       val open  = DesktopDocumentRegistry.record("/tmp/close-detach.dot", "rev-1", "digraph { a }")
-      val state = ViewerState(ViewTarget.File(open.id), graphviz)
+      val owner = ManualOwner()
+      val state = ViewerState(ViewTarget.File(open.id), graphviz)(using owner)
       DesktopClose.install(state)
 
       afterMicrotasks {
@@ -135,9 +136,13 @@ class DesktopCloseSpec extends FunSuite with TestHelpers with LoggedChecks:
         assertEquals(unsavedReports.lastOption, Some(true))
 
         DesktopClose.detach(state)
-
-        assertEquals(unsavedReports.lastOption, Some(false), "the shell was left refusing closes")
-      }
+        owner.killSubscriptions()
+      }.flatMap: _ =>
+        afterMicrotasks:
+          assertEquals(unsavedReports.toList, List(false, true), "the flag changed when the view went")
+          DesktopDocumentRegistry.dropDraft(open.id)
+      .flatMap: _ =>
+        afterMicrotasks(assertEquals(unsavedReports.lastOption, Some(false), "the shell was left refusing closes"))
     }
   }
 
@@ -152,8 +157,7 @@ class DesktopCloseSpec extends FunSuite with TestHelpers with LoggedChecks:
   test("a view that went away does not report for its file, so the flag stays true for the dirty view on screen") {
     val textA  = "digraph { a }"
     val textB  = "digraph { b }"
-    val router = Router()
-    withGraphvizAsync { graphviz =>
+      withGraphvizAsync { graphviz =>
       val fileA  = DesktopDocumentRegistry.record("/w/close-gone.dot", "rev-a1", textA)
       val fileB  = DesktopDocumentRegistry.record("/w/close-live.dot", "rev-b1", textB)
       val ownerA = ManualOwner()
@@ -161,7 +165,7 @@ class DesktopCloseSpec extends FunSuite with TestHelpers with LoggedChecks:
       // The view of a.dot, as `Viewer.diagramView` makes it: a view owner, and
       // the desktop links of `DesktopViewWiring`.
       val stateA  = ViewerState(ViewTarget.File(fileA.id), graphviz)(using ownerA)
-      val detachA = DesktopViewWiring.attach(stateA, router)
+      val detachA = DesktopViewWiring.attach(stateA)
       var detachB = () => ()
 
       afterMicrotasks(())
@@ -170,7 +174,7 @@ class DesktopCloseSpec extends FunSuite with TestHelpers with LoggedChecks:
           // unmounts the old view, so the links of B come before the teardown
           // of A. The teardown is the `onUnmountCallback` of `Viewer`.
           val stateB = ViewerState(ViewTarget.File(fileB.id), graphviz)(using ownerB)
-          detachB = DesktopViewWiring.attach(stateB, router)
+          detachB = DesktopViewWiring.attach(stateB)
           detachA()
           stateA.closePersistence()
           ownerA.killSubscriptions()

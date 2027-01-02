@@ -11,7 +11,7 @@ trait SvgTransformOps:
 
   /** What the canvas DRAWS. Written once per animation frame while a gesture is
     * in flight, and directly by the exact-positioning callers. */
-  private val translateXY = Var(SvgPoint.origin)
+  private val translateXY = Var(left.fold(SvgPoint.origin)(_.canvas.transform.pan))
 
   /** The pan input of the gesture in flight. [[stepPan]] draws it, one time
     * in each frame. When no gesture is in flight, its total is the drawn pan.
@@ -26,13 +26,15 @@ trait SvgTransformOps:
     * times, a fixed delay ago (see [[PanResampler]]). Thus each frame moves by
     * the motion of the fingers over one frame period.
     */
-  private var panInput = PanResampler.empty(SvgPoint.origin)
+  private var panInput = PanResampler.empty(translateXY.now())
 
   private var panRafId = Option.empty[Int]
 
   // A diagram opens with the frame of the Fit button (see [[resetView]]).
-  // An embedded view (an item of a board) keeps a zoom of 1.
-  private val zoomValue = Var(if embedded then 1.0 else SvgTransformOps.FitZoom)
+  // An embedded view (an item of a board) keeps a zoom of 1. A diagram that the
+  // person opens again has the zoom and the pan that the person left.
+  private val zoomValue =
+    Var(left.fold(if embedded then 1.0 else SvgTransformOps.FitZoom)(_.canvas.transform.zoom))
   private val minZoom   = 0.05
 
   // On when a diagram opens. Then the whole diagram is visible, and the zoom
@@ -43,7 +45,10 @@ trait SvgTransformOps:
   // keyboard scroll to the selection) keeps Auto as it is. An embedded view
   // (an item of a board) starts with Auto off, because the board shows its
   // drawing directly.
-  val autoFit = Var(!embedded)
+  val autoFit = Var(left.fold(!embedded)(_.canvas.autoFit))
+
+  /** The place of the canvas now, for the next view of this diagram. */
+  def canvasPlace: CanvasPlace = CanvasPlace(CanvasTransform(zoomValue.now(), translateXY.now()), autoFit.now())
 
   /** Fit, Fit width and Fit height. The 2D canvas and the 3D scene do the fit, because they know their size. */
   val fitDiagram = EventBus[FitMode]()

@@ -30,3 +30,11 @@ object KeyEvents:
     init.bubbles = true
     init.cancelable = true
     dom.KeyboardEvent("keydown", init)
+
+  /** The release of a key, with no other key down. */
+  def keyUp(key: String): dom.KeyboardEvent =
+    val init = new dom.KeyboardEventInit {}
+    init.key = key
+    init.bubbles = true
+    init.cancelable = true
+    dom.KeyboardEvent("keyup", init)

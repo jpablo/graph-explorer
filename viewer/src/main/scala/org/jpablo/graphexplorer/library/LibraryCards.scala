@@ -3,13 +3,15 @@ package org.jpablo.graphexplorer.library
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import org.jpablo.graphexplorer.Mods
+import org.jpablo.graphexplorer.gxcore.model.DiagramMetadata
 import org.jpablo.graphexplorer.router.{Route, Router}
 import org.jpablo.graphexplorer.viewer.backends.DiagramFormat
-import org.jpablo.graphexplorer.viewer.backends.graphviz.Graphviz
+import org.jpablo.graphexplorer.viewer.backends.graphviz.{DotExamples, Graphviz}
+import org.jpablo.graphexplorer.viewer.backends.graphviz.DotExamples.ExampleSource
 import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
 import org.jpablo.graphexplorer.viewer.formats.dot.DotText
 import org.jpablo.graphexplorer.viewer.models.DiagramId
-import org.jpablo.graphexplorer.viewer.state.ThumbnailRenderer
+import org.jpablo.graphexplorer.viewer.state.{ThumbnailRenderer, ThumbnailView}
 import org.jpablo.graphexplorer.viewer.telemetry.Telemetry
 import org.jpablo.graphexplorer.viewer.widgets.{ConfirmDialog, IconButton, TooltipPos}
 import org.scalajs.dom
@@ -196,7 +198,7 @@ private[library] def itemCard(item: LibraryItem, mods: Mods*): Div =
         cls := "library-preview",
         item.problem match
           case Some(why) => Seq[Modifier[HtmlElement]](problemPlaceholder(why))
-          case None      => Seq[Modifier[HtmlElement]](cls := "cursor-pointer", lazyPicture(item), onClick --> (_ => item.open()))
+          case None      => Seq[Modifier[HtmlElement]](cls := "cursor-pointer", lazyPicture(item.picture), onClick --> (_ => item.open()))
       )
     ),
     div(
@@ -220,7 +222,7 @@ private[library] def itemRow(item: LibraryItem, mods: Mods*): Div =
     cls := "library-row",
     mods,
     onClick --> (_ => item.openIfPossible()),
-    div(cls := "row-thumb", Option.when(item.problem.isEmpty)(lazyPicture(item))),
+    div(cls := "row-thumb", Option.when(item.problem.isEmpty)(lazyPicture(item.picture))),
     // The name is cut to one line. The `title` attribute shows the full name.
     div(cls := "library-row-name", nameLink(item, cls := "truncate")),
     div(cls := "card-badges", item.badges),
@@ -242,11 +244,11 @@ private def nameLink(item: LibraryItem, mods: Mods*): HtmlElement =
     case Some(address) => a(cls := "library-name", href := address, title := item.name, item.name, open, mods)
     case None          => button(cls := "library-name", typ := "button", title := item.name, item.name, open, mods)
 
-/** The picture of the object, from the time when its box is on the screen for the first time. */
-private def lazyPicture(item: LibraryItem): Seq[Modifier[HtmlElement]] =
+/** A picture, from the time when its box is on the screen for the first time. */
+private[graphexplorer] def lazyPicture(picture: () => Signal[Option[Element]]): Seq[Modifier[HtmlElement]] =
   val seen = Var(false)
   enableWhenFirstVisible(() => seen.set(true)) :+ (
-    child.maybe <-- seen.signal.distinct.flatMapSwitch(if _ then item.picture() else Val(None))
+    child.maybe <-- seen.signal.distinct.flatMapSwitch(if _ then picture() else Val(None))
   )
 
 /** The place of the preview of a diagram whose file is missing or cannot be
@@ -265,7 +267,7 @@ private def problemPlaceholder(problem: String): Div =
   * source, and from the parts of its metadata and its layout that change the
   * drawing.
   */
-private[library] def diagramDrawing(graphviz: Graphviz, id: DiagramId, name: String): Signal[BoardPreview.Drawing] =
+private[graphexplorer] def diagramDrawing(graphviz: Graphviz, id: DiagramId, name: String): Signal[BoardPreview.Drawing] =
   Library.diagramSource(id)
     .combineWith(Library.diagramView(id))
     .distinct
@@ -278,11 +280,24 @@ private[library] def diagramDrawing(graphviz: Graphviz, id: DiagramId, name: Str
         telemetryContext = Seq("projectId" -> id.value, "name" -> name)
       )
 
+/** The drawing of a built-in example. An example with a layout file draws with that layout, as the example opens. */
+private[graphexplorer] def exampleDrawing(graphviz: Graphviz, name: String, example: ExampleSource): EventStream[BoardPreview.Drawing] =
+  DotExamples
+    .fetch(example)
+    .flatMapSwitch: (str, layout) =>
+      Telemetry.log("home.exampleThumb.start", "example" -> name, "path" -> example.path, "sourceChars" -> str.length)
+      ThumbnailRenderer.processDotText(
+        graphviz,
+        DotText(str),
+        ThumbnailView.of(DiagramMetadata(), layout),
+        telemetryContext = Seq("example" -> name, "path" -> example.path)
+      )
+
 /** The drawing of a preview, which fills the box of the caller. Its colors
   * follow the theme and the setting `darkColors`, as on the canvas of the
   * editor.
   */
-private[library] def previewDrawing(drawing: ReactiveSvgElement[dom.svg.SVG], darkColors: Signal[Boolean]): Div =
+private[graphexplorer] def previewDrawing(drawing: ReactiveSvgElement[dom.svg.SVG], darkColors: Signal[Boolean]): Div =
   div(
     cls := "w-full h-full p-1 flex items-center justify-center",
     div(

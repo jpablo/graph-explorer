@@ -6,7 +6,7 @@ import org.jpablo.graphexplorer.viewer.components.svgCanvas.DiagramColors
 import org.jpablo.graphexplorer.viewer.domUtils.ariaActiveDescendant
 import org.jpablo.graphexplorer.viewer.graph.{ViewerGraph, VisibilityRules}
 import org.jpablo.graphexplorer.viewer.models.*
-import org.jpablo.graphexplorer.viewer.state.{HiddenElements, LeftPanelSection, ViewerState}
+import org.jpablo.graphexplorer.viewer.state.{HiddenElements, ViewerState}
 import org.jpablo.graphexplorer.viewer.widgets.{Button, EmptySize, EmptyState, IconButtonTitled, IconMenu, MenuEntry, Search, small}
 import org.scalajs.dom
 import org.scalajs.dom.KeyValue
@@ -33,8 +33,8 @@ private enum ListOption derives CanEqual:
   case SetGroups(isOpen: Boolean)
   case SetNodes(isOpen: Boolean)
 
-/** The Elements list: the groups and the nodes of the diagram as one tree, and the arrows of each node below it. It is a
-  * section of the left panel.
+/** The Elements list: the groups and the nodes of the diagram as one tree, and the arrows of each node below it. It is
+  * the content of the left panel.
   *
   * A row has the mark of the element (its shape and its color on the canvas), its name, and the number of its members or
   * of its arrows. The controls of a row show on the row under the pointer and on a selected row. A control also shows
@@ -383,9 +383,7 @@ def ElementsList(state: ViewerState): Div =
           MenuEntry.MenuOption("Close all nodes", ListOption.SetNodes(false))
         )
 
-  val isShown = state.leftPanelVisible.signal.combineWithFn(state.leftPanelSection.signal)(_ && _ == LeftPanelSection.elements).distinct
-
-  // No visible title: the word Elements at the top of the panel shows the section. The region has the name for a screen reader.
+  // No visible title: the panel has it. The region has the name for a screen reader.
   div(
     idAttr     := "elements-list",
     cls        := "flex flex-col min-h-0",
@@ -405,8 +403,8 @@ def ElementsList(state: ViewerState): Div =
     outline.combineWithFn(query, state.hiddenElements.signal, chosen)(_.rows(_, _, _)) --> rowsV,
     query.map(q => (q.kind, q.words)).changes.distinct --> (_ => chosenInSearchV.set(Map.empty)),
     // The list also goes to the row when the panel opens, because a closed panel cannot scroll.
-    selected.combineWith(isShown) --> { (selected, isShown) =>
-      if isShown then rowOf(selected).foreach(reveal)
+    selected.combineWith(state.leftPanelVisible.signal) --> { (selected, isVisible) =>
+      if isVisible then rowOf(selected).foreach(reveal)
     },
     div(
       cls := "el-tools flex-none",
