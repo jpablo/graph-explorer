@@ -29,6 +29,8 @@ use uds_windows::{UnixListener, UnixStream};
 mod frame_rate;
 mod local_files;
 mod menu;
+#[cfg(target_os = "macos")]
+mod title_bar;
 
 use menu::{menu_event_script, MENU_QUIT, MENU_SETTINGS};
 
@@ -449,7 +451,12 @@ fn main() {
         closing: closing.clone(),
     };
 
-    tauri::Builder::default()
+    let context = tauri::generate_context!();
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = title_bar::install(builder, context.config());
+
+    builder
         .setup({
             let recent_write_hashes = recent_write_hashes.clone();
             let app_handle = app_handle.clone();
@@ -531,7 +538,9 @@ fn main() {
             diagrams_folder,
             read_document,
             create_document,
-            rename_document
+            rename_document,
+            #[cfg(target_os = "macos")]
+            title_bar::title_bar
         ])
         .on_menu_event({
             let unsaved = unsaved.clone();
@@ -587,7 +596,7 @@ fn main() {
                 }
             }
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while running graph explorer desktop")
         .run({
             let unsaved = unsaved.clone();
