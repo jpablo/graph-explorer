@@ -159,8 +159,10 @@ object ThumbnailRenderer:
     * `thumb-v7`: a diagram with `notation="call-graph"` draws the looks of the call graph notation.
     * `thumb-v8`: a call graph draws the type of a member in its node, the color of its side, and the stacks.
     * `thumb-v9`: a diagram with `crossings="gap"` draws a gap where two arrows cross.
+    * `thumb-v10`: two arrows that share a node get a gap too, and a smaller angle gives a gap. The gaps have options,
+    * and a diagram with `fan=true` draws fans.
     */
-  private val CacheVersion = "thumb-v9"
+  private val CacheVersion = "thumb-v10"
 
   /** The cache key of a thumbnail: each input that changes the drawing. A source has no NUL character, so each part
     * of the key stays apart.

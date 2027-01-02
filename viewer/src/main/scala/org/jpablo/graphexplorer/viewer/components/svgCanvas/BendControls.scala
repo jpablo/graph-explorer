@@ -4,6 +4,7 @@ import org.jpablo.graphexplorer.gxcore.layout.BendPath.{NodeShape, Vec}
 import org.jpablo.graphexplorer.gxcore.model.LayoutPoint
 import org.jpablo.graphexplorer.viewer.backends.graphviz.{ArrowPath, BendRender}
 import org.jpablo.graphexplorer.viewer.backends.graphviz.vizjs.simplegraph.ArrowPosition
+import org.jpablo.graphexplorer.viewer.components.selection.SelectableElement
 import org.jpablo.graphexplorer.viewer.models.ArrowId
 import org.jpablo.graphexplorer.viewer.state.ManualLayoutOps
 import org.jpablo.graphexplorer.viewer.utils.ClientPoint
@@ -109,6 +110,7 @@ object BendControls:
     private val saved =
       (edge +: edge.querySelectorAll("*").toSeq.collect { case e: dom.Element => e }).map: e =>
         e -> (ArrowPath.attributes ++ Seq("points", "cx", "cy", "x", "y")).flatMap(n => Option(e.getAttribute(n)).map(n -> _))
+    private val looks    = edge.querySelectorAll(SelectableElement.splineSelector).toSeq.map(p => p -> ArrowPath.shown(p))
     private var position = start
     private var moving   = Option.empty[LayoutPoint]
     private var dot      = Option.empty[dom.Element]
@@ -141,6 +143,7 @@ object BendControls:
     /** Put back the arrow as it was before the drag. */
     def cancel(): Unit =
       for (e, attrs) <- saved; (name, value) <- attrs do e.setAttribute(name, value)
+      for (path, look) <- looks do ArrowPath.restore(path, look)
       hold()
 
     /** The release stored the bends: keep the new path until the new render replaces this SVG. */

@@ -768,6 +768,24 @@ class CliSpec extends FunSuite:
     assert(warnings(n).head.startsWith("warning: crossings has no effect: "), n.stderr)
   }
 
+  tmp.test("set --diagram writes the fan and the options of the gaps, and it warns when an option has no effect") { dir =>
+    val f = write(dir, "s.dot", "digraph { a -> b; a -> c }\n")
+    val r = Run(dir)
+    val values = Vector("fan=true", "crossings=gap", "gapwidth=5", "gapopacity=0.3", "gapgroups=true")
+    assertEquals(r((Vector("set", "s.dot", "--diagram") ++ values)*), ExitCode.Ok, r.stderr)
+    assertEquals(r.stderr, "")
+    for v <- values do
+      val Array(name, value) = v.split("=")
+      assertEquals(graphValue(Files.readString(f), name), Some(value), name)
+
+    write(dir, "n.dot", "digraph { a -> b }\n")
+    val n = Run(dir)
+    assertEquals(n("set", "n.dot", "--diagram", "gapwidth=5", "fan=true"), ExitCode.Ok, n.stderr)
+    assertEquals(warnings(n).map(_.takeWhile(_ != ':')).toSet, Set("warning"), n.stderr)
+    assert(warnings(n).exists(_.startsWith("warning: gapwidth has no effect: ")), n.stderr)
+    assert(warnings(n).exists(_.startsWith("warning: fan has no effect: ")), n.stderr)
+  }
+
   tmp.test("set --diagram refuses a locked file") { dir =>
     val f = arch(dir)
     val l = Run(dir)

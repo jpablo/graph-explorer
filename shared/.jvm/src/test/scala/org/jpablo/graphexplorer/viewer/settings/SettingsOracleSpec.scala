@@ -67,8 +67,8 @@ class SettingsOracleSpec extends FunSuite:
 
   test("the dot port ignores each Diagram setting that the app draws, so the engine stays strict"):
     val byApp = Settings.diagram.filter(_.probe.byApp)
-    assertEquals(byApp.map(_.name), List("diagram crossings"))
-    for s <- byApp; v <- s.probe.values; extra <- List(Nil, List("splines" -> "ortho"), List("concentrate" -> "true")) do
+    assertEquals(byApp.map(_.name), List("fan", "crossings", "gapwidth", "gapopacity", "gapgroups").map("diagram " + _))
+    for s <- byApp; v <- s.probe.values.map(s.probe.base ++ _); extra <- List(Nil, List("splines" -> "ortho"), List("concentrate" -> "true")) do
       assertEquals(render(Probe.diagramText(extra ++ v)), render(Probe.diagramText(extra)), s"${s.name}, $v, $extra")
 
   test("a Mermaid flowchart keeps exactly the Diagram rows that Mermaid draws"):
