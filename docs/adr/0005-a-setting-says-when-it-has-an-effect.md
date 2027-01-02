@@ -223,6 +223,7 @@ These are bugs, not rules. Each one gets a test and a fix of its own.
 2. **Mermaid styles do not draw with Graphviz.** A Mermaid flowchart drawn by Graphviz (also in the Manual mode) loses its `style` and `classDef` CSS, but the panel shows those values.
 3. **The JVM Mermaid parser (used by `gx`) is behind the browser parser.** It rejects `--o`, `--x`, `~~~`, `-- text -->`, chains and `&`. **Partly fixed (2026-11-29):** it reads each link token of Mermaid (`--o`, `x--x`, `~~~`, `--->`) and each bracket shape. `-- text -->`, chains and `&` are still open. **Corrected (2026-12-31):** the parser did not always reject these forms: it read `A[x] --> B[y] --> C[z]` as one node, and a change then removed the arrows. Now it reads a node and a link with the lexer rules of Mermaid (`MermaidFlowStatement`), with or without spaces, and it refuses each of the open forms.
 4. **sfdp gives a new drawing for the same text** in one viz-js instance, so a diagram under sfdp jumps on each render.
+   **Fixed (2027-01-01).** The layout worker makes each viz-js layout in a new instance (`LayoutWorkerMain.serve`), so the same text always gives the same drawing. fdp had the same defect.
 5. **Menus are stale.** The command menus recompute only when the selection changes. Example: Arrange after Freeze.
    **Fixed (2026-11-30).** The menus and the palette recompute when the selection or the context of the commands changes (`Commands.offerInputs`). After Freeze, the menus offer Arrange and not Freeze, with no new selection.
 
