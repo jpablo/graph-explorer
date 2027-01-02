@@ -80,7 +80,7 @@ object LayoutTransition:
 
   /** The marks of the selection that are children of a selected element (see `SelectableElement.select`). */
   private val selectionMarkSelector =
-    s":scope > rect.${SelectableElement.selectionRectClass}, :scope > rect.${SelectableElement.selectionCasingClass}"
+    s":scope > :is(${SelectableElement.markSelector})"
 
   /** The client rect of `el` without the marks of the selection, as (center x, center y, width, height).
     *

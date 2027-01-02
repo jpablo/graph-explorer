@@ -29,6 +29,9 @@ object ScreenConstant:
     * @param designBox
     *   the control's size in its OWN drawing units — `sizePx / designBox` is
     *   the scale that maps the drawn shape onto its screen size.
+    * @param maxUser
+    *   the largest size of the control in user units, for a control on an object that can be smaller than the control.
+    *   The control then shrinks with the object in a zoom out, down to [[MinSizePx]]. None: the size is constant.
     */
   case class Anchored(
       ax:        Double,
@@ -36,8 +39,15 @@ object ScreenConstant:
       oxPx:      Double,
       oyPx:      Double,
       sizePx:    Double,
-      designBox: Double
-  )
+      designBox: Double,
+      maxUser:   Option[Double] = None
+  ):
+    /** The size on the screen, when one client px is `upp` user units. */
+    def shownPx(upp: Double): Double =
+      maxUser.fold(sizePx)(m => math.min(sizePx, math.max(MinSizePx, m / upp)))
+
+  /** A control with a limit ([[Anchored.maxUser]]) is never smaller than this: the user must see it. */
+  private[svgCanvas] val MinSizePx = 6.0
 
   private val axAttr   = svg.svgAttr("data-ax", StringAsIsCodec, None)
   private val ayAttr   = svg.svgAttr("data-ay", StringAsIsCodec, None)
@@ -45,6 +55,7 @@ object ScreenConstant:
   private val oyAttr   = svg.svgAttr("data-oy", StringAsIsCodec, None)
   private val sizeAttr = svg.svgAttr("data-size-px", StringAsIsCodec, None)
   private val boxAttr  = svg.svgAttr("data-design-box", StringAsIsCodec, None)
+  private val maxAttr  = svg.svgAttr("data-max-user", StringAsIsCodec, None)
 
   /** User units per CLIENT pixel in `reference`'s frame. None when there is no
     * usable CTM (a hidden or pre-layout svg): writing a scale from a fallback
@@ -153,7 +164,7 @@ object ScreenConstant:
   def transformOf(a: Anchored, upp: Double): String =
     val x = a.ax + a.oxPx * upp
     val y = a.ay + a.oyPx * upp
-    s"translate($x, $y) scale(${a.sizePx / a.designBox * upp})"
+    s"translate($x, $y) scale(${a.shownPx(upp) / a.designBox * upp})"
 
   /** The transform, plus the record [[refit]] recomputes it from. */
   def mods(a: Anchored, upp: Double): Seq[SvgMods] =
@@ -164,7 +175,8 @@ object ScreenConstant:
       oxAttr        := a.oxPx.toString,
       oyAttr        := a.oyPx.toString,
       sizeAttr      := a.sizePx.toString,
-      boxAttr       := a.designBox.toString
+      boxAttr       := a.designBox.toString,
+      a.maxUser.map(m => maxAttr := m.toString)
     )
 
   /** Imperative twin of [[mods]], for controls built with raw DOM calls. */
@@ -175,6 +187,7 @@ object ScreenConstant:
     g.setAttribute("data-oy", a.oyPx.toString)
     g.setAttribute("data-size-px", a.sizePx.toString)
     g.setAttribute("data-design-box", a.designBox.toString)
+    a.maxUser.foreach(m => g.setAttribute("data-max-user", m.toString))
     g.setAttribute("transform", transformOf(a, upp))
 
   /** The selectors of the screen-constant controls on the canvas. SvgCanvas
@@ -183,7 +196,7 @@ object ScreenConstant:
     * new-arrow circles came to dwarf the count badges they stand beside.
     */
   private val controlSelector =
-    s"g.${CountBadges.badgeClass}, g.new-arrow-control, g.edge-endpoint-disk, g.${BendControls.HandleClass}, g.${BendControls.DragDotClass}"
+    s"g.${CountBadges.badgeClass}, g.${ArrowControlHover.controlClass}, g.edge-endpoint-disk, g.${BendControls.HandleClass}, g.${BendControls.DragDotClass}"
 
   /** Every screen-constant control on the canvas. The query reads no layout. */
   def controls(svg: dom.svg.SVG): Seq[dom.Element] =
@@ -217,7 +230,7 @@ object ScreenConstant:
       oy   <- num(g, "data-oy")
       size <- num(g, "data-size-px")
       box  <- num(g, "data-design-box").filter(_ > 0)
-    yield Anchored(ax, ay, ox, oy, size, box)
+    yield Anchored(ax, ay, ox, oy, size, box, num(g, "data-max-user"))
 
   private def num(g: dom.Element, name: String): Option[Double] =
     Option(g.getAttribute(name)).map(_.toDoubleOption).flatten

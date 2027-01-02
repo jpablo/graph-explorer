@@ -149,6 +149,32 @@
   box-shadow: var(--gx-island-shadow);
 }
 
+// The edge of a side panel is the gap itself. A short bar in the gap shows that it moves.
+@mixin edge-in-gap {
+  width: var(--gx-gap);
+  margin-inline: 0;
+
+  &:hover, &.dragging {
+    background: none;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 50% 2.5px auto;
+    height: 36px;
+    margin-top: -18px;
+    border-radius: 2px;
+    background-color: var(--color-primary);
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+
+  &:hover::after, &.dragging::after {
+    opacity: 0.7;
+  }
+}
+
 // ── The tokens ───────────────────────────────────────────────────────────────
 // The light version and the dark version give a value to the same names
 // (ThemeStylesSpec compares the two lists).
@@ -319,13 +345,22 @@
 
   // A closed panel has no width, and its gap goes with it.
   .gx-left-pane {
-    overflow: clip;
     margin-right: var(--gx-gap);
     transition: margin 200ms;
 
     &.gx-pane-closed {
       margin-right: 0;
       box-shadow: none;
+    }
+
+    // This box cuts the content at the round corners, and not the island: the edge is out of the island.
+    > #left-panel {
+      border-radius: inherit;
+    }
+
+    .left-panel-resizer {
+      right: calc(-1 * var(--gx-gap));
+      @include edge-in-gap;
     }
   }
 
@@ -337,31 +372,9 @@
       margin-left: 0;
     }
 
-    // The edge is the gap itself. A short bar in the gap shows that it moves.
     .right-panel-resizer {
       left: calc(-1 * var(--gx-gap));
-      width: var(--gx-gap);
-      margin-left: 0;
-
-      &:hover, &.dragging {
-        background: none;
-      }
-
-      &::after {
-        content: "";
-        position: absolute;
-        inset: 50% 2.5px auto;
-        height: 36px;
-        margin-top: -18px;
-        border-radius: 2px;
-        background-color: var(--color-primary);
-        opacity: 0;
-        transition: opacity 120ms;
-      }
-
-      &:hover::after, &.dragging::after {
-        opacity: 0.7;
-      }
+      @include edge-in-gap;
     }
 
     #right-panel-content {

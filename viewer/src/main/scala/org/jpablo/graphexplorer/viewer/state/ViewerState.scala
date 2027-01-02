@@ -73,6 +73,8 @@ case class ViewerState(
       * stored viewer settings.
       */
     leftPanelVisible:         Var[Boolean] = Var(false),
+    /** The width that the person chose for the left panel. It has the same owner as the visibility. */
+    leftPanelWidth:           Var[Int] = Var(LeftPanelWidth.default),
     /** The 3D settings. The diagram workspace gives its own value, so a switch
       * of diagrams keeps the 3D controls of the zoom bar as they are. A view
       * with no workspace gets values of its own, and the restore sets them

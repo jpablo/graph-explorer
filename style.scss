@@ -29,6 +29,11 @@
   // Still translucent, so the edge's own colour stays the thing you see — but
   // opaque enough that the band is one.
   --gx-select-casing: rgba(44, 112, 255, 0.55);
+  // The handles of the selection: the ends and the bends of an arrow, and the
+  // new-arrow controls of a node. A light disk with a ring in the color of the
+  // selection, so a handle and the selection read as one system.
+  --gx-select-handle: var(--gx-select);
+  --gx-select-handle-fill: #ffffff;
   // The casing for each level of `s` / `p` presses (SelectionLevels): blue,
   // teal, green, amber, orange, red. Same alpha as the casing. Level 0 is the
   // casing blue. Level 5 and up have the last color.
@@ -50,7 +55,7 @@
   --gx-mark: rgb(251 191 36); // hover / marked rows
   --gx-mark-soft: rgba(251, 191, 36, 0.1);
   --gx-rank-guide: #b07218;
-  --gx-control: #33ade6; // draggable handles: endpoint disks, new-arrow control
+  --gx-control: #33ade6; // the fold and count badges
   // The side (or the corner) where a dragged arrow end attaches, and the dot on
   // its compass point. Orange, so that it shows on the blue outline of a
   // selected node (--gx-select) and on the light wash in it. A light ring
@@ -1804,14 +1809,31 @@ button.gx-row-origin {
     }
   }
 
+  // The box of the left panel and of its edge.
+  .gx-left-pane {
+    @apply relative;
+
+    // Drag target for resizing, as the one of the right panel.
+    .left-panel-resizer {
+      @apply absolute right-0 top-0 h-full z-20 print:hidden;
+      width: 7px;
+      margin-right: -3px;
+      cursor: col-resize;
+
+      &:hover, &.dragging {
+        @apply bg-primary/40;
+      }
+    }
+  }
+
   #left-panel {
     @apply z-10 h-full flex flex-col print:hidden;
     // `clip` and not `hidden`: a hidden tooltip is wider than the panel, and a click on a row
     // then scrolled the panel to the side.
     overflow: clip;
-    width: var(--left-panel-width, 17rem);
+    // `LeftPanel` sets the width that the person chose.
+    width: 17rem;
     flex-shrink: 0;
-    border-right-width: var(--left-panel-border-width, 0px);
     transition: width 200ms, opacity 200ms, visibility 200ms;
 
     // The panel is visible at the start of the open, so a control in it can take the
@@ -1820,9 +1842,9 @@ button.gx-row-origin {
       transition: width 200ms, opacity 200ms, visibility 0s;
     }
 
-    // The content keeps its width while the panel opens and closes.
-    > .header-section {
-      width: 17rem;
+    // With the transition, the edge stays behind the pointer during a drag.
+    html.resizing-h & {
+      transition: none;
     }
 
     // The filter row is the first row: the list has no title.
@@ -2237,18 +2259,17 @@ button.gx-row-origin {
 
       circle {
         stroke-width: 1.5px;
-        stroke: var(--gx-control);
-        fill: white;
+        stroke: var(--gx-select-handle);
+        fill: var(--gx-select-handle-fill);
         vector-effect: non-scaling-stroke;
-        filter: drop-shadow(0px 1px 1px var(--gx-shadow-soft));
       }
     }
 
     // A click on a handle selects its bend point: Delete or Backspace then removes it. The selected handle is filled
-    // with the control color, and its ring is white.
+    // with the color of the handles, and its ring is light.
     .gx-bend-handle.gx-bend-handle-selected circle {
-      fill: var(--gx-control);
-      stroke: white;
+      fill: var(--gx-select-handle);
+      stroke: var(--gx-select-handle-fill);
       stroke-width: 2px;
     }
 
@@ -2357,36 +2378,42 @@ button.gx-row-origin {
       -ms-user-select: none;
       user-select: none;
 
-      .edge-endpoint-disk {
-        circle {
-          stroke-width: 1px;
-          stroke: white;
-          fill: var(--gx-control);
-          filter: drop-shadow(0px 1px 1px var(--gx-shadow-soft));
-        }
-
-      }
-
+      // The stroke width of these handles is on the elements: the disk and its
+      // stroke scale together, so the handle has a constant size on the screen.
+      .edge-endpoint-disk,
       .new-arrow-control {
         circle {
-          stroke: white;
-          fill: var(--gx-control-soft);
-          filter: drop-shadow(0px 1px 1px var(--gx-shadow-deep));
+          stroke: var(--gx-select-handle);
+          fill: var(--gx-select-handle-fill);
+          transition: fill 120ms ease;
         }
 
         path {
-          fill: var(--gx-control);
+          fill: var(--gx-select-handle);
+          transition: fill 120ms ease;
         }
 
         &:hover {
           circle {
-            stroke: white;
-            fill: var(--gx-control);
-            filter: drop-shadow(0px 1px 1px var(--gx-shadow-soft));
+            fill: var(--gx-select-handle);
           }
 
           path {
-            fill: white;
+            fill: var(--gx-select-handle-fill);
+          }
+        }
+      }
+
+      // The new-arrow controls show while the pointer is on the selected node, or
+      // on the way from it to a control (ArrowControlHover.scala). A touch screen
+      // has no hover, so there they show all the time.
+      @media (hover: hover) {
+        .new-arrow-control {
+          transition: opacity 120ms ease;
+
+          &:not(.gx-control-shown) {
+            opacity: 0;
+            pointer-events: none;
           }
         }
       }
@@ -2419,35 +2446,37 @@ button.gx-row-origin {
         opacity: 0.3;
       }
 
+      // The mark of a selected node or group: a solid ring that follows the
+      // outline of the element, with a soft band outside of it. SelectionCasing
+      // writes the two paths and their widths from the size of the element on the
+      // screen. There is air between the border and the ring, and no wash and no
+      // shadow: the element keeps its own colors, and the user can edit them.
+      //
       // IMPORTANT: fill and stroke use !important to override Mermaid's embedded
       // SVG <style> rule: `.default > * { fill:...!important; stroke:...!important }`.
-      // Without !important here, Mermaid's classDef fill paints over this rect,
-      // hiding the actual node color underneath (the selection overlay becomes opaque).
-      // Do not remove !important without verifying Mermaid selection still works.
-      // The node's casing: the band the solid ring runs down the middle of.
-      // Same idea as an edge's, and for the same reason — a ring alone was a
-      // couple of px of line on a hairline-bordered node and got lost in a busy
-      // drawing. fill:none, or it would double the wash the ring already paints.
-      .selection-casing {
+      // Without !important here, Mermaid's classDef fill paints over the path,
+      // and it hides the node. Do not remove !important without verifying Mermaid
+      // selection still works.
+      .selection-casing,
+      .selected-border {
         fill: none !important;
-        stroke: var(--gx-select-casing) !important;
-        stroke-width: var(--gx-node-casing-w, 7px);
+        stroke-linejoin: round;
         vector-effect: non-scaling-stroke;
-        pointer-events: none;
+        // Decoration only: a mark must never take a click on what is below it.
+        // !important, because the rule for the shapes of the nodes at the end of
+        // this block gives the pointer to each `path` in a node.
+        pointer-events: none !important;
+      }
+
+      .selection-casing {
+        stroke: var(--gx-select-casing) !important;
+        stroke-opacity: 0.5;
+        stroke-width: var(--gx-node-casing-w, 4px);
       }
 
       .selected-border {
-        fill: var(--gx-select-fill) !important;
-        // Sized from the object it marks (SelectionCasing writes --gx-ring-w):
-        // a flat 2px ring is thicker than a default border at 1x and THINNER
-        // from 2x up, so zoom alone used to turn the marker into the quieter
-        // line. The fallback is the old constant, for anything not yet sized.
-        stroke-width: var(--gx-ring-w, 2px);
         stroke: var(--gx-select) !important;
-        vector-effect: non-scaling-stroke;
-        filter: drop-shadow(0px 2px 4px var(--gx-shadow));
-        // decoration only — must never intercept clicks aimed at covered elements
-        pointer-events: none;
+        stroke-width: var(--gx-ring-w, 2px);
       }
 
       // Record CELL selection: one level below the element selection, drawn as

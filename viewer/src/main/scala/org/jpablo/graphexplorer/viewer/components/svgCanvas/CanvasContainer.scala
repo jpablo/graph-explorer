@@ -10,6 +10,7 @@ import org.jpablo.graphexplorer.viewer.components.selection.GraphvizSelectionStr
 import org.jpablo.graphexplorer.viewer.components.scene3d.Scene3D
 import org.jpablo.graphexplorer.viewer.desktop.DesktopDrop
 import org.jpablo.graphexplorer.viewer.models.GroupId
+import org.jpablo.graphexplorer.viewer.state.DiagramSelectionOps.pressedTarget
 import org.jpablo.graphexplorer.viewer.state.{CanvasTransform, EditorNotice, FitMode, ManualLayoutOps, UndoOps, ViewerState}
 import org.jpablo.graphexplorer.viewer.utils.{ClientPoint, DistanceUtils, Platform, TransferItems}
 import org.jpablo.graphexplorer.viewer.widgets.{BusySign, Button, IconButtonTitled, Tooltip, TooltipPos, primary, tiny}
@@ -135,10 +136,15 @@ def CanvasContainer(state: ViewerState, commands: Commands) =
     // holds the sheet (see `Graphviz.sheetSelector`): a click there is a click
     // on the background, also with the command key.
     onClick --> { ev =>
-      LinkBadges.svgLinkOf(ev.target).foreach: link =>
-        ev.preventDefault()
-        if Platform.commandKey(ev.metaKey, ev.ctrlKey, Platform.isMac) && !Graphviz.isGraphLink(link) then
-          LinkBadges.linkUrl(link).foreach(state.openLink)
+      // The browser follows the link of the target. The link to open is the link of the element that the click
+      // selects: a small node can be under the halo of an arrow.
+      LinkBadges.svgLinkOf(ev.target).foreach(_ => ev.preventDefault())
+      if Platform.commandKey(ev.metaKey, ev.ctrlKey, Platform.isMac) then
+        LinkBadges
+          .svgLinkOf(pressedTarget(ev, state.selectionStrategyNow()))
+          .filterNot(Graphviz.isGraphLink)
+          .flatMap(LinkBadges.linkUrl)
+          .foreach(state.openLink)
     },
     // The URL of the linked element under the pointer, as a browser shows it.
     child.maybe <-- state.hoveredLink.signal.map(_.map(LinkStatus)),

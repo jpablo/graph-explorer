@@ -187,6 +187,16 @@ class SelectionStylesSpec extends FunSuite with TestHelpers with LoggedChecks wi
         check(before == faded, s"precondition: the node a is selected: $before")
         check((last, after) == (first, faded), s"the attributes are\n$last\nand before the copy\n$first\nThe opacities are $after")
         check(copy.contains("<title>a</title>") && !copy.contains("<title>b</title>"), s"the text is not the node a: $copy")
+        // Before 2027-01-02, the copy kept one of the two marks of the selection. With no styles, that mark was a black
+        // box behind the text.
+        check(
+          drawing(canvas).querySelectorAll(SelectableElement.markSelector).length == 2,
+          "precondition: the node a in the drawing has no marks of the selection"
+        )
+        check(
+          Seq(SelectableElement.selectionRingClass, SelectableElement.selectionCasingClass).forall(c => !copy.contains(c)),
+          s"the copy has a mark of the selection: $copy"
+        )
         // The text comes from the elements. The class and the style of the svg do not change it.
         drawing(canvas).setAttribute("class", "graphviz")
         drawing(canvas).removeAttribute("style")
