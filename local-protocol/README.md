@@ -208,6 +208,7 @@ The shell sends each event to the page as a DOM `CustomEvent` on `window`, throu
 | `ge:live-view.command` | `id`, `command`, `params` | `live-view` and `push-text` |
 | `ge:library.changed` | none | `library/metadata/` changed, and the page did not make the change (poll 400 ms). The page then reads the list again |
 | `ge:close.requested` | none | A window close or Quit while the page has an unsaved edit |
+| `ge:menu.settings`, `ge:menu.undo`, `ge:menu.redo` | none | A click on "Settings…", "Undo" or "Redo" in the menu bar of macOS, or its key when the page does not take the key. With no page that listens, the event has no effect |
 
 The watch loop ignores a change that the shell wrote itself. The library watcher ignores an entry that the page wrote or deleted.
 

@@ -2956,12 +2956,13 @@ button.gx-row-origin {
     .nt-row {
       @apply cursor-pointer;
 
+      // The color of a state is a picture, so the cell of the controls can have the color of the panel under it.
       &:hover > td {
-        background-color: var(--nt-hover, var(--color-base-200));
+        background-image: linear-gradient(var(--nt-hover, var(--color-base-200)) 0 0);
       }
 
       &.nt-selected > td {
-        background-color: var(--nt-selected, var(--gx-mark-soft));
+        background-image: linear-gradient(var(--nt-selected, var(--gx-mark-soft)) 0 0);
       }
 
       // The number and the color of the row are pale together in this cell, and only an opacity does that.
@@ -2993,8 +2994,11 @@ button.gx-row-origin {
 
     // They stay in view when the table is wider than its panel (`nt-aside`). A row at rest shows no controls and no color,
     // so its end needs no sticky box. A container query is wrong here (see `markAside` in NodeTableView.scala).
+    // The color of the panel covers the number that goes under the controls. The color of a state can be transparent, and a
+    // hidden row has none.
     .nt-aside .nt-row:is(:hover, .nt-selected, .nt-hidden) > .nt-controls {
       @apply sticky right-0;
+      background-color: var(--color-base-100);
     }
 
     .nt-go, .nt-eye {
