@@ -10,6 +10,7 @@ import org.jpablo.graphexplorer.viewer.formats.dot.attributes.FillColor
 import org.jpablo.graphexplorer.viewer.models.{AttrStatus, AttributeUpdates}
 import org.jpablo.graphexplorer.viewer.notation.LookValues
 import org.jpablo.graphexplorer.viewer.settings.Kind
+import org.jpablo.graphexplorer.viewer.utils.Menus
 import org.jpablo.graphexplorer.viewer.widgets.InputType
 import org.scalajs.dom
 
@@ -54,7 +55,13 @@ class TriggerNameSpec extends FunSuite:
     try body(row, names)
     finally { root.unmount(); box.remove() }
 
-  private def activeOptions(): Int = dom.document.querySelectorAll("#trigger-name-spec .gx-option-on").length
+  /** The number of elements in the row with `selector`. */
+  private def count(selector: String): Int = dom.document.querySelectorAll(s"#trigger-name-spec $selector").length
+
+  /** The number of active options of the picker. This opens its card, because a closed card has no options. */
+  private def activeOptions(): Int =
+    Menus.openCards(dom.document.querySelector("#trigger-name-spec"))
+    count(".gx-option-on")
 
   // The two kinds of trigger: the picker with a card, and the menu.
   private val triggers = List(InputType.currentValueWithSelector(), InputType.dropdown)
@@ -81,8 +88,15 @@ class TriggerNameSpec extends FunSuite:
           row.inputVar.set(AttrStatus.Multiple)
           check(names() == List("Mixed"), s"the trigger has the names ${names()}")
           check(activeOptions() == 0, s"${activeOptions()} options are active for different values")
+          // Only the picker has its options in the row. The list of the menu is not in the row.
+          val expected = if input == InputType.dropdown then 0 else options.size
+          check(count("[data-gx-option]") == expected, s"the row has ${count("[data-gx-option]")} options, not $expected")
           row.inputVar.set(single("#00aaff"))
           check(!names().contains("Mixed"), s"after a pick, the trigger has the names ${names()}")
+
+  test("a picker that starts open has its options with no focus"):
+    withRow("#ff0000", InputType.currentValueWithSelector(open = true))(_.copy(options = withPicture)): (_, _) =>
+      check(count("[data-gx-option]") == withPicture.size, s"the open card has ${count("[data-gx-option]")} options")
 
   test("a number field is empty when the selection has different values, and its placeholder says it"):
     withRow("2", InputType.range(Some(0), Some(10), Some(1)))(identity): (row, _) =>

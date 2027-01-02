@@ -169,18 +169,36 @@ def popupCardMenuButton(row: InputAttribute, rowOption: RowOption) =
     onClick.mapTo(rowOption.value) --> row.inputVar
   )
 
-def PopupCard(row: InputAttribute, options: Seq[AttributeRow.RowOption], cardClass: Option[String] = None) =
-  div(
-    tabIndex := 0,
-    cls      := "dropdown-content card card-xs popup-card",
-    // extra style
-    cardClass.map(cc => cls := cc),
+/** The card of the options of a row. Put it in the `.dropdown` wrapper, after the trigger.
+  *
+  * Each selection makes the rows again, and one palette has hundreds of elements. Thus the card makes its options when it
+  * opens for the first time, and keeps them. CSS opens the card while the focus is in the wrapper, so the arrival of the
+  * focus is the open. The focus event makes the options at once, and the first frame of the card has them.
+  *
+  * @param open true when the wrapper has the class `dropdown-open`: the card then shows with no focus
+  */
+def PopupCard(
+    row:       InputAttribute,
+    options:   Seq[AttributeRow.RowOption],
+    cardClass: Option[String] = None,
+    open:      Boolean = false
+): Modifier[HtmlElement] =
+  val opened = Var(open)
+  Seq(
+    // The capture phase, because a focus event does not bubble.
+    onFocus.useCapture.mapTo(true) --> opened,
     div(
-      cls := "card-body p-0",
-      ul(
-        tabIndex := 0,
-        cls      := "p-0 m-0 menu menu-horizontal [&:before]:hidden",
-        for option <- options yield optionItem(row, option)
+      tabIndex := 0,
+      cls      := "dropdown-content card card-xs popup-card",
+      // extra style
+      cardClass.map(cc => cls := cc),
+      div(
+        cls := "card-body p-0",
+        ul(
+          tabIndex := 0,
+          cls      := "p-0 m-0 menu menu-horizontal [&:before]:hidden",
+          children <-- opened.signal.distinct.map(isOpen => if isOpen then options.map(optionItem(row, _)) else Seq.empty)
+        )
       )
     )
   )
@@ -263,7 +281,7 @@ def DropdownWithCurrentValue(row: InputAttribute, dir: MenuDirection, cardClass:
             case None => child <-- row.selectedOption,
           TriggerName(row)
         ),
-        PopupCard(row, row.options, cardClass)
+        PopupCard(row, row.options, cardClass, open)
       )
   )
 
@@ -400,9 +418,9 @@ def InputWithValue(
 
   // While we get a better color selector, use a text input for named colors
   val inputType = row.inputType match
-    case _: InputType.number => Signal.fromValue("number")
-    case _: InputType.range  => Signal.fromValue("range")
-    case _                   => Signal.fromValue(row.inputType.toString)
+    case _: InputType.number => "number"
+    case _: InputType.range  => "range"
+    case _                   => row.inputType.toString
 
   val binding: Modifier[Input] = row.inputType match
     case InputType.text => oneLineText(row)
@@ -413,7 +431,8 @@ def InputWithValue(
       )
 
   input(
-    tpe <-- inputType,
+    // A signal writes the type after the input is in the page. WebKit then computes the style of the page each time.
+    tpe := inputType,
     placeholder <-- isMixed.map(mixed => if mixed then AttributeRow.mixedName else row.placeholder),
     binding,
     if setFocus then onMountFocus else emptyMod,
