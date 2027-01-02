@@ -1,0 +1,171 @@
+{
+  "name": "G",
+  "directed": true,
+  "strict": false,
+  "bb": "0 0 180 408",
+  "label": "",
+  "_subgraph_cnt": 9,
+  "objects": [
+    {
+      "name": "cluster_a",
+      "label": "A",
+      "_gvid": 0,
+      "subgraphs": [
+        1
+      ],
+      "nodes": [
+        9,10
+      ],
+      "edges": [
+        0
+      ]
+    },
+    {
+      "name": "cluster_in",
+      "bgcolor": "red",
+      "class": "c1",
+      "label": "one",
+      "_gvid": 1,
+      "nodes": [
+        9,10
+      ],
+      "edges": [
+        0
+      ]
+    },
+    {
+      "name": "cluster_b",
+      "label": "",
+      "_gvid": 2,
+      "subgraphs": [
+        3
+      ],
+      "nodes": [
+        11
+      ]
+    },
+    {
+      "name": "cluster_in",
+      "bgcolor": "blue",
+      "class": "c2",
+      "label": "two\\nlines",
+      "_gvid": 3,
+      "nodes": [
+        11
+      ]
+    },
+    {
+      "name": "cluster_in",
+      "color": "green",
+      "label": "",
+      "_gvid": 4,
+      "nodes": [
+        12
+      ]
+    },
+    {
+      "name": "s",
+      "label": "",
+      "_gvid": 5,
+      "subgraphs": [
+        6
+      ],
+      "nodes": [
+        13
+      ]
+    },
+    {
+      "name": "p",
+      "cluster": "true",
+      "label": "P",
+      "_gvid": 6,
+      "nodes": [
+        13
+      ]
+    },
+    {
+      "name": "cluster_c",
+      "label": "",
+      "_gvid": 7,
+      "subgraphs": [
+        8
+      ],
+      "nodes": [
+        14,15
+      ],
+      "edges": [
+        4
+      ]
+    },
+    {
+      "name": "p",
+      "label": "",
+      "_gvid": 8,
+      "nodes": [
+        14
+      ]
+    },
+    {
+      "_gvid": 9,
+      "name": "a1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 10,
+      "name": "a2",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 11,
+      "name": "b1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 12,
+      "name": "c1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 13,
+      "name": "d1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 14,
+      "name": "e1",
+      "label": "\\N"
+    },
+    {
+      "_gvid": 15,
+      "name": "e2",
+      "label": "\\N"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 9,
+      "head": 10
+    },
+    {
+      "_gvid": 1,
+      "tail": 10,
+      "head": 11
+    },
+    {
+      "_gvid": 2,
+      "tail": 11,
+      "head": 13
+    },
+    {
+      "_gvid": 3,
+      "tail": 12,
+      "head": 14
+    },
+    {
+      "_gvid": 4,
+      "tail": 14,
+      "head": 15
+    }
+  ]
+}

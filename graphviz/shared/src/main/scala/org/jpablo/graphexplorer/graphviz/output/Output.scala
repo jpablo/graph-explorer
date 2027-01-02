@@ -583,7 +583,9 @@ object Output:
     // place_graph_label, which runs in CANONICAL coordinates (before the
     // rankdir rotation) — so it is computed there and pushed through the same
     // transform as the box, not derived from the already-rotated bb.
-    val cluLayoutAttrs: Map[String, Vector[(String, String)]] =
+    // The key is the `seq` of the subgraph. A name is not sufficient: two
+    // subgraphs with different parents can have the same name (595).
+    val cluLayoutAttrs: Map[Int, Vector[(String, String)]] =
       val cls = org.jpablo.graphexplorer.graphviz.layout.Cluster.clusters(g)
       if cls.isEmpty then Map.empty
       else
@@ -602,10 +604,10 @@ object Output:
                 "lp"      -> s"${g5(lpx)},${g5(lpy)}",
                 "lwidth"  -> f2(c.lwidthPt / 72.0))
             else Vector.empty
-          c.name -> (base ++ lbl)
+          c.seq -> (base ++ lbl)
         }.toMap
     val objBlocks = d.subgraphs.map { sg =>
-      val attrs = (sgAttrs(g, sg) ++ cluLayoutAttrs.getOrElse(sg.name, Vector.empty)).sortBy(_._1)
+      val attrs = (sgAttrs(g, sg) ++ cluLayoutAttrs.getOrElse(sg.seq, Vector.empty)).sortBy(_._1)
       sgBlockJson(sg, attrs, latin1)
     } ++ d.nodes.map((id, gv) => nodeBlock(id, gv))
     // gv omits the "objects" array entirely for an empty graph (see dotJson);
