@@ -28,6 +28,8 @@ use uds_windows::{UnixListener, UnixStream};
 #[cfg(target_os = "macos")]
 mod frame_rate;
 mod local_files;
+#[cfg(target_os = "macos")]
+mod title_bar;
 
 /// The app icon, embedded in the binary (this build is unbundled, so there is
 /// no .app/.icns for macOS to read).
@@ -446,7 +448,12 @@ fn main() {
         closing: closing.clone(),
     };
 
-    tauri::Builder::default()
+    let context = tauri::generate_context!();
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = title_bar::install(builder, context.config());
+
+    builder
         .setup({
             let recent_write_hashes = recent_write_hashes.clone();
             let app_handle = app_handle.clone();
@@ -527,7 +534,9 @@ fn main() {
             diagrams_folder,
             read_document,
             create_document,
-            rename_document
+            rename_document,
+            #[cfg(target_os = "macos")]
+            title_bar::title_bar
         ])
         .on_menu_event({
             let unsaved = unsaved.clone();
@@ -578,7 +587,7 @@ fn main() {
                 }
             }
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while running graph explorer desktop")
         .run({
             let unsaved = unsaved.clone();

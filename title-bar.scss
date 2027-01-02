@@ -1,0 +1,80 @@
+// The title bar of the page, in the macOS desktop app.
+//
+// The window has no title bar of its own there, so the bar of each page is the title bar, and the three window buttons
+// are over it. The shell puts the mark `data-title-bar` and the height on the root element (title_bar.rs and
+// title_bar.js in desktop/src-tauri). A browser, Linux and Windows have no mark, and no rule of this file applies.
+//
+// This file comes last (styles.js), so a rule here with the weight of a rule of a theme wins.
+
+// The bars that are at the top of a page: the editor, the library, and a board.
+@mixin bars {
+  #top-level #toolbar,
+  #projects-view > .navbar,
+  #board-view .board-bar {
+    @content;
+  }
+}
+
+:root[data-title-bar] {
+  // All the themes give the same height, because the window buttons have one place.
+  @include bars {
+    min-height: var(--gx-title-bar-height);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  // A part of the bar with no control, to drag the window. In a narrow window, a long name becomes shorter for it.
+  #top-level #toolbar .navbar-start {
+    padding-right: 48px;
+  }
+
+  // The search field goes away in a narrow window (menus.scss). Here the buttons and the free part take space too, so
+  // the field goes away sooner. The key of the search works at each width.
+  @media (width < 48rem) {
+    .gx-command-search .gx-search-button {
+      display: none;
+    }
+  }
+
+  #board-view .board-bar {
+    > .flex-1 {
+      min-width: 40px;
+    }
+
+    // The box of this menu becomes smaller than its button, and the button goes out of the window.
+    > .gx-dropdown {
+      flex: none;
+    }
+  }
+
+  // A page with no bar: its text is not below the window buttons, and it stays in the center.
+  .gx-missing-page {
+    padding-block: var(--gx-title-bar-height);
+  }
+
+  // In a low window, a dialog ends below the window buttons.
+  .modal-box {
+    max-height: calc(100dvh - 2 * var(--gx-title-bar-height));
+  }
+
+  .gx-search-dialog {
+    padding-top: max(min(14vh, 8rem), var(--gx-title-bar-height));
+  }
+}
+
+// The buttons go from 16 px to 76 px (`trafficLightPosition` in tauri.conf.json), and the bar starts 16 px after them.
+:root[data-title-bar="window"] {
+  @include bars {
+    padding-left: 92px;
+  }
+}
+
+// The buttons are not there, so each theme has its own space again. The height stays, and the page does not move. The
+// space goes away smoothly, but it comes back at once, because the buttons come back with the window.
+:root[data-title-bar="full-screen"] {
+  @media (prefers-reduced-motion: no-preference) {
+    @include bars {
+      transition: padding-left 160ms;
+    }
+  }
+}

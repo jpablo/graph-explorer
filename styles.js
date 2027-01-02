@@ -9,3 +9,5 @@ import './empty.scss'
 import './preferences.scss'
 // After style.scss: its rules replace the rules there for one theme.
 import './theme-islands.scss'
+// The last one: the macOS desktop app gives the title bar of the window to the page.
+import './title-bar.scss'
