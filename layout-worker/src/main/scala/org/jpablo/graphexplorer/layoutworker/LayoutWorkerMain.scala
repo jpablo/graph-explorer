@@ -8,23 +8,45 @@ import scala.util.{Failure, Success}
 
 /** The program of the layout worker. The page loads it with `layout-worker.js`.
   *
-  * The worker lays out each request in the order it comes (see [[LayoutProtocol]]). The `dot` engine runs at once.
-  * The other engines wait for viz-js, which the worker loads when it starts.
+  * The worker gives one answer for each request (see [[LayoutProtocol]]). The `dot` engine answers at once. The other
+  * engines run in viz-js, and they answer in the order of the requests. Each layout gets a viz-js instance of its own
+  * (see [[serve]]).
   */
 object LayoutWorkerMain:
 
   def main(args: Array[String]): Unit =
-    val scope = js.Dynamic.global.self
-    val viz   = VizStandalone.instance().`then`[VizLayout](viz => VizInstance.layout(viz))
+    serve(js.Dynamic.global.self, () => VizStandalone.instance())
+
+  /** Answer the requests that come to `scope.onmessage`, with `scope.postMessage`. In the app, `scope` is the global
+    * object of the worker. `load` gives a new viz-js instance. A test gives a scope and a `load` of its own.
+    *
+    * Invariant: a viz-js instance makes one layout at most. A layout leaves state in the memory of its instance, and
+    * `fdp` and `sfdp` read that state. In a used instance, the same text gives different places (see
+    * `RepeatedLayoutSpec`). The rule applies to each engine of viz-js, because a new instance costs only some
+    * milliseconds.
+    *
+    * `spare` is the instance for the next layout, loaded before its request comes. Each request takes the spare and puts
+    * the next load after its own answer. Thus two requests never share an instance, and a load does not delay the layout
+    * before it. Nothing keeps a used instance, so the garbage collector can free it.
+    *
+    * A failed load fails only the request that takes it, and the next request takes a new load.
+    */
+  private[layoutworker] def serve(scope: js.Dynamic, load: () => js.Promise[js.Dynamic]): Unit =
+    // In the executor of a promise, an exception of `load` is a rejection, as a failed load is.
+    def newInstance(): js.Promise[VizLayout] =
+      js.Promise[js.Dynamic]((resolve, _) => resolve(load())).`then`[VizLayout](viz => VizInstance.layout(viz))
+    var spare = newInstance()
     val handler: js.Function1[js.Dynamic, Unit] = event =>
       val message = event.data.asInstanceOf[js.Any]
       val needsViz = LayoutProtocol.decodeRequest(message).toOption.exists(_._2.engine == LayoutEngineChoice.Viz)
       if !needsViz then scope.postMessage(answer(message, None))
       else
-        viz.`then`[Unit](
-          (loaded: VizLayout) => { scope.postMessage(answer(message, Some(loaded))); () },
-          (error: Any) => { scope.postMessage(answer(message, Left(s"viz-js did not load: $error"))); () }
-        )
+        spare = spare
+          .`then`[Unit](
+            (viz: VizLayout) => { scope.postMessage(answer(message, Some(viz))); () },
+            (error: Any) => { scope.postMessage(answer(message, Left(s"viz-js did not load: $error"))); () }
+          )
+          .`then`[VizLayout](_ => newInstance())
     scope.onmessage = handler
 
   /** The answer to `message`, with `viz` for the engines other than `dot`. An exception of the layout is a `failure`
